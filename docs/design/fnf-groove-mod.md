@@ -179,6 +179,14 @@ The round-2 notes about attacks below describe code that was removed.
   equalizer touching only bars whose height changed, floor tiles changing visibility only on state change, the crowd
   applied half per frame: **3-4 ms, 60 fps**. Hidden problems found on the way: `haxe.Timer` must be imported (a full
   path in a script fails). Zooms raised to 1.3 / 1.6 / 1.05 (the monster looked small).
+- **Round 5:** the measuring code lives only in the `PERF=1` build (lines tagged `//PERF` / `//NOPERF` in the template;
+  the user had hit "Invalid access to field haxe" from an FNF started with an older script). **Stage entrance** (the game's
+  `stageT` / `appear`, compressed from 3.3 s into the 2 s before the song: FNF's countdown is shorter): the speakers rise
+  from the floor, the ball comes down its chain, the crowd peeks in one by one, the equalizer, lasers, motes and spotlights
+  switch on as the song starts; only the members still moving are touched. **Story Mode:** title image `GROOVE CRAB` in the
+  game's font (PressStart2P ×4, white with a dark outline), the crab and the monster dancing in the banner (their character
+  atlases as props; `isPixel` multiplies a prop's scale by 6), the monster sings when the week is chosen. Checked in FNF
+  with screenshots (ydotool), 60 fps.
 
 ## Dependencies outside the repo
 

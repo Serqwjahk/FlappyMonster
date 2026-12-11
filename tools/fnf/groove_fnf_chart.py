@@ -77,6 +77,22 @@ def events():
     return sorted(ev, key=lambda e: e['t'])
 
 
+def title():
+    """el título de la semana en el Story Mode (como storymenu/titles/week6.png, ~360x90): GROOVE CRAB en la letra del juego
+    (PressStart2P, a su tamaño de 8 px), blanca con contorno oscuro, a ×4"""
+    from PIL import Image, ImageDraw, ImageFont
+    font = ImageFont.truetype(os.path.join(M.ROOT, 'assets/fonts/PressStart2P.ttf'), 8)
+    text = 'GROOVE CRAB'
+    w = int(font.getlength(text)) + 4
+    im = Image.new('RGBA', (w, 12), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (1, 1), (-1, 1), (1, -1)):
+        d.text((2 + dx, 2 + dy), text, font=font, fill=(24, 20, 38, 255))
+    d.text((2, 2), text, font=font, fill=(255, 255, 255, 255))
+    os.makedirs(os.path.join(MOD, 'images/storymenu/titles'), exist_ok=True)
+    im.resize((w * 4, 12 * 4), Image.NEAREST).save(os.path.join(MOD, 'images/storymenu/titles/groove.png'))
+
+
 def skeleton():
     """lo mínimo para que V-Slice cargue el mod: sus datos y una semana con la canción (Story Mode y Freeplay)"""
     meta = {'title': 'FlappyMonster - Groove', 'description': 'The Groove Crab duel from FlappyMonster.',
@@ -84,8 +100,19 @@ def skeleton():
             'license': 'Personal use only'}
     json.dump(meta, open(os.path.join(MOD, '_polymod_meta.json'), 'w'), indent=1)
     os.makedirs(os.path.join(MOD, 'data/levels'), exist_ok=True)
-    level = {'version': '1.0.0', 'name': 'GROOVE CRAB', 'titleAsset': 'storymenu/titles/week6', 'visible': True, 'props': [],
-             'background': '#1B1036', 'songs': [SONG]}
+    title()
+    # la franja del Story Mode: el cangrejo y el monstruo bailando (sus atlas de personaje: tools/fnf/groove_fnf_chars.py); al
+    # elegir la semana, el monstruo canta (singUP). En el fondo amarillo de FNF: el monstruo es casi negro. (isPixel multiplica la
+    # escala por 6, como a los personajes pixel)
+    dance = lambda pre: [{'name': 'danceLeft', 'prefix': f'{pre}danceLeft instance 1', 'frameRate': 24},
+                         {'name': 'danceRight', 'prefix': f'{pre}danceRight instance 1', 'frameRate': 24}]
+    props = [
+        {'assetPath': 'characters/fm-groovecrab', 'scale': 0.75 / 6, 'isPixel': True, 'offsets': [-40, 40], 'animations': dance('')},
+        {'assetPath': 'characters/fm-monster', 'scale': 1.6 / 6, 'isPixel': True, 'offsets': [40, 220],
+         'animations': dance('') + [{'name': 'confirm', 'prefix': 'singUP instance 1', 'frameRate': 24}]},
+    ]
+    level = {'version': '1.0.0', 'name': 'GROOVE CRAB', 'titleAsset': 'storymenu/titles/groove', 'visible': True, 'props': props,
+             'background': '#F9CF51', 'songs': [SONG]}
     json.dump(level, open(os.path.join(MOD, 'data/levels/flappymonster.json'), 'w'), indent=1)
     print(f'  esqueleto del mod en {MOD}')
 

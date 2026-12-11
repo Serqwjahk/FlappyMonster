@@ -9,7 +9,7 @@ import funkin.Assets;
 import flixel.math.FlxMath;
 import flixel.FlxG;
 import haxe.Json;
-import haxe.Timer;
+import haxe.Timer;  //PERF
 
 /**
  * El escenario del Cangrejo Groove (FlappyMonster), 1:1 con la arena del juego.
@@ -70,6 +70,12 @@ class GrooveStage extends Stage
   // lo que solo cambia a golpes: se redibuja al cambiar (el script es interpretado: cada fotograma cuenta)
   var crowdKey:Int = -999999;
   var crowdHalf:Int = 0;
+  // LA ENTRADA (GC:renderBack con stageT): en la cuenta atrás sale todo — los bafles suben del suelo, baja la bola, el público
+  // se asoma uno a uno y se encienden las luces —; acaba justo al empezar la canción
+  var STAGE_IN:Float = 3.3;
+  var ENTRANCE:Float = 2.0;
+  var introDone:Bool = false;
+  var lastK:Array<Float> = [-1, -1, -1];
   var eqKey:Int = -999999;
   var eqR:Array<Float> = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
   var eqSegs:Array<Int> = [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1];
@@ -270,44 +276,44 @@ class GrooveStage extends Stage
         }
       }
       m.poses = [];
-      for (st in 0...24) m.poses.push(poseOf(m, st >> 1, (st & 1) == 1 ? 0.1 : 0.5, false, false));
+      for (st in 0...24) m.poses.push(poseOf(m, st >> 1, (st & 1) == 1 ? 0.1 : 0.5, false, false, 1));
       // (vitoreando: 6 pasos por tiempo; abucheando: quietos, uno por tiempo)
       m.cheer = [];
-      for (st in 0...72) m.cheer.push(poseOf(m, Std.int(st / 6), (st % 6) / 6 + 0.01, true, false));
+      for (st in 0...72) m.cheer.push(poseOf(m, Std.int(st / 6), (st % 6) / 6 + 0.01, true, false, 1));
       m.boo = [];
-      for (st in 0...12) m.boo.push(poseOf(m, st, 0.5, false, true));
+      for (st in 0...12) m.boo.push(poseOf(m, st, 0.5, false, true, 1));
       crowd.push(m);
     }
   }
 
-  // (PERF=1 al generar: cuánto tarda tick() y los FPS, en el registro cada 5 s)
-  var secT:Array<Float> = [0, 0, 0, 0, 0, 0, 0, 0];
-  var SEC_N:Array<String> = ['eq', 'laser', 'fuegos', 'publico', 'bafles', 'pista', 'platos', 'bajon'];
-  function mark(i:Int, t0:Float):Float { var t1 = Timer.stamp(); secT[i] += (t1 - t0) * 1000; return t1; }
-  var perfN:Int = 0; var perfSum:Float = 0; var perfMax:Float = 0; var perfT:Float = 0; var perfFrames:Int = 0;
+  // (PERF=1 al generar: cuánto tarda tick() y los FPS, en el registro cada 5 s)  //PERF
+  var secT:Array<Float> = [0, 0, 0, 0, 0, 0, 0, 0];  //PERF
+  var SEC_N:Array<String> = ['eq', 'laser', 'fuegos', 'publico', 'bafles', 'pista', 'platos', 'bajon'];  //PERF
+  function mark(i:Int, t0:Float):Float { var t1 = Timer.stamp(); secT[i] += (t1 - t0) * 1000; return t1; }  //PERF
+  var perfN:Int = 0; var perfSum:Float = 0; var perfMax:Float = 0; var perfT:Float = 0; var perfFrames:Int = 0;  //PERF
+  function perfTick(elapsed:Float)  //PERF
+  {  //PERF
+    if (PlayState.instance != null) PlayState.instance.health = 2;   // (la prueba: sin morir aunque nadie pulse)  //PERF
+    var t0 = Timer.stamp();  //PERF
+    tick();  //PERF
+    var ms = (Timer.stamp() - t0) * 1000;  //PERF
+    perfSum += ms; perfN++; if (ms > perfMax) perfMax = ms;  //PERF
+    perfT += elapsed; perfFrames++;  //PERF
+    if (perfT >= 5)  //PERF
+    {  //PERF
+      var sec = '';  //PERF
+      for (i in 0...8) { sec += SEC_N[i] + ' ' + Math.round(secT[i] / perfN * 100) / 100 + ' · '; secT[i] = 0; }  //PERF
+      trace('GROOVE_PERF ' + sec);  //PERF
+      trace('GROOVE_PERF tick media ' + Math.round(perfSum / perfN * 100) / 100 + ' ms, max ' + Math.round(perfMax * 100) / 100 + ' ms, fps ' + Math.round(perfFrames / perfT) + ', canción ' + Math.round(Conductor.instance.songPosition / 100) / 10 + ' s');  //PERF
+      perfN = 0; perfSum = 0; perfMax = 0; perfT = 0; perfFrames = 0;  //PERF
+    }  //PERF
+  }  //PERF
 
   override function onUpdate(event:UpdateScriptEvent)
   {
     super.onUpdate(event);
-    if (C != null && C.PERF == true)
-    {
-      if (PlayState.instance != null) PlayState.instance.health = 2;   // (la prueba: sin morir aunque nadie pulse)
-      var t0 = Timer.stamp();
-      tick();
-      var ms = (Timer.stamp() - t0) * 1000;
-      perfSum += ms; perfN++; if (ms > perfMax) perfMax = ms;
-      perfT += event.elapsed; perfFrames++;
-      if (perfT >= 5)
-      {
-        var sec = '';
-        for (i in 0...8) { sec += SEC_N[i] + ' ' + Math.round(secT[i] / perfN * 100) / 100 + ' · '; secT[i] = 0; }
-        trace('GROOVE_PERF ' + sec);
-        trace('GROOVE_PERF tick media ' + Math.round(perfSum / perfN * 100) / 100 + ' ms, max ' + Math.round(perfMax * 100) / 100
-              + ' ms, fps ' + Math.round(perfFrames / perfT) + ', canción ' + Math.round(Conductor.instance.songPosition / 100) / 10 + ' s');
-        perfN = 0; perfSum = 0; perfMax = 0; perfT = 0; perfFrames = 0;
-      }
-    }
-    else tick();
+    tick();                                                    //NOPERF
+    perfTick(event.elapsed);                                   //PERF
     // (la noche también sobre los personajes; la cámara la llevan los eventos del chart: FocusCamera y ZoomCamera)
     var night = rgb(NIGHT[0], NIGHT[1], NIGHT[2]);
     var d = getDad(); if (d != null && d.color != night) d.color = night;
@@ -347,12 +353,17 @@ class GrooveStage extends Stage
     var beat:Float = t / BEAT - nb;
     var now:Float = t;
     var newBeat = nb != lastNb;
-    var pt = Timer.stamp();
+    // (s de entrada: la del juego dura 3,3 s; aquí cabe en los ENTRANCE s antes de la canción — la cuenta atrás de FNF es más
+    // corta: con 3,3 ya estaba casi todo fuera cuando se ve la pantalla —, acabando justo al empezar)
+    var et = (t + ENTRANCE) * STAGE_IN / ENTRANCE;
+    var inIntro = et < STAGE_IN;
+    if (!inIntro && !introDone) { introDone = true; endIntro(); newBeat = true; }
+    var pt = Timer.stamp();  //PERF
 
     // ── ecualizador gigante: la altura de cada barra baja en escalones dentro del tiempo; se redibuja SOLO al cambiar ──
     var step = Std.int(Math.floor(beat * 20));
     var key = nb * 32 + step;
-    if (key != eqKey)
+    if (!inIntro && key != eqKey)
     {
       eqKey = key;
       if (newBeat) for (i in 0...26) eqR[i] = frac(Math.sin((nb + 1) * 12.9898 + i * 78.233) * 43758.5453);
@@ -364,7 +375,7 @@ class GrooveStage extends Stage
         for (seg in 0...4) eq[i * 4 + seg].visible = seg < segs;
       }
     }
-    pt = mark(0, pt);
+    pt = mark(0, pt);  //PERF
     // ── láseres desde la bola, motas, cadena y bola ──
     var bx = (ZX0 + ZX1) / 2;
     var by = ZY0 + C.BALL_DY * T;
@@ -385,10 +396,11 @@ class GrooveStage extends Stage
       s.x = Math.floor(bx + Math.cos(a) * (ZX1 - ZX0) * 0.5 - VX) - 0; s.y = Math.floor(by + 2 * T + Math.abs(Math.sin(a * 1.3)) * 6 * T - VY);
     }
     ball.animation.frameIndex = pmod(Std.int(Math.floor(now * 8)), 4);
+    if (inIntro) { intro(et, nb); lastNb = nb; lastT = t; return; }
 
-    pt = mark(1, pt);
+    pt = mark(1, pt);  //PERF
     fireworks(t);
-    pt = mark(2, pt);
+    pt = mark(2, pt);  //PERF
     // el público: cambia al pasar de tiempo y al saltar (0,3 del tiempo); vitoreando, a 12 pasos por tiempo
     var age = t - moodT;
     var mk = (mood > 0 && age >= 0 && age <= MOOD_T) ? Math.min(1, Math.max(0, (MOOD_T - age) / 0.4)) : 0;
@@ -410,16 +422,16 @@ class GrooveStage extends Stage
       if (idx != crowdKey) { crowdKey = idx; crowdHalf = 1; for (i in 0...crowd.length) if (i % 2 == 0) applyPose(crowd[i], crowd[i].poses[idx]); }
       else if (crowdHalf == 1) { crowdHalf = 0; for (i in 0...crowd.length) if (i % 2 == 1) applyPose(crowd[i], crowd[i].poses[idx]); }
     }
-    pt = mark(3, pt);
+    pt = mark(3, pt);  //PERF
     speakersTick(nb, beat, newBeat);
     if (newBeat) for (i in 0...2) tint(cones[i], BEAT_COLS[pmod(nb + i * 2, 4)], 0.10);
-    pt = mark(4, pt);
+    pt = mark(4, pt);  //PERF
     floorTick(t);
-    pt = mark(5, pt);
+    pt = mark(5, pt);  //PERF
     decksTick(t);
-    pt = mark(6, pt);
+    pt = mark(6, pt);  //PERF
     dropTick(t);
-    pt = mark(7, pt);
+    pt = mark(7, pt);  //PERF
     lastNb = nb;
     lastT = t;
   }
@@ -644,7 +656,7 @@ class GrooveStage extends Stage
 
   // ── una persona del público (GC:drawCrowd). Sus POSES se calculan UNA vez (buildRow: los 12 tiempos que tarda en repetirse
   // todo × saltando o no) y al cambiar solo se copian; vitoreando o abucheando (2 s), se calculan en el momento ──
-  function poseOf(m:Dynamic, nb:Int, beat:Float, cheer:Bool, boo:Bool):Array<Float>
+  function poseOf(m:Dynamic, nb:Int, beat:Float, cheer:Bool, boo:Bool, kIn:Float):Array<Float>
   {
     var S:Int = m.S;
     var i:Int = m.i;
@@ -653,6 +665,7 @@ class GrooveStage extends Stage
     var up = (pmod(nb + off, 2) == 0 && beat < 0.3) ? Math.floor(10 * S / 4) : 0;
     if (cheer) up = Math.floor(Math.abs(Math.sin((beat + off * 0.5) * Math.PI)) * 18 * S / 4);
     else if (boo) up = -Math.floor(4 * S / 4);
+    if (kIn < 1) up = -Math.floor((1 - kIn) * 3 * T) + Math.floor(Math.sin(kIn * Math.PI) * 14);   // (se asoma de debajo de la arena)
     up = up + Math.floor(row.lift);
     var w = m.w * S; var h = m.h * S;
     var cxs = Math.floor(m.x - VX);
@@ -778,5 +791,66 @@ class GrooveStage extends Stage
         place(rg, sx, sy, 0, r / 400, r / 400, 404, 404);
       }
     }
+  }
+
+  function appear(t:Float, a:Float, b:Float):Float
+  {
+    var u = Math.max(0, Math.min(1, (t - a) / (b - a)));
+    return u * u * (3 - 2 * u);
+  }
+
+  function intro(et:Float, nb:Int)
+  {
+    introDone = false;
+    var kSpk = appear(et, 0.3, 1.1); var kBall = appear(et, 0.6, 1.6); var kLight = appear(et, 2.6, 3.2);
+    var bx = (ZX0 + ZX1) / 2; var by = ZY0 + C.BALL_DY * T;
+    if (kSpk != lastK[0])
+    {
+      lastK[0] = kSpk;
+      var rise = Math.floor((1 - kSpk) * 26 * 6);              // (los bafles salen del suelo: las casillas los tapan)
+      for (i in 0...2) { speakers[i].y = Math.floor(FY - VY) + rise - 26; notes[i * 3].visible = false; notes[i * 3 + 1].visible = false; notes[i * 3 + 2].visible = false; rings[i].visible = false; }
+    }
+    if (kBall != lastK[1])
+    {
+      lastK[1] = kBall;
+      var drop = Math.floor((1 - kBall) * 5 * T);              // (baja colgada de su cadena)
+      ball.y = Math.floor(by - VY) - drop - 6;
+      chain.y = Math.floor(by - VY) - 4 * T - drop;
+    }
+    for (l in lasers) l.alpha = 0.22 * kLight;
+    for (m in motes) m.alpha = 0.35 * kLight;
+    if (kLight != lastK[2])
+    {
+      lastK[2] = kLight;
+      for (c in cones) c.visible = false;
+      for (i in 0...26)
+      {
+        var r = frac(Math.sin((nb + 1) * 12.9898 + i * 78.233) * 43758.5453);
+        var segs = Math.floor((1.2 + r * 3.2) * 0.5 * kLight);   // (sin baile en la entrada: a media altura, y creciendo)
+        for (seg in 0...4) eq[i * 4 + seg].visible = seg < segs;
+        eqSegs[i] = -1;
+      }
+    }
+    // el público: cada uno se asoma en su momento; solo se mueven los que están saliendo
+    for (m in crowd)
+    {
+      var i:Int = m.i;
+      var kIn = appear(et, 0.7 + i * 0.05, 1.0 + i * 0.05);
+      if (kIn == m.kIn) continue;
+      m.kIn = kIn;
+      applyPose(m, poseOf(m, 0, 0.5, false, false, kIn));
+    }
+  }
+
+  function endIntro()
+  {
+    for (i in 0...2) { speakers[i].y = Math.floor(FY - VY) - 26; for (j in 0...3) notes[i * 3 + j].visible = true; }
+    var by = ZY0 + C.BALL_DY * T;
+    ball.y = Math.floor(by - VY) - 6;
+    chain.y = Math.floor(by - VY) - 4 * T;
+    for (l in lasers) l.alpha = 0.22;
+    for (m in motes) m.alpha = 0.35;
+    for (c in cones) c.visible = true;
+    crowdKey = -999999; eqKey = -999999; lastNb = -999999;
   }
 }

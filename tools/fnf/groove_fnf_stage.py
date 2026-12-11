@@ -194,6 +194,9 @@ def main():
         'PERF': bool(os.environ.get('PERF')),
     }
     tpl = open(f'{ROOT}/tools/fnf/groove-stage.hxc.in').read()
+    # (lo de medir — `//PERF` — solo va con PERF=1; lo que lo sustituye — `//NOPERF` — solo sin él)
+    perf = bool(os.environ.get('PERF'))
+    tpl = '\n'.join(l for l in tpl.split('\n') if not ('//PERF' in l and not perf) and not ('//NOPERF' in l and perf))
     os.makedirs(f'{OUT}/scripts/stages', exist_ok=True)
     open(f'{OUT}/scripts/stages/groove-stage.hxc', 'w').write(tpl.replace('/*CONSTS*/', json.dumps(consts)))
     # la referencia del juego, para comparar
