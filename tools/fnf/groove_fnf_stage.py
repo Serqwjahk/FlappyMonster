@@ -175,9 +175,12 @@ def main():
     stage = {
         'version': '1.0.0', 'name': 'Groove Crab Arena (FlappyMonster)', 'cameraZoom': CAMERA_ZOOM, 'props': [],
         'characters': {
-            'bf': {'zIndex': 300, 'position': [mon_x, feet + MONSTER_FEET_PAD], 'cameraOffsets': [-120, -40]},
-            'dad': {'zIndex': 200, 'position': [crab_x, feet + CRAB_FEET_PAD], 'cameraOffsets': [120, -40]},
-            'gf': {'zIndex': 100, 'position': [round((crab_x + mon_x) / 2), feet], 'cameraOffsets': [0, 0]},
+            # (delante de todo lo del escenario — público, bafles, casillas, pista, platos: como en el juego, donde jefe y
+            # jugador van después de los bloques —, detrás solo de los focos y las decoraciones de delante. La cámara: el
+            # centro del cuadro + esto; el cuadro del cangrejo es alto y con aire encima: su foco, 80 px más abajo)
+            'bf': {'zIndex': 1100, 'position': [mon_x, feet + MONSTER_FEET_PAD], 'cameraOffsets': [-100, -20]},
+            'dad': {'zIndex': 1000, 'position': [crab_x, feet + CRAB_FEET_PAD], 'cameraOffsets': [120, 80]},
+            'gf': {'zIndex': 900, 'position': [round((crab_x + mon_x) / 2), feet], 'cameraOffsets': [0, 0]},
         },
     }
     os.makedirs(f'{OUT}/data/stages', exist_ok=True)

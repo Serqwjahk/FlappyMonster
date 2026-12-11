@@ -166,6 +166,12 @@ rings (no shake, no confetti), crowd, lights, fireworks.
   1.35, duet → a fixed point between them at 0.92). The script no longer touches the camera (its own control was the
   likely cause of the black screen: a bad value from an interpreted script under heavy lag).
 The round-2 notes about attacks below describe code that was removed.
+- **Round 4 (still laggy; the characters behind the crowd; the camera too high on the crab):** characters' zIndex 1000 / 1100
+  (in front of crowd, speakers, tiles, floor and decks, behind the spotlights and front foliage, as in the game); the
+  crab's camera point 80 px lower (his frame has air above him). Speed: the crowd's poses are precomputed at load (12 beats ×
+  jumping or not; a change only copies 12 numbers per person; live only while cheering / booing), the floor's sprites are
+  placed once and only lit tiles are touched, every stage sprite is `active = false` (Flixel no longer updates ~700 sprites
+  whose frame the script chooses), `rgb()` without a closure per call.
 
 ## Dependencies outside the repo
 
