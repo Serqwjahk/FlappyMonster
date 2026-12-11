@@ -107,8 +107,8 @@ def skeleton():
     dance = lambda pre: [{'name': 'danceLeft', 'prefix': f'{pre}danceLeft instance 1', 'frameRate': 24},
                          {'name': 'danceRight', 'prefix': f'{pre}danceRight instance 1', 'frameRate': 24}]
     props = [
-        {'assetPath': 'characters/fm-groovecrab', 'scale': 0.75 / 6, 'isPixel': True, 'offsets': [-40, 40], 'animations': dance('')},
-        {'assetPath': 'characters/fm-monster', 'scale': 1.6 / 6, 'isPixel': True, 'offsets': [40, 220],
+        {'assetPath': 'characters/fm-groovecrab', 'scale': 1.6 / 6, 'isPixel': True, 'offsets': [-20, -120], 'animations': dance('')},
+        {'assetPath': 'characters/fm-monster', 'scale': 1.6 / 6, 'isPixel': True, 'offsets': [220, 220],
          'animations': dance('') + [{'name': 'confirm', 'prefix': 'singUP instance 1', 'frameRate': 24}]},
     ]
     level = {'version': '1.0.0', 'name': 'GROOVE CRAB', 'titleAsset': 'storymenu/titles/groove', 'visible': True, 'props': props,
