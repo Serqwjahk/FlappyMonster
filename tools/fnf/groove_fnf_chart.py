@@ -52,17 +52,26 @@ def notes(diff):
     return sorted(out, key=lambda x: (x['t'], x['d'])), cnt
 
 
+# LA CÁMARA, con los eventos del propio FNF (el script del escenario ya no la toca: era lento y la dejaba en negro): al
+# cambiar quien canta, FocusCamera (al cangrejo, al monstruo o, en los dúos, a un punto entre los dos — la "middle camera" del
+# port de Sonic.exe —) y ZoomCamera (más abierta en los dúos). DUO: el punto medio de groove_fnf_stage.py (cangrejo x 845,
+# monstruo x 1490, suelo y 960)
+DUO = (1167, 790)
+ZOOM = {'crab': 1.12, 'monster': 1.35, 'duo': 0.92}
+
+
 def events():
-    # (la CÁMARA no va en eventos: la lleva el script del escenario — groove-stage.hxc —, que sabe quién canta en cada compás por
-    # data/groove/parts.json: al cangrejo, al monstruo o, en los dúos, al centro y más abierta, como la "middle camera" del port
-    # de Sonic.exe; y se asoma hacia la flecha que canta. Con TEST=1 (escenario del juego base) sí van FocusCamera)
     ev, last = [], None
     for b in range(1, 93):
         who = M.PARTS[b]
-        if not TEST or who == last: continue
+        if who == last: continue
         last = who
-        if who == 'crab': ev.append({'t': MS(b, 0), 'e': 'FocusCamera', 'v': {'char': 1}})
-        elif who == 'monster': ev.append({'t': MS(b, 0), 'e': 'FocusCamera', 'v': {'char': 0}})
+        t = MS(b, 0) if b > 1 else 0
+        if who == 'crab': ev.append({'t': t, 'e': 'FocusCamera', 'v': {'char': 1}})
+        elif who == 'monster': ev.append({'t': t, 'e': 'FocusCamera', 'v': {'char': 0}})
+        elif not TEST: ev.append({'t': t, 'e': 'FocusCamera', 'v': {'char': -1, 'x': DUO[0], 'y': DUO[1]}})
+        if not TEST:
+            ev.append({'t': t, 'e': 'ZoomCamera', 'v': {'zoom': ZOOM[who], 'duration': 8, 'mode': 'stage', 'ease': 'expo', 'easeDir': 'Out'}})
     for b, rate, k in BOP:
         ev.append({'t': MS(b, 0), 'e': 'SetCameraBop', 'v': {'rate': rate, 'intensity': k}})
     return sorted(ev, key=lambda e: e['t'])

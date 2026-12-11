@@ -151,6 +151,22 @@ script plays it on the song clock, harmless:
 - Sounds pre-rendered with the pitch the game plays them at (`SFX` in `groove_fnf_stage.py`: FNF cannot change pitch).
 - New images for what the game draws with primitives: `goldrays`, `ring40`, `bigring`.
 
+## Round 3 (2026-12-11): the crab stays still; speed; camera by events
+
+The user played round 2: "incredibly laggy", the camera pointed at pure black. **Decision (the user): the boss does not
+move or attack in FNF — no hops, notes or golden note —, only the background changes.** Removed from the script: hops,
+waves, notes, golden note, particles. Kept as background: dance floor, platforms + DJ decks, the bass drop's jets and
+rings (no shake, no confetti), crowd, lights, fireworks.
+- **Speed:** V-Slice scripts are interpreted; the script was re-placing and re-tinting ~500 sprites every frame. Now
+  everything static is placed and tinted once in `buildStage`; per frame only what moves (4 lasers, 14 motes, the ball's
+  frame, active fireworks, the speakers' notes); the equalizer redraws on its height steps (20 per beat), the crowd only
+  when a beat or a jump changes (cheering: 12 steps per beat); the floor and decks do nothing outside their bars; the crowd
+  frames are one strip per species (no `loadGraphic` per beat).
+- **Camera:** back to the chart's own events (`FocusCamera` + `ZoomCamera` on each change of singer: crab 1.12, monster
+  1.35, duet → a fixed point between them at 0.92). The script no longer touches the camera (its own control was the
+  likely cause of the black screen: a bad value from an interpreted script under heavy lag).
+The round-2 notes about attacks below describe code that was removed.
+
 ## Dependencies outside the repo
 
 The Mega Drive renderer (`~/FlappyMonster_pruebas/mirror_chase_md/`) and the Sonic 1 FM instrument dumps

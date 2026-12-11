@@ -95,16 +95,19 @@ def images(st, crab_xy):
         mix = ''.join(f'[a{i}]' for i in range(len(srcs))) + f'amix=inputs={len(srcs)}:normalize=0[o]'
         subprocess.run(['ffmpeg', '-v', 'quiet', '-y'] + ins + ['-filter_complex', ';'.join(flt) + ';' + mix, '-map', '[o]',
                         '-c:a', 'libvorbis', '-q:a', '5', f'{OUT}/sounds/groove/{name}.ogg'], check=True)
+    # (cada especie, sus cuadros en UNA tira: el script cambia de cuadro en vez de cargar otra imagen en cada tiempo)
+    def strip(files, name):
+        ims = [Image.open(f).convert('RGBA') for f in files]
+        w, h = ims[0].size
+        assert all(im.size == (w, h) for im in ims), name
+        out = Image.new('RGBA', (w * len(ims), h), (0, 0, 0, 0))
+        for i, im in enumerate(ims): out.paste(im, (i * w, 0))
+        out.save(f'{IMG}/crowd/{name}.png')
+        return [w, h]
     sizes = {'crab': [], 'gummy': []}                                 # (listas: el script no tiene Reflect)
     for sp in SPECIES:
-        row = []
-        for f in (1, 2, 3):
-            src = f'{ROOT}/assets/images/enemies/{sp}/crab{f}.png'
-            copy(src, f'crowd/{sp}_crab{f}.png'); row.append(list(Image.open(src).size))
-        sizes['crab'].append(row)
-    for f in (1, 2):
-        src = f'{ROOT}/assets/images/enemies/gummy/gummy{f}.png'
-        copy(src, f'crowd/gummy{f}.png'); sizes['gummy'].append(list(Image.open(src).size))
+        sizes['crab'].append(strip([f'{ROOT}/assets/images/enemies/{sp}/crab{f}.png' for f in (1, 2, 3)], f'{sp}_crab'))
+    sizes['gummy'] = strip([f'{ROOT}/assets/images/enemies/gummy/gummy{f}.png' for f in (1, 2)], 'gummy')
     claws = []
     for sp, c in zip(SPECIES, st['claws']):
         if c:
