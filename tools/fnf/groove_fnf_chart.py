@@ -57,7 +57,7 @@ def notes(diff):
 # port de Sonic.exe —) y ZoomCamera (más abierta en los dúos). DUO: el punto medio de groove_fnf_stage.py (cangrejo x 845,
 # monstruo x 1490, suelo y 960)
 DUO = (1167, 790)
-ZOOM = {'crab': 1.12, 'monster': 1.35, 'duo': 0.92}
+ZOOM = {'crab': 1.3, 'monster': 1.6, 'duo': 1.05}                  # (1,12 / 1,35 / 0,92: el monstruo se veía pequeño)
 
 
 def events():

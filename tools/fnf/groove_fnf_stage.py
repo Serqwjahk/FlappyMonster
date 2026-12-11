@@ -191,6 +191,7 @@ def main():
         'NIGHT': st['night'], 'BALL_DY': st['ballDy'], 'PANELS': st['panels'], 'FLOOR': st['floor'],
         'PLATFORMS': st['platforms'], 'DECKS': st['decks'],
         'CRAB_X': crab_x, 'MON_X': mon_x, 'FEET': feet, 'CAM': CAM, 'ATTACKS': st['attacks'], 'MS': st['ms'],
+        'PERF': bool(os.environ.get('PERF')),
     }
     tpl = open(f'{ROOT}/tools/fnf/groove-stage.hxc.in').read()
     os.makedirs(f'{OUT}/scripts/stages', exist_ok=True)

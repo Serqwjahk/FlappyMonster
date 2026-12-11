@@ -172,6 +172,13 @@ The round-2 notes about attacks below describe code that was removed.
   jumping or not; a change only copies 12 numbers per person; live only while cheering / booing), the floor's sprites are
   placed once and only lit tiles are touched, every stage sprite is `active = false` (Flixel no longer updates ~700 sprites
   whose frame the script chooses), `rgb()` without a closure per call.
+- **Measured in FNF (2026-12-11, driven by ydotool, `PERF=1` build: the script logs `GROOVE_PERF` with ms per part every
+  5 s and keeps health full).** Before: 7-16.5 ms per frame in the script (crowd 2.4-8.2 — live poses while cheering —,
+  fireworks 2.7, speakers 1.6, floor 2, decks 2), 47-55 fps. After precomputing the cheer / boo poses too (72 + 12 per
+  person), fireworks keeping their sprite with position and colour set once (`fwInfo`), speakers placed once, the
+  equalizer touching only bars whose height changed, floor tiles changing visibility only on state change, the crowd
+  applied half per frame: **3-4 ms, 60 fps**. Hidden problems found on the way: `haxe.Timer` must be imported (a full
+  path in a script fails). Zooms raised to 1.3 / 1.6 / 1.05 (the monster looked small).
 
 ## Dependencies outside the repo
 
