@@ -251,6 +251,16 @@ local function stage()
             floorT[#floorT + 1] = { b, lit }
         end
     end
+    -- los ATAQUES de cada compás (GC.plan, GC.goldAt, GC.noteKind: lo que él hace en la pelea; sin enfado). En FNF no hacen
+    -- daño: salto (hop) o saltito del solo (lick), notas en los pops con su dibujo, nota dorada
+    local GCc = boss.class or getmetatable(boss).__index
+    local attacks = {}
+    for b = 1, 92 do
+        local _, sec, k = GCc.where((b - 1) * 1.6 + 0.01)
+        local pl = GCc.plan(sec, k, false, false)
+        attacks[#attacks + 1] = { bar = b, sec = sec, k = k, hop = pl.hop == true, lick = pl.lick == true, notes = pl.notes or {},
+                                  kind = GCc.noteKind(sec, k, false), gold = GCc.goldAt(sec, k) or -1 }
+    end
     -- la 2ª FASE: las plataformas (bloques de fase) y los platos de DJ encima
     boss.phase = 2
     for _, e in ipairs(ents) do if e.def.name == 'phaseblock' and e.props then e.props.phase = 2 end end
@@ -284,7 +294,7 @@ local function stage()
     end
     manifest.stage = { view = { vx, vy, vw, vh }, zone = { zx0, zx1, zy0 }, floorY = fy, T = T, bossX = boss.x,
                        panels = { n, px0 }, claws = claws, playerScale = PLAYER_SCALE, ms = boss.MS or 10,
-                       ballDy = boss.BALL_DY, floor = floorT, platforms = rects, decks = deckXY,
+                       ballDy = boss.BALL_DY, attacks = attacks, floor = floorT, platforms = rects, decks = deckXY,
                        night = require('src/fx/Darkness').MOODS.night.amb }
 end
 

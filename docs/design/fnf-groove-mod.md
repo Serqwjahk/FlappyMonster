@@ -132,7 +132,24 @@ own fields), everything out of size and place, the camera wrong, boss walls miss
   (`tools/fnf/groove_fnf_notes.py`).
 - **Game fixes asked for by the user** (in the game too, 0.5.257): the crab's glasses glint no longer jumps while
   singing; the disco ball hangs below the fight ceiling (`GC.BALL_DY`). Plus a crash found on the way (golden note).
-Still not ported: the crab's attacks with projectiles (notes, golden note, waves), the bass drop, the stage's intro rise.
+Still not ported: the stage's intro rise.
+
+## Polish round 2: the crab's attacks and the bass drop (2026-12-11, built; parses in FNF, not played)
+
+The export also writes each bar's plan from the game's own functions (`GC.where`, `GC.plan` without rage, `GC.goldAt`,
+`GC.noteKind`): 24 hops, 4 solo licks, 60 note volleys, golden notes on bars 16 24 32 40 45 56 64 72 80 88. The stage
+script plays it on the song clock, harmless:
+- **Hop:** the crab character itself moves (its y; the feet always return to the stage's spot): from 16th 8 to the
+  next bar's 0, 3.2 tiles high (licks 1.4); on landing, two sand **waves** run to the walls (BossWaves: 420 px/s, 2 s),
+  dust, camera shake and the game's sounds.
+- **Notes** from the big claw's tip at the bass pops, toward the monster: aim / fan (3, ±0.42 rad) / lob (arc, 1.2 s),
+  with their glow and trail; they burst into sparkles on reaching him, the floor or the walls.
+- **Golden note** (not while the decks are out, as in phase 2): halo, spinning rays, ring; in FNF it is always returned:
+  it bounces off the monster and flies back into the crab, who flashes red; the crowd boos.
+- **Bass drop:** on the 4th bar of each deck window both decks are spinning → the speakers fire their light jets and three
+  rings at him (`GC:drawDrop`), confetti, a big shake, the decks stop and he does not attack for 2 bars (stunned).
+- Sounds pre-rendered with the pitch the game plays them at (`SFX` in `groove_fnf_stage.py`: FNF cannot change pitch).
+- New images for what the game draws with primitives: `goldrays`, `ring40`, `bigring`.
 
 ## Dependencies outside the repo
 

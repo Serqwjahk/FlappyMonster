@@ -25,6 +25,15 @@ S16 = 0.1
 CRAB_AT, MONSTER_AT = 0.30, 0.72
 CRAB_FEET_PAD, MONSTER_FEET_PAD = 10, 6
 CAMERA_ZOOM = 1.0
+# los sonidos de los ataques: nombre → [(archivo, volumen, tono)] (lo que suena en groovecrab.lua)
+SND = {'trampoline': 'assets/sounds/mechanics/trampoline.wav', 'slam': 'assets/sounds/bosses/megacrabby/slam.wav',
+       'gp': 'assets/sounds/player/ground_pound_impact.wav', 'step': 'assets/sounds/bosses/megacrabby/step.wav',
+       'clack': 'assets/sounds/bosses/megacrabby/clack.wav', 'bounce': 'assets/sounds/enemies/gummy/helmet_bounce.wav',
+       'windup': 'assets/sounds/bosses/megacrabby/windup.wav'}
+SFX = {'hop': [(SND['trampoline'], 0.7, 0.7)], 'lick': [(SND['trampoline'], 0.7, 0.9)],
+       'land': [(SND['slam'], 0.7, 1.0), (SND['gp'], 0.6, 1.0)], 'step': [(SND['step'], 0.8, 1.0)],
+       'note': [(SND['clack'], 0.8, 1.25)], 'gold': [(SND['clack'], 0.9, 0.9)], 'goldback': [(SND['bounce'], 0.9, 1.3)],
+       'drop': [(SND['slam'], 1.0, 0.6)], 'windup': [(SND['windup'], 0.5, 1.0)]}
 # la CÁMARA (la lleva el script): a quién mira (punto respecto a sus pies) y con qué zoom; en los dúos, al centro y más abierta
 CAM = {'crab': [110, -170, 1.12], 'monster': [-90, -120, 1.35], 'duo': [0, -150, 0.92], 'nudge': 26, 'lerp': 3.0}
 
@@ -52,8 +61,22 @@ def images(st, crab_xy):
     os.makedirs(f'{IMG}/crowd', exist_ok=True)
     for n in ('sky', 'backplane', 'tiles', 'floor', 'front', 'platforms'): night_bake(f'{SAVE}/{n}.png', f'{IMG}/{n}.png', st['night'])
     for n in ('discoball-Sheet', 'speaker-Sheet', 'note-Sheet', 'firework-Sheet', 'glowstick-Sheet', 'panel-Sheet', 'deck-Sheet',
-              'led-Sheet', 'arrow'):
+              'led-Sheet', 'arrow', 'wave-Sheet', 'gold-Sheet'):
         copy(f'{GC_DIR}/{n}.png', f'{n}.png')
+    # lo que la nota dorada y el bajón dibujan con primitivas (GC:drawOver, GC:drawDrop), como imágenes: los 6 rayos de la dorada
+    # (de 20 a 78 px del centro, base de 14), su aro (r 40, trazo 4) y el aro grande del bajón (r 400, trazo 6: se escala)
+    rays = Image.new('RGBA', (160, 160), (0, 0, 0, 0))
+    dr = ImageDraw.Draw(rays)
+    for r in range(6):
+        a = r * math.pi / 3
+        ca, sa = math.cos(a), math.sin(a)
+        dr.polygon([(80 + ca * 20 - sa * 7, 80 + sa * 20 + ca * 7), (80 + ca * 20 + sa * 7, 80 + sa * 20 - ca * 7),
+                    (80 + ca * 78, 80 + sa * 78)], fill=(255, 255, 255, 255))
+    rays.save(f'{IMG}/goldrays.png')
+    for name, r, w in (('ring40', 40, 4), ('bigring', 400, 6)):
+        im = Image.new('RGBA', (2 * r + 8, 2 * r + 8), (0, 0, 0, 0))
+        ImageDraw.Draw(im).ellipse((4, 4, 2 * r + 4, 2 * r + 4), outline=(255, 255, 255, 255), width=w)
+        im.save(f'{IMG}/{name}.png')
     # el triángulo de "¡ojo!" que sube desde una baldosa (GC:drawFloor: polígono 28x18)
     tri = Image.new('RGBA', (28, 18), (0, 0, 0, 0))
     ImageDraw.Draw(tri).polygon([(0, 18), (28, 18), (14, 0)], fill=(255, 255, 255, 255))
@@ -63,6 +86,15 @@ def images(st, crab_xy):
     for n in ('cheer', 'boo'):
         subprocess.run(['ffmpeg', '-v', 'quiet', '-y', '-i', f'{ROOT}/assets/sounds/bosses/groove/{n}.wav', '-c:a', 'libvorbis',
                         '-q:a', '5', f'{OUT}/sounds/groove/{n}.ogg'], check=True)
+    # los de sus ataques, con el tono con que los toca el juego (Sound.play(id, volumen, tono): FNF no cambia el tono al tocar)
+    for name, srcs in SFX.items():
+        ins, flt = [], []
+        for i, (f, vol, pitch) in enumerate(srcs):
+            ins += ['-i', f'{ROOT}/{f}']
+            flt.append(f'[{i}:a]aresample=44100,asetrate={round(44100 * pitch)},aresample=44100,volume={vol}[a{i}]')
+        mix = ''.join(f'[a{i}]' for i in range(len(srcs))) + f'amix=inputs={len(srcs)}:normalize=0[o]'
+        subprocess.run(['ffmpeg', '-v', 'quiet', '-y'] + ins + ['-filter_complex', ';'.join(flt) + ';' + mix, '-map', '[o]',
+                        '-c:a', 'libvorbis', '-q:a', '5', f'{OUT}/sounds/groove/{name}.ogg'], check=True)
     sizes = {'crab': [], 'gummy': []}                                 # (listas: el script no tiene Reflect)
     for sp in SPECIES:
         row = []
@@ -152,7 +184,7 @@ def main():
         'SIZES_CRAB': sizes['crab'], 'SIZES_GUMMY': sizes['gummy'], 'CLAWS': claws, 'RADII': radii, 'CONES': cones,
         'NIGHT': st['night'], 'BALL_DY': st['ballDy'], 'PANELS': st['panels'], 'FLOOR': st['floor'],
         'PLATFORMS': st['platforms'], 'DECKS': st['decks'],
-        'CRAB_X': crab_x, 'MON_X': mon_x, 'FEET': feet, 'CAM': CAM,
+        'CRAB_X': crab_x, 'MON_X': mon_x, 'FEET': feet, 'CAM': CAM, 'ATTACKS': st['attacks'], 'MS': st['ms'],
     }
     tpl = open(f'{ROOT}/tools/fnf/groove-stage.hxc.in').read()
     os.makedirs(f'{OUT}/scripts/stages', exist_ok=True)
