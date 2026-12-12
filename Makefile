@@ -31,7 +31,7 @@
 # ── Nombre del juego ──────────────────────────────────────────────────────────
 GAME        := FlappyMonster
 GAME_LOWER  := flappymonster
-AUTHOR      := Serqwjahk
+AUTHOR      := Serqwjahk & leleletus
 # Metadatos de Switch (NACP): nombre visible y Title ID (el "código" del juego
 # en la consola). Fijo y fuera del rango de los juegos oficiales (0100…);
 # no cambiarlo: la consola lo usa para reconocer el juego entre versiones.
