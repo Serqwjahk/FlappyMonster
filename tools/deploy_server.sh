@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 # tools/deploy_server.sh — PONE AL DÍA EL SERVIDOR del juego después de un push a master:
-#   entra por ssh, cierra la screen donde corre, hace git pull y lo vuelve a arrancar en la screen.
+#   entra por ssh, para el servicio donde corre, hace git pull y lo vuelve a arrancar.
+#   Desde 2026-12-14 el servidor es un servicio de usuario de systemd («flappy-server»: ~/.config/systemd/user/
+#   flappy-server.service, love server --headless desde la raíz del repo, salida a ~/flappy.log, se reinicia si se cae y
+#   arranca solo al encender la máquina); antes iba en una screen que no sobrevivía a un corte de luz.
 #
 #   tools/deploy_server.sh            actualiza y reinicia
-#   tools/deploy_server.sh --status   solo mira: versión, commit, screen, proceso y puerto (no toca nada)
+#   tools/deploy_server.sh --status   solo mira: versión, commit, servicio, proceso y puerto (no toca nada)
 #
 # NO lleva ninguna clave dentro: usa tu ssh tal cual (el host de ~/.ssh/config). La passphrase de la llave sale,
 # por este orden, de: un ssh-agent con la llave cargada · el archivo FM_SSH_PASSFILE (~/.ssh/id_rsa_pass, solo tuyo:
@@ -12,17 +15,14 @@
 # Ajustes (variables de entorno):
 #   FM_SSH_HOST    host de ssh                     (dj-vera-server)
 #   FM_SERVER_DIR  carpeta del repo en el servidor (~/FlappyMonsterOnLain)
-#   FM_SCREEN      nombre de la screen             (flappy)
-#   FM_SERVER_CMD  cómo se arranca                 (love server --headless)
-#   FM_SERVER_LOG  dónde va su salida              (~/flappy.log)
+#   FM_SERVICE     el servicio de systemd          (flappy-server)
 #   FM_BRANCH      rama                            (master)
 set -euo pipefail
 
 HOST="${FM_SSH_HOST:-dj-vera-server}"
 DIR="${FM_SERVER_DIR:-FlappyMonsterOnLain}"
-SCREEN="${FM_SCREEN:-flappy}"
-CMD="${FM_SERVER_CMD:-love server --headless}"
-LOG="${FM_SERVER_LOG:-flappy.log}"
+SERVICE="${FM_SERVICE:-flappy-server}"
+LOG=flappy.log
 BRANCH="${FM_BRANCH:-master}"
 PORT=22122
 MODE="${1:-deploy}"
@@ -41,14 +41,14 @@ fi
 # (lo que se ejecuta ALLÍ; las variables de arriba viajan como argumentos, sin comillas raras)
 remote() {
     # (ssh junta los argumentos en UNA línea: van entrecomillados con %q, o "love server --headless" llegaba partido)
-    ssh -o ConnectTimeout=15 "$HOST" "bash -s -- $(printf '%q ' "$MODE" "$DIR" "$SCREEN" "$CMD" "$LOG" "$BRANCH" "$PORT")" <<'REMOTE'
+    ssh -o ConnectTimeout=15 "$HOST" "bash -s -- $(printf '%q ' "$MODE" "$DIR" "$SERVICE" "$LOG" "$BRANCH" "$PORT")" <<'REMOTE'
 set -euo pipefail
-MODE="$1"; DIR="$2"; SCREEN="$3"; CMD="$4"; LOG="$5"; BRANCH="$6"; PORT="$7"
+MODE="$1"; DIR="$2"; SERVICE="$3"; LOG="$4"; BRANCH="$5"; PORT="$6"
 cd "$HOME/$DIR" 2>/dev/null || cd "$DIR"
 
 status() {
     echo "  versión:  $(cat version.txt 2>/dev/null || echo '?')   commit: $(git log --oneline -1 | cut -c1-70)"
-    echo "  screen:   $(screen -ls 2>/dev/null | grep -E "[0-9]+\.$SCREEN[[:space:]]" | tr -s '[:space:]' ' ' || true)"
+    echo "  servicio: $SERVICE $(systemctl --user is-active "$SERVICE" 2>/dev/null || true) ($(systemctl --user is-enabled "$SERVICE" 2>/dev/null || true))"
     echo "  proceso:  $(pgrep -af 'love.*server' | grep -v 'bash -s' | head -1 || true)"
     echo "  puerto:   $(ss -lunH 2>/dev/null | grep -c ":$PORT " || true) escuchando en $PORT/udp"
 }
@@ -63,17 +63,15 @@ if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
     echo "!! hay cambios locales sin guardar en el servidor:"; git status --short --untracked-files=no | head -10
 fi
 
-# 1. cerrar la screen (con el servidor dentro) y esperar a que suelte el puerto
-if screen -ls 2>/dev/null | grep -qE "[0-9]+\.$SCREEN[[:space:]]"; then
-    echo "-- cerrando la screen '$SCREEN'"
-    screen -S "$SCREEN" -X quit || true
-fi
+# 1. parar el servicio y esperar a que suelte el puerto
+echo "-- parando $SERVICE"
+systemctl --user stop "$SERVICE" || true
 for _ in $(seq 1 20); do
     ss -lunH 2>/dev/null | grep -q ":$PORT " || break
     sleep 0.5
 done
 if ss -lunH 2>/dev/null | grep -q ":$PORT "; then
-    echo "!! el puerto $PORT sigue ocupado (¿otro servidor fuera de la screen?): no se arranca otro"; pgrep -af 'love.*server' || true
+    echo "!! el puerto $PORT sigue ocupado (¿otro servidor fuera del servicio?): no se arranca otro"; pgrep -af 'love.*server' || true
     exit 1
 fi
 
@@ -82,11 +80,10 @@ echo "-- git pull ($BRANCH)"
 git fetch --quiet origin "$BRANCH"
 git pull --ff-only --quiet origin "$BRANCH"
 
-# 3. de nuevo en su screen (desde la raíz del repo: el servidor necesita git para publicar las actualizaciones)
-echo "-- arrancando: $CMD"
-case "$LOG" in /*) L="$LOG" ;; *) L="$HOME/$LOG" ;; esac
-# (en bucle: si el servidor se cae, vuelve a arrancar a los 3 s; cerrar la screen lo para del todo)
-screen -dmS "$SCREEN" bash -lc "cd '$(pwd)' && while true; do $CMD 2>&1 | tee -a '$L'; echo \"== servidor caído \$(date '+%F %T'): reinicio en 3 s\" | tee -a '$L'; sleep 3; done"
+# 3. otra vez en marcha (el servicio arranca desde la raíz del repo: el servidor necesita git para publicar las actualizaciones)
+echo "-- arrancando $SERVICE"
+systemctl --user start "$SERVICE"
+L="$HOME/$LOG"
 for _ in $(seq 1 20); do
     ss -lunH 2>/dev/null | grep -q ":$PORT " && break
     sleep 0.5
