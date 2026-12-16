@@ -73,11 +73,24 @@ local function targets(level, data)
     return list, kind
 end
 
+-- Lo que EXPLORE=1 quiere alcanzar (enemigos, estrellas, vidas, puntos de control) y desde qué casillas cuenta como
+-- alcanzado (2 filas arriba / abajo, 1 columna a cada lado): el informe y la PARADA TEMPRANA usan lo mismo
+local function exploreTarget(t)
+    return t:match('^gummy') or t:match('^crabby') or t == 'gloomy' or t == 'bomb' or t == 'star' or t == 'extralife'
+        or t == 'checkpoint' or t == 'mortar'
+end
+local SOLVE_OB = {}                                  -- (caja de trabajo del jugador: sin una tabla nueva en cada comprobación)
 local function solve(path)
     local data = json.decode(love.filesystem.read(path))
     data.bossZones = nil                        -- las arenas de jefe se ignoran (solo terreno)
     data.autoScroll = nil                       -- la cámara automática no cuenta: solo el terreno
     local level = Level.fromData(data)
+    -- LAS CASILLAS NO CAMBIAN durante la búsqueda (2026-12-16): la física es la de verdad, y un cabezazo sin querer a un
+    -- Activador (o a un bloque rompible) cambiaba el nivel PARA TODO el resto de la búsqueda (no es parte del estado:
+    -- Bosque de los Interruptores cerraba su puerta al empezar y no se exploraba nada). Como el cliente online: lo que
+    -- rompe o cambia, no lo hace. Los rompibles, con BREAK=1; los Activadores, con variantes del nivel (SWON=).
+    -- (el hielo fino tampoco se agrieta: se queda como está. MUTATE=1 = como antes, todo cambia — y para todos —)
+    if not os.getenv('MUTATE') then level.canBreak = false end
     -- BREAK=1: los bloques ROMPIBLES (ground pound) cuentan como ya rotos — el resolvedor no los rompe de forma fiable;
     -- así se comprueba un camino que pasa por ellos (p. ej. el túnel de templo_del_eco hasta su salida secreta)
     if os.getenv('BREAK') then
@@ -161,7 +174,7 @@ local function solve(path)
     local function near(pa)
         if explore then return false end
         if GOAL ~= 'finish' then                        -- (la secreta: tocarla de verdad)
-            local ob = pa:getOuterBounds()
+            local ob = pa:getOuterBounds(SOLVE_OB)
             return level:triggerInBox(ob.x, ob.y, ob.w, ob.h, GOAL)
         end
         for _, g in ipairs(goals) do
@@ -243,11 +256,46 @@ local function solve(path)
     push({ s0, 0, h(pa.x, pa.y) })
     local bestInfo
     local visited, bestH, bestC, bestR = {}, nil, nil, nil
+    -- EXPLORE: en cuanto se ha alcanzado TODO, para (antes seguía hasta gastar el presupuesto). `cellTargets`:
+    -- casilla → objetivos que se dan por alcanzados desde ella
+    local cellTargets, left = {}, 0
+    if explore then
+        -- (TCOL0 / TCOL1: solo hay que alcanzar los de esas columnas para PARAR — un tramo de `run.sh explore` —; el
+        --  informe sigue contando todo lo alcanzado)
+        local c0, c1 = tonumber(os.getenv('TCOL0')) or -1e9, tonumber(os.getenv('TCOL1')) or 1e9
+        for i, e in ipairs(data.entities or {}) do
+            if exploreTarget(e.type) and e.col >= c0 and e.col <= c1 then
+                left = left + 1
+                for dr = -2, 2 do for dc = -1, 1 do
+                    local k = (e.row + dr) * 1000 + e.col + dc
+                    cellTargets[k] = cellTargets[k] or {}
+                    table.insert(cellTargets[k], i)
+                end end
+            end
+        end
+    end
+    local reachedT, done = {}, false
     local best, maxN, pops = 0, tonumber(os.getenv('MAXN')) or 60000, 0
-    while #heap > 0 and pops < maxN do
+    local PROF = os.getenv('PROF') and { apply = 0, upd = 0, pack = 0, key = 0, other = 0 } or nil
+    -- PROF=2: además, MUESTREO de dónde se va el tiempo (jit.profile, también sin JIT): las 25 funciones con más muestras
+    local samples
+    if os.getenv('PROF') == '2' and not PROFILED then
+        PROFILED = true                              -- (una vez: el reintento andando no vuelve a muestrear)
+        local prof = require 'jit.profile'
+        samples = {}
+        prof.start(os.getenv('PMODE') or 'fl', function(th, n)
+            local k = prof.dumpstack(th, 'pl', 1)
+            samples[k] = (samples[k] or 0) + n
+        end)
+    end
+    local clock = love.timer.getTime
+    local tStart = clock()
+    while #heap > 0 and pops < maxN and not done do
         local node = pop(); pops = pops + 1
         for _, a in ipairs(ACTIONS) do
+            local tq = PROF and clock()
             P.applyOwnState(node[1], pa)
+            if PROF then PROF.apply = PROF.apply + clock() - tq end
             setTime(T0 + node[2] * ACT_T)
             pa.alive = true; pa.dying = false
             local st = Input.state
@@ -258,13 +306,15 @@ local function solve(path)
                 st.jump = a.j
                 st.jump_pressed = a.j and f == 1
                 st.crouch_pressed = a.c and f == 1
-                local before = pa.y + pa:getOuterBounds().h / 2
+                local before = pa.y + pa:getOuterBounds(SOLVE_OB).h / 2
                 if NODROWN then pa.drownTimer, pa.drownPhase, pa.drownAudT = 0, 'none', 0 end
                 tick()
+                local tu = PROF and clock()
                 pa:update(DT, level)
+                if PROF then PROF.upd = PROF.upd + clock() - tu end
                 -- pinchos de palmas fuera / estrellas en órbita: muerto (en el juego, daño: el resolvedor no se deja dañar)
                 if #claps > 0 then
-                    local ob = pa:getOuterBounds()
+                    local ob = pa:getOuterBounds(SOLVE_OB)
                     for _, e in ipairs(claps) do
                         for _, hb in ipairs(e:getHazardBoxes() or {}) do
                             if ob.x < hb.x + hb.w and ob.x + ob.w > hb.x and ob.y < hb.y + hb.h and ob.y + ob.h > hb.y then ok = false end
@@ -274,7 +324,7 @@ local function solve(path)
                 end
                 -- trampolines de compás: como el de arriba, con la fuerza del momento
                 for _, e in ipairs(springs) do
-                    local ob = pa:getOuterBounds()
+                    local ob = pa:getOuterBounds(SOLVE_OB)
                     local bottom, px = ob.y + ob.h, ob.x + ob.w / 2
                     local T = TILE_PX
                     if pa.vy > 120 and math.abs(px - e.x) < T * 0.5 + ob.w / 2 - 6
@@ -286,7 +336,7 @@ local function solve(path)
                 -- VENTS=1: las BURBUJAS de aire de los respiraderos, aproximadas — la columna de cada vent, de él hasta
                 -- la superficie (`surfaceRow`), devuelve el aire al tocarla (en el juego suben a ratos)
                 if VENTS then
-                    local ob = pa:getOuterBounds()
+                    local ob = pa:getOuterBounds(SOLVE_OB)
                     for _, v in ipairs(VENTS) do
                         if ob.x < v.x + 24 and ob.x + ob.w > v.x - 24 and ob.y < v.y1 and ob.y + ob.h > v.y0 then
                             pa.drownTimer, pa.drownPhase, pa.drownAudT, pa.drownChime = 0, 'none', 0, 0
@@ -295,7 +345,7 @@ local function solve(path)
                 end
                 -- trampolines (emulación: solo terreno + lanzamiento)
                 for _, t in ipairs(tramps) do
-                    local ob = pa:getOuterBounds()
+                    local ob = pa:getOuterBounds(SOLVE_OB)
                     local T = TILE_PX
                     local bottom = ob.y + ob.h
                     local px = ob.x + ob.w / 2
@@ -317,7 +367,7 @@ local function solve(path)
                 end
                 if pa.dying or not pa.alive or pa.drownPhase == 'dead' then ok = false; break end
                 if GOAL ~= 'finish' then                    -- (la meta normal acaba el nivel: por ahí no se llega a la otra)
-                    local ob = pa:getOuterBounds()
+                    local ob = pa:getOuterBounds(SOLVE_OB)
                     if level:triggerInBox(ob.x, ob.y, ob.w, ob.h, 'finish') then ok = false; break end
                 end
             end
@@ -325,11 +375,38 @@ local function solve(path)
                 if pa.x > best then best = pa.x end
                 local hh = h(pa.x, pa.y); if hh < (bestH or 1e9) then bestH = hh; bestC, bestR = math.floor(pa.x / TILE_PX) + 1, math.floor(pa.y / TILE_PX) + 1; bestInfo = ('x=%.0f y=%.0f vx=%.0f vy=%.0f gnd=%s water=%s jl=%s'):format(pa.x, pa.y, pa.vx, pa.vy, tostring(pa.onGround), tostring(pa.inWater), tostring(pa.jumpsLeft)) end
                 if near(pa) then return true, kind, node[2] + 1 end
-                visited[(math.floor(pa.y / TILE_PX) + 1) * 1000 + math.floor(pa.x / TILE_PX) + 1] = true
+                local vk = (math.floor(pa.y / TILE_PX) + 1) * 1000 + math.floor(pa.x / TILE_PX) + 1
+                if not visited[vk] then
+                    visited[vk] = true
+                    for _, i in ipairs(cellTargets[vk] or {}) do
+                        if not reachedT[i] then reachedT[i] = true; left = left - 1 end
+                    end
+                    if explore and left <= 0 and not os.getenv('NOSTOP') then done = true end
+                end
+                local tk = PROF and clock()
                 local k = key(pa, node[2] + 1)
-                if not seen[k] then seen[k] = true; push({ P.packOwnState(pa), node[2] + 1, h(pa.x, pa.y) + (node[2] + 1) * 4 }) end
+                if PROF then PROF.key = PROF.key + clock() - tk end
+                if not seen[k] then
+                    seen[k] = true
+                    local tp = PROF and clock()
+                    local st2 = P.packOwnState(pa)
+                    if PROF then PROF.pack = PROF.pack + clock() - tp end
+                    push({ st2, node[2] + 1, h(pa.x, pa.y) + (node[2] + 1) * 4 })
+                end
             end
         end
+    end
+    if samples then
+        require('jit.profile').stop()
+        local list, all = {}, 0
+        for k, n in pairs(samples) do list[#list + 1] = { k, n }; all = all + n end
+        table.sort(list, function(x, y) return x[2] > y[2] end)
+        for i = 1, math.min(25, #list) do print(('  %5.1f %%  %s'):format(100 * list[i][2] / all, list[i][1])) end
+    end
+    if PROF then
+        local tot = clock() - tStart
+        print(('PROF %d nodos en %.1f s: update %.1f s · applyOwnState %.1f s · packOwnState %.1f s · clave %.1f s · resto %.1f s'):format(
+            pops, tot, PROF.upd, PROF.apply, PROF.pack, PROF.key, tot - PROF.upd - PROF.apply - PROF.pack - PROF.key))
     end
     if os.getenv('DUMP') then
         for r = 1, level.tileH do
@@ -345,7 +422,7 @@ local function solve(path)
         local miss, total = {}, 0
         for _, e in ipairs(data.entities or {}) do
             local d = e.type
-            if d:match('^gummy') or d:match('^crabby') or d == 'gloomy' or d == 'bomb' or d == 'star' or d == 'extralife' or d == 'checkpoint' or d == 'mortar' then
+            if exploreTarget(d) then
                 total = total + 1
                 local ok = false
                 for dr = -2, 2 do for dc = -1, 1 do

@@ -381,10 +381,11 @@ local OUTSIDE_RAW = TILE_SOLID
 function Level:getRaw(col, row)
     -- (fuera del nivel es sólido: paredes, suelo y techo; con `openTop`, encima no hay techo; con `openBottom`, debajo
     --  no hay suelo)
+    -- (el caso de casi siempre, dentro del nivel, primero: es la consulta más repetida de la física)
+    if row >= 1 and row <= self.tileH and col >= 1 and col <= self.tileW then return self.tiles[row][col] or 0 end
     if row < 1 and self.openTop then return 0 end
     if row > self.tileH and self.openBottom then return 0 end
-    if row<1 or row>self.tileH or col<1 or col>self.tileW then return OUTSIDE_RAW end
-    return self.tiles[row][col] or 0
+    return OUTSIDE_RAW
 end
 
 -- Id del tipo de tile en la celda / en el punto de mundo

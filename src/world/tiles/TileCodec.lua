@@ -40,11 +40,19 @@ function TileCodec.spike(raw, i)
     return floor(raw / 2^(sh + 2)) % 2 == 1, floor(raw / 2^sh) % 4
 end
 
+-- ¿Lleva algún pincho? Cacheado por valor crudo (lo pregunta la física por cada casilla de cada choque, del jugador y de
+-- las entidades: era la función que más tiempo se llevaba — 2026-12-16, medido con el resolvedor, PROF=2 —; sin el JIT
+-- de Switch / Android / el Mac, cada potencia cuenta). Hay pocos valores distintos en un nivel.
+local HAS_SPIKES = {}
 function TileCodec.hasSpikes(raw)
+    local v = HAS_SPIKES[raw]
+    if v ~= nil then return v end
+    v = false
     for i = 1, 4 do
-        if (TileCodec.spike(raw, i)) then return true end
+        if (TileCodec.spike(raw, i)) then v = true; break end
     end
-    return false
+    if raw then HAS_SPIKES[raw] = v end
+    return v
 end
 
 -- Decodifica todo: id, waterlogged, { {present, dir} x4 }

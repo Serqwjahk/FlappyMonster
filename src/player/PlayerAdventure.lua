@@ -200,8 +200,9 @@ function PlayerAdventure:getInnerBounds()
     return {x=self.x-INNER_W*k/2, y=self.y-INNER_H*k/2, w=INNER_W*k, h=INNER_H*k}
 end
 
+local HEAD_OB = {}                                              -- (caja de trabajo: sin una tabla nueva por llamada)
 function PlayerAdventure:getHeadPoint()
-    local ob = self:getOuterBounds()
+    local ob = self:getOuterBounds(HEAD_OB)
     return ob.x + ob.w * 0.5, ob.y + ob.h * 0.05
 end
 
@@ -261,7 +262,8 @@ end
 function PlayerAdventure:canStand(level)
     local foot = self.y + OUTER_YOFF + OUTER_H / 2
     local top  = foot - OUTER_H
-    for _, px in ipairs({ self.x - self.w/2 + 4, self.x, self.x + self.w/2 - 4 }) do
+    for k = 1, 3 do                                             -- (izquierda, centro, derecha; sin tabla por llamada)
+        local px = (k == 1 and self.x - self.w/2 + 4) or (k == 2 and self.x) or (self.x + self.w/2 - 4)
         local py = top + 1
         while true do
             if level:collisionAt(px, py) then return false end
@@ -770,9 +772,10 @@ end
 local PSP = require 'src/player/PlayerSprite'
 local LOOK_HOLD, IDLE_LONG_AT, IDLE_LONG_T = 0.6, 5, 1.25
 local function tick(self, k, dt) local v = self[k]; if v and v > 0 then self[k] = math.max(0, v - dt) end end
+local POSE_TIMERS = { 'landPoseT', 'throwPoseT', 'pushPoseT' }   -- (una vez: antes, una tabla nueva por fotograma)
 function PlayerAdventure:actionPose(dt, moveX)
     if self.dying or self.basicPoses or self.flight then return end
-    for _, k in ipairs({ 'landPoseT', 'throwPoseT', 'pushPoseT' }) do tick(self, k, dt) end
+    for _, k in ipairs(POSE_TIMERS) do tick(self, k, dt) end
     local still = self.onGround and math.abs(self.vx or 0) < 20 and not self.inWater
     self.lookUpT = (still and not self.crouching and not self.carrying and Input.down('grab')) and (self.lookUpT or 0) + dt or 0
     self.lookDownT = (still and self.crouching and Input.down('crouch')) and (self.lookDownT or 0) + dt or 0

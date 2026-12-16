@@ -83,12 +83,13 @@ end
 -- empezar; fuera del agua (o en agua normal) se pone a 0. Simulación: va en el estado propio (40), el cliente lo predice.
 local FROST_ICE = 3                         -- s dentro del bloque de hielo (machacar lo acorta: ICE_MASH)
 PlayerAdventure.FROST_ICE = FROST_ICE
+local FROST_OB = {}                                             -- (caja de trabajo: sin una tabla nueva por fotograma)
 function PlayerAdventure:updateFrost(dt, level)
     if self.dying or self.immortal or self.frozen then return end
     if (self.iceT or 0) > 0 then self.frostT = 0; return end
     local cold
     if self.inWater and level and level.coldAt then
-        local ob = self:getOuterBounds()
+        local ob = self:getOuterBounds(FROST_OB)
         cold = level:coldAt(ob.x + ob.w / 2, ob.y + ob.h / 2)
     end
     if not cold then self.frostT = 0; return end

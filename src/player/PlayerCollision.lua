@@ -16,14 +16,16 @@ local INNER_W, INNER_H = P.INNER_W, P.INNER_H
 -- Si el jugador (en el suelo) está apoyado SOLO sobre plataformas
 -- traspasables, devuelve la Y de su cara superior; si algo no traspasable lo
 -- sostiene (sólido, plataforma normal...), devuelve nil.
+local DROP_OB = {}                                              -- (caja de trabajo: sin tablas nuevas por fotograma)
 local function dropPlatformTop(pa, level)
-    local ob    = pa:getOuterBounds()
+    local ob    = pa:getOuterBounds(DROP_OB)
     local footY = ob.y + ob.h + 2
     -- (de pie en un CUERPO traspasable — un platillo de la Balanza: `oneway` + `dropThrough` —: su cara)
     local sb = pa.standBody
     if sb and sb.oneway and sb.dropThrough and sb.alive ~= false then return sb:getOuterBounds().y end
     local top
-    for _, cx in ipairs({ pa.x - pa.w/2 + 4, pa.x, pa.x + pa.w/2 - 4 }) do
+    for k = 1, 3 do                                             -- (izquierda, centro, derecha)
+        local cx = (k == 1 and pa.x - pa.w/2 + 4) or (k == 2 and pa.x) or (pa.x + pa.w/2 - 4)
         local t = level:getDefAt(cx, footY)
         if t.collision == 'oneway' and t.dropThrough then
             top = math.floor(footY / TILE_PX) * TILE_PX + t.hitbox.y * TILE_PX
@@ -120,7 +122,7 @@ function PlayerAdventure:moveAndCollide(level, dx, dy)
     -- Caja con la que choca: la de pie o, agachado, la baja (mismos pies)
     local yoff, hh = OUTER_YOFF * (self.sizeK or 1), self.h/2           -- (sizeK: power-up PEQUEÑO)
     if self.crouching then
-        local ob = self:getOuterBounds()
+        local ob = self:getOuterBounds(DROP_OB)
         hh = ob.h / 2
         yoff = ob.y + hh - self.y
     end
@@ -432,15 +434,14 @@ function PlayerAdventure:moveAndCollide(level, dx, dy)
         local ib = self:getInnerBounds()
         ih2, iy = ib.h/2, ib.y + ib.h/2
     end
-    local corners={
-        {x-iw2+2,iy-ih2+2},{x+iw2-2,iy-ih2+2},
-        {x-iw2+2,iy+ih2-2},{x+iw2-2,iy+ih2-2},
-    }
-    for _,c in ipairs(corners) do
-        local t = level:contactAt(c[1],c[2])
+    -- (las cuatro esquinas, en el mismo orden de siempre, sin crear tablas en cada fotograma)
+    local xl, xr, yt, yb = x - iw2 + 2, x + iw2 - 2, iy - ih2 + 2, iy + ih2 - 2
+    for k = 1, 4 do
+        local cx, cy = (k % 2 == 1) and xl or xr, (k <= 2) and yt or yb
+        local t = level:contactAt(cx, cy)
         if t then
-            if t.mat.contact == 'kill' and self:hazardHit(require('src/player/DamageSource').make(t.name, nil, (math.floor(c[1] / TILE_PX) + 0.5) * TILE_PX)) then return end   -- (la lava: tile `danger`)
-            if t.mat.contact == 'hurt' and not self:ghostPasses(t) and self:hurt(1, require('src/player/DamageSource').make(t.name, nil, (math.floor(c[1] / TILE_PX) + 0.5) * TILE_PX)) then return end   -- (FANTASMA: PlayerPowerups)
+            if t.mat.contact == 'kill' and self:hazardHit(require('src/player/DamageSource').make(t.name, nil, (math.floor(cx / TILE_PX) + 0.5) * TILE_PX)) then return end   -- (la lava: tile `danger`)
+            if t.mat.contact == 'hurt' and not self:ghostPasses(t) and self:hurt(1, require('src/player/DamageSource').make(t.name, nil, (math.floor(cx / TILE_PX) + 0.5) * TILE_PX)) then return end   -- (FANTASMA: PlayerPowerups)
         end
     end
 
