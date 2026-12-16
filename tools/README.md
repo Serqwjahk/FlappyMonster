@@ -76,6 +76,8 @@ and their own folder to `sys.path`; scripts that import each other sit in the sa
 | `bosses/make_snowboss_sprites.py`, `make_snowboss_cracks.py` | `bosses/snowboss/` | not re-run |
 | `bosses/make_verity_body.py --apply` | `bosses/snowboss/verity/body-Sheet.png` from the user's palette | when the user edits Verity's palette |
 | `world/make_terrain.py`, `make_world_art.py`, `make_snow_sprites.py`, `make_biome_art.py` | `world/tiles/`, mortar, checkpoints, lava, volcano and meadow art | terrain yes (verified); **make_world_art NO for checkpoints (hand-edited)** |
+| `world/make_bomb_rock.py` | `world/tiles/bomb_rock.png` (the cracked rock, 2026-12-16; `--preview` → `~/FlappyMonster_pruebas/roca_bomba/`) | yes |
+| `world/make_forest_tiles.py` | `world/tiles/bark.png`, `foliage.png`, `leaf_platform.png` (the forest pack, 2026-12-16; `--preview` → `~/FlappyMonster_pruebas/bosque/`) | yes |
 | `world/make_frozen_tiles.py [--apply] [--snow A\|B] [--ice A\|B] [--seam A\|B]` | the layered snow and ice (`world/tiles/snow*`, `ice*`, the snow seam `snow_spill`) and the frozen pack (`frost_brick`, `ice_rock`, `ice_brick`, `glacier_ice`, `snow_brick`, `frost_top`, `ice_pillar*`, `frost_window`, `frost_platform`, `ice_ledge`); sheet in `FlappyMonster_pruebas/tiles_helados/paquete/` | yes (nothing hand-edited yet) |
 | `world/make_sky.py` | `world/sky/` | yes (verified) |
 | `world/make_decorations.py` | `world/decorations/` | not re-run (never overwrites without `--force`) |

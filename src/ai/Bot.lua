@@ -67,7 +67,7 @@ local function breakableUnder(level, pa)
     local r = math.floor((ob.y + ob.h + 6) / TILE_PX) + 1
     for _, x in ipairs({ ob.x + 2, ob.x + ob.w - 2 }) do
         local d = level:getDef(math.floor(x / TILE_PX) + 1, r)
-        if d and d.breakable then return true end
+        if d and d.breakable and not d.blastOnly then return true end     -- (la roca agrietada no cede a un ground pound)
     end
     return false
 end

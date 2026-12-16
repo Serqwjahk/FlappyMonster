@@ -196,7 +196,7 @@ function Ship:impact(level, row, top)
     local c0, c1 = self:breakCols()
     local broke = 0
     for c = c0, c1 do
-        if level:getDef(c, row).breakable and level:breakTile(c, row) then
+        if require('src/world/tiles/TileTypes').hitBreaks(level:getDef(c, row)) and level:breakTile(c, row) then
             broke = broke + 1
             Entity.emitFx('block_break', (c - 1) * T, (row - 1) * T)
         end

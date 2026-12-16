@@ -72,6 +72,10 @@ Every tile registered in `src/world/tiles/Tiles.lua`. **Id** is stored in the le
 | 68 | `crystal_ledge` | Repisa de cristal (traspasable) | Plataformas | oneway (drop-through) | frost_stone | partial hitbox |
 | 69 | `timer_star` | Estrella del botón (de bloque rompible) | Mecanismos | none | default | hidden in editor |
 | 70 | `timer_star_snow` | Estrella del botón (de nieve prensada) | Mecanismos | none | default | hidden in editor |
+| 71 | `bomb_rock` | Roca agrietada (solo bombas) | Terreno | solid | stone | breakable |
+| 72 | `bark` | Corteza (tronco) | Terreno | solid | wood | joins `bark` |
+| 73 | `foliage` | Follaje (seto) | Terreno | solid | grass | joins `foliage` |
+| 74 | `leaf_platform` | Plataforma de hojas (traspasable) | Plataformas | oneway (drop-through) | grass | partial hitbox |
 
 ## Materials
 

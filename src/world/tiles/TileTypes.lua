@@ -128,6 +128,12 @@ function TileTypes.categoryOrder(c)
 end
 
 -- Tipo por id. Ids desconocidos (nivel hecho con un catálogo más nuevo) → vacío.
+-- ¿La rompe un GOLPE (cabezazo, ground pound, el picado de un jefe)? Los rompibles sí, salvo los `blastOnly` (la roca
+-- agrietada: solo explosiones — systems/Explosions usa `breakable` y la rompe —). Una regla para todos los que golpean.
+function TileTypes.hitBreaks(t)
+    return t ~= nil and t.breakable == true and not t.blastOnly
+end
+
 function TileTypes.get(id)
     return TileTypes.byId[id] or TileTypes.byId[0]
 end

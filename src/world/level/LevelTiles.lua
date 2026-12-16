@@ -54,7 +54,10 @@ end
 -- decide la animación del bloque (saltito / aplastarse, ver tileBump).
 function Level:hitTile(col, row, from)
     local def = self:getDef(col, row)
-    if def.breakable then return self:breakTile(col, row) and 'break' or nil end
+    if def.breakable then
+        if def.blastOnly then return nil end                    -- (la roca agrietada: solo explosiones)
+        return self:breakTile(col, row) and 'break' or nil
+    end
     -- Hielo fino: un ground pound encima avanza 3 estados; un cabezazo, 1
     if def.thinIce then return self:crackIce(col, row, (from == 'pound') and 3 or 1, from) end
     if not def.toggle or self.canBreak == false then return nil end

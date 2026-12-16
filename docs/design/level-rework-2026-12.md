@@ -1,7 +1,7 @@
 # The general level rework (2026-12-16)
 
-**Status: APPROVED by the user (2026-12-16, verdicts in §10). World 1 and 2 sketches approved (§11); 1-2 BUILT (not played yet). Entities now wait
-for the player (§12, built). Next: 1-3.**
+**Status: APPROVED by the user (2026-12-16, verdicts in §10). World 1 and 2 sketches approved (§11); 1-2 and 1-3 BUILT (not played yet). Entities
+now wait for the player (§12, built). Next: the rest of world 1 (1-1, bonus, boss approach), then world 2.**
 
 The user (2026-12-16): the levels Claude generated in the first batches all look like the same level slightly
 remixed. Find every one of them, compare them with the levels the user made by hand (structure, layout, decoration),
@@ -443,6 +443,11 @@ stars (the alternative to the bomb beside the wall); the crater chamber comes ou
 finish. New sign text `tut.bomb`. Mode list unchanged (race, hunt): the timer button made Hunt disappear (it counted
 as a respawning stompable enemy) → `ModeTypes.entityInfo` counts only enemies now. Saves: `Save.REBUILT` forgets the
 lives taken in the old layout. Preview: `~/FlappyMonster_pruebas/rework_niveles/pradera_explosiva/vista_previa.png`.
+The user (2026-12-16): fine, but the bombs were optional where a head bump or a ground pound opened the same bricks →
+a new tile, the **cracked rock** (`bomb_rock`, only explosions break it,
+[tiles-and-blocks](../gameplay/tiles-and-blocks.md#hitting-blocks-breakable-onoff-activators-and-onoff-blocks)), now
+on the first boulder and the floor under it, the crater floor to the extra-life chamber (the bomb chain is the way in)
+and a star nook at the foot of the hill (for the bombs kicked down the slope).
 
 The Evil Monster bombed the meadow: the surface is craters and mounds, and under it run the rabbits' burrows. Two
 layers all the way: the SURFACE (open, fast, Gummies and Gusts) and the BURROWS (closed, bombs open them, the loot).
@@ -471,6 +476,16 @@ the next.
 5. *The finish hill* (125-140): the burrow and the surface both come out at the finish.
 
 ### 1-3 `bosque_interruptores` — "the switch woods" (~130 × 26, target 2.5)
+
+**BUILT 2026-12-16 (not played yet)**, `tools/levelgen/levels_rework_bosque_interruptores.py` (132 × 26). Differences
+from the sketch: ON/OFF blocks follow THEIR activator (no global state), so each section has its own (A1-A5) placed
+INSIDE the walkway with a mound under it on the floor: head bump from below or ground pound from above, from either
+side of what it opens or closes. A1 opens a log gap in a huge trunk (the only mandatory switch); the thicket's walkway
+is crossed in two halves around A4 (OFF half, pound A4, ON half); the floor cage star opens only in ON. The forest is
+built with a NEW tile pack (bark, foliage, leaf platform: [tiles-and-blocks](../gameplay/tiles-and-blocks.md#the-forest-pack-tiles-72-74-2026-12-16)):
+trunks and crowns on the background plane, the hollow tree and the gate in bark, the treetops are leaf platforms.
+Checks: floor route with only A1 ON, walkway route with all ON (in two stretches around A4). Preview:
+`~/FlappyMonster_pruebas/rework_niveles/bosque_interruptores/vista_previa.png`.
 
 A forest on three tiers: the FLOOR (roots, crabs, spikes), the TRUNKS (branches, Gummies) and the CANOPY (trampoline
 leaves, Gusts). ON/OFF is global: ON = the log bridges between trunks are out; OFF = the log walls on the floor are

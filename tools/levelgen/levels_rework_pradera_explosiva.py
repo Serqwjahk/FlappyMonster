@@ -20,17 +20,19 @@ Comprobación: `level_solve` no rompe bloques: `OPEN=1` escribe la variante RESU
     OPEN=1 python3 tools/levelgen/build.py --only pradera_explosiva --out <carpeta>
 
 Tramos (columnas; S = fila de la superficie):
-  1  2-31    los cráteres: una roca agrietada con una bomba al pie (el cartel); por encima, un montículo y un doble
-             salto (estrellas). La bomba también abre el suelo: la madriguera A (comida, estrellas), con salida
-  2  32-62   la colina: bombas arriba (pateadas ruedan cuesta abajo) y el Soplón al otro lado de la cresta. Debajo, la
-             madriguera B (se entra con ground pound: el cartel): el BOTÓN TEMPORIZADOR (su techo de ladrillos y la
-             tapia se vuelven estrellas) o la bomba de dentro abren la tapia: la vida extra
+  1  2-31    los cráteres: una ROCA AGRIETADA (solo las bombas la rompen) con una bomba al pie (el cartel); por encima,
+             un montículo y un doble salto (estrellas). La bomba también abre el suelo de roca: la madriguera A (comida,
+             estrellas), que también se alcanza por su salida
+  2  32-62   la colina: bombas arriba (pateadas ruedan cuesta abajo) y el Soplón al otro lado de la cresta; al pie, a la
+             derecha, un hueco con una estrella tapado con roca. Debajo, la madriguera B (se entra con ground pound: el
+             cartel): el BOTÓN TEMPORIZADOR (su techo de ladrillos y la tapia se vuelven estrellas) o la bomba de dentro
+             abren la tapia: la vida extra
   3  63-92   la granja bombardeada (punto de control 1 antes): por DENTRO (la puerta tapiada se abre con la bomba; los
              pisos rompibles se bajan con ground pound o se suben a cabezazos) o por el TEJADO (tablones fuera; la
              chimenea baja al desván). En el desván, tras una pared falsa, la estrella escondida (se ve por la ventana)
   4  93-124  el gran cráter (punto de control 2 antes): por el borde sobre terrones, o por el fondo; en el fondo, tres
-             bombas en fila (una enciende la siguiente) junto al suelo agrietado: la cámara de la vida extra, que sale
-             por un pozo junto a la meta
+             bombas en fila (una enciende la siguiente) junto al suelo de ROCA (solo así se abre): la cámara de la vida
+             extra, que sale por un pozo junto a la meta
   5  125-139 la meta en la loma
 """
 import os
@@ -45,6 +47,7 @@ def enc(i): return i % 16 + (i // 16) * ID_HIGH
 
 STRUCT = BORDER                  # lo construido (la granja): roca compacta, que retheme no convierte en césped
 FAKE = enc(20)                   # pared falsa (sin colisión)
+ROCK = enc(71)                   # roca agrietada: SOLO la rompen las explosiones (ni cabezazo ni ground pound)
 W, H, S = 140, 28, 19            # ancho, alto, fila de la superficie (lo que se pisa); de pie = S - 1
 T0, T1 = S + 2, S + 4            # las madrigueras: filas 21-23 (3 de alto), techo y suelo de 2
 
@@ -58,6 +61,10 @@ class P(Level):
     def brk(self, c0, r0, c1, r1):
         """Bloques rompibles (en la variante OPEN, ya rotos)"""
         self.rect(c0, r0, c1, r1, EMPTY if OPEN else BREAK)
+
+    def rock(self, c0, r0, c1, r1):
+        """Roca agrietada: solo una bomba la abre (en la variante OPEN, ya rota)"""
+        self.rect(c0, r0, c1, r1, EMPTY if OPEN else ROCK)
 
     def walk(self, typ, c0, c1, r=S - 1, **props):
         return self.ent(typ, (c0 + c1) // 2, r, patrol={'left': c0, 'right': c1}, **props)
@@ -83,10 +90,10 @@ def pradera_explosiva():
     L.ent('hint', 15, S - 1, text='tut.bomb')
     L.set(17, S - 1, SOLID)                                   # tocón
     L.rect(19, S - 2, 20, S - 1)                              # montículo (2 de alto): desde él, doble salto sobre la roca
-    L.brk(23, S - 4, 24, S - 1)                               # la ROCA agrietada (4 de alto)
+    L.rock(23, S - 4, 24, S - 1)                              # la ROCA agrietada (4 de alto): solo la bomba
     L.bomb(22, S - 1)                                         # al pie de la roca
     L.ent('star', 22, S - 6); L.ent('star', 24, S - 6)        # sobre la roca: premio del doble salto
-    L.brk(22, S, 24, S + 1)                                   # el suelo bajo la roca: también cede (bomba o ground pound)
+    L.rock(22, S, 24, S + 1)                                  # el suelo bajo la roca: también roca (la bomba lo abre)
     # madriguera A (21-35): comida, dos estrellas, un cangrejo; sale por el agujero 34-35
     L.burrow(21, 36)
     L.walk('crabby_river', 26, 31, T1)
@@ -101,6 +108,9 @@ def pradera_explosiva():
     L.bomb(48, S - 7); L.bomb(53, S - 7)                      # en los bordes de la cima: pateadas, ruedan cuesta abajo
     L.ent('star', 50, S - 9)
     L.ent('gust', 56, S - 8)                                  # al otro lado de la cresta
+    # al pie de la colina, a la derecha: un hueco tapado con roca (las bombas pateadas desde la cima caen cerca)
+    L.clear(57, S - 2, 58, S - 1); L.rock(59, S - 2, 59, S - 1)
+    L.ent('star', 57, S - 1)
     # madriguera B (37-62)
     L.burrow(37, 62)
     L.plat(37, 38, T0)                                        # (para volver a subir por la entrada)
@@ -149,7 +159,7 @@ def pradera_explosiva():
         L.rect(c, S - 2, c + 1, S - 2)
     L.ent('star', 110, S - 6)                                 # sobre los terrones
     L.bomb(101, S + 3, 8); L.bomb(104, S + 3, 8); L.bomb(107, S + 3, 8)     # en fila: una enciende la siguiente
-    L.brk(108, S + 4, 110, S + 4)                             # el suelo agrietado del fondo
+    L.rock(108, S + 4, 110, S + 4)                            # el suelo de roca del fondo: solo la fila de bombas
     L.walk('hopper', 112, 116, S + 3)
     # la cámara de abajo (filas 24-26) y su túnel hasta el pozo junto a la meta
     L.clear(105, S + 5, 131, S + 7)

@@ -11,7 +11,7 @@ destroys the user's hand edits (`--show` does too). Always `python3 tools/levelg
 ([retheme](retheme.md)), `add_apples.py` (places food; re-run after a rebuild), `make_sets.py` (film sets),
 `arenas/` (test arenas + their generators; boss levels graft them).
 
-**Checks:** `tools/tests/run.sh level_solve -- <level>` (with a BEAT CLOCK the time is part of the state — beep blocks, metronome platforms, clap spikes in every direction, orbiting stars, on-beat springs; long levels go in stretches: `START=col,row GOALCOL=c [GOALROW=r] [T0=s]`, 0.5.225; `levels_via_estelar.py` = `via_estelar`, [via-estelar-level](../design/via-estelar-level.md)) (can it be completed? a search with the REAL player
+**Checks:** `tools/tests/run.sh explore -- <level>` (every star, life, enemy and checkpoint reachable? one `level_solve EXPLORE=1` per checkpoint IN PARALLEL, each stopping when its stretch is covered, 2026-12-16; the solver also got faster: tile spike lookups cached in the engine), `tools/tests/run.sh level_solve -- <level>` (with a BEAT CLOCK the time is part of the state — beep blocks, metronome platforms, clap spikes in every direction, orbiting stars, on-beat springs; long levels go in stretches: `START=col,row GOALCOL=c [GOALROW=r] [T0=s]`, 0.5.225; `levels_via_estelar.py` = `via_estelar`, [via-estelar-level](../design/via-estelar-level.md)) (can it be completed? a search with the REAL player
 physics; closed Doors are solid, `DOORS=1,3` / `DOORS=all` opens them), `level_check` (validator + which modes list it + 20 s of entity simulation), `level_shots` (a picture of
 the whole level), `bot_nav` for arenas.
 
@@ -58,7 +58,7 @@ the whole level), `bot_nav` for arenas.
 **The general rework (2026-12, [level-rework-2026-12](../design/level-rework-2026-12.md)):** the levels of batch 2 are being
 rebuilt one by one, each in its own module `tools/levelgen/levels_rework_<level>.py` (its docstring = build order and
 sections); when one is rebuilt it leaves `levels_batch2.py`'s `BUILDERS`. Never build them from the batch-2 pieces
-again: those pieces are what made them all the same. Done: `pradera_explosiva`.
+again: those pieces are what made them all the same. Done: `pradera_explosiva`, `bosque_interruptores`.
 
 **Batch 2** (`tools/levelgen/levels_batch2.py`, 15 levels, 3.35.0): 10 race + hunt (pradera_explosiva, bosque_interruptores,
 playa_rebotes, arrecife_globo, cantera_dinamita, cumbres_escarcha, fabrica_criogenica, templo_del_eco (dark),

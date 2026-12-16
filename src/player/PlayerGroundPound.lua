@@ -3,6 +3,7 @@
 -- La carga PlayerAdventure.lua con require(...)(PlayerAdventure, P): añade sus funciones a la tabla PlayerAdventure. P = lo que
 -- antes eran locales del archivo y comparten las partes.
 local Noise = require 'src/world/systems/Noise'       -- (ruidos que oyen los enemigos: pasos, saltos, ground pound...)
+local TileTypes = require 'src/world/tiles/TileTypes'
 
 return function(PlayerAdventure, P)
 local PUFF_SCALE, PUFF_SPD, GP_WINDUP, GP_SPEED, GP_WATER, GP_PUSH_VX = P.PUFF_SCALE, P.PUFF_SPD, P.GP_WINDUP, P.GP_SPEED, P.GP_WATER, P.GP_PUSH_VX
@@ -36,7 +37,7 @@ function PlayerAdventure:updateGroundPound(dt, level)
                     local how = level:hitTile(c, r, 'pound')
                     -- (cliente online: el bloque lo rompe el servidor y su evento llega enseguida; predecir un
                     -- aterrizaje daba un impacto falso —sonido y polvo— y luego un tirón hacia abajo)
-                    if t.breakable and level.canBreak == false then broke = true end
+                    if TileTypes.hitBreaks(t) and level.canBreak == false then broke = true end   -- (la roca agrietada no cede)
                     if how == 'break' then
                         broke = true
                         if not t.thinIce then fx(self, 'block_break', (c-1)*T, (r-1)*T) end   -- (hielo: crackIce)

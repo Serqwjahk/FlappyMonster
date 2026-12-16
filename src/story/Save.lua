@@ -45,6 +45,7 @@ Save.UPGRADE = {
 -- un nivel = una línea aquí (o subir su número si se rehace otra vez). Mejor tiempo y nota se quedan.
 Save.REBUILT = {
     pradera_explosiva = 2,          -- (2026-12-16: la pradera bombardeada)
+    bosque_interruptores = 2,       -- (2026-12-16: el bosque en tres pisos)
 }
 function Save.forgetRebuilt(d)
     d.rebuilt = type(d.rebuilt) == 'table' and d.rebuilt or {}

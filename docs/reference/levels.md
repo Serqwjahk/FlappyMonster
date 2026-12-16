@@ -10,7 +10,7 @@ Every file in `assets/levels/` (73). **Story** = world number, world id and posi
 | `arrecife_globo` | Arrecife Globo / Puffer Reef | 142x28 | 2 costa · 4 | race, hunt, hide | `costa_2` |  | coast · depth underwater |
 | `bahia_de_las_mareas` | La Bahía de las Mareas / Tide Bay | 166x30 | 6 costa_helada · 3 | race | `nieve_2` |  | frozen_coast dusk · floods, snowfall |
 | `bajo_el_hielo` | Bajo el Hielo / Under the Ice | 166x24 | 6 costa_helada · 4 | race, hide | `nieve_1` |  | frozen_coast night · snowfall, depth underwater |
-| `bosque_interruptores` | Bosque de los Interruptores / Switch Woods | 161x28 | 1 pradera · 3 | race, hunt, hide | `pradera_1` |  | forest dusk |
+| `bosque_interruptores` | Bosque de los Interruptores / Switch Woods | 132x26 | 1 pradera · 3 | race, hunt, hide | `pradera_1` |  | forest dusk |
 | `cala_de_los_muelles` | Cala de los Muelles / Spring Cove | 92x28 | 2 costa · bonus | koth, hide | `costa_bonus` |  | coast · 2 point zones, match 100 s |
 | `cala_resaca` | Cala de la Resaca / Undertow Cove | 119x15 | 2 costa · boss |  | `costa_1` | `giantpuffer` | coast · floods |
 | `caldera_roja` | Caldera Roja / Red Caldera | 158x28 | 8 final · 2 | race, hunt, hide | `volcan_1` |  | volcano dusk · depth magma |

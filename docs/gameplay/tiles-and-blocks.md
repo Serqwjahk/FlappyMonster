@@ -100,6 +100,15 @@ if it should exist as a mini block, add it to `SubTiles.KINDS`. Then
   `level.tileAnim`, advanced in `Level:update`): head = hop up, pound = the same hop
   DOWN (0.22 s, 0.22 tile). Online: tile event field `from`.
 
+- **Cracked rock** (`bomb_rock`, id 71, 2026-12-16, the user): a breakable block that ONLY explosions break (bombs,
+  the Thunder Crate: `Explosions.blast` breaks every `breakable`). Head bumps, ground pounds and the Evil Ship's dive
+  leave it, and the timer button does not turn it into stars. The rule is one flag in the base: `blastOnly = true`,
+  read through `TileTypes.hitBreaks(def)` (`breakable and not blastOnly`) by `Level:hitTile`, the ground pound's online
+  prediction, the Evil Ship and the bot. Why: with plain bricks the player could open every bomb puzzle with the head
+  and never use a bomb. Art: `assets/images/world/tiles/bomb_rock.png` (`tools/art/world/make_bomb_rock.py`: a warm
+  grey boulder with black cracks bursting from the centre, unlike the dark stone and the brown brick). First used in
+  `pradera_explosiva`. Test: `mechanics roca_bomba`.
+
 - **Timer button** (2026-12-07, the user; [design](../design/new-objects-2026-12.md#3-timer-button-the-users-words)):
   item `timerswitch` ("Botón temporizador", Mecanismos; `entities/types/mechanisms/timerswitch.lua`, art
   `make_timer_switch.py`, sound `timerPress`). Carried like the small box; pressed by JUMPING ON IT or a GROUND POUND
@@ -183,6 +192,18 @@ Cold light colours, never pink / cyan (the Beep Blocks) nor bright gold (the rhy
 effective"): a flat colour with two wavy strata, two pebbles and three star specks; the per-pixel-noise original is in
 `FlappyMonster_originals/world/tiles/nebula_rock.png`, before / after in `FlappyMonster_pruebas/via_estelar/bloques/roca_nebular_antes_despues.png`. Star crystal, nebula
 rock, cloud block and star brick are also MINI BLOCK kinds (0.5.230: the relief of the new Starway levels, `tools/levelgen/geo.py`).
+
+## The forest pack (tiles 72-74, 2026-12-16)
+
+There was no wood or leaf block (trees were only 5-8 tile decorations), and the three-tier forest of
+`bosque_interruptores` did not read as a forest. `src/world/tiles/types/forest_pack.lua`, art
+`tools/art/world/make_forest_tiles.py` (`--preview` → `~/FlappyMonster_pruebas/bosque/`):
+- `bark` 72 "Corteza (tronco)": solid wood, vertical grain, tiles both ways; trunks, the hollow tree, arches; on the
+  background plane, the trunks behind the walkways.
+- `foliage` 73 "Follaje (seto)": a full leaf block, solid (the background plane only takes blocks with collision:
+  `BackPlane.allows`); crowns on the plane, a hedge in front.
+- `leaf_platform` 74 "Plataforma de hojas": a drop-through branch with leaves (hitbox like the wooden one), the treetops.
+Not judged by the user yet (looks).
 
 ## Secret exit
 
