@@ -148,6 +148,20 @@ local function solve(path)
         for _, d in ipairs(doors) do if d.k then o[#o + 1] = ('#%s %s'):format(d.props.id or 1, d.k >= 1 and 'abierta' or 'cerrada') end end
         if #o > 0 then print('puertas: ' .. table.concat(o, ', ')) end
     end
+    -- CORRIENTES DE BURBUJAS (2026-12-16, Playa de los Rebotes): instancias de verdad y su empuje (systems/Push, el mismo
+    -- de la partida); sin ellas, una poza de la que solo se sale con la corriente parecía una trampa
+    local bubbles = {}
+    for _, pl in ipairs(level.entities) do
+        if pl.type == 'bubbles_up' or pl.type == 'bubbles_down' then
+            local e = Entities.create(pl)
+            e:updateCustom(0, level)
+            bubbles[#bubbles + 1] = e
+        end
+    end
+    if #bubbles > 0 then
+        level.pushers = require('src/world/systems/Push').collect(bubbles)
+        print(('corrientes de burbujas: %d'):format(#bubbles))
+    end
     local tramps = {}
     for _, e in ipairs(data.entities or {}) do
         local d = e.type:match('^trampoline_?(%a*)$')

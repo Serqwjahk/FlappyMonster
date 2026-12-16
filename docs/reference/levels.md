@@ -42,7 +42,7 @@ Every file in `assets/levels/` (73). **Story** = world number, world id and posi
 | `isla_flotante` | Isla Flotante / Floating Island | 60x22 | 1 pradera · bonus | koth | `pradera_bonus` |  | meadow · 1 point zone, match 100 s |
 | `jardin_de_la_reina` | Jardín de la Reina / The Queen's Garden | 56x16 |  |  | `jungla_1` | `carnqueen` | jungle day · depth temple |
 | `jardin_gummies` | Jardín de Gummies / Gummy Garden | 120x16 |  | hunt | `pradera_1` |  | forest |
-| `jungla_colgante` | Jungla Colgante / Hanging Jungle | 155x28 | 2 costa · 2 | race, hunt, hide | `costa_2` |  | coast |
+| `jungla_colgante` | Jungla Colgante / Hanging Jungle | 136x36 | 2 costa · 2 | race, hunt, hide | `costa_2` |  | coast |
 | `la_cima` | La Cima / The Summit | 48x18 | 5 nieve · bonus | koth | `montana_bonus` |  | snow day · 1 point zone, snowfall, match 100 s |
 | `la_estampida` | La Estampida / The Stampede | 200x11 | 3 jungla · 4 | race | `jungla_2` |  | jungle dusk · auto-scroll |
 | `laberinto_submarino` | Laberinto Submarino / Undersea Labyrinth | 134x55 | 7 cuevas · 3 | race | `cuevas_2` |  | cave · par 300 s, depth abyss |
@@ -55,7 +55,7 @@ Every file in `assets/levels/` (73). **Story** = world number, world id and posi
 | `mina_inundada` | Mina Inundada / Flooded Mine | 100x26 |  | hunt | `fortaleza_1` |  | mountain · depth cave |
 | `nido_del_escorpion` | Nido del Escorpión / The Scorpion's Nest | 68x17 |  |  | `volcan_1` | `giantscorpion` | volcano dusk · depth magma |
 | `nivel01` | Laberinto Abisal / Abyssal Labyrinth | 60x28 | 7 cuevas · 2 |  | `cuevas_1` |  | cave · depth abyss |
-| `playa_rebotes` | Playa de los Rebotes / Bounce Beach | 170x28 | 2 costa · 1 | race, hunt, hide | `costa_1` |  | coast |
+| `playa_rebotes` | Playa de los Rebotes / Bounce Beach | 150x24 | 2 costa · 1 | race, hunt, hide | `costa_1` |  | coast · floods |
 | `pradera_explosiva` | Pradera Explosiva / Boom Meadow | 140x28 | 1 pradera · 2 | race, hunt, hide | `pradera_2` |  | meadow |
 | `prueba_duelo_ritmo` | Prueba: duelo de ritmo / Test: rhythm duel | 48x15 |  |  |  | `groovecrab` | coast |
 | `pulsar` | Púlsar / Pulsar | 240x40 |  | race | `estelar_pulsar` |  | starway night |

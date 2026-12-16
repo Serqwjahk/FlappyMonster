@@ -1,8 +1,8 @@
 # The general level rework (2026-12-16)
 
 **Status: APPROVED by the user (2026-12-16, verdicts in §10). World 1 and 2 sketches approved (§11); 1-2 and 1-3 BUILT (not played yet). Entities
-now wait for the player (§12, built). World 1 done (1-1, bonus and boss approach
-touched, not played). Next: world 2.**
+now wait for the player (§12, built). World 1 done; world 2: 2-1 and 2-2 BUILT (not
+played). Next: 2-3, 2-4, the bonus and the boss approach.**
 
 The user (2026-12-16): the levels Claude generated in the first batches all look like the same level slightly
 remixed. Find every one of them, compare them with the levels the user made by hand (structure, layout, decoration),
@@ -535,6 +535,16 @@ switch is always reachable from both sides of any wall it controls: checked with
 
 ### 2-1 `playa_rebotes` — "low tide" (~150 × 22, target 3)
 
+**BUILT 2026-12-16 (not played yet)**, `tools/levelgen/levels_rework_playa_rebotes.py` (150 × 24). With the world-1
+rule (§13) "make the player explore": the finish is on a sea cliff over a DRY LAGOON (a well between a wall with a
+mouth at sand level and the cliff); a switch-controlled flood fills it and its bubble column lifts you up the cliff;
+the SLUICE (an Activator linked to the flood) hangs from the roof of the sea cave under the rock arch — the branch that
+looks optional. Planks get you out of the dry lagoon; a sign says where the sluice is (`tut.sluice`). The lesson pool
+(`tut.bubbles`): you drop in from the dune and only the column gets you onto the bank. The wreck's hold is flooded
+(enter by diving through the hull's hole; the column rises through the deck hatch). Ground enemies roam. Checks (the
+solver now simulates bubble columns): every stretch; the dry lagoon stops the run, the flooded copy (`FULL=1`) reaches
+the finish. To judge: the wreck reads more like a tank than a boat, the lagoon wall is a thin pillar over its mouth.
+
 A beach at low tide: dry SANDBARS on top and ROCK POOLS below them. The sandbars are the bouncing route (crab
 trampolines, the coast's crabs); the pools are the swimming route (pufferfish, stars, and the **up bubble columns**,
 introduced here: a column pops you out of the pool onto a ledge you could not reach from the sand). Neither route is
@@ -557,6 +567,16 @@ the "right" one: they swap leads every section.
    dune with the extra life; the finish on the far dune.
 
 ### 2-2 `jungla_colgante` — "the cliff jungle" (~140 × 34, target 3.5)
+
+**BUILT 2026-12-16 (not played yet)**, `tools/levelgen/levels_rework_jungla_colgante.py` (136 × 36). Three bands joined
+everywhere (overhangs with 5-wide gaps on top — miss one and you drop a band, you do not die —, hanging ledges, the sea
+with islets and liana ladders). The "explore" driver, not another switch hunt: a ROCK CAPE cuts all three bands in the
+middle; the only way past is a tunnel at the sea floor, reached fast by a DOWN bubble column (its introduction,
+`tut.bubbles_down`), with an air pocket under the cape; an up column brings you back to the surface, then you climb back
+to the clifftop finish. The extra life: a ledge pool whose down column pulls you into a roofed cave (in by the right
+mouth, out by the left one, up submerged liana planks). Overhangs and ledges taper underneath (no flat slabs). Kept the
+`beach` theme (the user moved this level away from `tropical` earlier). Checks: every stretch, the cave in and out, and
+the cape cannot be passed over the top.
 
 A jungle hanging from sea cliffs: wide AND tall, three bands joined everywhere. TOP: the cliff edge, jungle floor
 with crabs. MIDDLE: the cliff face, platforms hanging from overhangs on lianas, nests, pools on ledges. BOTTOM: the
