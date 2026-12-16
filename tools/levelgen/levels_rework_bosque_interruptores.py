@@ -17,9 +17,9 @@ Cómo se hace (en este orden):
     python3 tools/levelgen/levels_rework_bosque_interruptores.py --plane
 
 Comprobación: `level_solve` no golpea Activadores. SWON=<nombres> escribe la variante con esos Activadores ya en ON
-(A1..A5; `all` = todos): el camino del SUELO tiene que llegar con solo A1 en ON (la puerta de troncos del principio),
-y el de los TRONCOS con todos en ON:
-    SWON=A1 python3 tools/levelgen/build.py --only bosque_interruptores --out <carpeta>
+(A1..A4, K1..K3; `all` = todos): el camino del SUELO tiene que llegar con A1 y los tres sellos en ON, y el de los
+TRONCOS con todos en ON:
+    SWON=A1,K1,K2,K3 python3 tools/levelgen/build.py --only bosque_interruptores --out <carpeta>
     SWON=all python3 tools/levelgen/build.py --only bosque_interruptores --out <carpeta>
 
 Tramos (columnas; suelo en la fila S, pasarela de los troncos en TR, copas en CA):
@@ -34,8 +34,11 @@ Tramos (columnas; suelo en la fila S, pasarela de los troncos en TR, copas en CA
   4  78-111  la espesura: espinas en el suelo con tocones (de tocón en tocón); arriba, el puente de troncos se cruza en dos
              mitades: la primera de Bloques OFF hasta el tocón de A4, ground pound → ON: la primera se va y aparece la
              segunda (Bloques ON). La jaula de Bloques OFF del suelo (estrella) solo se abre en ON. Copas con Soplones
-  5  112-131 la puerta del bosque (punto de control 2 antes): un arco de troncos con dos huecos — el de arriba (Bloques
-             OFF) y el de abajo (Bloques ON) —; A5 delante decide cuál está abierto. Los dos llevan a la meta
+  5  112-131 la puerta del bosque (punto de control 2 antes): un arco de troncos cerrado por TRES SELLOS — tres columnas
+             de Bloques OFF, cada una de un Activador escondido fuera del camino: K1 en la rama de hojas del fondo de las
+             copas de la arboleda, K2 en el piso alto del árbol hueco (hace falta A3 en ON para subir), K3 en el tocón
+             de en medio de las espinas de la espesura —. Ir hacia delante pulsando lo justo ya no basta: hay que
+             explorar los tres pisos (el usuario, 2026-12-16). El cartel lo dice (tut.seals)
 """
 import os
 from lib import *
@@ -69,7 +72,10 @@ class B(Level):
         self.fake_looks = []
 
     def walk(self, typ, c0, c1, r=S - 1, **props):
-        return self.ent(typ, (c0 + c1) // 2, r, patrol={'left': c0, 'right': c1}, **props)
+        """Un enemigo en (c0 + c1) / 2. Los de suelo (Gummy, Crabby) andan LIBRES, sin ruta fija (el usuario lo dejó así
+        en Pradera Explosiva); el Saltarín conserva su tramo"""
+        if typ == 'hopper': return self.ent(typ, (c0 + c1) // 2, r, patrol={'left': c0, 'right': c1}, **props)
+        return self.ent(typ, (c0 + c1) // 2, r, **props)
 
     def on_now(self, name):
         return 'all' in SWON or name in SWON
@@ -129,7 +135,8 @@ def bosque_interruptores():
     for c0, c1 in ((25, 30), (34, 38), (42, 46), (50, 56)):
         L.plat(c0, c1, CA, LEAFP)
     L.ent('gust', 40, CA - 2); L.ent('star', 36, CA - 1); L.ent('star', 44, CA - 1)
-    L.ent('extralife', 54, CA - 1)
+    L.act('K1', 53, CA, mound=False)                          # SELLO 1: en la rama de hojas del fondo (ground pound)
+    L.ent('extralife', 55, CA - 1)
     L.walk('hopper', 50, 56, CA - 1)
 
     # ── 3 · el árbol hueco (58-77) ──────────────────────────────────────────────────────────────────────────────────
@@ -144,6 +151,7 @@ def bosque_interruptores():
     L.blocks('on', 71, TR - 3, 73, TR - 3, 'A3')              # los escalones al piso alto (ON)
     L.blocks('on', 67, TR - 5, 69, TR - 5, 'A3')
     L.ent('apple', 72, S - 1)
+    L.act('K2', 63, CA, mound=False)                          # SELLO 2: en el piso alto (solo con A3 en ON se sube)
     L.walk('gummy', 69, 74, TR - 1)
     # la copa del árbol: encima del piso alto; por la corteza falsa del lado derecho, una repisa con la estrella
     L.set(T1, CA - 4, FAKE); L.set(T1, CA - 5, FAKE); L.fake_looks.append({'col': T1, 'row': CA - 5, 'look': 'bark'})
@@ -155,6 +163,7 @@ def bosque_interruptores():
     L.spikes(84, 104, S - 1)                                  # espinas
     for c in (88, 93, 98, 103):                               # tocones (de 4 en 4... salvo el de A4)
         L.rect(c, S - 2, c, S - 1)
+    L.act('K3', 98, S - 2, mound=False)                       # SELLO 3: el tocón de en medio de las espinas
     L.walk('hopper', 97, 99, S - 3)
     # el puente de troncos: pasarela 77-83 · 84-91 Bloques OFF · A4 (92) · 93 tablón · 94-101 Bloques ON · 102-111
     L.plat(77, 83, TR)
@@ -177,14 +186,14 @@ def bosque_interruptores():
     # ── 5 · la puerta del bosque (112-131) ──────────────────────────────────────────────────────────────────────────
     L.ent('checkpoint', 112, S - 1)
     L.ent('apple', 104, TR - 1)
-    L.plat(112, 118, TR)                                      # (hasta el hueco de arriba del arco)
-    L.act('A5', 115, TR)
+    L.ent('hint', 115, S - 1, text='tut.seals')
     G0, G1 = 119, 121                                         # el arco: troncos de 119 a 121, de la fila 8 al suelo
     L.rect(G0, 8, G1, S - 1, BARK)
-    L.clear(G0, TR - 3, G1, TR - 1); L.clear(G0, S - 3, G1, S - 1)
-    L.blocks('off', G0, TR - 3, G1, TR - 1, 'A5')             # el hueco de arriba: abierto en ON
-    L.blocks('on', G0, S - 3, G1, S - 1, 'A5')                # el de abajo: abierto en OFF
-    L.plat(G1 + 1, G1 + 3, TR)                                # (al otro lado, se baja)
+    L.clear(G0, S - 3, G1, S - 1)
+    # LOS TRES SELLOS: una columna de troncos (Bloques OFF) por cada Activador escondido; abiertos los tres, se pasa
+    L.blocks('off', G0, S - 3, G0, S - 1, 'K1')
+    L.blocks('off', G0 + 1, S - 3, G0 + 1, S - 1, 'K2')
+    L.blocks('off', G1, S - 3, G1, S - 1, 'K3')
     L.walk('gummy', 123, 127)
     L.finish(128, S - 1)
     return L

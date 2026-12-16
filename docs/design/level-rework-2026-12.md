@@ -1,7 +1,8 @@
 # The general level rework (2026-12-16)
 
 **Status: APPROVED by the user (2026-12-16, verdicts in §10). World 1 and 2 sketches approved (§11); 1-2 and 1-3 BUILT (not played yet). Entities
-now wait for the player (§12, built). Next: the rest of world 1 (1-1, bonus, boss approach), then world 2.**
+now wait for the player (§12, built). World 1 done (1-1, bonus and boss approach
+touched, not played). Next: world 2.**
 
 The user (2026-12-16): the levels Claude generated in the first batches all look like the same level slightly
 remixed. Find every one of them, compare them with the levels the user made by hand (structure, layout, decoration),
@@ -478,13 +479,14 @@ the next.
 ### 1-3 `bosque_interruptores` — "the switch woods" (~130 × 26, target 2.5)
 
 **BUILT 2026-12-16 (not played yet)**, `tools/levelgen/levels_rework_bosque_interruptores.py` (132 × 26). Differences
-from the sketch: ON/OFF blocks follow THEIR activator (no global state), so each section has its own (A1-A5) placed
+from the sketch: ON/OFF blocks follow THEIR activator (no global state), so each section has its own (A1-A4) placed
 INSIDE the walkway with a mound under it on the floor: head bump from below or ground pound from above, from either
 side of what it opens or closes. A1 opens a log gap in a huge trunk (the only mandatory switch); the thicket's walkway
 is crossed in two halves around A4 (OFF half, pound A4, ON half); the floor cage star opens only in ON. The forest is
 built with a NEW tile pack (bark, foliage, leaf platform: [tiles-and-blocks](../gameplay/tiles-and-blocks.md#the-forest-pack-tiles-72-74-2026-12-16)):
 trunks and crowns on the background plane, the hollow tree and the gate in bark, the treetops are leaf platforms.
-Checks: floor route with only A1 ON, walkway route with all ON (in two stretches around A4). Preview:
+The gate became THREE SEALS after the user played it (§13). Checks: floor route with A1 and the seals ON, walkway
+route with all ON (in two stretches around A4), each seal reachable, and the gate holds without them. Preview:
 `~/FlappyMonster_pruebas/rework_niveles/bosque_interruptores/vista_previa.png`.
 
 A forest on three tiers: the FLOOR (roots, crabs, spikes), the TRUNKS (branches, Gummies) and the CANOPY (trampoline
@@ -512,6 +514,15 @@ switch is always reachable from both sides of any wall it controls: checked with
    Both lead to the finish.
 
 ### World 1, the rest
+
+**BUILT 2026-12-16 (not played yet), as direct edits of the JSON files (their earlier hand edits kept):**
+- `valle_soleado`: the long spike floor (88-107) split into two 9-wide pits by a grass mound at 97-98. Menu scene seed
+  36 still reaches the finish (40 s, 0 deaths). Not done: the extra high route (1-1 stays the gentlest level).
+- `isla_flotante`: 12 hand-placed meadow decorations (banks and island; small ones only on the point zone).
+- `reino_gummy` approach: a castle wall at 50-53 from the ceiling to the floor; its gate is CRACKED ROCK with a
+  respawning bomb in front (the user's 1-2 rule: bombs required); a guard nook up in the wall with the extra life,
+  reached by planks; the courtyard (background-plane wall with merlons) with the checkpoint and the guards, now
+  roaming (no fixed patrols); the arena untouched. `Save.REBUILT` forgets its taken lives (the entity list changed).
 
 - **1-1 `valle_soleado`** (polish): cut the long spike floor (88-107) into two short ones with a rest mound; foreground
   clusters; a second route on the high ground of the first half (a ledge path with the star the flyer guards). Keep
@@ -610,6 +621,22 @@ directors, bosses, tides). **Reset: only opt-in per type and later**, for object
 start only when no player is near the object nor its start (never on screen), like boxes already do with `respawn`.
 **Built 2026-12-16** (the user: "haz lo de que se activen al estar cerca"): wake-up only, no reset. Described in
 [entities/overview](../entities/overview.md#waking-up-entities-wait-for-the-player-2026-12-16).
+
+## 13. The user's verdicts after playing world 1 (2026-12-16)
+
+- **The forest pack looked too detailed** for the game ("demasiado detallados… desentona por lo cargado y denso"): the
+  rest of the game's tiles are a flat base colour with a few sparse marks (dirt: 3 colours). Redrawn that way (bark,
+  foliage, leaf platform: 3 colours each, sparse marks). Rule for any new tile: match that density.
+- **1-2 is fine after the user's own touches.** What the user changed (take it into account in every bomb level): more
+  ROCK and solid instead of brick (bombs required: the brick ceiling of the burrow became solid, its wall and the
+  burrow exit rock, both farmhouse doors closed — one with rock —, a rock column on the roof), the TIMER BUTTON removed,
+  the crater's row of bombs replaced by a WALKING BOMB in the bowl plus bombs on the rim, the first bomb ON TOP of the
+  boulder, the climbing shaft with solid slabs instead of drop-through planks, and **ground enemies without fixed
+  patrols** (they roam). `levels_rework_pradera_explosiva.py` no longer matches the file: never rebuild 1-2 from it.
+- **1-3 let you just go forward** hitting the minimum switches. Fix: the forest gate is closed by THREE SEALS, three
+  columns of OFF blocks, each opened by its own Activator hidden off the path on a different tier (treetops of the
+  grove, the top floor of the hollow tree, a stump in the thorn field). A sign says where to look.
+- Not wanted: changing the dark stone farmhouse of 1-2 to bark.
 
 ## History
 

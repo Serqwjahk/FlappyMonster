@@ -24,57 +24,57 @@ TILES = os.path.join(ROOT, 'assets/images/world/tiles')
 def rgb(h, a=255): return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), a)
 
 
-BARK_PAL = {'D': rgb('3b2416'), 'd': rgb('4f311d'), '.': rgb('654026'), 'l': rgb('7a5131'), 'L': rgb('8f6440'),
-            'k': rgb('2c1a10')}
+# (2026-12-16, el usuario: la primera versión era demasiado detallada y densa para el estilo del juego — los demás tiles
+#  son un color de base con pocas marcas sueltas, como la tierra —: ahora 3 colores y marcas escasas)
+BARK_PAL = {'.': rgb('6b4428'), 'd': rgb('543420'), 'l': rgb('7f5534')}
 BARK = [
-    "d.l..dd.L.l.d..l",
-    "d.l..d..L.l.d.ll",
-    "d.l.dd..L..ld.l.",
-    "d..l.d.lL..ld.l.",
-    "dd.l.d.l.L.l.dl.",
-    ".d.l.d.l.L.l.d.l",
-    ".d.l..dl.L..ld.l",
-    ".dl...d.lL..l.dl",
-    ".dl..dd.l.L.l.d.",
-    "d.l..dd.l.L.l.d.",
-    "d.l..dd.l.L.ld..",
-    "d..l..d..lL.ld..",
-    "dd.l..d..l.Ll.d.",
-    ".d.l.dd..l.L.ld.",
-    ".d..ld..l..L.ld.",
-    ".d..ld..l.L..ld.",
+    "...d.......l....",
+    "...d.......l....",
+    "...d............",
+    "...........d....",
+    "..l........d....",
+    "..l........d....",
+    "........d.......",
+    "........d.......",
+    "...d....d.......",
+    "...d............",
+    "...d.......l....",
+    "...........l....",
+    ".l.........d....",
+    ".l.........d....",
+    "......d....d....",
+    "......d.........",
 ]
-LEAF_PAL = {'D': rgb('1f4a2a'), 'd': rgb('2b6235'), '.': rgb('377a3f'), 'l': rgb('4c9a4a'), 'L': rgb('6dbb5c'),
-            ' ': None}
+LEAF_PAL = {'.': rgb('3f8a45'), 'd': rgb('327038'), 'l': rgb('58a855'), ' ': None}
 FOLIAGE = [
-    "d.lL.d.l.dd.lL.d",
-    ".lLl..dl.d.lLl..",
-    "..l.dD.l..d.l.dD",
-    "d...d..dl.D..d..",
-    ".dl.lL..lLl.dl.l",
-    "lLl..l.d.l..lLl.",
-    ".l.dD..d...d.l.d",
-    "..d..dl.dlL.d..d",
-    "dlL.d.lLl.l..dl.",
-    ".l..D..l..d.lLl.",
-    "d.d..d...dD..l..",
-    ".dlLl.dl.l..d.dl",
-    "..l..lLl..dlL...",
-    "D..d..l.d..l.dD.",
-    ".d.lL..d.lL.d..l",
-    "l.dl..D..l..dl.L",
+    "................",
+    "..ll........d...",
+    "..l.........dd..",
+    "................",
+    ".......d........",
+    "......dd....ll..",
+    "............l...",
+    "................",
+    "..d.............",
+    "..dd.....ll.....",
+    ".........l......",
+    "................",
+    "....ll.......d..",
+    "....l.......dd..",
+    "................",
+    "................",
 ]
 LEAF_PLATFORM = [
-    " lL. lLl  .lL l ",
-    "lLl.lLl..lLl.lLl",
-    ".lLl.l.lLl.lLl..",
-    "d.l.d.lL.l.d.l.d",
-    "kkkkkkkkkkkkkkkk",
+    " ..l.. ...l.. .l",
+    ".l............l.",
+    "..d.....d.......",
     "bbbbbbbbbbbbbbbb",
-    "dD d.D  d.d D d.",
-    " d  .   D d  .  ",
-    " .  d     .  d  ",
-    "    .        .  ",
+    "kkkkkkkkkkkkkkkk",
+    " d     d     d  ",
+    "                ",
+    "                ",
+    "                ",
+    "                ",
     "                ",
     "                ",
     "                ",
@@ -82,7 +82,7 @@ LEAF_PLATFORM = [
     "                ",
     "                ",
 ]
-PLAT_PAL = dict(LEAF_PAL, k=rgb('3b2416'), b=rgb('654026'))
+PLAT_PAL = dict(LEAF_PAL, k=rgb('543420'), b=rgb('6b4428'))
 
 
 def draw(rows, pal):

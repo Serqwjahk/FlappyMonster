@@ -46,6 +46,7 @@ Save.UPGRADE = {
 Save.REBUILT = {
     pradera_explosiva = 2,          -- (2026-12-16: la pradera bombardeada)
     bosque_interruptores = 2,       -- (2026-12-16: el bosque en tres pisos)
+    reino_gummy = 2,                -- (2026-12-16: el muro del castillo antes de la arena; la vida extra, en la garita)
 }
 function Save.forgetRebuilt(d)
     d.rebuilt = type(d.rebuilt) == 'table' and d.rebuilt or {}
