@@ -80,6 +80,28 @@ landing mark; sprites in `assets/images/bosses/common/`). Asset layout: enemies 
 - Editor hook: `Cls.drawEditorOverlay(props, cx, cy, zoom)` draws extra help
   when the entity is selected (mortar detection radius).
 
+## Waking up: entities wait for the player (2026-12-16)
+
+The user: things placed in a level used to start their cycles when the level started, wherever the player was, so
+some arrived "spent" (the wind-driven icebergs). Now, as in retro games, **a placed entity sleeps until a player comes
+near** (`Sim.WAKE_X` = 18 tiles horizontally, `Sim.WAKE_Y` = 12 vertically, from the entity's position: more than half
+a screen, so it wakes before it is seen) and **never sleeps again** after that.
+
+- Where: `Sim.stepEntities` (`src/world/systems/Sim.lua`), the step shared by single player and the server; the online
+  client only draws snapshots, so the three places agree (rule 1). A sleeping entity is not updated at all (`e.dormant`).
+- The first step with players updates everything once (what types prepare in their first update), then marks the
+  far ones asleep. Entities born later (projectiles, minions, boss spawns) never sleep. With no players at all (test
+  harnesses that simulate alone) nothing sleeps; once asleep, an entity stays asleep while nobody is alive (online,
+  everyone dead).
+- Never asleep — `Entity:alwaysAwake()`: bosses (`def.boss`), directors (category `Directores`), beat-clock types
+  (`def.beat`) and types with **`awake = true`** in their definition: areas and level-wide cycles (flood, blizzard,
+  gravity zone, conveyor, point zone, bubbles, phase blocks, boss walls / glass, cable car, the mirror chase). A new
+  type that works over an AREA or a level-wide cycle adds `awake = true`; everything else sleeps by default (rule 2).
+- Not built (the user doubted it, Claude agreed): resetting objects when the player goes away and comes back. If ever
+  needed, only opt-in per type for objects that drift (icebergs), and only when no player is near the object nor its
+  start. Design: [level-rework-2026-12](../design/level-rework-2026-12.md) § 12.
+- Test: `mechanics despertar`.
+
 ## Player ↔ entity interactions
 
 **The special attack's burst** (Flappy levels, 0.5.169): `Entity:onSpecialHit(power, pa, dir)` → true absorbs the

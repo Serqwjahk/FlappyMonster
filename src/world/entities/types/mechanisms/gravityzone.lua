@@ -62,6 +62,7 @@ end
 local G = 'Gravedad'
 return {
     name = 'gravityzone', label = 'Zona de gravedad', category = 'Mecanismos', class = GZ,
+    awake = true,       -- (activo desde el inicio, lejos o no: un ÁREA o un ciclo de todo el nivel — Sim.stepEntities)
     description = 'Área que cambia solo la gravedad de todo lo que hay dentro (no a los jefes): baja = se cae despacio '
                .. 'y se salta más; alta = un salto sube un bloque, justo. Dentro, el sonido va más lento y con eco. '
                .. 'Arrastra la esquina para el tamaño.',

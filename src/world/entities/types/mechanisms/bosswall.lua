@@ -242,6 +242,7 @@ end
 
 return {
     name = 'bosswall', label = 'Bloque de jefe', category = 'Mecanismos',
+    awake = true,       -- (activo desde el inicio, lejos o no: un ÁREA o un ciclo de todo el nivel — Sim.stepEntities)
     description = 'Bloques invisibles y traspasables que aparecen al empezar la pelea de su zona de jefe '
                .. '(p. ej. para cerrar la arena) y desaparecen al vencer al jefe.',
     class = BW,

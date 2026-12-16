@@ -466,6 +466,7 @@ end
 local G = 'Persecución'
 return {
     name = 'mirrorchase', label = 'Espejo perseguidor', category = 'Jefes', class = Chase,
+    awake = true,       -- (activo desde el inicio, lejos o no: un ÁREA o un ciclo de todo el nivel — Sim.stepEntities)
     description = 'El Espejo persiguiendo en un nivel de CÁMARA AUTOMÁTICA: va suelto, se teletransporta y ataca sin parar '
                .. '(cae en picado desde un espejo, cruza la pantalla embistiendo, empuja de frente). No se le puede hacer nada; '
                .. 'sus ataques quitan 1 de vida y empujan hacia el borde; tocarlo mientras anda solo empuja. Su ritmo depende de la dificultad. El HUD dice ¡CORRE!',

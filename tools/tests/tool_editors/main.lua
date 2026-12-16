@@ -171,8 +171,9 @@ runtimeFlow = function(dt)
             for c = 1, W do row[c] = (r == H or c == 1 or c == W or r == 1) and 1 or 0 end
             tiles[r] = row
         end
-        Shell.play({ name = 'Del editor al juego', width = W, height = H, playerStart = { 3, 11 }, tiles = tiles, foliage = {}, vents = {}, background = 'meadow',
-                     entities = { { type = 'gloomy', col = 30, row = 11, props = { patrol = { left = 24, right = 40 }, senseRange = 0 } },
+        Shell.play({ name = 'Del editor al juego', width = W, height = H, playerStart = { 8, 11 }, tiles = tiles, foliage = {}, vents = {}, background = 'meadow',
+                     -- (el Gloomy a menos de Sim.WAKE_X casillas del inicio: lo lejano duerme hasta que te acercas)
+                     entities = { { type = 'gloomy', col = 25, row = 11, props = { patrol = { left = 23, right = 33 }, senseRange = 0 } },
                                   { type = 'bomb', col = 16, row = 11, props = { patrol = { left = 11, right = 21 }, trigger = 0 } },
                                   { type = 'trampoline', col = 7, row = 11 } } })
         RT.start = frame

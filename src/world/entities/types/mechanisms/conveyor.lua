@@ -312,6 +312,7 @@ end
 
 return {
     name = 'conveyor', label = 'Cinta transportadora', category = 'Mecanismos', class = Conv,
+    awake = true,       -- (activo desde el inicio, lejos o no: un ÁREA o un ciclo de todo el nivel — Sim.stepEntities)
     description = 'Cinta que lleva lo que está encima (jugadores, enemigos, objetos; no a los jefes). Plana o en '
                .. 'diagonal a 45° como una escalera mecánica. Los Activadores ON/OFF conectados la invierten. Arrastra '
                .. 'el otro extremo para el largo.',

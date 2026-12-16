@@ -166,6 +166,7 @@ end
 
 return {
     name = 'blizzard', label = 'Ventisca', category = 'Mecanismos', class = Bliz,
+    awake = true,       -- (activo desde el inicio, lejos o no: un ÁREA o un ciclo de todo el nivel — Sim.stepEntities)
     description = 'Área donde, cada poco y al azar, sopla el viento (con aviso de 1 s): empuja a todos hacia un lado, '
                .. 'arriba o abajo, sin daño. Arrastra la esquina para el tamaño.',
     hide = 'all', defaults = { movement = 'static' },

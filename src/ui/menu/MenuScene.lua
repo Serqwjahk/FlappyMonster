@@ -28,10 +28,10 @@ local MenuScene = {}
 -- semillas llega, en cuánto y con cuántas muertes). menu_flow comprueba que cada una llega. Añadir una = una línea
 -- + su grafo + su semilla; si cambia el nivel, el bot o la física, hay que volver a buscarlas.
 MenuScene.SCENES = {
-    { level = 'valle_soleado',    seed = 15 },     -- la Pradera (45 s, 0 muertes; 0.5.210: con el empuje de todos los golpes)
+    { level = 'valle_soleado',    seed = 36 },     -- la Pradera (40 s, 0 muertes; 2026-12-16: las entidades esperan al jugador)
     { level = 'arrecife_globo',   seed = 9 },      -- la Costa, buceando (65 s; 0.5.194: con Saltarines)
-    { level = 'fabrica_morteros', seed = 32 },    -- la Fortaleza, al atardecer (50 s, 1 muerte; 0.5.210)
-    { level = 'cumbres_escarcha', seed = 21 },    -- las Cumbres (53 s, 1 muerte; 0.5.210)
+    { level = 'fabrica_morteros', seed = 23 },    -- la Fortaleza, al atardecer (61 s, 3 muertes; 2026-12-16)
+    { level = 'cumbres_escarcha', seed = 20 },    -- las Cumbres (49 s, 0 muertes; 2026-12-16)
 }
 MenuScene.SCENE_MAX = 100       -- s como mucho por escena (si el bot no llega a la meta)
 MenuScene.STALL = 8             -- s sin avanzar hacia la meta → se rinde (muere y reaparece en el punto de control)

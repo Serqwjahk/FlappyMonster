@@ -89,6 +89,7 @@ for _, n in ipairs(PhaseBlocks.HIDDEN_AS) do hiddenOpts[#hiddenOpts + 1] = { val
 local G = 'Fase'
 return {
     name = 'phaseblock', label = 'Bloques de fase', category = 'Mecanismos',
+    awake = true,       -- (activo desde el inicio, lejos o no: un ÁREA o un ciclo de todo el nivel — Sim.stepEntities)
     description = 'Los bloques de su rectángulo solo aparecen cuando el jefe de la zona llega a una fase '
                .. '(p. ej. un Activador que sale en la fase 3). Mientras tanto, en su sitio hay lo que elijas.',
     class = PB,

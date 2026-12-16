@@ -33,17 +33,46 @@ function Sim.respawnPoint(level, pa)
     if rx then pa.spawnX, pa.spawnY = rx, ry end
 end
 
+-- LAS ENTIDADES ESPERAN AL JUGADOR (el usuario, 2026-12-16; docs/entities/overview.md § Waking up): lo colocado en el
+-- nivel no empieza a moverse ni a hacer sus ciclos hasta que un jugador se acerca (antes, los icebergs que lleva el
+-- viento y demás llegaban "gastados"). Despierta cuando un jugador está a menos de WAKE_X casillas en horizontal y
+-- WAKE_Y en vertical (más que media pantalla: se despierta antes de verse) y ya no vuelve a dormir. No duermen: lo que
+-- nace durante la partida (proyectiles, súbditos), las de Entity:alwaysAwake() y nada hasta el primer paso CON jugadores
+-- (las pruebas que simulan sin jugador lo tienen todo despierto). El primer paso las actualiza todas una vez (lo que preparan en su primer update).
+-- Lo mismo en un jugador y en el servidor (este es el paso de los dos); el cliente online solo dibuja lo que llega.
+Sim.WAKE_X, Sim.WAKE_Y = 18, 12
+
+local function nearAPlayer(e, players)
+    local wx, wy = Sim.WAKE_X * TILE_PX, Sim.WAKE_Y * TILE_PX
+    for _, pa in ipairs(players) do
+        if math.abs((pa.x or 0) - (e.x or 0)) <= wx and math.abs((pa.y or 0) - (e.y or 0)) <= wy then return true end
+    end
+    return false
+end
+
 -- Un paso de las entidades, cada una a su ritmo (la dificultad). `emit(x, y)` pone de dónde salen sus sonidos (nil al
 -- acabar); `prune` quita las que murieron (salvo los súbditos de reserva de un jefe, que él reutiliza)
 function Sim.stepEntities(level, entities, dt, emit, prune)
     level.liveEntities = entities                    -- (obstáculos entre entidades)
+    local players = level.players
+    local active = players and #players > 0
     for i = #entities, 1, -1 do
         local e = entities[i]
-        if emit then emit(e.x, e.y) end
-        e:update(Difficulty.dt(e, dt), level)
-        if prune and not e.alive and not e.summonOf then table.remove(entities, i) end
+        if e.dormant and active and nearAPlayer(e, players) then e.dormant = nil end
+        if not e.dormant then                        -- (dormida se queda dormida aunque no haya nadie: todos muertos)
+            if emit then emit(e.x, e.y) end
+            e:update(Difficulty.dt(e, dt), level)
+            if prune and not e.alive and not e.summonOf then table.remove(entities, i) end
+        end
     end
     if emit then emit(nil, nil) end
+    -- (el primer paso con jugadores: desde ahora duerme lo colocado que está lejos)
+    if active and not level.wakeReady then
+        level.wakeReady = true
+        for _, e in ipairs(entities) do
+            if not (e.alwaysAwake and e:alwaysAwake()) and not nearAPlayer(e, players) then e.dormant = true end
+        end
+    end
 end
 
 -- El impacto del ground pound de `pa` empuja a los OTROS jugadores que alcanza (Interactions.poundReaches).

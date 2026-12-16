@@ -142,6 +142,7 @@ end
 
 return { {
     name = 'bubbles_up', label = 'Burbujas arriba', category = 'Mecanismos', class = Up,
+    awake = true,       -- (activo desde el inicio, lejos o no: un ÁREA o un ciclo de todo el nivel — Sim.stepEntities)
     description = 'Corriente de burbujas que EMPUJA HACIA ARRIBA todo lo que hay dentro (solo bajo el agua) y en la '
                .. 'superficie lo saca un poco. Va del fondo a la superficie sola. No da oxígeno.',
     defaults = { movement = 'static' },
@@ -149,6 +150,7 @@ return { {
     editor = { sprite = 'assets/images/mechanisms/bubbles/up-base.png' },
 }, {
     name = 'bubbles_down', label = 'Burbujas abajo', category = 'Mecanismos', class = Down,
+    awake = true,       -- (activo desde el inicio, lejos o no: un ÁREA o un ciclo de todo el nivel — Sim.stepEntities)
     description = 'Corriente de burbujas que TIRA HACIA EL FONDO todo lo que hay dentro (solo bajo el agua); se sale '
                .. 'nadando de lado. Va del fondo a la superficie sola. No da oxígeno.',
     defaults = { movement = 'static' },

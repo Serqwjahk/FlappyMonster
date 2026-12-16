@@ -121,6 +121,7 @@ local function stepped(p) return p.control ~= 'tide' end
 local function tide(p) return p.control == 'tide' end
 return {
     name = 'flood', label = 'Inundación', category = 'Mecanismos',
+    awake = true,       -- (activo desde el inicio, lejos o no: un ÁREA o un ciclo de todo el nivel — Sim.stepEntities)
     description = 'Área cuyo nivel de agua sube y baja: siempre en ciclo, durante la pelea de una zona de jefe, '
                .. 'o al encender/apagar bloques ON/OFF conectados a ella (capa Bloques → herramienta Conectar), o como una marea. '
                .. 'Puede ser agua helada (congela a quien se queda dentro).',

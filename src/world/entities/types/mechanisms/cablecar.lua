@@ -407,6 +407,7 @@ end
 
 return {
     name = 'cablecar', label = 'Teleférico', category = 'Mecanismos', class = CC,
+    awake = true,       -- (activo desde el inicio, lejos o no: un ÁREA o un ciclo de todo el nivel — Sim.stepEntities)
     description = 'Plataforma colgada de un cable tendido entre varios puntos: va y vuelve o da la vuelta en circuito. '
                .. 'Se coloca en el primer punto; los demás se arrastran en el mapa. Lleva a jugadores, cajas y enemigos.',
     defaults = { movement = 'static' }, hide = 'all',

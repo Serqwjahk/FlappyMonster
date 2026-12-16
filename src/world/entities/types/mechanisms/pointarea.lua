@@ -72,6 +72,7 @@ end
 local G = 'Puntos'
 return {
     name = 'pointarea', label = 'Zona de puntos', category = 'Mecanismos',
+    awake = true,       -- (activo desde el inicio, lejos o no: un ÁREA o un ciclo de todo el nivel — Sim.stepEntities)
     description = 'Quien esté dentro gana puntos cada cierto tiempo. Es el objetivo del modo Rey de la Colina.',
     class = PA,
     inBlockOk = true,          -- (zona: puede cubrir bloques)

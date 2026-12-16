@@ -289,6 +289,7 @@ end
 
 return {
     name = 'bossglass', label = 'Cristal roto de jefe', category = 'Mecanismos',
+    awake = true,       -- (activo desde el inicio, lejos o no: un ÁREA o un ciclo de todo el nivel — Sim.stepEntities)
     description = 'Evento de la pelea: el suelo de la arena se llena de cristales rotos cada cierto tiempo y al '
                .. 'cambiar de fase el jefe. Quita 1 de vida y lanza hacia arriba con los saltos recargados. '
                .. 'Pinta la fila de aire justo encima del suelo.',

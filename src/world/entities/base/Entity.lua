@@ -1117,6 +1117,14 @@ function Entity:finishDeath()
     end
 end
 
+-- ¿Funciona desde que empieza el nivel, esté donde esté el jugador? (las demás DUERMEN hasta que un jugador se acerca:
+-- Sim.stepEntities). Sí: los jefes, los directores, lo que va al reloj de compás (`beat`) y los tipos con `awake = true`
+-- en su definición (áreas y ciclos de todo el nivel: inundaciones, ventiscas, zonas, cintas, el teleférico...)
+function Entity:alwaysAwake()
+    local d = self.def or {}
+    return d.awake == true or d.boss == true or d.beat == true or d.category == 'Directores'
+end
+
 function Entity:update(dt, level)
     local tn = self.tuning
     -- (en las manos de un jugador: va con él y no hace nada más — systems/Carry)
