@@ -15,12 +15,12 @@ Every file in `assets/levels/` (73). **Story** = world number, world id and posi
 | `cala_resaca` | Cala de la Resaca / Undertow Cove | 119x15 | 2 costa · boss |  | `costa_1` | `giantpuffer` | coast · floods |
 | `caldera_roja` | Caldera Roja / Red Caldera | 158x28 | 8 final · 2 | race, hunt, hide | `volcan_1` |  | volcano dusk · depth magma |
 | `canon_trampolines` | Cañón de Trampolines / Trampoline Canyon | 120x20 | 2 costa · 3 | race | `costa_1` |  | coast |
-| `cantera_dinamita` | Cantera Dinamita / Dynamite Quarry | 152x28 | 4 fortaleza · 2 | race, hunt, hide | `fortaleza_2` |  | fortress dusk · depth underground |
+| `cantera_dinamita` | Cantera Dinamita / Dynamite Quarry | 140x30 | 4 fortaleza · 2 | race, hunt, hide | `fortaleza_2` |  | fortress dusk |
 | `cantera_real` | Cantera Real / Royal Quarry | 92x28 | 8 final · bonus | koth, hide | `volcan_bonus` |  | volcano · 2 point zones, match 100 s, depth magma |
-| `carrera01` | Sendero Relámpago / Lightning Trail | 96x17 | 8 final · 1 |  | `volcan_1` |  | volcano · depth magma |
+| `carrera01` | Sendero Relámpago / Lightning Trail | 96x17 | 8 final · 1 | race, hunt | `volcan_1` |  | volcano · depth magma |
 | `cascada_dorada` | Cascada Dorada / Golden Falls | 48x28 |  | koth | `costa_bonus` |  | coast · floods, 1 point zone, match 100 s, depth cave |
 | `cavernas_cristal` | Cavernas Cristalinas / Crystal Caverns | 140x22 | 7 cuevas · 1 | race | `cuevas_1` |  | cave |
-| `ciudadela_alterna` | Ciudadela Alterna / Flip Citadel | 92x28 | 4 fortaleza · bonus | koth, hide | `fortaleza_bonus` |  | fortress dusk · 2 point zones, match 100 s |
+| `ciudadela_alterna` | Ciudadela Alterna / Flip Citadel | 92x24 | 4 fortaleza · bonus | koth, hide | `fortaleza_bonus` |  | fortress dusk · 2 point zones, match 100 s |
 | `ciudadela_cangrejos` | Ciudadela de Cangrejos / Crab Citadel | 96x26 |  | hunt | `pradera_1` |  | coast · depth underground |
 | `claro_de_la_balanza` | El Claro de la Balanza / The Scale Clearing | 48x18 | 3 jungla · bonus | koth | `jungla_bonus` |  | jungle day · 1 point zone, match 150 s |
 | `coliseo_pinchos` | Coliseo de Pinchos / Spike Colosseum | 64x20 |  | koth | `fortaleza_bonus` |  | fortress dusk · 1 point zone, match 100 s |
@@ -31,7 +31,7 @@ Every file in `assets/levels/` (73). **Story** = world number, world id and posi
 | `EnemyTest` | EnemyTest / — | 50x15 |  |  |  |  | meadow · peaceful (test) |
 | `escenario_estelar` | El Escenario Estelar / The Star Stage | 72x28 |  | koth | `estelar_bonus` |  | starway night · 2 point zones, match 100 s |
 | `fabrica_criogenica` | Fábrica Criogénica / Cryo Works | 159x28 | 6 costa_helada · 1 | race, hunt, hide | `nieve_2` |  | frozen_coast night · snowfall, depth icecave |
-| `fabrica_morteros` | Fábrica de Morteros / Mortar Factory | 124x17 | 4 fortaleza · 1 | race | `fortaleza_1` |  | fortress dusk |
+| `fabrica_morteros` | Fábrica de Morteros / Mortar Factory | 130x20 | 4 fortaleza · 1 | race | `fortaleza_1` |  | fortress dusk |
 | `fortaleza_malvada` | Fortaleza Malvada / Evil Fortress | 121x15 | 4 fortaleza · boss |  | `fortaleza_1` | `miniboss1` | fortress night · floods |
 | `glaciar_cangrejo` | Glaciar del Cangrejo / Crab Glacier | 120x15 | 6 costa_helada · boss |  | `nieve_1` | `megacrabby_ice` | frozen_coast · snowfall |
 | `gruta_del_farol` | Gruta del Farol / Lantern Grotto | 125x15 | 7 cuevas · boss |  | `cuevas_oscuras` | `gianthopper` | cave night · dark |

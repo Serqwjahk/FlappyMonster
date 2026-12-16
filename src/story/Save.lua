@@ -50,6 +50,9 @@ Save.REBUILT = {
     playa_rebotes = 3,              -- (2026-12-16: la marea baja y la laguna de la compuerta; 3: la caseta con llave)
     jungla_colgante = 2,            -- (2026-12-16: la jungla de los acantilados y el túnel bajo el cabo)
     arrecife_globo = 2,             -- (2026-12-16: las cuatro inmersiones y la puerta del arrecife)
+    fabrica_morteros = 2,           -- (2026-12-16: la cadena de montaje)
+    cantera_dinamita = 2,           -- (2026-12-16: la cantera bajo el fuego)
+    tren_fugaz = 2,                 -- (2026-12-16: la segunda mitad nueva: túnel, barranco, vagones de carga)
 }
 function Save.forgetRebuilt(d)
     d.rebuilt = type(d.rebuilt) == 'table' and d.rebuilt or {}

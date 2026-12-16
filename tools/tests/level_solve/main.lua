@@ -103,6 +103,14 @@ local function solve(path)
     -- las puertas: cuerpos sólidos (cerradas) salvo las abiertas con DOORS
     local open, doors = {}, {}
     for id in (os.getenv('DOORS') or ''):gmatch('[^,]+') do open[id] = true end
+    -- CINTAS TRANSPORTADORAS (2026-12-16, Fábrica de Morteros): instancias de verdad, cuerpos sólidos como las puertas;
+    -- llevar al jugador lo hace su propia física (standBody.surfaceVx)
+    for _, pl in ipairs(level.entities) do
+        if pl.type == 'conveyor' then
+            local c = Entities.create(pl)
+            if c then c.levelRef = level; if c.updateCustom then c:updateCustom(0, level) end; doors[#doors + 1] = c end
+        end
+    end
     for _, pl in ipairs(level.entities) do
         if pl.type == 'door' then
             local d = Entities.create(pl)

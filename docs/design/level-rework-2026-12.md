@@ -1,8 +1,8 @@
 # The general level rework (2026-12-16)
 
 **Status: APPROVED by the user (2026-12-16, verdicts in §10). World 1 and 2 sketches approved (§11); 1-2 and 1-3 BUILT (not played yet). Entities
-now wait for the player (§12, built). Worlds 1 and 2 done (not played). Next: world 3 is
-kept as it is; world 4.**
+now wait for the player (§12, built). Worlds 1, 2 and 4 done (not played; world 3 kept).
+Next: world 5.**
 
 The user (2026-12-16): the levels Claude generated in the first batches all look like the same level slightly
 remixed. Find every one of them, compare them with the levels the user made by hand (structure, layout, decoration),
@@ -285,6 +285,30 @@ tower to climb with up columns. The surface becomes a chain of islets. Target 4.
 an up column that is the fast route to the high pier. Not mirrored.
 
 ### World 4 — Fortress
+
+**BUILT 2026-12-16 (not played yet):**
+- `fabrica_morteros` (4-1, rebuilt, `levels_rework_fabrica_morteros.py`): THE PRODUCTION LINE — conveyors introduced:
+  a helping belt in the yard, a belt that runs AGAINST you over a spike pit bringing crates (or the catwalk above with
+  falling spikes and a mortar), the escalator up to the high walkway and the CONTROL BOOTH hanging from the ceiling.
+  The "explore" driver: the main line runs backwards over spikes and ends at a closed SHUTTER; the booth's switch
+  reverses the line and opens the shutter (one switch, two links). No sign. The level no longer is a menu scene (the
+  bot cannot use the switch).
+- `cantera_dinamita` (4-2, rebuilt, `levels_rework_cantera_dinamita.py`): THE QUARRY UNDER FIRE — down the left
+  terraces, the dynamite store at the bottom, up the right terraces (plank ladders) under the mortars. The HELMET is
+  introduced on a ledge over the left rim (with it, the falling rocks of the right overhang bounce off). The exit is
+  sealed with cracked rock: carry a THUNDER CRATE from the store up the right side and throw it (lost: it goes back
+  to the store). A bomb shortcut through a rock floor to the miners' tunnel (star).
+- `taller_trampas` (4-3): two checkpoints (it had none). Nothing else.
+- `tren_fugaz` (4-4): the copy-pasted second half replaced: a tunnel (a crouch stretch), a bridge of wagons over a
+  spiked gorge, cargo wagons with crates, mortars and a bonus caged in cracked rock (a Thunder Crate rides the
+  wagons); a checkpoint at the half.
+- `fortaleza_malvada` (boss approach): the Evil Ship's hangar on the background plane (windows) and more decoration;
+  the user's layout untouched.
+- `ciudadela_alterna` (bonus, rebuilt, `levels_rework_ciudadela_alterna.py`): THE FLIP CITADEL — a tower whose two
+  floors are ON/OFF blocks (only one exists at a time), a point zone on each, the switch hanging on the ground floor;
+  the guard house and the bell tower outside, not mirrored. The bot passes `bot_nav` (its "hunt" now also counts
+  taking the player's floor away with the switch).
+- Tools: the solver simulates conveyors.
 
 **4-1 `fabrica_morteros`** REWORK into **"the production line"**: the factory moves. **Conveyors** introduced on flat
 ground, then carrying the player past mortar nests, then a belt that runs against you under falling spikes; the long

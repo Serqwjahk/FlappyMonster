@@ -321,4 +321,5 @@ def canon_trampolines():
     return L
 
 
-BUILDERS = [valle_soleado, cavernas_cristal, torre_viento, fabrica_morteros, tren_fugaz, canon_trampolines]
+# (fabrica_morteros: rehecho en levels_rework_fabrica_morteros.py, rework general 2026-12-16)
+BUILDERS = [valle_soleado, cavernas_cristal, torre_viento, tren_fugaz, canon_trampolines]

@@ -339,6 +339,9 @@ function love.load(arg)
                 -- echarlo: a empujones, o quitándole el suelo con el Activador; sobre suelo rompible no ataca: se queda
                 local kicks = pushes + x2.toggles
                 local hunted = kicks >= (x1.moving and 2 or 3) or (x2.breakable and fracH > (x1.moving and 0.3 or 0.5))     -- (zona que se mueve: menos tiempo juntos)
+                -- (quitarle el SUELO con el Activador también lo echa: si con eso el jugador casi no vuelve a estar en
+                --  la zona, la caza vale — ciudadela_alterna 2026-12-16, sus pisos de Bloques ON/OFF —)
+                    or (x2.toggles >= 1 and tIn < 0.15)
                 local wetT, wetJ = x1.wetT + x2.wetT + x3.wetT, x1.wetJ + x2.wetJ + x3.wetJ
                 local calm = wetT < 3 or wetJ / wetT < 1.2
                 local keeps = not x3.lured or (arrL ~= nil and (fracL >= 0.8 or fracL >= frac - 0.1 or (x1.moving and fracL >= 0.3)))       -- (igual que sin cebo: en cala un enemigo lo tira de la zona)
