@@ -1,6 +1,6 @@
 # Level themes (`retheme.py`)
 
-`tools/levelgen/retheme.py <levels>` re-dresses a level by its island's THEME with zero gameplay change: terrain
+`tools/levelgen/retheme.py <levels>` (`--dense=N`: N times more decorations, 2026-12-16) re-dresses a level by its island's THEME with zero gameplay change: terrain
 blocks (grass / dirt / stone / sand / snow / ash / basalt), sky, decorations on the right material, and with
 `--enemies` the island's enemy variants. Themes follow `src/story/Worlds.lua`. **Always pass level names** and prefer
 the narrow modes on levels the user has hand-edited.

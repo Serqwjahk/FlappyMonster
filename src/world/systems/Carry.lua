@@ -206,7 +206,7 @@ function Carry.drawPrompt(pa, entities, camX, camY)
     local e = Carry.reachable(pa, entities)
     if not e then return end
     sheet = sheet or require('src/fx/SpriteStrip').load('assets/images/ui/prompts/grab-Sheet.png', 16)
-    local i = Input.isMobile and 3 or (Input.usingPad() and 2 or 1)
+    local i = Input.isMobile and 3 or ((Input.usingPad and Input.usingPad()) and 2 or 1)   -- (la entrada del bot — fondo del menú — no tiene usingPad)
     local t = love.timer.getTime()
     local x = math.floor(e.x - camX)
     local y = math.floor(e.y - (e.outerH or TILE_PX) / 2 - camY - 34 - math.floor(math.abs(math.sin(t * 4)) * 6))

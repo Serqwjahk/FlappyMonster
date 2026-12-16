@@ -29,7 +29,7 @@ local MenuScene = {}
 -- + su grafo + su semilla; si cambia el nivel, el bot o la física, hay que volver a buscarlas.
 MenuScene.SCENES = {
     { level = 'valle_soleado',    seed = 36 },     -- la Pradera (40 s, 0 muertes; 2026-12-16: las entidades esperan al jugador)
-    { level = 'arrecife_globo',   seed = 9 },      -- la Costa, buceando (65 s; 0.5.194: con Saltarines)
+    { level = 'senda_del_dosel',  seed = 1 },      -- la Jungla (58 s, 0 muertes; 2026-12-16: el Arrecife rehecho tiene una puerta que el bot no abre)
     { level = 'fabrica_morteros', seed = 23 },    -- la Fortaleza, al atardecer (61 s, 3 muertes; 2026-12-16)
     { level = 'cumbres_escarcha', seed = 20 },    -- las Cumbres (49 s, 0 muertes; 2026-12-16)
 }

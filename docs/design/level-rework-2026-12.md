@@ -1,8 +1,8 @@
 # The general level rework (2026-12-16)
 
 **Status: APPROVED by the user (2026-12-16, verdicts in §10). World 1 and 2 sketches approved (§11); 1-2 and 1-3 BUILT (not played yet). Entities
-now wait for the player (§12, built). World 1 done; world 2: 2-1 and 2-2 BUILT (not
-played). Next: 2-3, 2-4, the bonus and the boss approach.**
+now wait for the player (§12, built). Worlds 1 and 2 done (not played). Next: world 3 is
+kept as it is; world 4.**
 
 The user (2026-12-16): the levels Claude generated in the first batches all look like the same level slightly
 remixed. Find every one of them, compare them with the levels the user made by hand (structure, layout, decoration),
@@ -603,11 +603,24 @@ you to its bottom, where a passage goes on (a dive you choose to take), and the 
 
 ### 2-3 `canon_trampolines` (rework, target 4 from 5)
 
+**BUILT 2026-12-16 (not played yet), editing the JSON:** a sand rest at 83-84 splits the 26-wide spike floor in two, with
+a second checkpoint on it; ground enemies roam; decorations 2.3 → 4.2 per 10 columns (`retheme.py --dense=2.5`, a new
+option). Note: the finish wall is an ON/OFF wall opened by the switch at the very start (as before): the solver needs it
+opened to reach the finish.
+
 Keep the canyon and the trampolines. The 26-wide spike floor becomes two shorter ones with a rock in between, and a
 second route along the canyon wall (side trampolines, already in the level) that skips the floor and leads to the
 star; 2 checkpoints (it has 1); decoration 1.8 → ≥ 4 (canyon walls and palms on the background plane).
 
 ### 2-4 `arrecife_globo` (rework, target 4)
+
+**BUILT 2026-12-16 (not played yet)**, `tools/levelgen/levels_rework_arrecife_globo.py`: rebuilt left of col 126 (the
+finish, the secret exit and its pocket copied tile for tile from the previous version). A chain of islets and sandbars on
+the surface; four different dives (pufferfish garden among coral pillars; the sunken wreck — the down column of its hatch
+pulls you into the hold —; the dark cave under the long islet with a vent and the hidden star; the coral tower). The
+"explore" driver: a SEA WALL cuts the surface before the end; the reef GATE under it (a door) opens from the switch on
+the hold floor (ground pound while swimming; sign `tut.reef_gate`). Checks: every stretch, the gate shut blocks, open
+reaches the finish and the secret exit. The menu background scene that used this level now uses `senda_del_dosel`.
 
 Keep the secret exit (col 140, row 24: the way to the Mega Crabby's lair) and the depth. The surface becomes a
 chain of islets (two routes: islet hops or the shallows between them). The four identical reef pools become four
@@ -617,12 +630,22 @@ the coral tower (climb by up columns; at its foot, the way to the secret exit).
 
 ### 2-B `cala_de_los_muelles` (rebuild, KOTH)
 
+**BUILT 2026-12-16 (not played yet)**, `tools/levelgen/levels_rework_cala_de_los_muelles.py`: the town (two bark houses
+with roofs) on the left, the harbour on the right; piers at four heights, trampolines between them, a moored boat; up
+columns out of the water and a down column at the harbour mouth; zones on the HIGH PIER and the BOAT'S DECK. The bot
+passes `bot_nav` (reaches both, 12 pushes, never stuck). Lessons for bot arenas: the bot does not bounce on crab
+trampolines (enemies) — real trampolines on the routes —, and pilings down to the seabed trapped it under water.
+
 A harbour: piers at four heights over the water, ladders and crab trampolines between them, two point zones (the
 high pier and a moored boat), an up column in the harbour that is the fast way to the high pier, a down column
 that drags anyone who falls near it. Not mirrored: the left side is the town, the right the open sea. The bot's
 nav graph is rebuilt.
 
 ### 2-boss `cala_resaca` (approach)
+
+**BUILT 2026-12-16 (not played yet), editing the JSON:** the walled water tank is gone; two rock pools in the beach with
+a pufferfish each, and a TIDE (flood 2, `control = 'tide'`, 14 s) washes over the approach dragging you as it recedes —
+the boss's undertow, previewed. The arena is untouched.
 
 The undertow cove: the approach walks a beach where the water comes and goes (a small tide flood) and a pufferfish
 waits in each pool it leaves; then the arena unchanged.

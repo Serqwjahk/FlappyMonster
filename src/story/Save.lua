@@ -49,6 +49,7 @@ Save.REBUILT = {
     reino_gummy = 2,                -- (2026-12-16: el muro del castillo antes de la arena; la vida extra, en la garita)
     playa_rebotes = 2,              -- (2026-12-16: la marea baja y la laguna de la compuerta)
     jungla_colgante = 2,            -- (2026-12-16: la jungla de los acantilados y el túnel bajo el cabo)
+    arrecife_globo = 2,             -- (2026-12-16: las cuatro inmersiones y la puerta del arrecife)
 }
 function Save.forgetRebuilt(d)
     d.rebuilt = type(d.rebuilt) == 'table' and d.rebuilt or {}

@@ -41,7 +41,7 @@ save slots are **cartridges** (Sonic 3 style save select).
 
 **Data**
 
-- Scenes: `MenuScene.SCENES = { { level = 'valle_soleado', seed = 15 }, … }` (today: valle_soleado, arrecife_globo, fabrica_morteros, cumbres_escarcha). Only RACE levels (mode `race`, no boss
+- Scenes: `MenuScene.SCENES = { { level = 'valle_soleado', seed = 15 }, … }` (today: valle_soleado, senda_del_dosel — replaced arrecife_globo on 2026-12-16: the reworked reef has a gate the bot cannot open —, fabrica_morteros, cumbres_escarcha; a scene level must be finishable WITHOUT switches, doors or bubble columns: the bot uses none of them). Only RACE levels (mode `race`, no boss
   zones, no point zones) whose graph reaches the finish. A scene runs at FIXED 1/60 s steps with its own random
   generator (`seed`), so the race is always the same one: a run where the bot reaches the finish (with its hits and
   deaths on the way). Find a seed with `tools/tests/run.sh menu_flow FINDSEED=40 LEVELS=<level>`; re-find them when

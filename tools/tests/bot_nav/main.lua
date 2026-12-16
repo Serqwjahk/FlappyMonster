@@ -236,7 +236,15 @@ local function play(level, nav, withTarget, lure, counter)
         -- (ni esperar a poder volver a pulsar el Activador: Bot.SWITCH_CD; ciudadela_alterna, cuyo suelo depende de él)
         local coolingSwitch = bot.kind == 'switch' and bot.clock < (bot.switchCd or 0)
         if isIn or coolingSwitch or bot.kind == 'wait' or bot.kind == 'shelter' or math.abs(bpa.x - ax) > 40 or math.abs(bpa.y - ay) > 100 then ax, ay, still = bpa.x, bpa.y, 0
-        else still = still + dt; worst = math.max(worst, still) end
+        else
+            still = still + dt; worst = math.max(worst, still)
+            -- (STUCK=1: dónde y haciendo qué se queda parado más de 4 s fuera de la zona)
+            if os.getenv('STUCK') and still >= 4 and still - dt < 4 then
+                print(('  PARADO %s t=%.1f x=%d y=%d agua=%s modo=%s tipo=%s zona activa=%s objetivo=%s'):format(lure and 'cebo' or (withTarget and 'caza' or 'sola'),
+                    t, bpa.x, bpa.y, tostring(bpa.inWater), tostring(bot.mode), tostring(bot.kind),
+                    tostring(active and math.floor(active.x0 / TILE_PX)), tostring(zt and math.floor(zt.x0 / TILE_PX))))
+            end
+        end
         if isIn then inside = inside + dt end
         if active and active.ride then
             rideLo, rideHi = math.min(rideLo or active.y1, active.y1), math.max(rideHi or active.y1, active.y1)

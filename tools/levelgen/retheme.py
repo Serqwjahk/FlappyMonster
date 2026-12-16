@@ -246,6 +246,10 @@ AQUATIC = {'seaweed', 'seaweed_small', 'coral', 'coral_fan', 'anemone', 'clam'} 
 WET_OK = AQUATIC | {'starfish', 'shell'}
 CLOSED = {'cave', 'underwater'}        # temas de cueva cerrada: el marco de arriba sí es un techo de roca
 DENSITY = {'floor': 0.2, 'water': 0.24, 'ceil': 0.15}
+# --dense=N: N veces más decoraciones (2026-12-16, rework: los niveles pobres en decoración — < 4 cada 10 columnas —)
+for _a in sys.argv:
+    if _a.startswith('--dense='):
+        DENSITY = {k: min(0.9, v * float(_a.split('=', 1)[1])) for k, v in DENSITY.items()}
 PLANKS = {SLAB, DROP, JPLAT, FPLAT, ILEDGE}        # plataformas: solo decoraciones pequeñas encima
 NEW_TYPES = {t for L in list(FLOOR.values()) + [WATER_FLOOR] for t, *_ in L if t not in ('tulip', 'stretch', 'palmtree')} | \
             {t for L in CEIL.values() for t, *_ in L}
@@ -642,7 +646,7 @@ if __name__ == '__main__':
             sys.exit('retheme.py: --out necesita una carpeta')
         out = argv[k + 1]
         argv = argv[:k] + argv[k + 2:]
-    bad = [a for a in argv if a.startswith('-') and a not in FLAGS]
+    bad = [a for a in argv if a.startswith('-') and a not in FLAGS and not a.startswith('--dense=')]
     if bad:                             # (una opción mal escrita NO puede acabar re-vistiendo todos los niveles)
         sys.exit('retheme.py: opción desconocida %s (no se ha tocado nada)' % ' '.join(bad))
     args = [a for a in argv if not a.startswith('--')]
