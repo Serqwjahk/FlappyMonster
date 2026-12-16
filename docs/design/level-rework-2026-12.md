@@ -1,0 +1,602 @@
+# The general level rework (2026-12-16)
+
+**Status: APPROVED by the user (2026-12-16, verdicts in §10). World 1 and 2 sketches approved (§11); 1-2 BUILT (not played yet). Entities now wait
+for the player (§12, built). Next: 1-3.**
+
+The user (2026-12-16): the levels Claude generated in the first batches all look like the same level slightly
+remixed. Find every one of them, compare them with the levels the user made by hand (structure, layout, decoration),
+and propose a complete rework plan that makes them original, balanced for the moment of the story where each one is
+played, even if that means touching later levels. The newest generated levels (jungle, frozen islands, Starway) are
+much better and probably need no changes.
+
+This page supersedes the "reworks" part of [level-review-2026-10](../levels/level-review-2026-10.md) (its Gust step was
+built in 0.5.72; its reworks were never done).
+
+## 1. How it was analysed
+
+- Every file in `assets/levels/` (74) decoded to an ASCII map (tile classes + entities) and read one by one.
+- Numbers per level: size, decorations per 10 columns and how many types, background-plane cells, entities, enemies,
+  checkpoints, hazard cells (spikes + lava) per 10 columns, enemies per 10 columns, the rows the play uses, the
+  mechanics and special tiles present.
+- Structure similarity for every pair of levels (floating structures above the floor, hazard / pit columns, enemy and
+  checkpoint positions, compared on the grid). It catches exact copies; the "same formula" cases (shifted by the user's
+  hand edits) were confirmed by reading the maps side by side.
+- Origin of each level from git: who created it and who edited it since.
+- The scripts are throw-away (not in the repo). Tools to look at a level for real: `run.sh level_shots`.
+
+## 2. The verdict in one table (story order)
+
+Verdicts: **REBUILD** = new layout from a new idea (keep id, name, music, secret exit); **REWORK** = keep the
+backbone, replace the repeated parts; **POLISH** = decoration, checkpoints, small tuning; **KEEP**.
+
+"Now" and "Target" are a difficulty estimate on a 1-10 scale (from the numbers plus the layout; feel needs a person).
+
+| Slot | Level | Origin | What it is today | Verdict | Now → Target |
+|---|---|---|---|---|---|
+| 1-1 | `valle_soleado` | batch 1 | flat intro, one long spike floor crossed on platforms, spikefall row under a ceiling block, finish on a pedestal | POLISH | 2 → 1.5 |
+| 1-2 | `pradera_explosiva` | **batch 2 skeleton** | the shared skeleton + bomb vault | **REBUILD** | 2 → 2 |
+| 1-3 | `bosque_interruptores` | **batch 2 skeleton** | the shared skeleton + ON/OFF | **REBUILD** | 3 → 2.5 |
+| 1-boss | `reino_gummy` | boss formula | flat 15-row approach + floating `====` arena | POLISH (approach) | 3 |
+| 1-B | `isla_flotante` | batch 1 | symmetric island over a spike floor, decoration 1.3 | POLISH | — |
+| 2-1 | `playa_rebotes` | **batch 2 skeleton** | the skeleton twice in one level + two pools | **REBUILD** | 3 → 3 |
+| 2-2 | `jungla_colgante` | **batch 2 skeleton** | the skeleton + ceiling masses + ON/OFF | **REBUILD** | 3 → 3.5 |
+| 2-3 | `canon_trampolines` | batch 1 | good idea (trampolines), 26-wide spike floor, decoration 1.8, 1 checkpoint | REWORK | 5 → 4 |
+| 2-4 | `arrecife_globo` | batch 2 | one 30-column pool module ×4 (same ladders, same stars) | REWORK | 3 → 4 |
+| 2-boss | `cala_resaca` | boss formula | approach + arena | POLISH (approach) | 4 |
+| 2-B | `cala_de_los_muelles` | **KOTH template** | the mirrored bonus template | **REBUILD** | — |
+| 3-1…3-B | jungle (5 levels) | jungle agents 0.5.99 | one central idea each | KEEP | 3.5-5 |
+| 4-1 | `fabrica_morteros` | batch 1 | flat wall-with-towers, long spike floor on platforms, decoration types 5 | REWORK | 4.5 → 5 |
+| 4-2 | `cantera_dinamita` | **batch 2 skeleton** | the skeleton + mortars | **REBUILD** | 3 → 5.5 |
+| 4-3 | `taller_trampas` | early Claude, dense | short, dense, no checkpoint (the hardest level of the first five worlds) | POLISH (+checkpoints) | 7 → 6 |
+| 4-4 | `tren_fugaz` | batch 1 | one 75-column block pasted twice; 0 checkpoints | REWORK | 4.5 → 5.5 |
+| 4-boss | `fortaleza_malvada` | boss formula, user edits | approach + arena | POLISH (approach) | 6 |
+| 4-B | `ciudadela_alterna` | **KOTH template** | the mirrored bonus template | **REBUILD** | — |
+| 5-1 | `cumbres_escarcha` | **batch 2 skeleton** | the skeleton + thin-ice pools | **REBUILD** | 3 → 5.5 |
+| 5-2 | `el_teleferico` | frozen agents | cable car over spikes; decoration 0.8 | KEEP (+decoration) | 6 |
+| 5-3 | `torre_viento` | batch 1 | identical zig-zag of 6-wide planks for 50 rows (+ Blizzard) | REWORK | 6 → 6.5 |
+| 5-4 | `ladera_del_alud` | frozen agents | the avalanche descent | KEEP | 7 |
+| 5-boss | `lago_helado` | boss formula | approach + arena, decoration 1.4 | POLISH (approach) | 6.5 |
+| 5-B | `la_cima` | frozen agents | small peak arena | KEEP | — |
+| 6-1 | `fabrica_criogenica` | **batch 2 skeleton** | the skeleton + Freezers | **REBUILD** | 3.5 → 6 |
+| 6-2…6-4 | `tempanos_a_la_deriva`, `bahia_de_las_mareas`, `bajo_el_hielo` | frozen agents + user edits | icebergs, the tide, under the ice | KEEP (tuning check) | 5.5-6.5 → 6.5-7 |
+| 6-boss | `glaciar_cangrejo` | boss formula, user edits | approach + arena | POLISH (approach) | 7 |
+| 6-B | `lago_de_cristal` | **KOTH template** | the mirrored bonus template | **REBUILD** | — |
+| 7-1 | `cavernas_cristal` | batch 1 | caves with a water stretch, decent | REWORK (light) | 5 → 7 |
+| 7-2 | `nivel01` | **the user** (initial commit) | dense two-layer maze, water below | KEEP | 8 |
+| 7-3 | `laberinto_submarino` | generator + user v2 | the 20×9 chamber maze | KEEP | 8.5 |
+| 7-4 | `templo_del_eco` | **batch 2 skeleton** | the skeleton under darkness | **REBUILD** | 3 → 8.5 |
+| 7-boss | `gruta_del_farol` | boss formula | approach + arena | POLISH (approach) | 8 |
+| 7-B | `cripta_del_silencio` | **KOTH template** | the template, dark, well decorated | **REBUILD** | — |
+| 8-1 | `carrera01` | early Claude (online race) | short (96), dense, no lava at all | REWORK (extend) | 6.5 → 8 |
+| 8-2 | `caldera_roja` | **batch 2 skeleton** | the skeleton + three identical lava pools | **REBUILD** | 5 → 8.5 |
+| 8-3 | `lluvia_pinchos` | **the user** | the eruption (auto-scroll) | KEEP | 9 |
+| 8-4 | `huida_del_espejo` | chase | the mirror chase (auto-scroll) | KEEP | 9 |
+| 8-boss | `ruta_del_espejo` | boss formula, many user edits | approach + arena | KEEP | 9.5 |
+| 8-B | `cantera_real` | **KOTH template** | the template + bombs | **REBUILD** | — |
+
+Outside the story:
+
+| Level | Origin | Verdict |
+|---|---|---|
+| `marea_alta`, `rebote_real`, `cumbre_cangrejo`, `lluvia_pinchos` | **the user** | KEEP (the reference) |
+| `via_estelar`, `pulsar`, `escenario_estelar`, `santuario_del_compas` | Starway agents + user edits | KEEP |
+| `tutorial`, Flappy valley (`valle_pilares_1..3`, `valle_redcoptero`) | own plans | KEEP (Flappy has its own open item) |
+| secret bosses `guarida_cangrejo_rey`, `gruta_lugubre`, `jardin_de_la_reina`, `nido_del_escorpion`, `tejados_del_tifon`, `isla_del_groove`, `mashup_cangrejos` | boss formula / arenas | POLISH approach only where there is one (the first two); the arenas are fights, not levels |
+| `jardin_gummies` (hunt) | batch 1 | REWORK: the first 55 columns pasted twice |
+| `mina_inundada` (hunt) | batch 1 | REWORK (light): one 24-column module ×4, but well decorated (9.7) |
+| `ciudadela_cangrejos` (hunt) | batch 1 | REWORK (light): a regular grid of identical `=======` |
+| `coliseo_pinchos`, `cascada_dorada` (koth) | batch 1 | POLISH (decoration 2.2 / 1.0) |
+| `EnemyTest`, `prueba_duelo_ritmo`, `_flappy_vuelo` | tests | — |
+
+**Totals: 10 REBUILD story levels + 5 REBUILD bonuses, 8 REWORK, ~12 POLISH, the rest KEEP.**
+
+## 3. The repeated formulas (the evidence)
+
+### 3.1 The batch-2 skeleton — 9 levels, one level
+
+`pradera_explosiva` 1-2, `bosque_interruptores` 1-3, `playa_rebotes` 2-1, `jungla_colgante` 2-2, `cantera_dinamita`
+4-2, `cumbres_escarcha` 5-1, `fabrica_criogenica` 6-1, `templo_del_eco` 7-4, `caldera_roja` 8-2. All from
+`tools/levelgen/levels_batch2.py`, all ~150-170 × 28, and they are not "similar": they contain **the same module at
+the same coordinates**. The opening of five of them, cols 1-55, rows 11-21 (they are identical cell for cell):
+
+```
+                                   *y *                    <- star · FLYER · star at cols 35-38, row 11 (all 9)
+             ===############    ========    ##########     <- slab 16-28 + plank 33-40 + slab 44-53, row 13
+                ############                ##########
+          ===        c                                     <- crab under the first slab
+             ===                                           <- the same 3-plank ladder at cols 10-15
+          ===
+  @   g                 c  h  T ######## T                 <- start, a Gummy at col 7
+```
+
+Then, in every one of them:
+- the floor at row 21-22, spike pits 3-7 wide every 25-40 columns, one cellar under the floor halfway (the
+  "basement" with a breakable entrance and 3 stars + a life);
+- the bomb vault `% **+ #` (a breakable wall with 3 stars and a life behind it) at ~col 33 and again at ~col 112;
+- the same module again at ~cols 88-130 (a second `=== / ======== / slab` with the second `*y *`);
+- checkpoints at the same thirds (~col 48 and ~col 107), a Gust in the last third, `c h` (crab + hopper) just
+  before the finish, the finish 3 rows tall at `width - 8`;
+- the top 10 rows empty sky, or (after the user's edits) a ceiling mass hanging there that the play never touches;
+- the island's mechanic placed ONCE as a set piece (one ON/OFF bridge, one thin-ice pool, one freezer hall, three
+  identical lava pools) instead of being the level.
+
+Played in story order the player meets this level **nine times**, from world 1 to world 8, at the same difficulty
+(hazards 0.6-1.2 per 10 columns, enemies 1.3-1.9: a world-1 level). That is the main progression problem too (§5).
+
+### 3.2 The KOTH bonus template — 5 bonuses, one arena
+
+`cala_de_los_muelles` 2-B, `ciudadela_alterna` 4-B, `lago_de_cristal` 6-B, `cripta_del_silencio` 7-B, `cantera_real`
+8-B (all 92 × 28, batch 2). Mirrored left/right: a zig-zag of 3-tile planks up both walls (cols 5-12), two raised slabs
+at cols 10-30 and 60-80 at row 13, a centre bridge between them, a pit or pool in the middle of the floor, the two
+point zones on the slabs. The skin (water, thin ice, ON/OFF, darkness, bombs) is the only difference. Compare with the
+good bonuses: `claro_de_la_balanza` (the scale IS the arena), `la_cima` (a peak), `escenario_estelar` (a stage).
+
+### 3.3 Copy-paste inside a level
+
+- `tren_fugaz` 4-4: cols 1-75 and 75-150 are the same block (`M ^^^ g e ######## h … ^^^^^e g h`), towers included.
+- `arrecife_globo` 2-4: the reef is one 30-column pool (two walls, a ladder of `==` going down, a star at the bottom)
+  repeated four times; the surface is a flat strip.
+- `jardin_gummies`: cols 1-55 = cols 56-110. `mina_inundada`: one 24-column module ×4. `ciudadela_cangrejos`: a
+  regular grid of identical planks.
+- `torre_viento` 5-3: 50 rows of the same 6-wide plank in a left-right zig-zag (the 2026-10 review asked for nooks
+  and varied ledges for the Blizzard; not done).
+
+### 3.4 The batch-1 formula (lighter)
+
+`valle_soleado`, `canon_trampolines`, `fabrica_morteros`, `cavernas_cristal`: one long spike floor (20-26 wide)
+crossed on floating planks at stepped heights, a row of falling spikes under a ceiling block, the finish on a raised
+pedestal (`####FF###`). Each level is different, but the same three set pieces carry all of them; decoration types
+5-8.
+
+### 3.5 The boss approach formula
+
+`reino_gummy`, `cala_resaca`, `fortaleza_malvada`, `lago_helado`, `glaciar_cangrejo`, `gruta_del_farol`,
+`ruta_del_espejo`, `guarida_cangrejo_rey`, `gruta_lugubre`: 15 rows tall, a flat floor from the start to the arena with
+2-4 enemies, a checkpoint, a star on a `=====` and a life on a higher one, then the arena with floating `====`. The
+arenas are fights (tuned by the user in several of them) and stay; only the 40-60 columns BEFORE the arena are filler.
+
+## 4. What the good levels do (the user's and the newest)
+
+From `nivel01`, `lluvia_pinchos`, `rebote_real`, `marea_alta`, `cumbre_cangrejo` (the user's), `taller_trampas`
+(dense), and the jungle / frozen / Starway levels:
+
+1. **One idea that IS the level**, said in one sentence ("the valley you cross twice", "two floors at once", "a
+   tower you climb in the wind", "under the ice sheet"). The layout follows from the idea; a skin never makes one.
+2. **The island's mechanic is taught, grown and twisted inside the level**, not placed once: Río Revuelto floods the
+   valley and plays it backwards; Bajo el Hielo makes thin ice the only way to breathe.
+3. **The level goes back and up and down.** `nivel01` uses all 28 rows, two layers (dry above, flooded below) and
+   loops; `taller_trampas` folds back under itself; the batch-2 levels only go right along row 21.
+4. **Density over length.** The user's levels are short and full: `nivel01` 60 wide with 4.3 enemies and 6.2
+   hazard cells per 10 columns; the skeleton levels 160 wide with 1.5 and 1. A hazard is a single spike on a corner,
+   not a pit every 30 columns.
+5. **Irregular geometry.** Platforms of different lengths at uneven heights, walls with notches, no ladder of equal
+   planks (the user also asked for "no flat square walls": `geo.py`, background-plane relief).
+6. **Decoration tells the place**: big pieces on the background plane, clusters near set pieces (`nivel01` 8.0,
+   `templo_de_los_pesos` 7.5, the skeleton 2.5-4).
+7. **Secrets that you see before you reach** (a star behind a fake wall you can glimpse, the secret exits).
+
+## 5. Balance with the story
+
+Hazards / enemies per 10 columns, story order (the templated levels in **bold**):
+
+```
+W1 valle 1.8/1.3  **pradera 0.6/1.3**  **bosque 2.0/1.5**
+W2 **playa 1.7/1.6**  **jungla_col 1.2/1.4**  canon 2.6/3.2  arrecife 0.4/1.1
+W3 jungle 0-0.3 / 1.2-1.8 (difficulty lives in the mechanics)
+W4 morteros 1.7/2.2  **cantera 0.7/1.6**  taller 3.8/5.0  tren 1.1/1.5
+W5 **cumbres 1.0/1.4**  teleferico 5.3/0.6  torre 2.3/2.7  ladera 8.8/4.2
+W6 **criogenica 1.0/1.9**  tempanos 0/0.9  bahia 0/0.9  bajo 0.4/1.0
+W7 cavernas 0.8/1.4  nivel01 6.2/4.3  laberinto 19.3/6.1  **templo_eco 0.8/1.8**
+W8 carrera01 2.4/2.2  **caldera 5.9/1.5** (the lava pools)  lluvia 0.6/1.0 (+ the spike rain)  huida 2.0/0.7
+```
+
+Findings:
+- **Every templated level is a world-1 level wherever it sits.** The worst dips: `templo_del_eco` 7-4 (after the two
+  hardest levels of the game, right before the cave boss), `cumbres_escarcha` 5-1 and `fabrica_criogenica` 6-1 (each
+  opens a late world at world-1 level), `cantera_dinamita` 4-2.
+- **Spikes in the wrong place:** `canon_trampolines` 2-3 (3.2 enemies / 10 cols, a 26-wide spike floor) is harder
+  than anything in world 3; `taller_trampas` 4-3 is harder than most of worlds 5-6 and has **no checkpoint**.
+- **World 6 is quiet:** its three new levels put the difficulty in icebergs and the tide (0 hazards, ~1 enemy / 10
+  cols). Right for the island, but after the rework 6-1 must not be harder than 6-2; tune 6-1 to the bottom of the
+  world and let the user decide after playing whether 6-2…6-4 need more pressure.
+- **World 8 is short on volcano:** `carrera01` has no lava at all and is 96 wide; `caldera_roja` is the only "lava
+  level" and it is the skeleton.
+- **New objects never reach the story:** helmet, bubble columns, timer button, gravity zones, Thunder Crate and
+  conveyors (0.5.249-254) are in no story level; seed and geyser in one level each; the Freezer first appears in a
+  boss arena (5-boss) before any normal level teaches it.
+
+Target curve (one value per slot; boss ≈ the world's 3rd level, bonus outside the curve):
+
+```
+W1  1.5  2    2.5  | boss 3       W5  5.5  6    6.5  7    | boss 6.5
+W2  3    3.5  4    4    | 4       W6  6    6.5  7    7    | 7
+W3  4    4.5  5    5    | 5       W7  7    8    8.5  8.5  | 8
+W4  5    5.5  6    5.5  | 6       W8  8    8.5  9    9    | 9.5
+```
+
+## 6. Signature mechanics per island (what each rebuild is built from)
+
+Each island teaches its mechanics in its first levels, develops them, and twists them in the last; later islands
+reuse earlier ones. The table says where each object is INTRODUCED, not where it is allowed: **once introduced, any
+object can be used in any later level where it suits** (the user, 2026-12-16). Where the six new objects are
+introduced:
+
+| Island | Its own | New object(s) introduced here | Reused from earlier |
+|---|---|---|---|
+| 1 Meadow | stomp, spikes, Gust (intro), bombs + breakables, ON/OFF, trampolines | **timer button** (an optional reward: bricks → stars) | — |
+| 2 Coast | water, pufferfish, crab trampolines, tide (boss) | **bubble columns** (up in 2-1, down in 2-2, both in 2-4) | trampolines, Gust |
+| 3 Jungle | (kept) beetle, plant, piranha, mole, seed, box, scale, geyser, door | — | — |
+| 4 Fortress | mortars, falling spikes, Thunder Crate, conveyors | **conveyors** (4-1 factory), **helmet** + **Thunder Crate** (4-2 quarry) | bombs, scale + boxes, ON/OFF |
+| 5 Mountains | thin ice, snowball, avalanche, cable car, Blizzard | — | Gust, helmet (vs snowballs) |
+| 6 Frozen Coast | Freezer, iceberg, tide, freezing water, penguin | — | conveyors (cryo factory), bubble columns in cold water |
+| 7 Caves | darkness, Gloomy (hears noise), crystal | **gravity zones** (crystal geodes, low; deep shafts, high) | bubble columns, ON/OFF |
+| 8 Volcano | lava, spike rain, the Mirror | — | everything: helmet vs rain, Thunder Crate, conveyors, gravity |
+
+## 7. The rebuilds, level by level
+
+Every rebuild keeps: the **id and file name** (rule 3), names, music, background, the **secret exit and where it
+leads** (arrecife → Mega Crabby, templo_del_eco → Mega Gloomy, caldera_roja → Scorpion behind the fake lava curtain),
+2 checkpoints, 3 stars (one hidden), food, the island's enemies. The size follows the idea (not 160 × 28 by habit).
+Each sketch is the IDEA, not the final layout.
+
+### World 1 — Meadow
+
+**1-2 `pradera_explosiva` (Boom Meadow) — "the meadow they bombed".** Target 2. A field cratered by the Evil
+Monster's bombs: the ground is uneven (craters 2-4 deep, mounds), most of the route is breakable earth you open with
+bombs you push or that roll down the slopes. Teach: (a) a bomb next to a wall opens it, (b) a bomb rolls down a slope
+on its own, (c) a chain: one bomb lights the next. Underground half: a burrow network under the field with the hidden
+star; the **timer button** in a side burrow turns its brick ceiling into a row of stars (optional, 10 s). ~130 × 22.
+
+**1-3 `bosque_interruptores` (Switch Woods) — "a forest that changes with the switch".** Target 2.5. One idea:
+every ON/OFF hit changes the WHOLE forest: ON = the tree-trunk bridges (ON blocks) are out and the lower path is
+flooded with spikes behind OFF walls; OFF = the opposite. The level is played twice over the same 80 columns: going
+right on the high path with ON, a switch at the end, coming back left on the low path with OFF (Río Revuelto's
+"twice" idea, but with the switch, which world 1 already knows). Trampolines (already used here) launch between the
+two floors. ~90 × 24.
+
+**1-1 `valle_soleado`** POLISH: shorten the long spike floor 88-107 (the hardest bit of world 1, in its first level),
+foreground clusters, a second sign. **1-B `isla_flotante`** POLISH: decoration (1.3), the island's underside with
+relief (`relief.py`). **1-boss `reino_gummy`** approach: a castle gate and moat (see §7.9).
+
+### World 2 — Coast
+
+**2-1 `playa_rebotes` (Bounce Beach) — "the beach at low tide".** Target 3. A long beach of sandbars and rock pools
+crossed by bouncing: crab trampolines, the **up bubble column** introduced in a calm pool (it pops you out onto a
+ledge you could not reach), then pools where a column carries you up past a pufferfish. Shape: low and wide, the
+sea always visible on the right, the route weaving between sand (dry) and pools (wet), one sea cave under a rock arch
+for the hidden star. ~150 × 20.
+
+**2-2 `jungla_colgante` (Hanging Jungle) — "the cliff jungle above the sea".** Target 3.5. As the name says: a jungle
+hanging from sea cliffs. The route climbs from the beach up a cliff of overhangs (platforms hanging from rock), with
+pools on ledges. The **down bubble column** appears here: a pool that sucks you to the bottom where the passage
+continues (a dive you must take), and its danger (it pulls you away from air). The final third is a descent back to
+the sea along lianas. Vertical, ~80 × 40.
+
+**2-3 `canon_trampolines`** REWORK: keep the canyon and the trampolines; cut the 26-wide spike floor into two
+shorter ones with a rest ledge, move one Gust, 2 checkpoints, decoration (1.8 → 4+, palms and canyon walls on the
+background plane). Target 4 (from 5).
+
+**2-4 `arrecife_globo`** REWORK: keep the secret exit and the reef depth. Make the four reef pools four different
+dives: a pufferfish garden, a wreck (wooden walls, a down column into the hold), a cave pool with a vent, a coral
+tower to climb with up columns. The surface becomes a chain of islets. Target 4.
+
+**2-B `cala_de_los_muelles`** REBUILD as a harbour: piers at four heights over the water, a boat-shaped point zone,
+an up column that is the fast route to the high pier. Not mirrored.
+
+### World 4 — Fortress
+
+**4-1 `fabrica_morteros`** REWORK into **"the production line"**: the factory moves. **Conveyors** introduced on flat
+ground, then carrying the player past mortar nests, then a belt that runs against you under falling spikes; the long
+spike floor becomes a conveyor over the spikes (stand still and you are carried to them). Decoration: chains, crates,
+banners, the background plane as machinery. Target 5.
+
+**4-2 `cantera_dinamita` (Dynamite Quarry) — "the quarry under fire".** Target 5.5. A deep open-pit quarry (vertical:
+you go DOWN in terraces to the bottom and back up the other side). Mortars on the rim shell the terraces; falling rock
+(spikefall) on the walls: the **helmet** is found at the top and is the answer (it bounces the falling rocks). The
+**Thunder Crate** appears at the bottom: thrown at a mortar nest it clears it, dropped into the breakable floor it
+opens the way down. ~110 × 36.
+
+**4-3 `taller_trampas`** POLISH: 2 checkpoints (it has none), keep the secret exit to Tifón. Target 6 (from 7).
+
+**4-4 `tren_fugaz`** REWORK: the second half becomes different: a tunnel (low ceiling, crouch), a bridge over a gorge
+(wagons with gaps), the last wagons carrying boxes / Thunder Crates; 1 checkpoint at the half (auto-scroll levels
+support it). Target 5.5.
+
+**4-B `ciudadela_alterna`** REBUILD as "the flipping citadel": a central tower with two point zones on floors that
+swap with ON/OFF every time someone hits the switch at the top (so holding a zone means defending the switch).
+
+### World 5 — Mountains
+
+**5-1 `cumbres_escarcha` (Frost Peaks) — "the ridge walk".** Target 5.5. A horizontal crossing along the ridge of the
+peaks (`torre_viento` already climbs and `ladera_del_alud` already descends): the route follows a jagged skyline,
+up and down summits, with cornices of thin ice and packed snow over drops, snowballs rolling down the slopes toward
+you (stomp or dodge), Gusts on the passes, and a frozen tarn between two peaks (thin ice over freezing water). The
+helmet from world 4 returns against snowballs. ~150 × 32 (the vertical room is used).
+
+**5-3 `torre_viento`** REWORK (the 2026-10 plan, never built): break the identical zig-zag into ledges of different
+widths (ice blocks, thin ice, packed snow), wall nooks that shelter from one wind direction, the checkpoints in
+sheltered alcoves, one Gust near the top. Target 6.5.
+
+**5-2 `el_teleferico`**: decoration only (0.8). **5-boss `lago_helado`**: approach + decoration (1.4).
+
+### World 6 — Frozen Coast
+
+**6-1 `fabrica_criogenica` (Cryo Works) — "the factory that freezes the sea".** Target 6 (the bottom of world 6).
+The factory's Freezers aim at the sea: water becomes ice platforms for a few seconds (teach the Freezer HERE, before
+the bosses use it), conveyors carry frozen blocks (and frozen enemies) out over the water, a pumping hall with
+bubble columns in freezing water. The building has floors: the route enters at the bottom, climbs through the
+machinery and exits on the roof toward the floes of 6-2. ~140 × 30.
+
+**6-B `lago_de_cristal`** REBUILD as "the frozen lake": the whole floor is thin ice over freezing water; it breaks as
+players fight, so the arena changes during the match; icebergs drift with a point zone on top.
+
+**6-2…6-4**: keep; after the rework, the user plays world 6 in order and decides if they need more pressure (§5).
+
+### World 7 — Caves
+
+**7-1 `cavernas_cristal`** REWORK (light): keep the water stretch; add a **crystal geode with low gravity** (the
+gravity zones' introduction: big floating jumps between crystal points) and a deep shaft with high gravity before the
+end. 2 → 3 checkpoints is fine. Target 7.
+
+**7-4 `templo_del_eco` (Echo Temple) — "the temple that listens".** Target 8.5. Dark, vertical, the last level before
+the dark boss. Built around noise: the Gloomies hear (Gust blows, bombs, ground pounds, breaking blocks are noise),
+so every loud action draws them. The temple is a shaft of halls going DOWN into the dark: you choose between the
+silent route (slow, narrow, crouch tunnels, light from crystals) and the loud one (break through, fast, the Gloomies
+come). Bells (ON/OFF switches) ring and pull every Gloomy to them: lure them away, then pass. Keep the secret exit to
+the Mega Gloomy. ~100 × 48.
+
+**7-B `cripta_del_silencio`** REBUILD as a vertical crypt: a dark shaft with niches, two point zones at different
+depths, Gloomies drawn by the noise of whoever is fighting on a zone.
+
+### World 8 — Volcano
+
+**8-1 `carrera01`** REWORK (extend): keep its dense 96 columns as the middle; add an opening on the volcano's slope
+with the first lava of the island (lava streams to jump, basalt columns), and an ending at the crater rim. Target 8.
+
+**8-2 `caldera_roja` (Red Caldera) — "inside the caldera".** Target 8.5. The inside of the crater: three lava lakes,
+each crossed a different way (the 2026-10 idea, finally): (1) basalt stones that sink under weight (a scale), (2) a
+conveyor of cooled rock over the lava, (3) a high-gravity column of rising gas where you must jump short and exact.
+Ash rain (spikefall) on the walls: the helmet again. The fake lava curtain to the Scorpion stays. ~140 × 32.
+
+**8-B `cantera_real`** REBUILD as "the royal quarry pit": a round pit with lava at the bottom, platforms on chains
+(scales) that sink when a team stands on them, bombs dropped from the rim.
+
+### 7.9 Boss approaches (all bosses with a corridor)
+
+Not the arenas. The 40-60 columns before each arena become a short **antechamber that previews the boss**: the Gummy
+King's castle gate and moat with royal guards; the undertow cove with the tide rising (Giant Pufferfish); the Evil
+Ship's hangar; the frozen lake shore with snowballs (Big Snowball); the glacier's crevasse; the lantern grotto going
+dark (Giant Hopper); the secret lairs likewise. Decoration ≥ 4 per 10 columns. `ruta_del_espejo` stays as the user
+left it.
+
+### 7.10 Online-only levels
+
+`jardin_gummies`, `mina_inundada`, `ciudadela_cangrejos`: break their repeats (different second half; the mine's four
+shafts each with their own feature). `coliseo_pinchos`, `cascada_dorada`: decoration. Last in the queue.
+
+## 8. Levels of the user's touched for the progression
+
+Only what the curve needs; every change is small and shown to the user first:
+- `taller_trampas` (4-3): two checkpoints. Nothing else.
+- `nivel01`, `laberinto_submarino`, `lluvia_pinchos`, `ruta_del_espejo`: nothing (they already sit where they belong).
+- World 6 (`tempanos_a_la_deriva`, `bahia_de_las_mareas`, `bajo_el_hielo`): nothing until the user plays them after
+  6-1 is rebuilt; if they feel easy, add pressure (pufferfish near the floes, spikefall at the harbour), never change
+  their layout.
+
+## 9. How to build it (process)
+
+What made the good levels good was the process, not the generator: one level, one idea, its own brief.
+1. **Per island, one sketch page** (this page grows a section per island, ASCII sketch + sections, like the jungle
+   design): the user approves the idea BEFORE any tile is placed.
+2. **One builder module per level** (`tools/levelgen/levels_rework_<level>.py`), never the batch-2 pieces (`upper()`,
+   `bomb_vault`, `cellar`… are what made them all the same); `geo.py` for relief; `build.py --only <level>`.
+3. Checks: `level_solve` (with solver variants for ON/OFF, boxes, crates), `level_check`, `level_shots` to
+   `~/FlappyMonster_pruebas/rework_niveles/<level>/`, `run.sh docs_reference`, the bot's nav graph for bonuses
+   (`bot_nav`), the menu scene seeds if a menu level changed (`menu_flow FINDSEED`).
+4. **The user plays each island** before the next one starts; verdicts go to this page's history.
+5. One island per release; `version.txt` bump.
+
+Things to remember:
+- The rebuilds DISCARD the user's hand edits on those 9 skeleton levels and the 5 bonuses (commits `7024e48a`,
+  `07a70606`: the user retouched `pradera_explosiva`, `bosque_interruptores`, `playa_rebotes`, `jungla_colgante`,
+  `cantera_dinamita`, `cumbres_escarcha`, `fabrica_criogenica`, `templo_del_eco`, `caldera_roja`, `lago_de_cristal`,
+  `cala_de_los_muelles`). The old versions stay in git.
+- Saves remember the extra lives taken per level BY PLACEMENT (`taken[level][index]`): a rebuilt level needs its
+  `taken` entry cleared by a `Save.UPGRADE` step, or new lives would appear already taken.
+- Old best times / grades of a rebuilt level stay in the save; its `parTime` should be set for the new layout.
+- Online: a level is data, no `Protocol.VERSION` bump; a new entity type would need one (none planned).
+- Order of work (proposal): **world 1 → world 2** (first impression of the game) → **7-4 and 8-2** (the worst dips)
+  → world 4 → world 5 → 6-1 → the five bonuses → boss approaches → online-only levels.
+
+## 10. The user's verdicts (2026-12-16)
+
+1. **Rebuild the 9 skeleton levels from scratch: OK** (the user's edits on them may be lost; they stay in git).
+2. **The objects per island: yes**, but not as a limit: an object introduced in one island can be used in any later
+   level where it suits (§6 says so now).
+3. **Sizes: OK, as long as the levels are not "linear" or "vertical"**: the player must choose routes and explore.
+   This is a rule for every rebuild and rework from now on: **every level has at least two real routes in each
+   section (they split and meet again), side areas worth exploring (stars, food, lives, secrets), and no section that
+   is only "go right" or only "go up"**. The vertical sketches of §7 (`jungla_colgante`, `cantera_dinamita`,
+   `templo_del_eco`) are redrawn as wide + tall levels with branches when their island comes.
+4. World 6 = the Frozen Coast (Costa Helada: Cryo Works, Drifting Floes, Tide Bay, Under the Ice, Crab Glacier). The
+   user was asked whether it feels too easy; pending.
+5. **Order: start with worlds 1 and 2.**
+
+## 11. Worlds 1 and 2 — the sketches (waiting for the user's OK)
+
+Rules for every sketch (§10.3): each section splits into at least two real routes that meet again; every side area
+pays (star, food, life, a secret); no section is only "go right" or only "go up". The layouts below are the IDEA:
+exact tiles come when building, checked with `level_solve` and the shots. Numbers: one jump ≈ 1.6 tiles, double ≈ 3,
+gaps ≤ 4 easy (world 1 keeps gaps ≤ 3 on the main routes).
+
+Legend: `#` ground · `%` breakable · `=` drop-through platform · `^` spikes · `~` water · `o` bomb (object) ·
+`!` ON/OFF switch · `[ ]` ON/OFF blocks · `T` trampoline · `t` crab trampoline · `U` / `D` bubble column up / down ·
+`P` pufferfish · `G` Gust · `g` Gummy · `c` crab · `h` hopper · `K` timer button · `C` checkpoint · `*` star ·
+`+` extra life · `a` food · `F` finish · `▒` background plane.
+
+### 1-2 `pradera_explosiva` — "the meadow they bombed" (~140 × 24, target 2)
+
+**BUILT 2026-12-16 (not played yet)**, `tools/levelgen/levels_rework_pradera_explosiva.py` (140 × 28). Differences
+from the sketch: the farmhouse is stone (the meadow has no wooden block; its floors are breakable bricks) with a
+helmeted Gummy on the roof ridge; the timer button turns both the burrow's brick ceiling and its cracked wall into
+stars (the alternative to the bomb beside the wall); the crater chamber comes out by a shaft with planks next to the
+finish. New sign text `tut.bomb`. Mode list unchanged (race, hunt): the timer button made Hunt disappear (it counted
+as a respawning stompable enemy) → `ModeTypes.entityInfo` counts only enemies now. Saves: `Save.REBUILT` forgets the
+lives taken in the old layout. Preview: `~/FlappyMonster_pruebas/rework_niveles/pradera_explosiva/vista_previa.png`.
+
+The Evil Monster bombed the meadow: the surface is craters and mounds, and under it run the rabbits' burrows. Two
+layers all the way: the SURFACE (open, fast, Gummies and Gusts) and the BURROWS (closed, bombs open them, the loot).
+Bombs are the verb: carry one, drop it by a cracked wall, it opens; on a slope it rolls by itself; one bomb lights
+the next.
+
+```
+ surface   @  g  ##   o→  ___/‾‾‾\___   G    C  ╔barn roof╗  g    C   (‾‾crater rim‾‾)  h   ‾‾\  F
+                 %%       %  hill   %          ║loft  *  ║            \  bowl  o  /         %
+ burrows      ═══%══ a ══════%════════K═══*══  ║ % floors║════════     \__ o→o→o__/ ═══+═══%══
+```
+
+1. *Craters* (1-25): flat start, a cracked boulder blocks the way; a bomb lies next to it (the sign: "carry it and
+   drop it"). Or jump the mound beside it (higher, a Gummy on top). The blown boulder also opens a hole down to the
+   first burrow (food).
+2. *The hill* (25-55): bombs sit on the hilltop; pushed off, they roll down both sides and blow the cracked walls at
+   the foot. Surface route: over the hill (a Gust at the crest, the meadow's dandelion puff). Burrow route: in through
+   the wall a bomb opened, under the hill, out at the far side. The **timer button** waits in a side burrow: its brick
+   ceiling turns into a row of stars for 10 s (optional, its first appearance).
+3. *The bombed barn* (55-90, checkpoint 1 before it): a ruined barn of three floors with breakable floors. Through it
+   (bombs dropped down the floors chain-blow the way) or over its roof (planks, a Gummy, faster but no loot). The
+   loft holds the hidden star behind a fake wall you can glimpse from the roof.
+4. *The big crater* (90-125, checkpoint 2): a bowl 6 deep. Across the rim on clods (three short jumps, a hopper) or
+   down into it, where three bombs on a line blow a ramp up the far side when the first is lit (one bomb lights the
+   next: the chain, taught here). The bottom of the bowl hides the burrow to the extra life.
+5. *The finish hill* (125-140): the burrow and the surface both come out at the finish.
+
+### 1-3 `bosque_interruptores` — "the switch woods" (~130 × 26, target 2.5)
+
+A forest on three tiers: the FLOOR (roots, crabs, spikes), the TRUNKS (branches, Gummies) and the CANOPY (trampoline
+leaves, Gusts). ON/OFF is global: ON = the log bridges between trunks are out; OFF = the log walls on the floor are
+out. **Switches are on every tier**, so wherever you are you can change the woods, and no state can strand you (a
+switch is always reachable from both sides of any wall it controls: checked with solver variants).
+
+```
+ canopy    T→ ═══      G   ═══ T        ═══ *       G     ═══        T
+ trunks    ══[ON]══ ! ══[ON]══  ║hollow║ ══[ON]══ !  ══[ON]════  ║    ║
+ floor   @  c   [OFF]   ^^ c  !  ║ tree ║ [OFF] c ^^  [OFF] a  !  ║gate║ F
+```
+
+1. *The glade* (1-20): one switch, one log bridge and one log wall side by side: hit it, watch both change.
+2. *The grove* (20-55): the three tiers run in parallel. The floor is slow and safe if you read the walls; the trunks
+   need the bridges ON; the canopy is reached by trampolines and needs nothing, but Gusts guard it. Every tier has a
+   switch; moving between tiers is the puzzle.
+3. *The hollow tree* (55-75, checkpoint 1 beside it): a great tree you enter at the root and leave at any of three
+   holes (floor, trunk, canopy height): its inner platforms are ON/OFF blocks, so the state you go in with decides
+   where you come out. Food inside.
+4. *The thicket* (75-110, checkpoint 2): thorns (spikes) on the floor between the log walls; the trunk route crosses
+   above them on bridges that come and go as you hit the switches, the canopy route is long and risky. The hidden
+   star sits in a nook that only opens in the state you would not choose (seen from the trunk route).
+5. *The woods' gate* (110-130): an arch of logs with two openings: ON lets you through the top, OFF the bottom.
+   Both lead to the finish.
+
+### World 1, the rest
+
+- **1-1 `valle_soleado`** (polish): cut the long spike floor (88-107) into two short ones with a rest mound; foreground
+  clusters; a second route on the high ground of the first half (a ledge path with the star the flyer guards). Keep
+  it the gentlest level of the game.
+- **1-B `isla_flotante`** (polish): decoration, a rock underside with `relief.py`, a second small island so the bot
+  and the player have two zones' worth of routes.
+- **1-boss `reino_gummy`** (approach): the Gummy King's castle gate: a moat with a drawbridge (drop-through planks),
+  two guard Gummies with helmets on the walls (ground-pound them: helmeted Gummies can only die that way), a
+  courtyard with the checkpoint, then the arena unchanged.
+
+### 2-1 `playa_rebotes` — "low tide" (~150 × 22, target 3)
+
+A beach at low tide: dry SANDBARS on top and ROCK POOLS below them. The sandbars are the bouncing route (crab
+trampolines, the coast's crabs); the pools are the swimming route (pufferfish, stars, and the **up bubble columns**,
+introduced here: a column pops you out of the pool onto a ledge you could not reach from the sand). Neither route is
+the "right" one: they swap leads every section.
+
+```
+ sandbars  @  t   ═══  t     ╱‾‾arch‾‾╲   t  C   ‾‾deck‾‾ G   t  C  ═══ t   dunes  F
+ pools        ~~U~~  ~~P~~~U~ │sea cave│ ~~~~P~~ │hold U │ ~~~P~~~~~U~~  ~~*~~
+```
+
+1. *The beach* (1-25): a crab trampoline on the sand, one calm pool with ONE up column and a ledge above it (the
+   column lesson, no enemy).
+2. *Tide pools* (25-55): sandbars with crab trampolines over a row of pools. From the sand you bounce bar to bar; in
+   the pools you swim under, and the columns lift you to shortcuts on the upper bars. A pufferfish patrols the deepest.
+3. *The rock arch* (55-80, checkpoint 1): a big arch on the beach. Over it (jumps on the rocks, a Gust on top) or
+   through the sea cave under it (dark water, the hidden star, a column out the other side).
+4. *The beached wreck* (80-115, checkpoint 2): a boat on its side. Deck route (trampolines, rails, a Gust) or the
+   flooded hold (two columns, a pufferfish, food); a hole in the hull links both.
+5. *The dunes* (115-150): sand mounds up and down with pools between; the last pool's column throws you onto the
+   dune with the extra life; the finish on the far dune.
+
+### 2-2 `jungla_colgante` — "the cliff jungle" (~140 × 34, target 3.5)
+
+A jungle hanging from sea cliffs: wide AND tall, three bands joined everywhere. TOP: the cliff edge, jungle floor
+with crabs. MIDDLE: the cliff face, platforms hanging from overhangs on lianas, nests, pools on ledges. BOTTOM: the
+sea at the foot of the cliff, coves and caves. The **down bubble column** is the new thing: a ledge pool that sucks
+you to its bottom, where a passage goes on (a dive you choose to take), and the danger of being pulled away from air.
+
+```
+ top     @  c  ═══ G ══  c     C    ═══     *      c  ═══   G      C   ═══   F
+         ║     ╲hanging╱   ║~~D~~║       ╲nests╱    ║~~D~~║      ╲     ╱      ║
+ middle  ═══  ═══  ═══   ═══ ║  ║  ═══ ═══   ═══   ║  ║  ═══  ═══ ═══ ═══  ═══
+ bottom  ~~~cove~~~ P ~~~~~~~╚══╝~~~ cave + ~~~~~~╚══╝~~~ P ~~ a ~~ cove ~~~~
+```
+
+1. *The edge* (1-25): the jungle floor on top, the cliff face beside it; lianas and hanging platforms invite you down.
+2. *The hanging gardens* (25-55): platforms hanging from overhangs, Gusts that blow you along the face (or off it).
+   Top route: quick but crossed by a wide gap only a Gust's push gets you across. Middle route: the hanging gardens.
+3. *The sucking pool* (55-70, checkpoint 1): a pool on a ledge with a down column: let it take you to the passage
+   under the cliff (it comes out in the sea cave), or skirt it along the face. A sign explains the column.
+4. *The sea caves* (70-105): the bottom band, coves joined by caves; pufferfish; the extra life in a cave reached
+   through a second down column (the twist: down is the way, and you need air at the bottom: an air pocket).
+   The top band above runs on, with the nests.
+5. *The climb out* (105-140, checkpoint 2): back up the face by lianas and up columns in the ledge pools (the coast
+   uses both kinds now) to the finish on the cliff top; the hidden star in a nest under an overhang.
+
+### 2-3 `canon_trampolines` (rework, target 4 from 5)
+
+Keep the canyon and the trampolines. The 26-wide spike floor becomes two shorter ones with a rock in between, and a
+second route along the canyon wall (side trampolines, already in the level) that skips the floor and leads to the
+star; 2 checkpoints (it has 1); decoration 1.8 → ≥ 4 (canyon walls and palms on the background plane).
+
+### 2-4 `arrecife_globo` (rework, target 4)
+
+Keep the secret exit (col 140, row 24: the way to the Mega Crabby's lair) and the depth. The surface becomes a
+chain of islets (two routes: islet hops or the shallows between them). The four identical reef pools become four
+different dives, each with two ways down and up: (1) the pufferfish garden (open water, weave between them), (2) the
+wreck (a hold with a down column into it, an up column out), (3) the cave pool with a vent and the hidden star, (4)
+the coral tower (climb by up columns; at its foot, the way to the secret exit).
+
+### 2-B `cala_de_los_muelles` (rebuild, KOTH)
+
+A harbour: piers at four heights over the water, ladders and crab trampolines between them, two point zones (the
+high pier and a moored boat), an up column in the harbour that is the fast way to the high pier, a down column
+that drags anyone who falls near it. Not mirrored: the left side is the town, the right the open sea. The bot's
+nav graph is rebuilt.
+
+### 2-boss `cala_resaca` (approach)
+
+The undertow cove: the approach walks a beach where the water comes and goes (a small tide flood) and a pufferfish
+waits in each pool it leaves; then the arena unchanged.
+
+## 12. Entities that wait for the player (the user, 2026-12-16)
+
+The user: today every enemy and object starts its cycle when the level starts, wherever the player is, so things like
+the wind-driven icebergs are "spent" before the player arrives (a level can become impossible or harder than meant).
+Proposed, as in retro games: things do not start until the player is near. Resetting objects when the player goes
+away and comes back: the user doubts it (it could break more than it fixes).
+
+Claude's opinion (given to the user): **wake-up yes**: one rule in `Sim.stepEntities` (shared by single player and the
+server; the online client only draws snapshots): an entity stays frozen until any player comes within about a screen
+plus a margin, then stays awake for good. Types that must run from the start get a base flag (beat-clock objects,
+directors, bosses, tides). **Reset: only opt-in per type and later**, for objects that drift (icebergs): back to their
+start only when no player is near the object nor its start (never on screen), like boxes already do with `respawn`.
+**Built 2026-12-16** (the user: "haz lo de que se activen al estar cerca"): wake-up only, no reset. Described in
+[entities/overview](../entities/overview.md#waking-up-entities-wait-for-the-player-2026-12-16).
+
+## History
+
+- 2026-12-16: analysis and proposal written. The user approved it (§10) with two rules: objects free after their
+  introduction, and no linear or vertical levels (routes to choose, things to explore). Worlds 1 and 2 sketched (§11).
