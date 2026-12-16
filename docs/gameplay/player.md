@@ -141,6 +141,9 @@ there to its animation. Used by the player, online players, Flappy mode and both
   `crouching` is in own-state flags (protocol v14 for the new rules).
 
 - `bounce(vy)`, `knockback(dirX)` (GP shove + stun), `die()`, `respawn()`.
+- `launch(vx, vy, jumps)`: `jumps` = the jumps left after it (default 1). Trampolines and crab trampolines answer
+  `'launch', vx, vy, 2`: a bounce REFILLS both jumps, like a stomp (the user, 2026-12-16: with one left the high rocks of
+  `playa_rebotes` were out of reach). Test `mechanics tramp_saltos`.
 
 - Sounds: 'jump', 'step', 'dies2' (death), 'dies' (non-lethal hit), 'gpStart',
   'gpImpact', 'stunned', 'headBump'.

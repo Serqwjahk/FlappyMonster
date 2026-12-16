@@ -103,7 +103,10 @@ function Tramp:interact(pa)
     -- ahí basta con caerle encima)
     local min = sideways and 1 or ((pa.inWater and MIN_SPEED_WATER) or MIN_SPEED)
     if (h.speed or 0) < min and not owed then return nil end
-    return 'launch', self:launchVelocity()
+    -- (el 3.º valor: los SALTOS que deja — los dos, como al pisar a un enemigo —: antes quedaba solo uno y con un
+    --  Crabby trampolín no se llegaba a las rocas altas de Playa de los Rebotes — el usuario, 2026-12-16 —)
+    local vx, vy = self:launchVelocity()
+    return 'launch', vx, vy, 2
 end
 
 function Tramp:onLaunch(pa)

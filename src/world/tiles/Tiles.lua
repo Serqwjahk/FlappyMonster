@@ -51,6 +51,7 @@ local TYPES = {
     'secret_exit',    -- 44 (la salida SECRETA: termina el nivel y abre el camino secreto de la historia)
     'bomb_rock',      -- 71 (la roca agrietada: solo la rompen las explosiones)
     'forest_pack',    -- 72-74 (el paquete del bosque: corteza, follaje, plataforma de hojas)
+    'sus_sand',       -- 75 (la arena sospechosa: rompible, lo que tiene enterrado sale)
     'frozen_pack',    -- 50-58 (el paquete helado: ladrillo, roca, sillar y hielo glaciar, iglú, columna, ventana, plataformas)
     'pillar',         -- 59 (pilar de los niveles Flappy: solo en ellos, flappyOnly)
     'mount',          -- 60 (soporte de un lanzarredes en los niveles Flappy, que no tienen suelo: flappyOnly)

@@ -55,6 +55,9 @@ the whole level), `bot_nav` for arenas.
 
 ## The second batch and its building pieces
 
+**Water rule (the user, 2026-12-16): the player CANNOT swim — it sinks and only gets out with its double jump, bubble
+columns and trampolines. Every water body needs an exit from its bottom; check with `run.sh watertraps -- <level>`.**
+
 **The general rework (2026-12, [level-rework-2026-12](../design/level-rework-2026-12.md)):** the levels of batch 2 are being
 rebuilt one by one, each in its own module `tools/levelgen/levels_rework_<level>.py` (its docstring = build order and
 sections); when one is rebuilt it leaves `levels_batch2.py`'s `BUILDERS`. Never build them from the batch-2 pieces

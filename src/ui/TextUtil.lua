@@ -3,6 +3,15 @@
 
 local TextUtil = {}
 
+-- El texto sin su ÚLTIMO carácter (no su último byte): borrar una «ñ» o una tilde quitaba medio carácter y el texto
+-- dejaba de ser UTF-8 válido (el editor se caía al dibujarlo — el usuario, 2026-12-16 —). Para cada campo con BORRAR.
+function TextUtil.dropLast(text)
+    if not text or #text == 0 then return text or '' end
+    local i = #text
+    while i > 1 and text:byte(i) >= 0x80 and text:byte(i) < 0xC0 do i = i - 1 end   -- (bytes de continuación)
+    return text:sub(1, i - 1)
+end
+
 -- Recorta `text` (respetando UTF-8) para que quepa en `w` px con `font`,
 -- añadiendo '..' si hizo falta recortar.
 function TextUtil.fit(font, text, w)

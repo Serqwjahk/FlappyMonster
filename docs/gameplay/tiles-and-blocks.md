@@ -109,6 +109,9 @@ if it should exist as a mini block, add it to `SubTiles.KINDS`. Then
   grey boulder with black cracks bursting from the centre, unlike the dark stone and the brown brick). First used in
   `pradera_explosiva`. Test: `mechanics roca_bomba`.
 
+- **Suspicious sand** (`sus_sand`, id 75, 2026-12-16): breakable sand with dug marks that hides what is placed in its
+  cell (`buries = true`); breaking it pops the thing out. See [carry-and-push](carry-and-push.md#the-key-suspicious-sand-and-the-key-door-2026-12-16-the-user).
+
 - **Timer button** (2026-12-07, the user; [design](../design/new-objects-2026-12.md#3-timer-button-the-users-words)):
   item `timerswitch` ("Botón temporizador", Mecanismos; `entities/types/mechanisms/timerswitch.lua`, art
   `make_timer_switch.py`, sound `timerPress`). Carried like the small box; pressed by JUMPING ON IT or a GROUND POUND

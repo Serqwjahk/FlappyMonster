@@ -87,11 +87,11 @@ function TC:interact(pa)
             if self.crawl and self.cattached then flipped = (ny == 1) end
             if self.crawl and self.cattached and nx ~= 0 then
                 -- En la pared: al ir contra el cojín, lanza de lado (como un trampolín lateral)
-                if (pa.vx or 0) * nx < 0 then return 'launch', nx * P * 0.85, -380 end
+                if (pa.vx or 0) * nx < 0 then return 'launch', nx * P * 0.85, -380, 2 end   -- (2: recarga los saltos, como un trampolín)
             elseif not flipped and pa.vy > 0 and pob.y + pob.h <= tb.y + tb.h * 0.6 + 10 then
-                return 'launch', 0, -P
+                return 'launch', 0, -P, 2
             elseif flipped and pa.vy < 0 and pob.y >= tb.y + tb.h * 0.4 - 10 then
-                return 'launch', 0, P * 0.6
+                return 'launch', 0, P * 0.6, 2
             end
         end
         return nil

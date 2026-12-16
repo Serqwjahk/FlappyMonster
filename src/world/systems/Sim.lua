@@ -52,14 +52,29 @@ end
 
 -- Un paso de las entidades, cada una a su ritmo (la dificultad). `emit(x, y)` pone de dónde salen sus sonidos (nil al
 -- acabar); `prune` quita las que murieron (salvo los súbditos de reserva de un jefe, que él reutiliza)
+-- ENTERRADAS (2026-12-16, la arena sospechosa): lo colocado DENTRO de un bloque que entierra (`buries` en su tile)
+-- empieza fuera de juego — como una de reserva: alive = false, estado 'buried' (así no se dibuja, no choca, no se coge
+-- y el cliente online lo ve igual) — hasta que el bloque se rompe (Level:unbury, desde breakTile). Se mira una vez, en
+-- el primer paso.
+function Sim.buryPlaced(level, entities)
+    level.buryReady = true
+    for _, e in ipairs(entities) do
+        if e.col and e.row and e.alive then
+            local d = level:getDef(e.col, e.row)
+            if d and d.buries then e.buried, e.buriedState, e.alive, e.state = true, e.state, false, 'buried' end
+        end
+    end
+end
+
 function Sim.stepEntities(level, entities, dt, emit, prune)
     level.liveEntities = entities                    -- (obstáculos entre entidades)
+    if not level.buryReady then Sim.buryPlaced(level, entities) end
     local players = level.players
     local active = players and #players > 0
     for i = #entities, 1, -1 do
         local e = entities[i]
         if e.dormant and active and nearAPlayer(e, players) then e.dormant = nil end
-        if not e.dormant then                        -- (dormida se queda dormida aunque no haya nadie: todos muertos)
+        if not e.dormant and not e.buried then       -- (dormida se queda dormida aunque no haya nadie: todos muertos)
             if emit then emit(e.x, e.y) end
             e:update(Difficulty.dt(e, dt), level)
             if prune and not e.alive and not e.summonOf then table.remove(entities, i) end

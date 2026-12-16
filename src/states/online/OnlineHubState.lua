@@ -183,7 +183,7 @@ function OnlineHubState:keypressed(k)
         if (self.sub == SUB_CREATE and (self.createStep == STEP_NAME or self.createStep == STEP_PASS)) or
            self.sub == SUB_PASSWORD then
             if #self.inputBuffer > 0 then
-                self.inputBuffer = self.inputBuffer:sub(1, -2)
+                self.inputBuffer = require('src/ui/TextUtil').dropLast(self.inputBuffer)   -- (sin partir una ñ)
             end
         end
         return

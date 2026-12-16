@@ -47,7 +47,7 @@ Save.REBUILT = {
     pradera_explosiva = 2,          -- (2026-12-16: la pradera bombardeada)
     bosque_interruptores = 2,       -- (2026-12-16: el bosque en tres pisos)
     reino_gummy = 2,                -- (2026-12-16: el muro del castillo antes de la arena; la vida extra, en la garita)
-    playa_rebotes = 2,              -- (2026-12-16: la marea baja y la laguna de la compuerta)
+    playa_rebotes = 3,              -- (2026-12-16: la marea baja y la laguna de la compuerta; 3: la caseta con llave)
     jungla_colgante = 2,            -- (2026-12-16: la jungla de los acantilados y el túnel bajo el cabo)
     arrecife_globo = 2,             -- (2026-12-16: las cuatro inmersiones y la puerta del arrecife)
 }

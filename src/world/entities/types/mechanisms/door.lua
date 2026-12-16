@@ -90,6 +90,9 @@ function Door:netApply(a, b, f)
     self.k = math.floor(ca + (cb - ca) * f + 0.5) / H
 end
 
+local function overlap(a, b) return a.x < b.x + b.w and a.x + a.w > b.x and a.y < b.y + b.h and a.y + a.h > b.y end
+local BB = {}
+
 -- ── Lo que la suelta ────────────────────────────────────────────────────────────
 -- ¿Saltó este paso? (un jugador y el servidor). El primer paso solo apunta cómo estaba.
 function Door:fired(level)
@@ -101,6 +104,20 @@ function Door:fired(level)
         self.lastZone = st
         return was == 'fight' and st == 'cleared'
     end
+    if p.source == 'key' then
+        -- LA LLAVE (2026-12-16): una llave que la toca — llevada por un jugador o lanzada contra ella — la abre y se
+        -- gasta. Solo cerrada (una sola llave por puerta)
+        if self.state ~= 'closed' then return false end
+        local b = self:boxAt(0)
+        local box = { x = b.x - T * 0.5, y = b.y, w = b.w + T, h = b.h }       -- (media casilla a cada lado: tocarla)
+        for _, e in ipairs(level.liveEntities or {}) do
+            if e.alive and e.isKey and not e.used and overlap(e:getOuterBounds(BB), box) then
+                e:useUp(self)
+                return true
+            end
+        end
+        return false
+    end
     local sig = level:signal(p.id or 1)
     local was = self.lastSig
     self.lastSig = sig
@@ -109,8 +126,6 @@ function Door:fired(level)
     return tr == 'any' or (tr == 'on' and sig) or (tr == 'off' and not sig)
 end
 
-local function overlap(a, b) return a.x < b.x + b.w and a.x + a.w > b.x and a.y < b.y + b.h and a.y + a.h > b.y end
-local BB = {}
 -- ¿Hay alguien dentro de `box`? (jugadores, enemigos, jefes y lo que se mueve: cajas, bombas…). Cerrándose, la
 -- puerta espera a que salga: nadie se queda encerrado dentro.
 function Door:occupied(level, box)
@@ -207,6 +222,7 @@ local function art(isle)
 end
 Door.art = art
 
+local keyhole
 function Door:render(camX, camY)
     local a = art(self:isle())
     local k = self.k or 0
@@ -226,6 +242,12 @@ function Door:render(camX, camY)
             a:draw(fr, x0 + c * T + T / 2 + shake, y0 + (i - 1) * T + T / 2 + off, 0, S, S)
         end
     end
+    if self.props.source == 'key' then                       -- (la cerradura, en medio de la puerta)
+        keyhole = keyhole or love.graphics.newImage('assets/images/mechanisms/door/keyhole.png')
+        keyhole:setFilter('nearest', 'nearest')
+        local kw, kh = keyhole:getWidth() * S, keyhole:getHeight() * S
+        love.graphics.draw(keyhole, math.floor(x0 + (self.x1 - self.x0 - kw) / 2 + shake), math.floor(y0 + (H - kh) / 2 + off), 0, S, S)
+    end
     Clip.pop()
     love.graphics.setColor(1, 1, 1, 1)
 end
@@ -235,6 +257,7 @@ function Door.drawEditorOverlay(props, cx, cy, zoom, ctx)
     if not ctx then return end
     local h = math.max(1, num(props.height, 3))
     local txt = (props.source == 'boss') and (((props.zone or 0) > 0) and ('Puerta: zona de jefe ' .. props.zone) or 'Puerta: la zona de jefe más cercana')
+                or (props.source == 'key') and 'Puerta: con LLAVE'
                 or ('Puerta #' .. (props.id or 1) .. (props.stay == false and '' or ' (se queda abierta)'))
     love.graphics.push()
     love.graphics.translate(cx - TILE_PX / 2, cy - TILE_PX / 2 - (h - 1) * TILE_PX - 18 / zoom); love.graphics.scale(1 / zoom)
@@ -270,7 +293,8 @@ return {
         { key = 'dir', kind = 'enum', label = 'Al abrirse', group = 'Puerta', default = 'up',
           options = { { value = 'up', label = 'Sube al techo' }, { value = 'down', label = 'Baja al suelo' } } },
         { key = 'source', kind = 'enum', label = 'La abre', group = 'Puerta', default = 'switch',
-          options = { { value = 'switch', label = 'Su Activador ON/OFF' }, { value = 'boss', label = 'Vencer al jefe de su zona' } },
+          options = { { value = 'switch', label = 'Su Activador ON/OFF' }, { value = 'boss', label = 'Vencer al jefe de su zona' },
+                      { value = 'key', label = 'Una llave (tocarla con ella o lanzársela)' } },
           help = 'Activador: conéctalo en la capa Bloques → Conectar (elige el Activador y, en su panel, esta puerta)' },
         { key = 'trigger', kind = 'enum', label = 'Salta con', group = 'Puerta', default = 'any',
           showIf = function(p) return (p.source or 'switch') == 'switch' end,

@@ -819,6 +819,30 @@ local function stepAll(level, es, secs, each)
     end
 end
 
+-- Rebotar en un trampolín (o en un Crabby trampolín) RECARGA los dos saltos, como pisar a un enemigo (el usuario,
+-- 2026-12-16: quedaba uno solo y las rocas altas de Playa de los Rebotes no se alcanzaban)
+function cases.tramp_saltos()
+    local out = {}
+    for _, typ in ipairs({ 'trampoline', 'crabbytramp' }) do
+        local level, es = room(16, 12, {}, { { type = typ, col = 8, row = 11 } })
+        local t = es[1]
+        local pa = playerAt(level, 3, 11)
+        pa.jumpsLeft = 0
+        pa.x, pa.y, pa.vx, pa.vy, pa.onGround = t.x, t.y - 3 * T, 0, 300, false   -- (cae encima, sin saltos)
+        local got
+        for _ = 1, 90 do
+            level.solidBodies = Entities.solidBodies(es)                -- (el trampolín es un cuerpo: Sim.bodies)
+            pa:update(1 / 60, level)
+            for _, e in ipairs(es) do if e.alive then e:update(1 / 60, level) end end
+            Interactions.run(pa, es, {})
+            if pa.vy < -200 then got = pa.jumpsLeft; break end
+        end
+        out[#out + 1] = typ .. '=' .. tostring(got)
+        out.ok = (out.ok ~= false) and got == 2
+    end
+    check('tramp_saltos', out.ok == true, 'saltos tras el rebote: ' .. table.concat(out, ' · ') .. ' (quiero 2)')
+end
+
 function cases.tramp_avanza()
     local level, es = trampRoom()
     local c = es[2]
@@ -1638,6 +1662,50 @@ function cases.hielo_bomba()
     stepEnts(level, es, 0.3)
     check('hielo_bomba', name(level, 7, 7) == 'empty' and name(level, 8, 7) == 'empty',
         ('hielo fino tras la explosión: %s, %s'):format(name(level, 7, 7), name(level, 8, 7)))
+end
+
+-- ARENA SOSPECHOSA, LLAVE Y PUERTA CON LLAVE (2026-12-16): lo colocado dentro de arena sospechosa empieza enterrado
+-- (fuera de juego); romperla (ground pound) lo saca; la llave que toca una Puerta con `source = 'key'` la abre y se gasta;
+-- un golpe fuerte no rompe la llave
+function cases.llave()
+    local Sim = require 'src/world/systems/Sim'
+    local level, es = room(24, 10, { { 6, 9, 'sus_sand' } },
+        { { type = 'key', col = 6, row = 9 }, { type = 'door', col = 18, row = 9, props = { source = 'key', height = 3 } } })
+    level.players = {}
+    local key, door = es[1], es[2]
+    Sim.stepEntities(level, es, 1 / 60)
+    local buried = key.buried == true and key.alive == false and key.state == 'buried'
+    local how = level:hitTile(6, 9, 'pound')
+    local freed = how == 'break' and key.alive == true and not key.buried
+    for _ = 1, 60 do Sim.stepEntities(level, es, 1 / 60) end
+    -- golpe fuerte: no se rompe
+    key.vy = 2000
+    for _ = 1, 30 do Sim.stepEntities(level, es, 1 / 60) end
+    local survives = key.alive and key.state ~= 'gone'
+    -- llevarla a la puerta (pegada a su cara izquierda)
+    key.x, key.y, key.vx, key.vy = door.x0 - 8, door.y1 - 30, 0, 0
+    local opened
+    for _ = 1, 120 do
+        Sim.stepEntities(level, es, 1 / 60)
+        if door.state == 'unlock' or door.state == 'opening' or door.state == 'open' then opened = true end
+    end
+    check('llave', buried and freed and survives and opened and key.used == true and key.alive == false,
+        ('enterrada al empezar=%s · ground pound la saca=%s · golpe fuerte sin romperse=%s · abre la puerta=%s · se gasta=%s'):format(
+            tostring(buried), tostring(freed), tostring(survives), tostring(opened), tostring(key.used == true and not key.alive)))
+end
+
+-- UN CARTEL NO SE LO LLEVA EL VIENTO (el usuario, 2026-12-16: el soplo de los Soplones movía los carteles) y BORRAR
+-- una «ñ» quita el carácter entero (TextUtil.dropLast: el editor se caía al dibujar medio carácter)
+function cases.cartel_viento()
+    local Push, TextUtil = require 'src/world/systems/Push', require 'src/ui/TextUtil'
+    local level, es = room(16, 9, {}, { { type = 'hint', col = 8, row = 8 }, { type = 'box', col = 10, row = 8 } })
+    local sign, box = es[1], es[2]
+    local okSign, okBox = Push.canPush(sign), Push.canPush(box)
+    local t1, t2 = TextUtil.dropLast('caña'), TextUtil.dropLast('ñ')
+    local valid = (utf8 or require('utf8')).len(t1) ~= nil
+    check('cartel_viento', okSign == false and okBox == true and t1 == 'ca' .. 'ñ' and t2 == '' and valid,
+        ('el viento empuja el cartel=%s, la caja=%s · borrar en «caña» → «%s», en «ñ» → «%s» (UTF-8 válido=%s)'):format(
+            tostring(okSign), tostring(okBox), t1, t2, tostring(valid)))
 end
 
 -- LA ROCA AGRIETADA (tile bomb_rock, 2026-12-16): ni cabezazo ni ground pound (ni el picado de un jefe ni el Botón
@@ -6591,7 +6659,7 @@ function love.load()
                          'puffer_through', 'puffer_concave', 'puffer_cycle', 'puffer_dry', 'flyer_anim', 'vuelo_libre', 'boxed_in',
                          'bloque_roto', 'activador', 'tramp_avanza', 'tramp_pinchos', 'tramp_enfriado', 'ping_icono',
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto',
-                         'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'roca_bomba', 'tapa_base', 'manzana', 'meta',
+                         'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'roca_bomba', 'cartel_viento', 'tramp_saltos', 'llave', 'tapa_base', 'manzana', 'meta',
                          'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'lava', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
                          'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'cinta_subirse', 'cinta_despegarse', 'cinta_red', 'cinta_colgado', 'cinta_banda', 'cinta_editor', 'cinta_jefe_cuerpo', 'cinta_cliente', 'cinta_banda_firme', 'cinta_cliente_base', 'cinta_enemigos_bajan', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
                          'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_come', 'planta_bomba',

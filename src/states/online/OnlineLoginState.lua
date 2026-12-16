@@ -95,7 +95,7 @@ function OnlineLoginState:keypressed(k)
     if k == "backspace" then
         local cur = self.fields[self.activeField] or ""
         if #cur > 0 then
-            self.fields[self.activeField] = cur:sub(1, -2)
+            self.fields[self.activeField] = require('src/ui/TextUtil').dropLast(cur)   -- (sin partir una ñ)
         end
     elseif k == "kpenter" then                -- (Enter y Esc normales ya son `confirm` / `back`, en update)
         self:_tryConnect()

@@ -76,6 +76,7 @@ Every tile registered in `src/world/tiles/Tiles.lua`. **Id** is stored in the le
 | 72 | `bark` | Corteza (tronco) | Terreno | solid | wood | joins `bark` |
 | 73 | `foliage` | Follaje (seto) | Terreno | solid | grass | joins `foliage` |
 | 74 | `leaf_platform` | Plataforma de hojas (traspasable) | Plataformas | oneway (drop-through) | grass | partial hitbox |
+| 75 | `sus_sand` | Arena sospechosa (rompible, esconde cosas) | Terreno | solid | sand | breakable, joins `ground` |
 
 ## Materials
 

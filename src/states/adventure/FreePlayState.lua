@@ -153,11 +153,7 @@ function FreePlayState:keypressed(k)
         return
     end
     if k == 'backspace' then
-        local q = self.query
-        q = q:sub(1, -2)
-        while #q > 0 and q:byte(-1) >= 0x80 and q:byte(-1) < 0xC0 do q = q:sub(1, -2) end   -- (sin dejar un UTF-8 a medias)
-        if #q > 0 and q:byte(-1) >= 0xC0 then q = q:sub(1, -2) end
-        self.query = q
+        self.query = require('src/ui/TextUtil').dropLast(self.query)   -- (sin dejar un UTF-8 a medias)
         self:_filter()
     elseif k == 'escape' then
         if self.query ~= '' then self.query = ''; self:_filter() else self:_endSearch() end

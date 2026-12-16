@@ -15,6 +15,9 @@ local Hint = Entity.extend(Entity, { debugColor = { 1, 0.85, 0.4 },
 local S = GUMMY_SCALE
 
 function Hint.sizePx() return 12 * S, 16 * S end
+-- Un cartel está CLAVADO: el soplo de un Soplón (systems/Push) no lo mueve (el usuario, 2026-12-16: se los llevaba)
+function Hint:canBePushed() return false end
+
 function Hint:init() self.moving, self.flying, self.vx, self.vy, self.state = false, true, 0, 0, 'idle'; self.show = 0 end
 function Hint:isObstacle() return false end
 function Hint:canBeStomped() return false end

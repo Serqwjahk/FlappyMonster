@@ -82,6 +82,24 @@ Carried it shows the charged frame and crackles (`thunderCrackle`, render only).
 (`Protocol.SHARED_SOUNDS`): the server decides the blast, so the player who caused it must hear it too.
 Art and sounds: `tools/art/world/make_thunder_crate.py`, `tools/sounds/props.py` (not listened to).
 
+## The key, suspicious sand and the key door (2026-12-16, the user)
+
+- **Key** (`key`, "Llave", Objetos; `entities/types/items/key.lua`, art `tools/art/items/make_key.py`): a subclass of
+  the small box — carried, thrown, weighed and blown like one — that NEVER breaks (a hard hit does nothing; lava or
+  falling out of the level sends it back home after `respawn` s). It opens a **key door**: a Door with
+  `source = 'key'` (editor "La abre: Una llave") opens when a key touches it (carried by a player who walks into it,
+  or thrown against it; half a tile of margin each side) and the key is USED UP (`Key:useUp`: alive = false, gone for
+  good). Key doors draw a keyhole (`assets/images/mechanisms/door/keyhole.png`); no link is needed.
+- **Suspicious sand** (tile `sus_sand`, 75; [tiles-and-blocks](tiles-and-blocks.md)): sand with dug marks, breakable
+  (ground pound, head bump, explosions; not the timer button). Anything placed IN its cell starts **buried**
+  (`Sim.buryPlaced`, the first entity step: `buried = true`, `alive = false`, state `buried` — like a reserve minion:
+  not drawn, not touched, not carried, and the online client sees it the same way) and pops out when the block breaks
+  (`Level:unbury`, called by `Level:breakTile`: back in play with a small hop up, fx and `seedPickup`). Generic: any
+  entity can be buried, not only keys. The editor does not warn about an entity inside such a block.
+- First uses: `playa_rebotes` (the lagoon's sluice is in a locked hut; the key is in one of the sand blocks on the dry
+  lagoon floor, with decoys; a sign explains it), `canon_trampolines` (the end wall's switch under a key lid; the key in
+  one of four sand blocks in the second half; no sign). Test: `mechanics llave`.
+
 ## Conveyor belts (`conveyor`, 0.5.254)
 
 The user's belts (2026-12-08; [design](../design/new-objects-2026-12.md)). File

@@ -234,7 +234,7 @@ function ui.textField(id, value, x, y, w, maxLen, placeholder)
     local changed = false
     if focused then
         if st.text ~= '' then value = (value .. st.text):sub(1, maxLen or 64); changed = true end
-        if st.keys['backspace'] and #value > 0 then value = value:sub(1, -2); changed = true end
+        if st.keys['backspace'] and #value > 0 then value = require('src/ui/TextUtil').dropLast(value); changed = true end   -- (sin partir una ñ)
         if st.keys['return'] or st.keys['escape'] then st.focus = nil end
     end
     local caret = (focused and (love.timer.getTime() % 1 < 0.5)) and '|' or ''

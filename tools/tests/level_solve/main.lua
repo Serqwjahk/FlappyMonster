@@ -184,8 +184,14 @@ local function solve(path)
     level.players = { pa }
     local goals, kind = targets(level, data)
     local explore = os.getenv('EXPLORE')
-    if #goals == 0 and not explore then return false, 'sin meta ni zona', 0 end
+    if #goals == 0 and not explore and not os.getenv('GOALDRY') then return false, 'sin meta ni zona', 0 end
     local function near(pa)
+        -- GOALDRY=1 (run.sh watertraps): la meta es SALIR DEL AGUA — de pie en suelo seco —
+        if os.getenv('GOALDRY') then
+            if pa.onGround and not pa.inWater then return true end
+            local ob = pa:getOuterBounds(SOLVE_OB)                 -- (una meta o una salida secreta también: acaban el nivel)
+            return level:triggerInBox(ob.x, ob.y, ob.w, ob.h, 'finish') or level:triggerInBox(ob.x, ob.y, ob.w, ob.h, 'secret_exit')
+        end
         if explore then return false end
         if GOAL ~= 'finish' then                        -- (la secreta: tocarla de verdad)
             local ob = pa:getOuterBounds(SOLVE_OB)
@@ -231,6 +237,7 @@ local function solve(path)
     end
     local function h(x, y)
         if explore then return 0 end
+        if os.getenv('GOALDRY') then return y end                -- (salir del agua: cuanto más arriba, mejor)
         local d = dist[(math.floor(y / T) + 1) * 4096 + math.floor(x / T) + 1]
         if d then return d * T end
         local m = 1e9
@@ -344,7 +351,7 @@ local function solve(path)
                     if pa.vy > 120 and math.abs(px - e.x) < T * 0.5 + ob.w / 2 - 6
                        and bottom >= e.y - T / 2 - 6 and before <= e.y - T / 2 + 10 and bottom <= e.y + T / 2 then
                         local _, vy = e:launchVelocity()
-                        pa.y = pa.y - (bottom - (e.y - T / 2)); pa:launch(0, vy)
+                        pa.y = pa.y - (bottom - (e.y - T / 2)); pa:launch(0, vy, 2)
                     end
                 end
                 -- VENTS=1: las BURBUJAS de aire de los respiraderos, aproximadas — la columna de cada vent, de él hasta
@@ -366,15 +373,15 @@ local function solve(path)
                     if t.dir == 'up' then
                         if pa.vy > 120 and math.abs(px - t.cx) < T * 0.5 + ob.w / 2 - 6
                            and bottom >= t.cy - T / 2 - 6 and before <= t.cy - T / 2 + 10 and bottom <= t.cy + T / 2 then
-                            pa.y = pa.y - (bottom - (t.cy - T / 2)); pa:launch(0, -math.abs(ADV_JUMP_VEL) * t.power)
+                            pa.y = pa.y - (bottom - (t.cy - T / 2)); pa:launch(0, -math.abs(ADV_JUMP_VEL) * t.power, 2)   -- (2: recarga los saltos, como en el juego)
                         end
                     else
                         local Pw = math.abs(ADV_JUMP_VEL) * t.power
                         local inY = ob.y < t.cy + T / 2 - 8 and ob.y + ob.h > t.cy - T / 2 + 8
                         if t.dir == 'right' and inY and ob.x <= t.cx + T / 2 and ob.x >= t.cx + T / 2 - 14 and a.d < 0 then
-                            pa:launch(Pw * 0.85, -380)
+                            pa:launch(Pw * 0.85, -380, 2)
                         elseif t.dir == 'left' and inY and ob.x + ob.w >= t.cx - T / 2 and ob.x + ob.w <= t.cx - T / 2 + 14 and a.d > 0 then
-                            pa:launch(-Pw * 0.85, -380)
+                            pa:launch(-Pw * 0.85, -380, 2)
                         elseif t.dir == 'down' then
                         end
                     end

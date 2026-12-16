@@ -681,6 +681,27 @@ start only when no player is near the object nor its start (never on screen), li
   grove, the top floor of the hollow tree, a stump in the thorn field). A sign says where to look.
 - Not wanted: changing the dark stone farmhouse of 1-2 to bark.
 
+## 14. The user's verdicts after playing world 2 (2026-12-16)
+
+- **THE PLAYER CANNOT SWIM.** It sinks like a stone and only gets out with its double jump, bubble columns and
+  trampolines. Claude left big water holes with no way out (you drown there): unfair. The user fixed them (up columns on
+  the seabed, trampolines under water). Rule for every level with water: every water body has an exit from its
+  bottom. Check: `tools/tests/run.sh watertraps -- <level>` (new).
+- **Trampolines refill both jumps** (like a stomp): with one left, the crab-trampoline rocks of 2-1 were out of reach.
+  Built (`launch(vx, vy, 2)`).
+- **2-1's sluice made no sense if the player hit it early** (the user did, by instinct): new mechanic, the user's
+  idea — SUSPICIOUS SAND that hides things (ground pound / head / explosion pops them out), a KEY (carried and thrown
+  like a box, never breaks) and a KEY DOOR. 2-1: the sluice moved into a locked hut by the lagoon; the key is buried in
+  the dry lagoon floor (decoys too); the sign explains it (no bombs: ground pound only). 2-3: the same without a sign
+  (the end wall's switch under a key lid, the key in one of four sand blocks of the second half).
+- **2-4:** the user swapped the hold switch's access for bombs: the wreck's deck is cracked rock and the bomb by
+  checkpoint 2 must be carried back to it. The harbour bonus got a trampoline (a hole you could only leave by timing a
+  hopper's jump). The Undertow Cove got bark posts, a trampoline and decorations.
+- **Signs** must use plain, simple, fun words (rewritten: bomb, ground pound, head bump, the three locks, bubbles up and
+  down, the reef wall, the dry lagoon).
+- Bugs found by the user and fixed: the editor crashed deleting an «ñ» in the level search (`TextUtil.dropLast`, also
+  online name fields and Free Play search); signs were pushed by Gusts' wind.
+
 ## History
 
 - 2026-12-16: analysis and proposal written. The user approved it (§10) with two rules: objects free after their

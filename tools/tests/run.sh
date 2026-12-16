@@ -7,6 +7,7 @@
 #   tools/tests/run.sh batch "mechanics" "flyers SEED=3"   # solo esas, igual de repartidas y con barra
 #   tools/tests/run.sh watch                     # la barra de progreso de la batería en marcha
 #   tools/tests/run.sh explore [VAR=v] -- a.json # ¿se llega a todo? EXPLORE desde el inicio y cada punto de control, a la vez
+#   tools/tests/run.sh watertraps -- a.json      # ¿pozos de agua de los que no se sale? (el monstruo se hunde, no nada)
 #
 # - Los arneses online (online_smoke, online_boss) arrancan un servidor LOCAL
 #   NUEVO para cada ejecución (uno reutilizado arrastra conexiones viejas),
@@ -176,7 +177,8 @@ case "${1:-}" in
     all)   exec python3 tools/tests/battery.py ;;
     batch) shift; exec python3 tools/tests/battery.py --batch "$@" ;;
     watch) exec python3 tools/tests/battery.py --watch ;;
-    explore) shift; [ "${1:-}" = -- ] && shift; exec python3 tools/tests/level_explore.py "$@" ;;   # (¿se llega a todo? desde el inicio y cada punto de control, en paralelo)
+    explore) shift; [ "${1:-}" = -- ] && shift; exec python3 tools/tests/level_explore.py "$@" ;;
+    watertraps) shift; [ "${1:-}" = -- ] && shift; exec python3 tools/tests/level_watertraps.py "$@" ;;   # (¿pozos de agua sin salida? el monstruo no nada)   # (¿se llega a todo? desde el inicio y cada punto de control, en paralelo)
 esac
 [ $# -ge 1 ] || { sed -n '2,20p' "$0"; exit 2; }
 run_one "$@"
