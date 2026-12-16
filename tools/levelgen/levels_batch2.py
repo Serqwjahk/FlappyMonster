@@ -860,6 +860,7 @@ def cripta_del_silencio():
     return L
 
 
-BUILDERS = [pradera_explosiva, bosque_interruptores, playa_rebotes, arrecife_globo, cantera_dinamita, cumbres_escarcha,
+# (pradera_explosiva: rehecho en levels_rework_pradera_explosiva.py, rework general 2026-12-16)
+BUILDERS = [bosque_interruptores, playa_rebotes, arrecife_globo, cantera_dinamita, cumbres_escarcha,
             fabrica_criogenica, templo_del_eco, jungla_colgante, caldera_roja,
             cantera_real, lago_de_cristal, ciudadela_alterna, cala_de_los_muelles, cripta_del_silencio]

@@ -36,7 +36,8 @@ list in `triggers` are hidden: `Modes.hiddenTriggers(mode)` →
 `level.hiddenTriggers` (Level:render skips those tiles; thumbnails via
 `drawPreview(..., mode)`), e.g. the finish is invisible in Hunt/KOTH.
 
-- Hunt rejects levels whose stompable enemies respawn (`info.respawning`). The level
+- Hunt rejects levels whose stompable ENEMIES respawn (`info.respawning`; since 2026-12-16 only the category
+  `Enemigos` counts: a stompable mechanism that comes back, the timer button, no longer hides Hunt). The level
   info for modes comes from ONE function, `Modes.entityInfo(entities)` (server,
   editor Nivel tab, level_check).
 

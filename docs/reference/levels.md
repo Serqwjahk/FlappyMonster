@@ -56,7 +56,7 @@ Every file in `assets/levels/` (73). **Story** = world number, world id and posi
 | `nido_del_escorpion` | Nido del Escorpión / The Scorpion's Nest | 68x17 |  |  | `volcan_1` | `giantscorpion` | volcano dusk · depth magma |
 | `nivel01` | Laberinto Abisal / Abyssal Labyrinth | 60x28 | 7 cuevas · 2 |  | `cuevas_1` |  | cave · depth abyss |
 | `playa_rebotes` | Playa de los Rebotes / Bounce Beach | 170x28 | 2 costa · 1 | race, hunt, hide | `costa_1` |  | coast |
-| `pradera_explosiva` | Pradera Explosiva / Boom Meadow | 166x28 | 1 pradera · 2 | race, hunt, hide | `pradera_2` |  | meadow |
+| `pradera_explosiva` | Pradera Explosiva / Boom Meadow | 140x28 | 1 pradera · 2 | race, hunt, hide | `pradera_2` |  | meadow |
 | `prueba_duelo_ritmo` | Prueba: duelo de ritmo / Test: rhythm duel | 48x15 |  |  |  | `groovecrab` | coast |
 | `pulsar` | Púlsar / Pulsar | 240x40 |  | race | `estelar_pulsar` |  | starway night |
 | `rebote_real` | Rebote Real / Royal Bounce | 34x12 |  | koth | `costa_bonus` |  | forest · 1 point zone |

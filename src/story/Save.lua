@@ -39,6 +39,20 @@ Save.UPGRADE = {
     end,
 }
 
+-- Los niveles REHECHOS (rework general, docs/design/level-rework-2026-12.md): [id] = su revisión. Las vidas extra
+-- cogidas se guardan por su POSICIÓN en la lista de entidades del nivel (`taken`); en un nivel rehecho esas posiciones
+-- son otras cosas, así que una partida que tenga apuntada una revisión anterior las olvida UNA vez (`rebuilt`). Rehacer
+-- un nivel = una línea aquí (o subir su número si se rehace otra vez). Mejor tiempo y nota se quedan.
+Save.REBUILT = {
+    pradera_explosiva = 2,          -- (2026-12-16: la pradera bombardeada)
+}
+function Save.forgetRebuilt(d)
+    d.rebuilt = type(d.rebuilt) == 'table' and d.rebuilt or {}
+    for id, rev in pairs(Save.REBUILT) do
+        if d.rebuilt[id] ~= rev then d.taken[id] = nil; d.rebuilt[id] = rev end
+    end
+end
+
 local function file(i) return 'story' .. i .. '.sav' end
 local GLOBAL = 'story.sav'
 
@@ -56,7 +70,8 @@ function Save.new(difficulty)
              films = {},                                       -- (cinemáticas de antes de un nivel ya vistas: Worlds films)
              collect = {},                                     -- (COLECCIONABLES: [id] = true | otro estado — src/story/Collect.lua)
              found = {},                                       -- (salidas SECRETAS usadas: [nivel al que llevan] = true)
-             taken = {} }                                      -- (vidas extra ya cogidas, por nivel: no se repiten)
+             taken = {},                                       -- (vidas extra ya cogidas, por nivel: no se repiten)
+             rebuilt = {} }                                    -- (revisión de cada nivel rehecho que ya vio: Save.REBUILT)
 end
 
 function Save.load(i)
@@ -77,6 +92,7 @@ function Save.load(i)
     d.collect = type(d.collect) == 'table' and d.collect or {}
     d.found = type(d.found) == 'table' and d.found or {}
     Save.migrate(d)
+    Save.forgetRebuilt(d)                                     -- (niveles rehechos: sus vidas cogidas, olvidadas)
     require('src/story/Shards').migrate(d)                    -- (partidas de antes de los fragmentos)
     return d
 end

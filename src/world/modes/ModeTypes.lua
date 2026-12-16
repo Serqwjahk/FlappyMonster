@@ -102,7 +102,7 @@ end
 
 -- Recuento de las entidades de un nivel para `requires(info)` (lo usan el
 -- servidor, el editor y las pruebas: un solo cálculo). `list` = colocaciones
--- normalizadas ({type, props}). respawning = enemigos pisoteables que reaparecen.
+-- normalizadas ({type, props}). respawning = ENEMIGOS pisoteables que reaparecen (no mecanismos).
 function ModeTypes.entityInfo(list)
     local ET = require 'src/world/entities/base/EntityTypes'
     local info = { enemies = #list, killable = 0, bosses = 0, pointAreas = 0, respawning = 0 }
@@ -110,7 +110,8 @@ function ModeTypes.entityInfo(list)
         local t, p = ET.get(e.type), e.props or {}
         if p.stompable then
             info.killable = info.killable + 1
-            if (p.respawn or 0) > 0 then info.respawning = info.respawning + 1 end
+            -- (solo ENEMIGOS: un mecanismo pisable que reaparece — el Botón temporizador — no es un enemigo que vuelve)
+            if (p.respawn or 0) > 0 and (not t or t.category == 'Enemigos') then info.respawning = info.respawning + 1 end
         end
         if t and t.boss then info.bosses = info.bosses + 1 end
         if e.type == 'pointarea' then info.pointAreas = info.pointAreas + 1 end
