@@ -1,4 +1,8 @@
-"""La pradera, nivel 2: "Pradera Explosiva" (Boom Meadow) — LA PRADERA BOMBARDEADA (rework general, 2026-12-16).
+"""AVISO (2026-12-16): el usuario retocó el nivel en el editor después de construirlo (más roca, sin el Botón
+temporizador, la bomba andante del cráter, enemigos sin ruta fija...): el JSON manda. NO reconstruir con este módulo
+sin rehacer antes sus cambios aquí (docs/design/level-rework-2026-12.md § 13).
+
+La pradera, nivel 2: "Pradera Explosiva" (Boom Meadow) — LA PRADERA BOMBARDEADA (rework general, 2026-12-16).
 
 Diseño aprobado por el usuario: docs/design/level-rework-2026-12.md § 11 (1-2). Sustituye al nivel del esqueleto del
 lote 2 (levels_batch2.py ya no lo construye). Dos capas en todo el nivel: la SUPERFICIE (abierta, rápida: Gummies y
