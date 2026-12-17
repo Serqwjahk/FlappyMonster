@@ -104,4 +104,22 @@ function MirrorMind.apply(src)
     return canvas
 end
 
+-- EL CIELO EN ESTÁTICA (el fundido entre trozos, Scenes.follow → level.staticFade): estática pura encima del cielo,
+-- con alfa `level.staticFade`; la imagen (tools/art/fx/make_mirror_mind.py) se estira a la pantalla, píxeles duros
+local skyStrip
+function MirrorMind.skyStatic(level)
+    local a = level.staticFade or 0
+    if a <= 0 then return end
+    if skyStrip == nil then
+        local ok, s = pcall(require('src/fx/SpriteStrip').load, 'assets/images/fx/mirror/static_screen-Sheet.png', 80)
+        skyStrip = ok and s or false
+    end
+    if not skyStrip then return end
+    local f = math.floor(love.timer.getTime() * 15) % skyStrip.count + 1
+    local img = skyStrip.images and skyStrip.images[f] or skyStrip.image
+    love.graphics.setColor(1, 1, 1, a)
+    love.graphics.draw(img, skyStrip.quads[f], 0, 0, 0, WINDOW_W / skyStrip.w, WINDOW_H / skyStrip.h)
+    love.graphics.setColor(1, 1, 1, 1)
+end
+
 return MirrorMind

@@ -115,6 +115,52 @@ def is_water(d, c, r):
     return tid(v) == 9 or (v >> 4) % 2 == 1
 
 
+FIXES = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'mente_espejo_fixes.json')
+SUB_SHIFTS = (5, 8, 11, 14)
+
+
+def load_fixes():
+    return json.load(open(FIXES)) if os.path.exists(FIXES) else {}
+
+
+def strip_spikes(v, only_up=False):
+    """quita los pinchos de la casilla (los de suelo — hacia arriba — o todos); el tipo y el agua se quedan"""
+    v = int(v or 0)
+    for sh in SUB_SHIFTS:
+        present = (v >> (sh + 2)) & 1
+        direction = (v >> sh) & 3
+        if present and (not only_up or direction == 0):
+            v &= ~(7 << sh)
+    return v
+
+
+def fill_pit(L, c, r):
+    """un POZO SIN SALIDA: desde la casilla donde se queda atrapado, las columnas vecinas cuyo suelo está más hondo que el
+    de todos (FLOOR) se rellenan de piedra hasta FLOOR — el pozo desaparece, el camino de arriba sigue igual —. Un HUECO
+    más arriba del suelo de todos: se le sube el fondo una fila (la fila de pie, de pared a pared); --check lo repite hasta
+    que se sale"""
+    if r < FLOOR - 1:
+        solid = lambda cc, rr: SOLID_T.get(tid(L.get(cc, rr)), 'none') == 'solid'
+        c0 = c
+        while c0 - 1 > 1 and not solid(c0 - 1, r) and solid(c0 - 1, r + 1) and c - c0 < 12: c0 -= 1
+        c1 = c
+        while c1 + 1 < L.w and not solid(c1 + 1, r) and solid(c1 + 1, r + 1) and c1 - c < 12: c1 += 1
+        for cc in range(c0, c1 + 1):
+            L.set(cc, r, 1)
+        return
+    def ground(cc):
+        for rr in range(FLOOR, H):
+            if SOLID_T.get(tid(L.get(cc, rr)), 'none') == 'solid': return rr
+        return H
+    cols = [c]
+    for step in (-1, 1):
+        cc = c + step
+        while 1 < cc < L.w and ground(cc) > FLOOR: cols.append(cc); cc += step
+    for cc in cols:
+        for rr in range(FLOOR, ground(cc)):
+            L.set(cc, rr, 1)
+
+
 def walkable(d, c0, w, fl):
     """una incrustación que se cruza andando y saltando: en cada columna el suelo a ±2 filas del suyo, sin agua y con
     tres casillas libres encima (los primeros intentos metían un pozo de agua sin salida o una pared)"""
@@ -218,7 +264,7 @@ class Build:
                 if odd:
                     p['odd'] = odd
                     self.odd_count[odd] = self.odd_count.get(odd, 0) + 1
-                if r.random() < 0.13:
+                if r.random() < 0.13 and 'no scale' not in FLAGS.get(t, ''):
                     p['scale'] = r.choice([0.6, 0.7, 1.6, 1.8])
                     self.odd_count['scale'] = self.odd_count.get('scale', 0) + 1
             elif t == 'star' and r.random() < 0.3 or t == 'apple' and r.random() < 0.2:
@@ -250,6 +296,16 @@ class Build:
                 if 'props' in e: e['props'] = shift_props(e['props'], 1, 0)
                 if e.get('sub') is None: e.pop('sub', None)
         for sc in self.scenes: sc['col'] += 1
+        # LOS ARREGLOS que encontró --check (tools/levelgen/mente_espejo_fixes.json): pozos sin salida rellenados hasta el
+        # suelo de todos (FLOOR) y tramos sin pinchos de suelo (o sin ninguno) donde no se podía pasar sin daño
+        fx = load_fixes()
+        for c, r in fx.get('fill', []):
+            fill_pit(L, c, r)
+        for c0, c1, mode in fx.get('despike', []):
+            for c in range(c0, c1 + 1):
+                for r in range(2, H):
+                    v = L.get(c, r)
+                    L.set(c, r, strip_spikes(v, only_up=(mode == 'floor')))
         # la META: al final, dos columnas por tres filas sobre el suelo
         for c in (W - 3, W - 2):
             for r in range(FLOOR - 3, FLOOR): L.set(c, r, FINISH)
@@ -263,12 +319,76 @@ class Build:
         return L
 
 
+def run_solve(env, timeout=900):
+    import subprocess
+    e = dict(os.environ); e.update({k: str(v) for k, v in env.items()})
+    r = subprocess.run([os.path.join(ROOT, 'tools', 'tests', 'run.sh'), 'level_solve', '--', 'assets/levels/mente_espejo.json'],
+                       cwd=ROOT, env=e, capture_output=True, text=True, timeout=timeout)
+    return r.stdout + r.stderr
+
+
+ONLY = None
+
+
+def check():
+    """cada TRAMO (una escena = un trozo, de la costura de antes a la de después): (1) se cruza SIN DAÑO (NOHURT) y
+    (2) no hay POZOS sin salida: se exploran sus casillas de pie y, desde la más baja de cada columna bajo el suelo de
+    todos, se pide llegar a la costura de después. Devuelve los arreglos que hacen falta."""
+    d = json.load(open(OUT, encoding='utf-8'))
+    scenes = d['scenes']
+    fills, despike = [], []
+    for i, sc in enumerate(scenes):
+        a, b = sc['col'], sc['col'] + sc['w'] - 1
+        if ONLY and a not in ONLY: continue
+        goal = scenes[i + 1]['col'] - 1 if i + 1 < len(scenes) else d['width'] - 2
+        start = '%d,%d' % tuple(d['playerStart']) if i == 0 else '%d,%d' % (a - 2, FLOOR - 1)
+        out = run_solve({'START': start, 'GOALCOL': goal, 'NOHURT': 1, 'VENTS': 1, 'BREAK': 1, 'MAXN': 40000})
+        hurt_ok = '\nOK ' in '\n' + out or out.startswith('OK')
+        # (cada casilla donde se puede estar de PIE — vacía, sin agua, con suelo sólido o plataforma debajo —, a cualquier
+        #  altura, leída de las casillas: el explorador del resolvedor se quedaba corto — su descarte de estados corta
+        #  caminos —; de cada tramo horizontal seguido a la misma altura, una sola)
+        T = d['tiles']
+        col = lambda c, r: SOLID_T.get(tid(T[r - 1][c - 1]), 'none') if 1 <= r <= d['height'] else 'solid'
+        wet = lambda c, r: tid(T[r - 1][c - 1]) == 9 or (int(T[r - 1][c - 1]) >> 4) % 2 == 1
+        stand = {(c, r) for c in range(a, b + 1) for r in range(2, d['height'])
+                 if col(c, r) == 'none' and not wet(c, r) and col(c, r + 1) in ('solid', 'oneway')}
+        cands = [(c, r) for (c, r) in sorted(stand) if (c - 1, r) not in stand or c == a]
+        traps = []
+        if cands:
+            out2 = run_solve({'STARTS': ';'.join('%d,%d' % x for x in cands), 'GOALCOL': goal, 'VENTS': 1, 'BREAK': 1,
+                              'MAXN': 25000})
+            for ln in out2.splitlines():
+                if ln.startswith('TRAMPA'):
+                    c, r = map(int, ln.split()[1].split(',')); traps.append((c, r))
+        print(f'  tramo {a:4d}-{b:4d} → {goal:4d}: sin daño {"sí" if hurt_ok else "NO"} · {len(cands)} sitios de pie probados, '
+              f'sin salida: {traps or "ninguno"}')
+        fills += traps
+        if not hurt_ok: despike.append((a, b))
+    return fills, despike
+
+
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument('--check', action='store_true', help='comprueba el nivel escrito (pozos, daño) y guarda los arreglos')
+    ap.add_argument('--only', help='--check solo de los tramos que empiezan en esas columnas (a,b,…)')
     ap.add_argument('--write', action='store_true')
     ap.add_argument('--force', action='store_true')
     ap.add_argument('--seed', type=int, default=17)
     a = ap.parse_args()
+    if a.check:
+        global ONLY
+        if a.only: ONLY = {int(x) for x in a.only.split(',')}
+        fills, despike = check()
+        fx = load_fixes()
+        old_d = {(c0, c1): m for c0, c1, m in fx.get('despike', [])}
+        for c0, c1 in despike:                          # (primero los de suelo; si no basta, todos)
+            old_d[(c0, c1)] = 'all' if (c0, c1) in old_d else 'floor'
+        fx['despike'] = [[c0, c1, m] for (c0, c1), m in sorted(old_d.items())]
+        fx['fill'] = sorted(set(map(tuple, fx.get('fill', []))) | set(fills))
+        json.dump(fx, open(FIXES, 'w'), indent=1)
+        print(('arreglos nuevos: %d pozos, %d tramos con pinchos — vuelve a construir con --write --force y otra vez --check'
+               % (len(fills), len(despike))) if fills or despike else 'TODO OK: sin pozos sin salida y todo se cruza sin daño')
+        sys.exit(1 if fills or despike else 0)
     B = Build(a.seed)
     load = lambda n: json.load(open(os.path.join(LV, n + '.json'), encoding='utf-8'))
     pool = list(INSERTS)

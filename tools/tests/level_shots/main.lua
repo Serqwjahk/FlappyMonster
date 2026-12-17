@@ -11,6 +11,7 @@
 --           bajo tierra con SECS=1, sobre el agua fija con SECS=8)
 --   FIXED=1  foto REPETIBLE (azar con semilla fija y reloj parado): dos ejecuciones dan el mismo PNG, para
 --            comparar antes / después de mover o rehacer algo que no debe cambiar el dibujo
+--   HITBOX=1  encima, las CAJAS DE GOLPES de las entidades (como F1 en el juego): ver si el dibujo y la caja van juntos
 --   MIRROR=1  el EFECTO DE LA MENTE DEL ESPEJO (src/fx/MirrorMind.lua) encima de cada pantalla, aunque el nivel no lleve
 --           `mirror` (un nivel con `mirror` lo lleva siempre): para ver cómo queda cualquier trozo visto por el Espejo
 --   VIEWER=col,fila[,carga]  un JUGADOR en esa casilla (con esa carga): se dibuja encima lo que cada entidad enseña a
@@ -113,8 +114,9 @@ local function shot(path)
             require('src/fx/Edge').level = level              -- (el borde de contraste: src/fx/Edge.lua)
             local mm = level.mirror or os.getenv('MIRROR') == '1'        -- (la mente del espejo: los cuadros negros)
             local MM = mm and require('src/fx/MirrorMarks')
-            for _, e in ipairs(es) do if e.alive and not e:drawsInFront() then e:render(cx, cy); if MM then MM.face(e, cx, cy) end end end
-            for _, e in ipairs(es) do if e.alive and e:drawsInFront() then e:render(cx, cy); if MM then MM.face(e, cx, cy) end end end
+            local SL = require('src/world/level/SceneLayers')
+            for _, e in ipairs(es) do if e.alive and not e:drawsInFront() then SL.drawEntity(e, cx, cy); if MM then MM.face(e, cx, cy) end end end
+            for _, e in ipairs(es) do if e.alive and e:drawsInFront() then SL.drawEntity(e, cx, cy); if MM then MM.face(e, cx, cy) end end end
             level:renderFoliage(cx, cy)
             -- el AGUA (tinte, olas, distorsión): se dibuja la escena ya hecha en OTRO lienzo con el agua encima (antes
             -- se le pedía dibujar `view` sobre sí mismo: el error se tragaba con pcall y el agua no salía en las fotos)
@@ -134,6 +136,11 @@ local function shot(path)
                 local sx, sy = level:getSpawnPx()
                 Darkness.render(level, cx, cy, { { x = sx, y = sy, facing = 1, on = true } })
                 Darkness.renderGlow(level, es, cx, cy)
+            end
+            if os.getenv('HITBOX') == '1' then
+                love.graphics.setLineWidth(2)
+                for _, e in ipairs(es) do if e.alive and e.renderDebug then e:renderDebug(cx, cy) end end
+                love.graphics.setLineWidth(1)
             end
             if viewer then
                 love.graphics.setCanvas(view)

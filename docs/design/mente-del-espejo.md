@@ -157,3 +157,30 @@ be him) without clutter. 5 and 7 cost almost nothing and add a lot of atmosphere
   taller_trampas (a water pit). Every stretch passes `level_solve` (seam to seam). Perf: garbage per frame like a
   normal level (10.6 KB), drawing about 3 ms.
 - Previews: `~/FlappyMonster_pruebas/mente_espejo/vista_previa_*.png`.
+
+## Second round (0.5.275, the user's playtest of 0.5.274)
+
+1. "The background changes all at once." Now, when the player walks into another piece, the whole background (the
+   sky) fades to PURE STATIC and from it to the new sky. `Scenes.follow` with `mirror` raises `level.staticFade` to 1
+   in 0.45 s, the scene swaps there (unseen) and it falls in 0.7 s. `MirrorMind.skyStatic` draws
+   `assets/images/fx/mirror/static_screen-Sheet.png` over the sky only: the ground and characters stay clear. Test:
+   `mechanics espejo_fondo`.
+2. "Death traps: pits you cannot climb out of, and spike paths impossible with little life or on Xtra Xtremo."
+   - The solver only checked that SOME path existed.
+   - `level_solve` now has `NOHURT=1` (any damage fails the path) and `STARTS=` (the goal from MANY cells), and
+     `DUMP` marks standing cells.
+   - `tools/levelgen/mente_espejo.py --check` tests each stretch (one piece, seam to seam): it can be crossed without
+     damage, and from every standing spot the explorer reaches, the goal can still be reached.
+   - The fixes go to `tools/levelgen/mente_espejo_fixes.json` and the build applies them. Pits below the common floor
+     are filled up to it; a hole higher up gets its floor raised one row per pass. A stretch that cannot be crossed
+     without damage loses its floor spikes, and all its spikes if that is not enough.
+   - Result: 6 trap spots fixed (one high hole, one pit, four at the bottom of the reef's water), and two stretches
+     de-spiked (the inserts at columns 174 and 460).
+3. "Some rescaled entities come apart: bombs, mortars." Two causes, both fixed generically:
+   - The scaled drawing placed itself with the scaled hitbox, so the scale was applied twice. Now it draws with its
+     original hitbox.
+   - Things drawn far from the body (the mortar's fire, the scorpion's tail, the orbiting stars) flew off-centre.
+     Those types now carry `noScale` and do not offer the size option.
+
+   Test: `mechanics espejo_escala` (every type at ×1 and ×1.8). Arena: `tools/levelgen/arenas/escalas.json`
+   (`make_escalas.py`, `level_shots HITBOX=1`).

@@ -55,9 +55,25 @@ end
 -- listan en línea, LevelCatalog). El tutorial la usa para su cueva.
 local DARK_FADE = 1.2                         -- s que tarda en oscurecerse al entrar y en aclararse al salir
 -- El cielo y lo demás de la escena cambian cuando está del todo oscuro, para que nunca se vea el cambio
+-- LA MENTE DEL ESPEJO (`mirror`): entre escenas el fondo se funde a ESTÁTICA PURA y de ella al fondo nuevo (el usuario,
+-- 2026-12-17: "el fondo cambia de golpe"): `level.staticFade` sube a 1 en STATIC_IN s, la escena cambia ahí (sin verse)
+-- y baja en STATIC_OUT s; lo dibuja SceneLayers encima del cielo (src/fx/MirrorMind.lua, MirrorMind.skyStatic)
+local STATIC_IN, STATIC_OUT = 0.45, 0.7
 function Scenes.follow(level, pa, dt)
     if not level.followScenes then return end
     local want = Scenes.at(level, math.floor(pa.x / TILE_PX) + 1)
+    if level.mirror and not (want and level.scenes[want].dark) and not level.dark then
+        local f = level.staticFade or 0
+        if want ~= level.sceneIdx and level.sceneIdx ~= nil then
+            f = math.min(1, f + dt / STATIC_IN)
+            if f >= 1 then Scenes.apply(level, want) end
+        else
+            if level.sceneIdx == nil then Scenes.apply(level, want) end      -- (la primera: sin fundido)
+            f = math.max(0, f - dt / STATIC_OUT)
+        end
+        level.staticFade = f
+        return
+    end
     local wantDark = want and level.scenes[want].dark
     if wantDark then
         if not level.dark then level.dark, level.darkness = true, 0 end

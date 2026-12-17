@@ -196,7 +196,11 @@ function EntityTypes.register(def)
     -- (la MENTE DEL ESPEJO — docs/design/mente-del-espejo.md, src/world/systems/OddMinds.lua —: rarezas que cualquier
     --  enemigo o trampa puede llevar, y el recuerdo falso de los coleccionables; el resto de tipos no las tienen)
     if (t.category == 'Enemigos' or t.category == 'Trampas') and not t.boss then
-        for _, p in ipairs(EntityTypes.MIRROR) do table.insert(t.schema, p) end
+        for _, p in ipairs(EntityTypes.MIRROR) do
+            -- (`noScale`: lo que dibuja partes LEJOS de su caja — el fuego del mortero, la cola del escorpión — no ofrece
+            --  tamaño: escalado alrededor de su centro, esas partes saldrían disparadas; mechanics espejo_escala lo busca)
+            if not (p.key == 'scale' and t.noScale) then table.insert(t.schema, p) end
+        end
     end
     if t.pickup then table.insert(t.schema, EntityTypes.MIRROR_FAKE) end
     if t.activatable then

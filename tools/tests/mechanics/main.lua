@@ -2506,6 +2506,122 @@ function cases.espejo()
             tostring(fakeOk)))
 end
 
+-- LA MENTE DEL ESPEJO, el TAMAÑO equivocado (prop `scale`): cada enemigo y trampa que lo ofrece se dibuja a ×1,8
+-- exactamente como a ×1 pero 1,8 veces más grande alrededor de su centro (SceneLayers.drawEntity: el dibujo ve su caja de
+-- siempre). Lo que dibuja LEJOS de sí (el fuego del mortero) saldría disparado: esos tipos llevan `noScale` y no lo
+-- ofrecen. Se dibuja cada uno, tras 2,5 s, en un lienzo y se comparan los píxeles opacos; también el borde de abajo del
+-- dibujo contra el de su caja de golpes (que no atraviese el suelo).
+function cases.espejo_escala()
+    local SL = require 'src/world/level/SceneLayers'
+    local ET = require 'src/world/entities/base/EntityTypes'
+    local K = 1.8
+    local cv = love.graphics.newCanvas(900, 900)
+    local function box(e)
+        love.graphics.setCanvas(cv); love.graphics.clear(0, 0, 0, 0); love.graphics.origin()
+        local ok = pcall(SL.drawEntity, e, e.x - 450, e.y - 450)
+        love.graphics.setCanvas()
+        if not ok then return nil end
+        local d = cv:newImageData()
+        local x0, y0, x1, y1 = 900, 900, -1, -1
+        for y = 0, 899, 2 do for x = 0, 899, 2 do
+            local _, _, _, a = d:getPixel(x, y)
+            if a > 0.5 then
+                if x < x0 then x0 = x end; if x > x1 then x1 = x end
+                if y < y0 then y0 = y end; if y > y1 then y1 = y end
+            end
+        end end
+        d:release()
+        if x1 < 0 then return nil end
+        return { x0 - 450, y0 - 450, x1 - 450, y1 - 450 }
+    end
+    local bad, n, skipped, remote = {}, 0, {}, {}
+    for _, def in ipairs(ET.list) do
+        local offers = false
+        for _, p in ipairs(def.schema or {}) do if p.key == 'scale' then offers = true end end
+        if offers then
+            local ceil = def.ceilingOnly
+            local function make(k)
+                local p = { pauses = false, patrol = false, movement = 'static' }
+                if k ~= 1 then p.scale = k end
+                local level, es = room(30, 14, {}, { { type = def.name, col = 15, row = ceil and 2 or 13, props = p } })
+                local pa = PlayerAdventure:new(20.5 * T, 12.5 * T)        -- (alguien a quien apuntar: el mortero dispara)
+                level.players = { pa }
+                local function steps(nn)
+                    for _ = 1, nn do
+                        level.solidBodies = Entities.solidBodies(es)
+                        for _, e in ipairs(es) do if e.alive then e:update(1 / 60, level) end end
+                    end
+                end
+                steps(240)
+                -- (lo que ataca, que ataque ya: su disparo en el aire entra en la foto — el mortero dispara al azar —)
+                if es[1].attack and es[1].alive then pcall(es[1].attack, es[1], level); steps(20) end
+                return es[1]
+            end
+            -- la MISMA entidad en el MISMO momento, dibujada a ×1 (su caja de siempre, sin escala) y a ×K
+            local b = make(K)
+            local A, B
+            if b and b.alive then
+                B = box(b)
+                local ow, oh, iw, ih = b.outerW, b.outerH, b.innerW, b.innerH
+                b.outerW, b.outerH, b.innerW, b.innerH, b.drawScale = ow / K, oh / K, iw / K, ih / K, nil
+                A = box(b)
+                b.outerW, b.outerH, b.innerW, b.innerH, b.drawScale = ow, oh, iw, ih, K
+            end
+            if A and B then
+                n = n + 1
+                local tol = 10
+                local okBox = true
+                for i = 1, 4 do if math.abs(B[i] - A[i] * K) > tol + math.abs(A[i]) * 0.12 then okBox = false end end
+                -- el borde de abajo del dibujo, contra el de su caja (lo que asoma por debajo, ×K)
+                local dropA, dropB = A[4] - b.outerH / K / 2, B[4] - b.outerH / 2
+                local okFeet = math.abs(dropB - dropA * K) <= tol + math.abs(dropA) * 0.25
+                -- ¿dibuja LEJOS de sí? (más allá de su caja de siempre + 1 casilla: proyectiles, fuego…) → no debe ofrecer tamaño
+                local hw, hh = b.outerW / K / 2 + T, b.outerH / K / 2 + T
+                if A[1] < -hw or A[3] > hw or A[2] < -hh or A[4] > hh then
+                    remote[#remote + 1] = ('%s [%d %d %d %d] caja ±%d ±%d'):format(def.name, A[1], A[2], A[3], A[4], hw - T, hh - T)
+                end
+                if not (okBox and okFeet) then
+                    bad[#bad + 1] = ('%s [%d %d %d %d]→[%d %d %d %d]'):format(def.name, A[1], A[2], A[3], A[4], B[1], B[2], B[3], B[4])
+                end
+            else
+                skipped[#skipped + 1] = def.name
+            end
+        end
+    end
+    print('  dibujan lejos de sí: ' .. (#remote > 0 and table.concat(remote, '; ') or 'ninguno'))
+    check('espejo_escala', #bad == 0 and #remote == 0 and n > 10,
+        ('%d tipos con tamaño: a ×%.1f su dibujo crece igual alrededor del centro y sus pies siguen en el suelo; mal: %s'
+         .. ' (sin dibujo que medir: %s)'):format(n, K, #bad > 0 and table.concat(bad, '; ') or 'ninguno',
+            #skipped > 0 and table.concat(skipped, ', ') or 'ninguno'))
+end
+
+-- LA MENTE DEL ESPEJO, el FONDO entre trozos (Scenes.follow con `mirror`): al pasar a otra escena el cielo se funde a
+-- estática (level.staticFade sube a 1), el fondo cambia SOLO entonces, y la estática se va; la primera escena, sin fundido
+function cases.espejo_fondo()
+    local Scenes = require 'src/world/level/Scenes'
+    local tiles = {}
+    for r = 1, 8 do local row = {}; for c = 1, 40 do row[c] = (r == 8 or c == 1 or c == 40) and 1 or 0 end; tiles[r] = row end
+    local level = Level.fromData({ name = 't', width = 40, height = 8, playerStart = { 2, 7 }, tiles = tiles, entities = {},
+        mirror = true, followScenes = true, background = 'volcano',
+        scenes = { { col = 1, w = 20, background = 'volcano' }, { col = 21, w = 20, background = 'meadow' } } })
+    local pa = { x = 5 * T, y = 6 * T }
+    Scenes.follow(level, pa, 1 / 60)
+    local first = level.background == 'volcano' and (level.staticFade or 0) == 0
+    pa.x = 25 * T
+    local changedEarly, peak, steps = false, 0, 0
+    while level.background == 'volcano' and steps < 120 do
+        Scenes.follow(level, pa, 1 / 60); steps = steps + 1
+        peak = math.max(peak, level.staticFade or 0)
+        if level.background ~= 'volcano' and (level.staticFade or 0) < 1 then changedEarly = true end
+    end
+    local swapped = level.background == 'meadow'
+    for _ = 1, 60 do Scenes.follow(level, pa, 1 / 60) end
+    local gone = (level.staticFade or 0) == 0
+    check('espejo_fondo', first and swapped and not changedEarly and peak >= 1 and gone and steps < 40,
+        ('la 1.ª escena sin fundido=%s · al cambiar: estática hasta %.2f en %d pasos, el fondo cambia solo con la estática entera=%s '
+         .. '(→ %s) · luego se va=%s'):format(tostring(first), peak, steps, tostring(not changedEarly), tostring(level.background), tostring(gone)))
+end
+
 -- Nivel de enemigos INOFENSIVOS ("peaceful"): tocarlos no hace nada; pisarlos sigue contando
 function cases.inofensivos()
     local function touch(peaceful)
@@ -6850,7 +6966,7 @@ function love.load()
                          'puffer_through', 'puffer_concave', 'puffer_cycle', 'puffer_dry', 'flyer_anim', 'vuelo_libre', 'boxed_in',
                          'bloque_roto', 'activador', 'tramp_avanza', 'tramp_pinchos', 'tramp_enfriado', 'ping_icono',
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto',
-                         'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'espejo', 'roca_bomba', 'cartel_viento', 'tramp_saltos', 'llave', 'nieve_esconde', 'deco_soporte', 'fabrica', 'editor_pinchos', 'tapa_base', 'manzana', 'meta',
+                         'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'espejo', 'espejo_escala', 'espejo_fondo', 'roca_bomba', 'cartel_viento', 'tramp_saltos', 'llave', 'nieve_esconde', 'deco_soporte', 'fabrica', 'editor_pinchos', 'tapa_base', 'manzana', 'meta',
                          'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'lava', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
                          'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'cinta_subirse', 'cinta_despegarse', 'cinta_red', 'cinta_colgado', 'cinta_banda', 'cinta_editor', 'cinta_jefe_cuerpo', 'cinta_cliente', 'cinta_banda_firme', 'cinta_cliente_base', 'cinta_enemigos_bajan', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
                          'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_come', 'planta_bomba',

@@ -113,7 +113,11 @@ For the Mirror's mind level ([design](../design/mente-del-espejo.md)); any level
   `Sim.stepEntities` (`src/world/systems/OddMinds.lua`) instead of `e:update`, in the base, so every type gets it for
   free.
 - `scale` (Wrong size): the hitboxes scale in `Entity.create` and the drawing scales around the centre
-  (`e.drawScale`, SceneLayers).
+  (`e.drawScale`, `SceneLayers.drawEntity`). While a scaled entity draws, it sees its ORIGINAL hitbox. Many renders
+  place themselves with it (feet at `y + outerH / 2`), and without this the scale was applied twice: bombs sank into
+  the floor (the user, 2026-12-17). Types that draw parts FAR from their hitbox, or whose hazards are out there, carry
+  `noScale = true` and do not offer `scale`: they would fly off-centre. These are the mortar's fire, the scorpion's
+  tail and the orbiting stars. `mechanics espejo_escala` measures every type and finds new ones.
 
 PICKUPS get `fake` (False memory, `EntityTypes.MIRROR_FAKE`): touching one dissolves it (`Interactions` →
 callback `fake`; single player plays `mirrorFake` and a puff), it gives nothing, and fake stars do not count in the

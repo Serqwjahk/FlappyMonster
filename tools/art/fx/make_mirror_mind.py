@@ -60,9 +60,23 @@ def tear(name, w, h, frames=6, seed=1):
     sheet.save(os.path.join(OUT, name + '-Sheet.png'))
 
 
+def static_screen(w=80, h=45, frames=4, seed=21):
+    rnd = random.Random(seed)
+    sheet = Image.new('RGBA', (w * frames, h), (0, 0, 0, 255))
+    for f in range(frames):
+        streak = [rnd.random() < 0.12 for _ in range(h)]
+        for y in range(h):
+            for x in range(w):
+                v = rnd.randint(30, 200) + (40 if streak[y] else 0)
+                v = min(255, v)
+                sheet.putpixel((f * w + x, y), (v, v, v, 255))
+    sheet.save(os.path.join(OUT, 'static_screen-Sheet.png'))
+
+
 if __name__ == '__main__':
     censor()
     tear('tear_small', 16, 8, seed=11)
     tear('tear_wide', 48, 12, seed=12)
     tear('tear_tall', 12, 40, seed=13)
+    static_screen()
     print('escrito en', os.path.normpath(OUT))

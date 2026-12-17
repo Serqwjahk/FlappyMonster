@@ -39,6 +39,7 @@ local T0 = tonumber(os.getenv('T0')) or 0
 local ACT_T = 6 / 60                                 -- s por acción
 
 local DT, K = 1 / 60, 6
+local NOHURT = os.getenv('NOHURT')      -- (sin daño: cualquier golpe — un pincho que quita 1 — es un camino malo; con poca vida o en Xtra Xtremo)
 local NODROWN = os.getenv('NODROWN')    -- (sin ahogarse: ¿el terreno se puede recorrer?)
 local VENTS                                          -- (VENTS=1: ver más abajo)
 local WALK = os.getenv('WALK') ~= nil                 -- (WALK=1: sin correr — ¿qué niveles NECESITAN correr? —)
@@ -209,7 +210,8 @@ local function solve(path)
         end
     end
     local sc, sr = data.playerStart[1], data.playerStart[2]
-    if os.getenv('START') then sc, sr = os.getenv('START'):match('(%d+),(%d+)'); sc, sr = tonumber(sc), tonumber(sr) end
+    local stS = START_OVERRIDE or os.getenv('START')       -- (STARTS: varias salidas en una pasada, love.load)
+    if stS then sc, sr = stS:match('(%d+),(%d+)'); sc, sr = tonumber(sc), tonumber(sr) end
     local pa = PlayerAdventure:new((sc - 0.5) * TILE_PX, (sr - 0.5) * TILE_PX)
     level.players = { pa }
     local goals, kind = targets(level, data)
@@ -327,6 +329,7 @@ local function solve(path)
     end
     local reachedT, done = {}, false
     local best, maxN, pops = 0, tonumber(os.getenv('MAXN')) or 60000, 0
+    local standing = {}
     local PROF = os.getenv('PROF') and { apply = 0, upd = 0, pack = 0, key = 0, other = 0 } or nil
     -- PROF=2: además, MUESTREO de dónde se va el tiempo (jit.profile, también sin JIT): las 25 funciones con más muestras
     local samples
@@ -349,6 +352,7 @@ local function solve(path)
             if PROF then PROF.apply = PROF.apply + clock() - tq end
             setTime(T0 + node[2] * ACT_T)
             pa.alive = true; pa.dying = false
+            local hp0 = pa.hp
             local st = Input.state
             local ok = true
             for f = 1, K do
@@ -417,6 +421,7 @@ local function solve(path)
                     end
                 end
                 if pa.dying or not pa.alive or pa.drownPhase == 'dead' then ok = false; break end
+                if NOHURT and hp0 and (pa.hp or hp0) < hp0 then ok = false; break end
                 if GOAL ~= 'finish' then                    -- (la meta normal acaba el nivel: por ahí no se llega a la otra)
                     local ob = pa:getOuterBounds(SOLVE_OB)
                     if level:triggerInBox(ob.x, ob.y, ob.w, ob.h, 'finish') then ok = false; break end
@@ -427,6 +432,7 @@ local function solve(path)
                 local hh = h(pa.x, pa.y); if hh < (bestH or 1e9) then bestH = hh; bestC, bestR = math.floor(pa.x / TILE_PX) + 1, math.floor(pa.y / TILE_PX) + 1; bestInfo = ('x=%.0f y=%.0f vx=%.0f vy=%.0f gnd=%s water=%s jl=%s'):format(pa.x, pa.y, pa.vx, pa.vy, tostring(pa.onGround), tostring(pa.inWater), tostring(pa.jumpsLeft)) end
                 if near(pa) then return true, kind, node[2] + 1 end
                 local vk = (math.floor(pa.y / TILE_PX) + 1) * 1000 + math.floor(pa.x / TILE_PX) + 1
+                if pa.onGround then standing[vk] = true end            -- (DUMP: donde se queda de pie — los pozos —)
                 if not visited[vk] then
                     visited[vk] = true
                     for _, i in ipairs(cellTargets[vk] or {}) do
@@ -464,7 +470,7 @@ local function solve(path)
             local line = {}
             for c = 1, level.tileW do
                 local d = level:getDef(c, r)
-                line[#line + 1] = visited[r * 1000 + c] and 'o' or (d.collision == 'solid' and '#' or (level:isWaterAt((c - 0.5) * TILE_PX, (r - 0.5) * TILE_PX) and '~' or '.'))
+                line[#line + 1] = standing[r * 1000 + c] and 's' or visited[r * 1000 + c] and 'o' or (d.collision == 'solid' and '#' or (level:isWaterAt((c - 0.5) * TILE_PX, (r - 0.5) * TILE_PX) and '~' or '.'))
             end
             print(table.concat(line))
         end
@@ -491,6 +497,23 @@ end
 function love.load(arg)
     local files = {}
     for i = 1, #arg do if arg[i]:match('%.json$') then files[#files + 1] = arg[i] end end
+    -- STARTS=c,r;c,r;…: ¿se llega a la meta (GOALCOL…) desde CADA una de esas casillas? (los pozos sin salida: la Mente del
+    -- Espejo, tools/levelgen/mente_espejo.py --check). Una línea por salida: TRAMPA c,r o SALE c,r
+    if os.getenv('STARTS') then
+        local bad = 0
+        for _, f in ipairs(files) do
+            for st in os.getenv('STARTS'):gmatch('[^;]+') do
+                START_OVERRIDE = st
+                local ok = solve(f)
+                if not ok then WALK = true; ok = solve(f); WALK = false end
+                print((ok and 'SALE   ' or 'TRAMPA ') .. st)
+                if not ok then bad = bad + 1 end
+            end
+        end
+        START_OVERRIDE = nil
+        love.event.quit(bad > 0 and 1 or 0)
+        return
+    end
     local bad = 0
     for _, f in ipairs(files) do
         local t0 = love.timer.getTime()

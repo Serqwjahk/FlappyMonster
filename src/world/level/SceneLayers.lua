@@ -32,18 +32,28 @@ local PlayerAdventure, Entities           -- (perezosos: los dos requieren cosas
 
 -- `edge`: nil = todas; true = solo las que llevan el borde (modo shader: al lienzo de los personajes); false = las otras
 local MirrorMarks = require 'src/fx/MirrorMarks'
+-- UNA entidad: su dibujo (en vivo, si lo tiene: las reservas no), y si es del TAMAÑO equivocado (la mente del espejo,
+-- `drawScale`), escalado alrededor de su centro (también lo usa el arnés level_shots)
+-- (mientras dibuja, ve su caja de golpes de SIEMPRE: muchos dibujos se colocan con ella — los pies en y + outerH/2 — y,
+-- escalada, el escalado se aplicaba dos veces: la bomba se hundía en el suelo — el usuario, 2026-12-17 —)
+function SceneLayers.drawEntity(g, camX, camY)
+    local s = g.drawScale
+    if not s then return (g.renderLive or g.render)(g, camX, camY) end
+    local ow, oh, iw, ih = g.outerW, g.outerH, g.innerW, g.innerH
+    g.outerW, g.outerH, g.innerW, g.innerH = ow / s, oh / s, iw / s, ih / s
+    love.graphics.push()
+    love.graphics.translate(g.x - camX, g.y - camY); love.graphics.scale(s, s)
+    love.graphics.translate(camX - g.x, camY - g.y)
+    local ok, err = pcall(g.renderLive or g.render, g, camX, camY)
+    love.graphics.pop()
+    g.outerW, g.outerH, g.innerW, g.innerH = ow, oh, iw, ih
+    if not ok then error(err, 0) end
+end
 local marks = false                                               -- (la mente del espejo: cuadros negros en las caras)
 local function drawEntities(ents, front, camX, camY, edge)
     for _, g in pairs(ents) do
         if g.alive and (not g:drawsInFront()) ~= front and (edge == nil or Edge.wants(g) == edge) then
-            local s = g.drawScale                                     -- (la mente del espejo: del TAMAÑO equivocado)
-            if s then
-                love.graphics.push()
-                love.graphics.translate(g.x - camX, g.y - camY); love.graphics.scale(s, s)
-                love.graphics.translate(camX - g.x, camY - g.y)
-            end
-            (g.renderLive or g.render)(g, camX, camY)                 -- (reservas: no)
-            if s then love.graphics.pop() end
+            SceneLayers.drawEntity(g, camX, camY)
             if marks and g.state ~= 'reserve' then MirrorMarks.face(g, camX, camY); MirrorMarks.odd(g, camX, camY) end
         end
     end
@@ -80,6 +90,7 @@ function SceneLayers.draw(level, camX, camY, canvas, ents, actors, noSky, reuse)
         Sky.punch = Darkness.active(level) and not level.dark      -- (lo incandescente del fondo: ver Sky.lua)
         Sky.render(level, camX, camY)                      -- (cielo y fondo con paralaje)
         Sky.punch = false
+        if level.mirror then MirrorMind.skyStatic(level) end  -- (la mente del espejo: el cielo, en estática al cambiar)
     end
 
     level:renderBackPlane(camX, camY)                     -- (el plano de fondo: detrás de todo menos del cielo)

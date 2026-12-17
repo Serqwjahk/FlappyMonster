@@ -88,6 +88,7 @@ function love.load()
             if d.variant then flags[#flags + 1] = 'variant of `' .. tostring(d.variant.group) .. '`' end
             if d.placement == 'sub' then flags[#flags + 1] = 'sub-cell' end
             if d.ceilingOnly then flags[#flags + 1] = 'ceiling only' end
+            if d.noScale then flags[#flags + 1] = 'no scale' end
             for k in pairs(d.traits or {}) do flags[#flags + 1] = k end
             table.sort(flags)
             local props = {}

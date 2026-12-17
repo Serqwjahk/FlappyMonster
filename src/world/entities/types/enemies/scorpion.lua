@@ -255,6 +255,7 @@ end
 
 return {
     name = 'scorpion', label = 'Escorpión', category = 'Enemigos',
+    noScale = true,        -- (la cola y su aguijón, lejos de su caja: no se escalan con él — la mente del espejo —)
     description = 'Del volcán. Anda y va a por ti; a su alcance — delante, detrás o saltando encima —, clic de matraca y clava la '
                .. 'cola donde vas a estar (se queda clavada un momento). Muy cerca, cierra la pinza. Pisarlo lo mata.',
     class = Scorpion,

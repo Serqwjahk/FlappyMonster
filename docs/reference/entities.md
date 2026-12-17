@@ -42,11 +42,11 @@ and the network use; **Label** is the (Spanish) name in the editor. Own props = 
 | `gust` | Soplón | `types/enemies/gust.lua` |  | `reach`: number = 5.5 · `width`: number = 2.8 · `power`: number = 1 |
 | `hopper` | Saltarín | `types/enemies/hopper.lua` | wantsLevel | `skin`: enum = auto · `jumpEvery`: number = 1.4 · `range`: int = 7 · `jumpH`: number = 3 · `jumpDist`: number = 4.5 · `careful`: bool = true |
 | `mole` | Topo | `types/enemies/mole.lua` | wantsLevel | `range`: int = 6 · `lookTime`: number = 0.9 |
-| `mortar` | Mortero | `types/enemies/mortar.lua` |  | `range`: int = 12 · `delayMin`: number = 2.5 · `delayMax`: number = 6 · `warnTime`: number = 0.5 · `redIntensity`: number = 0.7 · `shake`: int = 4 · `sides`: enum = both · `launchSpeed`: number = 950 · `upRatio`: number = 3 · `fireDamage`: enum = hurt · `burnTime`: number = 1.2 |
+| `mortar` | Mortero | `types/enemies/mortar.lua` | no scale | `range`: int = 12 · `delayMin`: number = 2.5 · `delayMax`: number = 6 · `warnTime`: number = 0.5 · `redIntensity`: number = 0.7 · `shake`: int = 4 · `sides`: enum = both · `launchSpeed`: number = 950 · `upRatio`: number = 3 · `fireDamage`: enum = hurt · `burnTime`: number = 1.2 |
 | `penguin` | Pingüino | `types/enemies/penguin.lua` |  | `range`: int = 6 |
 | `piranha` | Piraña | `types/enemies/piranha.lua` | wantsLevel | `area`: points = … · `range`: number = 4.5 · `cooldown`: number = 1.4 · `dryTime`: number = 5 |
 | `pufferfish` | Pez globo | `types/enemies/pufferfish.lua` |  | `area`: points = … · `range`: number = 2.5 · `warnTime`: number = 0.6 · `inflateTime`: number = 2.5 · `cooldown`: number = 1.5 · `swimBob`: number = 6 · `dryTime`: number = 5 |
-| `scorpion` | Escorpión | `types/enemies/scorpion.lua` |  |  |
+| `scorpion` | Escorpión | `types/enemies/scorpion.lua` | no scale |  |
 | `snowball` | Bola de Nieve | `?` |  | `leaves`: enum = random |
 
 ## Jefes
@@ -77,7 +77,7 @@ and the network use; **Label** is the (Spanish) name in the editor. Own props = 
 | `avalanche` | Alud | `types/traps/avalanche.lua` |  | `width`: int = 2 · `length`: int = 10 · `period`: number = 6 · `warn`: number = 1.2 · `pour`: number = 2.5 · `delay`: number = 1 · `damage`: bool = true · `power`: number = 1 |
 | `clapspikes` | Pinchos de palmas | `types/traps/clapspikes.lua` |  | `offset`: int = 0 · `dir`: enum = up |
 | `cryo` | Congelador | `types/traps/cryo.lua` | activatable | `dir`: enum = right · `mode`: enum = interval · `interval`: number = 4 · `firstDelay`: number = 2 · `trigger`: enum = any · `windup`: number = 0.8 · `burst`: number = 0.8 · `range`: int = 8 · `freezeTime`: number = 3 · `affectPlayers`: bool = true · `affectEnemies`: bool = true · `phase`: int = 0 · `zone`: int = 0 |
-| `orbitstars` | Estrellas en órbita | `types/traps/orbitstars.lua` |  | `count`: int = 2 · `radius`: number = 2 · `beatsPerTurn`: int = 8 · `dir`: enum = cw · `motion`: enum = snap · `phase`: number = 0 |
+| `orbitstars` | Estrellas en órbita | `types/traps/orbitstars.lua` | no scale | `count`: int = 2 · `radius`: number = 2 · `beatsPerTurn`: int = 8 · `dir`: enum = cw · `motion`: enum = snap · `phase`: number = 0 |
 | `rainspike` | Pincho de lluvia | `types/traps/rainspike.lua` | ceiling only, sub-cell | `group`: int = 1 · `fallDelay`: number = 0.5 · `stuckTime`: number = 1.2 · `fallSpeed`: number = 1 |
 | `spikefall` | Pincho que cae | `types/traps/spikefall.lua` | ceiling only, sub-cell | `detectRange`: int = 6 · `fallDelay`: number = 0.45 · `stuckTime`: number = 2.5 |
 
