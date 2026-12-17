@@ -133,11 +133,11 @@ def safe(chord, sounding):
 
 
 def melody_of(rh):
-    """la voz de arriba de su mano derecha (desde Mi4), una nota cada vez; el resto de la mano derecha aparte"""
+    """la voz de arriba de su mano derecha EN TODO SU REGISTRO, una nota cada vez; el resto de la mano derecha aparte
+    (v4 cortaba en Mi4 y lo que su melodía bajaba de ahí — c4-c6 — iba al arpa casi sin oírse: el usuario lo notó)"""
     by = {}
     for n in rh:
-        if n[2] >= 64:
-            by.setdefault(n[0], []).append(n)
+        by.setdefault(n[0], []).append(n)
     ks = sorted(by)
     mel = []
     for i, k in enumerate(ks):
@@ -209,10 +209,9 @@ def build():
     for i, c in enumerate(H_IN):
         line = phrase(BOX_IN[i])
         snd = [m for k, d, m in line]
-        if i >= 1:
-            harp_texture(b0 + i, c, 0, 16, 40 if i == 1 else 46, snd)
-        if i >= 2:
-            pad('glass', b0 + i, c, 0, 16, 50, snd, 53, 65)
+        if i >= 2:                                                       # el arpa, cuando el revés ya llegó
+            harp_texture(b0 + i, c, 0, 16, 40 if i == 2 else 46, snd)
+        pad('glass', b0 + i, c, 0, 16, 50 + 4 * i, snd, 53, 65)
         for k, d, m in line:
             R['box'].add(t(b0 + i, k), t(b0 + i, k + d), m, 72)
 
@@ -227,7 +226,7 @@ def build():
                     R['cel'].add(t(b0, k), t(b0, k + d), p + 12, int(v * 0.55))
         for k, d, p, v in rh_rest:                                           # sus díadas → arpa, flojas
             if inside(k):
-                R['harp'].add(t(b0, k), t(b0, k + d), p, int(v * 0.45))
+                R['harp'].add(t(b0, k), t(b0, k + d), p, int(v * 0.6))
         for k, d, p, v in lh:
             if not inside(k):
                 continue
@@ -289,7 +288,7 @@ def build():
         if a < 0: y, a = y[-a:], 0
         S['rev'][a:e] += y * gain
     F_CH = [(P_BOX, [65, 69, 72, 77], 70), (P_GLASS, [53, 57, 60, 65], 60), (P_HARP, [41, 53, 57, 60], 70)]
-    put_rev(2, reversed_chord(F_CH, 2 * BAR))                                   # la intro: su final al revés
+    put_rev(2, reversed_chord(F_CH, 2 * BAR), 6.0)        # la intro: su final al revés (aquí sí se oye: ES la intro)
     put_rev(start('A2'), reversed_chord([(P_BOX, [65, 69, 72], 60), (P_HARP, [41, 57, 60], 60)], BAR), 0.6)
     put_rev(start('B'), reversed_chord([(P_BOX, [62, 65, 69], 60), (P_HARP, [38, 57, 62], 60)], BAR), 0.6)
 
@@ -300,12 +299,14 @@ def build():
         x = x[np.abs(x) > 1e-4]
         return np.sqrt(np.mean(x ** 2)) if len(x) else 0
     # mezcla (dB respecto a la caja de música, RMS mientras suena): acompañamiento BAJO
-    DB = {'box': -2, 'cel': -9, 'harp': -8, 'bass': -5, 'ooh': -6, 'glass': -6, 'beat': -12, 'rev': -4}
+    DB = {'box': -2, 'cel': -9, 'harp': -8, 'bass': -5, 'ooh': -6, 'glass': -6, 'beat': -12, 'rev': -15}   # rev: de fondo (el usuario)
     r0 = rms_on(S['box'])
     g = {k: (r0 * 10 ** (DB[k] / 20) / rms_on(S[k]) if rms_on(S[k]) > 0 else 0) for k in S}
     L = int(round(NBARS * BAR * SR))
     y = sum(S[k] * g[k] for k in S)
     loop0 = int(round(INTRO_BARS * BAR * SR))
+    fi = int(2 * BAR * SR)                                                  # la intro CRECE desde el silencio:
+    y[:fi] *= 10 ** (np.linspace(-36, 0, fi) / 20)                          # −36 → 0 dB en dos compases, sin golpe
     out = y[:L].copy(); tail = y[L:]
     out[loop0:loop0 + len(tail)] += tail                                    # bucle sin costura
     out = F.master(out, LUFS, CEILING)

@@ -1113,3 +1113,7 @@ The user played a short piece: keyboard, F major, about 70 BPM with rubato, plus
     celesta, and a soft heartbeat.
   - Form: their bars 1-12 without the outro, a D-minor bridge, then their bars 1-12 again. Their bar 12
     (B♭ → B♭m) loops into their bar 1 (F).
+  - Adjustment 1 (the user): the melody jumped between a loud instrument and one barely audible. The cause: only
+    their top notes from E4 up went to the music box, so where the melody dips lower (bars 4-6) it fell to the harp
+    at half volume. Now the box plays the right hand's top voice in every register. The user also asked for the
+    reversed chords to sit in the background: −15 dB now, −4 dB before. The intro gets an explicit two-bar fade-in.
