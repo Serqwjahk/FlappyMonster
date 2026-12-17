@@ -111,6 +111,9 @@ if it should exist as a mini block, add it to `SubTiles.KINDS`. Then
 
 - **Suspicious sand** (`sus_sand`, id 75, 2026-12-16): breakable sand with dug marks that hides what is placed in its
   cell (`buries = true`); breaking it pops the thing out. See [carry-and-push](carry-and-push.md#the-key-suspicious-sand-and-the-key-door-2026-12-16-the-user).
+- **Packed snow hides things too** (`packed_snow`, id 37, `buries = true`, 2026-12-16, world 5 of the rework): what is
+  placed in its cell starts buried and comes out when it breaks, like the suspicious sand. Frost Peaks hides its key in
+  a snow pile. Test: `run.sh mechanics` case `nieve_esconde`.
 
 - **Timer button** (2026-12-07, the user; [design](../design/new-objects-2026-12.md#3-timer-button-the-users-words)):
   item `timerswitch` ("Botón temporizador", Mecanismos; `entities/types/mechanisms/timerswitch.lua`, art

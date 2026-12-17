@@ -1746,6 +1746,21 @@ function cases.llave()
             tostring(buried), tostring(freed), tostring(survives), tostring(opened), tostring(key.used == true and not key.alive)))
 end
 
+-- LA NIEVE PRENSADA ESCONDE COSAS (mundo 5 del rework, 2026-12-16): como la arena sospechosa — lo colocado en su casilla
+-- empieza enterrado y sale al romperla con un ground pound — (la llave de Cumbres de Escarcha está en un montón de nieve)
+function cases.nieve_esconde()
+    local Sim = require 'src/world/systems/Sim'
+    local level, es = room(16, 10, { { 6, 9, 'packed_snow' } }, { { type = 'key', col = 6, row = 9 } })
+    level.players = {}
+    local key = es[1]
+    Sim.stepEntities(level, es, 1 / 60)
+    local buried = key.buried == true and key.alive == false
+    local how = level:hitTile(6, 9, 'pound')
+    local freed = how == 'break' and key.alive == true and not key.buried
+    check('nieve_esconde', buried and freed, ('enterrada al empezar=%s · el ground pound rompe la nieve y la saca=%s'):format(
+        tostring(buried), tostring(freed)))
+end
+
 -- EDITOR: PONER UN PINCHO PONE UNO (el usuario, 2026-12-16: «al poner 1 pincho salen 2, TODOS los pinchos del mundo
 -- se modifican y los bloques que pongo después salen raros»). TileCodec.decode devuelve una tabla de pinchos COMPARTIDA
 -- (caché por valor, de solo lectura) y Model:setSpike la cambiaba: el pincho aparecía en todas las casillas con el
@@ -6740,7 +6755,7 @@ function love.load()
                          'puffer_through', 'puffer_concave', 'puffer_cycle', 'puffer_dry', 'flyer_anim', 'vuelo_libre', 'boxed_in',
                          'bloque_roto', 'activador', 'tramp_avanza', 'tramp_pinchos', 'tramp_enfriado', 'ping_icono',
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto',
-                         'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'roca_bomba', 'cartel_viento', 'tramp_saltos', 'llave', 'fabrica', 'editor_pinchos', 'tapa_base', 'manzana', 'meta',
+                         'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'roca_bomba', 'cartel_viento', 'tramp_saltos', 'llave', 'nieve_esconde', 'fabrica', 'editor_pinchos', 'tapa_base', 'manzana', 'meta',
                          'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'lava', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
                          'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'cinta_subirse', 'cinta_despegarse', 'cinta_red', 'cinta_colgado', 'cinta_banda', 'cinta_editor', 'cinta_jefe_cuerpo', 'cinta_cliente', 'cinta_banda_firme', 'cinta_cliente_base', 'cinta_enemigos_bajan', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
                          'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_come', 'planta_bomba',

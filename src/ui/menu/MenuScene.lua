@@ -31,7 +31,8 @@ MenuScene.SCENES = {
     { level = 'valle_soleado',    seed = 36 },     -- la Pradera (40 s, 0 muertes; 2026-12-16: las entidades esperan al jugador)
     { level = 'senda_del_dosel',  seed = 1 },      -- la Jungla (58 s, 0 muertes; 2026-12-16: el Arrecife rehecho tiene una puerta que el bot no abre)
     { level = 'carrera01',        seed = 4 },     -- el Volcán (33 s, 0 muertes; 2026-12-16: la Fábrica rehecha tiene un Activador que el bot no pulsa)
-    { level = 'cumbres_escarcha', seed = 20 },    -- las Cumbres (49 s, 0 muertes; 2026-12-16)
+    -- (las Cumbres: sin escena desde 2026-12-16 — cumbres_escarcha rehecho tiene una puerta con llave y el bot no sube
+    --  las repisas de la Torre del Viento ni pasa el Teleférico ni la Ladera del Alud —)
 }
 MenuScene.SCENE_MAX = 100       -- s como mucho por escena (si el bot no llega a la meta)
 MenuScene.STALL = 8             -- s sin avanzar hacia la meta → se rinde (muere y reaparece en el punto de control)

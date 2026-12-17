@@ -1,8 +1,8 @@
 # The general level rework (2026-12-16)
 
 **Status: APPROVED by the user (2026-12-16, verdicts in §10). World 1 and 2 sketches approved (§11); 1-2 and 1-3 BUILT (not played yet). Entities
-now wait for the player (§12, built). Worlds 1, 2 and 4 done (not played; world 3 kept).
-Next: world 5.**
+now wait for the player (§12, built). Worlds 1, 2, 4 and 5 done (not played; world 3 kept).
+Next: world 6.**
 
 The user (2026-12-16): the levels Claude generated in the first batches all look like the same level slightly
 remixed. Find every one of them, compare them with the levels the user made by hand (structure, layout, decoration),
@@ -343,6 +343,28 @@ widths (ice blocks, thin ice, packed snow), wall nooks that shelter from one win
 sheltered alcoves, one Gust near the top. Target 6.5.
 
 **5-2 `el_teleferico`**: decoration only (0.8). **5-boss `lago_helado`**: approach + decoration (1.4).
+
+**BUILT 2026-12-16 (not played yet)**, `tools/levelgen/levels_rework_cumbres_escarcha.py` (150 × 32): the ridge walk
+as planned — the camp and peak 1 with Snowballs rolling down; the THIN-ICE CORNICE over the gorge (short way) or the ICE
+CAVE under the tarn (long way: the extra life in a snow pile, a shaft up to peak 2); the frozen tarn (thin ice over 2
+rows of freezing water, `coldWater` 4 s: you jump out; an islet); peak 2 of ice with a Penguin; the pass with a
+side-wind Blizzard and two rock SHELTERS (each one blocks one side); peak 3 with an AVALANCHE from its overhang; the
+SUMMIT HUT with the finish, LOCKED WITH A KEY. The exploration driver: the key is buried in one of three SNOW PILES in
+the grotto under peak 3 (packed snow now hides things, like suspicious sand), reached by a crevasse in the pass and left
+by a shaft to the summit; a sign at the door says so. Checks: `level_solve DOORS=all` reaches the finish, closed it does
+not; `watertraps` OK; `explore` reaches everything but the gummy inside the hut. The old helmet idea was dropped (it
+does not stop Snowballs). It was the menu's snow scene: none now (the bot cannot use keys, and it cannot climb the
+Wind Tower's ledges nor pass the Cable Car or the Avalanche Slope).
+
+**5-3 BUILT 2026-12-16 (not played yet)**, `tools/levelgen/levels_rework_torre_viento.py` (48 × 60): TWO WAYS UP split
+by a central wall with windows. OUTSIDE (left): the tower's face with the Blizzard (four directions), irregular ledges
+of ice, thin ice, packed snow and planks. INSIDE (right): the stairwell with no wind, floors with a hole at the wall
+end (two ledges under it), roaming enemies, snow piles with stars. Both checkpoints sit in SHELTERS by the windows
+(a roof above), reached from both ways; the ways meet on the roof, a Gust near the finish. Checks: finishable; each
+inside floor solved; `explore MAXN=400000` reaches all 12.
+
+**5-2 / 5-boss (2026-12-16):** Cable Car: more decoration (14 → 25; no block changed). Frozen Lake: ground enemies
+without fixed patrols (its decoration pass would also restyle 61 of the user's blocks: left as it is).
 
 ### World 6 — Frozen Coast
 

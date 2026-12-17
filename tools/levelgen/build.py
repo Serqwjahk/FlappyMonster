@@ -18,7 +18,7 @@ for name in ('levels_hunt', 'levels_koth', 'levels_boss', 'levels_water', 'level
              'levels_rework_playa_rebotes', 'levels_rework_jungla_colgante',
              'levels_rework_arrecife_globo', 'levels_rework_cala_de_los_muelles',
              'levels_rework_fabrica_morteros', 'levels_rework_cantera_dinamita',
-             'levels_rework_ciudadela_alterna'):     # (rework general 2026-12: un módulo por nivel rehecho)
+             'levels_rework_ciudadela_alterna', 'levels_rework_cumbres_escarcha', 'levels_rework_torre_viento'):     # (rework general 2026-12: un módulo por nivel rehecho)
     try:
         mods.append(__import__(name))
     except ImportError:

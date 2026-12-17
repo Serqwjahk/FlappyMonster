@@ -26,7 +26,7 @@ Every file in `assets/levels/` (73). **Story** = world number, world id and posi
 | `coliseo_pinchos` | Coliseo de Pinchos / Spike Colosseum | 64x20 |  | koth | `fortaleza_bonus` |  | fortress dusk · 1 point zone, match 100 s |
 | `cripta_del_silencio` | Cripta del Silencio / Silent Crypt | 92x28 | 7 cuevas · bonus | koth, hide | `cuevas_bonus` |  | cave night · dark, 2 point zones, match 100 s |
 | `cumbre_cangrejo` | Peñón del Cangrejo / Crab Rock | 24x11 |  | koth | `costa_bonus` |  | coast dusk · floods, 1 point zone |
-| `cumbres_escarcha` | Cumbres de Escarcha / Frost Peaks | 168x28 | 5 nieve · 1 | race, hunt, hide | `montana_1` |  | snow · snowfall |
+| `cumbres_escarcha` | Cumbres de Escarcha / Frost Peaks | 150x32 | 5 nieve · 1 | race, hunt, hide | `montana_1` |  | snow · snowfall |
 | `el_teleferico` | El Teleférico / The Cable Car Pass | 172x26 | 5 nieve · 2 | race, hide | `montana_1` |  | snow day · snowfall |
 | `EnemyTest` | EnemyTest / — | 50x15 |  |  |  |  | meadow · peaceful (test) |
 | `escenario_estelar` | El Escenario Estelar / The Star Stage | 72x28 |  | koth | `estelar_bonus` |  | starway night · 2 point zones, match 100 s |
@@ -71,7 +71,7 @@ Every file in `assets/levels/` (73). **Story** = world number, world id and posi
 | `templo_de_los_pesos` | El Templo de los Pesos / The Temple of Weights | 150x40 | 3 jungla · 3 | race | `jungla_1` |  | jungle day · depth temple |
 | `templo_del_eco` | Templo del Eco / Echo Temple | 154x28 | 7 cuevas · 4 | race, hunt, hide | `cuevas_oscuras` |  | cave night · dark |
 | `templo_escarabajo` | Templo del Escarabajo / Beetle Temple | 85x15 | 3 jungla · boss |  | `jungla_2` | `giantbeetle` | jungle day |
-| `torre_viento` | Torre del Viento / Wind Tower | 44x56 | 5 nieve · 3 | race | `montana_2` |  | snow night · snowfall, depth icecave |
+| `torre_viento` | Torre del Viento / Wind Tower | 48x60 | 5 nieve · 3 | race | `flying_machine` |  | snow night · snowfall |
 | `tren_fugaz` | Tren Fugaz / Bullet Train | 170x11 | 4 fortaleza · 4 | race | `fortaleza_2` |  | fortress dusk · auto-scroll |
 | `tutorial` | Tutorial / Tutorial | 362x19 |  |  | `tutorial` |  | meadow · par 0 s |
 | `valle_pilares_1` | Valle de los Pilares 1 / Valley of the Pillars 1 | 260x11 |  |  | `flappy` |  | valley · auto-scroll |

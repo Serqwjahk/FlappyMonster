@@ -860,7 +860,6 @@ def cripta_del_silencio():
     return L
 
 
-# (pradera_explosiva, bosque_interruptores, playa_rebotes, jungla_colgante, arrecife_globo, cala_de_los_muelles, cantera_dinamita, ciudadela_alterna: rehechos en levels_rework_<nivel>.py, rework general 2026-12-16)
-BUILDERS = [cumbres_escarcha,
-            fabrica_criogenica, templo_del_eco, caldera_roja,
+# (pradera_explosiva, bosque_interruptores, playa_rebotes, jungla_colgante, arrecife_globo, cala_de_los_muelles, cantera_dinamita, ciudadela_alterna, cumbres_escarcha: rehechos en levels_rework_<nivel>.py, rework general 2026-12-16)
+BUILDERS = [fabrica_criogenica, templo_del_eco, caldera_roja,
             cantera_real, lago_de_cristal, cripta_del_silencio]
