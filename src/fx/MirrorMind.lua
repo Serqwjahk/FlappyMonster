@@ -51,6 +51,7 @@ Shaders.define('mirror_mind', [[
 ]])
 
 local canvas
+local SIZE, GLITCH = { 0, 0 }, { 0, 0, 0 }                     -- (reutilizadas: sin basura por fotograma)
 local glitchT, glitchNext, gy, gh, gs = 0, 2.5, 0.5, 0, 0
 
 function MirrorMind.active(level)
@@ -79,13 +80,15 @@ function MirrorMind.apply(src)
     updateGlitch(now)
     local soft = require('src/core/Settings').flashes == false and 0.5 or 1.0
     sh:send('time', now % 1000)
-    sh:send('size', { w, h })
+    SIZE[1], SIZE[2] = w, h
+    sh:send('size', SIZE)
     sh:send('colorK', MirrorMind.COLOR)
     sh:send('pale', MirrorMind.PALE)
     sh:send('wave', MirrorMind.WAVE * soft)
     sh:send('ca', MirrorMind.CA)
     sh:send('vign', MirrorMind.VIGN)
-    sh:send('glitch', { gy, gh, gs })
+    GLITCH[1], GLITCH[2], GLITCH[3] = gy, gh, gs
+    sh:send('glitch', GLITCH)
     local prev = love.graphics.getCanvas()
     love.graphics.push('all')
     love.graphics.origin()

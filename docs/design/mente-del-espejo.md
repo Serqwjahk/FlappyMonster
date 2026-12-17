@@ -1,7 +1,7 @@
 # "Dentro de la mente del espejo": the Mirror's mind level (proposal, 2026-12-17)
 
-**Status:** proposal, nothing built except its MUSIC (`mente_espejo`, installed in 0.5.273; see
-[music-history](../audio/music-history.md)). Open decisions are at the end.
+**Status:** BUILT in 0.5.274, not played yet: the level `assets/levels/mente_espejo.json` (Free Play) with its music
+`mente_espejo` (0.5.273, [music-history](../audio/music-history.md)). What was built is described at the end ("Built").
 
 ## The user's idea
 
@@ -123,3 +123,37 @@ be him) without clutter. 5 and 7 cost almost nothing and add a lot of atmosphere
 3. **Order of the memories:** the story in reverse (proposal), random, or chosen by the user?
 4. **How much colour survives**, and should hazards and pickups keep more (proposal: yes)?
 5. **Online:** single-player only at first (proposal), or online too?
+
+## Built (0.5.274, not played)
+
+- **Look:** `src/fx/MirrorMind.lua` (level key `mirror`; the scene goes through the shader in `SceneLayers`):
+  - pale greyscale keeping 24 % of the colour;
+  - a soft wave and about 1.5 px of chromatic aberration;
+  - glitch bands every 2.5-7.5 s (none, and half the wave, with Flashes off in ASSIST);
+  - the vignette.
+
+  Without shaders the level is drawn plain.
+- **Black boxes:** `src/fx/MirrorMarks.lua`. 80 % of enemies, objects and traps get one, chosen by their spot. It sits
+  on the top of the entity's VISIBLE body, which is measured once per type by drawing it and reading the opaque
+  pixels.
+- **Tears:** decorations `mirror_tear_small|wide|tall` (they float), on the three planes.
+- **Sound:** the level's `echo` plus `Sound.setMirror` (pitch × 0.97 and an OpenAL distortion where available).
+- **Behaviours:** `src/world/systems/OddMinds.lua` and the editor group **Espejo** (`docs/entities/overview.md`):
+  - `odd` = mimic / rewind / watch;
+  - `scale`;
+  - `fake` on pickups.
+
+  Test: `mechanics espejo`.
+- **The level:** `tools/levelgen/mente_espejo.py` builds it, 523 x 22, 18 pieces:
+  - 8 main pieces in reverse story order (caldera_roja, cavernas_cristal, fabrica_criogenica, cumbres_escarcha,
+    fabrica_morteros, senda_del_dosel, arrecife_globo, valle_soleado), each the opening of its level;
+  - 10 inserts of 10-13 columns, which must be walkable (floor within ±2 rows, no water, headroom);
+  - each seam has a checkpoint and static tears;
+  - `scenes` + `followScenes` give each piece its own sky, never dark;
+  - oddities and false memories at random (fixed seed);
+  - 900 s time limit.
+
+  First tries rejected by the solver: tempanos_a_la_deriva (icebergs), playa_rebotes (trampolines), an insert of
+  taller_trampas (a water pit). Every stretch passes `level_solve` (seam to seam). Perf: garbage per frame like a
+  normal level (10.6 KB), drawing about 3 ms.
+- Previews: `~/FlappyMonster_pruebas/mente_espejo/vista_previa_*.png`.

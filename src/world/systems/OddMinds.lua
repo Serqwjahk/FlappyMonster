@@ -31,11 +31,12 @@ local function nearest(level, e)
 end
 
 -- ¿cabe su caja de cuerpo con el centro en (x, y)? (bloques y cuerpos sólidos: lo que pisan las entidades)
-local function fits(level, e, x, y)
+local function fits(level, e, x, y)                               -- (sin tablas: se llama varias veces por paso)
     local hw, hh = e.outerW / 2 - 2, e.outerH / 2 - 2
-    for _, px in ipairs({ x - hw, x, x + hw }) do
-        for _, py in ipairs({ y - hh, y, y + hh - 2 }) do
-            if level:entitySolidAt(px, py, e) then return false end
+    for i = -1, 1 do
+        local px = x + i * hw
+        if level:entitySolidAt(px, y - hh, e) or level:entitySolidAt(px, y, e) or level:entitySolidAt(px, y + hh - 2, e) then
+            return false
         end
     end
     return true

@@ -30,15 +30,13 @@ local function check(path)
     info.finish, info.autoScroll = lv:countTrigger('finish'), lv.autoScroll ~= nil
     info.pointAreas = #(lv.pointAreas or {})
     local killable, bosses = info.killable, info.bosses
-    local allowed
-    if lv.modes then allowed = {}; for _, id in ipairs(lv.modes) do allowed[id] = true end end
-    local listed = {}
-    for _, md in ipairs(Modes.list) do
-        if (not allowed or allowed[md.id]) and md.requires(info) then listed[#listed + 1] = md.id end
-    end
+    -- (los modos que lo listan: la MISMA regla que el juego — LevelCatalog.info —, no una copia)
+    local listed = require('src/world/level/LevelCatalog').info(lv, path).modeList
+    local solo = lv.followScenes or lv.peaceful or lv.flappy or lv.mirror     -- (niveles de un jugador: en ningún modo)
     print(('  %dx%d, %d entidades (%d pisoteables), meta=%d jefes=%d zonas=%d → modos: %s'):format(
-        lv.tileW, lv.tileH, #lv.entities, killable, info.finish, bosses, info.pointAreas, table.concat(listed, ',')))
-    if #listed == 0 then print('  [error] ningún modo lista este nivel'); bad = bad + 1 end
+        lv.tileW, lv.tileH, #lv.entities, killable, info.finish, bosses, info.pointAreas,
+        #listed > 0 and table.concat(listed, ',') or (solo and 'ninguno (solo un jugador)' or 'ninguno')))
+    if #listed == 0 and not solo then print('  [error] ningún modo lista este nivel'); bad = bad + 1 end
     -- simulación
     local ents = {}
     for _, pl in ipairs(lv.entities) do ents[#ents + 1] = Entities.create(pl) end

@@ -18,7 +18,7 @@ MirrorMarks.SHARE = 0.8
 local CATS = { Enemigos = true, Jefes = true, Objetos = true, Trampas = true, Flappy = true }
 local DEFAULT = { 0.08, -0.20, 0.80, 0.52 }
 
-local img, quads
+local img, quads, batch
 local function load()
     if img ~= nil then return img end
     local ok, i = pcall(love.graphics.newImage, 'assets/images/fx/mirror/censor.png')
@@ -119,14 +119,18 @@ function MirrorMarks.face(g, camX, camY)
     local jx = (t % 5 == 0) and S or ((t % 7 == 0) and -S or 0)
     local x0 = math.floor(cx - cw * cell / 2 + 0.5) + jx
     local y0 = math.floor(cy - ch * cell / 2 + 0.5)
-    love.graphics.setColor(1, 1, 1, 1)
+    -- (un lote por cuadro: una sola llamada de dibujo, y el lote se reutiliza — sin basura —)
+    batch = batch or love.graphics.newSpriteBatch(img, 256, 'stream')
+    batch:clear()
     for r = 0, ch - 1 do
         local qr = r == 0 and 0 or (r == ch - 1 and 2 or 1)
         for c = 0, cw - 1 do
             local qc = c == 0 and 0 or (c == cw - 1 and 2 or 1)
-            love.graphics.draw(img, quads[qr * 3 + qc + 1], x0 + c * cell, y0 + r * cell, 0, S, S)
+            batch:add(quads[qr * 3 + qc + 1], x0 + c * cell, y0 + r * cell, 0, S, S)
         end
     end
+    love.graphics.setColor(1, 1, 1, 1)
+    love.graphics.draw(batch)
 end
 
 -- LO RARO, a la vista (src/world/systems/OddMinds.lua): el DISCO RAYADO, al saltar atrás, un instante de estática
