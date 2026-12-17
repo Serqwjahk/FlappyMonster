@@ -12,6 +12,7 @@
 --   cullMargin  casillas de margen al descartar fuera de pantalla (por defecto 4); lo que mide más
 --               (los árboles grandes, 5-8 casillas) pone su alto + 2, o aparecería de golpe
 --   plane       'bg': el tipo va SIEMPRE en el plano de fondo (src/world/level/BackPlane.lua: los árboles grandes)
+--   floats      true: flota, no se apoya en ningún bloque (no desaparece si el de debajo se rompe)
 --   props       propiedades EXTRA editables (formato de entities/Props.lua)
 --   editor      { previewScale = 0.4 } escala de la miniatura (se dibuja con
 --               su propio draw); icon = imagen opcional; previewLift = px que se
@@ -28,7 +29,7 @@ local Props = require 'src/world/entities/base/Props'
 local DecorationTypes = { byName = {}, list = {} }
 
 -- Orden de las categorías en la paleta del editor (las que no estén, al final)
-DecorationTypes.CATEGORIES = { 'Plantas', 'Grandes', 'Pequeñas (subcelda)', 'Pradera', 'Hielo y nieve', 'Cueva', 'Acuático', 'Tropical', 'Volcán', 'Fortaleza', 'Jungla', 'Costa helada' }
+DecorationTypes.CATEGORIES = { 'Plantas', 'Grandes', 'Pequeñas (subcelda)', 'Pradera', 'Hielo y nieve', 'Cueva', 'Acuático', 'Tropical', 'Volcán', 'Fortaleza', 'Jungla', 'Costa helada', 'Espejo' }
 function DecorationTypes.categoryOrder(cat)
     for i, c in ipairs(DecorationTypes.CATEGORIES) do if c == cat then return i end end
     return #DecorationTypes.CATEGORIES + 1

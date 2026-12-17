@@ -344,14 +344,15 @@ end
 -- las que cuelgan (`hang` en su tipo: carámbanos, estalactitas, raíces…) el de ARRIBA; las demás el de ABAJO; si no hay,
 -- una pared al lado. Si ese bloque deja de estar (roto, hielo fino partido, un Bloque ON/OFF que se apaga), la
 -- decoración desaparece con una nubecilla; si vuelve, vuelve. Solo dibujo: el estado de los bloques ya viaja online.
--- (`level.decoSupport = false`: el editor, que las enseña siempre)
+-- (`level.decoSupport = false`: el editor, que las enseña siempre; un tipo con `floats` — las roturas de estática de la
+-- Mente del Espejo — no se apoya en nada)
 local function present(level, c, r)
     local col = level:getDef(c, r).collision
     return col == 'solid' or col == 'oneway'
 end
 local function findSupports(level)
     for _, d in ipairs(level.decorations) do
-        if not (d.plane == 'bg' or d.def.plane == 'bg') then
+        if not (d.plane == 'bg' or d.def.plane == 'bg' or d.def.floats) then   -- (`floats`: no se apoya en nada)
             local c, r = d.col, d.row
             local top = not d.sub or d.sub <= 2                 -- (su borde de arriba es el de la casilla)
             local bottom = not d.sub or d.sub >= 3              -- (su borde de abajo es el de la casilla)

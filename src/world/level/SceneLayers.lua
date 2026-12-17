@@ -31,10 +31,13 @@ local SceneLayers = {}
 local PlayerAdventure, Entities           -- (perezosos: los dos requieren cosas que requieren el nivel)
 
 -- `edge`: nil = todas; true = solo las que llevan el borde (modo shader: al lienzo de los personajes); false = las otras
+local MirrorMarks = require 'src/fx/MirrorMarks'
+local marks = false                                               -- (la mente del espejo: cuadros negros en las caras)
 local function drawEntities(ents, front, camX, camY, edge)
     for _, g in pairs(ents) do
         if g.alive and (not g:drawsInFront()) ~= front and (edge == nil or Edge.wants(g) == edge) then
             (g.renderLive or g.render)(g, camX, camY)                 -- (reservas: no)
+            if marks and g.state ~= 'reserve' then MirrorMarks.face(g, camX, camY) end
         end
     end
 end
@@ -81,6 +84,7 @@ function SceneLayers.draw(level, camX, camY, canvas, ents, actors, noSky, reuse)
     level:renderVents(camX, camY)
     level:renderFoliageBack(camX, camY)
 
+    marks = MirrorMind.active(level)
     Edge.level = level                                    -- (el borde de contraste: src/fx/Edge.lua)
     local force = Edge.pauseForce()                       -- (un nivel dentro de una cinemática: sin el filo forzado)
     local pcx, pcy = Edge.camX, Edge.camY

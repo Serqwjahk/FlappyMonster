@@ -89,7 +89,16 @@ there is none, a wall beside it. When that block stops being there (broken, thin
 off) the decoration disappears with a puff (`d.fallen`); if the block comes back, so does it. Drawing only (block state
 already travels online). The editor shows them all (`level.decoSupport = false`). So breakable blocks can be decorated
 again (the user likes how they look; before, the decorations stayed floating). Test: `run.sh mechanics` case
-`deco_soporte`. A new hanging type must set `hang = true`.
+`deco_soporte`. A new hanging type must set `hang = true`; a type that FLOATS (`floats = true`, the Mirror's static
+tears) has no support and never falls.
+
+## Mirror set (2026-12-17)
+
+`mirror_set` (category Espejo; `tools/art/fx/make_mirror_mind.py` → `assets/images/fx/mirror/tear_*-Sheet.png`): the
+STATIC TEARS of the Mirror's mind level ([design](../design/mente-del-espejo.md)): flickering grey noise with ragged
+edges and cut rows, 6 frames at 11 fps, a stable random frame per decoration. Three sizes: `mirror_tear_small` (sub
+cell), `mirror_tear_wide`, `mirror_tear_tall` (cell). They go on the three planes: layer Delante (the camera plane,
+over everything), Detrás, and the background plane (`"plane": "bg"`). They float (`floats`).
 
 ## History
 

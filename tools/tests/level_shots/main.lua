@@ -111,8 +111,10 @@ local function shot(path)
             level:render(cx, cy)
             level:renderFoliageBack(cx, cy)
             require('src/fx/Edge').level = level              -- (el borde de contraste: src/fx/Edge.lua)
-            for _, e in ipairs(es) do if e.alive and not e:drawsInFront() then e:render(cx, cy) end end
-            for _, e in ipairs(es) do if e.alive and e:drawsInFront() then e:render(cx, cy) end end
+            local mm = level.mirror or os.getenv('MIRROR') == '1'        -- (la mente del espejo: los cuadros negros)
+            local MM = mm and require('src/fx/MirrorMarks')
+            for _, e in ipairs(es) do if e.alive and not e:drawsInFront() then e:render(cx, cy); if MM then MM.face(e, cx, cy) end end end
+            for _, e in ipairs(es) do if e.alive and e:drawsInFront() then e:render(cx, cy); if MM then MM.face(e, cx, cy) end end end
             level:renderFoliage(cx, cy)
             -- el AGUA (tinte, olas, distorsión): se dibuja la escena ya hecha en OTRO lienzo con el agua encima (antes
             -- se le pedía dibujar `view` sobre sí mismo: el error se tragaba con pcall y el agua no salía en las fotos)
