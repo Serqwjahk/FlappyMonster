@@ -4,7 +4,7 @@
 -- simple pero eficaz, un pincho individual con física». Ahora: UNA PÚA como las del suelo sobre una base de hierro.
 -- Es una Caja pequeña (cae, las cintas la llevan, el aire la empuja) que NO se coge, NO se rompe al caer ni contra una
 -- pared (solo en lava, explosiones o fuera del nivel) y PINCHA a quien la toca, por cualquier lado: hay que saltarla.
--- Suele salir de una Tubería dispensadora (`dispenser`). Arte: assets/images/items/spikebox/spikebox.png (12x12,
+-- Suele salir de una Tubería dispensadora (`dispenser`). Arte: assets/images/items/spikebox/spikebox.png (10x11,
 -- tools/art/items/make_factory_items.py).
 local Entity   = require 'src/world/entities/base/Entity'
 local SmallBox = require('src/world/entities/types/items/box')[2].class
@@ -15,14 +15,17 @@ SB.BREAK_LAND, SB.BREAK_WALL = math.huge, math.huge      -- (de hierro: caer o c
 function SB:canBeCarried() return false end
 
 local S = GUMMY_SCALE
-function SB.sizePx() return 12 * S, 12 * S end
+function SB.sizePx() return 10 * S, 11 * S end           -- (el dibujo: 10x11, poco más que la púa del suelo, 8x8)
 
--- La zona que pincha: toda la púa y un poco más (rozarla ya pincha)
-local HB = { { effect = 'hurt', part = 'spikes' } }
+-- La zona que pincha, AJUSTADA A LA PÚA (el usuario: «la hitbox era aún más grande, cuadrada»): dos cajas en escalera —
+-- la punta, estrecha, y la parte ancha de abajo —, dentro del dibujo y sin margen
+local HB = { { effect = 'hurt', part = 'spikes' }, { effect = 'hurt', part = 'spikes' } }
 function SB:getHazardBoxes()
     if not self.alive or self.state ~= 'rest' then return nil end
-    local b, m, h = self:getOuterBounds(), 3, HB[1]
-    h.x, h.y, h.w, h.h = b.x - m, b.y - m, b.w + 2 * m, b.h + 2 * m
+    local x0, y0 = self.x - 5 * S, self.y - 5.5 * S          -- (esquina de arriba a la izquierda del dibujo)
+    local tip, base = HB[1], HB[2]
+    tip.x, tip.y, tip.w, tip.h = x0 + 3 * S, y0, 4 * S, 5 * S        -- (columnas 3-6, filas 0-4)
+    base.x, base.y, base.w, base.h = x0 + 1 * S, y0 + 5 * S, 8 * S, 6 * S   -- (columnas 1-8, filas 5-10)
     return HB
 end
 
@@ -31,7 +34,9 @@ end
 local function overlap(a, b) return a.x < b.x + b.w and b.x < a.x + a.w and a.y < b.y + b.h and b.y < a.y + a.h end
 function SB:interact(pa)
     local hb = self:getHazardBoxes()
-    if hb and overlap(pa:getOuterBounds(), hb[1]) then return 'hurt', nil, 'hazard', hb[1] end
+    if not hb then return nil end
+    local pob = pa:getOuterBounds()
+    for i = 1, #hb do if overlap(pob, hb[i]) then return 'hurt', nil, 'hazard', hb[i] end end
     return nil
 end
 

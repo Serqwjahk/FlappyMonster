@@ -103,7 +103,7 @@ Art and sounds: `tools/art/world/make_thunder_crate.py`, `tools/sounds/props.py`
 ## The factory: loose spike and dispenser pipe (2026-12-16, the user)
 
 - **Loose spike** (`spikebox`, "Pincho suelto", Objetos; `entities/types/items/spikebox.lua`): ONE spike like the floor
-  ones on an iron foot (12x12). A small box (falls, rides belts, blown by the wind) that CANNOT be carried, does not
+  ones on an iron foot (10x11, a bit bigger than the floor spike's 8x8; its hurt zone is two stepped boxes fitted to the spike, no margin — the user: the first one was too big and its hitbox a bigger square). A small box (falls, rides belts, blown by the wind) that CANNOT be carried, does not
   break when it lands or hits a wall (only lava, blasts, falling out) and HURTS on contact from any side
   (`getHazardBoxes`, part `spikes`; its own `interact`): an obstacle a belt brings to you, to jump over.
   History: first an iron box with spikes on every side; the user: it did not hurt (it inherited the Box's empty

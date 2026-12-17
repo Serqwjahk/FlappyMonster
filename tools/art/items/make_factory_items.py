@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """tools/art/items/make_factory_items.py — lo nuevo de la fábrica (2026-12-16, el usuario):
 
-  assets/images/items/spikebox/spikebox.png        el PINCHO SUELTO (tipo `spikebox`, 12x12): una púa como las del suelo
+  assets/images/items/spikebox/spikebox.png        el PINCHO SUELTO (tipo `spikebox`, 10x11): una púa como las del suelo
                                                     sobre una base de hierro; se mueve como una caja (cintas, caídas) y pincha
   assets/images/mechanisms/dispenser/dispenser-Sheet.png  la TUBERÍA DISPENSADORA (tipo `dispenser`): un tubo que baja del
                                                     techo; 2 cuadros (quieta, soltando: la boca se abre y humea)
@@ -32,19 +32,18 @@ PAL = {'c': rgb('ffffff'), 'W': rgb('f2f2f6'), 'h': rgb('c4c8d6'),
 # EL PINCHO SUELTO (2026-12-16, el usuario: la caja con pinchos no se veía como un pincho de verdad — «más simple pero
 # eficaz: un pincho individual con física» —): la púa de los pinchos del suelo (assets/images/traps/spikes/spike.png:
 # contorno oscuro, cara izquierda clara, centro blanco, cara derecha gris), en grande, sobre una base de hierro
-SPIKE = [
-    ".....oo.....",
-    ".....oo.....",
-    "....owwo....",
-    "....owwo....",
-    "...ocwwgo...",
-    "...ocwwgo...",
-    "..occwwggo..",
-    "..occwwggo..",
-    ".occcwwgggo.",
-    ".occcwwgggo.",
-    "oooooooooooo",
-    "oddddddddddo",
+SPIKE = [                                # (10x11: un poco más grande que la púa del suelo, 8x8 — el usuario —)
+    "....oo....",
+    "....oo....",
+    "...owwo...",
+    "...owwo...",
+    "..ocwwgo..",
+    "..ocwwgo..",
+    ".occwwggo.",
+    ".occwwggo.",
+    "occcwwgggo",
+    "oooooooooo",
+    "oddddddddo",
 ]
 PIPE = [
     "...oPPPPPPPPo...",
