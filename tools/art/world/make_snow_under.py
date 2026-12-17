@@ -4,10 +4,13 @@ niveles con la línea del fondo alta — cumbres_escarcha —, en la parte baja 
 el color de la última fila de la capa cercana "estirado").
 
   assets/images/world/sky/snow_under.png   320x64, se repite en horizontal y en vertical bajo la capa snow_near
-                                           (Sky.BIOMES: `under`): la ladera que sigue bajando — hileras de abetos
-                                           nevados al tresbolillo y sombras de ventisquero —, del color de la capa
+                                           (Sky.BIOMES: `under`): la ladera que sigue bajando, del color de la capa.
+                                           2026-12-17 (el usuario: «distractivo»): CALMADA — una sola loma suave por
+                                           baldosa con una sombra tenue y pocos abetos pequeños en un azul muy claro
+                                           (lejanos, entre la niebla); antes, dos lomas con abetos oscuros como los de
+                                           delante, que llamaban la atención detrás del juego
 
-Estilo del juego: pocos colores (los de snow_near: nieve f4f8ff, sombra dde6f2, abeto 5c7a8c, su nieve ffffff).
+Estilo del juego: pocos colores y poco contraste (nieve f4f8ff como snow_near, sombra e9eff9, abeto lejano d3deed).
     ~/.venvs/fm-music/bin/python tools/art/world/make_snow_under.py [--preview]
 """
 import os, random, sys
@@ -20,7 +23,7 @@ W, H = 320, 64
 def rgb(h): return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), 255)
 
 
-SNOW, SHADE, FIR, CAP = rgb('f4f8ff'), rgb('dde6f2'), rgb('5c7a8c'), rgb('ffffff')
+SNOW, SHADE, FIR, CAP = rgb('f4f8ff'), rgb('e9eff9'), rgb('d3deed'), rgb('d3deed')
 
 
 def fir(im, cx, base, h):
@@ -35,18 +38,16 @@ def main():
     import math
     rnd = random.Random(17)
     im = Image.new('RGBA', (W, H), SNOW)
-    # DOS LOMAS por baldosa (se repite en vertical: la ladera sigue bajando): una línea ondulada; debajo de ella, una
-    # franja de sombra (la loma de delante tapa a la de detrás) y abetos sueltos sobre la cresta
-    for k, (y0, ph) in enumerate(((16, 0.0), (48, 2.1))):
-        crest = [y0 + int(round(3 * math.sin(x * 2 * math.pi / 160 + ph) + 2 * math.sin(x * 2 * math.pi / 64 + ph * 2)))
-                 for x in range(W)]
-        for x in range(W):
-            for d in range(4): im.putpixel((x, (crest[x] + d) % H), SHADE)
-        x = 8 + k * 23
-        while x < W:
-            fir(im, x, crest[x % W] - 1, rnd.choice((8, 10, 12)))
-            if rnd.random() < 0.5: fir(im, x + 5, crest[(x + 5) % W] - 1, rnd.choice((6, 7)))
-            x += rnd.choice((26, 34, 44, 58))
+    # UNA LOMA por baldosa (se repite en vertical: la ladera sigue bajando): una línea ondulada con una franja de sombra
+    # tenue debajo (la loma de delante tapa a la de detrás) y algún abeto pequeño y lejano sobre la cresta
+    crest = [40 + int(round(3 * math.sin(x * 2 * math.pi / 160) + 2 * math.sin(x * 2 * math.pi / 64)))
+             for x in range(W)]
+    for x in range(W):
+        for d in range(3): im.putpixel((x, (crest[x] + d) % H), SHADE)
+    x = 14
+    while x < W - 4:
+        fir(im, x, crest[x] - 1, rnd.choice((5, 6, 7)))
+        x += rnd.choice((70, 90, 110))
     p = os.path.join(ROOT, 'assets/images/world/sky/snow_under.png'); im.save(p); print(' ', p)
     if '--preview' in sys.argv:
         near = Image.open(os.path.join(ROOT, 'assets/images/world/sky/snow_near.png')).convert('RGBA')

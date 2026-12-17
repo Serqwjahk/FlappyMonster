@@ -39,7 +39,7 @@ Every tile registered in `src/world/tiles/Tiles.lua`. **Id** is stored in the le
 | 34 | `thin_ice_3` | Hielo fino (a punto de romperse) | Plataformas | solid | ice | thin ice, hidden in editor, partial hitbox |
 | 35 | `sand` | Arena | Terreno | solid | sand | joins `ground` |
 | 36 | `deep_stone` | Roca abisal | Terreno | solid | deep_stone | joins `ground` |
-| 37 | `packed_snow` | Nieve prensada (rompible, esconde cosas) | Terreno | solid | snow | breakable |
+| 37 | `packed_snow` | Nieve prensada (rompible, esconde cosas) | Terreno | solid | snow | breakable, joins `ground` |
 | 38 | `basalt` | Basalto | Terreno | solid | basalt | joins `ground` |
 | 39 | `ash` | Ceniza | Terreno | solid | ash | joins `ground` |
 | 40 | `mud` | Barro | Terreno | solid | mud | joins `ground` |

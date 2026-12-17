@@ -114,7 +114,9 @@ if it should exist as a mini block, add it to `SubTiles.KINDS`. Then
 - **Packed snow hides things too** (`packed_snow`, id 37, `buries = true`, 2026-12-16, world 5 of the rework): what is
   placed in its cell starts buried and comes out when it breaks, like the suspicious sand. Frost Peaks hides its key in
   a snow pile. Test: `run.sh mechanics` case `nieve_esconde`. Its look (2026-12-17, the user): the snow with the dig marks
-  of the suspicious sand (`tools/art/items/make_key.py`), not a breakable-looking snow brick.
+  of the suspicious sand (`tools/art/items/make_key.py`), not a breakable-looking snow brick. It also wears the SNOW'S
+  SKIN (same day: in game it stood out "very clearly" without snow's rim and layers): `joinGroup = 'ground'`, joins ice,
+  and reuses snow's top pad, bottom shadow, edges and seam (`spill`); only the body texture differs.
 
 - **Timer button** (2026-12-07, the user; [design](../design/new-objects-2026-12.md#3-timer-button-the-users-words)):
   item `timerswitch` ("Botón temporizador", Mecanismos; `entities/types/mechanisms/timerswitch.lua`, art

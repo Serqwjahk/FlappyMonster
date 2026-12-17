@@ -43,7 +43,9 @@ A ground layer may name `under = '<image>'` in `Sky.BIOMES`: that tile repeats (
 below the layer instead of the flat colour of its last row. The user, in cumbres_escarcha (surface line raised so the
 mountains show from the top of the level): in the low part of the level the mountains are out of view and the screen
 was a flat white strip (the snow layer's bottom row stretched). Snow now has `snow_under.png` (the slope keeps going
-down: wavy ridges with firs, `tools/art/world/make_snow_under.py`). Other biomes can get one the same way.
+down, `tools/art/world/make_snow_under.py`). Other biomes can get one the same way. The first version (two ridges per
+tile with dark firs like the near layer) was "distracting" (the user): now one faint ridge per tile and a few small
+pale firs, low contrast.
 
 ## Jungle biome (0.5.83)
 
