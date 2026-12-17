@@ -26,6 +26,8 @@
   "entities": [
     {"col":24,"props":{"drop":7.5,"power":1.1,"span":12,"travel":2.5},"row":3,"type":"scale"},
     {"col":17,"props":{"contested":true,"corner":{"col":19,"row":10},"interval":1,"points":1,"ride":true},"row":9,"type":"pointarea"},
+    {"col":22,"props":{"contested":true,"corner":{"col":27,"row":15},"interval":1,"points":1},"row":13,"type":"pointarea"},
+    {"col":29,"props":{"contested":true,"corner":{"col":31,"row":10},"interval":1,"points":1,"ride":true},"row":9,"type":"pointarea"},
     {"col":3,"props":{"points":8,"respawn":8},"row":15,"type":"carnivoreplant"},
     {"col":46,"props":{"points":8,"respawn":8},"row":15,"type":"carnivoreplant"},
     {"col":15,"props":{"mount":"ceiling","points":8,"respawn":8},"row":3,"type":"carnivoreplant"},

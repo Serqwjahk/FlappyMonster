@@ -1664,6 +1664,52 @@ function cases.hielo_bomba()
         ('hielo fino tras la explosión: %s, %s'):format(name(level, 7, 7), name(level, 8, 7)))
 end
 
+-- LA FÁBRICA (2026-12-16, el usuario): el FUEGO del mortero cae SOBRE una cinta (antes la atravesaba) y va con ella;
+-- la TUBERÍA suelta un objeto de su reserva y, roto, lo vuelve a soltar; el BLOQUE DE PINCHOS pincha al tocarlo y no
+-- se coge
+function cases.fabrica()
+    local Sim = require 'src/world/systems/Sim'
+    -- 1 · el fuego sobre la cinta
+    local level, es = room(30, 12, {}, { { type = 'conveyor', col = 5, row = 10, props = { corner = { col = 20, row = 10 }, dir = 1, speed = 128 } },
+                                          { type = 'mortar', col = 25, row = 11 } })
+    level.players = {}
+    local belt, mortar = es[1], es[2]
+    Sim.stepEntities(level, es, 1 / 60)
+    level.solidBodies = Entities.solidBodies(es)
+    mortar.proj = { { x = 10 * T, y = 4 * T, vx = 0, vy = 0, t = 0 } }
+    local landedY, x0
+    for _ = 1, 90 do
+        level.solidBodies = Entities.solidBodies(es)
+        belt:update(1 / 60, level)
+        mortar:updateFire(1 / 60, level)
+        local f = mortar.proj[1]
+        if f and f.burn and not landedY then landedY, x0 = f.y, f.x end
+    end
+    local f = mortar.proj[1]
+    local onBelt = landedY ~= nil and landedY < 9 * T and landedY > 8 * T
+    local rides = f ~= nil and x0 ~= nil and f.x > x0 + 20
+    -- 2 · la tubería y su reserva
+    local level2, es2 = room(30, 12, {}, { { type = 'dispenser', col = 10, row = 3, props = { item = 'spikebox', every = 1, first = 0.2, max = 1 } } })
+    local pa = playerAt(level2, 3, 11)
+    for _, pl in ipairs(level2.entities) do
+        if pl.reserve then local m = Entities.create(pl); es2[#es2 + 1] = m end
+    end
+    level2.liveEntities = es2
+    local box = es2[2]
+    for _ = 1, 40 do Sim.stepEntities(level2, es2, 1 / 60) end
+    local out1 = box and box.alive == true
+    box:breakApart()
+    for _ = 1, 120 do Sim.stepEntities(level2, es2, 1 / 60) end
+    local reused = box.alive == true and box.state == 'rest'
+    -- 3 · el bloque de pinchos pincha y no se coge
+    local hb = box:getHazardBoxes()
+    local hurts = hb and hb[1] and hb[1].effect == 'hurt'
+    local carry = require('src/world/systems/Carry').canTake and require('src/world/systems/Carry').canTake(box)
+    check('fabrica', onBelt and rides and out1 and reused and hurts and not carry,
+        ('fuego sobre la cinta=%s y va con ella=%s · la tubería suelta=%s y lo reutiliza=%s · pincha=%s, se coge=%s'):format(
+            tostring(onBelt), tostring(rides), tostring(out1), tostring(reused), tostring(hurts), tostring(carry)))
+end
+
 -- ARENA SOSPECHOSA, LLAVE Y PUERTA CON LLAVE (2026-12-16): lo colocado dentro de arena sospechosa empieza enterrado
 -- (fuera de juego); romperla (ground pound) lo saca; la llave que toca una Puerta con `source = 'key'` la abre y se gasta;
 -- un golpe fuerte no rompe la llave
@@ -4595,21 +4641,25 @@ function cases.secreto_tifon()
     sim(level, { pa }, es, 6, function() if touching(pa) then walked = true end end)
     clear()
     local stopped = pa.x > 1.4 * T
-    -- saltando hacia la izquierda, dentro del fuste: la corriente le sube
-    local pb = PlayerAdventure:new(sx, sy)
-    settle(level, es, pb)
-    local hit = false
-    for _ = 1, 4 do
-        clear(); stub.state.left = true; stub.state.jump = true; stub.state.jump_pressed = true
-        sim(level, { pb }, es, 1 / 60); stub.state.jump_pressed = false
-        sim(level, { pb }, es, 0.5, function() if touching(pb) then hit = true end end)
-        clear()
-        sim(level, { pb }, es, 3, function() if touching(pb) then hit = true end end)
-        if hit then break end
+    -- (el usuario, 2026-12-16, cambió cómo se entra: la corriente es corta — 0,5-1 s cada 4-5 s — y dejó cajas pequeñas en
+    --  el taller; el camino ya no es "saltar y que suba". Aquí se comprueba lo que no depende de cómo se juegue: la
+    --  chimenea es pared FALSA — se atraviesa —, arriba está la SALIDA SECRETA, la CORRIENTE sube por ella y andando
+    --  contra la base no se entra)
+    local exitAt, fakeShaft, draft = nil, true, false
+    for r = 1, 12 do
+        for c = 1, 3 do
+            if level:getDef(c, r).trigger == 'secret_exit' then exitAt = exitAt or { c, r } end
+        end
     end
-    clear()
-    check('secreto_tifon', hit and not walked and stopped, ('saltando dentro de la chimenea la corriente sube a la salida=%s · andando contra la base no=%s (se para en x %.2f)'):format(
-        tostring(hit), tostring(not walked and stopped), pa.x / T))
+    if exitAt then
+        for r = exitAt[2] + 1, exitAt[2] + 3 do
+            if level:getDef(exitAt[1], r).collision == 'solid' then fakeShaft = false end
+        end
+    end
+    for _, e in ipairs(es) do if e.def and e.def.name == 'blizzard' and e.props.dir_up ~= false then draft = true end end
+    check('secreto_tifon', exitAt ~= nil and fakeShaft and draft and not walked and stopped,
+        ('salida secreta arriba de la chimenea=%s · la chimenea se atraviesa=%s · corriente hacia arriba=%s · andando contra la base no=%s (se para en x %.2f)'):format(
+            tostring(exitAt ~= nil), tostring(fakeShaft), tostring(draft), tostring(not walked and stopped), pa.x / T))
 end
 
 -- PAREDES FALSAS con su ASPECTO (src/world/level/FakeLooks.lua; el usuario, 2026-11-03): un grupo de paredes falsas se ve
@@ -6659,7 +6709,7 @@ function love.load()
                          'puffer_through', 'puffer_concave', 'puffer_cycle', 'puffer_dry', 'flyer_anim', 'vuelo_libre', 'boxed_in',
                          'bloque_roto', 'activador', 'tramp_avanza', 'tramp_pinchos', 'tramp_enfriado', 'ping_icono',
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto',
-                         'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'roca_bomba', 'cartel_viento', 'tramp_saltos', 'llave', 'tapa_base', 'manzana', 'meta',
+                         'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'roca_bomba', 'cartel_viento', 'tramp_saltos', 'llave', 'fabrica', 'tapa_base', 'manzana', 'meta',
                          'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'lava', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
                          'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'cinta_subirse', 'cinta_despegarse', 'cinta_red', 'cinta_colgado', 'cinta_banda', 'cinta_editor', 'cinta_jefe_cuerpo', 'cinta_cliente', 'cinta_banda_firme', 'cinta_cliente_base', 'cinta_enemigos_bajan', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
                          'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_come', 'planta_bomba',

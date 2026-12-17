@@ -726,6 +726,25 @@ start only when no player is near the object nor its start (never on screen), li
 - Bugs found by the user and fixed: the editor crashed deleting an «ñ» in the level search (`TextUtil.dropLast`, also
   online name fields and Free Play search); signs were pushed by Gusts' wind.
 
+## 15. The user's verdicts after world 4 (2026-12-16)
+
+- **Mortar fire lands on conveyor belts** (and any solid body) and rides them. Built.
+- **Physics objects as obstacles on belts**: the user reused 4-1's box belt as a jumping section. New: the SPIKE BLOCK
+  (`spikebox`, moves like a box, hurts on touch, can't be carried) and the DISPENSER PIPE (`dispenser`): in a factory
+  things must come from somewhere, not appear from nothing (boxes, spike blocks, bombs, Thunder Blocks; a fixed
+  reserve of `max` items, reused). See `docs/gameplay/carry-and-push.md`.
+- **Bonus arenas must be FAIR.** Player and bot spawn at opposite ends (the bot at the mirrored column, `W − col + 1`,
+  on the lowest ground there); if one spawns closer or has an easier way to the zone, the match depends on luck, not
+  skill. Only one zone is active at a time and the first is the most central, so the race from the spawn to that first
+  zone must take the same time for both. Check: `tools/tests/run.sh bonusfair -- <level>` (new). Fixed: the Flip
+  Citadel (rebuilt symmetric around the mirror column: the tower, both staircases, both windows, the trampolines and
+  the balconies; the guard house and the bell tower at the ends still differ), the Spring Cove (the bot spawned on
+  the seabed: a dry pier at the right end; the first zone now spans the high plank AND the hut roof, each the near one
+  for one side — 8.2 s vs 7.9 s), the Scale Clearing (its only zone rode the LEFT pan, next to the player: now a
+  fixed first zone on the ground under the scale — 4.0 s vs 3.9 s — and then the riding zone on each pan). The other
+  five (Floating Isle, the Summit, Crystal Lake, the Silent Crypt, the Royal Quarry) were already fair: the first run's
+  failures came from the greedy solver, whose path lengths are only approximate (`GW=24` now).
+
 ## History
 
 - 2026-12-16: analysis and proposal written. The user approved it (§10) with two rules: objects free after their

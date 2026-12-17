@@ -93,6 +93,7 @@ and the network use; **Label** is the (Spanish) name in the editor. Own props = 
 | `bubbles_up` | Burbujas arriba | `types/mechanisms/bubbles.lua` |  | `width`: int = 1 · `power`: number = 1 |
 | `cablecar` | Teleférico | `types/mechanisms/cablecar.lua` |  | `path`: points = … · `mode`: enum = pingpong · `speed`: number = 2 · `cabins`: int = 1 · `stops`: number = 0 · `onWeight`: bool = false · `back`: bool = true |
 | `conveyor` | Cinta transportadora | `types/mechanisms/conveyor.lua` | activatable | `corner`: point = … · `kind`: enum = auto · `dir`: enum = 1 · `speed`: number = 128 |
+| `dispenser` | Tubería dispensadora | `types/mechanisms/dispenser.lua` |  | `item`: enum = smallbox · `every`: number = 3 · `first`: number = 1 · `max`: int = 3 |
 | `door` | Puerta | `types/mechanisms/door.lua` | activatable | `height`: int = 3 · `width`: int = 1 · `dir`: enum = up · `source`: enum = switch · `trigger`: enum = any · `zone`: int = 0 · `stay`: bool = true · `closeAfter`: number = 0 · `openTime`: number = 0.8 |
 | `flood` | Inundación | `types/mechanisms/flood.lua` | activatable | `id`: int = 1 · `control`: enum = cycle · `tidePeriod`: number = 20 · `tidePhase`: number = 0 · `cold`: number = 0 · `zone`: int = 0 · `undertow`: number = 0 · `corner`: point = … · `startLevel`: number = 1 · `maxLevel`: number = 4 · `startDelay`: number = 3 · `holdTime`: number = 4 · `lowTime`: number = 4 · `riseSpeed`: number = 0.5 · `riseStep`: number = 0 · `risePause`: number = 1 · `fallSpeed`: number = 0.5 · `fallStep`: number = 0 · `fallPause`: number = 1 |
 | `geyser` | Géiser | `types/mechanisms/geyser.lua` |  | `height`: int = 5 · `interval`: number = 3 · `warn`: number = 1 · `erupt`: number = 2 · `freeze`: number = 3 · `firstDelay`: number = 1.5 · `power`: number = 1 |
@@ -123,6 +124,7 @@ and the network use; **Label** is the (Spanish) name in the editor. Own props = 
 | `seed` | Semilla | `types/items/seed.lua` |  | `height`: int = 6 · `life`: number = 20 |
 | `smallbox` | Caja pequeña | `types/items/box.lua` |  | `respawn`: number = 5 |
 | `snowball_ball` | Bola de nieve (cargable) | `types/items/snowball_ball.lua` |  |  |
+| `spikebox` | Bloque de pinchos | `types/items/spikebox.lua` |  | `respawn`: number = 5 |
 | `star` | Estrella | `types/items/star.lua` | pickup |  |
 | `thunder_crate` | Bloque Trueno | `types/items/thundercrate.lua` |  | `respawn`: number = 8 |
 

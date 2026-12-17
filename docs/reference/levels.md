@@ -20,9 +20,9 @@ Every file in `assets/levels/` (73). **Story** = world number, world id and posi
 | `carrera01` | Sendero Relámpago / Lightning Trail | 96x17 | 8 final · 1 | race, hunt | `volcan_1` |  | volcano · depth magma |
 | `cascada_dorada` | Cascada Dorada / Golden Falls | 48x28 |  | koth | `costa_bonus` |  | coast · floods, 1 point zone, match 100 s, depth cave |
 | `cavernas_cristal` | Cavernas Cristalinas / Crystal Caverns | 140x22 | 7 cuevas · 1 | race | `cuevas_1` |  | cave |
-| `ciudadela_alterna` | Ciudadela Alterna / Flip Citadel | 92x24 | 4 fortaleza · bonus | koth, hide | `fortaleza_bonus` |  | fortress dusk · 2 point zones, match 100 s |
+| `ciudadela_alterna` | Ciudadela Alterna / Flip Citadel | 93x24 | 4 fortaleza · bonus | koth, hide | `fortaleza_bonus` |  | fortress dusk · 2 point zones, match 100 s |
 | `ciudadela_cangrejos` | Ciudadela de Cangrejos / Crab Citadel | 96x26 |  | hunt | `pradera_1` |  | coast · depth underground |
-| `claro_de_la_balanza` | El Claro de la Balanza / The Scale Clearing | 48x18 | 3 jungla · bonus | koth | `jungla_bonus` |  | jungle day · 1 point zone, match 150 s |
+| `claro_de_la_balanza` | El Claro de la Balanza / The Scale Clearing | 48x18 | 3 jungla · bonus | koth | `jungla_bonus` |  | jungle day · 3 point zones, match 150 s |
 | `coliseo_pinchos` | Coliseo de Pinchos / Spike Colosseum | 64x20 |  | koth | `fortaleza_bonus` |  | fortress dusk · 1 point zone, match 100 s |
 | `cripta_del_silencio` | Cripta del Silencio / Silent Crypt | 92x28 | 7 cuevas · bonus | koth, hide | `cuevas_bonus` |  | cave night · dark, 2 point zones, match 100 s |
 | `cumbre_cangrejo` | Peñón del Cangrejo / Crab Rock | 24x11 |  | koth | `costa_bonus` |  | coast dusk · floods, 1 point zone |

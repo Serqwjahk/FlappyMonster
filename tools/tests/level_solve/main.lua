@@ -11,6 +11,7 @@
 -- tiempo de un nodo es su número de acciones (+ T0); la clave lleva el momento dentro del ciclo (8 s: dos frases) en
 -- cuartos de pulso. Los bloques cambian como en el juego (esperan si estás dentro), la plataforma es un cuerpo que se
 -- mueve, los pinchos fuera matan (más estricto que el juego: dañan) y el trampolín de compás lanza según el pulso.
+-- ZONE=i: la meta es ENTRAR en la zona de puntos i (en el orden del nivel).
 -- TRAMOS: START=col,fila (empezar ahí, de pie) · GOALCOL=c (la meta = llegar a la columna c, a cualquier altura;
 -- GOALROW=f la exige además a esa fila ±1) · T0=s (el momento de la música al empezar).
 -- GOAL=secret_exit: la meta es la SALIDA SECRETA (tile `secret_exit`); tocar la meta normal termina el nivel, así que
@@ -31,6 +32,9 @@ local PlayerAdventure = require 'src/player/PlayerAdventure'
 local Entities = require 'src/world/entities/Entities'
 local BeatClock = require 'src/world/systems/BeatClock'
 local GOALCOL, GOALROW = tonumber(os.getenv('GOALCOL')), tonumber(os.getenv('GOALROW'))
+-- GW: lo que pesa cada acción frente a la distancia (px) en la prioridad. 4 (por defecto): voraz, rápido, el camino que
+-- sale no es el más corto; ~24: casi A* — más lento, pero el número de acciones es fiable (run.sh bonusfair compara)
+local GW = tonumber(os.getenv('GW')) or 4
 local T0 = tonumber(os.getenv('T0')) or 0
 local ACT_T = 6 / 60                                 -- s por acción
 
@@ -48,6 +52,24 @@ end
 
 local function targets(level, data)
     local T, list = TILE_PX, {}
+    local zi = tonumber(os.getenv('ZONE'))
+    if zi then                                        -- (ZONE=i: entrar en la zona de puntos i — run.sh bonusfair —)
+        local n = 0
+        for _, e in ipairs(data.entities or {}) do
+            if e.type == 'pointarea' then
+                n = n + 1
+                if n == zi then
+                    local c2 = e.props and e.props.corner or { col = e.col, row = e.row }
+                    for r = math.min(e.row, c2.row), math.max(e.row, c2.row) do
+                        for c = math.min(e.col, c2.col), math.max(e.col, c2.col) do
+                            if level:getDef(c, r).collision ~= 'solid' then list[#list + 1] = { (c - 0.5) * T, (r - 0.5) * T } end
+                        end
+                    end
+                end
+            end
+        end
+        return list, 'zona ' .. zi
+    end
     if GOALCOL then                                   -- (un tramo: llegar a esa columna)
         for r = 1, level.tileH do
             if not GOALROW or math.abs(r - GOALROW) <= 1 then list[#list + 1] = { (GOALCOL - 0.5) * T, (r - 0.5) * T } end
@@ -420,7 +442,7 @@ local function solve(path)
                     local tp = PROF and clock()
                     local st2 = P.packOwnState(pa)
                     if PROF then PROF.pack = PROF.pack + clock() - tp end
-                    push({ st2, node[2] + 1, h(pa.x, pa.y) + (node[2] + 1) * 4 })
+                    push({ st2, node[2] + 1, h(pa.x, pa.y) + (node[2] + 1) * GW })
                 end
             end
         end

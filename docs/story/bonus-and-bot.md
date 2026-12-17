@@ -94,6 +94,12 @@ bonus): [below](#zones-that-ride-a-moving-body-0599).
   `PlayerAdventure:update` like a boss intro; before, you could still move and even die under the result banner).
   Free Play bonus matches share the same code. Harness `story_flow bonus` checks the freeze.
 
+- **FAIRNESS (the user, 2026-12-16).** The bot spawns at the mirrored column (`W − col + 1`, its lowest ground):
+  the race from each spawn to the FIRST zone (the most central one, `PointAreas`) must take the same time, or the
+  match is luck, not skill. Build bonus arenas symmetric around the mirror column where it matters (the routes to the
+  zones) and check with `tools/tests/run.sh bonusfair -- <level>` (`level_solve ZONE=i GW=24` from both spawns; >25 %
+  and >1.5 s apart = unfair). All eight story bonuses pass (2026-12-16).
+
 ## Results and rewards
 
 - BONUS RESULTS: a bonus (KOTH vs bot) now ends in `story_results` — made generic: `args.rows` ({label, value fn, points, max}), `args.title`, `summary.rewards` (list) — instead of a notice on the map. `Score.bonus(stats)` (`BONUS_WEIGHTS`: duel 50 = your points / (2 × the bot's), items 15, enemies 15 = kills / 5, falls 20; LOSING caps the rating at 49 = D) → `Run.bonusResult` returns the summary: match points × difficulty (only when won), rewards = first win `Score.BONUS_WIN` (+1 life +1000) and the first win with each grade `BONUS_GRADE_REWARD` (S +1 life, A +500); save fields `bonus[id].rating/grade/wonGrade`. `AdventureState.stats.items / itemsTotal` = pickups taken / in the level.

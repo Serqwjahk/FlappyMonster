@@ -223,6 +223,7 @@ v128: the Metronome Golem's chimes: state `chime` and its falling notes in the n
 v136: the diagonal belt is a solid band (`bottomAt`), the belt's start signal in its netPack, `clientStep` (the client reads the belt's direction from its own blocks), the Mirror's body (`bossBody`) ignores belts and gravity zones.
 v137: the cracked rock (tile 71 `bomb_rock`: only explosions break it; the predicted ground pound does not) and the forest pack (tiles 72-74: bark, foliage, leaf platform).
 v138: suspicious sand (tile 75 `sus_sand`: what is buried in it comes out when it breaks), the key (new type `key`) and the key door (door `source = 'key'`); trampolines and crab trampolines refill both jumps (predicted physics changes).
+v139: the spike block (new type `spikebox`) and the dispenser pipe (new type `dispenser`, with its reserve: another entity list); mortar fire lands on belts and bodies.
 v135: conveyor belts: new type `conveyor` (parts with `surfaceVx`, the escalator's `topAt` ramp; its `flip` in the netPack); the predicted physics changes on a belt.
 v134: the Thunder Crate: new type `thunder_crate` (state `blast`), `thunderBlast` added to `SHARED_SOUNDS`.
 v133: gravity zones: new type `gravityzone`, level data built from the placements (`level.gravityZones`, [gravity](../gameplay/gravity.md)); nothing travels, but predicted gravity changes inside a zone.

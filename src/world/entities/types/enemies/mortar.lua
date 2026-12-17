@@ -108,6 +108,8 @@ function Mortar:updateFire(dt, level)
             Sound.play('fireFizzle')
             Entity.emitFx('fire_puff', f.x, f.y)
         elseif not gone and f.burn then
+            -- (ardiendo encima de una CINTA: va con ella — su `surfaceVx` —; el usuario, 2026-12-16)
+            if f.on and f.on.alive ~= false and f.on.surfaceVx then f.x = f.x + f.on.surfaceVx * dt end
             f.burn = f.burn + dt
             f.scale = math.max(0, 1 - f.burn / math.max(0.05, burnTime))
             if f.burn >= burnTime then gone = true; Entity.emitFx('fire_puff', f.x, f.y) end
@@ -116,9 +118,16 @@ function Mortar:updateFire(dt, level)
             local nx = f.x + f.vx * dt
             if level:collisionAt(nx + (f.vx > 0 and r or -r), f.y) then f.vx = 0 else f.x = nx end
             local ny = f.y + f.vy * dt
-            local landT, landY
+            local landT, landY, onBody
             if f.vy > 0 then landT, landY = level:landingCross(f.x, f.y + r, ny + r) end
+            -- (también cae SOBRE lo sólido que no es un tile: cintas, cajas, plataformas que se mueven — el usuario,
+            --  2026-12-16: el fuego atravesaba las cintas —)
+            if not landT and f.vy > 0 then
+                local o, face = level:bodyAt(f.x, ny + r)
+                if o and face and f.y + r <= face.y + 4 then landT, landY, onBody = o, face.y, o end
+            end
             if landT then
+                f.on = onBody
                 -- Aterriza: se queda ardiendo sobre el suelo
                 f.y = landY - FIRE_HALF
                 f.vx, f.vy, f.burn = 0, 0, 0
