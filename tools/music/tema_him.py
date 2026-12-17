@@ -1,33 +1,41 @@
 #!/usr/bin/env python3
-# tools/music/tema_him.py — tema RELAJADO hecho con la pieza que tocó el usuario (~/Descargas/him.m4a), sobre su
-# transcripción APROBADA (v5, tools/music/transcribir.py: "ya suena bien", 2026-12-17). PREVIAS: no toca assets/ ni el
-# index.json. Se comprueba con números: NO SE HA ESCUCHADO.
+# tools/music/tema_him.py — "DENTRO DE LA MENTE DEL ESPEJO": el tema del nivel especial donde el jugador entra en el
+# espejo y ve la "realidad" como la ve el Espejo (un mundo oscuro, casi tétrico y retorcido; el Espejo, que siempre
+# quiso ser como el monstruo). Hecho con la pieza que tocó el usuario (~/Descargas/him.m4a) sobre su transcripción
+# APROBADA (v5, tools/music/transcribir.py). PREVIAS: no toca assets/ ni el index.json. NO SE HA ESCUCHADO.
 #
-# LA REGLA: la pieza del usuario va TAL CUAL la tocó (sus dos manos, nota a nota, con sus velocidades); solo cambian
-# los instrumentos y se le da forma de pista. Lo que se añade sale de SU armonía y se comprueba contra SUS notas.
-#   · su mano DERECHA (melodía, su octava y las díadas Si♭3-Re4 / Si♭3-Re♭4) → VIBRÁFONO (la variante B que eligió);
-#   · su mano IZQUIERDA (Fa2 + acordes en corcheas) → piano;
-#   · sus CUERDAS (entran en su c7, crecen al final) → cuerdas GM (48: las lentas, 49, llegaban 0,3 s tarde);
-#   · la MELODÍA sola (la voz de arriba de su mano derecha, de Mi4 hacia arriba) → la FLAUTA en la repetición.
+# EL ENCARGO (2026-12-17): tranquila, pero no "tranquilamente incómoda"; mejor intro (la v3 empezaba de golpe); otros
+# instrumentos; los acordes de acompañamiento más bajos; y una forma de canción de verdad que se repita bien — la v3
+# era "la pieza original entera, un puentecito y otra vez la pieza", con el FINAL de la pieza (las cuerdas solas
+# apagándose) en mitad del tema.
 #
-# v2 → v3 (el usuario: "suena algo raro y descoordinado"; ahora con la transcripción v5): ya no hay una melodía
-# re-escrita a mano ni acordes adivinados encima — sus manos van tal cual; sin eco (emborronaba el ritmo); las voces
-# añadidas sostenidas quitan en cada medio compás el tono que choque (2.ª menor / 7.ª mayor / tritono) con CUALQUIER
-# nota suya de ese momento; la sección nueva usa SU textura (bajo + corcheas de acorde) y sus dos motivos.
+# LA IDEA: la pieza del usuario vista DEL REVÉS, como en un espejo — calma, pero con algo que no está del todo bien:
+#   · LA INTRO ES SU FINAL AL REVÉS: el acorde de Fa con el que se apagaba su grabación, invertido en el tiempo, CRECE
+#     desde el silencio (sin golpe); luego el arpa entra con su textura y la caja de música canta EL MOTIVO DEL
+#     ESPEJO (la llamada del juego reflejada, como en mirror_boss.py: Do5-Sol4-Mi4-Do4, que en Fa es la dominante y
+#     cae en su Fa).
+#   · Cada sección entra con un ACORDE AL REVÉS (crece hacia el primer tiempo): el espejo devuelve el sonido.
+#   · INSTRUMENTOS (todos nuevos): caja de música (su melodía), arpa (sus acordes, BAJOS), bajo sin trastes (sus notas
+#     graves), vidrio frotado y coro "oohs" (colchones), celesta (la octava de su melodía, como la tocaba él), y un
+#     LATIDO muy suave de timbal grave (lub-dub) en lugar de batería. Sin eco.
+#   · SU MELODÍA NO SE TOCA: la v5 YA es el tema "invertido" (el usuario, 2026-12-17) — no se invierte ni se
+#     reescribe nada suyo; el "espejo" está solo alrededor (la intro al revés, los acordes al revés, el motivo).
+#   · SIN DISONANCIAS: lo inquietante es el timbre y el revés, no choques: todo lo añadido sale de su armonía y quita
+#     el tono que forme 2.ª menor / 7.ª mayor / tritono con cualquier nota que suene.
 #
-# FORMA (70 BPM; compás 3,43 s = 151 200 muestras):
-#   INTRO 4   Fa | Si♭ | Si♭m | Fa (su cadencia plagal): cuerdas, piano en su textura, la llamada (Do-Fa-La-Do) en el
-#             vibráfono y su respuesta.
-#   A 14      SU PIEZA: compases 1-14 de la v5 (vibráfono + piano + sus cuerdas desde el c7).
-#   B 8       DESARROLLO (nuevo): Rem | Si♭ | Fa | Do | Rem | Si♭ | Solm7 | Do7 — melodía de flauta hecha con sus dos
-#             motivos (la bordadura Mi-Fa-Mi-Fa y la bajada por el acorde Fa5-Mi5-Do5-La4), piano en su textura,
-#             cuerdas, entra una batería de escobillas muy suave. Do7 lleva de vuelta a Fa.
-#   A' 14     SU PIEZA otra vez, más llena: la flauta canta su melodía, el vibráfono toca su mano derecha más suave,
-#             cuerdas todo el rato, batería.
-#   = 4 + 36 compases: 13,7 s de intro + bucle de 123,4 s (el final de A' — su acorde de Fa que se apaga — vuelve a A).
+# FORMA (70 BPM; compás 3,43 s = 151 200 muestras; bucle sin la "salida" de su pieza):
+#   INTRO 4   su final al revés (crece 2 compases) · Fa con el arpa · Si♭m · Do: el motivo del espejo → Fa.
+#   A 12      SU PIEZA, compases 1-12 (sus cuatro frases de tres compases; sin el cierre 13-14): caja de música + arpa
+#             suave + bajo; el vidrio entra donde entraban sus cuerdas (c7).
+#   B 8       EL OTRO LADO (puente nuevo, Re menor, el relativo): Rem | Si♭ | Solm | La | Rem | Si♭ | Solm7 | Do7 —
+#             el coro canta notas largas que bajan por grados (La-Si♭-Sol-La · Fa-Fa-Fa-Mi) y la caja de música
+#             contesta con el motivo del espejo sobre cada acorde; el latido. Do7 vuelve a su Fa.
+#   A' 12     SU PIEZA otra vez, del otro lado: la melodía en caja de música + celesta una octava arriba, coro y vidrio
+#             debajo, el latido. Su compás 12 (Si♭ → Si♭m) cae en su compás 1 (Fa): la costura es SU cadencia plagal.
+#   = 4 + 32 compases: 13,7 s de intro + bucle de 109,7 s.
 #
-#   ~/.venvs/fm-music/bin/python tools/music/tema_him.py          → FlappyMonster_pruebas/musica/him/tema_B3_*.ogg
-#   ... tema_him.py check                                           → solo los números de la melodía de B
+#   ~/.venvs/fm-music/bin/python tools/music/tema_him.py          → FlappyMonster_pruebas/musica/him/mente_espejo_*.ogg
+#   ... tema_him.py check                                           → solo los números de las líneas nuevas
 import os, sys
 import numpy as np
 
@@ -38,15 +46,18 @@ import gm as GM
 
 PRUEBAS = os.path.expanduser('~/FlappyMonster_pruebas/musica/him')
 V5 = os.path.join(PRUEBAS, 'v5', 'him_transcripcion_v5.mid')
-BPM, LUFS, CEILING = 70, -12.0, 0.70
+BPM, LUFS, CEILING = 70, -13.0, 0.70
 S16 = 60 / BPM / 4
 BAR = 16 * S16
-NAME = 'tema_B3_vibrafono'
+NAME = 'mente_espejo'
 
 NN = {'C': 0, 'C#': 1, 'Db': 1, 'D': 2, 'Eb': 3, 'E': 4, 'F': 5, 'F#': 6, 'G': 7, 'Ab': 8, 'A': 9, 'Bb': 10, 'B': 11}
 TONES = {'F': [5, 9, 0], 'Bb': [10, 2, 5], 'Bbm': [10, 1, 5], 'Gm7': [7, 10, 2, 5], 'Bbm6': [10, 1, 5, 7],
-         'Dm': [2, 5, 9], 'C': [0, 4, 7], 'C7': [0, 4, 7, 10], 'Bbmaj7': [10, 2, 5, 9]}
-ROOT = {'F': 5, 'Bb': 10, 'Bbm': 10, 'Gm7': 7, 'Bbm6': 10, 'Dm': 2, 'C': 0, 'C7': 0, 'Bbmaj7': 10}
+         'Dm': [2, 5, 9], 'C': [0, 4, 7], 'C7': [0, 4, 7, 10], 'Bbmaj7': [10, 2, 5, 9], 'Gm': [7, 10, 2],
+         'A': [9, 1, 4]}
+ROOT = {'F': 5, 'Bb': 10, 'Bbm': 10, 'Gm7': 7, 'Bbm6': 10, 'Dm': 2, 'C': 0, 'C7': 0, 'Bbmaj7': 10, 'Gm': 7, 'A': 9}
+
+P_BOX, P_CEL, P_HARP, P_BASS, P_OOH, P_GLASS = 10, 8, 46, 35, 53, 92
 
 
 def pm(s):
@@ -61,13 +72,11 @@ def phrase(line):
     return out
 
 
-# ══ SU PIEZA (v5) ════════════════════════════════════════════════════════════════════════════════════════════════
 def load_v5():
     """{'Mano derecha': [(paso16, dur, nota, vel)], 'Mano izquierda': …, 'Cuerdas': …} (120 ticks = semicorchea)"""
     import mido
-    m = mido.MidiFile(V5)
     out = {}
-    for t in m.tracks[1:]:
+    for t in mido.MidiFile(V5).tracks[1:]:
         name = [x.name for x in t if x.type == 'track_name'][0]
         now, on, L = 0, {}, []
         for x in t:
@@ -81,26 +90,21 @@ def load_v5():
     return out
 
 
-PIECE_BARS = 14
+PIECE = 12                                                            # sus compases 1-12 (sin el cierre 13-14)
 H_PIECE = ["F F", "F Bb", "Bbmaj7 Bbm", "F F", "F Gm7", "Gm7 Bbm6", "F F", "F Bbm6", "Bb Bbm", "F F", "F Bb",
-           "Bb Bbm", "F F", "F F"]                                   # su armonía (medida en la v5, para lo añadido)
+           "Bb Bbm"]                                                  # su armonía (medida en la v5)
 
-# ══ B: EL DESARROLLO ════════════════════════════════════════════════════════════════════════════════════════════
-# 1-2 su bajada por el acorde, más lenta; 3 su bordadura Mi-Fa-Mi-Fa (sobre su Fa); 4 se posa en la dominante;
-# 5-6 lo mismo una tercera arriba con su bajada Fa5-Mi5-Re5; 7-8 baja por Solm7 y Do7 hasta Sol (lleva al Fa de A').
-MEL_B = ["0:A4/3 3:G4/1 4:A4/2 6:D5/4 10:C5/2 12:Bb4/1 13:A4/3",
-         "0:Bb4/4 4:D5/2 6:C5/2 8:Bb4/4 12:F4/4",
-         "0:E4/1 1:F4/1 2:E4/1 3:F4/1 4:A4/4 8:C5/4 12:A4/4",
-         "0:G4/4 4:E4/2 6:F4/2 8:G4/8",
-         "0:D5/3 3:C5/1 4:D5/2 6:F5/4 10:E5/2 12:D5/4",
-         "0:D5/4 4:C5/2 6:Bb4/2 8:D5/4 12:F5/4",
-         "0:F5/2 2:E5/2 4:D5/4 8:Bb4/4 12:G4/4",
-         "0:C5/4 4:Bb4/2 6:A4/2 8:G4/8"]
-H_B = ["Dm Dm", "Bb Bb", "F F", "C C", "Dm Dm", "Bb Bb", "Gm7 Gm7", "C7 C7"]
-H_IN = ["F F", "Bb Bb", "Bbm Bbm", "F F"]
-VIB_IN = ["0:C5/2 2:F5/2 4:A5/2 6:C6/10", "0:D5/4 4:F5/4 8:Bb5/8", "0:Db5/4 4:F5/4 8:Bb4/8", "0:A4/4 4:C5/4 8:F5/8"]
+# ══ B: EL OTRO LADO ═════════════════════════════════════════════════════════════════════════════════════════════
+H_B = ["Dm", "Bb", "Gm", "A", "Dm", "Bb", "Gm7", "C7"]
+OOH_B = ["0:A4/16", "0:Bb4/16", "0:G4/16", "0:A4/16", "0:F4/16", "0:F4/16", "0:F4/16", "0:E4/16"]
+# el motivo del espejo (la llamada reflejada: raíz, quinta abajo, tercera, raíz) sobre cada acorde, en la 2.ª mitad
+BOX_B = ["8:D5/2 10:A4/2 12:F4/2 14:D4/2", "8:D5/2 10:Bb4/2 12:F4/2 14:D4/2", "8:G5/2 10:D5/2 12:Bb4/2 14:G4/2",
+         "8:A5/2 10:E5/2 12:C#5/2 14:A4/2", "8:D5/2 10:A4/2 12:F4/2 14:D4/2", "8:D5/2 10:Bb4/2 12:F4/2 14:D4/2",
+         "8:G5/2 10:D5/2 12:Bb4/2 14:G4/2", "8:C5/2 10:G4/2 12:E4/2 14:C4/2"]
+H_IN = ["F", "F", "Bbm", "C"]
+BOX_IN = ["", "", "8:Db5/2 10:Bb4/2 12:F4/4", "0:C5/4 4:G4/4 8:E4/4 12:C4/4"]   # c4: el motivo del espejo, despacio
 
-SECTIONS = [('IN', 4), ('A', PIECE_BARS), ('B', 8), ('A2', PIECE_BARS)]
+SECTIONS = [('IN', 4), ('A', PIECE), ('B', 8), ('A2', PIECE)]
 NBARS = sum(n for _, n in SECTIONS)
 INTRO_BARS = 4
 
@@ -124,147 +128,180 @@ def voice(pcs, lo, hi):
 
 
 def safe(chord, sounding):
-    """los tonos del acorde que no forman 2.ª menor / 7.ª mayor / tritono con ninguna nota que suene"""
-    return [pc for pc in TONES[chord] if not any((m - pc) % 12 in (1, 11, 6) for m in sounding)]   # (vacío: calla)
-
-
-def lh_texture(bar, chord, s0, ln, add, vel=1.0):
-    """la textura de SU mano izquierda: la raíz grave en el tiempo y el acorde en corcheas (La2-Fa3)"""
-    r = 29 + (ROOT[chord] - 29) % 12                                      # Fa1..Mi2
-    if r < 33: r += 12
-    add(bar, s0, ln, r, int(62 * vel))
-    tri = voice(TONES[chord][:3], 45, 55)
-    for e in range(0, ln, 2):
-        for m in tri:
-            add(bar, s0 + e, 1, m, int((50 if e % 4 == 0 else 42) * vel))
+    """los tonos del acorde que no forman 2.ª menor / 7.ª mayor / tritono con nada de lo que suena (vacío: calla)"""
+    return [pc for pc in TONES[chord] if not any((m - pc) % 12 in (1, 11, 6) for m in sounding)]
 
 
 def melody_of(rh):
-    """la voz de arriba de su mano derecha (desde Mi4), una nota cada vez"""
+    """la voz de arriba de su mano derecha (desde Mi4), una nota cada vez; el resto de la mano derecha aparte"""
     by = {}
-    for k, d, p, v in rh:
-        if p >= 64:
-            by.setdefault(k, []).append((p, d, v))
+    for n in rh:
+        if n[2] >= 64:
+            by.setdefault(n[0], []).append(n)
     ks = sorted(by)
-    out = []
+    mel = []
     for i, k in enumerate(ks):
-        p, d, v = max(by[k])
-        nxt = ks[i + 1] if i + 1 < len(ks) else k + d
-        out.append((k, max(1, min(d, nxt - k)), p, v))
-    return out
+        top = max(by[k], key=lambda n: n[2])
+        nxt = ks[i + 1] if i + 1 < len(ks) else k + top[1]
+        mel.append((k, max(1, min(top[1], nxt - k)), top[2], top[3]))
+    tops = {(k, p) for k, d, p, v in mel}
+    rest = [n for n in rh if (n[0], n[2]) not in tops]
+    return mel, rest
 
 
-def check_b(verbose=True):
-    """la melodía de B: notas fuera del acorde que no llegan y salen por grado, o largas"""
-    seq = []
-    for i, line in enumerate(MEL_B):
-        h = H_B[i].split()
-        for k, d, m in phrase(line):
-            seq.append((i * 16 + k, d, m, h[k // 8]))
+def check(verbose=True):
+    """las líneas nuevas (B, intro) contra su acorde: notas fuera del acorde"""
     bad = []
-    for j, (k, d, m, c) in enumerate(seq):
-        if m % 12 in TONES[c]:
-            continue
-        prev = seq[j - 1][2] if j else None
-        nxt = seq[j + 1][2] if j + 1 < len(seq) else None
-        if not (prev is not None and abs(m - prev) <= 2 and nxt is not None and abs(m - nxt) <= 2) or d >= 3:
-            bad.append((k // 16 + 1, k % 16, m, c))
+    for name, H, lines in (('B coro', H_B, OOH_B), ('B caja', H_B, BOX_B), ('intro caja', H_IN, BOX_IN)):
+        for i, line in enumerate(lines):
+            for k, d, m in phrase(line):
+                if m % 12 not in TONES[H[i]]:
+                    bad.append((name, i + 1, k, m, H[i]))
     if verbose:
-        ct = sum(1 for k, d, m, c in seq if m % 12 in TONES[c])
-        print(f'  B: {len(seq)} notas, del acorde {100 * ct // len(seq)} %, sueltas fuera del acorde: {bad or "ninguna"}')
+        print(f'  notas nuevas fuera de su acorde: {bad or "ninguna"}')
     return bad
+
+
+_ATT = {}
+
+
+def attack(prog, note=64):
+    """lo que tarda ese instrumento GM en llegar al 50 % (para adelantarlo y que todo caiga a tiempo)"""
+    if prog not in _ATT:
+        r = GM.Rec(prog); r.add(0.1, 2.0, note, 80)
+        y = np.abs(r.render(int(3 * SR)))
+        env = np.convolve(y, np.ones(64) / 64, 'same')
+        _ATT[prog] = max(0.0, np.argmax(env > 0.5 * env.max()) / SR - 0.1)
+    return _ATT[prog]
 
 
 def build():
     P = load_v5()
-    rh, lh, st = P['Mano derecha'], P['Mano izquierda'], P['Cuerdas']
-    mel = melody_of(rh)
-    n = int((NBARS * BAR + 8) * SR)
-    vib, flute, piano, strings, kit = GM.Rec(11), GM.Rec(73), GM.Rec(0), GM.Rec(48), GM.Rec(drums=True)
+    rh, lh = P['Mano derecha'], P['Mano izquierda']
+    mel, rh_rest = melody_of(rh)
+    n = int((NBARS * BAR + 10) * SR)
+    R = {k: GM.Rec(p) for k, p in (('box', P_BOX), ('cel', P_CEL), ('harp', P_HARP), ('bass', P_BASS),
+                                    ('ooh', P_OOH), ('glass', P_GLASS))}
+    R['beat'] = GM.Rec(drums=True)
     t = lambda bar, step: (bar * 16 + step) * S16
-    sustained = []                                                          # (bar, s0, ln, notas, lo que suena)
-    add_p = lambda bar, s0, ln, m, v: piano.add(t(bar, s0), t(bar, s0 + ln) - 0.004, m, v)
+    sustained = []
 
-    def pad(bar, chord, s0, ln, vel, sounding, lo=53, hi=65):
+    def pad(key, bar, chord, s0, ln, vel, sounding, lo, hi):
         ns = voice(safe(chord, sounding), lo, hi)
         for m in ns:
-            strings.add(t(bar, s0), t(bar, s0 + ln) - 0.01, m, vel)
-        sustained.append((bar, s0, ln, ns, sounding))
+            R[key].add(t(bar, s0), t(bar, s0 + ln) - 0.02, m, vel)
+        sustained.append((ns, sounding))
 
-    # INTRO
+    def harp_texture(bar, chord, s0, ln, vel, sounding):
+        """su textura de mano izquierda en el arpa (raíz al bajo, acorde en corcheas), suave y sin chocar"""
+        R['bass'].add(t(bar, s0), t(bar, s0 + ln) - 0.02, 29 + (ROOT[chord] - 29) % 12 + 12, 70)
+        for e in range(0, ln, 2):
+            for m in voice(safe(chord, sounding), 45, 57):
+                R['harp'].add(t(bar, s0 + e), t(bar, s0 + e + 2), m, vel if e % 4 == 0 else vel - 8)
+
+    def heartbeat(bar):
+        for s_ in (0, 8):                                                   # lub-dub en el 1 y en el 3
+            R['beat'].add(t(bar, s_), t(bar, s_ + 1), 41, 46)
+            R['beat'].add(t(bar, s_ + 1), t(bar, s_ + 2), 41, 30)
+
+    # ── INTRO ─────────────────────────────────────────────────────────────────────────────────────────────────
     b0 = start('IN')
-    for i in range(4):
-        for h, c in enumerate(H_IN[i].split()):
-            lh_texture(b0 + i, c, h * 8, 8, add_p, 0.9 if i else 0.75)
-            vn = [m for k, d, m in phrase(VIB_IN[i]) if k < h * 8 + 8 and k + d > h * 8]
-            pad(b0 + i, c, h * 8, 8, 46, vn)
-        for k, d, m in phrase(VIB_IN[i]):
-            vib.add(t(b0 + i, k), t(b0 + i, k + d), m, 70)
+    for i, c in enumerate(H_IN):
+        line = phrase(BOX_IN[i])
+        snd = [m for k, d, m in line]
+        if i >= 1:
+            harp_texture(b0 + i, c, 0, 16, 40 if i == 1 else 46, snd)
+        if i >= 2:
+            pad('glass', b0 + i, c, 0, 16, 50, snd, 53, 65)
+        for k, d, m in line:
+            R['box'].add(t(b0 + i, k), t(b0 + i, k + d), m, 72)
 
-    # A y A': SU PIEZA
+    # ── A y A': SU PIEZA (compases 1-12) ──────────────────────────────────────────────────────────────────────
     for sec in ('A', 'A2'):
         b0 = start(sec)
-        for k, d, p, v in rh:
-            if k < PIECE_BARS * 16:
-                vib.add(t(b0, k), t(b0, k + d), p, v if sec == 'A' else int(v * 0.72))
+        inside = lambda k: k < PIECE * 16
+        for k, d, p, v in mel:
+            if inside(k):
+                R['box'].add(t(b0, k), t(b0, k + d), p, min(112, v + 14))
+                if sec == 'A2':
+                    R['cel'].add(t(b0, k), t(b0, k + d), p + 12, int(v * 0.55))
+        for k, d, p, v in rh_rest:                                           # sus díadas → arpa, flojas
+            if inside(k):
+                R['harp'].add(t(b0, k), t(b0, k + d), p, int(v * 0.45))
         for k, d, p, v in lh:
-            if k < PIECE_BARS * 16:
-                piano.add(t(b0, k), t(b0, k + d), p, int(v * 0.85))
-        # cuerdas: en A donde las tocó él (desde su c7, con su dinámica), en A' todo el rato; siempre DEBAJO de la
-        # melodía y sin el tono que choque con lo que suena
-        vel_st = {k // 8: v for k, d, p, v in st}
-        for i in range(PIECE_BARS):
+            if not inside(k):
+                continue
+            if p < 45:                                                       # sus notas graves → bajo
+                R['bass'].add(t(b0, k), t(b0, k + max(d, 4)), p + (12 if p < 33 else 0), int(v * 0.8))
+            else:                                                            # sus acordes en corcheas → arpa, BAJOS
+                R['harp'].add(t(b0, k), t(b0, k + d), p, int(v * 0.42))
+        for i in range(PIECE):
             for h, c in enumerate(H_PIECE[i].split()):
                 w0, w1 = i * 16 + h * 8, i * 16 + h * 8 + 8
-                if sec == 'A' and w0 // 8 not in vel_st:
-                    continue
-                sounding = [p for k, d, p, v in rh + lh if k < w1 and k + d > w0]
-                pad(b0 + i, c, h * 8, 8, vel_st.get(w0 // 8, 52) if sec == 'A' else 52, sounding)
-        if sec == 'A2':
-            for k, d, p, v in mel:
-                if k < PIECE_BARS * 16:
-                    flute.add(t(b0, k), t(b0, k + d), p, min(110, v + 10))
+                snd = [p for k, d, p, v in rh + lh if k < w1 and k + d > w0]
+                if sec == 'A2' or i >= 6:                                     # el vidrio: donde entraban sus cuerdas
+                    pad('glass', b0 + i, c, h * 8, 8, 44 if sec == 'A' else 50, snd, 53, 64)
+                if sec == 'A2':
+                    pad('ooh', b0 + i, c, h * 8, 8, 40, snd, 50, 60)
+            if sec == 'A2':
+                heartbeat(b0 + i)
 
-    # B: EL DESARROLLO
+    # ── B: EL OTRO LADO ───────────────────────────────────────────────────────────────────────────────────────
     b0 = start('B')
-    for i in range(8):
-        notes = phrase(MEL_B[i])
-        for h, c in enumerate(H_B[i].split()):
-            lh_texture(b0 + i, c, h * 8, 8, add_p, 0.95)
-            pad(b0 + i, c, h * 8, 8, 50, [m for k, d, m in notes if k < h * 8 + 8 and k + d > h * 8], lo=55, hi=67)
-        for k, d, m in notes:
-            flute.add(t(b0 + i, k), t(b0 + i, k + d), m, 92)
+    for i, c in enumerate(H_B):
+        ooh, box = phrase(OOH_B[i]), phrase(BOX_B[i])
+        snd = [m for k, d, m in ooh + box]
+        harp_texture(b0 + i, c, 0, 16, 40, snd)
+        pad('glass', b0 + i, c, 0, 16, 46, snd, 53, 64)
+        for k, d, m in ooh:
+            R['ooh'].add(t(b0 + i, k), t(b0 + i, k + d) - 0.02, m, 66)
+        for k, d, m in box:
+            R['box'].add(t(b0 + i, k), t(b0 + i, k + d), m, 70)
+        heartbeat(b0 + i)
 
-    # batería de escobillas (B y A'): bombo suave en 1 y 3, aro en 2 y 4, charles y maracas muy flojos
-    for sec in ('B', 'A2'):
-        for i in range(8 if sec == 'B' else PIECE_BARS - 1):
-            bar = start(sec) + i
-            for s_ in (0, 8):
-                kit.add(t(bar, s_), t(bar, s_ + 1), 36, 52)
-            for s_ in (4, 12):
-                kit.add(t(bar, s_), t(bar, s_ + 1), 37, 42)
-            for s_ in range(0, 16, 2):
-                kit.add(t(bar, s_), t(bar, s_ + 1), 42, 24 if s_ % 4 else 30)
-                kit.add(t(bar, s_), t(bar, s_ + 1), 70, 22)
-    kit.add(t(start('B'), 0), t(start('B'), 6), 81, 40)                     # la campanita al entrar en B
+    clash = sum(1 for ns, snd in sustained for x in ns for m in snd if (m - x) % 12 in (1, 11, 6))
+    print(f'  choques de lo sostenido añadido con lo que suena: {clash}')
 
-    clash = sum(1 for bar, s0, ln, ns, snd in sustained for x in ns for m in snd if (m - x) % 12 in (1, 11, 6))
-    print(f'  choques de las cuerdas añadidas con las notas que suenan: {clash}')
+    # a tiempo: cada capa adelantada lo que tarda su instrumento en sonar
+    for k, prog in (('box', P_BOX), ('cel', P_CEL), ('harp', P_HARP), ('bass', P_BASS), ('ooh', P_OOH),
+                    ('glass', P_GLASS)):
+        adv = attack(prog)
+        R[k].ev = [(max(0.0, a - adv), max(0.001, b - adv), m, v) for a, b, m, v in R[k].ev]
+    print('  adelantos (ms): ' + ' '.join(f'{k} {1000 * _ATT[p]:.0f}' for k, p in (('caja', P_BOX), ('arpa', P_HARP),
+                                                                                  ('coro', P_OOH), ('vidrio', P_GLASS))))
+    S = {k: GM.cached(r, n) for k, r in R.items()}
 
-    # A TIEMPO: cada capa se adelanta lo que tarda su instrumento en llegar al 50 % (medido: piano 6 ms, vibráfono
-    # 13, flauta 41, cuerdas 92; las cuerdas LENTAS de la v2 tardaban 289 ms: los acordes llegaban tarde)
-    for rec, adv in ((vib, 0.007), (flute, 0.035), (strings, 0.085)):
-        rec.ev = [(max(0.0, a - adv), max(0.001, b - adv), m, v) for a, b, m, v in rec.ev]
-    S = {k: GM.cached(r, n) for k, r in (('vib', vib), ('flute', flute), ('piano', piano), ('strings', strings),
-                                         ('kit', kit))}
+    # ── ACORDES AL REVÉS (el espejo devuelve el sonido): crecen hacia el primer tiempo de la sección ──────────
+    def reversed_chord(notes_progs, secs):
+        y = np.zeros(int((secs + 3) * SR))
+        for prog, ms, v in notes_progs:
+            r = GM.Rec(prog)
+            for m in ms:
+                r.add(0.0, secs, m, v)
+            y[:] += r.render(len(y))
+        y = y[:int(secs * SR)]
+        y = y * np.linspace(0.2, 1, len(y)) ** 0.5                          # (sin el golpe del ataque al final)
+        return y[::-1].copy()
+    S['rev'] = np.zeros(n)
+
+    def put_rev(at_bar, y, gain=1.0):
+        e = int(at_bar * BAR * SR); a = e - len(y)
+        if a < 0: y, a = y[-a:], 0
+        S['rev'][a:e] += y * gain
+    F_CH = [(P_BOX, [65, 69, 72, 77], 70), (P_GLASS, [53, 57, 60, 65], 60), (P_HARP, [41, 53, 57, 60], 70)]
+    put_rev(2, reversed_chord(F_CH, 2 * BAR))                                   # la intro: su final al revés
+    put_rev(start('A2'), reversed_chord([(P_BOX, [65, 69, 72], 60), (P_HARP, [41, 57, 60], 60)], BAR), 0.6)
+    put_rev(start('B'), reversed_chord([(P_BOX, [62, 65, 69], 60), (P_HARP, [38, 57, 62], 60)], BAR), 0.6)
+
     for k in S:
         S[k] = S[k] - np.mean(S[k])
 
     def rms_on(x):
         x = x[np.abs(x) > 1e-4]
         return np.sqrt(np.mean(x ** 2)) if len(x) else 0
-    DB = {'vib': -1, 'piano': 0, 'strings': -5, 'flute': -6, 'kit': -11}
-    r0 = rms_on(S['vib'])
+    # mezcla (dB respecto a la caja de música, RMS mientras suena): acompañamiento BAJO
+    DB = {'box': -2, 'cel': -9, 'harp': -8, 'bass': -5, 'ooh': -6, 'glass': -6, 'beat': -12, 'rev': -4}
+    r0 = rms_on(S['box'])
     g = {k: (r0 * 10 ** (DB[k] / 20) / rms_on(S[k]) if rms_on(S[k]) > 0 else 0) for k in S}
     L = int(round(NBARS * BAR * SR))
     y = sum(S[k] * g[k] for k in S)
@@ -276,12 +313,15 @@ def build():
     print(f'  {L / SR:.1f} s (intro {loop0 / SR:.1f} + bucle {(L - loop0) / SR:.1f}), {F.loudness(out):.1f} LUFS, '
           f'pico {np.abs(out).max():.2f}')
     print('  energía: ' + ' '.join(f'{k} {100 * np.mean((S[k][:L] * g[k]) ** 2) / tot:.0f}%' for k in S))
+    db = lambda a: 20 * np.log10(np.sqrt(np.mean(a ** 2)) + 1e-9)
+    print('  intro por medio compás (dB): ' + ' '.join(f'{db(out[int(i * BAR / 2 * SR):int((i + 1) * BAR / 2 * SR)]):.0f}'
+                                                       for i in range(8)))
     secs, b = [], 0
     for s, nb in SECTIONS:
-        a_, z_ = int(b * BAR * SR), int((b + nb) * BAR * SR)
-        secs.append((s, 20 * np.log10(np.sqrt(np.mean(out[a_:z_] ** 2)) + 1e-9))); b += nb
-    m_ = np.mean([v for _, v in secs])
-    print('  nivel por sección: ' + ' '.join(f'{s} {v - m_:+.1f} dB' for s, v in secs))
+        secs.append((s, db(out[int(b * BAR * SR):int((b + nb) * BAR * SR)]))); b += nb
+    print('  nivel por sección: ' + ' '.join(f'{s} {v:.1f} dB' for s, v in secs))
+    print(f'  costura: último compás {db(out[L - int(BAR * SR):L]):.1f} dB · primero del bucle '
+          f'{db(out[loop0:loop0 + int(BAR * SR)]):.1f} dB')
     return out, loop0
 
 
@@ -294,7 +334,7 @@ def enc(x, path):
 
 
 if __name__ == '__main__':
-    check_b()
+    check()
     if len(sys.argv) > 1 and sys.argv[1] == 'check':
         sys.exit()
     y, loop0 = build()
@@ -303,4 +343,4 @@ if __name__ == '__main__':
     a = y[:loop0].copy(); a[-k:] *= np.linspace(1, 0, k)
     enc(a, base + '_intro.ogg')
     enc(y[loop0:], base + '_loop.ogg')
-    enc(np.concatenate([y[:loop0], y[loop0:], y[loop0:loop0 + int(30 * SR)]]), base + '_previa.ogg')
+    enc(np.concatenate([y[:loop0], y[loop0:], y[loop0:loop0 + int(40 * SR)]]), base + '_previa.ogg')

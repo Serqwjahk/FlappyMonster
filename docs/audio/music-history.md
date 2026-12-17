@@ -1098,4 +1098,18 @@ The user played a short piece: keyboard, F major, about 70 BPM with rubato, plus
   piano, their strings from bar 7, their velocities). Every added layer comes from their harmony and avoids the notes
   sounding at that moment (0 clashes of m2 / M7 / tritone). The new B section (Dm–B♭–F–C–Dm–B♭–Gm7–C7) uses their
   texture and their two motifs. Each layer starts early by its measured attack delay. No echo. Section A matches the
-  recording at 0.94 per bar (chroma). Awaiting the verdict; no game slot chosen yet.
+  recording at 0.94 per bar (chroma). The user's verdict, and the game slot:
+- **v4 "mente_espejo"** (for the special level "Dentro de la mente del espejo": the player enters the mirror and sees
+  "reality" as the Mirror does, a dark, almost eerie, twisted world; the Mirror always wanted to be like the
+  monster). The user asked for calm that is not uncomfortable, an intro that does not start abruptly, other
+  instruments, quieter accompaniment chords, and a real song form that loops. They objected that v3 was "the whole
+  original, a little bridge, the original again", with the piece's outro (strings alone fading) in the middle. The
+  user also clarified that **the v5 transcription already IS the "inverted" theme**: their melody is never inverted
+  or rewritten; the mirror is only around it. What v4 does:
+  - The intro is the piece's own ending reversed in time, swelling in from silence.
+  - Each section enters with a reversed chord.
+  - The Mirror's motif (the call reflected, C-G-E-C) appears in the intro and the bridge.
+  - Instruments: music box, harp (their chords, at 11 % of the energy), fretless bass, bowed glass, choir "oohs",
+    celesta, and a soft heartbeat.
+  - Form: their bars 1-12 without the outro, a D-minor bridge, then their bars 1-12 again. Their bar 12
+    (B♭ → B♭m) loops into their bar 1 (F).
