@@ -141,6 +141,8 @@ intro ends differently from the loop's end, give both the same last bar and skip
   loop seam twice, intro → loop, and 4 bars either side of each section change; older versions come from git.
   Never touches `assets/`.
 - `~/.venvs/fm-music` (librosa, pyloudnorm, mido, demucs, basic-pitch) to measure audio.
+- `tools/music/transcribir.py` (venv `~/.venvs/fm-transcribe`): a recording the user plays → MIDI, the approved
+  method; see [transcription](transcription.md). Compose on it only after the user approves the transcription.
 - Limit: there is no ear. A new piece should come with 2-3 short variants for the author to choose from, and the
   hand-off must always say it was verified by numbers only. WORKFLOW that worked (3.99.1): audit → change one or
   two tracks → A/B previews with clear names → the user's verdict → install only what was approved.

@@ -123,7 +123,8 @@ screens play `victory`; the timer button plays `timer_switch`; the Flappy mode p
 - basic-pitch (polyphonic transcription) works from a separate venv (Python 3.11,
   `basic-pitch[onnx]`, setuptools<70): ~80 % melody / 77 % bass on Tentacle, octave
   errors common; vote notes across repeated bars. Without a score results were poor
-  (user: "doesn't resemble") — prefer a MIDI.
+  (user: "doesn't resemble") — prefer a MIDI. For a RECORDING the user plays, use
+  [transcription](transcription.md) (`transcribir.py`: Demucs 6 stems + Transkun + ByteDance), not basic-pitch.
 
 - LOUDNESS: finish every track with `famicom.master(y, lufs)` (pyloudnorm; soft-knee
   limiter, ceiling 0.8 so the OGG encode stays < 1.0). The old `tanh(x·1.4)/1.4` capped

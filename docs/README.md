@@ -34,6 +34,7 @@ are never edited by hand.
 | put blocks or decorations behind the level (the background plane) | [art/background-plane](art/background-plane.md), [levels/editor](levels/editor.md) § Background plane |
 | add a sound, or listen to all of them (secret sound test) | [audio/sound](audio/sound.md) |
 | compose or change music | [audio/music-guide](audio/music-guide.md), [audio/music-catalog](audio/music-catalog.md), [audio/music-history](audio/music-history.md) |
+| turn a recording the user plays into MIDI | [audio/transcription](audio/transcription.md) |
 | add a text or a language, edit translations (`assets/lang/translations.csv`) | [architecture/i18n](architecture/i18n.md) |
 | test something | [testing/harnesses](testing/harnesses.md), `tools/tests/README.md` |
 | measure speed, garbage, memory leaks (client and server) | [testing/performance](testing/performance.md) |
@@ -74,7 +75,7 @@ are never edited by hand.
   [sky-and-biomes](art/sky-and-biomes.md) · [decorations](art/decorations.md) · [fx-and-particles](art/fx-and-particles.md) · [contrast-edge](art/contrast-edge.md) ·
   [background-plane](art/background-plane.md)
 - **audio/** — [sound](audio/sound.md) · [music-catalog](audio/music-catalog.md) · [music-guide](audio/music-guide.md) ·
-  [music-history](audio/music-history.md)
+  [music-history](audio/music-history.md) · [transcription](audio/transcription.md)
 - **testing/** — [harnesses](testing/harnesses.md) · [performance](testing/performance.md)
 - **tools/** — [ost-videos](tools/ost-videos.md)
 - **design/** — [index of plans, proposals and the archive](design/README.md)
