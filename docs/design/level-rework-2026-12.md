@@ -351,17 +351,25 @@ rows of freezing water, `coldWater` 4 s: you jump out; an islet); peak 2 of ice 
 side-wind Blizzard and two rock SHELTERS (each one blocks one side); peak 3 with an AVALANCHE from its overhang; the
 SUMMIT HUT with the finish, LOCKED WITH A KEY. The exploration driver: the key is buried in one of three SNOW PILES in
 the grotto under peak 3 (packed snow now hides things, like suspicious sand), reached by a crevasse in the pass and left
-by a shaft to the summit; a sign at the door says so. Checks: `level_solve DOORS=all` reaches the finish, closed it does
+by a shaft to the summit; a sign at the door says so. (The user's edits after: the background line raised so the mountains show from the
+summit; the low part then showed a flat white strip, now the snow slope `snow_under`.) Checks: `level_solve DOORS=all` reaches the finish, closed it does
 not; `watertraps` OK; `explore` reaches everything but the gummy inside the hut. The old helmet idea was dropped (it
 does not stop Snowballs). It was the menu's snow scene: none now (the bot cannot use keys, and it cannot climb the
 Wind Tower's ledges nor pass the Cable Car or the Avalanche Slope).
 
-**5-3 BUILT 2026-12-16 (not played yet)**, `tools/levelgen/levels_rework_torre_viento.py` (48 × 60): TWO WAYS UP split
-by a central wall with windows. OUTSIDE (left): the tower's face with the Blizzard (four directions), irregular ledges
-of ice, thin ice, packed snow and planks. INSIDE (right): the stairwell with no wind, floors with a hole at the wall
-end (two ledges under it), roaming enemies, snow piles with stars. Both checkpoints sit in SHELTERS by the windows
-(a roof above), reached from both ways; the ways meet on the roof, a Gust near the finish. Checks: finishable; each
-inside floor solved; `explore MAXN=400000` reaches all 12.
+**5-3, first version REJECTED by the user (2026-12-17):** two ways up (outside with the Blizzard, inside a sheltered
+stairwell). "The wind must affect the whole level, the player and the enemies; the inside part was much easier, faster
+and simpler than the outside, where the jumps are precise and the wind matters: unbalanced, it voids the level's main
+goal. Try something completely different and closer to the original."
+
+**5-3 BUILT 2026-12-17 (not played yet)**, `tools/levelgen/levels_rework_torre_viento.py` (46 × 60): like the original,
+ONE climb and the Blizzard (four directions) over the WHOLE tower, without the repeated plank: (1) the base, a wide
+zig-zag of ledges of different widths and materials (ice, thin ice, packed snow, planks) with two off-route nooks
+(a hole in the right wall, a loose ledge on the left; stars) and checkpoint 1 under a small roof; (2) the CHIMNEY
+between two walls, ledges alternating from each wall: side wind barely gets in, up / down wind does; (3) the top,
+short ice and thin-ice ledges in the open, checkpoint 2 under a small roof, a Gust, the finish top left. Checks: the
+whole route solved piece by piece (start → checkpoint 1 → each chimney step → checkpoint 2 → finish); every star and
+enemy reachable.
 
 **5-2 / 5-boss (2026-12-16):** Cable Car: more decoration (14 → 25; no block changed). Frozen Lake: ground enemies
 without fixed patrols (its decoration pass would also restyle 61 of the user's blocks: left as it is).

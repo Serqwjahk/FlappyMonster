@@ -39,13 +39,14 @@ Sky.TIMES = {
     { id = 'night', label = 'Noche',     tint = { 0.42, 0.48, 0.72 } },
 }
 
--- capas: { archivo, paralaje, top = cuelga de arriba, add = aditiva, time = solo a esa hora ('night': la aurora) }
+-- capas: { archivo, paralaje, top = cuelga de arriba, add = aditiva, time = solo a esa hora ('night': la aurora),
+--          under = baldosa que se repite DEBAJO de la capa en lugar del color liso de su última fila }
 -- degradado: `grad` = uno propio que la hora tiñe; `grads` = uno propio POR HORA ({ day, dusk, night }: sin teñir)
 Sky.BIOMES = {
     { id = 'meadow',   label = 'Pradera',   sky = true, layers = { { 'meadow_far', 0.1 }, { 'meadow_mid', 0.22 }, { 'meadow_near', 0.4 } } },
     { id = 'coast',    label = 'Costa',     sky = true, layers = { { 'coast_far', 0.08 }, { 'coast_mid', 0.22 }, { 'coast_near', 0.4 } } },
     { id = 'mountain', label = 'Montaña',   sky = true, layers = { { 'mountain_far', 0.08 }, { 'mountain_mid', 0.2 }, { 'mountain_near', 0.38 } } },
-    { id = 'snow',     label = 'Nieve',     sky = true, layers = { { 'snow_far', 0.08 }, { 'snow_mid', 0.2 }, { 'snow_near', 0.38 } } },
+    { id = 'snow',     label = 'Nieve',     sky = true, layers = { { 'snow_far', 0.08 }, { 'snow_mid', 0.2 }, { 'snow_near', 0.38, under = 'snow_under' } } },
     { id = 'forest',   label = 'Bosque', sky = true, layers = { { 'forest_far', 0.1 }, { 'forest_mid', 0.22 }, { 'forest_near', 0.4 } } },
     { id = 'fortress', label = 'Fortaleza', sky = true, layers = { { 'fortress_far', 0.08 }, { 'fortress_mid', 0.25 } } },
     -- (isla volcánica: cielo de ceniza al rojo, propio, que la hora tiñe)
@@ -240,7 +241,18 @@ local function drawLayers(biome, tint, camX, ground, top, now)
                 end
                 x = x + w
             end
-            if not L.add then
+            -- DEBAJO de una capa de suelo, su baldosa `under` repetida (la ladera sigue bajando; el usuario, 2026-12-17: con
+            -- la línea del fondo alta, en lo bajo del nivel se veía un blanco liso — la última fila estirada —)
+            local u = not L.top and not L.add and L.under and y + h < H and img(L.under)
+            if u then
+                local uw, uh = u.w * S, u.h * S
+                local yy = y + h
+                while yy < H do
+                    local xx = x0
+                    while xx < W do love.graphics.draw(u.img, math.floor(xx), math.floor(yy), 0, S, S); xx = xx + uw end
+                    yy = yy + uh
+                end
+            elseif not L.add then
                 local c = L.top and e.top or e.bottom
                 if c[4] > 0 then
                     love.graphics.setColor(c[1] * tint[1], c[2] * tint[2], c[3] * tint[3], 1)

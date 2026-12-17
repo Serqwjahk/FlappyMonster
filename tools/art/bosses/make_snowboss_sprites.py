@@ -19,7 +19,7 @@
 #   icicle.png         8x16: carámbano que cae
 #   shock-Sheet.png    16x8 x2: ola de nieve por el suelo
 #   splat-Sheet.png    64x36 x3: bola estampada en la pantalla (golpe, chorrea, cae)
-#   ../../tiles/packed_snow.png  64x64: nieve prensada rompible (tile 37)
+#   (packed_snow.png: ya no; ahora la hace tools/art/items/make_key.py, la «nieve sospechosa»)
 # Desde la raíz del repo:  python3 tools/art/bosses/make_snowboss_sprites.py [carpeta_vista_previa]
 import math, os, sys
 from PIL import Image
@@ -411,7 +411,8 @@ if __name__ == '__main__':
         im.save(OUTD + name)
         print('  %-44s %dx%d' % (OUTD + name, im.width, im.height))
     ps = packed_snow()
-    ps.save(A + 'world/tiles/packed_snow.png'); print('  ' + A + 'world/tiles/packed_snow.png')
+    # (2026-12-17: la nieve prensada se REDIBUJÓ como «nieve sospechosa» — tools/art/items/make_key.py —; esta, la de
+    # antes, ya no se escribe: su original está en ~/FlappyMonster_originals/world/tiles/packed_snow.png)
     if PREVIEW:
         os.makedirs(PREVIEW, exist_ok=True)
         rows = [(n, im) for n, im in out.items()] + [('packed_snow', ps.resize((16, 16), Image.NEAREST))]

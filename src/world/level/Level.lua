@@ -247,6 +247,7 @@ function Level.fromData(lvl, difficulty)
     -- Bloques de fase (src/world/systems/PhaseBlocks.lua): esconde las casillas que salen
     -- con una fase del jefe (antes de buscar los Activadores)
     self.phaseBlocks = PhaseBlocks.build(self, self.entities, lvl._editor)
+    if lvl._editor then self.decoSupport = false end          -- (el editor enseña todas las decoraciones: LevelRender)
     -- Reloj de compás de los Bloques Beep (src/world/systems/BeatClock.lua; nil sin ellos): antes de los ON/OFF
     self.beat = require('src/world/systems/BeatClock').build(self, lvl)
     self:initSwitchBlocks()

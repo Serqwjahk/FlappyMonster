@@ -7,6 +7,9 @@
   assets/images/mechanisms/door/keyhole.png     la cerradura que lleva la Puerta con llave (6x8, ×4)
   assets/images/world/tiles/sus_sand.png        la arena sospechosa: LA MISMA arena (sand.png) con unas marcas más
                                                 oscuras y removidas, como si alguien hubiera escarbado (64x64)
+  assets/images/world/tiles/packed_snow.png     la NIEVE PRENSADA (tile 37, rompible, esconde cosas): LA MISMA nieve
+                                                (snow.png) con las mismas marcas en azul, la «nieve sospechosa»
+                                                (2026-12-17, el usuario: antes parecía un bloque rompible de nieve)
 
 Estilo del juego: pocos colores, formas simples (como los demás tiles: un color de base y marcas sueltas).
 --preview → ~/FlappyMonster_pruebas/llave/vista_previa.png
@@ -93,11 +96,22 @@ def main():
                 for dy in range(4):
                     for dx in range(4): sus.putpixel((x * 4 + dx, y * 4 + dy), c)
     sus.save(os.path.join(ROOT, 'assets/images/world/tiles/sus_sand.png'))
-    print('  key.png, keyhole.png, sus_sand.png')
+    snow = Image.open(os.path.join(ROOT, 'assets/images/world/tiles/snow.png')).convert('RGBA')
+    ps = snow.copy()
+    sdark, slight = rgb('94aadc'), rgb('ffffff')           # (una sombra algo más oscura que la de la nieve, y su brillo)
+    for y, r in enumerate(SUS):
+        for x, ch in enumerate(r):
+            if ch in '12':
+                c = sdark if ch == '1' else slight
+                for dy in range(4):
+                    for dx in range(4): ps.putpixel((x * 4 + dx, y * 4 + dy), c)
+    ps.save(os.path.join(ROOT, 'assets/images/world/tiles/packed_snow.png'))
+    print('  key.png, keyhole.png, sus_sand.png, packed_snow.png')
     if '--preview' in sys.argv:
         prev = Image.new('RGBA', (64 * 8, 64 * 3), (120, 170, 220, 255))
         for c in range(8):
             prev.alpha_composite(sus if c in (2, 5) else sand, (c * 64, 128))
+            prev.alpha_composite(ps if c in (1, 6) else snow, (c * 64, 0))
         prev.alpha_composite(key.resize((48, 48), Image.NEAREST), (64 * 2 + 8, 64 + 8))
         prev.alpha_composite(hole.resize((24, 32), Image.NEAREST), (64 * 6 + 20, 64 + 16))
         d = os.path.expanduser('~/FlappyMonster_pruebas/llave'); os.makedirs(d, exist_ok=True)

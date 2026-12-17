@@ -256,7 +256,7 @@ function Darkness.build(level, camX, camY, sources, entities)
     fDark, fDeepY, fM, fNow = dark, deepY, M, love.timer.getTime()
     for _, d in ipairs(level.decorations or {}) do
         local L = d.def and d.def.light
-        if L and d.x > camX - L.r and d.x < camX + WINDOW_W + L.r and d.y > camY - L.r and d.y < camY + WINDOW_H + L.r then
+        if L and not d.fallen and d.x > camX - L.r and d.x < camX + WINDOW_W + L.r and d.y > camY - L.r and d.y < camY + WINDOW_H + L.r then
             local k = lightsMult(d.y)
             if k > 0 then glow(d.x, d.y + (L.dy or -16), L, k) end
         end

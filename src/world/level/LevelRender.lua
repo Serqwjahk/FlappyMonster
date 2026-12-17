@@ -339,10 +339,48 @@ end
 
 
 -- ── Decoraciones: animación y dibujo ────────────────────────────────────────
+-- LAS DECORACIONES SE CAEN CON SU BLOQUE (2026-12-17, el usuario: «al romper la nieve, sus decoraciones se quedan
+-- flotando en el aire»). Cada decoración del nivel (no las del plano de fondo) busca al cargar el bloque que la SOSTIENE:
+-- las que cuelgan (`hang` en su tipo: carámbanos, estalactitas, raíces…) el de ARRIBA; las demás el de ABAJO; si no hay,
+-- una pared al lado. Si ese bloque deja de estar (roto, hielo fino partido, un Bloque ON/OFF que se apaga), la
+-- decoración desaparece con una nubecilla; si vuelve, vuelve. Solo dibujo: el estado de los bloques ya viaja online.
+-- (`level.decoSupport = false`: el editor, que las enseña siempre)
+local function present(level, c, r)
+    local col = level:getDef(c, r).collision
+    return col == 'solid' or col == 'oneway'
+end
+local function findSupports(level)
+    for _, d in ipairs(level.decorations) do
+        if not (d.plane == 'bg' or d.def.plane == 'bg') then
+            local c, r = d.col, d.row
+            local top = not d.sub or d.sub <= 2                 -- (su borde de arriba es el de la casilla)
+            local bottom = not d.sub or d.sub >= 3              -- (su borde de abajo es el de la casilla)
+            local cand
+            if d.def.hang then cand = top and { { c, r - 1 } } or {}
+            elseif bottom then cand = { { c, r + 1 } } else cand = {} end
+            if #cand == 0 or not present(level, cand[1][1], cand[1][2]) then
+                cand = d.sub and { { c + ((d.sub % 2 == 1) and -1 or 1), r } } or { { c - 1, r }, { c + 1, r } }
+            end
+            for _, k in ipairs(cand) do
+                if present(level, k[1], k[2]) then d.support = k; break end
+            end
+        end
+    end
+end
+
 function Level:updateFoliage(dt)
+    if self.decoSupport ~= false and not self._decoSupports then self._decoSupports = true; findSupports(self) end
     for _, d in ipairs(self.decorations) do
         d.animT = d.animT + dt
         if d.def.update then d.def.update(d, dt) end
+        local sp = d.support
+        if sp and self.decoSupport ~= false then
+            local gone = not present(self, sp[1], sp[2])
+            if gone and not d.fallen then
+                require('src/fx/Particles').emit('smoke', d.x, d.y - TILE_PX / 4)
+            end
+            d.fallen = gone or nil
+        end
     end
 end
 
@@ -350,7 +388,7 @@ end
 -- enemigos) o 'back' (detrás de ellos, justo después del nivel).
 function Level:renderDecorations(camX, camY, layer)
     for _, d in ipairs(self.decorations) do
-        if d.layer == layer and not (d.plane == 'bg' or d.def.plane == 'bg') then
+        if d.layer == layer and not d.fallen and not (d.plane == 'bg' or d.def.plane == 'bg') then
             local sx = math.floor(d.x - camX)
             local sy = math.floor(d.y - camY)
             local m  = TILE_PX * d.def.cullMargin

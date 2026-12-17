@@ -37,6 +37,14 @@ Sky clips with `Clip` so it works inside the editor's zoom transform), so surfac
 changes show without playtesting (at zoom ≠ 1 the view is larger than a game screen). Art: `assets/images/world/sky/` from
 `tools/art/world/make_sky.py` (simple 2-3 tone silhouettes). New biome = PNGs + one BIOMES entry.
 
+## Below the near layer: `under` (2026-12-17, the user)
+
+A ground layer may name `under = '<image>'` in `Sky.BIOMES`: that tile repeats (both ways, with the layer's parallax)
+below the layer instead of the flat colour of its last row. The user, in cumbres_escarcha (surface line raised so the
+mountains show from the top of the level): in the low part of the level the mountains are out of view and the screen
+was a flat white strip (the snow layer's bottom row stretched). Snow now has `snow_under.png` (the slope keeps going
+down: wavy ridges with firs, `tools/art/world/make_snow_under.py`). Other biomes can get one the same way.
+
 ## Jungle biome (0.5.83)
 
 The JUNGLE island ("Jungla", island id `jungla`; `Isles.BY_BACKGROUND`: `jungle` and `temple` → jungla). Art from

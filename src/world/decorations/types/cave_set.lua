@@ -74,7 +74,7 @@ end
 
 return {
     base {
-        name = 'stalactite', label = 'Estalactita', placement = 'cell', layer = 'back',
+        name = 'stalactite', label = 'Estalactita', placement = 'cell', hang = true, layer = 'back',
         editor = { previewScale = 0.8 },
         update = function(d, dt)
             -- (punta del cono grande: x 6.5 de 16, 15 de largo)
@@ -143,7 +143,7 @@ return {
         end,
     },
     base {
-        name = 'cobweb', label = 'Telaraña', placement = 'cell',
+        name = 'cobweb', label = 'Telaraña', placement = 'cell', hang = true,
         description = 'Se pega a la esquina de arriba de su casilla (Espejar = la otra esquina).',
         editor = { previewScale = 0.8 },
         props = { { key = 'spider', kind = 'bool', label = 'Araña', group = 'Aspecto', default = true } },
@@ -176,7 +176,7 @@ return {
         end,
     },
     base {
-        name = 'hanging_roots', label = 'Raíces colgantes', placement = 'cell', layer = 'back',
+        name = 'hanging_roots', label = 'Raíces colgantes', placement = 'cell', hang = true, layer = 'back',
         description = 'Cuelgan del techo de su casilla y bajan dos casillas; las puntas brillan un poco.',
         editor = { previewScale = 0.42, previewLift = 76 },
         draw = function(d, sx, sy)

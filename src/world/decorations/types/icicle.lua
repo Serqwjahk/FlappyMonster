@@ -8,7 +8,7 @@ local S = DecoFx.SCALE
 local ICE = { 0.75, 0.88, 1 }
 
 return {
-    name = 'icicle', label = 'Carámbano', placement = 'cell', category = 'Hielo y nieve',
+    name = 'icicle', label = 'Carámbano', placement = 'cell', hang = true, category = 'Hielo y nieve',
     editor = { previewScale = 0.8 },
     update = function(d, dt)
         -- (punta grande: x 7.5 de 16, 15 de largo)

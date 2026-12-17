@@ -44,7 +44,7 @@ end
 
 return {
     base {
-        name = 'icicle_small', label = 'Carámbanos pequeños', placement = 'sub',
+        name = 'icicle_small', label = 'Carámbanos pequeños', placement = 'sub', hang = true,
         editor = { previewScale = 1.5 },
         update = function(d, dt)
             if DecoFx.every(d, 'drip', dt, 2.5, 6) then

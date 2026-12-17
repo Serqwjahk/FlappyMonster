@@ -45,7 +45,7 @@ end
 
 -- Lo que cuelga del techo de su casilla / subcelda y se mece (la punta, abajo)
 local function hanging(name, label, placement, preview, lift, amp, speed, extra)
-    local def = base { name = name, label = label, placement = placement, layer = 'back',
+    local def = base { name = name, label = label, placement = placement, hang = true, layer = 'back',
         editor = { previewScale = preview, previewLift = lift },
         draw = function(d, sx, sy)
             DecoFx.seen(d)
@@ -241,7 +241,7 @@ return {
     }),
     hanging('flower_vine', 'Enredadera con flores', 'cell', 0.4, 84, 1.0, 1.0),
     base {
-        name = 'hanging_orchid', label = 'Orquídea colgante', placement = 'sub', layer = 'back',
+        name = 'hanging_orchid', label = 'Orquídea colgante', placement = 'sub', hang = true, layer = 'back',
         editor = { previewScale = 0.8, previewLift = 44 },
         draw = function(d, sx, sy)
             DecoFx.sheet(d, sx, sy, A('hanging_orchid'), nil, { hang = true, rot = math.sin(d.animT * 1.3 + d.phase * 6) * 0.1 })

@@ -71,7 +71,7 @@ Every file in `assets/levels/` (73). **Story** = world number, world id and posi
 | `templo_de_los_pesos` | El Templo de los Pesos / The Temple of Weights | 150x40 | 3 jungla · 3 | race | `jungla_1` |  | jungle day · depth temple |
 | `templo_del_eco` | Templo del Eco / Echo Temple | 154x28 | 7 cuevas · 4 | race, hunt, hide | `cuevas_oscuras` |  | cave night · dark |
 | `templo_escarabajo` | Templo del Escarabajo / Beetle Temple | 85x15 | 3 jungla · boss |  | `jungla_2` | `giantbeetle` | jungle day |
-| `torre_viento` | Torre del Viento / Wind Tower | 48x60 | 5 nieve · 3 | race | `flying_machine` |  | snow night · snowfall |
+| `torre_viento` | Torre del Viento / Wind Tower | 46x60 | 5 nieve · 3 | race | `flying_machine` |  | snow night · snowfall |
 | `tren_fugaz` | Tren Fugaz / Bullet Train | 170x11 | 4 fortaleza · 4 | race | `fortaleza_2` |  | fortress dusk · auto-scroll |
 | `tutorial` | Tutorial / Tutorial | 362x19 |  |  | `tutorial` |  | meadow · par 0 s |
 | `valle_pilares_1` | Valle de los Pilares 1 / Valley of the Pillars 1 | 260x11 |  |  | `flappy` |  | valley · auto-scroll |

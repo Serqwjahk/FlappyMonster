@@ -116,7 +116,7 @@ return {
         end,
     },
     base {
-        name = 'lava_fall', label = 'Cascada de lava', placement = 'cell',
+        name = 'lava_fall', label = 'Cascada de lava', placement = 'cell', hang = true,
         description = 'Cuelga del techo de su casilla: lava que cae, alumbra y suelta brasas (solo se ve: no hace daño).',
         light = { r = 140, color = FIRE, a = 0.26, dy = 34, pulse = 2.5 },
         editor = { previewScale = 0.8 },

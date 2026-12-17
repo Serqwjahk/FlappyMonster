@@ -63,7 +63,7 @@ return {
         end,
     },
     base {
-        name = 'net_hang', label = 'Red colgante', placement = 'cell', layer = 'back',
+        name = 'net_hang', label = 'Red colgante', placement = 'cell', hang = true, layer = 'back',
         editor = { previewScale = 0.6, previewLift = 32 },
         draw = function(d, sx, sy) DecoFx.wave(d, sx, sy, A('net_hang'), nil, 0.5, 0.8, { hang = true }) end,
     },

@@ -21,7 +21,7 @@ local function static(name, label, preview)
 end
 
 local function hanging(name, label, preview, lift, amp, speed)
-    return base { name = name, label = label, placement = 'cell', layer = 'back',
+    return base { name = name, label = label, placement = 'cell', hang = true, layer = 'back',
         editor = { previewScale = preview, previewLift = lift },
         draw = function(d, sx, sy) DecoFx.wave(d, sx, sy, A(name), nil, amp, speed, { hang = true }) end }
 end

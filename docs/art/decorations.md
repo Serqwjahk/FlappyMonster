@@ -80,6 +80,17 @@ just ABOVE the water, anchored 2 art px under the surface). Showcase arena `tool
 light), telescope, floating star (bobs, glows), constellation sign, moon flower (sub, faint light), cloud puff (front),
 star banner (waves). Cold, muted colours: only the lights shine (the user: the level must not distract).
 
+## Decorations fall with their block (2026-12-17, the user)
+
+Each decoration of the level (not the background plane's) finds, the first time the level updates, the block that HOLDS
+it (`src/world/level/LevelRender.lua`, `findSupports`): hanging types (`hang = true` in the type: icicles,
+stalactites, cobwebs, hanging roots / vines / orchids, nets, lava falls) the block ABOVE; the rest the block BELOW; if
+there is none, a wall beside it. When that block stops being there (broken, thin ice gone, an ON/OFF block switched
+off) the decoration disappears with a puff (`d.fallen`); if the block comes back, so does it. Drawing only (block state
+already travels online). The editor shows them all (`level.decoSupport = false`). So breakable blocks can be decorated
+again (the user likes how they look; before, the decorations stayed floating). Test: `run.sh mechanics` case
+`deco_soporte`. A new hanging type must set `hang = true`.
+
 ## History
 
 - 2026-10-28: the user approved both packs from their previews (`FlappyMonster_pruebas/selva/decoraciones/`,
