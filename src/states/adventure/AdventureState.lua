@@ -256,7 +256,11 @@ function AdventureState:enter(args)
     self.score      = 0
     -- Estadísticas del nivel (para la nota del modo historia: src/story/Score.lua)
     local stars = 0
-    for _, e in ipairs(self.level.entities) do if e.type == 'star' then stars = stars + 1 end end
+    for _, e in ipairs(self.level.entities) do
+        if e.type == 'star' and not (e.props and e.props.fake) then stars = stars + 1 end   -- (las falsas no cuentan)
+    end
+    -- (la mente del espejo: el chasquido del disco rayado, donde salta — src/world/systems/OddMinds.lua —)
+    self.level.onOdd = function(e, what) if what == 'skip' then Sound.playAt('mirrorSkip', e.x, e.y) end end
     self.stats = { kills = 0, killable = require('src/world/modes/Modes').entityInfo(self.level.entities).killable or 0,
                    stars = 0, starsTotal = stars, deaths = 0, hits = 0, items = 0, itemsTotal = 0, zoneT = 0 }
     -- (los vencidos SIN pisotón —bomba, bloque roto, pinchos, lava— también cuentan: antes usar bombas bajaba la nota)
@@ -489,6 +493,9 @@ function AdventureState:checkEnemyCollisions()
                 self:spawnPopup(L('hud.plus_life'), e.x, e.y - e.outerH / 2)
                 Sound.play('oneUp'); Particles.emit('oneup', e.x, e.y)
             end
+        end,
+        fake = function(e)                                                 -- (la mente del espejo: un recuerdo falso)
+            Sound.play('mirrorFake'); Particles.emit('smoke', e.x, e.y)
         end,
         checkpoint = function(e)
             if self.checkpoint == e then return end

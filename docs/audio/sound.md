@@ -260,3 +260,10 @@ duration (the drowning kills when its audio ends, `DROWN_AUDIO_DUR`) and the sam
 
 Focus (0.5.15): on PC the game keeps sounding without window focus (the sound test is used with other windows in
 front); levels still pause. On phones the app in the background is silent.
+
+## The Mirror's mind sounds (2026-12-17)
+
+`tools/sounds/mirror.py fake skip` → `assets/sounds/bosses/mirror/fake.wav` (`mirrorFake`: a false memory dissolving
+into static) and `skip.wav` (`mirrorSkip`: the needle-skip of a rewinding enemy). In a level with `mirror`, every
+sound effect also gets `Sound.setMirror`: pitch × 0.97 and, where OpenAL has effects, a slight distortion (echo comes
+from the level's `echo`). Not listened to.

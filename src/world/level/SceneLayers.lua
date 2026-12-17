@@ -36,8 +36,15 @@ local marks = false                                               -- (la mente d
 local function drawEntities(ents, front, camX, camY, edge)
     for _, g in pairs(ents) do
         if g.alive and (not g:drawsInFront()) ~= front and (edge == nil or Edge.wants(g) == edge) then
+            local s = g.drawScale                                     -- (la mente del espejo: del TAMAÑO equivocado)
+            if s then
+                love.graphics.push()
+                love.graphics.translate(g.x - camX, g.y - camY); love.graphics.scale(s, s)
+                love.graphics.translate(camX - g.x, camY - g.y)
+            end
             (g.renderLive or g.render)(g, camX, camY)                 -- (reservas: no)
-            if marks and g.state ~= 'reserve' then MirrorMarks.face(g, camX, camY) end
+            if s then love.graphics.pop() end
+            if marks and g.state ~= 'reserve' then MirrorMarks.face(g, camX, camY); MirrorMarks.odd(g, camX, camY) end
         end
     end
 end

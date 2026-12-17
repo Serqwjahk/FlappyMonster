@@ -102,6 +102,24 @@ a screen, so it wakes before it is seen) and **never sleeps again** after that.
   start. Design: [level-rework-2026-12](../design/level-rework-2026-12.md) § 12.
 - Test: `mechanics despertar`.
 
+## The Mirror's oddities (2026-12-17)
+
+For the Mirror's mind level ([design](../design/mente-del-espejo.md)); any level can use them. Every ENEMY and TRAP
+(not bosses) has the group **Espejo** in the editor (`EntityTypes.MIRROR`, appended to the schema):
+- `odd`: **mimic** (Reflection: it moves OPPOSITE to the nearest player from when it first sees him, up to 6 tiles from
+  its spot, without entering blocks; it faces the other way and jumps when he jumps), **rewind** (Skipping record:
+  every 2.6 s it snaps back to where the loop began; `level.onOdd(e, 'skip')` lets the game play `mirrorSkip`) or
+  **watch** (Don't look at it: it is frozen while the nearest player FACES it within 13 x 7 tiles). It is applied in
+  `Sim.stepEntities` (`src/world/systems/OddMinds.lua`) instead of `e:update`, in the base, so every type gets it for
+  free.
+- `scale` (Wrong size): the hitboxes scale in `Entity.create` and the drawing scales around the centre
+  (`e.drawScale`, SceneLayers).
+
+PICKUPS get `fake` (False memory, `EntityTypes.MIRROR_FAKE`): touching one dissolves it (`Interactions` →
+callback `fake`; single player plays `mirrorFake` and a puff), it gives nothing, and fake stars do not count in the
+level's star total. Drawing (`src/fx/MirrorMarks.lua`, only in a `mirror` level): static over a rewinding enemy when
+it snaps back, and a faint static over a frozen "watch" enemy. Test: `mechanics espejo`.
+
 ## Player ↔ entity interactions
 
 **The special attack's burst** (Flappy levels, 0.5.169): `Entity:onSpecialHit(power, pa, dir)` → true absorbs the

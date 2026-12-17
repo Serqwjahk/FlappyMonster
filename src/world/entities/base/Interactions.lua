@@ -355,6 +355,12 @@ function Interactions.run(pa, entities, cb, rewind)
             if e.onLaunch then e:onLaunch(pa) end
         elseif result == 'reflect' then
             e:onReflect(pa)
+        elseif result == 'pickup' and e.props and e.props.fake then
+            -- (la mente del espejo: un RECUERDO FALSO se deshace en estática y no da nada; el aviso, a quien juega)
+            if e:collect() then
+                e.mmFake = true
+                if cb.fake then cb.fake(e, i) end
+            end
         elseif result == 'pickup' then
             if e:collect() then
                 Noise.emit(e.x, e.y, e.def.noise or (e.def.pickup and e.def.pickup.lives and Noise.R.life) or Noise.R.pickup)

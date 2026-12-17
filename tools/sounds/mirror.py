@@ -4,6 +4,10 @@
 #   warp   = se rompe en cristales y desaparece (estallido + campanitas que caen)
 #   appear = reaparece en un espejo (brillo que sube + "ting" de cristal)
 #   portal = zumbido de cristal mientras apunta desde el espejo (corto, se repite)
+#   fake   = la MENTE DEL ESPEJO: un recuerdo falso (estrella, comida) se deshace en estática al tocarlo — un soplo de
+#            ruido de banda ancha que se apaga temblando ("chhhrr")
+#   skip   = la MENTE DEL ESPEJO: el disco rayado — un enemigo salta atrás en su recorrido: chasquido de aguja y un
+#            trocito de siseo ("tk-chk")
 # Ejecutar desde la raíz del repo:  python3 tools/sounds/mirror.py [nombres...]
 import os, sys, wave
 import numpy as np
@@ -113,10 +117,27 @@ def glass_hit():
     return mix(*parts)
 
 
+def fake():
+    d = 0.55
+    n = len(t_(d))
+    y = highpass(noise(d), 700) * 0.9 + lowpass(noise(d), 2500) * 0.5
+    trem = 0.6 + 0.4 * np.sign(np.sin(2 * np.pi * 23 * t_(d)))            # tiembla: entrecortado como la estática
+    return y * trem * env(n, 0.004, 0.16)
+
+
+def skip():
+    d = 0.26
+    click = highpass(noise(0.012), 2500) * env(int(SR * 0.012), 0.0003, 0.003) * 2.0
+    thud = lowpass(noise(0.03), 300) * env(int(SR * 0.03), 0.001, 0.01) * 1.2
+    hiss = highpass(noise(0.18), 3000) * env(int(SR * 0.18), 0.01, 0.06) * 0.35
+    return mix(np.zeros(int(SR * d)), click, at(thud, 0.004), at(click * 0.8, 0.07), at(hiss, 0.075))
+
+
 if __name__ == '__main__':
     only = set(sys.argv[1:])
     print('Sonidos del Espejo:')
     for name, fn in (('warp', warp), ('appear', appear), ('portal', portal),
-                     ('glass_warn', glass_warn), ('glass_rise', glass_rise), ('glass_hit', glass_hit)):
+                     ('glass_warn', glass_warn), ('glass_rise', glass_rise), ('glass_hit', glass_hit),
+                     ('fake', fake), ('skip', skip)):
         if only and name not in only: continue
-        save(name, fn())
+        save(name, fn(), peak={'fake': 0.5}.get(name, 0.95))   # (fake: ancho de banda → más fuerte a igual pico)

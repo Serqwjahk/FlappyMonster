@@ -63,7 +63,7 @@ EntityTypes.CATEGORIES = {
 
 -- Orden de los grupos de propiedades COMUNES en el inspector. Los grupos
 -- propios de un tipo (p. ej. 'Mortero', 'Inundación') van antes que estos.
-EntityTypes.COMMON_GROUPS = { 'Movimiento', 'Comportamiento', 'Combate', 'Caída desde el techo', 'Reaparición' }
+EntityTypes.COMMON_GROUPS = { 'Movimiento', 'Comportamiento', 'Combate', 'Caída desde el techo', 'Reaparición', 'Espejo' }
 
 local function opts(...)
     local o = {}
@@ -74,6 +74,21 @@ end
 -- Propiedades que toda entidad tiene (y el editor muestra), salvo que el tipo
 -- las oculte con `hide`. Los tipos cambian sus valores por defecto con
 -- `defaults`. Añadir aquí una propiedad la da a TODAS las entidades.
+-- La MENTE DEL ESPEJO (docs/design/mente-del-espejo.md): las rarezas de los enemigos y trampas (OddMinds) y su tamaño
+EntityTypes.MIRROR = {
+    { key='odd', kind='enum', label='Rareza', group='Espejo', default='none',
+      options=opts({'none','Ninguna'}, {'mimic','Reflejo: imita al jugador al revés'},
+                   {'rewind','Disco rayado: repite y salta atrás'}, {'watch','No lo mires: se para si lo miras'}),
+      help='La Mente del Espejo: cómo actúa "raro". Reflejo: cuando el jugador va a un lado, va al otro, y salta con él. '
+        .. 'Disco rayado: cada pocos segundos vuelve, con un chasquido, adonde estaba. No lo mires: solo se mueve '
+        .. 'cuando el jugador le da la espalda.' },
+    { key='scale', kind='number', label='Tamaño (×)', group='Espejo', default=1, min=0.5, max=2.5, step=0.1,
+      help='Un recuerdo del tamaño equivocado: el dibujo y la caja de golpes crecen o encogen juntos' },
+}
+-- y el de los coleccionables: un RECUERDO FALSO se deshace en estática al tocarlo (no da nada)
+EntityTypes.MIRROR_FAKE = { key='fake', kind='bool', label='Recuerdo falso', group='Espejo', default=false,
+    help='Al tocarlo se deshace en estática y no da nada (la Mente del Espejo)' }
+
 EntityTypes.COMMON = {
     { key='movement', kind='enum', label='Movimiento', group='Movimiento', default='walk',
       options=opts({'walk','Camina'}, {'fly','Vuela'}, {'static','Quieto'}) },
@@ -178,6 +193,12 @@ function EntityTypes.register(def)
     -- (la ISLA: aspecto por isla — `isleArt` — o familia de tipos — Isles.FAMILIES —: src/world/level/Isles.lua)
     local isleP = require('src/world/level/Isles').schemaFor(t)
     if isleP then table.insert(t.schema, isleP) end
+    -- (la MENTE DEL ESPEJO — docs/design/mente-del-espejo.md, src/world/systems/OddMinds.lua —: rarezas que cualquier
+    --  enemigo o trampa puede llevar, y el recuerdo falso de los coleccionables; el resto de tipos no las tienen)
+    if (t.category == 'Enemigos' or t.category == 'Trampas') and not t.boss then
+        for _, p in ipairs(EntityTypes.MIRROR) do table.insert(t.schema, p) end
+    end
+    if t.pickup then table.insert(t.schema, EntityTypes.MIRROR_FAKE) end
     if t.activatable then
         local has = false
         for _, p in ipairs(t.schema) do if p.key == 'id' then has = true end end

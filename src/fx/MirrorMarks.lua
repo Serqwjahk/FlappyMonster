@@ -99,7 +99,8 @@ function MirrorMarks.face(g, camX, camY)
     local b = measure(g)
     local bx, by, w0, h0
     if b then
-        bx, by, w0, h0 = (b[1] + b[3]) / 2, (b[2] + b[4]) / 2, b[3] - b[1], b[4] - b[2]
+        local k = g.drawScale or 1                                   -- (del tamaño equivocado: su cuerpo, a su escala)
+        bx, by, w0, h0 = k * (b[1] + b[3]) / 2, k * (b[2] + b[4]) / 2, k * (b[3] - b[1]), k * (b[4] - b[2])
     else
         bx, by, w0, h0 = 0, 0, g.outerW or 0, g.outerH or 0
     end
@@ -126,6 +127,25 @@ function MirrorMarks.face(g, camX, camY)
             love.graphics.draw(img, quads[qr * 3 + qc + 1], x0 + c * cell, y0 + r * cell, 0, S, S)
         end
     end
+end
+
+-- LO RARO, a la vista (src/world/systems/OddMinds.lua): el DISCO RAYADO, al saltar atrás, un instante de estática
+-- encima (la rotura pequeña, del tamaño de su cuerpo); NO LO MIRES, congelado, la estática apenas parpadea encima
+local tear
+function MirrorMarks.odd(g, camX, camY)
+    local a = g.mmSkipT and 0.9 or (g.mmFrozen and 0.18 or nil)
+    if not a then return end
+    if tear == nil then
+        local ok, s = pcall(require('src/fx/SpriteStrip').load, 'assets/images/fx/mirror/tear_small-Sheet.png', 16)
+        tear = ok and s or false
+    end
+    if not tear then return end
+    local w, h = g.outerW or 32, g.outerH or 32
+    local f = math.floor(love.timer.getTime() * 14) % tear.count + 1
+    local img = tear.images and tear.images[f] or tear.image
+    love.graphics.setColor(1, 1, 1, a)
+    love.graphics.draw(img, tear.quads[f], math.floor(g.x - camX - w / 2), math.floor(g.y - camY - h / 2), 0, w / tear.w, h / tear.h)
+    love.graphics.setColor(1, 1, 1, 1)
 end
 
 return MirrorMarks

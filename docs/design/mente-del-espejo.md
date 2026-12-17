@@ -107,8 +107,8 @@ be him) without clutter. 5 and 7 cost almost nothing and add a lot of atmosphere
 ## The user's decisions (2026-12-17)
 
 1. **Free Play only** for now.
-2. Behaviours **1, 2, 4, 5, 6 and 8**: Reflection, Skipping record, Don't look at it, Wrong size, False memory and
-   Its monster. Not 3 (Echo) or 7 (bosses in the background).
+2. Behaviours **1, 2, 4, 5 and 6**: Reflection, Skipping record, Don't look at it, Wrong size and False memory. Not 3
+   (Echo) or 7 (bosses in the background). 8 (Its monster) was chosen first and then dropped by the user.
 3. **The story in reverse**, plus small inserts from other levels with no clear order.
 4. **Colour:** everything mainly pale and greyscale, with the colours still slightly distinguishable. The same for
    everything, so no extra colour for hazards or pickups.

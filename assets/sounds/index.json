@@ -127,6 +127,8 @@
     {"id": "bossExplode", "file": "assets/sounds/bosses/boss_explode.wav", "range": 3, "echo": 1},
     {"id": "mirrorLaugh", "file": "assets/sounds/bosses/mirror/laugh.wav"},
     {"id": "mirrorWarp", "file": "assets/sounds/bosses/mirror/warp.wav", "range": 2.5, "note": "se rompe y desaparece"},
+    {"id": "mirrorFake", "file": "assets/sounds/bosses/mirror/fake.wav", "note": "la mente del espejo: un recuerdo falso se deshace en estática · no escuchado"},
+    {"id": "mirrorSkip", "file": "assets/sounds/bosses/mirror/skip.wav", "note": "la mente del espejo: el disco rayado, un enemigo salta atrás · no escuchado"},
     {"id": "mirrorAppear", "file": "assets/sounds/bosses/mirror/appear.wav", "gain": 0.62, "range": 2.5, "note": "reaparece en un espejo"},
     {"id": "mirrorPortal", "file": "assets/sounds/bosses/mirror/portal.wav", "gain": 0.37, "range": 2.5, "note": "apunta desde el espejo"},
     {"id": "glassWarn", "file": "assets/sounds/bosses/mirror/glass_warn.wav", "gain": 0.85, "range": 3, "note": "cristal roto: aviso"},

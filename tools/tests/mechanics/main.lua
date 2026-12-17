@@ -2442,6 +2442,70 @@ function cases.despertar()
             tostring(nearMoved), tostring(farStill), tostring(farMoved), tostring(stays), tostring(aw), tostring(alone)))
 end
 
+-- LA MENTE DEL ESPEJO (src/world/systems/OddMinds.lua, docs/design/mente-del-espejo.md): las rarezas por la prop `odd`
+-- en el paso compartido (Sim.stepEntities) — REFLEJO (va al revés que el jugador, mira al revés, como mucho 6 casillas),
+-- DISCO RAYADO (a los 2,6 s vuelve a donde empezó la vuelta y avisa), NO LO MIRES (quieto si el jugador lo mira, se
+-- mueve si le da la espalda) —; el TAMAÑO (`scale`: la caja de golpes ×2) y el RECUERDO FALSO (`fake`: no da nada)
+function cases.espejo()
+    local Sim = require 'src/world/systems/Sim'
+    local OM = require 'src/world/systems/OddMinds'
+    local P = { pauses = false, patrol = false }
+    local function g(odd, extra)
+        local p = { pauses = false, patrol = false, odd = odd }
+        for k, v in pairs(extra or {}) do p[k] = v end
+        return p
+    end
+    -- reflejo
+    local level, es = room(40, 10, {}, { { type = 'gummy', col = 20, row = 9, props = g('mimic', { movement = 'static' }) } })
+    local pa = playerAt(level, 12, 9)
+    pa.facing = 1
+    Sim.stepEntities(level, es, 1 / 60)
+    local m, x0 = es[1], es[1].x
+    for _ = 1, 30 do pa.x = pa.x + 4; Sim.stepEntities(level, es, 1 / 60) end          -- (el jugador, 120 px a la derecha)
+    local mimicOk = math.abs((x0 - m.x) - 120) < 6 and m.facing == -1
+    for _ = 1, 120 do pa.x = pa.x + 8; Sim.stepEntities(level, es, 1 / 60) end         -- (mucho más: tope de 6 casillas)
+    local capped = math.abs((x0 - m.x) - OM.MIMIC_RANGE) < 6
+    -- disco rayado
+    local level2, es2 = room(40, 10, {}, { { type = 'gummy', col = 10, row = 9, props = g('rewind', { speed = 80 }) } })
+    playerAt(level2, 5, 9)
+    local skips = 0
+    level2.onOdd = function(e, what) if what == 'skip' then skips = skips + 1 end end
+    local r = es2[1]
+    Sim.stepEntities(level2, es2, 1 / 60)
+    local rx0 = r.x
+    for _ = 1, 120 do Sim.stepEntities(level2, es2, 1 / 60) end
+    local moved = math.abs(r.x - rx0) > 40
+    for _ = 1, 38 do Sim.stepEntities(level2, es2, 1 / 60) end                        -- (pasa de 2,6 s)
+    local back = math.abs(r.x - rx0) < 12 and skips == 1
+    -- no lo mires
+    local level3, es3 = room(40, 10, {}, { { type = 'gummy', col = 20, row = 9, props = g('watch', { speed = 80 }) } })
+    local pw = playerAt(level3, 12, 9)
+    local w = es3[1]
+    pw.facing = 1                                                                      -- (lo mira)
+    Sim.stepEntities(level3, es3, 1 / 60)
+    local wx0 = w.x
+    for _ = 1, 60 do pw.facing = 1; Sim.stepEntities(level3, es3, 1 / 60) end
+    local still = w.x == wx0 and w.mmFrozen == true
+    for _ = 1, 60 do pw.facing = -1; Sim.stepEntities(level3, es3, 1 / 60) end         -- (le da la espalda)
+    local goes = w.x ~= wx0 and not w.mmFrozen
+    -- tamaño
+    local level4, es4 = room(20, 10, {}, { { type = 'gummy', col = 5, row = 9, props = P },
+                                           { type = 'gummy', col = 12, row = 9, props = g('none', { scale = 2 }) } })
+    local big = math.abs(es4[2].outerW - 2 * es4[1].outerW) < 0.01 and es4[2].drawScale == 2 and not es4[1].drawScale
+    -- recuerdo falso
+    local level5, es5 = room(12, 8, {}, { { type = 'star', col = 6, row = 7, props = { fake = true } } })
+    local p5 = playerAt(level5, 6, 7)
+    local got, fake = 0, 0
+    Interactions.run(p5, es5, { pickup = function() got = got + 1 end, fake = function() fake = fake + 1 end })
+    local fakeOk = got == 0 and fake == 1 and es5[1].mmFake == true
+    check('espejo', mimicOk and capped and moved and back and still and goes and big and fakeOk,
+        ('reflejo: el jugador +120 px, él %.0f px al revés, mira %d, tope %.0f/%d=%s · disco rayado: se mueve=%s, a los 2,6 s '
+         .. 'vuelve (%.0f px) y avisa %d vez=%s · no lo mires: mirado quieto=%s, de espaldas se mueve=%s · tamaño ×2=%s · '
+         .. 'recuerdo falso: no da nada y avisa=%s'):format(x0 - m.x, m.facing or 0, x0 - m.x, OM.MIMIC_RANGE, tostring(capped),
+            tostring(moved), math.abs(r.x - rx0), skips, tostring(back), tostring(still), tostring(goes), tostring(big),
+            tostring(fakeOk)))
+end
+
 -- Nivel de enemigos INOFENSIVOS ("peaceful"): tocarlos no hace nada; pisarlos sigue contando
 function cases.inofensivos()
     local function touch(peaceful)
@@ -6786,7 +6850,7 @@ function love.load()
                          'puffer_through', 'puffer_concave', 'puffer_cycle', 'puffer_dry', 'flyer_anim', 'vuelo_libre', 'boxed_in',
                          'bloque_roto', 'activador', 'tramp_avanza', 'tramp_pinchos', 'tramp_enfriado', 'ping_icono',
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto',
-                         'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'roca_bomba', 'cartel_viento', 'tramp_saltos', 'llave', 'nieve_esconde', 'deco_soporte', 'fabrica', 'editor_pinchos', 'tapa_base', 'manzana', 'meta',
+                         'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'espejo', 'roca_bomba', 'cartel_viento', 'tramp_saltos', 'llave', 'nieve_esconde', 'deco_soporte', 'fabrica', 'editor_pinchos', 'tapa_base', 'manzana', 'meta',
                          'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'lava', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
                          'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'cinta_subirse', 'cinta_despegarse', 'cinta_red', 'cinta_colgado', 'cinta_banda', 'cinta_editor', 'cinta_jefe_cuerpo', 'cinta_cliente', 'cinta_banda_firme', 'cinta_cliente_base', 'cinta_enemigos_bajan', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
                          'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_come', 'planta_bomba',

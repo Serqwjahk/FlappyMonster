@@ -120,6 +120,14 @@ function Entity.create(cls, data)
     e.sprW, e.sprH = iw, ih
     e.outerW, e.outerH = iw * hb.outerW, ih * hb.outerH
     e.innerW, e.innerH = iw * hb.innerW, ih * hb.innerH
+    -- (la MENTE DEL ESPEJO: un recuerdo del TAMAÑO equivocado — prop `scale` —: la caja de golpes crece o encoge y el dibujo
+    --  con ella, alrededor de su centro — SceneLayers, `drawScale` —; y su RAREZA — prop `odd` —: src/world/systems/OddMinds)
+    local sc = tonumber(p.scale) or 1
+    if sc ~= 1 then
+        e.outerW, e.outerH, e.innerW, e.innerH = e.outerW * sc, e.outerH * sc, e.innerW * sc, e.innerH * sc
+        e.drawScale = sc
+    end
+    if p.odd and p.odd ~= 'none' then e.odd = p.odd end
 
     e.onGround  = false
     e.facing    = dir
