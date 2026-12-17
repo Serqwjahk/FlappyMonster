@@ -19,7 +19,7 @@
 #     acordes al revés, que el usuario quitó).
 #   · INSTRUMENTOS (todos nuevos): caja de música (SU MANO DERECHA ENTERA: su melodía va en octavas), arpa (los
 #     acordes de su mano izquierda, BAJOS), bajo sin trastes (sus notas
-#     graves), vidrio frotado y coro "oohs" (colchones), celesta (la octava de su melodía, como la tocaba él), y un
+#     graves), Choir Pad y coro "oohs" (colchones, ligados), celesta (la octava de su melodía, como la tocaba él), y un
 #     LATIDO muy suave de timbal grave (lub-dub) en lugar de batería. Sin eco.
 #   · SU MELODÍA NO SE TOCA: la v5 YA es el tema "invertido" (el usuario, 2026-12-17) — no se invierte ni se
 #     reescribe nada suyo; el "espejo" está solo alrededor (la estática del recuerdo, el motivo del Espejo).
@@ -61,7 +61,9 @@ TONES = {'F': [5, 9, 0], 'Bb': [10, 2, 5], 'Bbm': [10, 1, 5], 'Gm7': [7, 10, 2, 
          'A': [9, 1, 4]}
 ROOT = {'F': 5, 'Bb': 10, 'Bbm': 10, 'Gm7': 7, 'Bbm6': 10, 'Dm': 2, 'C': 0, 'C7': 0, 'Bbmaj7': 10, 'Gm': 7, 'A': 9}
 
-P_BOX, P_CEL, P_HARP, P_BASS, P_OOH, P_GLASS = 10, 8, 46, 35, 53, 92
+P_BOX, P_CEL, P_HARP, P_BASS, P_OOH, P_GLASS = 10, 8, 46, 35, 53, 91
+# (P_GLASS: el colchón; era el vidrio frotado, 92, que tarda 0,4 s en sonar y se re-atacaba en cada acorde: cada cambio
+# CRECÍA como un sonido al revés — el usuario lo oyó como "acordes al revés que quedan". Ahora Choir Pad, 91: 46 ms)
 
 
 def pm(s):
@@ -291,6 +293,17 @@ def build():
     clash = sum(1 for ns, snd in sustained for x in ns for m in snd if (m - x) % 12 in (1, 11, 6))
     print(f'  choques de lo sostenido añadido con lo que suena: {clash}')
 
+    # los colchones LIGADOS: una nota que sigue en el acorde siguiente no se vuelve a atacar (cada re-ataque es un
+    # "crecer" que suena a revés)
+    for key in ('glass', 'ooh'):
+        ev = sorted(R[key].ev, key=lambda e: (e[2], e[0]))
+        tied = []
+        for a, b, m, v in ev:
+            if tied and tied[-1][2] == m and a - tied[-1][1] < 0.05:
+                tied[-1] = (tied[-1][0], b, m, tied[-1][3])
+            else:
+                tied.append((a, b, m, v))
+        R[key].ev = tied
     # a tiempo: cada capa adelantada lo que tarda su instrumento en sonar
     for k, prog in (('box', P_BOX), ('cel', P_CEL), ('harp', P_HARP), ('bass', P_BASS), ('ooh', P_OOH),
                     ('glass', P_GLASS)):

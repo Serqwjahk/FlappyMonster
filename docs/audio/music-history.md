@@ -1122,3 +1122,7 @@ The user played a short piece: keyboard, F major, about 70 BPM with rubato, plus
     octave) on the harp. Now the music box plays their WHOLE right hand as played, and the harp only their left-hand
     chords. The reversed chords are gone. In their place, constant, subtle RECORD-PLAYER STATIC (hiss, crackle, an
     occasional pop), 27 dB under the music. It starts 12 dB louder in the intro and settles as the music rises.
+  - Adjustment 3 (the user: "there are still several reversed chords"): it was the BOWED GLASS pad (GM 92). It takes
+    0.4 s to sound and re-attacked on every chord change, so each chord swelled like a reversed sound. Now the pad is
+    Choir Pad (GM 91, 46 ms) and held notes are tied across chords. LESSON: a slow-attack pad that re-attacks every
+    chord sounds like a reverse effect.
