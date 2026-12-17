@@ -104,7 +104,18 @@ be him) without clutter. 5 and 7 cost almost nothing and add a lot of atmosphere
 5. The behaviours that were chosen, one trait at a time, each with its test.
 6. The assembling tool and the level; then the user's pass in the editor.
 
-## Open decisions (for the user)
+## The user's decisions (2026-12-17)
+
+1. **Free Play only** for now.
+2. Behaviours **1, 2, 4, 5, 6 and 8**: Reflection, Skipping record, Don't look at it, Wrong size, False memory and
+   Its monster. Not 3 (Echo) or 7 (bosses in the background).
+3. **The story in reverse**, plus small inserts from other levels with no clear order.
+4. **Colour:** everything mainly pale and greyscale, with the colours still slightly distinguishable. The same for
+   everything, so no extra colour for hazards or pickups.
+5. **Single player only.**
+6. **Added by the user: a vignette** that softly darkens the edges of the screen.
+
+## Open decisions (the original questions, answered above)
 
 1. **Where does it live?** After the Mirror, as a post-game secret level? Before the last boss? Free Play only for
    now?

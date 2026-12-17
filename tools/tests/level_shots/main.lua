@@ -11,6 +11,8 @@
 --           bajo tierra con SECS=1, sobre el agua fija con SECS=8)
 --   FIXED=1  foto REPETIBLE (azar con semilla fija y reloj parado): dos ejecuciones dan el mismo PNG, para
 --            comparar antes / después de mover o rehacer algo que no debe cambiar el dibujo
+--   MIRROR=1  el EFECTO DE LA MENTE DEL ESPEJO (src/fx/MirrorMind.lua) encima de cada pantalla, aunque el nivel no lleve
+--           `mirror` (un nivel con `mirror` lo lleva siempre): para ver cómo queda cualquier trozo visto por el Espejo
 --   VIEWER=col,fila[,carga]  un JUGADOR en esa casilla (con esa carga): se dibuja encima lo que cada entidad enseña a
 --           su jugador (renderOverlay: el bocadillo de los carteles de ayuda y de las jaulas Flappy). DEVICE=keyboard|
 --           gamepad|touch = el aparato (los iconos de los botones; por defecto keyboard)
@@ -135,9 +137,14 @@ local function shot(path)
                 love.graphics.setCanvas(view)
                 Entities.renderOverlays(es, cx, cy, viewer, 1)
             end
+            local shown = view
+            if level.mirror or os.getenv('MIRROR') == '1' then          -- (la mente del espejo, por pantalla)
+                love.graphics.setCanvas()
+                shown = require('src/fx/MirrorMind').apply(view)
+            end
             love.graphics.setCanvas(out)
             love.graphics.setColor(1, 1, 1, 1)
-            love.graphics.draw(view, math.floor(ox * k), math.floor(oy * k), 0, k, k)
+            love.graphics.draw(shown, math.floor(ox * k), math.floor(oy * k), 0, k, k)
         end
     end
     love.graphics.setCanvas()

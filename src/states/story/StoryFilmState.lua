@@ -21,6 +21,7 @@ function StoryFilmState:enter(args)
     self.hold, self.hintT, self.left = 0, 0, false
     Sound.stopMusic()
     Sound.setEcho(0)
+    Sound.setMirror(false)
     if self.film.tl.music then Sound.playMusic(self.film.tl.music) end
 end
 

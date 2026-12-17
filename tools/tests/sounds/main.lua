@@ -4,6 +4,8 @@
 --  2. los sonidos de NAMES (por defecto, los nuevos) se reproducen: la fuente
 --     arranca y suena;
 --  6. zonas de gravedad: dentro todo más lento, con eco y ambiente; fuera y al dejar la partida, vuelve
+--  7. la MENTE DEL ESPEJO (Sound.setMirror): los sonidos un poco más graves y, si OpenAL tiene efectos, con su
+--     distorsión; al dejar la partida, vuelve todo
 --  3. volumen tras la ganancia de Sound.GAIN (tramo más fuerte de 100 ms, como
 --     se midió la mezcla): debe quedar en [-15, -8] dBFS (los de LOUD, grandes
 --     explosiones, hasta -4 dBFS).
@@ -128,6 +130,27 @@ function love.load()
             ('gravedad: dentro ritmo %.2f eco %.2f ambiente=%s música %.2f (con prisa ×1,25: %.2f) · fuera %.2f / %.2f / %s / %.2f'
              .. ' · con compás efectos %.2f música %.2f · al dejar la partida %.2f / %.2f / %s'):format(inRate, inEcho,
             tostring(inAmb), inMus, hurry, outRate, outEcho, tostring(outAmb), outMus, beatRate, beatMus, leftRate, leftEcho, tostring(leftAmb)))
+    end
+    -- 7. LA MENTE DEL ESPEJO (src/audio/Sound.lua, Sound.setMirror): tono × 0,97 y la distorsión de OpenAL si la hay
+    do
+        local function lastPitch(name)
+            local vs = Sound.voicesOf(name)
+            local best
+            for _, v in ipairs(vs or {}) do if v:isPlaying() then best = v end end
+            return best and best:getPitch() or -1
+        end
+        Sound.setMirror(true)
+        Sound.play('jump')
+        local on, fx = Sound.mirrorFx()
+        local pIn = lastPitch('jump')
+        Sound.leaveMatch()
+        local off = Sound.mirrorFx()
+        for _, v in ipairs(Sound.voicesOf('jump') or {}) do v:stop() end
+        Sound.play('jump')
+        local pOut = lastPitch('jump')
+        check(on and not off and math.abs(pIn - 0.97) < 0.005 and math.abs(pOut - 1) < 0.005,
+              ('espejo: dentro tono %.3f (distorsión de OpenAL: %s) · al dejar la partida %s, tono %.3f')
+              :format(pIn, tostring(fx), tostring(off), pOut))
     end
     -- 4. pistas con INTRO + BUCLE: la intro suena una vez y el bucle entra pegado a su final (love.update)
     local Music = require 'src/audio/Music'

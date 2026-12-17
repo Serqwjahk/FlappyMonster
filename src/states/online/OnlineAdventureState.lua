@@ -218,6 +218,7 @@ function OnlineAdventureState:_buildWorld(data, difficulty)
     local before = Sound.resolveMusic('level')
     Sound.setBaseLevelMusic(self.level.music)
     Sound.setEcho(self.level.echo and 1 or 0)          -- (cuevas: eco)
+    Sound.setMirror(false)                             -- (la mente del espejo: solo un jugador)
     if Sound.isMusicPlaying() and Sound.resolveMusic('level') ~= before then Sound.playMusic('level') end
 
     -- Burbujas de oxígeno controladas por el servidor (desactiva spawn local)

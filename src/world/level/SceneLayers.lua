@@ -24,6 +24,7 @@ local Darkness        = require 'src/fx/Darkness'
 local Particles       = require 'src/fx/Particles'
 local Ambience        = require 'src/fx/Ambience'
 local Edge            = require 'src/fx/Edge'
+local MirrorMind      = require 'src/fx/MirrorMind'
 
 local SceneLayers = {}
 
@@ -112,6 +113,8 @@ function SceneLayers.draw(level, camX, camY, canvas, ents, actors, noSky, reuse)
     love.graphics.setCanvas(outCanvas)
     if scX then love.graphics.setScissor(scX, scY, scW, scH) end
     love.graphics.pop()
+    -- (la MENTE DEL ESPEJO — nivel con `mirror` —: la escena pasa por su efecto: gris pálido, onda, aberración, viñeta)
+    if MirrorMind.active(level) then out = MirrorMind.apply(out) end
     lastOut[canvas] = out
 
     -- ── Volver a donde se dibujaba y aplicar el efecto del agua ──

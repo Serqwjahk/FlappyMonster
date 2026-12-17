@@ -184,6 +184,25 @@ function Sound.setEcho(k) levelEcho = k or 0; setEchoK() end
 function Sound.setZoneEcho(k) zoneEcho = k or 0; setEchoK() end
 function Sound.echoLevel() return echoK end
 
+-- LA MENTE DEL ESPEJO (nivel con `mirror`, docs/design/mente-del-espejo.md): los sonidos con una LIGERA DISTORSIÓN
+-- y eco. La distorsión es un efecto de OpenAL (love.audio.setEffect) que no está en todas partes (Switch, algunos
+-- Android): sin él queda el eco (que funciona en todas) y un tono un poco más grave y gastado (MIRROR_PITCH).
+local MIRROR_PITCH = 0.97
+local mirrorOn, mirrorFx = false, nil
+local mirrorSet = setmetatable({}, { __mode = 'k' })   -- (fuente → si ya lleva el efecto: las fuentes son userdata)
+function Sound.setMirror(on)
+    mirrorOn = on == true
+    if mirrorOn and mirrorFx == nil then
+        mirrorFx = false
+        if love.audio.isEffectsSupported and love.audio.isEffectsSupported() then
+            local ok, res = pcall(love.audio.setEffect, 'fm_mirror',
+                                  { type = 'distortion', gain = 0.18, edge = 0.35, lowcut = 6000, center = 2200, bandwidth = 3000, volume = 0.55 })
+            mirrorFx = ok and res == true
+        end
+    end
+end
+function Sound.mirrorFx() return mirrorOn, mirrorFx end
+
 -- VOCES: cada sonido tiene un grupo fijo de copias (como mucho VOICES) que se REUTILIZAN: se usa una que ya calló
 -- y, si suenan todas, la que lleva más rato. Antes cada Sound.play hacía un clon nuevo que solo se liberaba al pasar
 -- el recolector: en ráfagas (pasos, golpes, explosiones) se acumulaban fuentes de OpenAL, que en Switch / Android
@@ -208,12 +227,17 @@ local function playClone(name, pitch, vol)
             v:stop()
         end
     end
-    v:setPitch(pitch * worldRate)
+    v:setPitch(pitch * worldRate * (mirrorOn and MIRROR_PITCH or 1))
     v:setVolume(vol * sfxK)
+    if mirrorFx and (mirrorSet[v] or false) ~= mirrorOn then              -- (solo al cambiar: la mente del espejo)
+        pcall(v.setEffect, v, 'fm_mirror', mirrorOn)
+        mirrorSet[v] = mirrorOn
+    end
     v:play()
 end
 -- (para los arneses: cuántas fuentes tiene cada sonido)
 function Sound.voiceCount(name) return voices[name] and #voices[name] or 0 end
+function Sound.voicesOf(name) return voices[name] end      -- (las copias de un sonido: arneses)
 
 function Sound.play(name, pitch, volume)
     local src = sources[name]
@@ -583,7 +607,7 @@ end
 -- tono normal y nada sonando (la pantalla siguiente pone la suya)
 function Sound.leaveMatch()
     Sound.stopAllTracked()
-    Sound.setEcho(0); Sound.setZoneEcho(0)
+    Sound.setEcho(0); Sound.setZoneEcho(0); Sound.setMirror(false)
     worldRate, worldMusic, matchN = 1, true, matchN + 1
     levelMusic, baseLevelMusic = nil, nil
     if music then music:setPitch(1.0) end
