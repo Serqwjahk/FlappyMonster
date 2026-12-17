@@ -100,13 +100,17 @@ Art and sounds: `tools/art/world/make_thunder_crate.py`, `tools/sounds/props.py`
   lagoon floor, with decoys; a sign explains it), `canon_trampolines` (the end wall's switch under a key lid; the key in
   one of four sand blocks in the second half; no sign). Test: `mechanics llave`.
 
-## The factory: spike block and dispenser pipe (2026-12-16, the user)
+## The factory: loose spike and dispenser pipe (2026-12-16, the user)
 
-- **Spike block** (`spikebox`, "Bloque de pinchos", Objetos; `entities/types/items/spikebox.lua`): a small box (falls,
-  rides belts, blown by the wind, breaks on spikes / lava / falling out) that CANNOT be carried and HURTS on contact from
-  any side, the top too (`getHazardBoxes`, part `spikes`): an obstacle a belt brings to you, to jump over.
+- **Loose spike** (`spikebox`, "Pincho suelto", Objetos; `entities/types/items/spikebox.lua`): ONE spike like the floor
+  ones on an iron foot (12x12). A small box (falls, rides belts, blown by the wind) that CANNOT be carried, does not
+  break when it lands or hits a wall (only lava, blasts, falling out) and HURTS on contact from any side
+  (`getHazardBoxes`, part `spikes`; its own `interact`): an obstacle a belt brings to you, to jump over.
+  History: first an iron box with spikes on every side; the user: it did not hurt (it inherited the Box's empty
+  `interact`, and the test only looked at its hazard box) and did not look like real spikes — "simpler but effective, a
+  single spike with physics". The id stayed (`spikebox`): it is in levels and in pipes' `item`.
 - **Dispenser pipe** (`dispenser`, "Tubería dispensadora", Mecanismos; `entities/types/mechanisms/dispenser.lua`): a pipe
-  hanging from the ceiling that every `every` s drops an `item` (small box, box, spike block, bomb, Thunder Crate) from
+  hanging from the ceiling that every `every` s drops an `item` (small box, box, loose spike, bomb, Thunder Crate) from
   its mouth — e.g. onto a belt — so factory objects do not come "out of nothing". Its items are a RESERVE created with
   the level (`def.summons`, `max` of them, `respawn` 0: same entity list on server and clients, like a boss's minions);
   it releases a free one (`Entity:freeMinion` + `appearAt`) and a broken one becomes free again. Sleeps until someone is

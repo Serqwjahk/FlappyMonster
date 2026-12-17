@@ -1,6 +1,6 @@
 -- LA TUBERÍA DISPENSADORA (2026-12-16, el usuario: «las cajas y la bomba de la cinta salen de la nada; en una fábrica
 -- conviene una tubería de donde salgan»): un tubo que baja del techo y cada `every` s SUELTA un objeto (`item`: caja,
--- caja pequeña, bomba, Bloque de pinchos o Bloque Trueno) por su boca, hacia abajo — p. ej. sobre una cinta —. Los
+-- caja pequeña, bomba, Pincho suelto o Bloque Trueno) por su boca, hacia abajo — p. ej. sobre una cinta —. Los
 -- objetos son de RESERVA (def.summons: `max` de ellos, creados con el nivel: mismos índices en el servidor y en los
 -- clientes, como los súbditos de un jefe); suelta uno libre (Entity:freeMinion) y, cuando se rompe o se va del nivel,
 -- vuelve a estar libre (su `respawn` es 0). Si están todos fuera, espera. Duerme hasta que alguien se acerca (como todo).
@@ -63,13 +63,13 @@ end
 
 return {
     name = 'dispenser', label = 'Tubería dispensadora', category = 'Mecanismos', class = D,
-    description = 'Un tubo que baja del techo y cada pocos segundos suelta un objeto (caja, bomba, Bloque de pinchos...) '
+    description = 'Un tubo que baja del techo y cada pocos segundos suelta un objeto (caja, bomba, Pincho suelto...) '
                .. 'por debajo: p. ej. sobre una cinta. Tiene unos cuantos de reserva; los que se rompen vuelven a salir.',
     defaults = { movement = 'static' }, hide = 'all',
     props = {
         { key = 'item', kind = 'enum', label = 'Suelta', group = 'Tubería', default = 'smallbox',
           options = { { value = 'smallbox', label = 'Caja pequeña' }, { value = 'box', label = 'Caja grande' },
-                      { value = 'spikebox', label = 'Bloque de pinchos' }, { value = 'bombobject', label = 'Bomba' },
+                      { value = 'spikebox', label = 'Pincho suelto' }, { value = 'bombobject', label = 'Bomba' },
                       { value = 'thunder_crate', label = 'Bloque Trueno' } } },
         { key = 'every', kind = 'number', label = 'Cada (s)', group = 'Tubería', default = 3, min = 0.5, max = 30, step = 0.5 },
         { key = 'first', kind = 'number', label = 'El primero a los (s)', group = 'Tubería', default = 1, min = 0, max = 30, step = 0.5 },

@@ -729,9 +729,10 @@ start only when no player is near the object nor its start (never on screen), li
 ## 15. The user's verdicts after world 4 (2026-12-16)
 
 - **Mortar fire lands on conveyor belts** (and any solid body) and rides them. Built.
-- **Physics objects as obstacles on belts**: the user reused 4-1's box belt as a jumping section. New: the SPIKE BLOCK
-  (`spikebox`, moves like a box, hurts on touch, can't be carried) and the DISPENSER PIPE (`dispenser`): in a factory
-  things must come from somewhere, not appear from nothing (boxes, spike blocks, bombs, Thunder Blocks; a fixed
+- **Physics objects as obstacles on belts**: the user reused 4-1's box belt as a jumping section. New: the LOOSE SPIKE
+  (`spikebox`, one spike that moves like a box, hurts on touch, can't be carried; first built as a spiked box, which the
+  user found did not hurt nor look like spikes) and the DISPENSER PIPE (`dispenser`): in a factory
+  things must come from somewhere, not appear from nothing (boxes, loose spikes, bombs, Thunder Blocks; a fixed
   reserve of `max` items, reused). See `docs/gameplay/carry-and-push.md`.
 - **Bonus arenas must be FAIR.** Player and bot spawn at opposite ends (the bot at the mirrored column, `W − col + 1`,
   on the lowest ground there); if one spawns closer or has an easier way to the zone, the match depends on luck, not

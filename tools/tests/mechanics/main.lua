@@ -1701,12 +1701,18 @@ function cases.fabrica()
     box:breakApart()
     for _ = 1, 120 do Sim.stepEntities(level2, es2, 1 / 60) end
     local reused = box.alive == true and box.state == 'rest'
-    -- 3 · el bloque de pinchos pincha y no se coge
-    local hb = box:getHazardBoxes()
-    local hurts = hb and hb[1] and hb[1].effect == 'hurt'
-    local carry = require('src/world/systems/Carry').canTake and require('src/world/systems/Carry').canTake(box)
+    -- 3 · el pincho suelto PINCHA DE VERDAD (antes heredaba el `interact` vacío de la Caja: la prueba solo miraba su
+    -- zona de peligro y no lo vio — el usuario, jugando —): el jugador anda hacia él y pierde vida; no se coge
+    local level3, es3 = room(20, 8, {}, { { type = 'spikebox', col = 10, row = 7 } })
+    local pa3 = playerAt(level3, 6, 7)
+    pa3.hpMax, pa3.hp, pa3.invT = 5, 5, 0
+    clear(); stub.state.right = true
+    run(level3, pa3, 1.5, nil, es3)
+    clear()
+    local hurts = pa3.hp < 5 or pa3.dying
+    local carry = require('src/world/systems/Carry').canTake and require('src/world/systems/Carry').canTake(es3[1])
     check('fabrica', onBelt and rides and out1 and reused and hurts and not carry,
-        ('fuego sobre la cinta=%s y va con ella=%s · la tubería suelta=%s y lo reutiliza=%s · pincha=%s, se coge=%s'):format(
+        ('fuego sobre la cinta=%s y va con ella=%s · la tubería suelta=%s y lo reutiliza=%s · el pincho suelto pincha al tocarlo=%s, se coge=%s'):format(
             tostring(onBelt), tostring(rides), tostring(out1), tostring(reused), tostring(hurts), tostring(carry)))
 end
 

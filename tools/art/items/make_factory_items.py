@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """tools/art/items/make_factory_items.py — lo nuevo de la fábrica (2026-12-16, el usuario):
 
-  assets/images/items/spikebox/spikebox.png        el BLOQUE DE PINCHOS (tipo `spikebox`): una caja de hierro con pinchos
-                                                    por los cuatro lados; se mueve como una caja (cintas, caídas) y pincha
+  assets/images/items/spikebox/spikebox.png        el PINCHO SUELTO (tipo `spikebox`, 12x12): una púa como las del suelo
+                                                    sobre una base de hierro; se mueve como una caja (cintas, caídas) y pincha
   assets/images/mechanisms/dispenser/dispenser-Sheet.png  la TUBERÍA DISPENSADORA (tipo `dispenser`): un tubo que baja del
                                                     techo; 2 cuadros (quieta, soltando: la boca se abre y humea)
 
@@ -26,25 +26,25 @@ def draw(rows, pal):
     return im
 
 
-PAL = {'o': rgb('1c1a22'), 'g': rgb('6b6f7c'), 'G': rgb('8e93a2'), 'd': rgb('4a4d58'), 's': rgb('d9dde6'),
+PAL = {'c': rgb('ffffff'), 'W': rgb('f2f2f6'), 'h': rgb('c4c8d6'),
+       'o': rgb('1c1a22'), 'g': rgb('6b6f7c'), 'G': rgb('8e93a2'), 'd': rgb('4a4d58'), 's': rgb('d9dde6'),
        'p': rgb('5a5e6b'), 'P': rgb('7c8191'), 'r': rgb('8a3b2a'), 'y': rgb('c8c2b0'), 'w': rgb('eeeeee')}
-SPIKEBOX = [
-    "..s..s...s..s...",
-    ".oso.oso.oso.os.",
-    "oooooooooooooooo",
-    "soGGGGGGGGGGGGgo",
-    "ooGggggggggggdos",
-    "soGgdddddddgddoo",
-    "ooGgd.......gdos",
-    "soGgd..oo...gdoo",
-    "ooGgd..oo...gdos",
-    "soGgd.......gdoo",
-    "ooGggggggggggdos",
-    "soGdddddddddddoo",
-    "oooooooooooooooo",
-    ".oso.oso.oso.os.",
-    "..s..s...s..s...",
-    "................",
+# EL PINCHO SUELTO (2026-12-16, el usuario: la caja con pinchos no se veía como un pincho de verdad — «más simple pero
+# eficaz: un pincho individual con física» —): la púa de los pinchos del suelo (assets/images/traps/spikes/spike.png:
+# contorno oscuro, cara izquierda clara, centro blanco, cara derecha gris), en grande, sobre una base de hierro
+SPIKE = [
+    ".....oo.....",
+    ".....oo.....",
+    "....owwo....",
+    "....owwo....",
+    "...ocwwgo...",
+    "...ocwwgo...",
+    "..occwwggo..",
+    "..occwwggo..",
+    ".occcwwgggo.",
+    ".occcwwgggo.",
+    "oooooooooooo",
+    "oddddddddddo",
 ]
 PIPE = [
     "...oPPPPPPPPo...",
@@ -72,7 +72,7 @@ PIPE_OPEN = [r for r in PIPE[:13]] + [
 
 
 def main():
-    sb = draw(SPIKEBOX, PAL)
+    sb = draw([r.replace('w', 'W').replace('g', 'h') for r in SPIKE], PAL)
     p = os.path.join(ROOT, 'assets/images/items/spikebox/spikebox.png'); os.makedirs(os.path.dirname(p), exist_ok=True); sb.save(p)
     a, b = draw(PIPE, PAL), draw(PIPE_OPEN, PAL)
     sheet = Image.new('RGBA', (32, 16), (0, 0, 0, 0)); sheet.paste(a, (0, 0)); sheet.paste(b, (16, 0))
