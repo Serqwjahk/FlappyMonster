@@ -389,7 +389,11 @@ end
 
 function Model:setSpike(c, r, sub, present, dir)
     local raw = self:get(c, r); if not raw then return false end
-    local id, wl, sp = Codec.decode(raw)
+    local id, wl, cached = Codec.decode(raw)
+    -- (la tabla de pinchos de decode es COMPARTIDA por todas las casillas con el mismo valor — una caché de solo
+    -- lectura —: cambiarla ahí ponía el pincho en TODAS ellas y estropeaba lo que se pintaba después; se copia)
+    local sp = {}
+    for i = 1, 4 do sp[i] = cached[i] end
     sp[sub] = { present = present, dir = dir or 0 }
     return self:set(c, r, Codec.encode(id, wl, sp))
 end

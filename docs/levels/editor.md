@@ -106,3 +106,10 @@ The editor edits ONE plane at a time, `E.plane` = `'front'` / `'bg'`:
   right after `tiles`, one row per line. It is in undo snapshots and `resize` keeps it the level's size. Play-test
   (F5) saves through `encode`, so the plane is in the game.
 
+
+## History
+
+- 2026-12-16 (0.5.267): BUG fixed — placing one spike put two, changed every spike in the level and made blocks painted
+  afterwards come out wrong. Cause: `TileCodec.decode` returns a SHARED, read-only spike table per cell value (a cache
+  added that day to speed up the physics), and `Model:setSpike` wrote into it. Rule: never modify what `decode`
+  returns; copy it. Test: `run.sh mechanics` case `editor_pinchos`. Not Mac-specific.

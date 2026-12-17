@@ -1740,6 +1740,31 @@ function cases.llave()
             tostring(buried), tostring(freed), tostring(survives), tostring(opened), tostring(key.used == true and not key.alive)))
 end
 
+-- EDITOR: PONER UN PINCHO PONE UNO (el usuario, 2026-12-16: «al poner 1 pincho salen 2, TODOS los pinchos del mundo
+-- se modifican y los bloques que pongo después salen raros»). TileCodec.decode devuelve una tabla de pinchos COMPARTIDA
+-- (caché por valor, de solo lectura) y Model:setSpike la cambiaba: el pincho aparecía en todas las casillas con el
+-- mismo valor y se copiaba a cada bloque pintado después
+function cases.editor_pinchos()
+    local Model = require 'src/editor/EditorModel'
+    local TC = require 'src/world/tiles/TileCodec'
+    local m = Model.new(10, 6, 'prueba')
+    local empty = m:get(5, 3)
+    m:setSpike(5, 3, 3, true, 0)
+    local _, _, sp0 = TC.decode(empty)
+    local cacheClean = not sp0[3].present
+    local others = 0
+    for r = 1, 6 do for c = 1, 10 do
+        if not (c == 5 and r == 3) and TC.hasSpikes(m:get(c, r)) then others = others + 1 end
+    end end
+    local one = 0
+    for i = 1, 4 do if TC.spike(m:get(5, 3), i) then one = one + 1 end end
+    m:setId(7, 3, 4)                                   -- (un bloque pintado después: sin pinchos)
+    local block = not TC.hasSpikes(m:get(7, 3))
+    check('editor_pinchos', cacheClean and others == 0 and one == 1 and block,
+        ('la caché sin tocar=%s · otras casillas con pincho=%d · pinchos en la casilla=%d · el bloque de después limpio=%s'):format(
+            tostring(cacheClean), others, one, tostring(block)))
+end
+
 -- UN CARTEL NO SE LO LLEVA EL VIENTO (el usuario, 2026-12-16: el soplo de los Soplones movía los carteles) y BORRAR
 -- una «ñ» quita el carácter entero (TextUtil.dropLast: el editor se caía al dibujar medio carácter)
 function cases.cartel_viento()
@@ -6709,7 +6734,7 @@ function love.load()
                          'puffer_through', 'puffer_concave', 'puffer_cycle', 'puffer_dry', 'flyer_anim', 'vuelo_libre', 'boxed_in',
                          'bloque_roto', 'activador', 'tramp_avanza', 'tramp_pinchos', 'tramp_enfriado', 'ping_icono',
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto',
-                         'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'roca_bomba', 'cartel_viento', 'tramp_saltos', 'llave', 'fabrica', 'tapa_base', 'manzana', 'meta',
+                         'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'roca_bomba', 'cartel_viento', 'tramp_saltos', 'llave', 'fabrica', 'editor_pinchos', 'tapa_base', 'manzana', 'meta',
                          'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'lava', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
                          'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'cinta_subirse', 'cinta_despegarse', 'cinta_red', 'cinta_colgado', 'cinta_banda', 'cinta_editor', 'cinta_jefe_cuerpo', 'cinta_cliente', 'cinta_banda_firme', 'cinta_cliente_base', 'cinta_enemigos_bajan', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
                          'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_come', 'planta_bomba',
