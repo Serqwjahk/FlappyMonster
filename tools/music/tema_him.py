@@ -10,21 +10,25 @@
 # apagándose) en mitad del tema.
 #
 # LA IDEA: la pieza del usuario vista DEL REVÉS, como en un espejo — calma, pero con algo que no está del todo bien:
-#   · LA INTRO ES SU FINAL AL REVÉS: el acorde de Fa con el que se apagaba su grabación, invertido en el tiempo, CRECE
-#     desde el silencio (sin golpe); luego el arpa entra con su textura y la caja de música canta EL MOTIVO DEL
+#   · LA INTRO: la estática del tocadiscos sola, y la música CRECE desde el silencio por debajo (sin golpe; hasta el
+#     retoque 2 era el acorde final de su grabación al revés); luego el arpa entra con su textura y la caja de música canta EL MOTIVO DEL
 #     ESPEJO (la llamada del juego reflejada, como en mirror_boss.py: Do5-Sol4-Mi4-Do4, que en Fa es la dominante y
 #     cae en su Fa).
-#   · Cada sección entra con un ACORDE AL REVÉS (crece hacia el primer tiempo): el espejo devuelve el sonido.
-#   · INSTRUMENTOS (todos nuevos): caja de música (su melodía), arpa (sus acordes, BAJOS), bajo sin trastes (sus notas
+#   · ESTÁTICA DE TOCADISCOS constante y sutil (siseo, crujidos, algún pop): un recuerdo grabado, visto desde
+#     el otro lado; en la intro empieza más fuerte y baja a su nivel según sube la música (sustituye a los
+#     acordes al revés, que el usuario quitó).
+#   · INSTRUMENTOS (todos nuevos): caja de música (SU MANO DERECHA ENTERA: su melodía va en octavas), arpa (los
+#     acordes de su mano izquierda, BAJOS), bajo sin trastes (sus notas
 #     graves), vidrio frotado y coro "oohs" (colchones), celesta (la octava de su melodía, como la tocaba él), y un
 #     LATIDO muy suave de timbal grave (lub-dub) en lugar de batería. Sin eco.
 #   · SU MELODÍA NO SE TOCA: la v5 YA es el tema "invertido" (el usuario, 2026-12-17) — no se invierte ni se
-#     reescribe nada suyo; el "espejo" está solo alrededor (la intro al revés, los acordes al revés, el motivo).
-#   · SIN DISONANCIAS: lo inquietante es el timbre y el revés, no choques: todo lo añadido sale de su armonía y quita
+#     reescribe nada suyo; el "espejo" está solo alrededor (la estática del recuerdo, el motivo del Espejo).
+#   · SIN DISONANCIAS: lo inquietante es el timbre y la estática, no choques: todo lo añadido sale de su armonía y quita
 #     el tono que forme 2.ª menor / 7.ª mayor / tritono con cualquier nota que suene.
 #
 # FORMA (70 BPM; compás 3,43 s = 151 200 muestras; bucle sin la "salida" de su pieza):
-#   INTRO 4   su final al revés (crece 2 compases) · Fa con el arpa · Si♭m · Do: el motivo del espejo → Fa.
+#   INTRO 4   la estática sola, fuerte, y la música crece por debajo (2 compases) mientras ella baja a su nivel ·
+#             Fa con el arpa · Si♭m · Do: el motivo del espejo → Fa.
 #   A 12      SU PIEZA, compases 1-12 (sus cuatro frases de tres compases; sin el cierre 13-14): caja de música + arpa
 #             suave + bajo; el vidrio entra donde entraban sus cuerdas (c7).
 #   B 8       EL OTRO LADO (puente nuevo, Re menor, el relativo): Rem | Si♭ | Solm | La | Rem | Si♭ | Solm7 | Do7 —
@@ -162,6 +166,31 @@ def check(verbose=True):
     return bad
 
 
+STATIC_DB, STATIC_IN = -27.0, 12.0                                   # nivel de la estática (dB bajo la música) · extra en la intro
+
+
+def vinyl(n, seed=7):
+    """ruido de TOCADISCOS: siseo suave (banda 400 Hz-7 kHz, más grave que blanco), crujidos cortos al azar (~9 por
+    segundo, amplitudes muy dispares) y algún "pop" más grave de vez en cuando. Determinista (semilla fija)."""
+    from scipy.signal import butter, lfilter
+    rng = np.random.default_rng(seed)
+    b, a = butter(2, [400 / (SR / 2), 7000 / (SR / 2)], 'band')
+    hiss = lfilter(b, a, rng.normal(0, 1, n))
+    hiss = lfilter([1], [1, -0.6], hiss)                                      # un poco más oscuro
+    hiss /= np.sqrt(np.mean(hiss ** 2))
+    crack = np.zeros(n)
+    k = int(0.0025 * SR); dec = np.exp(-np.arange(k) / (0.0004 * SR))
+    for pos in rng.integers(0, n - k, int(n / SR * 9)):
+        crack[pos:pos + k] += rng.choice([-1, 1]) * rng.pareto(2.5) * 0.9 * dec * rng.normal(0, 1, k)
+    bc, ac = butter(1, 1500 / (SR / 2), 'high')
+    crack = lfilter(bc, ac, crack)
+    pops = np.zeros(n)
+    kp = int(0.012 * SR); decp = np.exp(-np.arange(kp) / (0.003 * SR))
+    for pos in rng.integers(0, n - kp, max(1, int(n / SR * 0.35))):
+        pops[pos:pos + kp] += rng.choice([-1, 1]) * rng.uniform(1.5, 3.0) * decp * np.sin(np.arange(kp) * 2 * np.pi * 180 / SR)
+    return hiss * 0.55 + crack * 1.6 + pops * 0.8
+
+
 _ATT = {}
 
 
@@ -209,7 +238,7 @@ def build():
     for i, c in enumerate(H_IN):
         line = phrase(BOX_IN[i])
         snd = [m for k, d, m in line]
-        if i >= 2:                                                       # el arpa, cuando el revés ya llegó
+        if i >= 2:                                                       # el arpa, cuando la música ya ha crecido
             harp_texture(b0 + i, c, 0, 16, 40 if i == 2 else 46, snd)
         pad('glass', b0 + i, c, 0, 16, 50 + 4 * i, snd, 53, 65)
         for k, d, m in line:
@@ -219,14 +248,15 @@ def build():
     for sec in ('A', 'A2'):
         b0 = start(sec)
         inside = lambda k: k < PIECE * 16
-        for k, d, p, v in mel:
+        # la caja de música = SU MANO DERECHA ENTERA, como la tocó (su melodía va en octavas y a veces la nota de
+        # la melodía se sostiene bajo otra más aguda: separar "la de arriba" dejaba la melodía principal en el arpa)
+        for k, d, p, v in rh:
             if inside(k):
                 R['box'].add(t(b0, k), t(b0, k + d), p, min(112, v + 14))
-                if sec == 'A2':
-                    R['cel'].add(t(b0, k), t(b0, k + d), p + 12, int(v * 0.55))
-        for k, d, p, v in rh_rest:                                           # sus díadas → arpa, flojas
-            if inside(k):
-                R['harp'].add(t(b0, k), t(b0, k + d), p, int(v * 0.6))
+        if sec == 'A2':
+            for k, d, p, v in mel:                                           # la celesta: un brillo encima, flojo
+                if inside(k):
+                    R['cel'].add(t(b0, k), t(b0, k + d), p + 12, int(v * 0.5))
         for k, d, p, v in lh:
             if not inside(k):
                 continue
@@ -270,28 +300,6 @@ def build():
                                                                                   ('coro', P_OOH), ('vidrio', P_GLASS))))
     S = {k: GM.cached(r, n) for k, r in R.items()}
 
-    # ── ACORDES AL REVÉS (el espejo devuelve el sonido): crecen hacia el primer tiempo de la sección ──────────
-    def reversed_chord(notes_progs, secs):
-        y = np.zeros(int((secs + 3) * SR))
-        for prog, ms, v in notes_progs:
-            r = GM.Rec(prog)
-            for m in ms:
-                r.add(0.0, secs, m, v)
-            y[:] += r.render(len(y))
-        y = y[:int(secs * SR)]
-        y = y * np.linspace(0.2, 1, len(y)) ** 0.5                          # (sin el golpe del ataque al final)
-        return y[::-1].copy()
-    S['rev'] = np.zeros(n)
-
-    def put_rev(at_bar, y, gain=1.0):
-        e = int(at_bar * BAR * SR); a = e - len(y)
-        if a < 0: y, a = y[-a:], 0
-        S['rev'][a:e] += y * gain
-    F_CH = [(P_BOX, [65, 69, 72, 77], 70), (P_GLASS, [53, 57, 60, 65], 60), (P_HARP, [41, 53, 57, 60], 70)]
-    put_rev(2, reversed_chord(F_CH, 2 * BAR), 6.0)        # la intro: su final al revés (aquí sí se oye: ES la intro)
-    put_rev(start('A2'), reversed_chord([(P_BOX, [65, 69, 72], 60), (P_HARP, [41, 57, 60], 60)], BAR), 0.6)
-    put_rev(start('B'), reversed_chord([(P_BOX, [62, 65, 69], 60), (P_HARP, [38, 57, 62], 60)], BAR), 0.6)
-
     for k in S:
         S[k] = S[k] - np.mean(S[k])
 
@@ -299,7 +307,7 @@ def build():
         x = x[np.abs(x) > 1e-4]
         return np.sqrt(np.mean(x ** 2)) if len(x) else 0
     # mezcla (dB respecto a la caja de música, RMS mientras suena): acompañamiento BAJO
-    DB = {'box': -2, 'cel': -9, 'harp': -8, 'bass': -5, 'ooh': -6, 'glass': -6, 'beat': -12, 'rev': -15}   # rev: de fondo (el usuario)
+    DB = {'box': -2, 'cel': -10, 'harp': -8, 'bass': -5, 'ooh': -6, 'glass': -6, 'beat': -12}
     r0 = rms_on(S['box'])
     g = {k: (r0 * 10 ** (DB[k] / 20) / rms_on(S[k]) if rms_on(S[k]) > 0 else 0) for k in S}
     L = int(round(NBARS * BAR * SR))
@@ -307,6 +315,15 @@ def build():
     loop0 = int(round(INTRO_BARS * BAR * SR))
     fi = int(2 * BAR * SR)                                                  # la intro CRECE desde el silencio:
     y[:fi] *= 10 ** (np.linspace(-36, 0, fi) / 20)                          # −36 → 0 dB en dos compases, sin golpe
+    # LA ESTÁTICA DE TOCADISCOS (en lugar de los acordes al revés, el usuario): constante y sutil, STATIC_DB por
+    # debajo de la música; en la intro empieza STATIC_IN dB más fuerte y baja a su nivel según sube la música
+    music_rms = np.sqrt(np.mean(y[loop0:L] ** 2))
+    st_ = vinyl(len(y))
+    st_ *= music_rms * 10 ** (STATIC_DB / 20) / np.sqrt(np.mean(st_ ** 2))
+    env = np.ones(len(y)); ie = int(INTRO_BARS * BAR * SR)
+    env[:ie] = 10 ** (np.linspace(STATIC_IN, 0, ie) / 20)
+    y = y + st_ * env
+    S['static'] = st_ * env; g['static'] = 1.0
     out = y[:L].copy(); tail = y[L:]
     out[loop0:loop0 + len(tail)] += tail                                    # bucle sin costura
     out = F.master(out, LUFS, CEILING)

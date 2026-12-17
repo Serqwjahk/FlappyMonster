@@ -1117,3 +1117,8 @@ The user played a short piece: keyboard, F major, about 70 BPM with rubato, plus
     their top notes from E4 up went to the music box, so where the melody dips lower (bars 4-6) it fell to the harp
     at half volume. Now the box plays the right hand's top voice in every register. The user also asked for the
     reversed chords to sit in the background: −15 dB now, −4 dB before. The intro gets an explicit two-bar fade-in.
+  - Adjustment 2 (the user: "those few notes are not the whole melody"): the recording plays the melody IN OCTAVES,
+    and sometimes the melody note is held under a higher one. Taking "the top note" left the main melody (the lower
+    octave) on the harp. Now the music box plays their WHOLE right hand as played, and the harp only their left-hand
+    chords. The reversed chords are gone. In their place, constant, subtle RECORD-PLAYER STATIC (hiss, crackle, an
+    occasional pop), 27 dB under the music. It starts 12 dB louder in the intro and settles as the music rises.
