@@ -1,0 +1,114 @@
+# "Dentro de la mente del espejo": the Mirror's mind level (proposal, 2026-12-17)
+
+**Status:** proposal, nothing built except its MUSIC (`mente_espejo`, installed in 0.5.273; see
+[music-history](../audio/music-history.md)). Open decisions are at the end.
+
+## The user's idea
+
+A special level where the player goes INSIDE the mirror and sees "reality" as the Mirror sees it. The Mirror always
+wanted to be the monster, to be like him.
+
+- **The map** is quite large: pieces and fragments of the game's levels stitched together, somewhat out of order, as
+  one level. An amalgam of memories.
+- **The look**:
+  - everything in greyscale, but not completely: the original colours stay, faint;
+  - the whole screen under a distortion shader with some chromatic aberration;
+  - pieces of the camera plane, the foreground and the background "broken" with static, or "cut".
+- **The sound**: every sound effect with a slight distortion and echo.
+- **The inhabitants**: enemies and objects act strangely. Most have blurred black squares covering their faces or
+  parts of their bodies.
+
+## Opinion
+
+It is the best possible place for the game's lore. The story is "El Espejo Roto": every boss is a normal enemy grown
+by a shard of the Mirror, and the Reflection is a copy with inverted colours. A level made of the player's own
+journey, remembered wrong by someone who wanted to be him, closes that circle. It also costs little new art, because
+it re-uses the whole game. The risks and how to avoid them:
+
+1. **"Calm but not uncomfortable" applies to the level too.** The music was tuned to be eerie without dissonance. The
+   visuals should follow: distortion and aberration SOFT and CONSTANT, with glitches as accents, never strobing or
+   shaking all the time. It needs an accessibility switch: the existing ASSIST options (screen shake, flashes) reduce
+   it.
+2. **Readability:** with grey on grey, the player must still see what hurts. **Proposal: hazards and pickups keep
+   more colour than the scenery** (the Mirror remembers what hurt and what mattered). This is not a rule of
+   repainting: the desaturation shader takes a per-object "keep" value.
+3. **Platforms:** Switch and Android support shaders but no stencils (golden rule 9). With no shaders the level must
+   still be playable: `Shaders.get` returns nil and the level is drawn plain. Per-entity blur boxes use pre-made
+   images (assets), not a blur shader.
+
+## The map: an amalgam of memories
+
+- **A tool assembles it from pieces of real levels** (`tools/levelgen/`, like the other builders). It copies
+  rectangles of tiles, entities and decorations from existing level JSON files into one big level, and never
+  touches the source levels. The stitching between pieces is a SEAM of static (the "cut").
+- **Order:** proposal = the story, in reverse, like a memory going back. It starts in the volcano (where the Mirror
+  was) and ends in the meadow (where the monster started). The pieces inside each island are a bit out of order. Each
+  piece keeps its own island's tiles and materials, so the colours that survive the greyscale tell where you are.
+- **Size:** about 8 pieces of roughly 40-60 tiles each, one per island plus the Mirror's lair, with 2-3 checkpoints.
+  It is long, but every piece is something the player already knows.
+- **Optional, a memory that does not exist**: a final piece built for the level, the inside of the mirror frame. The
+  Reflection waits there, see below.
+
+## The look (render only: golden rule 1)
+
+- **Screen shader `mirror_mind`** (registered in `src/fx/Shaders.lua`, compiled at startup):
+  - desaturation to about 25 % colour, with hazards and pickups keeping more;
+  - a slow, small wave distortion;
+  - chromatic aberration of 1-2 screen pixels, horizontal;
+  - now and then (every few seconds, at random) a band of rows shifted sideways for a few frames: the glitch.
+
+  It needs the scene drawn to a canvas first. Check the cost on Switch with the perf scenes
+  (`docs/testing/performance.md`).
+- **Broken pieces on three planes** (camera / foreground, playfield, background): a new DECORATION type "tear". It is
+  an animated rectangle of static with ragged edges, from pre-made frames in `assets/images/` (golden rule 4). Some
+  tears cut a piece of the background and show it offset or missing. Being decorations, they are data placed in the
+  editor; they never touch the route (decorations never help the route).
+- **Black boxes over faces:** a generic, render-only overlay. Each entity type can say where its "face" is
+  (`faceBox` in its type table or enemy JSON; by default the top 40 % of its hitbox). Over it goes a black box with
+  soft, pixel-stepped edges (an image, not a blur) that jitters by one pixel. Bosses get it too. Golden rule 2: the
+  base draws it, a level flag switches it on.
+
+## Sound
+
+- The level JSON gets a sound-effects mode: `"sfx": "mirror"` (name to decide) = the existing ECHO (`Sound.setEcho`,
+  already used by the caves) + a slight distortion.
+- LÖVE's audio effects (`love.audio.setEffect`) may be missing on the Switch homebrew build and some Android devices.
+  Fallback = echo only, which already works everywhere. The music already carries its record-player static, so the
+  effect is for the sound effects only.
+
+## The inhabitants: strange behaviours (to choose)
+
+Each one is a TRAIT in the entity base (golden rule 2) that any enemy can switch on. None is new art. All of them
+also work on the server, because they are simulation.
+
+| # | Behaviour | What the player sees | Why it fits |
+|---|---|---|---|
+| 1 | **Reflection** (`mirrorMimic`) | the enemy copies the player's moves MIRRORED: he goes right, it goes left; he jumps, it jumps | the Mirror imitating the monster |
+| 2 | **Skipping record** (`rewindLoop`) | the enemy repeats 2-3 s of its movement and, with a crackle, jumps back to the start of the loop, like a scratched record | the music's record-player static |
+| 3 | **Echo** (`afterimage`) | a translucent copy follows its path one second behind (harmless, or harmful in late pieces) | the level's sound echo, made visible |
+| 4 | **Don't look at it** (`freezeWhenWatched`) | it only moves while the monster has his BACK to it; facing it, it freezes | the eerie side without a scare |
+| 5 | **Wrong size** (data, `scale`) | memories at the wrong size: a giant Gummy, a tiny Crabby | the bosses were normal enemies that grew |
+| 6 | **False memory** (`fakePickup`) | a star or a piece of food that dissolves into static when touched (only some: they never punish, golden rule 7 holds) | the Mirror remembers things that were not there |
+| 7 | **Bosses in the background** (decoration) | the giant silhouettes of the bosses go by in the background plane, covered by static and black boxes; they do not interact | the shards' memory |
+| 8 | **Its monster** (scripted) | a dark copy of the monster, with inverted colours, walks ahead of the player in the background now and then; in the last piece it reaches the exit first and waits there, turning to look at him | the Mirror wanted to be him |
+
+Personal pick for a first version: **1, 2, 4 and 8**. Together they tell the idea (copy, memory, unease, wanting to
+be him) without clutter. 5 and 7 cost almost nothing and add a lot of atmosphere.
+
+## How it would be built (order)
+
+1. The music (done: `mente_espejo`).
+2. The look: the screen shader + the level flag + the plain fallback. Captures with the visual harnesses.
+3. The black boxes (`faceBox`) and the tears (decoration + static frames).
+4. Sound: the `sfx` mode with echo and distortion.
+5. The behaviours that were chosen, one trait at a time, each with its test.
+6. The assembling tool and the level; then the user's pass in the editor.
+
+## Open decisions (for the user)
+
+1. **Where does it live?** After the Mirror, as a post-game secret level? Before the last boss? Free Play only for
+   now?
+2. **Which behaviours** from the table?
+3. **Order of the memories:** the story in reverse (proposal), random, or chosen by the user?
+4. **How much colour survives**, and should hazards and pickups keep more (proposal: yes)?
+5. **Online:** single-player only at first (proposal), or online too?

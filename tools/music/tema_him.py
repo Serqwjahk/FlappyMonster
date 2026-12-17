@@ -40,6 +40,8 @@
 #
 #   ~/.venvs/fm-music/bin/python tools/music/tema_him.py          → FlappyMonster_pruebas/musica/him/mente_espejo_*.ogg
 #   ... tema_him.py check                                           → solo los números de las líneas nuevas
+#   INSTALL=1 ... tema_him.py                                       → assets/music/worlds/mente_espejo/mente_espejo_intro|_loop.ogg
+#                                                                     + tools/music/mid/mente_espejo.mid (instalado 2026-12-17)
 import os, sys
 import numpy as np
 
@@ -311,6 +313,8 @@ def build():
         R[k].ev = [(max(0.0, a - adv), max(0.001, b - adv), m, v) for a, b, m, v in R[k].ev]
     print('  adelantos (ms): ' + ' '.join(f'{k} {1000 * _ATT[p]:.0f}' for k, p in (('caja', P_BOX), ('arpa', P_HARP),
                                                                                   ('coro', P_OOH), ('vidrio', P_GLASS))))
+    global EVENTS
+    EVENTS = R
     S = {k: GM.cached(r, n) for k, r in R.items()}
 
     for k in S:
@@ -364,11 +368,47 @@ def enc(x, path):
     print('  ' + path)
 
 
+EVENTS = {}
+
+
+def write_mid(path):
+    """el arreglo como MIDI (una pista por instrumento, a 70 BPM; los tiempos ya llevan su adelanto de ataque)"""
+    import mido
+    progs = {'box': P_BOX, 'cel': P_CEL, 'harp': P_HARP, 'bass': P_BASS, 'ooh': P_OOH, 'glass': P_GLASS}
+    mf = mido.MidiFile(type=1, ticks_per_beat=480)
+    t0 = mido.MidiTrack(); mf.tracks.append(t0)
+    t0 += [mido.MetaMessage('set_tempo', tempo=mido.bpm2tempo(BPM)), mido.MetaMessage('key_signature', key='F')]
+    tick = lambda s_: int(round(s_ * BPM / 60 * 480))
+    for ch, (k, rec) in enumerate(EVENTS.items()):
+        c = 9 if k == 'beat' else min(ch, 8)
+        tr = mido.MidiTrack(); mf.tracks.append(tr)
+        tr.append(mido.MetaMessage('track_name', name=k))
+        if k != 'beat':
+            tr.append(mido.Message('program_change', channel=c, program=progs[k]))
+        ev = []
+        for a, b, m, v in rec.ev:
+            ev += [(tick(b), 0, m, 0), (tick(a), 1, m, v)]
+        t = 0
+        for tt, on, m, v in sorted(ev):
+            tr.append(mido.Message('note_on' if on else 'note_off', channel=c, note=m, velocity=v if on else 0,
+                                   time=max(0, tt - t))); t = max(t, tt)
+    mf.save(path)
+    print('  ' + path)
+
+
 if __name__ == '__main__':
     check()
     if len(sys.argv) > 1 and sys.argv[1] == 'check':
         sys.exit()
     y, loop0 = build()
+    if os.environ.get('INSTALL'):                                            # INSTALL=1 → assets/music + tools/music/mid
+        base = F.out(NAME, 'ogg')[:-4]
+        k = int(0.006 * SR)
+        a = y[:loop0].copy(); a[-k:] *= np.linspace(1, 0, k)
+        enc(a, base + '_intro.ogg')
+        enc(y[loop0:], base + '_loop.ogg')
+        write_mid(F.out(NAME, 'mid'))
+        sys.exit()
     base = os.path.join(PRUEBAS, NAME)
     k = int(0.006 * SR)
     a = y[:loop0].copy(); a[-k:] *= np.linspace(1, 0, k)

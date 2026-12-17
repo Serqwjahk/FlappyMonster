@@ -49,6 +49,7 @@
     { "id": "jungla_2",   "name": "Río de Tambores", "intro": "worlds/jungla/jungla_2_intro.ogg", "loop": "worlds/jungla/jungla_2_loop.ogg", "volume": 0.66 },
     { "id": "jungla_bonus", "name": "Lianas", "intro": "worlds/jungla/jungla_bonus_intro.ogg", "loop": "worlds/jungla/jungla_bonus_loop.ogg", "volume": 0.66 },
     { "id": "tutorial",   "name": "Primeros Pasos", "intro": "worlds/tutorial/tutorial_intro.ogg", "loop": "worlds/tutorial/tutorial_loop.ogg", "volume": 0.64 },
+    { "id": "mente_espejo", "name": "La Mente del Espejo", "intro": "worlds/mente_espejo/mente_espejo_intro.ogg", "loop": "worlds/mente_espejo/mente_espejo_loop.ogg", "volume": 0.54 },
     { "id": "via_estelar", "name": "Vía Estelar", "file": "worlds/via_estelar/via_estelar.ogg", "bpm": 120, "volume": 0.71 },
     { "id": "estelar_pulsar", "name": "Púlsar", "file": "worlds/via_estelar/estelar_pulsar.ogg", "bpm": 140, "volume": 0.67 },
     { "id": "estelar_bonus", "name": "Polvo de Estrellas", "file": "worlds/via_estelar/estelar_bonus.ogg", "bpm": 126, "volume": 0.67 },
