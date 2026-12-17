@@ -1082,3 +1082,20 @@ The user's verdict is pending.
   the energy; −11.6 LUFS file, catalog volume 0.72 (`levels.py`) → −14.5 in game; decoded peak 0.86.
 - **Not listened to.** To judge by ear: whether it feels urgent but not stressful over many loops, and how it sounds
   at 1.35.
+
+### The user's own piece "him" → a relaxed theme (`tools/music/tema_him.py`, 2026-12-17, not installed)
+
+The user played a short piece: keyboard, F major, about 70 BPM with rubato, plus a strings pad from 0:21
+(`~/Descargas/him.m4a`). They asked for a MIDI and then a full relaxed track built on it. Each step and its verdict:
+- Transcription v1-v2 (basic-pitch plus reading the spectrogram by eye): "almost, but pieces are missing", then "from
+  0:21 you read a strings effect as fast piano notes". v4-v5 used the new method
+  ([transcription](transcription.md), `transcribir.py`); v5 "sounds right now".
+- Themes A "nana" (N163) and B "vibrafono", built on v1: the user preferred **B**. Then B rebuilt on v3 with a new B
+  section and a no-clash rule: "it sounds strange and uncoordinated, not developed". The causes found afterwards: the
+  melody and chords were wrong (bad transcription), a delay echo smeared the rhythm, the slow strings (GM 49) reached
+  half volume 0.29 s late, and celesta and music box played in the melody's register.
+- **v3 (B3, on transcription v5)**: the user's two hands are played AS PLAYED (right hand on vibraphone, left hand on
+  piano, their strings from bar 7, their velocities). Every added layer comes from their harmony and avoids the notes
+  sounding at that moment (0 clashes of m2 / M7 / tritone). The new B section (Dm–B♭–F–C–Dm–B♭–Gm7–C7) uses their
+  texture and their two motifs. Each layer starts early by its measured attack delay. No echo. Section A matches the
+  recording at 0.94 per bar (chroma). Awaiting the verdict; no game slot chosen yet.
