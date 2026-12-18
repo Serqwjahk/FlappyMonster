@@ -13,8 +13,7 @@
 #     de tres compases y crecen antes de volver a empezar;
 #   · el MOTIVO DEL ESPEJO (la llamada al revés) en los chelos, bajando, en el puente; metales graves sostenidos.
 # FORMA (intro corta, como las de los jefes): INTRO 2 (estática que crece, timbal y el motivo del Espejo) · A 12 (su
-# pieza con el pulso) · B 8 (el otro lado: puente con chelos, metales y timbales) · A' 12 (todo, más alto en capas) →
-# vuelve a A (su c12 → c1: su cadencia).
+# pieza con el pulso) · B 8 (EL TEMA DEL HÉROE de la pelea del Espejo original, en Re menor) · A' 12 (todo) → vuelve a A.
 #
 # VARIANTES (misma forma y notas):
 #   A "latido"   70 BPM, como el tema: la tensión es el pulso y el trémolo
@@ -22,6 +21,8 @@
 #                romperse) y GOLPES de metal cortos en cada cambio de acorde en A'
 #
 #   ~/.venvs/fm-music/bin/python tools/music/tema_him_jefe.py [A B]   → FlappyMonster_pruebas/musica/him/jefe_<v>_*.ogg
+#   INSTALL=1 … tema_him_jefe.py → assets/music/bosses/mente_espejo_jefe_intro|_loop.ogg + tools/music/mid/mente_espejo_jefe.mid
+#                                   (la A "latido" con el tema del héroe: la eligió el usuario, 2026-12-17)
 import os, sys
 import numpy as np
 
@@ -38,6 +39,25 @@ LUFS, CEILING = -11.5, 0.72
 
 P_BOX, P_CEL, P_PIZZ, P_TREM, P_CELLO, P_BRASS, P_LOWBR, P_BASS = 10, 8, 45, 44, 42, 61, 58, 35
 SECTIONS = [('IN', 2), ('A', TH.PIECE), ('B', 8), ('A2', TH.PIECE)]
+
+# B = "EL TEMA DEL HÉROE" (el usuario: en lugar del puente propio, el motivo de "level" que lleva la pelea del Espejo
+# original — tools/music/mirror_boss.py, T_F / CH_F: la muestra de la antigua música de nivel —). Allí va en Fa# menor y
+# 12/8 (Sim · Do# · Fa#m · Fa#m | Sim · Do# · Re · Mi); aquí, en RE MENOR (el relativo de su Fa mayor: una cuarta mayor
+# abajo) y en 4/4 con su 3+3+2 de vuelta (el de la música de nivel): Solm · La · Rem · Rem | Solm · La · Si♭ · Do — el
+# Do final lleva a su Fa (la vuelta a A es V → I). Una nota tocada: el compás 6 sube Do → Do# (sobre su La, la sensible
+# de Re menor armónico, como allí), para no chocar con el acorde.
+HERO = ["0:F5/8 8:D5/8",
+        "0:A5/3 3:G5/3 6:F5/2 8:E5/3 11:F5/3 14:G5/2",
+        "0:A4/3 3:C5/3 6:F5/2 8:E5/4 12:C5/2 14:D5/2",
+        "0:A4/12",
+        "0:Bb4/5 5:Bb4/1 6:C5/2 8:D5/3 11:C5/3 14:Bb4/2",
+        "0:C#5/5 5:C#5/1 6:D5/2 8:E5/3 11:D5/3 14:C#5/2",
+        "0:D5/8 8:Bb4/8",
+        "0:F5/4 4:E5/4 8:F5/4 12:G5/4"]
+H_HERO = ['Gm7', 'A7', 'Dm7', 'Dm', 'Gm', 'A7', 'Bb', 'C']        # (las séptimas que la melodía dibuja: su Fa sobre Solm…)
+TH.TONES.setdefault('A7', [9, 1, 4, 7]); TH.ROOT.setdefault('A7', 9)
+TH.TONES.setdefault('Dm7', [2, 5, 9, 0]); TH.ROOT.setdefault('Dm7', 2)
+HERO_PULSE = (0, 3, 6, 8, 11, 14)                     # el pizzicato del puente, en el 3+3+2 del tema
 INTRO_BARS = 2
 
 
@@ -124,29 +144,32 @@ def build(v):
                             R['brass'].add(t(b0 + i, h * 8), t(b0 + i, h * 8 + 2), m, 72)
             drums(b0 + i, i % 3 == 2, full)
 
-    # ── B: el otro lado — metales graves, el motivo del Espejo en los chelos, timbales que crecen ──
+    # ── B: EL TEMA DEL HÉROE — caja de música con los chelos una octava abajo, metales graves, el pulso en 3+3+2 ──
     b0 = starts['B']
-    for i, c in enumerate(TH.H_B):
-        ooh, box = TH.phrase(TH.OOH_B[i]), TH.phrase(TH.BOX_B[i])
-        snd = [m for k, d, m in ooh + box]
-        pulse(b0 + i, c, 0, 16, 66, fifth=True)
-        sustain('lowbr', b0 + i, c, 0, 16, 56, snd, 41, 53)
-        sustain('trem', b0 + i, c, 0, 16, 48, snd, 50, 62)
-        for k, d, m in box:                                                   # el motivo: caja arriba, chelos abajo
-            R['box'].add(t(b0 + i, k), t(b0 + i, k + d), m, 74)
-            R['cello'].add(t(b0 + i, k), t(b0 + i, k + d) - 0.02, m - 24, 72)
-        for k, d, m in ooh:
-            R['trem'].add(t(b0 + i, k), t(b0 + i, k + d) - 0.02, m, 46)
+    for i, c in enumerate(H_HERO):
+        notes = TH.phrase(HERO[i])
+        snd = [m for k, d, m in notes]
+        r = 40 + (TH.ROOT[c] - 40) % 12
+        R['bass'].add(t(b0 + i, 0), t(b0 + i, 16) - 0.02, r - 12, 76)
+        for k2, e in enumerate(HERO_PULSE):
+            R['pizz'].add(t(b0 + i, e), t(b0 + i, e + 1), r + (7 if k2 % 3 == 1 else 0), 72 if k2 in (0, 3) else 60)
+        sustain('lowbr', b0 + i, c, 0, 16, 58, snd, 41, 53)
+        sustain('trem', b0 + i, c, 0, 16, 50, snd, 50, 62)
+        for k, d, m in notes:
+            R['box'].add(t(b0 + i, k), t(b0 + i, k + d), m, 90)
+            R['cello'].add(t(b0 + i, k), t(b0 + i, k + d) - 0.02, m - 12, 70)
         drums(b0 + i, i in (3, 7), True)
-        if i >= 6:                                                            # redoble hacia la vuelta
-            for s in range(0, 16):
-                R['kit'].add(t(b0 + i, s), t(b0 + i, s + 1), 41, 30 + (i - 6) * 16 + s * 2)
+        if i >= 6:                                                            # redoble hacia la vuelta (Do → su Fa)
+            for st in range(0, 16):
+                R['kit'].add(t(b0 + i, st), t(b0 + i, st + 1), 41, 30 + (i - 6) * 16 + st * 2)
 
     print(f'  {v}: choques de lo añadido con lo que suena: {len(clashes)}')
     for k, prog in (('box', P_BOX), ('cel', P_CEL), ('pizz', P_PIZZ), ('trem', P_TREM), ('cello', P_CELLO),
                     ('brass', P_BRASS), ('lowbr', P_LOWBR), ('bass', P_BASS)):
         adv = TH.attack(prog)
         R[k].ev = [(max(0.0, a - adv), max(0.001, b - adv), m, vv) for a, b, m, vv in R[k].ev]
+    global EVENTS
+    EVENTS = (R, BPM)
     S = {k: GM.cached(r, n) for k, r in R.items()}
     for k in S: S[k] = S[k] - np.mean(S[k])
 
@@ -181,7 +204,44 @@ def build(v):
     return out, loop0
 
 
+EVENTS = None
+PROGS = {'box': P_BOX, 'cel': P_CEL, 'pizz': P_PIZZ, 'trem': P_TREM, 'cello': P_CELLO, 'brass': P_BRASS,
+         'lowbr': P_LOWBR, 'bass': P_BASS}
+
+
+def write_mid(path):
+    """el arreglo como MIDI (una pista por instrumento; los tiempos llevan su adelanto de ataque)"""
+    import mido
+    R, BPM = EVENTS
+    mf = mido.MidiFile(type=1, ticks_per_beat=480)
+    t0 = mido.MidiTrack(); mf.tracks.append(t0)
+    t0 += [mido.MetaMessage('set_tempo', tempo=mido.bpm2tempo(BPM)), mido.MetaMessage('key_signature', key='F')]
+    tick = lambda s_: int(round(s_ * BPM / 60 * 480))
+    for ch, (k, rec) in enumerate(R.items()):
+        c = 9 if k == 'kit' else min(ch, 8)
+        tr = mido.MidiTrack(); mf.tracks.append(tr)
+        tr.append(mido.MetaMessage('track_name', name=k))
+        if k != 'kit': tr.append(mido.Message('program_change', channel=c, program=PROGS[k]))
+        ev = []
+        for a, b, m, vv in rec.ev: ev += [(tick(b), 0, m, 0), (tick(a), 1, m, vv)]
+        t = 0
+        for tt, on, m, vv in sorted(ev):
+            tr.append(mido.Message('note_on' if on else 'note_off', channel=c, note=m, velocity=vv if on else 0, time=max(0, tt - t)))
+            t = max(t, tt)
+    mf.save(path)
+    print('  ' + path)
+
+
 if __name__ == '__main__':
+    if os.environ.get('INSTALL'):
+        y, loop0 = build('A')
+        base = F.out('mente_espejo_jefe', 'ogg')[:-4]
+        k = int(0.006 * SR)
+        a = y[:loop0].copy(); a[-k:] *= np.linspace(1, 0, k)
+        TH.enc(a, base + '_intro.ogg')
+        TH.enc(y[loop0:], base + '_loop.ogg')
+        write_mid(F.out('mente_espejo_jefe', 'mid'))
+        sys.exit()
     for v in [a for a in sys.argv[1:] if a in VNAME] or list(VNAME):
         y, loop0 = build(v)
         base = os.path.join(PRUEBAS, f'jefe_{v}_{VNAME[v]}')

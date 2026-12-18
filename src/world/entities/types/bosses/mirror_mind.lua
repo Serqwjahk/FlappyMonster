@@ -16,7 +16,8 @@
 --   5. ENTRADA (genérica de Boss, INTRO s): aparece bajo el cristal desde la estática. MUERTE propia ('dying_shatter'):
 --      el cristal se ROMPE entero (grietas por todo, trozos), el Reflejo se deshace en estática, las caras de la sala
 --      se DESTAPAN (level.mmUncovered: sin cuadros negros) y libera la zona; el espejo queda roto.
---   6. MÚSICA: la del nivel es silencio; durante la pelea suena `mente_espejo` (musicOverride); después, silencio.
+--   6. MÚSICA: la del nivel es silencio; durante la pelea suena `mente_espejo_jefe` (la versión tensa de la Mente del Espejo
+--      con el tema del héroe de la pelea original de puente: tools/music/tema_him_jefe.py; musicOverride); después, silencio.
 -- Un jugador (el nivel no se lista en línea); la simulación no toca love.graphics.
 local Entity      = require 'src/world/entities/base/Entity'
 local Boss        = require 'src/world/entities/base/Boss'
@@ -51,7 +52,7 @@ function MM:glassTop() return (self.glassRow - 1) * TILE_PX end
 function MM:glassBottom() return self.glassRow * TILE_PX end
 
 function MM:bossPhase() return self.phase or 1 end
-function MM:musicOverride() return (self:inFight() or self:inIntro()) and 'mente_espejo' or nil end
+function MM:musicOverride() return (self:inFight() or self:inIntro()) and 'mente_espejo_jefe' or nil end   -- (la versión tensa, con el tema del héroe)
 
 -- ── El reflejo: su sitio sale del jugador ────────────────────────────────────────────────────────────────────────
 function MM:reflect(level)

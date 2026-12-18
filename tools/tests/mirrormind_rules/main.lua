@@ -8,7 +8,7 @@
 --   muerte      el último golpe: el cristal se rompe ('dying_shatter'), las caras se destapan, suelta la zona y acaba
 --   entrada     la entrada genérica acaba ('ready') y la zona empieza la pelea
 --   alturas     con la física de verdad, cada pincho se alcanza andando, saltando o desde su plataforma
---   musica      en la pelea suena `mente_espejo`; antes y después, la del nivel (silencio)
+--   musica      en la pelea suena `mente_espejo_jefe`; antes y después, la del nivel (silencio)
 --   tools/tests/run.sh mirrormind_rules   (CASE=nombre)
 io.stdout:setvbuf('no')
 love.filesystem.setSymlinksEnabled(true)
@@ -216,9 +216,9 @@ end
 
 function cases.musica()
     local level, es, b = arena()
-    local inFight = b:musicOverride() == 'mente_espejo'
+    local inFight = b:musicOverride() == 'mente_espejo_jefe'
     b.state = 'dead'
-    check('musica', inFight and b:musicOverride() == nil and level.music == nil, ('en la pelea mente_espejo=%s · después nada=%s · el nivel, sin música=%s'):format(
+    check('musica', inFight and b:musicOverride() == nil and level.music == nil, ('en la pelea mente_espejo_jefe=%s · después nada=%s · el nivel, sin música=%s'):format(
         tostring(inFight), tostring(b:musicOverride() == nil), tostring(level.music == nil)))
 end
 

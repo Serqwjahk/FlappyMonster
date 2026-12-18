@@ -361,6 +361,7 @@ PATHS = {
     'map_jungla': 'map/map_jungla', 'map_costa_helada': 'map/map_costa_helada', 'map_flappy': 'map/map_flappy',
     'timer_switch': 'jingles/timer_switch',     # (temporizador.py: el Botón temporizador, un bucle corto)
     'mente_espejo': 'worlds/mente_espejo/mente_espejo',   # (tema_him.py: el nivel Dentro de la mente del espejo; intro + bucle)
+    'mente_espejo_jefe': 'bosses/mente_espejo_jefe',      # (tema_him_jefe.py A: la pelea con El Reflejo; intro + bucle)
 }
 
 

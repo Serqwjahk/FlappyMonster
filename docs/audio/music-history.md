@@ -1131,5 +1131,6 @@ The user played a short piece: keyboard, F major, about 70 BPM with rubato, plus
 
 The user asked for a tenser version of `mente_espejo` for the fight with the Reflection. It keeps their right hand,
 chords, bridge and motif. Two variants: A "latido" at 70 BPM, and B "cristal" at 84 BPM with a celesta and brass
-stabs. Not installed: awaiting the user's choice. The boss's `musicOverride` changes to the chosen track once it is
-installed (`bosses/`, `"boss": true`).
+stabs. The user chose **A**, and asked for the BRIDGE to be the "level" motif of the original Mirror fight, just as the
+intro quotes the Mirror's motif. The bridge became the hero theme of `mirror_boss.py`: D minor, 4/4 with its 3+3+2, and
+C → F as the way back. It was installed as `mente_espejo_jefe` (0.5.279), and the Reflection plays it.

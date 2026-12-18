@@ -11,8 +11,9 @@ single player only (the level is a `mirror` level, never listed online).
 - the art: `assets/images/fx/mirror/glass_crack-Sheet.png`, `glass_mark-Sheet.png` and `tear_tall-Sheet.png` (the
   hand), from `tools/art/fx/make_mirror_mind.py`; the body is the player's sprites with the invert shader;
 - the sounds: the Mirror's own, plus `mirrorSkip` and `mirrorFake`;
-- the music: `mente_espejo` during the fight only (`musicOverride`). The level has none, so before and after there is
-  silence.
+- the music: `mente_espejo_jefe` "El Otro Lado" during the fight only (`musicOverride`). It is the tense version of
+  the mind's theme, with the original Mirror fight's hero motif as its bridge (`tools/music/tema_him_jefe.py`). The
+  level has none, so before and after there is silence.
 
 **Harnesses:**
 - `mirrormind_rules`;
