@@ -2,7 +2,7 @@
 
 **Status: APPROVED by the user (2026-12-16, verdicts in §10). World 1 and 2 sketches approved (§11); 1-2 and 1-3 BUILT (not played yet). Entities
 now wait for the player (§12, built). Worlds 1, 2, 4 and 5 done (not played; world 3 kept).
-Next: world 6.**
+Next: world 6 — sketch written (§16), waiting for the user's OK.**
 
 The user (2026-12-16): the levels Claude generated in the first batches all look like the same level slightly
 remixed. Find every one of them, compare them with the levels the user made by hand (structure, layout, decoration),
@@ -776,7 +776,104 @@ start only when no player is near the object nor its start (never on screen), li
   five (Floating Isle, the Summit, Crystal Lake, the Silent Crypt, the Royal Quarry) were already fair: the first run's
   failures came from the greedy solver, whose path lengths are only approximate (`GW=24` now).
 
+## 16. World 6 — the sketch (2026-12-18, waiting for the user's OK)
+
+Same rules as §11 (two real routes per section, every side area pays, the player explores) plus the verdicts of
+§13-15: bombs / keys / switches REQUIRED where they appear, ground enemies roam, plain words on signs, **every water body
+has an exit from its bottom** (the player cannot swim: `watertraps`), bonus arenas FAIR (`bonusfair`). 6-1 sits at the
+BOTTOM of world 6 (target 6, not harder than 6-2). Legend as in §11, plus `Z` Freezer (arrow = where it fires), `I` ice,
+`-` thin ice, `~` freezing water, `▭` iceberg, `p` penguin, `>` / `<` conveyor, `V` dispenser pipe, `!` Activator,
+`Q` point zone.
+
+### 16.0 One new rule needed: the Freezer freezes water
+
+The approved idea of 6-1 ("the Freezers aim at the sea: water becomes ice platforms for a few seconds") **does not
+exist yet**: today the stream only freezes players and enemies (and the Big Snowball in its lake). Proposal, generic,
+in the base: **a Freezer stream that crosses a water surface freezes the cells it touches into thin ice that keeps its
+water** (the same tile the frozen tarn uses: it cracks under weight and breaks as always), and that ice **melts back
+to water** after the Freezer's `freezeTime` (+ a new prop `iceTime`, 0 = no ice, so the boss arenas keep behaving as
+the user tuned them). Built on what thin ice already has (the regrow queue in `LevelTiles`, the tile events the client
+receives), so single player, server and client agree; it blinks the last second like the ice block. Protocol + 1.
+After 6-1 any later level (and the 5-boss / 6-boss arenas, if the user wants) can use it.
+
+Second piece, data only: the **dispenser pipe** learns to drop **icebergs** (one name in its `ITEMS` list): the
+factory's ice press.
+
+### 6-1 `fabrica_criogenica` — "the factory that freezes the sea" (~140 × 30, target 6)
+
+The Evil Monster's cryo plant stands on the shore. Its sea intake runs under the ground floor, the ice press drops
+blocks of ice onto belts that carry them out to the bay, and on the roof the big DOCK GUNS freeze a road over the sea
+to the floes of 6-2. Tonight the dock guns are off. Three floors: you enter at the intake (bottom), climb through the
+machinery, and leave from the roof.
+
+```
+ roof        ═══ control room [!] ═══════     G      ┌dock┐  Z→ Z→ Z→     ~ ~ ~ ~ ~ ~ ~ ~ ~   ▭  F (the floes)
+ floor 2   ═catwalk═  Z↓  ═══  p   I I I I ramp \    │    │                  open sea
+ floor 1   V→ >>>>>>>>>>>> ▭  ~~~~~~~~ ▭ ~~~~ U    ║pump║ U  ~~  *  storage(cold, %snow piles: +)
+ intake  @  ~~Z→~~  =pipes=  g   ~~~~ U      c    ║hall║    C
+```
+
+1. *The intake* (1-25): the sea channel crosses the ground floor, 3 wide, freezing water. A Freezer on the wall fires
+   across its surface every 4 s: a thin-ice bridge for ~3 s (the sign: "The cold gun turns water into ice. Run while
+   it lasts!"). Fall in and an up-column puts you back on the bank, cold. A Gummy walks into the stream on purpose (a
+   frozen enemy is harmless: stomp it). Second route: the pipe rack above (drop-through planks), slower, food.
+2. *The ice press* (25-60): the dispenser pipe drops icebergs on a belt that carries them out of a hatch to the
+   cooling pool (freezing water, two up-columns): ride a block on the belt and jump from block to block across the
+   pool, or take the catwalk above, where a Freezer aimed DOWN freezes the catwalk's crabs (and you, if you stand under
+   it). Star 1 on the last block's path; checkpoint 1 at the pool's far bank.
+3. *The pump hall* (60-95): a tall hall with freezing water in two tanks; short bubble columns lift you tank to tank
+   (each shorter than the 2.5 s it takes to freeze), or the ice staircase on the side, where Penguins slide down at
+   you (stomp one and ride it as a sled down the ramp: the short way back to the storage room). The hidden star is in
+   the pump's housing, seen through a fake wall from the tank.
+4. *The cold storage* (side, under floor 2): an ice-floored room, Penguins, three packed-snow piles: one hides the
+   extra life (the others: food, nothing). Optional.
+5. *The roof and the dock* (95-140, checkpoint 2): the dock over the open sea: too wide to jump, the dock guns quiet.
+   The sign: "The big cold guns are off. Who switched them off?" The Activator is in the CONTROL ROOM, back at the other
+   end of the roof (the branch that looks optional, as the sluice of 2-1): hit it and the three dock guns fire at once,
+   freezing a road over the sea; it lasts long enough (~10 s) to run back and cross, and hitting the switch again
+   fires them again. Gusts on the roof push you toward the edge. The finish on the first floe.
+
+Enemies: Gummies and Crabbies of the ice, Penguins, a hopper; spikefall (icicles) in the pump hall. Mode list as now
+(race, hunt, hide). Saves: `Save.REBUILT` forgets the old taken lives. Not a menu scene (the bot cannot use the switch).
+
+### 6-B `lago_de_cristal` — "the frozen lake" (rebuild, KOTH, ~80 × 22)
+
+A lake frozen in thin ice between two snowy banks, symmetric around the centre (§15: same race to the first zone).
+The whole lake floor is thin ice over freezing water: it cracks and breaks as players fight on it (and grows back), so
+the arena changes during the match. Under it, up-columns at both banks and in the middle (nobody stays trapped).
+
+```
+     bank      ═══                 Q (centre: the island)                ═══      bank
+   @  ###   G      -  -  -  -  -  ▭Q   ####   ▭Q -  -  -  -  -  -     G   ###   bot
+   ##### ------------------------- ######## -------------------------  #####
+         ~~~~~~~~~ U ~~~~~~~~~~~~~ ######## ~~~~~~~~~~~~~ U ~~~~~~~~~
+```
+
+- Zone 1, the most central: the rock island in the middle (fixed). Then zones RIDING two icebergs frozen into the lake
+  on both sides; two Gusts on the banks blow when they fire, so the floes (and their zones) drift once the ice
+  around them breaks. Players can push a floe too (shove it away from the other player).
+- A Freezer on each bank, interval: it re-freezes a strip of the lake (the new rule), so the ice comes back faster
+  near the banks than in the middle.
+- Check: `bonusfair`, `watertraps`; `bot_nav` (the bot must handle broken ice and floes: if it cannot, the floes
+  become fixed islands).
+
+### 6-boss `glaciar_cangrejo` — the approach (polish, the arena untouched)
+
+The ~80 columns before the arena become **the glacier's crevasse**: down into a crack in the glacier (glacier ice and
+ice pillars, icicle Crabbies hiding in the ceiling, as their boss does), a thin-ice bridge over the deep part with
+the extra life under it (reached by a ledge, out by an up-column), then up the far wall to the checkpoint at the
+arena's gate. Decoration ≥ 4 per 10 columns. The user's edits in the arena are not touched.
+
+### 6-2…6-4
+
+Kept (§8). After 6-1 the user plays world 6 in order and decides whether they need more pressure.
+
+### Order of work
+
+The Freezer rule (16.0) + the iceberg dispenser → 6-1 → 6-B → the 6-boss approach. One release for the island.
+
 ## History
 
 - 2026-12-16: analysis and proposal written. The user approved it (§10) with two rules: objects free after their
   introduction, and no linear or vertical levels (routes to choose, things to explore). Worlds 1 and 2 sketched (§11).
+- 2026-12-18: world 6 sketched (§16): the Freezer has to learn to freeze water first (16.0).
