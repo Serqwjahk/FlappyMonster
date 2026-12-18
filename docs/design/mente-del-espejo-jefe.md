@@ -86,7 +86,13 @@ through. To win, you make your own ghosts surround it. Each hit adds static and 
 2. Its own level at the end of the mind level, or separate in Free Play?
 3. Does the mirror end restored, or broken for good?
 
-## Rework (to choose; the user's playtest of 0.5.279)
+## Rework, first round (rejected: not built on the original fight)
+
+The user: "did you first check how the original Mirror fight works?" It had not been done. R1 is in fact the
+original Mirror's own mechanic, the delayed copy, and none of the three is the INVERSE of that fight. They are kept
+here only as a record.
+
+### (was) Rework (to choose; the user's playtest of 0.5.279)
 
 The user, playing it from the editor: "algo raro… ni muy divertido ni muy difícil ni intuitivo"; a total rework of
 the arena and the main mechanic. Why the built fight fails: you never touch the enemy, you steer a copy you watch
@@ -132,4 +138,53 @@ third of its life, the shatter death and the uncovered world, the music override
 - **Phases.** More frames, the frames swap places, and two real ones at once.
 - **Why.** It is a mix of reading and reflexes. The tell is "don't look at it" from the level.
 - **Risk.** It is slower, and it can feel like guessing if the tell is too subtle.
+
+## Rework, second round: the original fight, from the other side (to choose)
+
+**The user's idea (2026-12-17):** this battle is the "inverse" of the original. To the Mirror it is doing the right
+thing, and YOU are the villain: you crashed into it and broke it, and you keep its shards.
+
+**The original fight** ([mirror](../bosses/mirror.md), `ruta_del_espejo`, arena `arenas/jefe_espejo.json`):
+- The Mirror copies you: a real player body that replays your inputs with a delay.
+- Its attacks, every few seconds of copying: it shatters, appears in a floating mirror above you that follows you,
+  locks and dives (a floor mark, the platforms shelter you); or it appears on a platform and leaps to ground-pound
+  where you stand.
+- Afterwards it is dazed ('recover'), and YOUR ground pound on it is the only hit.
+- In phases 2 and 3 its attacks chain 2 and 3 times and the copy delay shortens. The broken glass rises from the
+  floor and throws you up.
+- It laughs at every death.
+
+### I1. "You are the Mirror" (the roles swapped) — recommended
+
+- **The arena.** The original arena seen from the other side: mirrored left to right, inverted colours, the same
+  platforms.
+- **The Reflection plays the HERO.** It has a real player body driven by the bonus bot (`src/ai/Bot.lua`: a real
+  `PlayerAdventure`, it walks the arena's nav graph, jumps, double-jumps and ground-pounds; `opts.mortal`,
+  `opts.dodge`). It hunts you like you hunted the Mirror: it waits for an opening and ground-pounds you.
+- **You have the Mirror's attacks.** The ground-pound button shatters you, also on the ground, with a cooldown. You
+  reappear in the floating mirror above it; the mirror follows it, locks, and you dive. A hit is damage.
+- **It dodges like a player.** It reads the floor mark and shelters under a platform: what the original taught you,
+  it uses now.
+- **Miss and you are dazed** (the original's 'recover'). That is its chance: it ground-pounds you.
+- **Phases, as the original's, reversed.**
+  - 2: you can chain two dives, and it double-jumps out of the mark.
+  - 3: the broken glass rises under YOU (the Reflection is at home: it does not hurt it).
+- **The laugh, reversed.** When you die it does not laugh, it sighs with relief. When you hit it, it cries out with
+  your voice.
+- **The ending.** Your last dive breaks it, and the mirror is left broken (the user's choice). From its side, you
+  broke it AGAIN: the villain wins.
+- **How it is built.** Mostly reused: the bot, the Mirror's portal, dive and mark (`Mirror.drawPortal/drawMark`),
+  and `bossglass`. New: a player ability given by the level (the warp + dive, in the player base, switched on by a
+  level key) and the bot's "hunt" goal. Single player only, like the level.
+
+### I2. "The escape, reversed" (it runs, you push)
+
+- **The source.** The inverse of La Huida del Espejo: there it pushed you toward the deadly edge of an auto-scroll
+  run.
+- **The fight.** The camera runs to the LEFT. The Reflection, with a real player body (the bot with `dodge`), runs
+  and jumps the obstacles. You chase it with the chase's attacks (pounce, dash, dive from a floating mirror) and push
+  it toward the edge.
+- **The win.** Each time it touches the edge it loses a piece. Three pieces and it breaks.
+- **Its point of view.** It is escaping a monster.
+- **Risk.** Less of a duel, more of a run. It needs its own auto-scroll stretch, not a one-screen arena.
 

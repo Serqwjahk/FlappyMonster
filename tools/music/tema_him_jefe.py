@@ -20,12 +20,12 @@
 #   B "cristal"  84 BPM, más deprisa: además, la CELESTA en semicorcheas por las notas del acorde (cristal que va a
 #                romperse) y GOLPES de metal cortos en cada cambio de acorde en A'
 #   C "espejo"   la A (70 BPM, SIN subir el tempo) con la instrumentación de la pelea del Espejo original
-#                (tools/music/mirror_boss.py; el usuario, 2026-12-17): su BAJO SLAP al galope (larga-corta, la corta una
-#                octava arriba: en 4/4, corchea con puntillo + semicorchea en cada tiempo), su BATERÍA DPCM (bombo al
-#                galope, caja en 2 y 4, charles de ruido en semicorcheas, timbales al cerrar cada frase, platillos al
-#                entrar las secciones, la subida de ruido antes de volver), sus GOLPES de quinta (pulso 25 %), su
-#                ARPEGIO de pulso fino y su SIERRA VRC6 doblando la melodía una octava abajo en A' y en el tema del
-#                héroe (allí es la voz del tema, como en la original). Fuera el bajo y la batería GM de la A.
+#                (tools/music/mirror_boss.py; el usuario, 2026-12-17): su BAJO SLAP, su BATERÍA DPCM (caja en 2 y 4,
+#                charles de ruido, timbales al cerrar cada frase, platillos al entrar las secciones, la subida de ruido
+#                antes de volver), su ARPEGIO de pulso fino y su SIERRA VRC6. Fuera el bajo y la batería GM de la A.
+#                En el TEMA DEL HÉROE, como allí: galope (corchea con puntillo + semicorchea), golpes de quinta y la
+#                sierra una octava abajo. En SU PIEZA, al paso de sus corcheas rectas (2.ª ronda: el galope "no combinaba
+#                para nada" con ella): bajo en corcheas, bombo recto, sin golpes de quinta, la sierra al unísono.
 #
 #   ~/.venvs/fm-music/bin/python tools/music/tema_him_jefe.py [A B]   → FlappyMonster_pruebas/musica/him/jefe_<v>_*.ogg
 #   INSTALL=1 … tema_him_jefe.py → assets/music/bosses/mente_espejo_jefe_intro|_loop.ogg + tools/music/mid/mente_espejo_jefe.mid
@@ -249,15 +249,23 @@ def chip_layers(t, starts, BAR, S16, n, mel, rh, lh, clashes):
     def sounding(notes, w0, w1):
         return [p for k, d, p, vv in notes if k < w1 and k + d > w0]
 
-    def harmony(bar, c, s0, ln, snd, heavy):
-        """bajo al galope, golpes de quinta y (fuerte) arpegio sobre el acorde `c` en los pasos s0..s0+ln"""
+    def harmony(bar, c, s0, ln, snd, heavy, gallop):
+        """bajo, golpes de quinta (solo al galope) y (fuerte) arpegio sobre el acorde `c` en los pasos s0..s0+ln.
+        AL GALOPE (el tema del héroe, que trae el 3+3+2): corchea con puntillo + semicorchea arriba, como allí.
+        EN SU PIEZA, CORCHEAS RECTAS (el usuario, 2026-12-17: la C "no combina para nada" con la parte normal; su mano
+        derecha lleva díadas en corcheas rectas — 0·2·4… — y el galope las pisaba en la semicorchea 3; los golpes de
+        quinta, en su registro — Fa#3-Fa4 —, sobre sus díadas): el bajo en corcheas, raíz y octava, y sin golpes."""
         r = TH.ROOT[c]
-        for st in range(s0, s0 + ln, 4):                       # GALOPE: corchea con puntillo + semicorchea arriba
-            slap.add(t(bar, st), t(bar, st + 2.8), lo(r), 104)
-            slap.add(t(bar, st + 3), t(bar, st + 3.9), lo(r) + 12, 92)
+        if gallop:
+            for st in range(s0, s0 + ln, 4):
+                slap.add(t(bar, st), t(bar, st + 2.8), lo(r), 104)
+                slap.add(t(bar, st + 3), t(bar, st + 3.9), lo(r) + 12, 92)
+        else:
+            for st in range(s0, s0 + ln, 2):
+                slap.add(t(bar, st), t(bar, st + 1.8), lo(r) + (12 if st % 4 == 2 else 0), 104 if st % 8 == 0 else 90)
         ok = TH.safe(c, snd)
         root = 54 + (r - 54) % 12
-        pair = [m for m in (root, root + 7) if m % 12 in ok]
+        pair = [m for m in (root, root + 7) if m % 12 in ok] if gallop else []
         for st in ((s0, s0 + 4) if heavy else (s0,)):         # golpes de quinta (en lo fuerte, en cada tiempo)
             for ch, m in zip(('c1', 'c2'), pair):
                 F.play(Cn[ch], t(bar, st), t(bar, st + 1.6), m, MB.I_STAB, release=2)
@@ -269,14 +277,16 @@ def chip_layers(t, starts, BAR, S16, n, mel, rh, lh, clashes):
                     m = tones[k % len(tones)] + (12 if k >= ln // 2 else 0)
                     F.play(Cn['arp'], t(bar, s0 + k), t(bar, s0 + k + 0.7), m, MB.I_ARP, release=0)
 
-    def kit(bar, heavy, phrase_end, first, last_bar):
+    def kit(bar, heavy, phrase_end, first, last_bar, gallop):
         for st in range(16):
             tt = t(bar, st)
-            if st % 4 in (0, 3) and (heavy or st % 8 in (0, 3)):            # bombo al galope (en A, a medio tiempo)
-                hit(kick, TN.KICK, tt, 1.0 if st in (0, 8) else (0.85 if st % 4 == 0 else 0.7))
+            if gallop:                                                      # bombo al galope (el héroe)
+                if st % 4 in (0, 3): hit(kick, TN.KICK, tt, 1.0 if st in (0, 8) else (0.85 if st % 4 == 0 else 0.7))
+            elif st in ((0, 6, 8) if heavy else (0, 8)):                    # en su pieza: recto, en corcheas
+                hit(kick, TN.KICK, tt, 1.0 if st in (0, 8) else 0.75)
             if st in (4, 12): snare(tt, 1.0)
-            elif heavy and st in (10, 14): snare(tt, 0.35, [6, 3, 1])
-            if st not in (4, 12):
+            elif heavy and st in ((10, 14) if gallop else (14,)): snare(tt, 0.35, [6, 3, 1])
+            if st not in (4, 12) and (gallop or st % 2 == 0):               # charles: semicorcheas / corcheas
                 NZ['hat'].hit(tt, 1, [5, 2, 1] if st % 4 == 0 else ([3, 1] if st % 2 == 0 else [2, 1]))
             if phrase_end and st >= 10:                                     # timbales que cierran la frase
                 hit(tom, W.TOMS[min(2, (st - 10) // 2)], tt, 0.9)
@@ -290,14 +300,15 @@ def chip_layers(t, starts, BAR, S16, n, mel, rh, lh, clashes):
             x = i / (nn - 1)
             NZ['fx'].hit(t(bar, 0) + i / 60.0, int(round(9 - 7 * x)), [max(1, int(round(10 * x ** 1.5)))])
 
-    def lead(bar, k, d, m, heavy):
+    def lead(bar, k, d, m, heavy, down=12):
         t0, t1 = t(bar, k), t(bar, k + d * 0.93)
-        F.play(Cn['lead'], t0, t1, m - 12, MB.I_SAW, q=F.q_saw, release=2 if d <= 2 else 3)
+        F.play(Cn['lead'], t0, t1, m - down, MB.I_SAW, q=F.q_saw, release=2 if d <= 2 else 3)
+        up = 12 if down == 0 else 0                           # (con la sierra al unísono, el pulso una octava arriba)
         if d >= 4:                                            # sobre las notas largas el pulso TREMOLA (como allí)
             for i_ in range(int(d) // 2):
-                F.play(Cn['dbl'], t(bar, k + 2 * i_), t(bar, k + 2 * i_ + 1.2), m, MB.I_PUL, release=1)
+                F.play(Cn['dbl'], t(bar, k + 2 * i_), t(bar, k + 2 * i_ + 1.2), m + up, MB.I_PUL, release=1)
         elif heavy:
-            F.play(Cn['dbl'], t0, t1, m, MB.I_PUL, release=2)
+            F.play(Cn['dbl'], t0, t1, m + up, MB.I_PUL, release=2)
 
     # ── INTRO: timbales y bombo profundo en 1 y 3; el 2.º compás, en cada tiempo, con el redoble y la subida ──
     b0 = starts['IN']
@@ -317,20 +328,20 @@ def chip_layers(t, starts, BAR, S16, n, mel, rh, lh, clashes):
         for i in range(TH.PIECE):
             for h, c in enumerate(TH.H_PIECE[i].split()):
                 w0 = i * 16 + h * 8
-                harmony(b0 + i, c, h * 8, 8, sounding(rh + lh, w0, w0 + 8), heavy)
-            kit(b0 + i, heavy, i % 3 == 2 and i < TH.PIECE - 1, i == 0 or (heavy and i % 3 == 0), False)
-        if heavy:
+                harmony(b0 + i, c, h * 8, 8, sounding(rh + lh, w0, w0 + 8), heavy, False)
+            kit(b0 + i, heavy, i % 3 == 2 and i < TH.PIECE - 1, i == 0 or (heavy and i % 3 == 0), False, False)
+        if heavy:                     # (la sierra, AL UNÍSONO con su melodía: una octava abajo caía sobre sus díadas)
             for k, d, p, vv in mel:
-                if k < TH.PIECE * 16: lead(b0 + k // 16, k % 16, d, p, True)
+                if k < TH.PIECE * 16: lead(b0 + k // 16, k % 16, d, p, True, down=0)
 
     # ── B: EL TEMA DEL HÉROE en la sierra (su voz en la original), todo fuerte; subida de ruido antes de volver ──
     b0 = starts['B']
     for i, c in enumerate(H_HERO):
         notes = TH.phrase(HERO[i])
         snd = [m for k, d, m in notes]
-        harmony(b0 + i, c, 0, 8, snd, True); harmony(b0 + i, c, 8, 8, snd, True)
+        harmony(b0 + i, c, 0, 8, snd, True, True); harmony(b0 + i, c, 8, 8, snd, True, True)
         for k, d, m in notes: lead(b0 + i, k, d, m, True)
-        kit(b0 + i, True, i == 3, i in (0, 4), i == 7)
+        kit(b0 + i, True, i == 3, i in (0, 4), i == 7, True)
     riser(b0 + 7)
 
     tail = n
