@@ -123,6 +123,7 @@ function love.load()
     bad:connect()
 end
 PERFLOG = os.getenv('PERF') and { upd = 0, draw = 0, n = 0 } or nil
+local rd                                   -- (WANTREAD: la minicinemática)
 function love.update(dt)
     t = t + dt
     Timer.update(dt); Sound.update(dt); NC:update(dt); bot.c:update(); bad:update()
@@ -164,6 +165,29 @@ function love.update(dt)
     if PERFLOG then PERFLOG.upd, PERFLOG.n = PERFLOG.upd + love.timer.getTime() - perfT0, PERFLOG.n + 1 end
     Input = package.loaded['input']
     if st and st.localPaInit then frames = frames + 1 end
+    -- WANTREAD=1: una MINICINEMÁTICA en el cliente (src/ui/Showcase.lua) a los 7 s de empezar la ronda: su jugador
+    -- predicho queda quieto e intocable (`reading`, bit IN_READ que también ve el servidor), la cámara se va y vuelve y
+    -- la predicción no se desvía; al acabar, normal otra vez
+    if os.getenv('WANTREAD') and st and st.localPa and intro and intro.rs then
+        rd = rd or {}
+        local pa = st.localPa
+        if not rd.started and t > intro.rs + 7 then
+            rd.started, rd.x0 = true, pa.x
+            st.showcase = require('src/ui/Showcase').new({ points = { { x = pa.x + 900, y = pa.y, hold = 1.5 } },
+                                                           text = 'tut.coldgun', camX = st.camX, camY = st.camY })
+        end
+        if st.showcase then
+            rd.n = (rd.n or 0) + 1
+            if pa.reading then rd.reading = (rd.reading or 0) + 1 end
+            if pa:isInvulnerable() then rd.safe = (rd.safe or 0) + 1 end
+            rd.err = math.max(rd.err or 0, st.predictor and st.predictor.lastError or 0)
+            rd.away = math.max(rd.away or 0, math.abs(st.camX - (pa.x - WINDOW_W / 2)))
+        elseif rd.started and not rd.endT then
+            rd.endT = t
+        elseif rd.endT and t > rd.endT + 0.5 and rd.after == nil then
+            rd.after = pa.reading == true
+        end
+    end
     if os.getenv('WANTOXY') and st and st.level then
         for _, v in ipairs(st.level.vents or {}) do oxySeen = math.max(oxySeen or 0, #v.oxyBubbles) end
     end
@@ -303,6 +327,16 @@ function love.update(dt)
                 if not watch.states[w] then print('Error: el cliente no vio el estado ' .. w) end
             end
             print(('jugador local empujado: %d veces, mayor corrección tras el empujón %.1f px'):format(watch.shoves or 0, watch.shoveErr or 0))
+            if os.getenv('WANTREAD') then
+                rd = rd or {}
+                print(('minicinemática: %d fotogramas, leyendo %d, intocable %d · la cámara se alejó %.0f px · mayor corrección %.1f px · al acabar sigue leyendo=%s'):format(
+                    rd.n or 0, rd.reading or 0, rd.safe or 0, rd.away or 0, rd.err or 0, tostring(rd.after)))
+                if (rd.n or 0) < 60 then print('Error: la minicinemática no llegó a verse') end
+                if (rd.reading or 0) < (rd.n or 0) - 6 or (rd.safe or 0) < (rd.n or 0) - 6 then print('Error: el jugador no quedó quieto e intocable mientras') end
+                if (rd.away or 0) < 600 then print('Error: la cámara no se movió') end
+                if (rd.err or 0) > 8 then print(('Error: corrección %.1f px durante la minicinemática (el servidor no lo sabía)'):format(rd.err)) end
+                if rd.after ~= false then print('Error: al acabar seguía leyendo') end
+            end
             if os.getenv('WANTSHOVE') then
                 local maxErr = tonumber(os.getenv('SHOVE_ERR')) or 48
                 if (watch.shoves or 0) == 0 then print('Error: el jugador local nunca salió empujado') end

@@ -73,6 +73,7 @@ bot_nav
 bot_nav FRESH=1 -- nuevos.json
 flappy_hud
 hud_layout
+showcase_rules
 edge_look
 update_boot FM_UPDATE=1
 online_menus META=tools/tests/online_menus/meta.json
@@ -92,6 +93,7 @@ online_smoke LEVEL=assets/levels/lluvia_pinchos.json MODE=race SECS=22 WATCH=rai
 online_smoke LEVEL=tools/levelgen/arenas/bombas.json MODE=race SECS=12 WATCH=bomb WANT=lit,exploding
 online_smoke LEVEL=tools/levelgen/arenas/hielo.json MODE=race SECS=10 WANTTILES=thin_ice_1,thin_ice_2,thin_ice_3,empty
 online_smoke LEVEL=tools/tests/online_smoke/congelador_agua.json MODE=race SECS=14 WATCH=cryo WANTTILES=thin_ice,thin_ice_3
+online_smoke LEVEL=assets/levels/fabrica_criogenica.json MODE=race SECS=16 WATCH=cryo WANTREAD=1
 online_smoke LEVEL=tools/tests/avalanche_rules/montana.json MODE=race SECS=12 WATCH=avalanche WANT=warn,pour,drain
 online_smoke LEVEL=tools/tests/online_smoke/planta.json MODE=race SECS=12 WATCH=carnivoreplant WANT=hold WANTGULP=1
 online_smoke LEVEL=tools/tests/iceberg_rules/costa.json MODE=race SECS=14 WATCH=iceberg WANT=warn,sunk WANTICE=1

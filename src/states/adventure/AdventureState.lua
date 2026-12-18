@@ -14,6 +14,8 @@ local PlayerAdventure = require 'src/player/PlayerAdventure'
 local PlayRecorder    = require 'src/core/PlayRecorder'
 local Entities        = require 'src/world/entities/Entities'
 local Carry           = require 'src/world/systems/Carry'
+local Showcase        = require 'src/ui/Showcase'
+local Hint            = require('src/world/entities/types/items/hint').class
 local Entity          = require 'src/world/entities/base/Entity'
 local Particles       = require 'src/fx/Particles'
 local BossZones       = require 'src/world/systems/BossZones'
@@ -123,6 +125,8 @@ function AdventureState:enter(args)
     self.level.difficulty = Difficulty.valid(args.difficulty) and args.difficulty or nil
     Difficulty.bind(self.level)
     self.level.eventCheckpoint = args.eventCheckpoint              -- (Mega Mashup: el punto de control del evento)
+    -- (los Activadores que pulsa el jugador: lo que enseñan — AdventureState:_revealToggles, src/ui/Showcase.lua —)
+    if not self.demo then self.level.toggleLog = {} end
     -- Hielo fino que se agrieta / rompe (lo decide el nivel): partículas y sonido
     -- (`from` = 'melt': el agua que heló un Congelador se agrieta sola al derretirse: sin sonido hasta romperse)
     self.level.tileFx = function(kind, c, r, from)
@@ -422,7 +426,37 @@ function AdventureState:renderPopups()
     love.graphics.setColor(1, 1, 1, 1)
 end
 
+-- Lo que ENSEÑA un Activador pulsado (prop `reveal` de lo conectado a él, fuera de la pantalla, la primera vez):
+-- una minicinemática con el mundo en marcha (src/ui/Showcase.lua)
+function AdventureState:_revealToggles()
+    local log = self.level.toggleLog
+    if not log or #log == 0 then return end
+    self.level.toggleLog = {}
+    if self.demo or self.showcase or self.player.dying then return end
+    self._revealed = self._revealed or {}
+    local pts = {}
+    for _, t in ipairs(log) do
+        for _, p in ipairs(Showcase.revealPoints(self.level, self.enemies, t[1], t[2], self.camX, self.camY, self._revealed)) do pts[#pts + 1] = p end
+    end
+    if #pts > 0 then
+        self.showcase = Showcase.new({ points = pts, camX = self.camX, camY = self.camY })
+        self.showcase.live, self.player.reading = true, true
+    end
+end
+
 function AdventureState:updateCamera(dt)
+    -- (una minicinemática manda en la cámara: src/ui/Showcase.lua)
+    if self.showcase then
+        local hx = math.max(0, math.min(self.level.widthPx - WINDOW_W, self.player.x - WINDOW_W / 2))
+        local hy = math.max(0, math.min(self.level.heightPx - WINDOW_H, self.player.y - WINDOW_H / 2))
+        local cx, cy = self.showcase:update(dt, hx, hy)
+        if cx then
+            self.camX = math.max(0, math.min(self.level.widthPx - WINDOW_W, cx))
+            self.camY = math.max(0, math.min(self.level.heightPx - WINDOW_H, cy))
+            return
+        end
+        self.showcase, self.player.reading = nil, nil
+    end
     -- (demo con cámara propia: los escenarios de los créditos, src/story/LiveStage.lua)
     if self.demo and self.demo.camera then self.camX, self.camY = self.demo.camera(self); return end
     -- (la escena final de una carrera en la historia — src/story/RunOut.lua —: la cámara se queda donde la dejó la
@@ -758,6 +792,20 @@ function AdventureState:update(dt)
         end
     end
 
+    -- ── MINICINEMÁTICA (src/ui/Showcase.lua; 2026-12-18) ──────────────────────
+    -- La de un CARTEL IMPORTANTE para el mundo (solo se mueve la cámara); la que ENSEÑA lo que cambió un Activador
+    -- (`live`) deja que el mundo siga — se ve el Congelador disparar — con el jugador quieto e intocable (`reading`)
+    if self.showcase and not self.showcase.live then self:updateCamera(dt); return end
+    if not self.showcase and not self.demo and not self.won and not self.player.dying and self.player.onGround
+       and not self.player.carrying and Input.pressed('grab') then
+        local h = Hint.readable(self.enemies, self.player)
+        if h and not Carry.reachable(self.player, self.enemies) then
+            self.showcase = h:showcase(self.camX, self.camY)
+            self:updateCamera(dt)
+            return
+        end
+    end
+
     -- ── Lógica normal ─────────────────────────────────────────────────────────
     -- Cap del tiempo: congelar en 600 al morir por tiempo
     if not self.player.dying and not self.won then
@@ -800,6 +848,7 @@ function AdventureState:update(dt)
     end
     Particles.update(dt)
     self:updatePopups(dt)
+    self:_revealToggles()
 
     self:updateShards(dt)
     self:updateCamera(dt)
@@ -1141,7 +1190,8 @@ function AdventureState:_renderScene()
 
     -- (todo el HUD se desvanece durante la entrada de un jefe: BossHud.fadeHud)
     self._hudFn = self._hudFn or function() self:_drawHud() end           -- (uno por estado: sin basura)
-    BossHud.fadeHud(self._hudFn)
+    if not self.showcase then BossHud.fadeHud(self._hudFn)              -- (en una minicinemática, sin HUD:
+    else require('src/ui/HudRects').clear() end                         --  y sin sus rectángulos de antes)
 
     -- ── Game over overlay (la ventana de opciones de los menús: src/ui/menu/MenuKit) ──
     if self.dead and self.deadTimer > 0.4 then
@@ -1152,6 +1202,7 @@ function AdventureState:_renderScene()
     end
 
     if not self.dead then BossHud.fadeHud(function() CornerButtons.drawPause(self.pauseHover) end) end
+    if self.showcase then self.showcase:draw() end                -- (la minicinemática: bandas y texto, encima de todo)
 
     love.graphics.setFont(FONT_MED)
     love.graphics.setColor(COLOR_WHITE)

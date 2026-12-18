@@ -23,6 +23,7 @@ local Level                = require 'src/world/level/Level'
 local Entities             = require 'src/world/entities/Entities'
 local Push                 = require 'src/world/systems/Push'
 local Carry                = require 'src/world/systems/Carry'
+local Hint                 = require('src/world/entities/types/items/hint').class
 local PlayerAdventure      = require 'src/player/PlayerAdventure'
 local OnlinePlayer         = require 'src/player/OnlinePlayer'
 local NC                   = require 'src/network/NetworkClient'
@@ -292,6 +293,19 @@ end
 
 function OnlineAdventureState:_updateCamera(dt)
     local targetX, targetY
+    -- (una minicinemática manda en la cámara de ESTE jugador: src/ui/Showcase.lua)
+    if self.showcase then
+        local px, py = self.renderX or self.localPa.x, self.renderY or self.localPa.y
+        local hx = math.max(0, math.min(self.level.widthPx - WINDOW_W, px - WINDOW_W / 2))
+        local hy = math.max(0, math.min(self.level.heightPx - WINDOW_H, py - WINDOW_H / 2))
+        local cx, cy = self.showcase:update(dt, hx, hy)
+        if cx then
+            self.camX = math.max(0, math.min(self.level.widthPx - WINDOW_W, cx))
+            self.camY = math.max(0, math.min(self.level.heightPx - WINDOW_H, cy))
+            return
+        end
+        self.showcase = nil
+    end
 
     -- Muriendo: la cámara se queda donde está (no sigue al cuerpo que cae),
     -- igual que en un jugador. Así tampoco se sale de la zona de jefe.
@@ -350,6 +364,32 @@ end
 -- Muestrea el input real una vez por frame. Los "recién presionado" se
 -- acumulan hasta el próximo tick para no perderlos entre ticks.
 function OnlineAdventureState:_collectInput()
+    -- (viendo una MINICINEMÁTICA — src/ui/Showcase.lua —: no se mueve nada; solo viaja el bit IN_READ, y el servidor lo
+    --  deja quieto e intocable; el mundo sigue)
+    if self.showcase then
+        local s = self.inputState
+        s.left, s.right, s.jump, s.crouch, s.run, s.reading = false, false, false, false, false, true
+        self.pendingJump, self.pendingCrouch, self.pendingLight, self.pendingGrab = false, false, false, false
+        return
+    end
+    -- (un CARTEL IMPORTANTE al lado: ARRIBA lo lee, si no hay nada que coger)
+    local pa = self.localPa
+    if Input.pressed('grab') and pa and not pa.dying and pa.onGround and not pa.carrying and not self.ownData.isSpectator then
+        self._hintList = self._hintList or {}
+        local list = self._hintList
+        for i = #list, 1, -1 do list[i] = nil end
+        local holding = false
+        for _, er in pairs(self.enemyRenderers) do
+            list[#list + 1] = er
+            if er.carryable and self.myIdx and er.carrierIdx == self.myIdx then holding = true end   -- (lo llevo yo)
+        end
+        local h = not holding and Hint.readable(list, pa)
+        if h and not Carry.reachable(pa, self.enemyRenderers) then
+            self.showcase = h:showcase(self.camX, self.camY)
+            return self:_collectInput()
+        end
+    end
+    self.inputState.reading = false
     self.inputState.left   = Input.down('move_left')
     self.inputState.right  = Input.down('move_right')
     self.inputState.jump   = Input.down('jump')
@@ -687,7 +727,8 @@ function OnlineAdventureState:update(dt)
             ticks = ticks + 1
             local s = self.inputState
             local bits = Protocol.encodeInput(s.left, s.right, s.jump, s.crouch,
-                                              self.pendingJump, self.pendingCrouch, self.pendingLight, self.pendingGrab, s.run)
+                                              self.pendingJump, self.pendingCrouch, self.pendingLight, self.pendingGrab, s.run,
+                                              s.reading)
             self.pendingJump, self.pendingCrouch, self.pendingLight, self.pendingGrab = false, false, false, false
             local held = self:_startFrozenAhead()                -- (cuenta atrás: el servidor aún no lo mueve)
             self.predictor:tick(bits, held)

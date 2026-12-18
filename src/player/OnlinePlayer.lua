@@ -61,6 +61,7 @@ function OnlinePlayer:applyData(data)
     self.invuln      = data.invuln      or false
     self.squashed    = data.squashed    or false
     self.helmet      = data.helmet      or false
+    self.reading     = data.reading     or false
     if data.iced and not self.iced then self.icedAt = love.timer.getTime() end
     self.iced        = data.iced        or false
     self.lightOn     = data.lightOn     or false     -- (linterna encendida: la dibuja Darkness)
@@ -163,6 +164,7 @@ function OnlinePlayer:_renderBody(camX, camY)
     love.graphics.setColor(1, 1, 1, 1)
 end
 
+local readSign
 function OnlinePlayer:_renderTags(camX, camY)
     local sx = math.floor(self.renderX - camX)
     local sy = math.floor(self.renderY - camY)
@@ -173,6 +175,14 @@ function OnlinePlayer:_renderTags(camX, camY)
     local nameW = FONT_SMALL:getWidth(self.name)
     local nameX = sx - nameW / 2
     local nameY = sy - ih / 2 * sc - 14
+    -- (viendo una minicinemática — PF_READ —: el cartel de ayuda pequeño sobre el nombre, que late)
+    if self.reading and not self.dying then
+        readSign = readSign or require('src/fx/SpriteStrip').load('assets/images/items/hint/sign-Sheet.png', 12)
+        local bob = math.floor(math.sin(love.timer.getTime() * 4) * 2 + 0.5)
+        love.graphics.setColor(1, 1, 1, alpha)
+        readSign:draw(1, sx, nameY - 20 + bob, 0, 2, 2)          -- (centrado)
+        love.graphics.setColor(1, 1, 1, 1)
+    end
 
     love.graphics.setColor(0, 0, 0, alpha * 0.85)
     love.graphics.print(self.name, nameX + 1, nameY + 1)

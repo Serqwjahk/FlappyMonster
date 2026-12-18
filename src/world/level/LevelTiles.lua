@@ -95,6 +95,8 @@ function Level:hitTile(col, row, from)
     self.tiles[row][col] = new
     self.brokenQueue = self.brokenQueue or {}
     table.insert(self.brokenQueue, { col, row, new, 'toggle', from })
+    -- (un jugador lo pide — AdventureState —: los Activadores pulsados, para enseñar lo que cambian: src/ui/Showcase.lua)
+    if self.toggleLog then self.toggleLog[#self.toggleLog + 1] = { col, row } end
     self:tileBump(col, row, from)
     require('src/world/systems/Noise').emit((col - 0.5) * TILE_PX, (row - 0.5) * TILE_PX, require('src/world/systems/Noise').R.switch)
     -- Enemigos encima del activador: un saltito con el golpe (no mueren)

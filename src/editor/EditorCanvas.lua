@@ -86,7 +86,7 @@ local function handlesOf(e)
             hs[#hs+1] = { key = p.key, side = 'right', col = v.right, row = e.row }
         elseif p.kind == 'point' and v then
             hs[#hs+1] = { key = p.key, side = 'point', col = v.col, row = v.row }
-        elseif p.kind == 'points' and v then
+        elseif p.kind == 'points' and v and (not p.showIf or p.showIf(e.props)) then
             for i, q in ipairs(v) do
                 hs[#hs+1] = { key = p.key, side = 'pts', idx = i, col = q.col, row = q.row, list = v }
             end

@@ -243,6 +243,7 @@ function OnlineAdventureState:_applyInterpolation()
                 lightOn     = Protocol.band(d[6], Protocol.PF_LIGHT) ~= 0,
                 gulped      = Protocol.band(d[6], Protocol.PF_GULP) ~= 0,
                 helmet      = Protocol.band(d[6], Protocol.PF_HELMET) ~= 0,
+                reading     = Protocol.band(d[6], Protocol.PF_READ) ~= 0,
                 place       = d[12],
             })
         else
@@ -398,6 +399,13 @@ function OnlineAdventureState:_processEvent(ev)
                     Sound.playAt(ev.k == 'icebreak' and 'iceBreak' or 'iceCrack', x, y)
                 end
             elseif ev.k == 'toggle' then
+                -- (lo pulsé YO: lo que ese Activador enseña — prop `reveal` — , en una minicinemática: src/ui/Showcase.lua)
+                if ev.playerId == NC.myId and not self.showcase then
+                    self._revealed = self._revealed or {}
+                    local Showcase = require 'src/ui/Showcase'
+                    local pts = Showcase.revealPoints(self.level, self.enemyRenderers, c, r, self.camX, self.camY, self._revealed)
+                    if #pts > 0 then self.showcase = Showcase.new({ points = pts, camX = self.camX, camY = self.camY }) end
+                end
                 self.level:tileBump(c, r, ev.from)
                 Particles.emit('switch_hit', (c - 1) * TILE_PX, (r - 1) * TILE_PX)
                 Sound.play(self.level:getDef(c, r).name == 'switch_on' and 'switchOn' or 'switchOff')

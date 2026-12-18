@@ -297,8 +297,9 @@ end
 -- (congelado en la entrada de un jefe también: sin control, nada le hace daño)
 -- (tragado por una planta también: dentro, solo le hace daño ella — PlayerGulp.lua —)
 function PlayerAdventure:isInvulnerable()
-    return (self.invT or 0) > 0 or self.frozen == true or self.gulped == true
+    return (self.invT or 0) > 0 or self.frozen == true or self.gulped == true or self.reading == true
         or (self.mm ~= nil and self:mirrorSafe())               -- (roto en cristales / en el espejo: PlayerMirror.lua)
+        -- (`reading`: viendo una minicinemática online — bit IN_READ, src/ui/Showcase.lua —: el mundo sigue y nadie le hace daño)
 end
 -- Da invulnerabilidad `t` s (se queda con la que dure más)
 function PlayerAdventure:grantInvulnerability(t)
@@ -450,7 +451,9 @@ function PlayerAdventure:update(dt, level)
     self.frozen = level ~= nil and level.frozenAt ~= nil and not self.dying and level:frozenAt(self.x, self.y)
     -- (`forceFrozen`: lo pone quien lleva la partida cuando ya ha terminado — el bonus contra el bot —: sin control
     -- e invulnerable, como en la entrada de un jefe)
-    if self.forceFrozen and not self.dying then self.frozen = true end
+    -- (`reading`: viendo una minicinemática con el mundo en marcha — src/ui/Showcase.lua —: sin control, como en la
+    --  entrada de un jefe, e intocable: isInvulnerable)
+    if (self.forceFrozen or self.reading) and not self.dying then self.frozen = true end
     -- Tragado por una planta carnívora: machacar botones para salir (PlayerGulp.lua)
     if self.gulped and not self.dying then return self:updateGulped(dt, level, FROZEN_INPUT) end
     if (self.iceT or 0) > 0 and not self.dying then

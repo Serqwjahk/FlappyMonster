@@ -1,6 +1,8 @@
 # Switches used too early, and signs that show what they talk about (2026-12-18)
 
-**Status: PROPOSAL, waiting for the user's choices** (the questions at the end). Asked by the user after playing 6-1
+**Status: the user chose (2026-12-18): A + B for 6-1 and for every level where it applies; interactive signs as in § 3
+(online as proposed); interact = UP; review every sign and switch first (§ 5). BUILT 0.5.291: the system (§ 3, see
+[showcase](../gameplay/showcase.md)) and 6-1. The review (§ 5) waits for the user's picks.** Asked by the user after playing 6-1
 `fabrica_criogenica` (points 4 and 8 of their notes; the bugs of that round are in
 [level-rework-2026-12](level-rework-2026-12.md) § 17).
 
@@ -58,3 +60,49 @@ The user's proposal, with what it needs:
 3. Interact button UP, or a new button?
 4. After that, a review of every existing sign (where, what it explains, whether its target is visible) before
    choosing which become important ones.
+
+## 5. The review of every sign and connected switch (2026-12-18)
+
+The user's rule while choosing (2026-12-18): **an important switch moves ONE thing, or several of one group with one
+purpose** (otherwise it gets too complicated). Done in 6-1 (the control-room Activator → only the dock gun).
+
+All 20 levels with signs or connected switches were listed (script over `assets/levels/*.json`). Most signs explain a
+button or something IN FRONT of the player (the tutorial, Vía Estelar, Púlsar, the first signs of worlds 1-2): they stay
+normal. The ones that talk about something OUT OF SIGHT, and the switches that act far away, are the candidates:
+
+**Signs that would become important (camera shows the target, never the solution):**
+
+| Level | Sign | What the camera would show | Not shown |
+|---|---|---|---|
+| 2-4 `arrecife_globo` | `tut.reef_gate` (104,10): "the door below opens from the wreck…" | the closed reef door (108,21), then the wreck's cracked deck | the bomb |
+| 2-1 `playa_rebotes` | `tut.dig` (126,17): "the sluice is in the hut, locked; the key is buried" | the locked hut with the sluice | which sand block hides the key |
+| 5-1 `cumbres_escarcha` | `tut.snowkey` (132,11): "the key is buried in a snow pile" | the grotto with the three piles (from the crevasse) | which pile |
+| 1-3 `bosque_interruptores` | `tut.seals` (115,21): "three locks: treetops, hollow tree, thorns" | the three seals on the gate (the switches are named in the text; showing them would spoil the search) | the switches |
+
+**Switches whose effect is far away (`reveal` on what they move):**
+
+| Level | Switch | Moves | Proposal |
+|---|---|---|---|
+| 2-4 `arrecife_globo` | (66,21) in the wreck | the reef door (108,21) | reveal the door opening |
+| 2-1 `playa_rebotes` | (114,14) in the hut | the flood of the dry lagoon | reveal the lagoon filling |
+| 4-1 `fabrica_morteros` | (74,4) the control booth | the shutter (114,16) — the booth is reached BEFORE the shutter: the early-press case | reveal the shutter opening |
+| 4-1 `fabrica_morteros` | (110,4) | the door (79,7) behind the player | reveal |
+| 6-2 `bahia_de_las_mareas` | (88,22), (108,22) | one door each | reveal (the user's level: their call) |
+| 6-4 `bajo_el_hielo` | (137,17) | the door (125,11) | reveal (the user's level) |
+| `via_estelar` | (278,11), (334,35) | the tower doors (364-366,43), far away | reveal |
+| `mente_espejo` | (408,5) | the door (426,19) | leave (the Mirror's Mind is meant to confuse) |
+| 3-3 `templo_de_los_pesos` | three switches, one door each | the three doors at (93-95,29) | reveal each door (one switch = one door already) |
+| 5-boss `lago_helado` | two switches → two Freezers | the boss mechanic, in the arena (visible) | leave |
+
+**Switches that break the one-purpose rule:**
+
+| Level | Switch | Moves | Why | Proposal |
+|---|---|---|---|---|
+| `tutorial` | (302,5) | the door (299,13) AND the geyser (277,13) | the geyser has no `id` (default 1) and the door uses 1: an accident | give the geyser another id (it is not meant to be linked) |
+| 3-2 `rio_revuelto` | (150,20) | the flood, the geyser and 45 ON/OFF blocks | "the valley played backwards": one purpose, one group | keep (the rule allows a group with one purpose); check the geyser is meant |
+
+**ON/OFF blocks** (`blockLinks`: 1-3, 4-B, 3-3, 7-4) are tiles, not entities: `reveal` does not cover them yet. If the
+user wants the camera to show blocks changing (e.g. 1-3's seals), it needs a per-link option ("show these blocks").
+
+Questions: which rows to apply (all of the "reveal" table, or some)? The four signs as proposed? The tutorial's geyser id?
+Reveal for ON/OFF blocks too?

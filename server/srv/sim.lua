@@ -233,6 +233,7 @@ end
 local function stepPlayer(sim, pid, ps, bits, seq)
     local pa = ps.pa
     Protocol.decodeInput(bits, _inp)
+    pa.reading = _inp.reading or nil                   -- (viendo una minicinemática: quieto e intocable)
     S.soundOwner = pid
     S.emitX, S.emitY = pa.x, pa.y
     pa:update(TICK_DT, sim.level)

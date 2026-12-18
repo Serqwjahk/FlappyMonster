@@ -49,6 +49,7 @@ end
 function Predictor:_step(bits, silent)
     local realInput, realSound, realFx = Input, Sound, PlayerAdventure.fx
     Protocol.decodeInput(bits, self.inputStub.state)
+    self.pa.reading = self.inputStub.state.reading or nil     -- (como el servidor: server/srv/sim.lua)
     Input = self.inputStub
     if silent then Sound = MUTED_SOUND; PlayerAdventure.fx = nil end   -- re-simulación: ni sonidos ni partículas
     local ok, err = pcall(self.pa.update, self.pa, Protocol.TICK_DT, self.level)

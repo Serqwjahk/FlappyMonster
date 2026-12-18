@@ -168,7 +168,9 @@ function OnlineAdventureState:_renderScene()
         end
         self:_renderBossHUD()
     end
-    BossHud.fadeHud(self._hudFn)
+    if not self.showcase then BossHud.fadeHud(self._hudFn)              -- (en una minicinemática, sin HUD:
+    else require('src/ui/HudRects').clear() end                         --  y sin sus rectángulos de antes)
+    if self.showcase then self.showcase:draw() end                -- (la minicinemática: bandas y texto)
     RhythmDuel.draw(self:_duelCast())
 
     -- Overlays

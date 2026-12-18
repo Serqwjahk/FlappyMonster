@@ -150,6 +150,7 @@ local function broadcastSnapshot(room)
             if pa.lightOn and not pa.dying then flags = flags + Protocol.PF_LIGHT end
             if pa.gulped and (pa.gulpKind or 0) == 0 and not pa.dying then flags = flags + Protocol.PF_GULP end   -- (atrapado por una pinza: se ve)
             if pa.helmet and not pa.dying then flags = flags + Protocol.PF_HELMET end   -- (el CASCO: PlayerHelmet.lua)
+            if pa.reading and not pa.dying then flags = flags + Protocol.PF_READ end    -- (viendo una minicinemática)
             table.insert(plist, {
                 ps.idx, round(pa.x), round(pa.y), pa.facing, pa.frame, flags,
                 pa.lives, pa.hp, ps.score, Protocol.drownCode(pa.drownPhase),

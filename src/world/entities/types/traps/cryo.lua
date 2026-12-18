@@ -13,6 +13,7 @@
 --
 -- Modos (editor):
 --  'interval'  dispara cada `interval` s (el primero a los `firstDelay` s)
+--  'power'     ENCENDIDO por su Activador: en ON dispara cada `interval` s (el primero enseguida); en OFF, quieto
 --  'switch'    dispara cuando cambia su Activador ON/OFF conectado (capa Bloques →
 --              Conectar; `trigger`: cualquier cambio, al encender o al apagar). Así,
 --              en la pelea de un jefe, salta a la vez que se abren las compuertas.
@@ -164,7 +165,18 @@ function Cryo:updateCustom(dt, level)
     end
     self.deadTimer = self.deadTimer + dt
     local st = self.state
-    if (p.mode or 'interval') == 'switch' then
+    if p.mode == 'power' then
+        -- ENCENDIDO por su Activador (2026-12-18, el usuario: «cualquiera pensaría que al pulsarlo se enciende y hace su
+        -- ciclo como los demás congeladores»): con la señal en ON dispara cada `interval` s (el primero enseguida); en OFF,
+        -- quieto
+        local on = level:signal(p.id or 1)
+        if on and not self.powered then self.waitFor, self.deadTimer = 0.3, 0 end
+        self.powered = on
+        if on and st == 'idle' and self.deadTimer >= self.waitFor then
+            self.waitFor = math.max(0.2, p.interval or 4)
+            self:startWindup()
+        end
+    elseif (p.mode or 'interval') == 'switch' then
         -- Conectado a un Activador: dispara cuando cambia (según `trigger`)
         local sig = level:signal(p.id or 1)
         if self.lastSig ~= nil and sig ~= self.lastSig and st == 'idle' then
@@ -488,10 +500,11 @@ return {
         { key='dir', kind='enum', label='Dispara hacia', group='Congelador', default='right',
           options=opts({'right','Derecha'}, {'left','Izquierda'}, {'up','Arriba'}, {'down','Abajo'}) },
         { key='mode', kind='enum', label='Se activa', group='Congelador', default='interval',
-          options=opts({'interval','Cada X s'}, {'switch','Con su Activador'}),
-          help='Con su Activador: dispara cuando cambia el Activador ON/OFF conectado (capa Bloques → Conectar)' },
+          options=opts({'interval','Cada X s'}, {'switch','Con su Activador'}, {'power','Encendido con su Activador'}),
+          help='Con su Activador: dispara UNA vez cada vez que cambia el Activador ON/OFF conectado (capa Bloques → '
+            .. 'Conectar). Encendido con su Activador: con el Activador en ON dispara cada X s, como los demás; en OFF, quieto' },
         { key='interval', kind='number', label='Cada (s)', group='Congelador', default=4,
-          min=0.5, max=60, step=0.5, help='Tiempo entre disparos (modo "Cada X s"; la carga cuenta dentro)' },
+          min=0.5, max=60, step=0.5, help='Tiempo entre disparos (modos "Cada X s" y "Encendido"; la carga cuenta dentro)' },
         { key='firstDelay', kind='number', label='Primer disparo (s)', group='Congelador', default=2,
           min=0, max=60, step=0.5, help='Para desfasar varios congeladores' },
         { key='trigger', kind='enum', label='Con el Activador', group='Congelador', default='any',

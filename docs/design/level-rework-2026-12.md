@@ -920,6 +920,15 @@ ice —; the press values (one every 5 s, 12 s of life) stay theirs. Their notes
 7. **Carnivorous plant shut after a miss blocked entities:** not an obstacle any more in that state.
 8. **Mini cinematics for important signs:** proposal in [signs-and-switch-order](signs-and-switch-order.md) § 3.
 
+## 18. 6-1 reordered and the showcase (2026-12-18)
+
+The user chose A + B ([signs-and-switch-order](signs-and-switch-order.md)): the hatch from the first floor to the roof
+is closed; a one-way shaft at the right end of the first floor drops to a door at sea level, so the inside route comes
+out at the DOCK first (checkpoint 2 at the bottom of the shaft); the roof and the control room are only reached by the
+ledges up the outside wall. The dock gun is `power` (interval 6 s, ice 5 s: you see each cycle, the ice cracks before
+the next shot) with `reveal`: switching it on in the hut, the camera shows it firing. The dock sign is IMPORTANT (UP:
+the camera shows the hut on the roof) with simpler words (`tut.coldgun`). Edited in the JSON (the user's edits kept).
+
 ## History
 
 - 2026-12-16: analysis and proposal written. The user approved it (§10) with two rules: objects free after their
@@ -928,3 +937,4 @@ ice —; the press values (one every 5 s, 12 s of life) stay theirs. Their notes
 - 2026-12-18: the user approved the world-6 sketch ("adelante, empieza por la regla del Congelador"); the Freezer freezes water (`iceTime`) built.
 - 2026-12-18: 6-1 Cryo Works built (§16); the dispenser drops icebergs.
 - 2026-12-18: the user's notes on 6-1 (§ 17): six general fixes built, switch order and interactive signs proposed.
+- 2026-12-18: 6-1 reordered (dock first), the dock gun powered, the showcase built (§ 18); the review of signs and switches waits for the user.

@@ -219,6 +219,10 @@ function EntityTypes.register(def)
             table.insert(t.schema, { key='id', kind='int', label='Número (id)', group='Conexión', default=1,
                                      min=1, max=99, step=1, help='Los bloques ON/OFF se conectan a este número' })
         end
+        -- (2026-12-18, el usuario: un interruptor importante ENSEÑA lo que cambia — src/ui/Showcase.lua —)
+        table.insert(t.schema, { key='reveal', kind='bool', label='Mostrar al activarse', group='Conexión', default=false,
+            help='Cuando un jugador pulsa su Activador y esto no se ve en pantalla, la cámara va un momento a enseñarlo '
+              .. '(la primera vez). Para lo importante: un Activador debería mover una sola cosa o un grupo con un mismo fin' })
     end
 
     -- Agrupar por `group` para el editor: primero los grupos propios del tipo

@@ -67,6 +67,10 @@ its linked Activators and how to link one (the Door).
   (`tools/art/world/make_cryo_chain.py`; two side chains when firing up). Harness `snowboss_look` (snow_cryo.png),
   `online_smoke LEVEL=tools/levelgen/arenas/congelador.json WATCH=gummy WANT=frozen WANTICE=1`,
   `editor_open PLAY=tools/levelgen/arenas/congelador.json`.
+- **Powered by its Activator** (`mode = 'power'`, 2026-12-18, the user: "anyone would think pressing the switch turns
+  it on and it cycles like the other Freezers"): with the linked signal ON it fires every `interval` s (the first 0.3 s
+  after turning on), OFF it waits. `switch` (one shot per change) stays for boss arenas. `mechanics cryo_power`.
+  Anything connected to an Activator can also show itself when switched (`reveal`: [showcase](../gameplay/showcase.md)).
 - **It freezes water** (2026-12-18, for the world-6 rework, "the factory that freezes the sea"): prop `iceTime`
   (s, default 0 = no, so every Freezer placed before, the boss arenas included, behaves as tuned). While it fires,
   every cell the stream crosses — or the cell right UNDER it when firing sideways, so a Freezer on the bank shooting

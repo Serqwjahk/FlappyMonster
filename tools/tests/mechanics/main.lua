@@ -2167,6 +2167,84 @@ function cases.hielo_empuje()
             cracks, tostring(froze), tostring(again), tostring(later)))
 end
 
+-- CONGELADOR ENCENDIDO por su Activador (modo `power`, 2026-12-18, el usuario: «cualquiera pensaría que al pulsarlo se
+-- enciende y hace su ciclo»): en OFF no dispara; en ON dispara cada `interval` s (el primero enseguida); al volver a OFF,
+-- para
+function cases.cryo_power()
+    local level, es, cryo = cryoRoom({ mode = 'power', id = 2, interval = 2, windup = 0.3 }, { { 12, 4, 'switch_off' } })
+    level.links = { { col = 12, row = 4, to = 2 } }
+    local function shots(secs)
+        local n, last = 0, cryo.state
+        stepEnts(level, es, secs, function()
+            if cryo.state == 'fire' and last ~= 'fire' then n = n + 1 end
+            last = cryo.state
+        end)
+        return n
+    end
+    local off = shots(4)
+    level:hitTile(12, 4, 'head')                        -- (a ON)
+    local on = shots(6.1)
+    level:hitTile(12, 4, 'head')                        -- (a OFF)
+    shots(1.5)                                          -- (acaba el disparo que estuviera en marcha)
+    local after = shots(4)
+    check('cryo_power', off == 0 and on >= 2 and after == 0,
+        ('en OFF %d disparos (0) · en ON, en 6 s, %d (≥ 2: el ciclo cuenta tras cada disparo, como los demás) · otra vez en OFF %d (0)'):format(off, on, after))
+end
+
+-- LA MINICINEMÁTICA (src/ui/Showcase.lua; 2026-12-18): la cámara va a cada punto, se queda y vuelve a casa; saltar la
+-- acaba antes. El CARTEL IMPORTANTE (Hint.readable): solo se lee cerca y si es importante. Lo que ENSEÑA un Activador
+-- (Showcase.revealPoints): solo lo conectado a ESE Activador, con `reveal`, fuera de la pantalla, y una sola vez
+function cases.minicinematica()
+    local Showcase = require 'src/ui/Showcase'
+    local Hint = require('src/world/entities/types/items/hint').class
+    clear()
+    local sc = Showcase.new({ points = { { x = 3000, y = 600, hold = 1 } }, text = 'tut.coldgun', camX = 0, camY = 0 })
+    local tx, ty = 3000 - WINDOW_W / 2, 600 - WINDOW_H / 2
+    local reached, t, done = false, 0, nil
+    while t < 10 do
+        local cx, cy = sc:update(1 / 60, 0, 0)
+        t = t + 1 / 60
+        if cx and math.abs(cx - tx) < 1 and math.abs(cy - ty) < 1 then reached = true end
+        if not cx then done = t; break end
+    end
+    local want = 2 * Showcase.TRAVEL + 1
+    local timed = done and math.abs(done - want) < 0.1
+    -- saltar: a mitad del viaje, vuelve a casa enseguida
+    local sk = Showcase.new({ points = { { x = 3000, y = 600, hold = 3 } }, camX = 0, camY = 0 })
+    for _ = 1, 30 do sk:update(1 / 60, 0, 0) end
+    stub.state.jump_pressed = true
+    local st = 0
+    while sk:update(1 / 60, 0, 0) and st < 5 do st = st + 1 / 60 end
+    clear()
+    local skipped = st < Showcase.TRAVEL + 0.1
+    -- carteles: uno normal y uno importante, el jugador al lado de los dos
+    local level, es = room(40, 9, {}, { { type = 'hint', col = 6, row = 8, props = { text = 'tut.run' } },
+                                        { type = 'hint', col = 8, row = 8, props = { text = 'tut.coldgun', important = true,
+                                          look = { { col = 30, row = 4 } } } } })
+    local pa = playerAt(level, 7, 8)
+    local h = Hint.readable(es, pa)
+    local far = playerAt(level, 30, 8)
+    local none = Hint.readable(es, far)
+    local hs = h and h:showcase(0, 0)
+    local hsOk = hs and #hs.points == 1 and math.abs(hs.points[1].x - 29.5 * T) < 1 and hs.text == 'tut.coldgun'
+    -- lo que enseña un Activador: dos Congeladores conectados a él (uno con `reveal`, uno sin), uno con `reveal` de
+    -- otro Activador, uno con `reveal` dentro de la pantalla
+    local level2, es2 = room(120, 9, { { 3, 5, 'switch_off' }, { 5, 5, 'switch_off' } }, {
+        { type = 'cryo', col = 60, row = 8, props = { mode = 'power', id = 1, reveal = true } },
+        { type = 'cryo', col = 70, row = 8, props = { mode = 'power', id = 1 } },
+        { type = 'cryo', col = 80, row = 8, props = { mode = 'power', id = 2, reveal = true } },
+        { type = 'cryo', col = 6, row = 8, props = { mode = 'power', id = 1, reveal = true } } })
+    level2.links = { { col = 3, row = 5, to = 1 }, { col = 5, row = 5, to = 2 } }
+    local seen = {}
+    local pts = Showcase.revealPoints(level2, es2, 3, 5, 0, 0, seen)
+    local again = Showcase.revealPoints(level2, es2, 3, 5, 0, 0, seen)
+    local revOk = #pts == 1 and math.abs(pts[1].x - es2[1].x) < 1 and #again == 0
+    check('minicinematica', reached and timed and skipped and h ~= nil and h.props.important and none == nil and hsOk and revOk,
+        ('llega al punto=%s · dura %.2f s (%.2f) · saltada vuelve en %.2f s · cartel importante al lado=%s, lejos=%s · '
+         .. 'sus puntos=%s · el Activador enseña %d (1: el suyo, con reveal, fuera de pantalla) y la 2.ª vez %d'):format(
+            tostring(reached), done or -1, want, st, tostring(h ~= nil), tostring(none ~= nil), tostring(hsOk), #pts, #again))
+end
+
 -- SALTARÍN: se agacha, salta en arco hacia el jugador y cae cerca; no se tira al vacío (salvo que se lo permitan);
 -- se le pisa (muere) y de lado hace daño; al caer en pinchos revienta
 function cases.saltarin()
@@ -7206,7 +7284,7 @@ function love.load()
                          'bloque_roto', 'activador', 'tramp_avanza', 'tramp_pinchos', 'tramp_enfriado', 'ping_icono',
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto',
                          'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'espejo', 'espejo_escala', 'espejo_fondo', 'islas_escenas', 'roca_bomba', 'cartel_viento', 'tramp_saltos', 'llave', 'nieve_esconde', 'deco_soporte', 'fabrica', 'editor_pinchos', 'tapa_base', 'manzana', 'meta',
-                         'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'cryo_hielo', 'hielo_empuje', 'lava', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
+                         'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'cryo_hielo', 'hielo_empuje', 'cryo_power', 'minicinematica', 'lava', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
                          'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_inercia', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'cinta_subirse', 'cinta_despegarse', 'cinta_red', 'cinta_colgado', 'cinta_banda', 'cinta_editor', 'cinta_jefe_cuerpo', 'cinta_cliente', 'cinta_banda_firme', 'cinta_cliente_base', 'cinta_enemigos_bajan', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
                          'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_paso', 'planta_come', 'planta_bomba',
                          'accesibilidad' }) do   -- (accesibilidad al final: usa el azar y puffer_concave depende del que dejan los de antes)
