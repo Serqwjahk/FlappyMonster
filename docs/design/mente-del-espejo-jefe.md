@@ -1,6 +1,6 @@
 # The last fight with the Mirror, inside its mind (proposal, 2026-12-17)
 
-**Status:** option A BUILT (0.5.278, not played): [bosses/mirror_mind](../bosses/mirror_mind.md). The user chose A, right after the level, with the mirror ending broken. The user wants "one last level, one last fight with the Mirror, but different,
+**Status:** «You are the Mirror» BUILT (0.5.281, not played by a person): [bosses/mirror_hero](../bosses/mirror_hero.md). Before it, option A (0.5.278, "The Reflection", `mirror_mind`) was built and retired after the user's playtest. The user chose A, right after the level, with the mirror ending broken. The user wants "one last level, one last fight with the Mirror, but different,
 completely different", in the theme of [the Mirror's mind](mente-del-espejo.md). They had no exact idea, so these
 are options to pick from or mix.
 
@@ -201,7 +201,7 @@ the other side.
 | or → **perch**: it appears on a platform, crouches, leaps at you and ground-pounds at the apex | **SPECIAL with ↑ held** → you appear crouched on the arena platform nearest the hero; ← → move the mark; **JUMP or SPECIAL leaps** (the arc lands on the mark; the ground pound at the apex is automatic); by itself after 1 s |
 | Its ground pound on you takes 2 | Your dive landing on the hero is the HIT (one bar notch). A dive that misses leaves you dazed 0.8 s: that is the hero's chance |
 | Your ground pound on it = KO, and then the hit | The hero punishes a miss: it breaks the copy, leaps and ground-pounds you (2). Its copy of YOUR moves can also land on you (1) or ground-pound you (2): your own path is the danger |
-| It laughs at every death | YOU laugh (its laugh, short) at every hit you land; the hero sighs when you die |
+| It laughs at every death | YOU laugh (its laugh) at every hit you land; the hero still laughs when you die (the Mirror's `onPlayerDeath`, in its own colours: a sigh would need a new sound) |
 | Phases at 66 % / 33 %: attacks more often, chains 2 / 3, shorter delay | The same with the hero's life: you can chain 2 / 3 attacks without the wait, the hero copies sooner (1.25 / 1.0 s) and reacts faster |
 | Broken glass (`bossglass`): it rises from the floor; it hurts the player, the Mirror goes to the platforms | The same event, reversed: it launches the HERO (now in the air: a target) and you go to the platforms (it hurts you if you stay) |
 
@@ -211,7 +211,8 @@ the other side.
   `JUMP_MULT` of the original). Walking, jumping and ground-pounding work as always.
 - **The arena:** the original's (`arenas/jefe_espejo.json`) mirrored left to right, with its platforms (they shelter
   from the portal, as there).
-- **The hint at the start:** one line, translated: "[SPECIAL] SHATTER · [↑]+[SPECIAL] FROM A PLATFORM".
+- **The hint at the start:** one line, translated (`hud.mirror_powers`, the keys filled in by the game), for 9 s, and a
+  charge meter under it (one glass cell per attack left).
 - **Built from the base:** the hero is the Mirror's copy body (no copied code: Mirror's record / replay / evade, with
   the roles as data); the player's attacks are a player part switched on by the level (`mirrorPlayer`), reusing
   `Mirror.drawPortal / drawMark`. Single player only (Free Play), like the level.

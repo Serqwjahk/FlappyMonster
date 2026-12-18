@@ -1007,6 +1007,7 @@ function AdventureState:renderBossHud()
     if self.startCd or self.startGoT then BossHud.drawStartCountdown(self.startCd or -self.startGoT) end
     if self.deathShowT then require('src/ui/DeathBanner').draw(self.deathCause, self.deathShowT) end
     BossHud.drawRun(self.level, self.enemies)                     -- (la persecución del Espejo: ¡CORRE!)
+    BossHud.drawMirror(self.level, self.player)                   -- (la pelea al revés: cómo se ataca y la recarga)
     BossHud.drawUndertow(self.level)                              -- (la resaca: ¡RESACA! y hacia dónde)
 end
 

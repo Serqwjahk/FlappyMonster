@@ -178,6 +178,42 @@ function love.load(a)
         local ok = nx ~= st and nx.levelPath == 'assets/levels/mente_espejo_jefe.json' and nx.returnTo == 'free_play'
         check('espejo_sigue', ok, ('al acabar la Mente del Espejo: %s (vuelta a %s)'):format(tostring(nx and nx.levelPath), tostring(nx and nx.returnTo)))
     end
+    -- 9. LA PELEA AL REVÉS (El otro lado: el jugador es el Espejo — src/player/PlayerMirror.lua —): en la zona, tras la
+    --    entrada del Monstruo, ESPECIAL lo rompe y aparece en el espejo flotante sobre él; arriba, cómo se ataca y la
+    --    recarga (BossHud.drawMirror). Capturas hud_espejo_pelea.png (el espejo, la marca, el jugador invertido, la ayuda)
+    --    y hud_espejo_pelea_2.png (2,5 s después: El Monstruo, con su filo claro)
+    do
+        gStateMachine:change('adventure', { level = 'assets/levels/mente_espejo_jefe.json', returnTo = 'free_play' })
+        local st = gStateMachine:_top()
+        st.mirrorIntro = nil; st.zoom:to(1, 0)
+        local foe
+        for _, e in ipairs(st.enemies or {}) do if e.mirrorFoe then foe = e end end
+        st.player.x = 18 * TILE_PX
+        local fight = false
+        for _ = 1, 60 * 12 do
+            st:update(1 / 60)
+            if st.player:mirrorFoe(st.level) then fight = true; break end
+        end
+        for _ = 1, 30 do st:update(1 / 60) end
+        Input.VirtualPad.pressed['special'] = true
+        st:update(1 / 60)
+        Input.VirtualPad.pressed['special'] = nil
+        for _ = 1, 30 do st:update(1 / 60) end
+        local portal = st.player.mm ~= nil and st.player.mm.st == 'portal'
+        local cv = love.graphics.newCanvas(WINDOW_W, WINDOW_H)
+        love.graphics.setCanvas(cv); love.graphics.clear(0, 0, 0, 1); st:render(); love.graphics.setCanvas()
+        cv:newImageData():encode('png', 'hud_espejo_pelea.png')
+        local hint, charge = false, false
+        for _, r in ipairs(require('src/ui/HudRects').list()) do
+            if r.name == 'mirror_hint' then hint = true elseif r.name == 'mirror_charge' then charge = true end
+        end
+        for _ = 1, 150 do st:update(1 / 60) end                     -- (2,5 s después: la caída y lo que hace él)
+        love.graphics.setCanvas(cv); love.graphics.clear(0, 0, 0, 1); st:render(); love.graphics.setCanvas()
+        cv:newImageData():encode('png', 'hud_espejo_pelea_2.png')
+        check('espejo_pelea', foe ~= nil and fight and portal and hint and charge,
+            ('El Monstruo=%s · la pelea empieza=%s · ESPECIAL → en el espejo=%s · la ayuda=%s y la recarga=%s · capturas hud_espejo_pelea(_2).png'):format(
+                tostring(foe ~= nil), tostring(fight), tostring(portal), tostring(hint), tostring(charge)))
+    end
     print(fails == 0 and 'TODO OK' or (fails .. ' FALLOS'))
     love.event.quit(fails == 0 and 0 or 1)
 end

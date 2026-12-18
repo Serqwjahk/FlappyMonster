@@ -29,7 +29,7 @@ tifon_rules
 rhythm_duel
 miniboss1_rules
 megagummy_rules
-mirrormind_rules
+mirrorhero_rules
 metrogolem_rules
 icecrabby_rules
 avalanche_rules

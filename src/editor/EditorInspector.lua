@@ -487,6 +487,10 @@ local function drawLevelTab(x, y, w)
         y = y + 28
         if ch then pushUndo(); m.mirror = v or nil; markDirty() end
         y = y + ui.hint('La realidad como la ve el Espejo: todo pálido y casi gris, una onda suave, aberración cromática, viñeta y sonidos con eco y algo de distorsión. Los enemigos llevan cuadros negros en la cara.', x, y, w, th.border) + 8
+        v, ch = ui.toggle('Ataques del Espejo (jugador)', m.mirrorPlayer == true, x, y, w)
+        y = y + 28
+        if ch then pushUndo(); m.mirrorPlayer = v or nil; markDirty() end
+        y = y + ui.hint('La pelea al revés: el jugador es el Espejo. Con ESPECIAL se rompe en cristales y cae sobre El Monstruo desde un espejo flotante (con ARRIBA, desde una plataforma). Hace falta un jefe "El Monstruo" en el nivel.', x, y, w, th.border) + 8
         v, ch = ui.toggle('A oscuras (linterna)', m.dark == true, x, y, w)
         y = y + 28
         if ch then pushUndo(); m.dark = v or nil; markDirty() end

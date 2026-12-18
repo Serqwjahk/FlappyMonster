@@ -194,6 +194,44 @@ function BossHud.drawRun(level, entities)
     love.graphics.setColor(1, 1, 1, 1)
 end
 
+-- LA PELEA AL REVÉS (nivel `mirrorPlayer`: el jugador tiene los ataques del Espejo — src/player/PlayerMirror.lua —):
+-- mientras pelea, arriba en el centro, cómo se usan (los primeros HINT_T s) y debajo la RECARGA: un cristal que se
+-- llena; lleno = listo (en una ristra de su fase, tantos cristales como ataques le quedan)
+local HINT_T = 9
+function BossHud.drawMirror(level, pa)
+    if not (level and level.mirrorPlayer and pa and not pa.dying) then return end
+    local foe = pa:mirrorFoe(level)
+    if not foe then level._mmAt = nil; return end
+    local now = love.timer.getTime()
+    level._mmAt = level._mmAt or now
+    local PixelFont, HudRects = require 'src/ui/PixelFont', require 'src/ui/HudRects'
+    local y = HudRects.below()
+    if now - level._mmAt < HINT_T then
+        local text = require('src/core/Lang').get('hud.mirror_powers', { special = Input.label('special'), up = Input.label('grab') })
+        local w = PixelFont.width(text, 3)
+        local x = math.floor((WINDOW_W - w) / 2)
+        HudRects.add('mirror_hint', x, y, w, PixelFont.height(3))
+        PixelFont.shadow(text, x, y, 3, 1, { 0.8, 0.95, 1 })
+        y = y + PixelFont.height(3) + 6
+    end
+    local n = math.max(1, (pa.mmChain or 0) + 1)
+    local k = 1 - (pa.mmCd or 0) / pa.MIRROR.RECHARGE
+    local cw, ch, gap = 28, 14, 6
+    local x0 = math.floor((WINDOW_W - (n * cw + (n - 1) * gap)) / 2)
+    HudRects.add('mirror_charge', x0, y, n * cw + (n - 1) * gap, ch)
+    for i = 0, n - 1 do
+        local x = x0 + i * (cw + gap)
+        love.graphics.setColor(0, 0, 0, 0.5)
+        love.graphics.rectangle('fill', x + 2, y + 2, cw, ch)
+        love.graphics.setColor(0.08, 0.12, 0.25, 0.9)
+        love.graphics.rectangle('fill', x, y, cw, ch)
+        local f = (i == 0) and k or 1
+        love.graphics.setColor(0.55, 0.8, 0.95, (f >= 1) and 1 or 0.6)
+        love.graphics.rectangle('fill', x + 2, y + 2, math.floor((cw - 4) * math.max(0, math.min(1, f))), ch - 4)
+    end
+    love.graphics.setColor(1, 1, 1, 1)
+end
+
 -- RESACA (Floods: el agua que baja arrastra hacia un lado): mientras arrastra, "¡RESACA!" entre dos flechas que
 -- apuntan hacia donde tira, arriba en el centro (bajo las barras de la pelea). Al empezar entra grande y tiembla;
 -- luego late y las flechas corren hacia ese lado. Solo si el aviso saltó cerca de quien juega (`f.alertAt`).

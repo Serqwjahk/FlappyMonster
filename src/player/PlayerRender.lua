@@ -20,6 +20,7 @@ function PlayerAdventure:render(camX, camY)
     Edge = Edge or require 'src/fx/Edge'
     Edge.over(self.renderBursts, self, camX, camY)    -- (las ráfagas del ataque especial: niveles Flappy — PlayerFlight.lua —)
     if self.gulped and not self.dying and (self.gulpKind or 0) == 0 then return end      -- (tragado por una planta: no se ve — PlayerGulp.lua —)
+    if self.mm then self:drawMirrorUnder(camX, camY) end            -- (los ataques del Espejo: PlayerMirror.lua)
     Edge.draw(self, self.x, self.y, bodyShifted, self, camX, camY)
 end
 
@@ -39,6 +40,8 @@ function PlayerAdventure:_renderBody(camX, camY)
     -- (power-up PEQUEÑO: el sprite a ×4 — la densidad de los objetos; a ×3 se vería más fino que todo lo demás —, la caja
     -- sí a la mitad; FANTASMA: medio transparente — PlayerPowerups.lua —)
     local s=((self.sizeK or 1) < 1 and 4 or PLAYER_SCALE)*self.puff
+    local mkx, mky = 1, 1
+    if self.mm then mkx, mky = self:mirrorScale() end               -- (rompiéndose / en el espejo: PlayerMirror.lua)
     local r, g, b = PlayerAdventure.hurtTint(self.dying and 0 or self.hurtT)
     local ghostA = (not self.dying and self.hasEffect and self:hasEffect('ghost')) and 0.5 or 1
     -- (en la VICTORIA es invulnerable pero se ve normal, sin parpadeo: el usuario, 2026-11-17)
@@ -67,8 +70,12 @@ function PlayerAdventure:_renderBody(camX, camY)
         local q = (not self.dying and self.landSq or 0)
         local sx, sy = s * (1 + 0.14 * q), s * (1 - 0.16 * q)
         local dy = (s - sy) * ih / 2
-        hf, hx, hy, hsx, hsy, hox, hoy = img, math.floor(self.x-camX), math.floor(self.y-camY+dy), sx*self.facing, sy, iw/2, ih/2
+        hf, hx, hy, hsx, hsy, hox, hoy = img, math.floor(self.x-camX), math.floor(self.y-camY+dy), sx*self.facing*mkx, sy*mky, iw/2, ih/2
+        -- (la pelea al revés: el jugador es el Espejo, con los colores invertidos — el shader de mirror.lua —)
+        local inv = self.mirrorSkin and not self.dying and require('src/fx/Shaders').get('invert')
+        if inv then love.graphics.setShader(inv) end
         PS.draw(img, hx, hy, 0, hsx, hsy, hox, hoy)
+        if inv then love.graphics.setShader() end
     end
     if self.helmet and not self.dying then
         PlayerAdventure.drawHelmet(hf, hx, hy, hsx, hsy, hox, hoy, (self.helmetBonkT or 0) / 0.25)

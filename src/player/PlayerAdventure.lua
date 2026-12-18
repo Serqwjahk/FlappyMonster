@@ -296,7 +296,10 @@ end
 -- ¿Invulnerable? (por lo que sea: reaparecer, un golpe reciente...)
 -- (congelado en la entrada de un jefe también: sin control, nada le hace daño)
 -- (tragado por una planta también: dentro, solo le hace daño ella — PlayerGulp.lua —)
-function PlayerAdventure:isInvulnerable() return (self.invT or 0) > 0 or self.frozen == true or self.gulped == true end
+function PlayerAdventure:isInvulnerable()
+    return (self.invT or 0) > 0 or self.frozen == true or self.gulped == true
+        or (self.mm ~= nil and self:mirrorSafe())               -- (roto en cristales / en el espejo: PlayerMirror.lua)
+end
 -- Da invulnerabilidad `t` s (se queda con la que dure más)
 function PlayerAdventure:grantInvulnerability(t)
     self.invT = math.max(self.invT or 0, t)
@@ -423,6 +426,7 @@ function PlayerAdventure:respawn()
     self.splashSt='out'; self.splashCD=0
     self.gpPhase=nil; self.gpT=0; self.gpLanded=false; self.jumpBufT=0; self.landStopT=0; self.stunT=0; self.squashT=0; self.ctrlLockT=0; self.iceT=0
     self.frostT=0; self.stepVis=0; self.hardLaunch=nil; self.hardBy=nil
+    self.mm=nil; self.mmCd=0; self.mmChain=0                      -- (los ataques del Espejo: PlayerMirror.lua)
     self.gulped=false; self.gulpMash=0; self.gulpBiteT=0
     self.lightOn=false; self.lightBat=1; self.lightCd=0
     self.bursts=nil          -- (las ráfagas del ataque especial en vuelo no siguen tras reaparecer)
@@ -572,6 +576,8 @@ function PlayerAdventure:_update(dt, level)
     if pCrouch then self.inCrouchN = (self.inCrouchN or 0) + 1 end
     -- Nivel Flappy: vuela (aletear y moverse a los lados dentro de la ventana) — PlayerFlight.lua —
     if self.flight then return self:updateFlight(dt, level, pJump, inX) end
+    -- La pelea al revés: los ataques del Espejo (PlayerMirror.lua)
+    if level and level.mirrorPlayer and self:updateMirror(dt, level, inX, pJump, pCrouch, locked) then return end
 
     -- Ground pound: agacharse (pulsar) en el aire o nadando
     if pCrouch and not self.onGround and not stunned
@@ -809,6 +815,7 @@ require('src/player/PlayerRender')(PlayerAdventure, P)
 require('src/player/PlayerGulp')(PlayerAdventure, P)
 require('src/player/PlayerFlight')(PlayerAdventure, P)
 require('src/player/PlayerPowerups')(PlayerAdventure, P)
+require('src/player/PlayerMirror')(PlayerAdventure, P)
 require('src/player/PlayerHelmet')(PlayerAdventure, P)
 dropPlatformTop, ICE_FREE_INV, ICE_MASH, loadSprites = P.dropPlatformTop, P.ICE_FREE_INV, P.ICE_MASH, P.loadSprites
 

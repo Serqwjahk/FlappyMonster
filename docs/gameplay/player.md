@@ -13,6 +13,7 @@ everything that needs "a body that moves like a player": the KOTH bot, the Mirro
 | `PlayerGroundPound.lua` | the ground pound and being frozen in ice |
 | `PlayerGulp.lua` | being SWALLOWED by a Carnivorous Plant: mashing out, the bites, the mash prompt (0.5.97) |
 | `PlayerFlight.lua` | FLIGHT in Flappy levels ([below](#flight-flappy-levels)) |
+| `PlayerMirror.lua` | THE MIRROR'S ATTACKS in a `mirrorPlayer` level (the fight in reverse: [mirror_hero](../bosses/mirror_hero.md)) |
 | `PlayerRender.lua` | sprites and drawing |
 | `OnlinePlayer.lua` | draws the OTHER players from snapshot data (tint, name tag) |
 | `DeadEyes.lua` | the X eyes |

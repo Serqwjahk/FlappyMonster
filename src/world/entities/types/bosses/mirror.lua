@@ -190,6 +190,9 @@ function Mirror:initBoss()
     self.laughN     = 0
 end
 
+-- (cuánto esquiva desde abajo: El Monstruo — mirror_hero.lua, la pelea al revés — lo sube por fases)
+function Mirror:evadeChance() return EVADE_CHANCE end
+
 function Mirror:phase()
     local r = (self.hpMax or 1) > 0 and (self.hp or 0) / self.hpMax or 1
     local ph = PHASES[1]
@@ -514,7 +517,7 @@ function Mirror:updateBoss(dt, level)
         local dy, dx = self.y - t.y, math.abs(t.x - self.x)
         if dy > 0 and dy < EVADE_ABOVE and dx < EVADE_DX then
             self.evadeCD = EVADE_CD
-            if math.random() < EVADE_CHANCE then
+            if math.random() < self:evadeChance() then
                 b.vy, b.onGround, b.jumpsLeft = EVADE_JUMP, false, 1
                 b.vx = (t.x > self.x and -1 or 1) * EVADE_PUSH
                 b.puff = 1.15
@@ -623,11 +626,16 @@ end
 
 -- Toca los cristales: 1 de vida y de un salto a la plataforma alcanzable más cercana
 function Mirror:glassEscape(level)
-    local b, g = self.body, ADV_GRAVITY
     self:damage(1, 'hazard')
     if self:isDying() then return end
     Sound.play('glassHit', 0.85)
     Entity.emitFx('mirror_shards', self.x, self.y + self.sprH / 2)
+    self:leapToPlatform(level)
+end
+
+-- De un salto a la plataforma alcanzable más cercana (estado 'leap', sin ristra)
+function Mirror:leapToPlatform(level)
+    local b, g = self.body, ADV_GRAVITY
     local vy = -(self.props.glassJump or 950)
     local rise = vy * vy / (2 * g)
     local ob = b:getOuterBounds()
@@ -992,6 +1000,15 @@ local function drawPortal(x, y, k, now)
     end
 end
 
+-- Con sus colores de verdad (El Monstruo, la pelea al revés) el monstruo es casi negro, y en la mente del Espejo — todo
+-- pálido y gris — se perdía en el fondo: un filo claro alrededor, siempre (src/fx/Silhouette.lua)
+local OUTLINE = { 0.92, 0.9, 0.85 }
+local function outline(img, x, y, sx, sy, a)
+    local prev = love.graphics.getShader()
+    require('src/fx/Silhouette').draw(img, x, y, 0, sx, sy, 0.9 * (a or 1), OUTLINE)
+    love.graphics.setShader(prev)
+end
+
 -- (el Espejo perseguidor — types/mirrorchase.lua — dibuja el mismo espejo flotante y la misma marca)
 Mirror.drawPortal, Mirror.drawMark = drawPortal, drawMark
 
@@ -1009,7 +1026,7 @@ function Mirror:render(camX, camY)
     local r, g, bb = 1, 1, 1
     if self:flashRed() then r, g, bb = 1, 0.2, 0.2 end
     if st == 'ko' then PlayerAdventure.drawStunStars(self.x - camX, self.y - camY, nil, 'back') end   -- (detrás)
-    useInvert()
+    if not self.plainColors then useInvert() end       -- (El Monstruo, la pelea al revés: con sus colores de verdad)
     local ga = self:ghostAlpha()
     love.graphics.setColor(r, g, bb, ga)
 
@@ -1026,6 +1043,7 @@ function Mirror:render(camX, camY)
         local body, head = M('laugh_body', laughT), M('laugh_head', laughT)
         local bob = head.data.bob and math.floor(PLAYER_SCALE / 2) or 0
         local iw, ih = body.w, body.h
+        if self.plainColors then outline(body, x, y, s * f, s, ga); outline(head, x, y + bob, s * f, s, ga) end
         PS.draw(body, x, y, 0, s * f, s, iw / 2, ih / 2)
         PS.draw(head, x, y + bob, 0, s * f, s, iw / 2, ih / 2)
         -- Ojos de alegría, donde van los ojos en X
@@ -1060,6 +1078,7 @@ function Mirror:render(camX, camY)
             local k = math.min(1, (self.deadTimer or 0) / PORTAL_IN_T)
             sx, s = sx * k, s * k
         end
+        if self.plainColors then outline(img, x, y, sx, s, ga) end
         PS.draw(img, x, y, 0, sx, s, iw / 2, ih / 2)
         if st == 'dying_fall' then DeadEyes.draw(x, y, s, f, r, g, bb, 1) end
     end

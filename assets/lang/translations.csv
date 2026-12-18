@@ -682,7 +682,8 @@ boss.duo,{name} ×2,{name} ×2,
 boss.waiting,ESPERANDO A LOS DEMÁS  {n}/{max},WAITING FOR THE OTHERS  {n}/{max},
 boss.miniboss1,MONSTRUO MALVADO,EVIL MONSTER,
 boss.mirror,ESPEJO,MIRROR,
-boss.mirror_mind,EL REFLEJO,THE REFLECTION,La última pelea con el Espejo: dentro de su mente
+boss.mirror_hero,EL MONSTRUO,THE MONSTER,La pelea al revés dentro de la mente del Espejo: el jugador es el Espejo
+hud.mirror_powers,{special} ROMPERTE · {up}+{special} DESDE UNA PLATAFORMA,{special} SHATTER · {up}+{special} FROM A PLATFORM,La pelea al revés: cómo se usan los ataques del Espejo (las teclas las pone el juego)
 boss.megacrabby,MEGA CRABBY,MEGA CRABBY,
 boss.megacrabby_ice,MEGA CRABBY HELADO,ICY MEGA CRABBY,
 boss.megagummy,REY GUMMY,GUMMY KING,
