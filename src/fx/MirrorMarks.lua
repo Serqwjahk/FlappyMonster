@@ -35,6 +35,7 @@ end
 local function wants(g)
     local def = g.def
     if not def or def.faceBox == false or not CATS[def.category] then return false end
+    if def.alwaysMark then return true end                         -- (el Reflejo, el jefe de la mente: siempre)
     if g._mmWants == nil then
         local h = ((g.col or 0) * 73856093 + (g.row or 0) * 19349663 + #(def.name or '')) % 1000
         g._mmWants = h / 1000 < MirrorMarks.SHARE

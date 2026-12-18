@@ -102,7 +102,7 @@ function SceneLayers.draw(level, camX, camY, canvas, ents, actors, noSky, reuse)
     level:renderVents(camX, camY)
     level:renderFoliageBack(camX, camY)
 
-    marks = MirrorMind.active(level)
+    marks = MirrorMind.active(level) and not level.mmUncovered     -- (vencido el Reflejo, las caras se destapan)
     Edge.level = level                                    -- (el borde de contraste: src/fx/Edge.lua)
     local force = Edge.pauseForce()                       -- (un nivel dentro de una cinemática: sin el filo forzado)
     local pcx, pcy = Edge.camX, Edge.camY

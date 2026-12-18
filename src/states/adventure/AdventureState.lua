@@ -730,6 +730,14 @@ function AdventureState:update(dt)
         if self.winFx then self.winFx:update(dt) end
         if self.wonT >= AdventureState.WIN_TIME then
             self.finished = true                              -- (terminado: lo conseguido SÍ se guarda; ver exit)
+            -- (`nextLevel`: el nivel sigue en OTRO sin salir — la Mente del Espejo → la última pelea, El otro lado —;
+            --  con lo mismo que traía: a dónde se vuelve, la dificultad; sin el editor ni la historia)
+            local nx = self.level.nextLevel
+            if nx and not self.onFinish and not (self.enterArgs or {}).fromEditor then
+                gStateMachine:change('adventure', { level = 'assets/levels/' .. nx .. '.json', returnTo = self.returnTo,
+                                                     difficulty = self.level.difficulty })
+                return
+            end
             if self.onFinish then self.onFinish(self:result()) else gStateMachine:change(self.returnTo) end
             return
         end

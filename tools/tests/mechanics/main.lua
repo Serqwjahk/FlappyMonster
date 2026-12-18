@@ -2429,6 +2429,7 @@ function cases.despertar()
     local stays = far.x ~= f1
     local aw = Entity.alwaysAwake({ def = { category = 'Directores' } }) and Entity.alwaysAwake({ def = { beat = true } })
                and Entity.alwaysAwake({ def = { awake = true } }) and Entity.alwaysAwake({ def = { boss = true } })
+               and Entity.alwaysAwake({ def = { boss = { title = 'X' } } })         -- (los jefes de verdad: `boss` es una tabla)
                and not Entity.alwaysAwake({ def = { category = 'Enemigos' } })
     -- sin jugadores (las pruebas que simulan solas): todo despierto
     local level2, es2 = room(80, 10, {}, { { type = 'gummy', col = 70, row = 9, props = { pauses = false } } })

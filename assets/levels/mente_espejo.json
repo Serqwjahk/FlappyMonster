@@ -427,6 +427,7 @@
     {"col":408,"row":5,"to":4}
   ],
   "music": "mente_espejo",
+  "nextLevel": "mente_espejo_jefe",
   "mirror": true,
   "echo": true,
   "background": "volcano",

@@ -156,6 +156,18 @@ function love.load(a)
              .. 'zoom normal y en marcha=%s · capturas %s'):format(tostring(has), tostring(zoomed), tostring(frozen),
                 tostring(faces[1] and faces[-1] or false), tostring(done), table.concat(shots, ',')))
     end
+    -- 8. SIGUE SIN SALIR (`nextLevel`): al acabar la Mente del Espejo empieza El otro lado (la última pelea), con la
+    --    misma pantalla de vuelta; probando desde el editor, no
+    do
+        gStateMachine:change('adventure', { level = 'assets/levels/mente_espejo.json', returnTo = 'free_play' })
+        local st = gStateMachine:_top()
+        st.mirrorIntro = nil
+        st:win()
+        for _ = 1, math.ceil((st.WIN_TIME or 3) * 60) + 30 do gStateMachine:update(1 / 60) end
+        local nx = gStateMachine:_top()
+        local ok = nx ~= st and nx.levelPath == 'assets/levels/mente_espejo_jefe.json' and nx.returnTo == 'free_play'
+        check('espejo_sigue', ok, ('al acabar la Mente del Espejo: %s (vuelta a %s)'):format(tostring(nx and nx.levelPath), tostring(nx and nx.returnTo)))
+    end
     print(fails == 0 and 'TODO OK' or (fails .. ' FALLOS'))
     love.event.quit(fails == 0 and 0 or 1)
 end

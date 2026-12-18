@@ -40,6 +40,13 @@ function love.update(dt)
     if boss and boss.zone and pa and not last.placed and os.getenv('RETRY') ~= 'level' then
         last.placed = true
         pa.x, pa.y = boss.zone.x0 + 2 * TILE_PX, boss.zone.y1 - 60
+        -- (sobre el SUELO de la zona, como "empezar en el jefe" del juego — Level:findGround —: la zona de El otro lado
+        --  baja hasta bajo el cristal y su borde de abajo no es suelo)
+        local z = boss.zone
+        if z.col and st.level.findGround then
+            local gx, gy = st.level:findGround(z.col + 2, z.col, z.col + z.w - 1, z.row, z.row + z.h - 1)
+            if gx then pa.x, pa.y = gx, gy end
+        end
     end
     local s = stub.state
     s.left, s.right, s.jump, s.jump_pressed = false, false, false, false

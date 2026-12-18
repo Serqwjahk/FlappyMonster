@@ -265,6 +265,7 @@ function Level.fromData(lvl, difficulty)
     self.music     = type(lvl.music) == 'string' and lvl.music or nil
     self.snow      = lvl.snow == true                  -- (nieve cayendo: src/fx/Snowfall.lua, solo visual)
     self.mirror    = lvl.mirror == true                -- (la MENTE DEL ESPEJO: efecto de pantalla y de sonido — src/fx/MirrorMind.lua —)
+    self.nextLevel = type(lvl.nextLevel) == 'string' and lvl.nextLevel or nil   -- (al acabarlo, este otro: sin salir)
     self.parTime   = tonumber(lvl.parTime)             -- (tiempo objetivo del nivel, s: la nota del modo historia; nil = según su ancho)
     self.peaceful  = lvl.peaceful == true              -- (enemigos INOFENSIVOS: niveles de prueba; Interactions.check)
     self.dark      = lvl.dark == true                  -- (nivel a OSCURAS: linternas, src/world/level/Lights.lua; afecta al juego)

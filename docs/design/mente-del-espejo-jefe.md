@@ -1,6 +1,6 @@
 # The last fight with the Mirror, inside its mind (proposal, 2026-12-17)
 
-**Status:** proposal; nothing built. The user wants "one last level, one last fight with the Mirror, but different,
+**Status:** option A BUILT (0.5.278, not played): [bosses/mirror_mind](../bosses/mirror_mind.md). The user chose A, right after the level, with the mirror ending broken. The user wants "one last level, one last fight with the Mirror, but different,
 completely different", in the theme of [the Mirror's mind](mente-del-espejo.md). They had no exact idea, so these
 are options to pick from or mix.
 

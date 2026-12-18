@@ -24,6 +24,7 @@ that exists: [reference/levels](../reference/levels.md).
 | `background`, `time`, `clouds`, `depth`, `surfaceRow` | sky: surface biome, day / dusk / night, depth biome and the surface line |
 | `timeLimit` | seconds before everyone dies of time (0.5.215; default `Sim.TIME_LIMIT` 600 — `Sim.limitOf(level)`, single player, server and client). Meant for short test levels |
 | `light`, `dark`, `echo`, `snow`, `spikeSkin` | light mood, dark level, echo, snowfall, spike look |
+| `nextLevel` | id of the level that follows WITHOUT leaving: on finishing this one (Free Play, not from the editor or the story) the next starts with the same return screen and difficulty — the Mirror's mind → `mente_espejo_jefe` |
 | `mirror` | the MIRROR'S MIND look and sound (`src/fx/MirrorMind.lua`, `Sound.setMirror`): pale greyscale with faint colour, wave, chromatic aberration, glitch bands, vignette; black boxes over faces (`src/fx/MirrorMarks.lua`); single player only (never listed online). Editor: Nivel → "Mente del Espejo" — [design](../design/mente-del-espejo.md) |
 | `scenes` | parts of the level with their own sky and light: `{col, w, background, time, clouds, light, dark, snow, echo, spikeSkin, depth, surfaceRow}`; `Level:applyScene(i)` (`src/world/level/Scenes.lua`) — the Crab Mega Mashup stitches five arenas |
 | `followScenes` | the active scene follows the player's column, fading in and out of darkness (dark caves in a bright level); single player only: such a level is never listed online |

@@ -1130,7 +1130,9 @@ end
 -- en su definición (áreas y ciclos de todo el nivel: inundaciones, ventiscas, zonas, cintas, el teleférico...)
 function Entity:alwaysAwake()
     local d = self.def or {}
-    return d.awake == true or d.boss == true or d.beat == true or d.category == 'Directores'
+    -- (`boss` es una TABLA en los tipos — { title = … } —: con `== true` ningún jefe contaba como siempre despierto y uno
+    --  colocado lejos de la salida dormía hasta que el jugador se acercaba; el Reflejo, que no se mueve solo, no despertaba)
+    return d.awake == true or (d.boss ~= nil and d.boss ~= false) or d.beat == true or d.category == 'Directores'
 end
 
 function Entity:update(dt, level)
