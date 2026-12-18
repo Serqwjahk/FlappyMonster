@@ -240,5 +240,8 @@
   "music": "cuevas_oscuras",
   "dark": true,
   "background": "cave",
-  "time": "night"
+  "time": "night",
+  "revealBlocks": [
+    {"col":107,"row":18}
+  ]
 }

@@ -14,6 +14,9 @@ players lost ("the player does not even know what just happened"). Design and th
 - **A switch shows what it does** (`reveal` on anything connected to an Activator): when a player hits the Activator
   and the connected thing is OFF screen, the camera goes to show it the first time (per level attempt), with the
   world RUNNING (you see the Freezer fire, the door open).
+- **ON/OFF blocks:** an Activator listed in the level key `revealBlocks` ({col,row}; editor: Conectar → select the
+  Activator → «Enseñar sus bloques al pulsarlo») shows the centre of its blocks the same way. A type with an area can
+  say where the camera looks (`revealPoint()`: the flood, the middle of its area).
 - Rule for levels (the user): an important switch moves ONE thing, or a group with one purpose.
 - Freezer mode **`power`** ("Encendido con su Activador"): with its Activator ON it cycles like any Freezer (every
   `interval` s, the first at once); OFF, still. The mode `switch` (one shot per change) confused the user.
@@ -59,6 +62,8 @@ running), `mechanics minicinematica` (camera path, skip, `Hint.readable`, `revea
 
 ## Decisions and history
 
+- 2026-12-18: the review of every sign and switch applied (the user: "apply everything"): see
+  [signs-and-switch-order](../design/signs-and-switch-order.md) § 5.
 - 2026-12-18: the user's choices — signs as proposed, UP as the interact button, online local scenes with the player
   frozen and safe; A + B for 6-1 (the dock first, the roof only from it; the switch shows the dock gun).
 - The first tag over important signs (a small button and a small "!") was too small next to the sign: now a dark

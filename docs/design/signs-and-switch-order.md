@@ -104,5 +104,16 @@ normal. The ones that talk about something OUT OF SIGHT, and the switches that a
 **ON/OFF blocks** (`blockLinks`: 1-3, 4-B, 3-3, 7-4) are tiles, not entities: `reveal` does not cover them yet. If the
 user wants the camera to show blocks changing (e.g. 1-3's seals), it needs a per-link option ("show these blocks").
 
-Questions: which rows to apply (all of the "reveal" table, or some)? The four signs as proposed? The tutorial's geyser id?
-Reveal for ON/OFF blocks too?
+**The user: apply everything (2026-12-18). BUILT 0.5.292:** the four signs are important (2-4: the reef door, then
+the wreck's deck; 2-1: the hut with the sluice; 5-1: the grotto with the piles; 1-3: the gate's seals); `reveal` on the
+doors of 2-4, 4-1 (both), 6-2 (both), 6-4, Vía Estelar (both) and the Temple of Weights (three), and on 2-1's lagoon
+flood; ON/OFF blocks are now covered too (`revealBlocks`, below) for every Activator of 1-3 (the seals: each one, far
+in the woods, shows its column of the gate opening), 3-3, 7-4 and 3-2. Left out: the 4-B bonus (its blocks are always
+on screen, and the bot keeps playing while you would stand), the Mirror's Mind and the Frozen Lake's arena.
+- **Correction (point 3):** the tutorial's switch does NOT move the geyser. The geyser is not a connectable type (it
+  has no `id` and ignores Activators); the review script counted any geyser in the level. Nothing to change. Same for
+  3-2: its switch moves the flood and the blocks, not the geyser.
+- **ON/OFF blocks:** an Activator listed in the level's `revealBlocks` (editor: select the Activator with Conectar →
+  «Enseñar sus bloques al pulsarlo») shows the centre of ITS blocks when none of them is on screen, the first time.
+- A type with an area says where the camera looks (`revealPoint`: the flood shows the middle of its area, not its
+  corner).

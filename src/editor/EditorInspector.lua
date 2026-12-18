@@ -344,6 +344,23 @@ local function drawSwitchInspector(x, y, w)
         y = y + 32
     end
     y = y + 6
+    -- (2026-12-18: al pulsarlo, si sus bloques no se ven, la cámara va a enseñarlos — src/ui/Showcase.lua —; se guarda en
+    --  la clave del nivel `revealBlocks`, que el editor conserva tal cual en `extra`)
+    if nb > 0 then
+        m.extra = m.extra or {}
+        local list = m.extra.revealBlocks or {}
+        local idx
+        for i, s in ipairs(list) do if s.col == sw.c and s.row == sw.r then idx = i end end
+        local rv, rch = ui.toggle('Enseñar sus bloques al pulsarlo', idx ~= nil, x, y, w)
+        if rch then
+            pushUndo()
+            if rv and not idx then list[#list + 1] = { col = sw.c, row = sw.r }
+            elseif not rv and idx then table.remove(list, idx) end
+            m.extra.revealBlocks = (#list > 0) and list or nil
+            markDirty()
+        end
+        y = y + 32
+    end
     local on, ch = ui.toggle('Empieza encendido (ON)', d.name == 'switch_on', x, y, w)
     if ch then
         pushUndo()

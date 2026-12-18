@@ -244,6 +244,12 @@ function Level.fromData(lvl, difficulty)
             self.blockLinks[r * 65536 + c] = { tonumber(f[1]), tonumber(f[2]) }
         end
     end
+    -- Activadores que ENSEÑAN sus bloques al pulsarlos (src/ui/Showcase.lua; el editor: «Enseñar sus bloques»)
+    self.revealBlocks = {}
+    for _, s in ipairs(lvl.revealBlocks or {}) do
+        local c, r = tonumber(s.col), tonumber(s.row)
+        if c and r then self.revealBlocks[r * 65536 + c] = true end
+    end
     -- Bloques de fase (src/world/systems/PhaseBlocks.lua): esconde las casillas que salen
     -- con una fase del jefe (antes de buscar los Activadores)
     self.phaseBlocks = PhaseBlocks.build(self, self.entities, lvl._editor)

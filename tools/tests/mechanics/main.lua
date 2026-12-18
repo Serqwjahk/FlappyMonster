@@ -2239,6 +2239,29 @@ function cases.minicinematica()
     local pts = Showcase.revealPoints(level2, es2, 3, 5, 0, 0, seen)
     local again = Showcase.revealPoints(level2, es2, 3, 5, 0, 0, seen)
     local revOk = #pts == 1 and math.abs(pts[1].x - es2[1].x) < 1 and #again == 0
+    -- sus BLOQUES ON/OFF (el Activador en `revealBlocks`): el centro de los suyos, si no se ven; otro Activador sin
+    -- `revealBlocks`, nada; la inundación enseña el centro de su zona, no su esquina
+    local Level = require 'src/world/level/Level'
+    local tiles = {}
+    for r = 1, 9 do tiles[r] = {} for c = 1, 120 do tiles[r][c] = (r == 9) and 1 or 0 end end
+    local TC = require 'src/world/tiles/TileCodec'
+    tiles[5][3] = TC.encode(TILE_SWITCH_OFF); tiles[5][5] = TC.encode(TILE_SWITCH_OFF)
+    for _, c in ipairs({ 100, 101, 102 }) do tiles[7][c] = TC.encode(TILE_SWITCHBLOCK_OFF) end
+    tiles[7][110] = TC.encode(TILE_SWITCHBLOCK_OFF)
+    local lv3 = Level.fromData({ name = 't', width = 120, height = 9, playerStart = { 2, 8 }, tiles = tiles,
+        entities = { { type = 'flood', col = 40, row = 2, props = { corner = { col = 60, row = 8 }, control = 'switch', reveal = true } } },
+        links = { { col = 5, row = 5, to = 1 } },
+        blockLinks = { { col = 100, row = 7, from = { 3, 5 } }, { col = 101, row = 7, from = { 3, 5 } }, { col = 102, row = 7, from = { 3, 5 } },
+                       { col = 110, row = 7, from = { 5, 5 } } },
+        revealBlocks = { { col = 3, row = 5 } } })
+    local es3 = {}
+    for _, pl in ipairs(lv3.entities) do es3[#es3 + 1] = Entities.create(pl) end
+    local seen3 = {}
+    local bp = Showcase.revealPoints(lv3, es3, 3, 5, 0, 0, seen3)
+    local blocksOk = #bp == 1 and math.abs(bp[1].x - 100.5 * T) < 1
+    local fp = Showcase.revealPoints(lv3, es3, 5, 5, 0, 0, seen3)        -- (el otro: su inundación sí, sus bloques no)
+    local floodOk = #fp == 1 and math.abs(fp[1].x - 49.5 * T) < 1
+    revOk = revOk and blocksOk and floodOk
     check('minicinematica', reached and timed and skipped and h ~= nil and h.props.important and none == nil and hsOk and revOk,
         ('llega al punto=%s · dura %.2f s (%.2f) · saltada vuelve en %.2f s · cartel importante al lado=%s, lejos=%s · '
          .. 'sus puntos=%s · el Activador enseña %d (1: el suyo, con reveal, fuera de pantalla) y la 2.ª vez %d'):format(

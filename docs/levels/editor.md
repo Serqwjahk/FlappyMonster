@@ -12,6 +12,10 @@ data, save, `validate()`), `ui.lua` (widgets).
 
 Keys: 1-7 layers, P plane (Delante / Fondo), F1 shortcuts, F5 play-test (through `AdventureState`), Shift+F5 play-test from the tile under the mouse (`playerStart` changes only in the test copy), Ctrl+O open,
 Ctrl+S save, K connect, V the look of the fake wall under the mouse (Auto → each solid block; `fakeLooks`).
+**Activators (Conectar):** the panel of a selected Activator lists what it moves; with ON/OFF blocks connected it also
+offers «Enseñar sus bloques al pulsarlo» (the level key `revealBlocks`: the camera shows them when pressed —
+[showcase](../gameplay/showcase.md)). Connectable objects have «Mostrar al activarse» (`reveal`) in their own panel.
+
 **Harness:** `editor_open` (`LINKS=1`, `PLAY=<level>`, `PLANE=1`), `level_check` (runs the validator on every level).
 
 **Safety (2026-11-02):** every 30 s with changes, a copy in the save folder (`editor_autosave.json` + `.path`), never over the

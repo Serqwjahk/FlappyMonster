@@ -105,10 +105,27 @@ function Showcase.revealPoints(level, list, col, row, camX, camY, seen)
     for _, e in pairs(list or {}) do
         local p = e.props
         if p and p.reveal == true and e.def and e.def.activatable and ids[p.id or 1] and not seen[e] then
-            local onScreen = e.x > camX and e.x < camX + WINDOW_W and e.y > camY and e.y < camY + WINDOW_H
+            local x, y = e.x, e.y
+            if e.revealPoint then x, y = e:revealPoint() end        -- (un tipo con zona — la inundación — dice dónde mirar)
+            local onScreen = x > camX and x < camX + WINDOW_W and y > camY and y < camY + WINDOW_H
             seen[e] = true
-            if not onScreen then pts[#pts + 1] = { x = e.x, y = e.y } end
+            if not onScreen then pts[#pts + 1] = { x = x, y = y } end
         end
+    end
+    -- sus BLOQUES ON/OFF (el Activador está en `level.revealBlocks`): el centro de los conectados a él, si ninguno se ve
+    local k = row * 65536 + col
+    if level.revealBlocks and level.revealBlocks[k] and not seen[k] then
+        seen[k] = true
+        local n, sx, sy, any = 0, 0, 0, false
+        for bk, f in pairs(level.blockLinks or {}) do
+            if f[1] == col and f[2] == row then
+                local bc, br = bk % 65536, math.floor(bk / 65536)
+                local x, y = (bc - 0.5) * TILE_PX, (br - 0.5) * TILE_PX
+                n, sx, sy = n + 1, sx + x, sy + y
+                if x > camX and x < camX + WINDOW_W and y > camY and y < camY + WINDOW_H then any = true end
+            end
+        end
+        if n > 0 and not any then pts[#pts + 1] = { x = sx / n, y = sy / n } end
     end
     return pts
 end

@@ -15,6 +15,13 @@ local Flood = Entity.extend(Entity, { debugColor = { 0.3, 0.6, 1 },
 function Flood.loadAssets() end
 function Flood.sizePx() return TILE_PX, TILE_PX end
 
+-- Lo que enseña la cámara al pulsar su Activador (`reveal`, src/ui/Showcase.lua): el centro de su zona, no su esquina
+function Flood:revealPoint()
+    local c = self.props.corner
+    if type(c) ~= 'table' then return self.x, self.y end
+    return ((self.col + c.col) / 2 - 0.5) * TILE_PX, ((self.row + c.row) / 2 - 0.5) * TILE_PX
+end
+
 function Flood:init()
     self.moving, self.flying, self.vx, self.vy = false, true, 0, 0
     self.state = 'idle'

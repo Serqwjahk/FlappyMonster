@@ -104,7 +104,7 @@
     {"col":122,"row":11,"type":"snowball"},
     {"col":124,"row":11,"type":"star"},
     {"col":135,"props":{"source":"key"},"row":11,"type":"door"},
-    {"col":132,"props":{"text":"tut.snowkey"},"row":11,"type":"hint"},
+    {"col":132,"props":{"important":true,"look":[{"col":116,"row":27}],"lookTime":2.0,"text":"tut.snowkey"},"row":11,"type":"hint"},
     {"col":139,"row":11,"type":"gummy_ice"},
     {"col":48,"row":20,"type":"bubbles_up"},
     {"col":56,"row":20,"type":"bubbles_up"}

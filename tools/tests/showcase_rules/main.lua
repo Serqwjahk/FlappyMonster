@@ -5,6 +5,9 @@
 --   interruptor  el Activador de la caseta enciende el cañón del muelle (Congelador `power`, `reveal`): la cámara va a
 --                enseñarlo con el MUNDO EN MARCHA (se le ve disparar), el jugador quieto e intocable (`reading`) y, al
 --                acabar, otra vez normal; el mar se hiela; captura showcase_interruptor.png
+--   arrecife_globo, playa_rebotes, cumbres_escarcha, bosque_interruptores  los carteles importantes de la revisión: se
+--                abren y la cámara pasa por todos sus puntos (captura showcase_<nivel>.png)
+--   cerrojo      un Activador de los cerrojos de 1-3 enseña sus bloques del portón (revealBlocks)
 --   tools/tests/run.sh showcase_rules
 io.stdout:setvbuf('no')
 love.filesystem.setSymlinksEnabled(true)
@@ -24,8 +27,8 @@ local function shot(st, file)
     cv:newImageData():encode('png', file)
 end
 
-local function scene()
-    gStateMachine:change('adventure', { level = 'assets/levels/fabrica_criogenica.json', returnTo = 'free_play' })
+local function scene(level)
+    gStateMachine:change('adventure', { level = 'assets/levels/' .. (level or 'fabrica_criogenica') .. '.json', returnTo = 'free_play' })
     local st = gStateMachine:_top()
     if st.introScene then st.introScene:finish(); st.introScene = nil end
     st.card, st.startCd, st.startGoT = nil, nil, nil
@@ -110,6 +113,50 @@ function love.load(a)
         check('interruptor', live and reading and safe and not moved and fired and nearGun < T and after and once,
             ('minicinemática con el mundo en marcha=%s · jugador quieto=%s e intocable=%s · el cañón dispara mientras=%s · la cámara en él (a %.0f px) · al acabar normal=%s · el mar helado=%s · la 2.ª vez no se enseña=%s · captura showcase_interruptor.png'):format(
                 tostring(live), tostring(reading and not moved), tostring(safe), tostring(fired), nearGun, tostring(after), tostring(iced), tostring(once)))
+    end
+
+    -- ── 3 · los carteles importantes de la revisión (docs/design/signs-and-switch-order.md § 5): cada uno se abre con
+    --        ARRIBA y la cámara llega a cada uno de sus puntos; captura showcase_<nivel>.png en el primero ───────────
+    for _, c in ipairs({ { 'arrecife_globo', 104, 10 }, { 'playa_rebotes', 126, 17 }, { 'cumbres_escarcha', 132, 11 },
+                         { 'bosque_interruptores', 115, 21 } }) do
+        local st = scene(c[1])
+        place(st, c[2], c[3])
+        local sign
+        for _, e in ipairs(st.enemies) do if e.def.name == 'hint' and e.col == c[2] and e.row == c[3] then sign = e end end
+        pressUp(st)
+        local sc = st.showcase
+        local want = sc and #sc.points or 0
+        local hit, t, shotDone = {}, 0, false
+        while st.showcase and t < 15 do
+            st:update(1 / 60); t = t + 1 / 60
+            local s2 = st.showcase
+            if s2 and s2.phase == 'hold' then
+                hit[s2.i] = true
+                if not shotDone then shot(st, 'showcase_' .. c[1] .. '.png'); shotDone = true end
+            end
+        end
+        local n = 0
+        for _ in pairs(hit) do n = n + 1 end
+        check(c[1], sign ~= nil and sign.props.important and sc ~= nil and n == want and want > 0,
+            ('cartel importante=%s · se abre=%s · puntos vistos %d de %d · %.1f s · captura showcase_%s.png'):format(
+                tostring(sign and sign.props.important), tostring(sc ~= nil), n, want, t, c[1]))
+    end
+
+    -- ── 4 · un cerrojo de 1-3: su Activador (en las copas) enseña sus bloques del portón, lejos ──────────────────
+    do
+        local st = scene('bosque_interruptores')
+        place(st, 53, 12)
+        st.level:hitTile(53, 10, 'head'); st:update(1 / 60)
+        local live = st.showcase ~= nil and st.showcase.live == true
+        local near, t = math.huge, 0
+        while st.showcase and t < 10 do
+            st:update(1 / 60); t = t + 1 / 60
+            near = math.min(near, math.abs(st.camX - math.max(0, math.min(st.level.widthPx - WINDOW_W, 118.5 * T - WINDOW_W / 2))))
+            if st.showcase and st.showcase.phase == 'hold' and not st._shot then shot(st, 'showcase_cerrojo.png'); st._shot = true end
+        end
+        check('cerrojo', live and near < T,
+            ('el Activador del cerrojo enseña sus bloques=%s · la cámara llega al portón (a %.0f px) · captura showcase_cerrojo.png'):format(
+                tostring(live), near))
     end
 
     print(fails == 0 and 'TODO OK' or (fails .. ' FALLOS'))

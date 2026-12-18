@@ -223,5 +223,8 @@
   "modes": ["race","hide"],
   "music": "jungla_2",
   "background": "jungle",
-  "time": "dusk"
+  "time": "dusk",
+  "revealBlocks": [
+    {"col":150,"row":20}
+  ]
 }

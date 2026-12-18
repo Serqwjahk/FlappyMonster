@@ -91,11 +91,11 @@
     {"col":117,"row":16,"type":"crabby"},
     {"col":124,"row":16,"type":"crabby"},
     {"col":137,"props":{"width":2},"row":22,"type":"bubbles_up"},
-    {"col":128,"props":{"control":"switch","corner":{"col":139,"row":22},"fallSpeed":1,"maxLevel":16,"riseSpeed":2,"startLevel":0},"row":7,"type":"flood"},
+    {"col":128,"props":{"control":"switch","corner":{"col":139,"row":22},"fallSpeed":1,"maxLevel":16,"reveal":true,"riseSpeed":2,"startLevel":0},"row":7,"type":"flood"},
     {"col":120,"row":15,"type":"apple"},
     {"col":116,"props":{"id":2,"source":"key"},"row":16,"type":"door"},
     {"col":133,"row":23,"type":"key"},
-    {"col":126,"props":{"text":"tut.dig"},"row":17,"type":"hint"}
+    {"col":126,"props":{"important":true,"look":[{"col":113,"row":15}],"lookTime":2.0,"text":"tut.dig"},"row":17,"type":"hint"}
   ],
   "foliage": [
     {"col":64,"row":4,"type":"young_palm"},

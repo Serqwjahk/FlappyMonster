@@ -85,7 +85,7 @@
     {"col":105,"row":8,"type":"gust"},
     {"col":112,"row":21,"type":"checkpoint"},
     {"col":104,"row":15,"type":"apple"},
-    {"col":115,"props":{"text":"tut.seals"},"row":21,"type":"hint"},
+    {"col":115,"props":{"important":true,"look":[{"col":120,"row":20}],"lookTime":1.6,"text":"tut.seals"},"row":21,"type":"hint"},
     {"col":125,"row":21,"type":"gummy"}
   ],
   "foliage": [
@@ -206,5 +206,14 @@
     {"col":76,"look":"bark","row":5}
   ],
   "name_en": "Switch Woods",
-  "time": "dusk"
+  "time": "dusk",
+  "revealBlocks": [
+    {"col":12,"row":18},
+    {"col":40,"row":16},
+    {"col":66,"row":16},
+    {"col":92,"row":16},
+    {"col":53,"row":10},
+    {"col":63,"row":10},
+    {"col":98,"row":20}
+  ]
 }
