@@ -63,12 +63,17 @@ function Scenes.follow(level, pa, dt)
     if not level.followScenes then return end
     local want = Scenes.at(level, math.floor(pa.x / TILE_PX) + 1)
     if level.mirror and not (want and level.scenes[want].dark) and not level.dark then
+        -- (las COSTURAS entre trozos no son de ninguna escena: se queda la de antes — antes pasaba al cielo del nivel y, al
+        --  salir de la costura, entraba la del trozo DE GOLPE: "sceneIdx nil" se tomaba por la primera escena —)
+        if want == nil then want = level.sceneIdx end
         local f = level.staticFade or 0
-        if want ~= level.sceneIdx and level.sceneIdx ~= nil then
+        if not level.mmSceneSet then                                        -- (la primera, al empezar: sin fundido)
+            Scenes.apply(level, want)
+            level.mmSceneSet, f = true, 0
+        elseif want ~= level.sceneIdx then
             f = math.min(1, f + dt / STATIC_IN)
             if f >= 1 then Scenes.apply(level, want) end
         else
-            if level.sceneIdx == nil then Scenes.apply(level, want) end      -- (la primera: sin fundido)
             f = math.max(0, f - dt / STATIC_OUT)
         end
         level.staticFade = f

@@ -221,8 +221,12 @@ function AdventureState:enter(args)
     -- CUENTA ATRÁS del principio (src/world/systems/StartCountdown.lua): todo congelado mientras dura (la demo, no)
     -- (con la TARJETA de presentación delante — src/ui/IntroCard.lua —: no en la demo, ni probando desde el editor, ni
     -- en los niveles Flappy; reintentar o volver a empezar entra otra vez aquí y la vuelve a mostrar)
-    self.introCard = not self.demo and not args.fromEditor and not self.level.flappy
-    self.startCd   = (not self.demo) and StartCountdown.total(self.introCard) or nil
+    self.fromEditor = args.fromEditor
+    -- (la MENTE DEL ESPEJO lleva su propia intro — estática, el monstruo de cerca mirando a los lados —, sin tarjeta ni
+    --  cuenta atrás: src/states/adventure/MirrorIntro.lua)
+    self.mirrorIntro = require('src/states/adventure/MirrorIntro').new(self)
+    self.introCard = not self.demo and not args.fromEditor and not self.level.flappy and not self.mirrorIntro
+    self.startCd   = (not self.demo and not self.mirrorIntro) and StartCountdown.total(self.introCard) or nil
     -- (la TARJETA DE PRESENTACIÓN: src/ui/IntroCard.lua; se dibuja EN LUGAR del nivel mientras dura su fase)
     self.card = self.introCard and require('src/ui/IntroCard').new(self.level, self.levelPath:match('([^/]+)%.json$')) or nil
     -- (y debajo, la ESCENA: el fondo de este nivel, el monstruo cruzando y el enemigo de la isla — src/ui/IntroScene.lua —)
@@ -323,6 +327,7 @@ end
 
 -- (sin pausa durante la tarjeta ni la cuenta atrás: el usuario)
 function AdventureState:_startLocked()
+    if self.mirrorIntro then return true end
     local ph = self:startPhase()
     return ph == 'card' or ph == 'count'
 end
@@ -701,6 +706,11 @@ function AdventureState:update(dt)
     end
     if self.afterCardT then self.afterCardT = self.afterCardT + dt end
     if self.deathShowT then self.deathShowT = self.deathShowT + dt end
+    -- (la intro de la Mente del Espejo: el mundo congelado y sin control mientras dura)
+    if self.mirrorIntro then
+        if self.mirrorIntro:update(dt) then return end
+        self.mirrorIntro = nil
+    end
     if self.startCd then
         StartCountdown.beeps(self.startPrev, self.startCd - dt)
         self.startPrev = self.startCd - dt
@@ -1107,6 +1117,7 @@ function AdventureState:_renderScene()
     end
 
     if self.demo then return end          -- (la demo del fondo de los menús: sin HUD)
+    if self.mirrorIntro then self.mirrorIntro:draw(); return end           -- (la intro de la Mente del Espejo: sin HUD)
     if self.afterCardT then require('src/ui/IntroCard').drawFadeIn(self.afterCardT) end   -- (tras la tarjeta, bajo el HUD)
     -- (un director de evento: siluetas de su intro y el fundido a negro de sus costuras — el Mega Mashup —)
     local md = self.level.musicDirector

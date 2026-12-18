@@ -2603,7 +2603,7 @@ function cases.espejo_fondo()
     for r = 1, 8 do local row = {}; for c = 1, 40 do row[c] = (r == 8 or c == 1 or c == 40) and 1 or 0 end; tiles[r] = row end
     local level = Level.fromData({ name = 't', width = 40, height = 8, playerStart = { 2, 7 }, tiles = tiles, entities = {},
         mirror = true, followScenes = true, background = 'volcano',
-        scenes = { { col = 1, w = 20, background = 'volcano' }, { col = 21, w = 20, background = 'meadow' } } })
+        scenes = { { col = 1, w = 18, background = 'volcano' }, { col = 21, w = 20, background = 'meadow' } } })
     local pa = { x = 5 * T, y = 6 * T }
     Scenes.follow(level, pa, 1 / 60)
     local first = level.background == 'volcano' and (level.staticFade or 0) == 0
@@ -2617,9 +2617,20 @@ function cases.espejo_fondo()
     local swapped = level.background == 'meadow'
     for _ = 1, 60 do Scenes.follow(level, pa, 1 / 60) end
     local gone = (level.staticFade or 0) == 0
-    check('espejo_fondo', first and swapped and not changedEarly and peak >= 1 and gone and steps < 40,
+    -- y por una COSTURA (las columnas 19-20 no son de ninguna escena): ni se va al cielo del nivel ni, al salir, cambia
+    -- de golpe (el usuario: "luego de cambiar a un fondo, de la nada cambia de golpe a otro")
+    pa.x = 19.5 * T
+    for _ = 1, 60 do Scenes.follow(level, pa, 1 / 60) end
+    local seamKeeps = level.background == 'meadow' and (level.staticFade or 0) == 0
+    pa.x = 5 * T
+    Scenes.follow(level, pa, 1 / 60)
+    local noJump = level.background == 'meadow' and (level.staticFade or 0) > 0
+    for _ = 1, 60 do Scenes.follow(level, pa, 1 / 60) end
+    noJump = noJump and level.background == 'volcano'
+    check('espejo_fondo', first and swapped and not changedEarly and peak >= 1 and gone and steps < 40 and seamKeeps and noJump,
         ('la 1.ª escena sin fundido=%s · al cambiar: estática hasta %.2f en %d pasos, el fondo cambia solo con la estática entera=%s '
-         .. '(→ %s) · luego se va=%s'):format(tostring(first), peak, steps, tostring(not changedEarly), tostring(level.background), tostring(gone)))
+         .. '(→ %s) · luego se va=%s · en la costura se queda=%s · al volver, con fundido y no de golpe=%s'):format(tostring(first), peak,
+            steps, tostring(not changedEarly), tostring(level.background), tostring(gone), tostring(seamKeeps), tostring(noJump)))
 end
 
 -- Nivel de enemigos INOFENSIVOS ("peaceful"): tocarlos no hace nada; pisarlos sigue contando

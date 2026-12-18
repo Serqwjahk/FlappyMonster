@@ -107,9 +107,10 @@ end
 -- EL CIELO EN ESTÁTICA (el fundido entre trozos, Scenes.follow → level.staticFade): estática pura encima del cielo,
 -- con alfa `level.staticFade`; la imagen (tools/art/fx/make_mirror_mind.py) se estira a la pantalla, píxeles duros
 local skyStrip
-function MirrorMind.skyStatic(level)
-    local a = level.staticFade or 0
-    if a <= 0 then return end
+function MirrorMind.skyStatic(level) MirrorMind.screenStatic(level.staticFade or 0) end
+-- ESTÁTICA a toda la pantalla con alfa `a` (el cielo entre trozos; la intro del nivel, src/states/adventure/MirrorIntro)
+function MirrorMind.screenStatic(a)
+    if (a or 0) <= 0 then return end
     if skyStrip == nil then
         local ok, s = pcall(require('src/fx/SpriteStrip').load, 'assets/images/fx/mirror/static_screen-Sheet.png', 80)
         skyStrip = ok and s or false

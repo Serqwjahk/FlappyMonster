@@ -191,3 +191,21 @@ The user retouched the level in the editor: about 100 tiles, a stack of boxes at
 450, and one Gummy removed. **From now on `assets/levels/mente_espejo.json` carries hand edits: never rebuild it with
 `mente_espejo.py --write --force`** (it would wipe them). Changes go through the editor, or through a script that
 patches the file. Checked after the edits: `level_check` clean, and every stretch passes `level_solve`.
+
+## Third round (0.5.277)
+
+- **The intro** (the user): instead of the title card and the countdown (`src/states/adventure/MirrorIntro.lua`, any
+  `mirror` level; not in the demo or when testing from the editor):
+  - the whole screen starts covered in static, which fades away (0.8 → 3.2 s) while the music's intro starts;
+  - the camera is close to the monster (the existing zoom, ×2.4), and it looks to the sides with the new pose
+    `act_look_side` (pose 14: the plain body `idle_blink.png` with its eyes moved aside, data only in
+    `assets/anim/player.json`; facing left mirrors it), then looks up;
+  - the camera pulls back (6.8 → 8 s) and the player gets control.
+
+  The world is frozen meanwhile and there is no HUD or pause; jump skips to the pull-back. Test: `hud_layout`,
+  case `espejo_intro` (captures `hud_espejo_intro_*.png`).
+- **"After a background change, it suddenly changes to another one without the transition"**: the seams between
+  pieces belong to no scene. Stepping on one went to the level's base sky, and on leaving it the piece's scene came in
+  ALL AT ONCE (a nil `sceneIdx` was taken for "the first scene"). Now a seam keeps the scene you came from, and "the
+  first one" only happens once (`level.mmSceneSet`). Test: `mechanics espejo_fondo` (now also through a seam).
+- The last fight with the Mirror: options in [mente-del-espejo-jefe](mente-del-espejo-jefe.md).

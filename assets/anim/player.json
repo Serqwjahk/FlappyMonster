@@ -34,13 +34,15 @@
     {"image": "assets/images/player/actions/victory1.png", "key": "victory1.png", "eye": "happy", "ex": 6.5, "ey": 7.5, "esep": 1.25},
     {"image": "assets/images/player/actions/victory2.png", "key": "victory2.png", "eye": "happy", "ex": 6.5, "ey": 5.25, "esep": 1.25},
     {"image": "assets/images/player/actions/victory3.png", "key": "victory3.png", "eye": "sparkle", "ex": 6.5, "ey": 5.5, "esep": 1.0},
-    {"image": "assets/images/player/actions/victory2.png", "key": "victory2_flip", "flipX": true, "eye": "happy", "ex": 6.5, "ey": 5.25, "esep": 1.25}
+    {"image": "assets/images/player/actions/victory2.png", "key": "victory2_flip", "flipX": true, "eye": "happy", "ex": 6.5, "ey": 5.25, "esep": 1.25},
+    {"image": "assets/images/player/actions/idle_blink.png", "key": "look_side.png", "eye": "normal", "ex": 5.5, "ey": 5.5, "esep": 1.0}
   ],
   "anims": {
     "act_crouch_look_down": {"fps": 8, "frames": [24], "loop": true},
     "act_idle_long": {"frames": [25, 5, 26, 27, 5], "durations": [0.14, 0.45, 0.18, 0.18, 0.3], "loop": false},
     "act_land": {"frames": [18, 19], "durations": [0.12, 0.16], "loop": false},
     "act_look_up": {"fps": 8, "frames": [23], "loop": true},
+    "act_look_side": {"fps": 8, "frames": [32], "loop": true},
     "act_push": {"fps": 5, "frames": [21, 22], "loop": true},
     "act_throw": {"fps": 8, "frames": [20], "loop": true},
     "act_victory": {"frames": [28, 29, 30], "durations": [0.15, 0.3, 0.22], "loop": false, "next": "act_victory_loop"},

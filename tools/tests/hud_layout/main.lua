@@ -4,6 +4,7 @@
 -- botón de pausa (ratón), el aviso de la muerte, ¡CORRE! de la persecución, ¡RESACA!, el HUD de Flappy y su bolsa —
 -- se dibujan a 960, 1280 y 1600 de ancho; cada elemento apunta su rectángulo (src/ui/HudRects.lua) y ninguno puede
 -- pisar a otro ni salirse de la pantalla. Capturas <save>/hud_<escena>_<ancho>.png.
+-- Y la INTRO DE LA MENTE DEL ESPEJO (caso espejo_intro): estática, zoom, mirar a los lados, y luego el juego.
 --   tools/tests/run.sh hud_layout
 io.stdout:setvbuf('no')
 love.filesystem.setSymlinksEnabled(true)
@@ -124,6 +125,37 @@ function love.load(a)
         st.camFrozen = true
     end }, { 'score' })
     require('src/core/Settings').cbSymbols = false
+    -- 7. LA INTRO DE LA MENTE DEL ESPEJO (src/states/adventure/MirrorIntro.lua): sin tarjeta ni cuenta atrás; estática a
+    --    toda la pantalla que se disipa, zoom cerca del monstruo que mira a los lados, sin HUD; el mundo congelado
+    --    mientras dura y, al acabar (~8 s), zoom normal y el juego en marcha. Capturas hud_espejo_intro_<s>.png
+    do
+        gStateMachine:change('adventure', { level = 'assets/levels/mente_espejo.json', returnTo = 'free_play' })
+        local st = gStateMachine:_top()
+        local has = st.mirrorIntro ~= nil and not st.card and not st.startCd
+        local x0, faces, t, shots = st.player.x, {}, 0, {}
+        local function shot(tag)
+            local cv = love.graphics.newCanvas(WINDOW_W, WINDOW_H)
+            love.graphics.setCanvas(cv); love.graphics.clear(0, 0, 0, 1); st:render(); love.graphics.setCanvas()
+            cv:newImageData():encode('png', ('hud_espejo_intro_%s.png'):format(tag)); shots[#shots + 1] = tag
+        end
+        local marks = { [12] = '0_2', [132] = '2_2', [240] = '4_0', [372] = '6_2' }
+        local zoomed, frozen = false, true
+        for f = 1, 560 do
+            st:update(1 / 60); t = t + 1 / 60
+            if st.mirrorIntro then
+                if st.zoom.k > 2 then zoomed = true end
+                faces[st.player.facing] = true
+                if math.abs(st.player.x - x0) > 0.5 then frozen = false end
+            end
+            if marks[f] then shot(marks[f]) end
+            if f == 520 then shot('9_0') end
+        end
+        local done = st.mirrorIntro == nil and st.zoom.k == 1
+        check('espejo_intro', has and zoomed and frozen and faces[1] and faces[-1] and done,
+            ('sin tarjeta ni cuenta atrás=%s · zoom cerca=%s · congelado y quieto=%s · mira a los dos lados=%s · al acabar, '
+             .. 'zoom normal y en marcha=%s · capturas %s'):format(tostring(has), tostring(zoomed), tostring(frozen),
+                tostring(faces[1] and faces[-1] or false), tostring(done), table.concat(shots, ',')))
+    end
     print(fails == 0 and 'TODO OK' or (fails .. ' FALLOS'))
     love.event.quit(fails == 0 and 0 or 1)
 end
