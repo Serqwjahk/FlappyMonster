@@ -2,7 +2,7 @@
 
 **Status: APPROVED by the user (2026-12-16, verdicts in §10). World 1 and 2 sketches approved (§11); 1-2 and 1-3 BUILT (not played yet). Entities
 now wait for the player (§12, built). Worlds 1, 2, 4 and 5 done (not played; world 3 kept).
-Next: world 6 — sketch approved (§16, 2026-12-18); the Freezer rule (16.0) BUILT, then 6-1.**
+Next: world 6 — sketch approved (§16, 2026-12-18); the Freezer rule (16.0) and 6-1 BUILT (not played); then 6-B.**
 
 The user (2026-12-16): the levels Claude generated in the first batches all look like the same level slightly
 remixed. Find every one of them, compare them with the levels the user made by hand (structure, layout, decoration),
@@ -807,6 +807,29 @@ factory's ice press.
 
 ### 6-1 `fabrica_criogenica` — "the factory that freezes the sea" (~140 × 30, target 6)
 
+**BUILT 2026-12-18 (not played yet)**, `tools/levelgen/levels_rework_fabrica_criogenica.py` (150 × 30). Differences from
+the sketch below:
+- **The ice press makes only the FIRST floe.** An iceberg dropped off the end of a belt falls straight down (it keeps no
+  belt speed) and the next ones pile on top; a Blizzard over the pool ("cooling fans") only crept them half a tile. So
+  the dispenser drops one iceberg every 5 s onto the belt (`life` 12 s, at most 3), it lands by the near bank, two FIXED
+  floes follow, and the far bank's Freezer (`iceTime` 3) freezes the last 8 tiles: you wait on the last floe for the
+  ice. The catwalk above is the second route (crabs and a Freezer firing down).
+- **The dock is at sea level, outside the building**: from the roof you drop to it; ice ledges up the outer wall take
+  you back to the roof. ONE dock gun (range 12, `iceTime` 18: from the switch to the far shore takes ~10.4 s running,
+  ~13 walking). The control room is a hut on the roof, LEFT of the hatch you come up through.
+- **The pump hall** goes up to the first floor: two tanks with up-columns (short way) or ice ledges to the COLD STORAGE
+  (first floor, left: ice floor, Penguins, three packed-snow piles — apple, nothing, the extra life —, a shelf with a
+  star) and the pipe bridge over the hall (long way). The hidden star: behind a fake wall at the BOTTOM of the big
+  tank (higher up, the column carried you past it).
+- Water exits (the user's rule): bubble columns in every pool (the sea's only near the dock: one in the middle let you
+  cross the sea from the bottom without ice — the solver found it). `coldWater` 2.5 s.
+- Look: the retheme put fir trees, rocks and the coast's relief INSIDE the factory: the generator's `--plane` step
+  covers the inside with frost brick and keeps only indoor decorations (icicles, ice chunks, nets, crab pots...).
+Checks (the solver does not freeze water nor drop icebergs, so a copy with the ice and the press's floe placed):
+`level_solve` reaches the finish with the ice; WITHOUT it, it stops in the sea; every star, life, enemy and checkpoint
+reached piece by piece (`explore` splits at checkpoints and missed the cold storage, which sits above section 1 but is
+entered from the hall); `watertraps` 0 / 18; `level_check` OK. Saves: `Save.REBUILT` forgets the old taken lives.
+
 The Evil Monster's cryo plant stands on the shore. Its sea intake runs under the ground floor, the ice press drops
 blocks of ice onto belts that carry them out to the bay, and on the roof the big DOCK GUNS freeze a road over the sea
 to the floes of 6-2. Tonight the dock guns are off. Three floors: you enter at the intake (bottom), climb through the
@@ -884,3 +907,4 @@ The Freezer rule (16.0) + the iceberg dispenser → 6-1 → 6-B → the 6-boss a
   introduction, and no linear or vertical levels (routes to choose, things to explore). Worlds 1 and 2 sketched (§11).
 - 2026-12-18: world 6 sketched (§16): the Freezer has to learn to freeze water first (16.0).
 - 2026-12-18: the user approved the world-6 sketch ("adelante, empieza por la regla del Congelador"); the Freezer freezes water (`iceTime`) built.
+- 2026-12-18: 6-1 Cryo Works built (§16); the dispenser drops icebergs.

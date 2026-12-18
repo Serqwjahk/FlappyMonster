@@ -52,6 +52,7 @@ local function shot(path)
     BossZones.link(level, es)
     for _ = 1, math.max(1, math.floor((tonumber(os.getenv('SECS')) or 1) * 60 + 0.5)) do
         level.solidBodies = Entities.solidBodies(es)
+        level.pushers = require('src/world/systems/Push').collect(es)   -- (el aire: la Ventisca mueve icebergs y cajas)
         Floods.advance(level, 1 / 60)          -- (inundaciones y mareas a su hora, como en el juego)
         level:update(1 / 60); level:updateFoliage(1 / 60)
         for _, e in ipairs(es) do if e.alive then e:update(1 / 60, level) end end

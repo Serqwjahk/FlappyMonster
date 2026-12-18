@@ -5,6 +5,9 @@
 -- clientes, como los súbditos de un jefe); suelta uno libre (Entity:freeMinion) y, cuando se rompe o se va del nivel,
 -- vuelve a estar libre (su `respawn` es 0). Si están todos fuera, espera. Duerme hasta que alguien se acerca (como todo).
 -- Estados: 'idle' → 'drop' (la boca se abre un momento); lo que se dibuja sale de state + deadTimer.
+-- VIDA (`life` s, 2026-12-18, la prensa de hielo de la Fábrica Criogénica): lo que suelta se GASTA a los `life` s
+-- (Entity:expire: desaparece y vuelve a la reserva); 0 = no se gasta (lo de siempre). Hace falta para lo que no se
+-- rompe ni se va (el ICEBERG: `item` = iceberg, de `iceW` casillas de ancho), si no la reserva se acabaría.
 -- Arte: assets/images/mechanisms/dispenser/dispenser-Sheet.png (tools/art/items/make_factory_items.py).
 local Entity = require 'src/world/entities/base/Entity'
 
@@ -12,7 +15,7 @@ local D = Entity.extend(Entity, { debugColor = { 0.5, 0.55, 0.65 },
     hitbox = { outerW = 0.75, outerH = 1, innerW = 0.75, innerH = 1 } })
 
 local S, DROP_T = GUMMY_SCALE, 0.35
-local ITEMS = { box = true, smallbox = true, bombobject = true, spikebox = true, thunder_crate = true }
+local ITEMS = { box = true, smallbox = true, bombobject = true, spikebox = true, thunder_crate = true, iceberg = true }
 local function itemOf(p) return ITEMS[p.item] and p.item or 'smallbox' end
 
 function D.sizePx() return 16 * S, 16 * S end
@@ -35,6 +38,8 @@ function D:release(level)
     if not m then return false end
     m:appearAt(self.x, self.y + TILE_PX * 0.75)          -- (la boca: debajo del tubo)
     m.vy = 120
+    local life = self.props.life or 0
+    m.dispLife = (life > 0) and life or nil
     Sound.play('doorThud', 0.7)
     Entity.emitFx('smoke', self.x, self.y + TILE_PX * 0.5)
     return true
@@ -42,6 +47,14 @@ end
 
 function D:updateCustom(dt, level)
     self.deadTimer = self.deadTimer + dt
+    if (self.props.life or 0) > 0 then                   -- (lo que soltó se gasta: vuelve a la reserva)
+        for _, m in ipairs(self:minions(level)) do
+            if m.alive and m.dispLife then
+                m.dispLife = m.dispLife - dt
+                if m.dispLife <= 0 then m.dispLife = nil; m:expire(level) end
+            end
+        end
+    end
     if self.state == 'drop' then
         if self.deadTimer >= DROP_T then self.state, self.deadTimer = 'idle', 0 end
         return true
@@ -70,17 +83,23 @@ return {
         { key = 'item', kind = 'enum', label = 'Suelta', group = 'Tubería', default = 'smallbox',
           options = { { value = 'smallbox', label = 'Caja pequeña' }, { value = 'box', label = 'Caja grande' },
                       { value = 'spikebox', label = 'Pincho suelto' }, { value = 'bombobject', label = 'Bomba' },
-                      { value = 'thunder_crate', label = 'Bloque Trueno' } } },
+                      { value = 'thunder_crate', label = 'Bloque Trueno' }, { value = 'iceberg', label = 'Iceberg' } } },
         { key = 'every', kind = 'number', label = 'Cada (s)', group = 'Tubería', default = 3, min = 0.5, max = 30, step = 0.5 },
         { key = 'first', kind = 'number', label = 'El primero a los (s)', group = 'Tubería', default = 1, min = 0, max = 30, step = 0.5 },
         { key = 'max', kind = 'int', label = 'Como mucho a la vez', group = 'Tubería', default = 3, min = 1, max = 8, step = 1,
           help = 'Los que tiene de reserva: si están todos fuera, espera a que se rompa uno' },
+        { key = 'life', kind = 'number', label = 'Se gastan a los (s)', group = 'Tubería', default = 0, min = 0, max = 120, step = 1,
+          help = '0 = no se gastan. Si no, lo que suelta desaparece a ese tiempo y vuelve a la reserva (hace falta con los '
+              .. 'icebergs: no se rompen nunca)' },
+        { key = 'iceW', kind = 'int', label = 'Ancho del iceberg', group = 'Tubería', default = 2, min = 1, max = 6, step = 1 },
     },
     summons = function(pl)
         local p = pl.props or {}
         local key, out = 'disp' .. pl.col .. ',' .. pl.row, {}
         for _ = 1, math.max(1, math.min(8, math.floor(p.max or 3))) do
-            out[#out + 1] = { type = itemOf(p), col = pl.col, row = pl.row, summonKey = key, props = { respawn = 0 } }
+            local ip = { respawn = 0 }
+            if itemOf(p) == 'iceberg' then ip.width = math.max(1, math.floor(p.iceW or 2)) end
+            out[#out + 1] = { type = itemOf(p), col = pl.col, row = pl.row, summonKey = key, props = ip }
         end
         return out
     end,

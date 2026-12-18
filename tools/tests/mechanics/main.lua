@@ -1715,9 +1715,40 @@ function cases.fabrica()
     clear()
     local hurts = pa3.hp < 5 or pa3.dying
     local carry = require('src/world/systems/Carry').canTake and require('src/world/systems/Carry').canTake(es3[1])
-    check('fabrica', onBelt and rides and out1 and reused and hurts and not carry,
-        ('fuego sobre la cinta=%s y va con ella=%s · la tubería suelta=%s y lo reutiliza=%s · el pincho suelto pincha al tocarlo=%s, se coge=%s'):format(
-            tostring(onBelt), tostring(rides), tostring(out1), tostring(reused), tostring(hurts), tostring(carry)))
+    -- 4 · la prensa de hielo: la tubería suelta ICEBERGS (de `iceW` de ancho) en un estanque, centrados bajo su boca;
+    -- con `life` se gastan (se hunden y vuelven a la reserva) y la tubería los vuelve a soltar
+    local put4 = {}
+    for c = 2, 29 do for r = 9, 11 do put4[#put4 + 1] = { c, r, 'water' } end end
+    local level4, es4 = room(30, 12, put4, { { type = 'dispenser', col = 10, row = 3,
+        props = { item = 'iceberg', iceW = 3, every = 1.5, first = 0.2, max = 2, life = 2 } } })
+    level4.players = {}
+    for _, pl in ipairs(level4.entities) do
+        if pl.reserve then es4[#es4 + 1] = Entities.create(pl) end
+    end
+    level4.liveEntities = es4
+    local ib = es4[2]
+    local ibType, ibW = ib and ib.def.name, ib and ib.wT
+    local floatX, floats, maxOut, expired, again = nil, false, 0, false, false
+    for i = 1, 60 * 6 do
+        level4.solidBodies = Entities.solidBodies(es4)
+        Sim.stepEntities(level4, es4, 1 / 60)
+        local out = 0
+        for k = 2, #es4 do if es4[k].alive then out = out + 1 end end
+        maxOut = math.max(maxOut, out)
+        if ib.alive and ib.state == 'float' and i > 60 and not floatX then
+            floatX = ib.x
+            floats = ib.y < 9 * T and ib.y > 7 * T            -- (asoma sobre el agua de la fila 9)
+        end
+        if floatX and not ib.alive then expired = true end
+        if expired and ib.alive then again = true end
+    end
+    local centred = floatX ~= nil and math.abs(floatX - es4[1].x) < 8
+    check('fabrica', onBelt and rides and out1 and reused and hurts and not carry
+        and ibType == 'iceberg' and ibW == 3 and centred and floats and maxOut <= 2 and expired and again,
+        ('fuego sobre la cinta=%s y va con ella=%s · la tubería suelta=%s y lo reutiliza=%s · el pincho suelto pincha al tocarlo=%s, se coge=%s'
+         .. ' · icebergs: %s de %s, bajo la boca=%s, flota=%s, a la vez %d, se gasta=%s y vuelve a salir=%s'):format(
+            tostring(onBelt), tostring(rides), tostring(out1), tostring(reused), tostring(hurts), tostring(carry),
+            tostring(ibType), tostring(ibW), tostring(centred), tostring(floats), maxOut, tostring(expired), tostring(again)))
 end
 
 -- ARENA SOSPECHOSA, LLAVE Y PUERTA CON LLAVE (2026-12-16): lo colocado dentro de arena sospechosa empieza enterrado

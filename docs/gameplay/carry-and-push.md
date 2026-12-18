@@ -115,6 +115,13 @@ Art and sounds: `tools/art/world/make_thunder_crate.py`, `tools/sounds/props.py`
   the level (`def.summons`, `max` of them, `respawn` 0: same entity list on server and clients, like a boss's minions);
   it releases a free one (`Entity:freeMinion` + `appearAt`) and a broken one becomes free again. Sleeps until someone is
   near, like everything.
+  **Icebergs and a lifetime** (2026-12-18, the ice press of `fabrica_criogenica`): `item = iceberg` (width `iceW`, given
+  to the reserve's props; `Iceberg:appearAt` centres it under the mouth, its `init` would put it at the pipe's cell).
+  An iceberg never breaks nor leaves, so the reserve would run out: prop `life` (s, 0 = never, the old behaviour) makes
+  every released item EXPIRE after that time (`Entity:expire`: a puff, `alive = false`, back in the reserve; the iceberg
+  sinks with `icebergSink` and a splash). Lesson of the press: an iceberg dropped off the END of a belt falls straight
+  down (it keeps no belt speed) and the next ones pile on it; even a Blizzard over the pool only crept them half a tile
+  — so the level uses the press for the first floe only. Test `mechanics fabrica` (icebergs part).
 - **Mortar fire lands on bodies** (belts, boxes, moving platforms: `Level:bodyAt`), not only tiles, and while burning on
   a belt it moves with it (`surfaceVx`).
 - Art: `tools/art/items/make_factory_items.py` (`--preview` → `~/FlappyMonster_pruebas/fabrica/`). Test `mechanics fabrica`.

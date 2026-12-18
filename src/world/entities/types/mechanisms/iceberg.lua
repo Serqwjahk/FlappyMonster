@@ -77,6 +77,20 @@ function Iceberg:init()
     self.lastX = self.x
 end
 
+-- Suelto por una Tubería dispensadora: centrado bajo su boca (init lo pondría en su casilla de colocación)
+function Iceberg:appearAt(x, y)
+    Entity.appearAt(self, x, y)
+    self.x, self.y = x, y + self.outerH / 2 - TILE_PX / 2
+    self.home.x, self.home.y, self.lastX = self.x, self.y, self.x
+    self.state = 'float'
+end
+-- Se gasta (la Tubería con `life`): se hunde y no vuelve a salir
+function Iceberg:expire(level)
+    Sound.play('icebergSink')
+    Entity.emitFx('water_splash', self.x, self.y - self.outerH / 2)
+    self.vx, self.vy = 0, 0
+    self.alive = false
+end
 function Iceberg:isSolidBody() return self.alive end
 function Iceberg:isObstacle() return true end
 function Iceberg:pushable() return self.alive and self.state ~= 'sunk' end

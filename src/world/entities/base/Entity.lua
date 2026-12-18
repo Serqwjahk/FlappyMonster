@@ -718,6 +718,14 @@ function Entity:makeReserve(key)
     if self.onMakeReserve then self:onMakeReserve(key) end
 end
 
+-- SE GASTA (la Tubería dispensadora con `life`): desaparece con una nubecita y vuelve a la reserva de quien lo soltó
+-- (alive = false: Entity:freeMinion lo vuelve a dar). Un tipo puede gastarse a su manera (el iceberg se hunde).
+function Entity:expire(level)
+    Entity.emitFx('smoke', self.x, self.y)
+    self.vx, self.vy = 0, 0
+    self.alive = false
+end
+
 -- Sus súbditos de reserva (los que el nivel creó para ella: `summons` del tipo; self.summonKey): jefes y máquinas
 function Entity:minions(level)
     local out = {}

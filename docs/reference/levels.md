@@ -30,7 +30,7 @@ Every file in `assets/levels/` (75). **Story** = world number, world id and posi
 | `el_teleferico` | El Teleférico / The Cable Car Pass | 172x26 | 5 nieve · 2 | race, hide | `montana_1` |  | snow day · snowfall |
 | `EnemyTest` | EnemyTest / — | 50x15 |  |  |  |  | meadow · peaceful (test) |
 | `escenario_estelar` | El Escenario Estelar / The Star Stage | 72x28 |  | koth | `estelar_bonus` |  | starway night · 2 point zones, match 100 s |
-| `fabrica_criogenica` | Fábrica Criogénica / Cryo Works | 159x28 | 6 costa_helada · 1 | race, hunt, hide | `nieve_2` |  | frozen_coast night · snowfall, depth icecave |
+| `fabrica_criogenica` | Fábrica Criogénica / Cryo Works | 150x30 | 6 costa_helada · 1 | race, hunt, hide | `nieve_2` |  | frozen_coast night · snowfall, depth icecave |
 | `fabrica_morteros` | Fábrica de Morteros / Mortar Factory | 130x20 | 4 fortaleza · 1 | race | `fortaleza_1` |  | fortress dusk |
 | `fortaleza_malvada` | Fortaleza Malvada / Evil Fortress | 121x15 | 4 fortaleza · boss |  | `fortaleza_1` | `miniboss1` | fortress night · floods |
 | `glaciar_cangrejo` | Glaciar del Cangrejo / Crab Glacier | 120x15 | 6 costa_helada · boss |  | `nieve_1` | `megacrabby_ice` | frozen_coast · snowfall |
