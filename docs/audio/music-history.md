@@ -1134,3 +1134,26 @@ chords, bridge and motif. Two variants: A "latido" at 70 BPM, and B "cristal" at
 stabs. The user chose **A**, and asked for the BRIDGE to be the "level" motif of the original Mirror fight, just as the
 intro quotes the Mirror's motif. The bridge became the hero theme of `mirror_boss.py`: D minor, 4/4 with its 3+3+2, and
 C → F as the way back. It was installed as `mente_espejo_jefe` (0.5.279), and the Reflection plays it.
+
+### The epic version (`tools/music/tema_him_epico.py`, 2026-12-17, INSTALLED 0.5.283)
+
+The user, on the tense version with chip layers (`tema_him_jefe.py` C): "I like the instrumentation, but it does not
+fit the song at all", except on the hero bridge. Their next ask: "instead of adapting the instrumentation to the calm
+music, the other way round: different music so that it fits, more EPIC in the style of the original Mirror, with more
+motifs of the real fight". The user also noted: "the calm part remixed after the bridge sounds quite good".
+
+- **1st version.** The user's piece was passed through to 12/8 at 140 (each of their beats = two dotted quarters, the
+  melody at the same speed), mirrored into F minor, between the original's sections. Verdict: "the original parts
+  sound odd, without meaning or structure, they do not progress in an understandable way, disordered, confusing".
+  - **Cause:** the saw played the TOP note of their whole right hand. That mixes the melody with the accompaniment
+    (bars 5-7 were a repeated C4), over a harmony that hardly moved.
+  - **LESSON:** a transcribed keyboard part is not a melody. Take the motifs and compose phrases.
+- **2nd version (installed as `mente_espejo_jefe`, replacing the tense one).** Their parts are COMPOSED from their
+  motifs in 8-bar phrases (4 + 4) over progressions that go somewhere. Every long note is a chord tone; the passing
+  ones are short.
+  - The theme in F minor: i–VI–iv–V | i–VI–iv V–i.
+  - A calm bridge with the same motif in A♭ major, as it sounds in their piece: I–vi–IV–V.
+  - The form: the original's intro · theme · theme with layers · the Mirror theme · the bridge · the original's rise ·
+    the hero theme · the original's climax · theme with everything and its mirror inversion · the original's closing.
+  - The loop is 64 bars (1:50), at −9.4 LUFS (volume 0.59).
+- **NOT LISTENED** by the assistant; the user approved the preview.

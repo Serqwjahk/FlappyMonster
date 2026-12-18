@@ -47,7 +47,7 @@ plays the intro once and then repeats the loop. `level` = offered as level music
 | `mirror_chase` | ¡Corre! | `bosses/mirror_chase_intro.ogg` + `bosses/mirror_chase_loop.ogg` | 0.55 | level, boss |
 | `snowball_verity` | ¿La Gran Bola? | `bosses/snowball_verity_intro.ogg` + `bosses/snowball_verity_loop.ogg` | 0.67 | boss |
 | `mirror_boss` | El Espejo | `bosses/mirror_boss_intro.ogg` + `bosses/mirror_boss_loop.ogg` | 0.63 | boss |
-| `mente_espejo_jefe` | El Otro Lado | `bosses/mente_espejo_jefe_intro.ogg` + `bosses/mente_espejo_jefe_loop.ogg` | 0.52 | boss |
+| `mente_espejo_jefe` | El Otro Lado | `bosses/mente_espejo_jefe_intro.ogg` + `bosses/mente_espejo_jefe_loop.ogg` | 0.59 | boss |
 | `resaca` | Resaca | `bosses/resaca_intro.ogg` + `bosses/resaca_loop.ogg` | 0.67 | boss |
 | `polilla` | La Polilla | `bosses/polilla_intro.ogg` + `bosses/polilla_loop.ogg` | 0.69 | boss |
 | `templo` | El Templo | `bosses/templo_intro.ogg` + `bosses/templo_loop.ogg` | 0.46 | boss |
