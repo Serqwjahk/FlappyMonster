@@ -13,10 +13,9 @@
 --   · UNA FILA DE CASILLAS SE DESLIZA: a ratos, la banda de una fila del nivel (nunca la del jugador) se corre de lado
 --     y vuelve (ROW_*)
 --   · VISIÓN DOBLE: a ratos, una copia tenue de la escena, corrida, que aparece y se va (GHOST_*)
---   · LA IMAGEN SE CONGELA: a ratos, un instante, la pantalla se queda en un fotograma y luego salta al de ahora
---     (FREEZE_*; la partida sigue)
 --   · RÁFAGAS DE ESTÁTICA: trozos grandes de estática con bordes rasgados (las roturas, a ×6-×12) aquí y allá (BURST_*)
---   Con DESTELLOS apagado: sin congelados ni ráfagas, y la fila y la visión doble a la mitad.
+--   Con DESTELLOS apagado: sin ráfagas, y la fila y la visión doble a la mitad.
+--   (LA IMAGEN QUE SE CONGELABA un instante se quitó el 2026-12-18, el usuario)
 -- Sin shaders (alguna plataforma, o no compila): el nivel se ve normal (MirrorMind.apply devuelve el lienzo tal cual).
 --   MirrorMind.active(level)       ¿lleva el efecto?
 --   MirrorMind.apply(canvas[, level, camX, camY])  → un lienzo con la escena pasada por el efecto (o el mismo si no hay
@@ -37,8 +36,6 @@ MirrorMind.GHOST_EVERY  = { 6.0, 13.0 }   -- s entre visiones dobles
 MirrorMind.GHOST_FOR    = { 1.2, 2.2 }
 MirrorMind.GHOST_A      = 0.32            -- lo que se ve la copia, en lo más alto
 MirrorMind.GHOST_OFF    = { 6, 16 }       -- px de pantalla
-MirrorMind.FREEZE_EVERY = { 5.0, 12.0 }   -- s entre congelados
-MirrorMind.FREEZE_FOR   = { 0.07, 0.16 }
 MirrorMind.BURST_EVERY  = { 1.0, 3.0 }    -- s entre ráfagas de estática
 MirrorMind.BURST_FOR    = { 0.10, 0.38 }
 MirrorMind.BURST_N      = { 1, 3 }        -- roturas por ráfaga
@@ -76,14 +73,13 @@ Shaders.define('mirror_mind', [[
     }
 ]])
 
-local canvas, held
+local canvas
 local SIZE, GLITCH, ROWB, GHOST = { 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }   -- (reutilizadas: sin basura)
 local rnd = function(r) return r[1] + love.math.random() * (r[2] - r[1]) end
 local sgn = function() return love.math.random() < 0.5 and -1 or 1 end
 -- (los relojes de cada efecto: cuándo empieza el siguiente, cuándo acaba el de ahora y sus datos)
 local row   = { next = 3.0, t0 = 0, t1 = 0, r = 0, shift = 0 }
 local ghostS = { next = 7.0, t0 = 0, t1 = 0, dx = 0, dy = 0 }
-local freeze = { next = 6.0, t1 = 0, on = false }
 local burst = { next = 1.5, t1 = 0, n = 0, items = {} }
 for i = 1, 3 do burst.items[i] = { k = 'wide', x = 0, y = 0, s = 6, f = 0 } end
 local glitchT, glitchNext, gy, gh, gs = 0, 2.5, 0.5, 0, 0
@@ -187,9 +183,9 @@ local function drawBurst(now)
     end
 end
 
--- (los arneses: que empiece ya uno de los sucesos — 'row', 'ghost', 'burst', 'freeze' —; hud_layout espejo_rarezas)
+-- (los arneses: que empiece ya uno de los sucesos — 'row', 'ghost', 'burst' —; hud_layout espejo_rarezas)
 function MirrorMind.trigger(kind)
-    local e = ({ row = row, ghost = ghostS, burst = burst, freeze = freeze })[kind]
+    local e = ({ row = row, ghost = ghostS, burst = burst })[kind]
     if e then e.next = 0 end
 end
 
@@ -197,16 +193,11 @@ function MirrorMind.apply(src, level, camX, camY)
     local sh = Shaders.get('mirror_mind')
     if not sh then return src end
     local w, h = src:getDimensions()
-    if not canvas or canvas:getWidth() ~= w or canvas:getHeight() ~= h then
-        canvas = love.graphics.newCanvas(w, h)
-        held = love.graphics.newCanvas(w, h)
-    end
+    if not canvas or canvas:getWidth() ~= w or canvas:getHeight() ~= h then canvas = love.graphics.newCanvas(w, h) end
     local now = love.timer.getTime()
     local Settings = require 'src/core/Settings'
     local calm = Settings.flashes == false
     local live = level ~= nil                    -- (sin nivel — fotos de los arneses —: solo el aspecto, sin sucesos)
-    -- LA IMAGEN SE CONGELA: mientras dura, la pantalla es la que se guardó al empezar
-    if live and not calm and now < freeze.t1 then return held end
     updateGlitch(now)
     local soft = calm and 0.5 or 1.0
     updateRow(now, level, camY or 0, h, soft)
@@ -237,14 +228,6 @@ function MirrorMind.apply(src, level, camX, camY)
     love.graphics.setShader()
     love.graphics.setBlendMode('alpha')
     drawBurst(now)
-    -- (empieza un congelado: se guarda esta imagen, que es la que se verá mientras dure)
-    if live and not calm and now >= freeze.next then
-        freeze.t1 = now + rnd(MirrorMind.FREEZE_FOR)
-        freeze.next = freeze.t1 + rnd(MirrorMind.FREEZE_EVERY)
-        love.graphics.setCanvas(held)
-        love.graphics.setBlendMode('replace', 'premultiplied')
-        love.graphics.draw(canvas, 0, 0)
-    end
     love.graphics.pop()
     love.graphics.setCanvas(prev)
     return canvas

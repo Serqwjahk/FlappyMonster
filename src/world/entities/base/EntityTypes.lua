@@ -77,14 +77,16 @@ end
 -- La MENTE DEL ESPEJO (docs/design/mente-del-espejo.md): las rarezas de los enemigos y trampas (OddMinds) y su tamaño
 EntityTypes.MIRROR = {
     { key='odd', kind='enum', label='Rareza', group='Espejo', default='none',
-      options=opts({'none','Ninguna'}, {'rewind','Disco rayado: repite y salta atrás'},
+      options=opts({'none','Ninguna (las comunes del nivel, si las hay)'}, {'plain','Ninguna, ni las comunes'},
+                   {'rewind','Disco rayado: repite y salta atrás'},
                    {'watch','No lo mires: se para si lo miras'}, {'stutter','Fotogramas perdidos: se mueve a saltos'},
                    {'backwards','Anda hacia atrás: mira al otro lado'},
                    {'wrongmem','Recuerdo equivocado: a ratos parece otro enemigo'}),
       help='La Mente del Espejo: cómo actúa "raro". Disco rayado: cada pocos segundos vuelve, con un chasquido, adonde '
         .. 'estaba. No lo mires: solo se mueve cuando el jugador le da la espalda. Fotogramas perdidos: se queda clavado '
         .. 'un instante y recupera de golpe. Anda hacia atrás: va hacia un lado mirando al otro. Recuerdo equivocado: '
-        .. 'un instante, se ve como otro enemigo del nivel.' },
+        .. 'un instante, se ve como otro enemigo del nivel. En un nivel de la Mente del Espejo casi todos los enemigos y '
+        .. 'trampas ya tienen fotogramas perdidos y recuerdo equivocado sin ponerlo; "Ninguna, ni las comunes" lo quita.' },
     { key='scale', kind='number', label='Tamaño (×)', group='Espejo', default=1, min=0.5, max=2.5, step=0.1,
       help='Un recuerdo del tamaño equivocado: el dibujo y la caja de golpes crecen o encogen juntos' },
 }

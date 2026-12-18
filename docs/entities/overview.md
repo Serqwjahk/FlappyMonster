@@ -122,6 +122,12 @@ For the Mirror's mind level ([design](../design/mente-del-espejo.md)); any level
   `Sim.stepEntities` (`src/world/systems/OddMinds.lua`) instead of `e:update`, in the base, so every type gets it for
   free. **mimic** (Reflection: it copied the player in reverse) was REMOVED on 2026-12-18 (the user: "in practice it
   did not convince me"); a level that still has it just moves normally.
+- **Common oddities** (2026-12-18, the user: missing frames and wrong memory "more common, almost general, for ALMOST
+  every entity"): in a level with `mirror`, without setting anything, about 80 % of ENEMIES and TRAPS (not bosses)
+  stutter and about 80 % of ENEMIES have the wrong memory. Each is chosen apart by the entity's spot (stable), so some
+  have both, some one, a few none. `rewind` / `watch` do not get them; `odd = 'plain'` turns them off for one
+  entity. `OddMinds.ambient(e, level, kind)` decides (also for drawing, `SceneLayers`); `Sim.stepEntities` passes every
+  entity of a `mirror` level through `OddMinds.update`.
 - `scale` (Wrong size): the hitboxes scale in `Entity.create` and the drawing scales around the centre
   (`e.drawScale`, `SceneLayers.drawEntity`). While a scaled entity draws, it sees its ORIGINAL hitbox. Many renders
   place themselves with it (feet at `y + outerH / 2`), and without this the scale was applied twice: bombs sank into

@@ -13,6 +13,12 @@
 --             SceneLayers.drawEntity lo da la vuelta alrededor de su centro).
 --   'wrongmem' RECUERDO EQUIVOCADO: se mueve como siempre; a ratos, un instante, se DIBUJA como otro enemigo del nivel
 --             (solo dibujo: src/fx/MirrorMarks.lua, MirrorMarks.wrong).
+-- LAS COMUNES (2026-12-18, el usuario: "fotogramas perdidos y recuerdo equivocado más comunes, casi generales, para
+-- CASI todas las entidades"): en un nivel con `mirror`, sin ponerlas a mano, la mayoría de los ENEMIGOS y TRAMPAS (no
+-- jefes) tienen fotogramas perdidos (AMBIENT_SHARE.stutter) y la mayoría de los ENEMIGOS, recuerdo equivocado
+-- (AMBIENT_SHARE.wrongmem); cada una se elige aparte por su sitio (estable), así que unos tienen las dos, otros una y
+-- unos pocos ninguna. No se suman a 'rewind' / 'watch' (ya mueven a su manera). `odd = 'plain'` = ninguna, ni las
+-- comunes. OddMinds.ambient(e, level, que) lo dice (también para el dibujo: SceneLayers).
 -- ('mimic', el REFLEJO que imitaba al jugador al revés, se quitó el 2026-12-18 — el usuario: "en la práctica no me
 --  terminó de convencer" —; un nivel que aún lo lleve se mueve normal.)
 -- Sin love.graphics ni Sound: los avisos (el chasquido) van por `level.onOdd(e, que)`, si quien juega lo pone.
@@ -25,6 +31,9 @@ OddMinds.WATCH_Y     = 7 * T
 OddMinds.STUTTER_HOLD = { 0.10, 0.32 }         -- (s clavado: de … a …)
 OddMinds.STUTTER_RUN  = { 0.12, 0.55 }         -- (s normal entre una y otra)
 OddMinds.STUTTER_STEP = 1 / 60                 -- (al recuperar: pasos de como mucho esto)
+OddMinds.AMBIENT_SHARE = { stutter = 0.8, wrongmem = 0.8 }
+local AMBIENT_CATS = { stutter = { Enemigos = true, Trampas = true }, wrongmem = { Enemigos = true } }
+local SALT = { stutter = 11, wrongmem = 29 }
 
 local function rewind(e, level, dt)
     if not e.mmRec then
@@ -97,9 +106,28 @@ end
 
 local STEP = { rewind = rewind, watch = watch, stutter = stutter }
 
--- El paso de una entidad con rareza (en lugar de e:update); sin rareza conocida, su paso de siempre
+-- ¿lleva la rareza `kind` ('stutter' | 'wrongmem')? La suya, o la COMÚN de un nivel con `mirror` (arriba)
+function OddMinds.ambient(e, level, kind)
+    local odd = e.odd
+    if odd == kind then return true end
+    if not (level and level.mirror) or odd == 'plain' or odd == 'rewind' or odd == 'watch' then return false end
+    local c = e._mmAmb
+    if not c then c = {}; e._mmAmb = c end
+    local v = c[kind]
+    if v == nil then
+        local def = e.def
+        v = def ~= nil and not def.boss and AMBIENT_CATS[kind][def.category] == true
+            and hash01(e, SALT[kind]) < OddMinds.AMBIENT_SHARE[kind]
+        c[kind] = v
+    end
+    return v
+end
+
+-- El paso de una entidad con rareza (en lugar de e:update); sin rareza conocida, su paso de siempre (o, en un nivel
+-- con `mirror`, los fotogramas perdidos comunes)
 function OddMinds.update(e, level, dt)
     local f = STEP[e.odd]
+    if not f and OddMinds.ambient(e, level, 'stutter') then f = stutter end
     if f then f(e, level, dt) else e:update(dt, level) end
 end
 

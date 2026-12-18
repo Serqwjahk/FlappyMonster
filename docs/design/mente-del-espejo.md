@@ -238,8 +238,9 @@ The user's notes:
 - **Shadows of the real monster** (the user's idea): `mirror_shadow`, intangible, they run and jump around; touching
   one makes it dissolve ominously into static. 14 placed, about one per piece, on flat ground (5 tiles of floor, 3 of air).
 - **More distortion** (`src/fx/MirrorMind.lua`): a ROW of tiles that slides sideways and back (never the player's
-  row), DOUBLE VISION (a faint offset copy that comes and goes), the image FREEZES for 0.07-0.16 s, BURSTS of big static
-  (the tears at ×5-×10). With Flashes off (ASSIST): no freezes or bursts, the row and double vision at half. They are
+  row), DOUBLE VISION (a faint offset copy that comes and goes), BURSTS of big static (the tears at ×5-×10). With
+  Flashes off (ASSIST): no bursts, the row and double vision at half. (The image FREEZING for 0.07-0.16 s was built and
+  removed the same day by the user.) They are
   timed events of the live game only (a harness still without a level gets the plain look).
 - **More and bigger static**: a new decoration `mirror_tear_big` (64x40 art px), and 78 more tears in the level (per
   piece: a big one in the background plane, a big one high up behind, a wide or tall one).
@@ -250,3 +251,9 @@ The level was patched by a script (its hand edits stay). Tests: `mechanics espej
 `hud_layout espejo_rarezas` (the Mirror as protagonist, the plain intro, 14 shadows, the mortar shown as another
 enemy; captures `hud_espejo_rarezas_*.png`). Not played yet: the feel of the effects (too much? too little?) needs the
 user.
+
+Same day, the user's follow-up: **remove the freezing image**, and **missing frames and wrong memory more common,
+almost general, for almost every entity**. Now any `mirror` level gives them by itself to about 80 % of enemies and
+traps (wrong memory: enemies only), chosen apart by spot; `odd = 'plain'` opts one out
+([entities overview](../entities/overview.md#the-mirrors-oddities-2026-12-17)). Wrong memory also comes more often
+(every 1.6-3.4 s instead of 2.2-4.5).

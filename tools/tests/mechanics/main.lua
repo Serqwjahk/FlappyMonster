@@ -2753,6 +2753,24 @@ function cases.espejo()
     end
     local dn, ds = math.abs(nG.x - nx0), math.abs(sG.x - sx0)
     local stutterOk = held >= 10 and dn > 60 and math.abs(dn - ds) < 50
+    -- las COMUNES de un nivel con `mirror`: la mayoría de los enemigos con fotogramas perdidos y recuerdo equivocado sin
+    -- ponerlo; 'plain' ninguna; un jefe o un mecanismo, nunca; fuera de un nivel `mirror`, nada
+    local pls = {}
+    for i = 1, 20 do pls[#pls + 1] = { type = 'gummy', col = 2 + i * 3, row = 9, props = P } end
+    pls[#pls + 1] = { type = 'gummy', col = 66, row = 9, props = g('plain') }
+    pls[#pls + 1] = { type = 'trampoline', col = 68, row = 9 }
+    local level8, es8 = room(72, 10, {}, pls)
+    local offSt = 0
+    for _, e in ipairs(es8) do if OM.ambient(e, level8, 'stutter') then offSt = offSt + 1 end end
+    level8.mirror = true
+    local nSt, nWr = 0, 0
+    for i = 1, 20 do
+        if OM.ambient(es8[i], level8, 'stutter') then nSt = nSt + 1 end
+        if OM.ambient(es8[i], level8, 'wrongmem') then nWr = nWr + 1 end
+    end
+    local plainNone = not OM.ambient(es8[21], level8, 'stutter') and not OM.ambient(es8[21], level8, 'wrongmem')
+    local mechNone = not OM.ambient(es8[22], level8, 'stutter')
+    local ambientOk = offSt == 0 and nSt >= 12 and nSt <= 19 and nWr >= 12 and nWr <= 19 and plainNone and mechNone
     -- tamaño
     local level4, es4 = room(20, 10, {}, { { type = 'gummy', col = 5, row = 9, props = P },
                                            { type = 'gummy', col = 12, row = 9, props = g('none', { scale = 2 }) } })
@@ -2784,14 +2802,15 @@ function cases.espejo()
     local lives0 = p7.lives
     for _ = 1, 90 do Sim.stepEntities(level7, es7, 1 / 60) end
     local shadowOk = roams and hurtBox == nil and touch == nil and vanish == 1 and not sh.alive and p7.lives == lives0
-    check('espejo', moved and back and still and goes and stutterOk and big and fakeOk and shadowOk,
+    check('espejo', moved and back and still and goes and stutterOk and big and fakeOk and shadowOk and ambientOk,
         ('disco rayado: se mueve=%s, a los 2,6 s vuelve (%.0f px) y avisa %d vez=%s · no lo mires: mirado quieto=%s, de '
          .. 'espaldas se mueve=%s · fotogramas perdidos: %d pasos clavado, normal %.0f px / él %.0f px=%s · tamaño ×2=%s · '
          .. 'recuerdo falso: no da nada y avisa=%s · sombra: recorre %.0f px (±%d casillas) y salta %d veces, sin daño, '
-         .. 'tocada se deshace (%d aviso, viva=%s)=%s'):format(
+         .. 'tocada se deshace (%d aviso, viva=%s)=%s · comunes en un nivel mirror: fotogramas perdidos %d/20, recuerdo '
+         .. 'equivocado %d/20, plain ninguna=%s, el trampolín no=%s, sin mirror %d=%s'):format(
             tostring(moved), math.abs(r.x - rx0), skips, tostring(back), tostring(still), tostring(goes), held, dn, ds,
             tostring(stutterOk), tostring(big), tostring(fakeOk), maxX - minX, 4, jumps, vanish, tostring(sh.alive),
-            tostring(shadowOk)))
+            tostring(shadowOk), nSt, nWr, tostring(plainNone), tostring(mechNone), offSt, tostring(ambientOk)))
 end
 
 -- LA MENTE DEL ESPEJO, el TAMAÑO equivocado (prop `scale`): cada enemigo y trampa que lo ofrece se dibuja a ×1,8

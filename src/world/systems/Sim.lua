@@ -77,7 +77,7 @@ function Sim.stepEntities(level, entities, dt, emit, prune)
         if e.dormant and active and nearAPlayer(e, players) then e.dormant = nil end
         if not e.dormant and not e.buried then       -- (dormida se queda dormida aunque no haya nadie: todos muertos)
             if emit then emit(e.x, e.y) end
-            if e.odd then OddMinds.update(e, level, Difficulty.dt(e, dt))      -- (la mente del espejo: sus rarezas)
+            if e.odd or level.mirror then OddMinds.update(e, level, Difficulty.dt(e, dt))   -- (la mente del espejo: sus rarezas)
             else e:update(Difficulty.dt(e, dt), level) end
             if prune and not e.alive and not e.summonOf then table.remove(entities, i) end
         end

@@ -32,6 +32,7 @@ local PlayerAdventure, Entities           -- (perezosos: los dos requieren cosas
 
 -- `edge`: nil = todas; true = solo las que llevan el borde (modo shader: al lienzo de los personajes); false = las otras
 local MirrorMarks = require 'src/fx/MirrorMarks'
+local OddMinds = require 'src/world/systems/OddMinds'
 -- UNA entidad: su dibujo (en vivo, si lo tiene: las reservas no), y si es del TAMAÑO equivocado (la mente del espejo,
 -- `drawScale`), escalado alrededor de su centro (también lo usa el arnés level_shots)
 -- (mientras dibuja, ve su caja de golpes de SIEMPRE: muchos dibujos se colocan con ella — los pies en y + outerH/2 — y,
@@ -41,7 +42,8 @@ local MirrorMarks = require 'src/fx/MirrorMarks'
 local curLevel
 function SceneLayers.drawEntity(g, camX, camY)
     local odd = g.odd
-    if odd == 'wrongmem' and MirrorMarks.wrong(g, camX, camY, curLevel) then return end
+    if (odd == 'wrongmem' or (curLevel and curLevel.mirror and odd ~= 'backwards' and OddMinds.ambient(g, curLevel, 'wrongmem')))
+       and MirrorMarks.wrong(g, camX, camY, curLevel) then return end
     if odd == 'backwards' and g.state ~= 'dead' then
         local sx = g.x - camX
         love.graphics.push()

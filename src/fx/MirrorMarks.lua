@@ -156,7 +156,7 @@ end
 -- WRONG_FOR s) se dibuja como OTRO enemigo del nivel — un muñeco de otro tipo, creado una vez con su colocación, con
 -- los pies donde los tiene él y mirando a donde mira —, con un chispazo de estática al cambiar. → true si lo dibujó
 -- (entonces no se dibuja él). Solo dibujo; el muñeco no se mueve ni se actualiza.
-MirrorMarks.WRONG_EVERY = { 2.2, 4.5 }
+MirrorMarks.WRONG_EVERY = { 1.6, 3.4 }    -- (2026-12-18: más a menudo)
 MirrorMarks.WRONG_FOR   = 0.32
 local Entities, EntityTypes
 local function puppetFor(g, level)
