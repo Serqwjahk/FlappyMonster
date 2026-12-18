@@ -257,3 +257,6 @@ almost general, for almost every entity**. Now any `mirror` level gives them by 
 traps (wrong memory: enemies only), chosen apart by spot; `odd = 'plain'` opts one out
 ([entities overview](../entities/overview.md#the-mirrors-oddities-2026-12-17)). Wrong memory also comes more often
 (every 1.6-3.4 s instead of 2.2-4.5).
+
+**0.5.295 (2026-12-18):** the fight in reverse has NO intro (the rehearsal was removed; only the countdown, no title
+card), and neither the mind level nor the fight records or shows the Free Play race GHOST ("it does not look right").

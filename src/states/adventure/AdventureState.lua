@@ -145,7 +145,8 @@ function AdventureState:enter(args)
     -- BOSS RUSH (src/story/BossRush.lua): se empieza ya dentro de la arena del primer jefe y el nivel acaba al vencerlos
     self.endOnBoss, self.rush = args.endOnBoss, args.rush
     -- CONTRARRELOJ (Juego Libre, carreras): se graba la partida y corre el fantasma del mejor tiempo (src/story/Ghost.lua)
-    if args.ghost then
+    -- (no en la Mente del Espejo ni en su pelea — `mirror` —: el fantasma grabado no pega ahí; el usuario, 2026-12-18)
+    if args.ghost and not self.level.mirror then
         local Ghost = require 'src/story/Ghost'
         local best = Ghost.load(self.levelPath)
         self.ghost = { rec = Ghost.recorder(), draw = best and Ghost.drawer(best) }
@@ -232,7 +233,10 @@ function AdventureState:enter(args)
     -- (la MENTE DEL ESPEJO lleva su propia intro — estática, el monstruo de cerca mirando a los lados —, sin tarjeta ni
     --  cuenta atrás: src/states/adventure/MirrorIntro.lua)
     self.mirrorIntro = require('src/states/adventure/MirrorIntro').new(self)
+    -- (la pelea al revés — `mirror` sin intro propia — tampoco lleva tarjeta: en ella cruza el monstruo de siempre, y aquí
+    --  eres el Espejo; el usuario, 2026-12-18: sin intro cinemática. Solo la cuenta atrás)
     self.introCard = not self.demo and not args.fromEditor and not self.level.flappy and not self.mirrorIntro
+                     and not self.level.mirror
     self.startCd   = (not self.demo and not self.mirrorIntro) and StartCountdown.total(self.introCard) or nil
     -- (la TARJETA DE PRESENTACIÓN: src/ui/IntroCard.lua; se dibuja EN LUGAR del nivel mientras dura su fase)
     self.card = self.introCard and require('src/ui/IntroCard').new(self.level, self.levelPath:match('([^/]+)%.json$')) or nil

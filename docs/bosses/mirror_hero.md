@@ -25,15 +25,17 @@
   theme as a boss, composed from la llamada (`tools/music/monstruo_boss.py`; 0.5.283-0.5.285 the epic version,
   `tema_him_epico.py`). The level has none.
 
-**Harnesses:** `mirrorhero_rules`; `hud_layout`, cases `espejo_intro`, `espejo_sigue`, `espejo_ensayo` and
-`espejo_pelea` (captures `hud_espejo_ensayo_*.png`, `hud_espejo_pelea.png` and `_2`).
+**Harnesses:** `mirrorhero_rules`; `hud_layout`, cases `espejo_intro`, `espejo_sigue`, `espejo_sin_intro` and
+`espejo_pelea` (captures `hud_espejo_pelea.png` and `_2`).
 
 ## The intro and the look (0.5.282)
 
-- **The intro:** the generic Mirror's-mind intro (static, close zoom), but the scene is different (the user: "a
-  glimpse of what the Mirror was doing before we arrived"). The Mirror, alone, rehearses being the monster: it looks
-  around, takes a few steps, jumps, double-jumps, ground-pounds, looks up and laughs with a hop
-  (`MirrorIntro.PRACTICE`: its real body with a scripted pad).
+- **No intro** (since 0.5.295; the user, 2026-12-18: "remove the cinematic intro from the fight"): no Mirror's-mind
+  intro, no title card (it shows the normal monster crossing), only the start countdown. `MirrorIntro.new` returns nil
+  in a level with a `mirrorFoe`. History: 0.5.282-0.5.294 it had a rehearsal, where the Mirror, alone, practised being the
+  monster (it looked around, walked, jumped, ground-pounded, laughed; `MirrorIntro.PRACTICE`); removed.
+- **No recorded ghost**: in any `mirror` level (this and the mind level) the Free Play race ghost is neither recorded
+  nor drawn (the user: "it does not look right").
 - **The look:** you are the Mirror from the first frame (`mirrorSkin`, set when the state creates the player). Before
   this the normal monster turned into the Mirror out of nowhere when play started. You stay inverted when you die too.
 - **The controls bar:** always at the bottom while fighting, with the button icons (`RichText`: the glyphs of

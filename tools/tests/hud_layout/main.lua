@@ -152,7 +152,7 @@ function love.load(a)
         end
         local done = st.mirrorIntro == nil and st.zoom.k == 1
         -- (y SALTÁNDOLA con el salto: también vuelve el zoom — con el salto, el zoom ×2,4 se quedaba para siempre —)
-        gStateMachine:change('adventure', { level = 'assets/levels/mente_espejo_jefe.json', returnTo = 'free_play' })
+        gStateMachine:change('adventure', { level = 'assets/levels/mente_espejo.json', returnTo = 'free_play' })
         local st2 = gStateMachine:_top()
         for f = 1, 200 do
             if f == 90 then Input.VirtualPad.pressed['jump'] = true end          -- (un salto, como en el juego)
@@ -229,28 +229,20 @@ function love.load(a)
     do
         gStateMachine:change('adventure', { level = 'assets/levels/mente_espejo_jefe.json', returnTo = 'free_play' })
         local st = gStateMachine:_top()
-        -- (la intro: el Espejo ENSAYA ser el monstruo — anda, salta, doble salto, ground pound, se ríe — y ya es el Espejo;
-        --  capturas hud_espejo_ensayo_<s>.png)
-        local seen, x0, ensayo = {}, st.player.x, st.mirrorIntro ~= nil and st.mirrorIntro.practice == true
-        local marks = { [150] = '2_5', [252] = '4_2', [290] = '4_8', [375] = '6_2' }
-        for f = 1, 60 * 9 do
-            st:update(1 / 60)
-            local p = st.player
-            if st.mirrorIntro then
-                if p.vy < -200 then seen.jump = true end
-                if p.gpPhase then seen.gp = true end
-                if math.abs(p.x - x0) > 40 then seen.walk = true end
-                if p.mirrorSkin then seen.skin = true end
-            end
-            if marks[f] then
-                local cv = love.graphics.newCanvas(WINDOW_W, WINDOW_H)
-                love.graphics.setCanvas(cv); love.graphics.clear(0, 0, 0, 1); st:render(); love.graphics.setCanvas()
-                cv:newImageData():encode('png', ('hud_espejo_ensayo_%s.png'):format(marks[f]))
-            end
-        end
-        check('espejo_ensayo', ensayo and seen.walk and seen.jump and seen.gp and seen.skin and st.mirrorIntro == nil and st.zoom.k == 1,
-            ('el Espejo ensaya: anda=%s salta=%s ground pound=%s · ya invertido=%s · al acabar, en marcha=%s · capturas hud_espejo_ensayo_*.png'):format(
-                tostring(seen.walk), tostring(seen.jump), tostring(seen.gp), tostring(seen.skin), tostring(st.mirrorIntro == nil and st.zoom.k == 1)))
+        -- (SIN INTRO — el usuario, 2026-12-18: fuera el ensayo del Espejo —: ni la de la mente, ni tarjeta; la cuenta
+        --  atrás, ya invertido; y sin el fantasma grabado aunque se entre como carrera)
+        local noIntro = st.mirrorIntro == nil and not st.card and st.startCd ~= nil and st.player.mirrorSkin == true
+        gStateMachine:change('adventure', { level = 'assets/levels/mente_espejo_jefe.json', returnTo = 'free_play', ghost = true })
+        st = gStateMachine:_top()
+        local noGhost = st.ghost == nil
+        gStateMachine:change('adventure', { level = 'assets/levels/mente_espejo.json', returnTo = 'free_play', ghost = true })
+        noGhost = noGhost and gStateMachine:_top().ghost == nil
+        gStateMachine:change('adventure', { level = 'assets/levels/mente_espejo_jefe.json', returnTo = 'free_play' })
+        st = gStateMachine:_top()
+        for _ = 1, 60 * 6 do st:update(1 / 60) end
+        check('espejo_sin_intro', noIntro and noGhost and st.zoom.k == 1,
+            ('la pelea al revés: sin intro ni tarjeta, con cuenta atrás y ya el Espejo=%s · sin fantasma grabado (mente y pelea)=%s'):format(
+                tostring(noIntro), tostring(noGhost)))
         local foe
         for _, e in ipairs(st.enemies or {}) do if e.mirrorFoe then foe = e end end
         st.player.x = 18 * TILE_PX
