@@ -21,8 +21,9 @@
 - **The level:** `assets/levels/mente_espejo_jefe.json`, from `tools/levelgen/mente_espejo_jefe.py`. It refuses to
   overwrite without `--force`.
 - **Sounds:** the Mirror's.
-- **Music:** `mente_espejo_jefe` during the fight (`musicOverride`): since 0.5.283 the epic version
-  (`tools/music/tema_him_epico.py`). The level has none.
+- **Music:** `mente_espejo_jefe` "El Monstruo" during the fight (`musicOverride`): since 0.5.286 the monster's
+  theme as a boss, composed from la llamada (`tools/music/monstruo_boss.py`; 0.5.283-0.5.285 the epic version,
+  `tema_him_epico.py`). The level has none.
 
 **Harnesses:** `mirrorhero_rules`; `hud_layout`, cases `espejo_intro`, `espejo_sigue`, `espejo_ensayo` and
 `espejo_pelea` (captures `hud_espejo_ensayo_*.png`, `hud_espejo_pelea.png` and `_2`).

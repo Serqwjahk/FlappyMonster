@@ -1171,3 +1171,16 @@ theme. In the original fight the Mirror's motif is the monster's la llamada inve
   fixed the long notes, so the short ones clash all the time.
 - **LESSON:** inverting a melody is a motif device (one line against another, as in A''), never a way to produce a
   whole track. A "monster as the boss" theme has to be composed from la llamada, not computed.
+
+### "El Monstruo", composed from la llamada (`tools/music/monstruo_boss.py`, 2026-12-17, INSTALLED 0.5.286)
+
+The same idea as the rejected inversion: the monster's theme as the boss. This time it is COMPOSED, as the opposite of
+the Mirror in each choice:
+- the motif: la llamada upright (A-D-F-A) with the house 3+3+2;
+- the key and meter: D minor in 4/4 at 156;
+- the lead: a 25 % pulse;
+- the Mirror's motif (the call falling, chord tones only) as a counter-line in A''.
+
+The house checks pass: long notes are chord tones, and passing notes arrive and leave by step. The loop is 1:26. The
+user approved the preview and it replaced the epic version (renamed "El Monstruo" in the index). NOT LISTENED by the
+assistant.
