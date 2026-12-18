@@ -2,7 +2,7 @@
 
 **Status: APPROVED by the user (2026-12-16, verdicts in §10). World 1 and 2 sketches approved (§11); 1-2 and 1-3 BUILT (not played yet). Entities
 now wait for the player (§12, built). Worlds 1, 2, 4 and 5 done (not played; world 3 kept).
-Next: world 6 — sketch written (§16), waiting for the user's OK.**
+Next: world 6 — sketch approved (§16, 2026-12-18); the Freezer rule (16.0) BUILT, then 6-1.**
 
 The user (2026-12-16): the levels Claude generated in the first batches all look like the same level slightly
 remixed. Find every one of them, compare them with the levels the user made by hand (structure, layout, decoration),
@@ -787,6 +787,12 @@ BOTTOM of world 6 (target 6, not harder than 6-2). Legend as in §11, plus `Z` F
 
 ### 16.0 One new rule needed: the Freezer freezes water
 
+**BUILT 2026-12-18 (not played yet)**: prop `iceTime` on the Freezer, `Level:freezeWater` / `updateIceMelt`
+([traps-and-mechanisms](../entities/traps-and-mechanisms.md#freezer-congelador-and-being-frozen)). Differences from the
+text below: no protocol change was needed (the tiles already travel as events), and instead of blinking the ice
+cracks by itself in its last 1.2 s, silently, then breaks back into the same water. The iceberg dispenser is not
+done yet (with 6-1).
+
 The approved idea of 6-1 ("the Freezers aim at the sea: water becomes ice platforms for a few seconds") **does not
 exist yet**: today the stream only freezes players and enemies (and the Big Snowball in its lake). Proposal, generic,
 in the base: **a Freezer stream that crosses a water surface freezes the cells it touches into thin ice that keeps its
@@ -877,3 +883,4 @@ The Freezer rule (16.0) + the iceberg dispenser → 6-1 → 6-B → the 6-boss a
 - 2026-12-16: analysis and proposal written. The user approved it (§10) with two rules: objects free after their
   introduction, and no linear or vertical levels (routes to choose, things to explore). Worlds 1 and 2 sketched (§11).
 - 2026-12-18: world 6 sketched (§16): the Freezer has to learn to freeze water first (16.0).
+- 2026-12-18: the user approved the world-6 sketch ("adelante, empieza por la regla del Congelador"); the Freezer freezes water (`iceTime`) built.

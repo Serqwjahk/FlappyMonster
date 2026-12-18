@@ -394,7 +394,9 @@ function OnlineAdventureState:_processEvent(ev)
                 local x, y = (c - 0.5) * TILE_PX, (r - 1) * TILE_PX + TILE_PX / 4
                 if ev.k == 'crack' then self.level:tileBump(c, r, 'crack') end
                 Particles.emit(ev.k == 'icebreak' and 'ice_break' or 'ice_crack', x, y)
-                Sound.playAt(ev.k == 'icebreak' and 'iceBreak' or 'iceCrack', x, y)
+                if not (ev.from == 'melt' and ev.k == 'crack') then        -- (el deshielo: sin sonido hasta romperse)
+                    Sound.playAt(ev.k == 'icebreak' and 'iceBreak' or 'iceCrack', x, y)
+                end
             elseif ev.k == 'toggle' then
                 self.level:tileBump(c, r, ev.from)
                 Particles.emit('switch_hit', (c - 1) * TILE_PX, (r - 1) * TILE_PX)

@@ -67,6 +67,20 @@ its linked Activators and how to link one (the Door).
   (`tools/art/world/make_cryo_chain.py`; two side chains when firing up). Harness `snowboss_look` (snow_cryo.png),
   `online_smoke LEVEL=tools/levelgen/arenas/congelador.json WATCH=gummy WANT=frozen WANTICE=1`,
   `editor_open PLAY=tools/levelgen/arenas/congelador.json`.
+- **It freezes water** (2026-12-18, for the world-6 rework, "the factory that freezes the sea"): prop `iceTime`
+  (s, default 0 = no, so every Freezer placed before, the boss arenas included, behaves as tuned). While it fires,
+  every cell the stream crosses — or the cell right UNDER it when firing sideways, so a Freezer on the bank shooting
+  over the water works — that is a water SURFACE cell (tile water / waterlogged, no spikes, no water above) becomes
+  thin ice that keeps its water (`Level:freezeWater(c, r, time)`, `src/world/level/LevelTiles.lua`). It is normal thin
+  ice: it holds the player, cracks under weight and breaks. `Level:updateIceMelt` (from `Level:update`, SP / server)
+  counts it down; in the last `Level.ICE_MELT_WARN` (1.2 s) it cracks by itself one stage at a time (`crackIce` with
+  `from = 'melt'`: particles and shake, no sound, no noise) and then turns back into the EXACT water it was (`iceMelt`
+  remembers the raw tile; it never joins `iceRegrow`). A new stream over it makes it whole and renews its time. Not
+  frozen: flood water, a cell with a player / a solid body inside (`cellTaken`) or a freezable enemy (a swimming
+  pufferfish), the cells of a boss's lake (`iceManaged`). Sideways, the stream is not cut by the ice it just made;
+  firing down it stops on it like on any solid. Online it needs nothing new: the tiles travel as `set` / `crack` /
+  `icebreak` events (the client mutes melt cracks by `ev.from`); no protocol change. Harness `mechanics cryo_hielo`,
+  `online_smoke LEVEL=tools/tests/online_smoke/congelador_agua.json WATCH=cryo WANTTILES=thin_ice,thin_ice_3`.
 
 ## Door (Puerta, 2026-10-29)
 

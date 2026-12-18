@@ -244,9 +244,14 @@ function Level:crackIce(col, row, n, from)
         self:rememberTile(col, row, raw)
         new = water and TILE_WATER or TILE_EMPTY
         kind = 'icebreak'                                      -- (los de encima simplemente caen)
-        -- (vuelve a helarse sola: Level:updateIceRegrow; las del lago de un jefe las rehace él)
+        -- (vuelve a helarse sola: Level:updateIceRegrow; las del lago de un jefe las rehace él; el agua que heló un
+        -- Congelador vuelve a ser la de antes y no se rehace: Level:freezeWater)
         local k = row * 65536 + col
-        if not (self.iceManaged and self.iceManaged[k]) then
+        local melt = self.iceMelt and self.iceMelt[k]
+        if melt then
+            self.iceMelt[k] = nil
+            new = melt[4]
+        elseif not (self.iceManaged and self.iceManaged[k]) then
             self.iceRegrow = self.iceRegrow or {}
             self.iceRegrow[k] = { col, row, 0, TileCodec.encode(TileTypes.byName.thin_ice.id, water, spikes) }
         end
@@ -259,12 +264,12 @@ function Level:crackIce(col, row, n, from)
     if self.iceWear then self.iceWear[row * 65536 + col] = nil end
     self.brokenQueue = self.brokenQueue or {}
     table.insert(self.brokenQueue, { col, row, new, kind, from })
-    if from ~= 'wear' then                             -- (el hielo que cruje / se rompe se oye; el desgaste de estar encima, no)
+    if from ~= 'wear' and from ~= 'melt' then          -- (el hielo que cruje / se rompe se oye; el desgaste y el deshielo, no)
         local Noise = require 'src/world/systems/Noise'
         Noise.emit((col - 0.5) * TILE_PX, (row - 0.5) * TILE_PX, (kind == 'icebreak') and Noise.R.icebreak or Noise.R.crack)
     end
     if kind == 'crack' then self:tileBump(col, row, 'crack') end
-    if self.tileFx then self.tileFx(kind, col, row) end
+    if self.tileFx then self.tileFx(kind, col, row, from) end
     return (kind == 'icebreak') and 'break' or 'crack'
 end
 
@@ -357,6 +362,73 @@ function Level:updateIceRegrow(dt)
                 table.insert(self.brokenQueue, { e[1], e[2], e[4], 'set' })
                 require('src/world/entities/base/Entity').emitFx('ice_freeze', (e[1] - 0.5) * TILE_PX, (e[2] - 0.5) * TILE_PX)
             end
+        end
+    end
+end
+
+-- EL AGUA QUE HIELA UN CONGELADOR (2026-12-18, el rework del mundo 6: «la fábrica que congela el mar»): el chorro de
+-- un Congelador con `iceTime` > 0 convierte la SUPERFICIE del agua que toca (la casilla de agua con aire encima) en
+-- HIELO FINO que guarda su agua: se pisa, se agrieta y se rompe como cualquier hielo fino. A los `time` s se derrite:
+-- el último ICE_MELT_WARN s se agrieta solo un estado tras otro (el aviso) y luego vuelve a ser el agua de antes (no
+-- se rehace como el hielo fino roto: Level:updateIceRegrow). Otro chorro antes de derretirse lo deja entero y le
+-- renueva el tiempo. Solo quien decide los tiles (un jugador, el servidor); a los clientes les llega como cualquier
+-- tile cambiado ('set'). No hiela: el agua de una inundación, una casilla con alguien dentro (jugador, cuerpo sólido,
+-- enemigo que se puede congelar) ni las del lago de un jefe (`iceManaged`).
+Level.ICE_MELT_WARN = 1.2
+local function waterCell(raw, def)
+    return def.collision == 'none' and not hasSpikes(raw) and (def.name == 'water' or TileCodec.isWaterlogged(raw))
+end
+local MELT_B = {}
+function Level:freezeWater(col, row, time)
+    if self.canBreak == false or not time or time <= 0 then return false end
+    if not (self.tiles[row] and self.tiles[row][col]) then return false end
+    local k = row * 65536 + col
+    local m = self.iceMelt and self.iceMelt[k]
+    if m then                                                     -- (ya helada por un chorro: entera otra vez y más tiempo)
+        m[3] = math.max(m[3], time)
+        if self:getDef(col, row).thinIce and self:getDef(col, row).thinIce.stage > 0 then
+            local _, _, spikes = decTile(self:getRaw(col, row))
+            local new = TileCodec.encode(TileTypes.byName.thin_ice.id, true, spikes)
+            self:setTileRaw(col, row, new)
+            self.brokenQueue = self.brokenQueue or {}
+            table.insert(self.brokenQueue, { col, row, new, 'set' })
+        end
+        return true
+    end
+    if self.iceManaged and self.iceManaged[k] then return false end
+    local raw = self:getRaw(col, row)
+    if not waterCell(raw, self:getDef(col, row)) then return false end
+    local upRaw = self:getRaw(col, row - 1)
+    if upRaw and waterCell(upRaw, self:getDef(col, row - 1)) then return false end      -- (solo la superficie)
+    if self:cellTaken(col, row) then return false end
+    local x, y = (col - 1) * TILE_PX, (row - 1) * TILE_PX
+    for _, e in ipairs(self.liveEntities or {}) do
+        if e.alive and e.canFreeze and e:canFreeze() and e.getOuterBounds then
+            local b = e:getOuterBounds(MELT_B)
+            if b.x < x + TILE_PX and b.x + b.w > x and b.y < y + TILE_PX and b.y + b.h > y then return false end
+        end
+    end
+    local new = TileCodec.encode(TileTypes.byName.thin_ice.id, true, select(3, decTile(raw)))
+    self.iceMelt = self.iceMelt or {}
+    self.iceMelt[k] = { col, row, time, raw }
+    self:setTileRaw(col, row, new)
+    self.brokenQueue = self.brokenQueue or {}
+    table.insert(self.brokenQueue, { col, row, new, 'set' })
+    require('src/world/entities/base/Entity').emitFx('ice_freeze', (col - 0.5) * TILE_PX, (row - 0.5) * TILE_PX)
+    return true
+end
+function Level:updateIceMelt(dt)
+    if self.canBreak == false or not self.iceMelt then return end
+    local step = Level.ICE_MELT_WARN / 4
+    for k, m in pairs(self.iceMelt) do
+        local d = self:getDef(m[1], m[2])
+        if not d.thinIce then
+            self.iceMelt[k] = nil                                -- (otra cosa ocupó la casilla)
+        else
+            m[3] = m[3] - dt
+            -- el aviso: un estado más cada `step` s del último ICE_MELT_WARN s; al acabar, se rompe (vuelve el agua)
+            local want = (m[3] <= 0) and 4 or math.max(0, math.min(3, math.floor((Level.ICE_MELT_WARN - m[3]) / step)))
+            if want > d.thinIce.stage then self:crackIce(m[1], m[2], want - d.thinIce.stage, 'melt') end
         end
     end
 end

@@ -7,6 +7,8 @@
 --  * enemigos: e:freeze(t) (estado común 'frozen': caen, no hacen daño; caerles
 --    encima rompe el hielo y los mata)
 --  * jefes: solo los que lo permiten (Boss: canFreeze)
+--  * el AGUA (prop `iceTime` > 0, 2026-12-18): la superficie que cruza o roza se vuelve hielo fino un rato
+--    (Level:freezeWater, src/world/level/LevelTiles.lua)
 -- El chorro avanza a STREAM_SPEED y se corta en el primer bloque sólido.
 --
 -- Modos (editor):
@@ -99,8 +101,12 @@ function Cryo:computeReach(level)
     local max = (self.props.range or 8) * TILE_PX
     local nx, ny = self:nozzle()
     local dx, dy = self:dirVec()
+    local melt = dx ~= 0 and level.iceMelt            -- (de lado, el hielo que acaba de hacer en el agua no lo corta)
     for d = 4, max, 8 do
-        if level:collisionAt(nx + dx * d, ny + dy * d) then return math.max(0, d - 4) end
+        local wx, wy = nx + dx * d, ny + dy * d
+        if level:collisionAt(wx, wy) and not (melt and melt[(math.floor(wy / TILE_PX) + 1) * 65536 + math.floor(wx / TILE_PX) + 1]) then
+            return math.max(0, d - 4)
+        end
     end
     return max
 end
@@ -199,6 +205,18 @@ function Cryo:updateCustom(dt, level)
                     end
                     break
                 end
+            end
+        end
+        -- HIELA EL AGUA (`iceTime` > 0; Level:freezeWater): la superficie que cruza el chorro, o la que roza justo
+        -- debajo (el Congelador en la orilla, disparando por encima del agua), se vuelve hielo fino `iceTime` s
+        local iceT = p.iceTime or 0
+        if tail and iceT > 0 then
+            local nx, ny = self:nozzle()
+            local dx, dy = self:dirVec()
+            for d = tail, head - 1, 16 do                  -- (head - 1: el borde de la punta no es la casilla de después)
+                local c = math.floor((nx + dx * d) / TILE_PX) + 1
+                local r = math.floor((ny + dy * d) / TILE_PX) + 1
+                if not level:freezeWater(c, r, iceT) and dx ~= 0 then level:freezeWater(c, r + 1, iceT) end
             end
         end
         if self.deadTimer >= (p.burst or 0.8) + self.reach / STREAM_SPEED + 0.05 then
@@ -486,6 +504,10 @@ return {
           min=1, max=40, step=1, help='Se corta antes en el primer bloque sólido' },
         { key='freezeTime', kind='number', label='Congelado (s)', group='Chorro', default=3,
           min=0.5, max=15, step=0.5, help='Lo que dura el bloque de hielo (el jugador sale antes pulsando)' },
+        { key='iceTime', kind='number', label='Hiela el agua (s)', group='Chorro', default=0,
+          min=0, max=30, step=0.5, help='0 = no. Si no, la superficie del agua que toca el chorro (o la que roza justo '
+                                     .. 'debajo) se vuelve hielo fino durante este tiempo; el último segundo se agrieta '
+                                     .. 'y luego vuelve a ser agua' },
         { key='affectPlayers', kind='bool', label='Congela jugadores', group='Chorro', default=true },
         { key='affectEnemies', kind='bool', label='Congela enemigos', group='Chorro', default=true },
         { key='phase', kind='int', label='Aparece en la fase del jefe', group='Aparición', default=0,

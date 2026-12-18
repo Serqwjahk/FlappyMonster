@@ -124,9 +124,11 @@ function AdventureState:enter(args)
     Difficulty.bind(self.level)
     self.level.eventCheckpoint = args.eventCheckpoint              -- (Mega Mashup: el punto de control del evento)
     -- Hielo fino que se agrieta / rompe (lo decide el nivel): partículas y sonido
-    self.level.tileFx = function(kind, c, r)
+    -- (`from` = 'melt': el agua que heló un Congelador se agrieta sola al derretirse: sin sonido hasta romperse)
+    self.level.tileFx = function(kind, c, r, from)
         local x, y = (c - 0.5) * TILE_PX, (r - 1) * TILE_PX + TILE_PX / 4
         Particles.emit(kind == 'icebreak' and 'ice_break' or 'ice_crack', x, y)
+        if from == 'melt' and kind == 'crack' then return end
         Sound.playAt(kind == 'icebreak' and 'iceBreak' or 'iceCrack', x, y, 0.9 + math.random() * 0.2)
     end
     local sx, sy = self.level:getSpawnPx()

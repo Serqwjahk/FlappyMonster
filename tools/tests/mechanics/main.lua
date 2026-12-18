@@ -65,6 +65,10 @@
 --                  y pisado muere; un Gummy volador congelado cae al suelo
 --   cryo_activador modo Activador: no dispara solo; al cambiar el Activador conectado, sí
 --   cryo_corte     el chorro se corta en el primer bloque sólido
+--   cryo_hielo     el chorro con `iceTime` hiela la superficie del agua (por encima, de lado, desde la orilla) en
+--                  hielo fino que aguanta al jugador, se agrieta solo el último segundo y vuelve a ser el agua de
+--                  antes (sin rehacerse); otro chorro lo renueva; disparando abajo se para en su hielo; sin
+--                  `iceTime`, nada; un enemigo que nada en la superficie la deja sin helar
 --   vuelo_libre    voladores en vuelo libre: salen de un hueco, de debajo de una plataforma y de dentro
 --                  de un bloque, recorren toda la sala sin pararse y se acercan al jugador
 --   encerrado      un Gummy sin sitio para andar (bloques a los dos lados) pasa a
@@ -2028,6 +2032,82 @@ function cases.cryo_corte()
     local want = 8 * T - 3 * T                 -- (de la boca, borde derecho de la casilla 3, al bloque de la 9)
     check('cryo_corte', math.abs(maxHead - want) <= 8,
         ('punta del chorro %d px (bloque a %d px)'):format(maxHead, want))
+end
+
+function cases.cryo_hielo()
+    local TC = require 'src/world/tiles/TileCodec'
+    -- Charca: orilla de piedra en las columnas 2-3 (filas 8-9), agua en 4-19 (filas 8-9), suelo en la 10;
+    -- el Congelador encima de la orilla (3, 7), disparando a la derecha por encima del agua
+    local function pond(props, ents, cryoAt)
+        local put = { { 2, 8, 'solid' }, { 3, 8, 'solid' }, { 2, 9, 'solid' }, { 3, 9, 'solid' } }
+        for c = 4, 19 do put[#put + 1] = { c, 8, 'water' }; put[#put + 1] = { c, 9, 'water' } end
+        local list = { { type = 'cryo', col = cryoAt and cryoAt[1] or 3, row = cryoAt and cryoAt[2] or 7, props = props } }
+        for _, e in ipairs(ents or {}) do list[#list + 1] = e end
+        local level, es = room(20, 10, put, list)
+        level.players = {}
+        return level, es, es[1]
+    end
+    local function step(level, es, secs, each)
+        stepEnts(level, es, secs, function() level:updateIceMelt(1 / 60); if each then each() end end)
+    end
+    local function name(level, c, r) return level:getDef(c, r).name end
+    local water0 = TC.encode(TILE_WATER)
+    -- (1) hiela la superficie que roza: columnas 4-11 (alcance 8), la 12 y la fila de abajo no
+    local level, es, cryo = pond({ firstDelay = 0.1, interval = 60, windup = 0.2, iceTime = 3, range = 8 })
+    step(level, es, 1.0)
+    local iced = 0
+    for c = 4, 11 do if name(level, c, 8) == 'thin_ice' then iced = iced + 1 end end
+    local beyond, below = name(level, 12, 8), name(level, 8, 9)
+    -- (2) aguanta a un jugador de pie
+    local pa = playerAt(level, 8, 7)
+    local standY = pa.y
+    for _ = 1, 30 do pa:update(1 / 60, level) end
+    local holds = pa.onGround and math.abs(pa.y - standY) < 4
+    level.players = {}
+    -- (3) se agrieta solo el último segundo y vuelve el agua de antes, sin rehacerse
+    local crackedAt, waterAt, t = nil, nil, 1.0
+    local mute = 0
+    level.brokenQueue = {}
+    step(level, es, 3.5, function()
+        t = t + 1 / 60
+        local st = level:getDef(8, 8).thinIce
+        if not crackedAt and st and st.stage > 0 then crackedAt = t end
+        if not waterAt and level:getRaw(8, 8) == water0 then waterAt = t end
+    end)
+    for _, b in ipairs(level.brokenQueue) do if b[5] == 'melt' then mute = mute + 1 end end
+    local stays = true
+    step(level, es, 6, function() if level:getRaw(8, 8) ~= water0 then stays = false end end)
+    -- (4) otro chorro antes de derretirse lo deja entero y renueva el tiempo
+    local levelR, esR = pond({ firstDelay = 0.1, interval = 2.5, windup = 0.2, iceTime = 3, range = 8 })
+    local lastIce = 0
+    local tt = 0
+    step(levelR, esR, 7, function() tt = tt + 1 / 60; if name(levelR, 8, 8) == 'thin_ice' then lastIce = tt end end)
+    -- (5) sin iceTime, nada
+    local level0, es0 = pond({ firstDelay = 0.1, interval = 60, windup = 0.2, range = 8 })
+    step(level0, es0, 1.0)
+    local none = name(level0, 6, 8) == 'water'
+    -- (6) disparando ABAJO a la charca: hiela la superficie y el chorro se para en ella
+    local levelD, esD, cryoD = pond({ dir = 'down', firstDelay = 0.1, interval = 60, windup = 0.2, iceTime = 3, range = 6 },
+        nil, { 8, 4 })
+    local maxHead = 0
+    step(levelD, esD, 1.0, function() local _, h = cryoD:streamSpan(); if h then maxHead = math.max(maxHead, h) end end)
+    local downIce = name(levelD, 8, 8) == 'thin_ice' and name(levelD, 8, 9) == 'water'
+    local downStop = maxHead <= 4 * T                           -- (boca en el borde de abajo de la fila 4 → la 8 empieza a 3 casillas)
+    -- (7) un pez globo en la superficie: su casilla no se hiela
+    local levelP, esP = pond({ firstDelay = 0.5, interval = 60, windup = 0.2, iceTime = 3, range = 8, affectEnemies = false },
+        { { type = 'pufferfish', col = 7, row = 8, props = { speed = 0 } } })
+    local pf = esP[2]
+    local pfCol = math.floor(pf.x / T) + 1
+    step(levelP, esP, 1.2)
+    pfCol = math.floor(pf.x / T) + 1
+    local pfFree = name(levelP, pfCol, math.floor(pf.y / T) + 1) ~= 'thin_ice'
+    check('cryo_hielo', iced == 8 and beyond == 'water' and below == 'water' and holds and crackedAt and crackedAt > 2.6
+        and waterAt and waterAt > 3.8 and waterAt < 4.4 and mute >= 3 and stays and lastIce > 5.5 and none
+        and downIce and downStop and pfFree,
+        ('helado %d/8 · la 12: %s · abajo: %s · aguanta=%s · se agrieta a %.2f s · agua a %.2f s · eventos melt %d · '
+         .. 'no se rehace=%s · renovado hasta %.2f s · sin iceTime nada=%s · abajo hiela=%s y se para=%s (%d px) · '
+         .. 'pez globo libre=%s'):format(iced, beyond, below, tostring(holds), crackedAt or -1, waterAt or -1, mute,
+            tostring(stays), lastIce, tostring(none), tostring(downIce), tostring(downStop), maxHead, tostring(pfFree)))
 end
 
 -- SALTARÍN: se agacha, salta en arco hacia el jugador y cae cerca; no se tira al vacío (salvo que se lo permitan);
@@ -7001,7 +7081,7 @@ function love.load()
                          'bloque_roto', 'activador', 'tramp_avanza', 'tramp_pinchos', 'tramp_enfriado', 'ping_icono',
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto',
                          'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'espejo', 'espejo_escala', 'espejo_fondo', 'islas_escenas', 'roca_bomba', 'cartel_viento', 'tramp_saltos', 'llave', 'nieve_esconde', 'deco_soporte', 'fabrica', 'editor_pinchos', 'tapa_base', 'manzana', 'meta',
-                         'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'lava', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
+                         'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'cryo_hielo', 'lava', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
                          'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'cinta_subirse', 'cinta_despegarse', 'cinta_red', 'cinta_colgado', 'cinta_banda', 'cinta_editor', 'cinta_jefe_cuerpo', 'cinta_cliente', 'cinta_banda_firme', 'cinta_cliente_base', 'cinta_enemigos_bajan', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
                          'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_come', 'planta_bomba',
                          'accesibilidad' }) do   -- (accesibilidad al final: usa el azar y puffer_concave depende del que dejan los de antes)
