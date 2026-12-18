@@ -11,6 +11,7 @@
 --   cristal     sale el cristal roto (pronto, y al pasar de fase) y El Monstruo se va a una plataforma
 --   muerte      el último golpe: cae, las caras se destapan y la zona se suelta
 --   entrada     la entrada genérica acaba ('ready') con el paso de la partida
+--   dificultad  su vida cambia con la dificultad (bossHp, como todos los jefes), distinta en cada una
 --   musica      en la pelea suena `mente_espejo_jefe`
 --   tools/tests/run.sh mirrorhero_rules   (CASE=nombre)
 io.stdout:setvbuf('no')
@@ -272,12 +273,31 @@ function cases.entrada()
         ('tras la entrada queda lista: %s · no enterrado=%s'):format(h.state, tostring(not h.buried)))
 end
 
+-- LA VIDA CON LA DIFICULTAD (bossHp, como todos los jefes)
+function cases.dificultad()
+    local D = require 'src/core/Difficulty'
+    local got = {}
+    for _, id in ipairs({ 'easy', 'normal', 'extreme' }) do
+        local level, es, h = arena(22)
+        level.difficulty = id
+        D.bind(level)
+        h:startFight(1)
+        got[id] = h.hpMax
+        D.bind(nil)
+    end
+    local level, es, h = arena(22)
+    h:startFight(1)
+    got.none = h.hpMax
+    check('dificultad', got.easy < got.normal and got.normal < got.none and got.extreme > got.none,
+        ('vida: fácil %d · normal %d · original %d · extremo %d'):format(got.easy, got.normal, got.none, got.extreme))
+end
+
 function cases.musica()
     local level, es, h = arena(22)
     check('musica', h:musicOverride() == 'mente_espejo_jefe', 'en la pelea: ' .. tostring(h:musicOverride()))
 end
 
-local ORDER = { 'copia', 'portal', 'golpe', 'fallo', 'pisoton', 'plataforma', 'recarga', 'caza', 'cristal', 'muerte', 'entrada', 'musica' }
+local ORDER = { 'copia', 'portal', 'golpe', 'fallo', 'pisoton', 'plataforma', 'recarga', 'caza', 'cristal', 'muerte', 'entrada', 'dificultad', 'musica' }
 function love.load()
     local only = os.getenv('CASE')
     for _, name in ipairs(ORDER) do

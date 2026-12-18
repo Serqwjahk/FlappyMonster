@@ -90,7 +90,7 @@ return {
     boss = { title = 'EL MONSTRUO' },
     hide = Boss.HIDE,
     defaults = { points = 25 },
-    props = Boss.props({ hp = 6, hpPerPlayer = 3 }, {
+    props = Boss.props({ hp = 8, hpPerPlayer = 4 }, {
         { key='delay', kind='number', label='Retardo de la copia', group='Monstruo', default=1.5,
           min=0.2, max=3, step=0.1, help='Segundos que tarda en repetir lo que hace el jugador (por fases, menos)' },
         { key='flipMin', kind='number', label='Invierte controles (mín. s)', group='Monstruo', default=2,

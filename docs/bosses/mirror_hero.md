@@ -78,7 +78,8 @@
   0.34). Until 0.5.281 it came only in the last phase, when it was almost dead (the user).
   The opponent leaps to a platform (`leapToPlatform`, the Mirror's escape without the damage) and attacks from there.
   Touching the glass hurts it (1) and throws it up, as for the Mirror.
-- **Life:** 6 (+3 per extra player).
+- **Life:** 8 (+4 per extra player), scaled by the difficulty like every boss (`bossHp`): easy 6, normal 7,
+  original 8, extreme 9. It was 6 until 0.5.284; rounded, it was 5 / 5 / 6 / 7 and the user saw no scaling.
 - **Its look:** the player's sprites in their own colours, with a light outline always (`Silhouette`). The pale filter
   of the mind took away the contrast the adaptive edge measures, and the almost-black monster disappeared.
 - **Death:** the Mirror's (falls, then the player's death). On defeat `level.mmUncovered` removes every black box
