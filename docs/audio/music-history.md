@@ -1126,3 +1126,10 @@ The user played a short piece: keyboard, F major, about 70 BPM with rubato, plus
     0.4 s to sound and re-attacked on every chord change, so each chord swelled like a reversed sound. Now the pad is
     Choir Pad (GM 91, 46 ms) and held notes are tied across chords. LESSON: a slow-attack pad that re-attacks every
     chord sounds like a reverse effect.
+
+### The tense version for the fight with the Reflection (`tools/music/tema_him_jefe.py`, 2026-12-17, previews)
+
+The user asked for a tenser version of `mente_espejo` for the fight with the Reflection. It keeps their right hand,
+chords, bridge and motif. Two variants: A "latido" at 70 BPM, and B "cristal" at 84 BPM with a celesta and brass
+stabs. Not installed: awaiting the user's choice. The boss's `musicOverride` changes to the chosen track once it is
+installed (`bosses/`, `"boss": true`).
