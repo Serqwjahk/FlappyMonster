@@ -71,7 +71,7 @@ local function items()
     local function add(it) out[#out + 1] = it end
     -- Películas (films.json), en su orden de la historia; el final con y sin astillas (el Groove solo sale con todas)
     local Film = require 'src/story/Film'
-    local order = { 'intro', 'chase', 'lair', 'ending', 'credits' }
+    local order = { 'intro', 'chase', 'lair', 'ending', 'credits', 'mind' }
     local seen = {}
     for _, id in ipairs(order) do if Film.data()[id] then seen[id] = true else seen[id] = false end end
     for id in pairs(Film.data()) do if id ~= '_' and seen[id] == nil then order[#order + 1] = id end end

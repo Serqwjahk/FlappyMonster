@@ -4,7 +4,7 @@
 -- story.sav (lo GLOBAL: dificultades desbloqueadas). OJO: nunca nombres .lua del juego (ver
 -- src/core/Settings.lua: la carpeta de guardado tapa los módulos).
 -- El archivo es una tabla de Lua (`return { ... }`) que se carga sin entorno: no puede ejecutar nada.
-local Save = { SLOTS = 3, VERSION = 4 }
+local Save = { SLOTS = 3, VERSION = 5 }
 
 -- Los MUNDOS de cada versión de las partidas (Worlds.LIST por sus ids, en orden). La partida guarda el mundo por su
 -- POSICIÓN: al cargar una de una versión anterior se traduce a la lista de hoy, y lo que la partida YA TENÍA ABIERTO
@@ -23,6 +23,9 @@ Save.WORLDS = {
     [4] = { { 'pradera', 'reino_gummy' }, { 'costa', 'cala_resaca' }, { 'jungla', 'templo_escarabajo' },        -- (los secretos:
             { 'fortaleza', 'fortaleza_malvada' }, { 'nieve', 'lago_helado' }, { 'costa_helada', 'glaciar_cangrejo' }, --  los mismos
             { 'cuevas', 'gruta_del_farol' }, { 'final', 'ruta_del_espejo' } },                                         --  mundos)
+    [5] = { { 'pradera', 'reino_gummy' }, { 'costa', 'cala_resaca' }, { 'jungla', 'templo_escarabajo' },        -- (2026-12-18: la
+            { 'fortaleza', 'fortaleza_malvada' }, { 'nieve', 'lago_helado' }, { 'costa_helada', 'glaciar_cangrejo' }, --  Isla Estelar,
+            { 'cuevas', 'gruta_del_farol' }, { 'estelar', 'santuario_del_compas' }, { 'final', 'ruta_del_espejo' } }, --  antes del Volcán)
 }
 
 -- Lo que cambia AL LLEGAR a una versión, aparte de los mundos (Save.migrate lo aplica en orden):

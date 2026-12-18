@@ -54,18 +54,27 @@ Worlds.LIST = {
     -- 7 Las Cuevas: cristal, los dos laberintos de agua y el templo a oscuras justo antes del jefe a oscuras
     { id = 'cuevas',    levels = { 'cavernas_cristal', 'nivel01', 'laberinto_submarino', 'templo_del_eco' },             boss = 'gruta_del_farol', bonus = 'cripta_del_silencio',   -- (Saltarín Gigante)
       secrets = { { level = 'gruta_lugubre', from = 'templo_del_eco', exit = true } } },       -- (el Mega Crabby lúgubre: por la salida secreta del templo)
-    -- 8 El Final (el volcán): lava; la lluvia de pinchos (cámara automática) es la erupción, antes del Espejo
+    -- 8 La Isla Estelar (2026-12-18, el usuario: «la estelar como 9.ª isla, antes del Volcán»): una isla en el CIELO a
+    -- la que se llega porque el cañón de las Cuevas se pasa de alto. Sin fragmento ni astilla: su jefe, el Gólem
+    -- Metrónomo, es el guardián de la isla y al vencerlo se abre el camino de bajada al Volcán. Todo va con la música
+    -- (Bloques Beep, metrónomos, palmas, órbitas). Las Nubes de Cristal y el Observatorio se hicieron para ella
+    { id = 'estelar',   levels = { 'nubes_de_cristal', 'pulsar', 'observatorio_estelar', 'via_estelar' },     boss = 'santuario_del_compas', bonus = 'escenario_estelar' },
+    -- 9 El Final (el volcán): lava; la lluvia de pinchos (cámara automática) es la erupción, antes del Espejo
     { id = 'final',     levels = { 'carrera01', 'caldera_roja', 'lluvia_pinchos', 'huida_del_espejo' },                                       boss = 'ruta_del_espejo', bonus = 'cantera_real',
       -- (el Groove: vencido el Espejo y con TODAS las astillas; luego el Mega Mashup, el final de verdad, en su isla)
       -- (los dos se abren con su escena del mapa: el robo de las astillas, los tres cangrejos que crecen; y tras el
       --  Mashup, el final de verdad)
       secrets = { { level = 'isla_del_groove', from = 'bonus', after = { 'ruta_del_espejo' }, collect = 'splinter', scene = 'groove' },
                   { level = 'mashup_cangrejos', from = 'isla_del_groove', after = { 'isla_del_groove' }, scene = 'regrow' },
-                  { level = 'nido_del_escorpion', from = 'caldera_roja', exit = true } },   -- (el Escorpión Triple Aguijón: tras la cortina de lava falsa)
+                  { level = 'nido_del_escorpion', from = 'caldera_roja', exit = true },     -- (el Escorpión Triple Aguijón: tras la cortina de lava falsa)
+                  -- (la MENTE DEL ESPEJO, el epílogo — 2026-12-18 —: del castillo del Volcán al cráter, tras el final;
+                  --  sigue sola en El otro lado — `nextLevel` — y el nodo se supera al acabar las dos)
+                  { level = 'mente_espejo', from = 'ruta_del_espejo', after = { 'ruta_del_espejo' } } },
       epilogue = { after = 'mashup_cangrejos', scene = 'disco' },
       -- (un nivel secreto también puede tener la suya: `mashup_cangrejos = '<película>'` — pendiente de la decisión
       --  del usuario sobre la escena de antes del Mega Mashup —; la ve la primera vez que entra, como cualquier otro)
-      films = { huida_del_espejo = 'chase', ruta_del_espejo = 'lair' },      -- (la emboscada; la guarida)
+      films = { huida_del_espejo = 'chase', ruta_del_espejo = 'lair',       -- (la emboscada; la guarida)
+                mente_espejo = 'mind' },                                   -- (el epílogo: al otro lado del cristal)
       outros = { huida_del_espejo = 182 } },                                  -- (la huida sigue en la guarida)
 }
 
@@ -98,7 +107,7 @@ Worlds.INTRO = {
     final        = { bands = { { 0.62, 0.10, 0.08 }, { 1.00, 0.56, 0.12 } }, shade = { { 0.36, 0.05, 0.04 }, { 0.70, 0.32, 0.04 } },
                      top = 'world/tiles/ash.png', under = 'world/tiles/basalt.png', deco = 'world/decorations/volcano/charred_tree.png', decoScale = 4,
                      enemy = 'crabby_lava' },
-    -- (la ESTELAR — la Vía Estelar, Juego Libre —: lavanda y el cian de los Bloques Beep; su Gummy estelar)
+    -- (la ISLA ESTELAR — mundo 8 desde 2026-12-18 —: lavanda y el cian de los Bloques Beep; su Gummy estelar)
     estelar      = { bands = { { 0.36, 0.30, 0.62 }, { 0.40, 0.84, 0.92 } }, shade = { { 0.20, 0.16, 0.40 }, { 0.16, 0.52, 0.62 } },
                      top = 'world/tiles/star_crystal.png', under = 'world/tiles/nebula_rock.png', deco = 'world/decorations/starway/crystal_cluster.png', decoScale = 4,
                      enemy = 'gummy_star' },

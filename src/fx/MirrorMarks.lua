@@ -112,19 +112,25 @@ function MirrorMarks.face(g, camX, camY)
     end
     if w0 <= 0 or h0 <= 0 then return end
     local fb = g.def.faceBox or DEFAULT
-    local S = MirrorMarks.SCALE
-    local cell = 2 * S                                             -- un trozo de la pieza, en px de pantalla
     local facing = (g.facing or 1) < 0 and -1 or 1
     if g.odd == 'backwards' then facing = -facing end              -- (anda hacia atrás: se dibuja mirando al otro lado)
     if g.flipped then by = -by end                                 -- (boca abajo: la cara, abajo)
     local cx = g.x + facing * (bx + fb[1] * w0) - camX
     local cy = g.y + by + (g.flipped and -1 or 1) * fb[2] * h0 - camY
-    local fw, fh = w0 * fb[3], h0 * fb[4]                          -- (la zona de la cara, en px de pantalla)
-    -- UNA AMALGAMA de cuadros (el usuario, 2026-12-18: "varios juntos, que cambian de posición, tamaño y forma"): PIECES
-    -- cuadros dentro de la zona de la cara; cada uno cambia a su ritmo (reloj de pantalla: no toca la partida)
+    MirrorMarks.cluster(cx, cy, w0 * fb[3], h0 * fb[4], (g.col or 0) * 7 + (g.row or 0) * 13)
+end
+
+-- UNA AMALGAMA de cuadros negros (el usuario, 2026-12-18: "varios juntos, que cambian de posición, tamaño y forma"),
+-- centrada en (cx, cy) de la pantalla sobre una zona de fw x fh px: PIECES cuadros, cada uno cambia a su ritmo (reloj de
+-- pantalla: no toca la partida); `seed` = cuál (estable). La usan las caras de las entidades y la película de la mente
+-- (src/story/films/mind.lua). `S` = escala del píxel de arte (por defecto SCALE)
+function MirrorMarks.cluster(cx, cy, fw, fh, seed, S)
+    if not load() then return end
+    S = S or MirrorMarks.SCALE
+    local cell = 2 * S
     batch = batch or love.graphics.newSpriteBatch(img, 512, 'stream')
     batch:clear()
-    local now, seed = love.timer.getTime(), (g.col or 0) * 7 + (g.row or 0) * 13
+    local now = love.timer.getTime()
     local n = MirrorMarks.PIECES[1] + (seed % (MirrorMarks.PIECES[2] - MirrorMarks.PIECES[1] + 1))
     local maxW = math.max(2, math.floor(fw / cell + 0.5))
     local maxH = math.max(2, math.floor(fh / cell + 0.5))

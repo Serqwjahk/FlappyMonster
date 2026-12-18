@@ -265,6 +265,7 @@ story.world.cuevas,LAS CUEVAS,THE CAVES,
 story.world.final,EL VOLCÁN,THE VOLCANO,
 story.world.jungla,LA JUNGLA,THE JUNGLE,(el mundo 3 de la historia desde 0.5.99)
 story.world.costa_helada,LA COSTA HELADA,THE FROZEN COAST,(0.5.100: la isla helada partida en dos)
+story.world.estelar,LA ISLA ESTELAR,THE STAR ISLAND,(2026-12-18: el mundo 8 de la historia, en el cielo)
 flappy.best_label,RÉCORD,BEST,
 flappy.new_best,¡NUEVO RÉCORD!,NEW BEST!,
 diff.easy,FÁCIL,EASY,
@@ -744,9 +745,11 @@ ft.film_lair,La guarida (antes del Espejo),The lair (before the Mirror),
 ft.film_ending,Final,Ending,
 ft.film_ending_all,Final con todas las astillas,Ending with every splinter,
 ft.film_credits,Créditos,Credits,
+ft.film_mind,Al otro lado del cristal (el epílogo),The other side of the glass (the epilogue),
 ft.desc_intro,Al crear una partida.,When a save is created.,
 ft.desc_chase,"Antes de La Huida del Espejo, la primera vez.","Before The Mirror's Escape, the first time.",
 ft.desc_lair,"Antes de La Ruta del Espejo, la primera vez.","Before The Mirror Road, the first time.",
+ft.desc_mind,"Antes de Dentro de la mente del espejo, la primera vez.","Before Inside the Mirror's Mind, the first time.",
 ft.desc_ending,Al recoger el último fragmento.,When the last shard is collected.,
 ft.desc_ending_all,"El mismo final, con la bola del Groove rebotando la onda.","The same ending, with the Groove's ball bouncing the wave.",
 ft.desc_credits,Tras el final.,After the ending.,
@@ -810,6 +813,10 @@ pulsar.intro,"Púlsar: aquí la música va más deprisa, y los bloques también.
 pulsar.claps,"Las palmas también salen del techo y de las paredes.","The clap spikes also come out of ceilings and walls.",
 pulsar.orbit,"Las estrellas giran un cuarto de vuelta en cada pulso: pasa cuando el hueco esté de tu lado.","The stars turn a quarter turn on every beat: go when the gap is on your side.",
 pulsar.drop,"El pozo: déjate caer del borde justo antes del cambio y aterrizarás en el otro color.","The shaft: drop off the edge just before the switch and you'll land on the other colour.",
+nubes.landing,"¡Demasiado alto! El cañón te ha subido a una isla en el cielo. Aquí todo va con la música.","Too high! The cannon sent you up to an island in the sky. Everything here follows the music.",Las Nubes de Cristal: carteles (tools/levelgen/levels_estelar_3.py)
+nubes.metronome,"Las plataformas metrónomo van y vuelven con el compás: se juntan en el pulso cinco.","The metronome platforms swing with the beat: they meet on beat five.",
+obs.intro,"El Observatorio: sube a la torre del telescopio. Las estrellas marcan el ritmo.","The Observatory: climb the telescope tower. The stars keep the rhythm.",El Observatorio: carteles (tools/levelgen/levels_estelar_3.py)
+obs.tower,"Los ascensores suben cuatro pulsos y bajan cuatro. ¡Súbete a tiempo!","The lifts go up for four beats and down for four. Hop on in time!",
 tut.missing,(texto del cartel sin poner),(sign text not set),Nivel tutorial: los carteles de ayuda (src/world/entities/types/items/hint.lua)
 tut.walk,"Muévete con {left} {right}. La meta está al final, a la derecha.","Move with {left} {right}. The goal is at the end, to the right.",
 tut.run,Mantén {run} para correr.,Hold {run} to run.,

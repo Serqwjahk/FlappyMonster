@@ -129,7 +129,7 @@ def build(island):
     label = 'map_' + island
     if island == 'costa_helada':    # (0.5.100) la COSTA HELADA se queda con el arreglo de la nieve de siempre
         island = 'nieve'
-    rng =np.random.default_rng({'pradera': 1, 'costa': 2, 'fortaleza': 3, 'nieve': 4, 'cuevas': 5, 'final': 6}[island])
+    rng =np.random.default_rng({'pradera': 1, 'costa': 2, 'fortaleza': 3, 'nieve': 4, 'cuevas': 5, 'final': 6, 'estelar': 7}[island])
     NF = F.frames_for(NB * BAR + 3)
     C_ = {k: Chan(NF) for k in ('lead', 'lead2', 'arp', 'bass', 'motif', 'pad1', 'pad2')}
     NZ = {k: Noise(NF) for k in ('hat', 'snare', 'crash')}
@@ -149,7 +149,7 @@ def build(island):
         sn[i:i + len(TN.SNARE_BODY)] += TN.SNARE_BODY[:max(0, min(len(TN.SNARE_BODY), NS - i))] * g
 
     # ── MELODÍA (la misma en todas; cambia el instrumento) ──
-    oct_ = {'nieve': 12, 'cuevas': 0, 'final': 0}.get(island, 0)
+    oct_ = {'nieve': 12, 'cuevas': 0, 'final': 0, 'estelar': 12}.get(island, 0)
     for b, st, n, d in melody():
         t0, t1 = tval(b, st), tval(b, st) + d * S16 * 0.95
         if island in ('pradera',):
@@ -159,7 +159,7 @@ def build(island):
         elif island == 'fortaleza':
             play(C_['lead'], t0, t1, n - 12, I_SAW, q=q_saw, release=3)
             play(C_['lead2'], t0, t0 + min(d, 2) * S16, n, dict(I_BRASS, duty=0.5), release=2)
-        elif island in ('nieve', 'cuevas'):
+        elif island in ('nieve', 'cuevas', 'estelar'):
             play(C_['lead'], t0, t0 + S16 * max(d, 6), n + oct_, dict(I_BELL, duty=0.0), q=q_n163, release=6)
         else:   # final
             play(C_['lead'], t0, t1, n - 12, I_SAW, q=q_saw, release=2)
@@ -185,6 +185,9 @@ def build(island):
                 play(C_['bass'], tval(b, st), tval(b, st) + 7 * S16, root + (0 if st == 0 else 7), I_TRI, q=q_tri, release=0)
         elif island == 'cuevas':
             play(C_['bass'], t0, t0 + BAR * 0.98, root, I_TRI, q=q_tri, release=0)
+        elif island == 'estelar':                                   # (la ISLA ESTELAR, 2026-12-18: octavas en corcheas, de baile)
+            for st in range(0, 16, 2):
+                play(C_['bass'], tval(b, st), tval(b, st) + 1.4 * S16, root + (12 if st % 4 == 2 else 0), I_TRI, q=q_tri, release=0)
         else:
             for st in range(0, 16, 2):
                 play(C_['bass'], tval(b, st), tval(b, st) + 1.6 * S16, root + (12 if st in (6, 14) else 0), I_TRI, q=q_tri, release=0)
@@ -201,6 +204,11 @@ def build(island):
         elif island == 'fortaleza':
             for st in (0, 6, 12):                                   # golpes de metal
                 play(C_['arp'], tval(b, st), tval(b, st) + S16 * 1.5, notes[0], dict(I_BRASS, duty=0.25), release=1)
+        elif island == 'estelar':                                   # arpegio de cristal a contratiempo + colchón
+            for st in (2, 6, 10, 14):
+                play(C_['arp'], tval(b, st), tval(b, st) + S16, notes[(st // 4) % 3] + 12, dict(I_PLUCK, duty=0.125), release=1)
+            play(C_['pad1'], t0, t0 + BAR * 0.97, notes[1], dict(I_PAD, duty=2.0), q=q_n163, release=8)
+            play(C_['pad2'], t0, t0 + BAR * 0.97, notes[2], dict(I_PAD, duty=2.0), q=q_n163, release=8)
         elif island in ('nieve', 'cuevas'):
             k_ = 0.0075
             play(C_['pad1'], t0, t0 + BAR * 0.97, notes[1], dict(I_PAD, duty=2.0), q=q_n163, release=8)
@@ -225,6 +233,11 @@ def build(island):
             elif island == 'nieve':                                 # campanitas que caen
                 for i, st in enumerate((9, 10, 11, 12, 13, 14)):
                     play(C_['motif'], t(st), t(st) + S16 * 4, notes[2 - i % 3] + 24 - 12 * (i // 3), dict(I_BELL, duty=0.0), q=q_n163, release=4)
+            elif island == 'estelar':                               # el AVISO de los Bloques Beep: tres pitidos y el golpe
+                for st in (8, 10, 12):
+                    play(C_['motif'], t(st), t(st) + S16 * 0.6, 84 + (r - 84) % 12 + 12, dict(I_PLUCK, duty=0.5), release=0)
+                play(C_['motif'], t(14), t(14) + S16 * 1.8, notes[0] + 12, dict(I_PLUCK, duty=0.25), release=1)
+                NZ['crash'].hit(t(14), 5, [10, 7, 4, 2, 1])
             elif island == 'cuevas':                                # gotas
                 for st in (9, 12, 14):
                     play(C_['motif'], t(st), t(st) + 0.07, notes[int(rng.integers(0, 3))] + 24, I_DRIP, release=0)
@@ -257,6 +270,10 @@ def build(island):
             elif island == 'cuevas':
                 if st == 0 and b % 2 == 1: hitk(tt, 0.9, deep=True)
                 if st == 8: NZ['snare'].hit(tt, 8, [5, 3, 1])
+            elif island == 'estelar':                               # bombo a negras, PALMAS en 2 y 4, platillo a contratiempo
+                if st % 4 == 0: hitk(tt, 0.8)
+                if st in (4, 12): NZ['snare'].hit(tt, 7, [9, 6, 3, 1]); hits(tt, 0.35)
+                if st % 4 == 2: NZ['hat'].hit(tt, 0, HAT)
             else:
                 if st in (0, 2, 8, 10, 11): hitk(tt, 1.0)
                 if st in (4, 12): NZ['snare'].hit(tt, 3, SNARE_N); hits(tt, 0.9)
@@ -269,7 +286,7 @@ def build(island):
     wave = lambda ch: cut(F.render_wave(C_[ch], WAVES) * 0.0075)
     pulse = lambda ch: cut(F.pulse_dac(F.render_pulse(C_[ch])))
     saw = lambda ch: cut(F.pulse_dac(F.render_saw(C_[ch])))
-    lead_kind = {'pradera': pulse, 'costa': wave, 'fortaleza': saw, 'nieve': wave, 'cuevas': wave, 'final': saw}[island]
+    lead_kind = {'pradera': pulse, 'costa': wave, 'fortaleza': saw, 'nieve': wave, 'cuevas': wave, 'final': saw, 'estelar': wave}[island]
     S = {'lead': lead_kind('lead'), 'bass': cut(F.tnd_dac(F.render_tri(C_['bass']) / 8227.0)),
          'kick': cut(F.tnd_dac((kick + 64) / 22638.0) - F.tnd_dac(np.full(NS, 64 / 22638.0))),
          'snare': cut(F.tnd_dac((sn + 64) / 22638.0) - F.tnd_dac(np.full(NS, 64 / 22638.0))) + cut(F.tnd_dac(NZ['snare'].render() / 22638.0 * 12)),
@@ -278,13 +295,16 @@ def build(island):
     if island in ('pradera',): S['arp'] = pulse('arp') + pulse('motif') * 0.0
     if island in ('costa',): S['arp'] = wave('arp')
     if island in ('fortaleza', 'final'): S['arp'] = pulse('arp') if island == 'fortaleza' else saw('arp')
-    if island in ('nieve', 'cuevas'): S['pad'] = wave('pad1') + wave('pad2')
-    S['motif'] = {'pradera': pulse, 'costa': wave, 'fortaleza': pulse, 'nieve': wave, 'cuevas': pulse, 'final': saw}[island]('motif')
+    if island in ('nieve', 'cuevas', 'estelar'): S['pad'] = wave('pad1') + wave('pad2')
+    if island == 'estelar': S['arp'] = pulse('arp')
+    S['motif'] = {'pradera': pulse, 'costa': wave, 'fortaleza': pulse, 'nieve': wave, 'cuevas': pulse, 'final': saw, 'estelar': pulse}[island]('motif')
     if island == 'cuevas':
         S['lead'] = GN.delay(S['lead'], 3 * S16, 0.5, 4, 2600)
         S['motif'] = GN.delay(S['motif'], 0.31, 0.4, 3, 3000)
     if island == 'nieve':
         S['lead'] = GN.delay(S['lead'], 2 * S16, 0.3, 2, 4000)
+    if island == 'estelar':                                         # (el espacio: un eco largo en la caja de música)
+        S['lead'] = GN.delay(S['lead'], 3 * S16, 0.38, 3, 3600)
     S = {k: GN.fold(v, n) for k, v in S.items() if np.abs(v).max() > 0}
     # (niveles respecto a la melodía; la melodía no debe pasar de ~1/3 de la energía: es el mapa, no un solo)
     LV = {
@@ -294,6 +314,7 @@ def build(island):
         'nieve':     {'lead': 0, 'bass': -3, 'kick': -5, 'snare': -8, 'hat': -9, 'crash': -12, 'pad': -5, 'motif': -3},
         'cuevas':    {'lead': 0, 'bass': -2, 'kick': -2, 'snare': -8, 'crash': -12, 'pad': -4, 'motif': -5},
         'final':     {'lead': 0, 'lead2': -6, 'bass': -1, 'kick': -1, 'snare': -3, 'hat': -10, 'crash': -8, 'arp': -4, 'motif': -3},
+        'estelar':   {'lead': 0, 'bass': -3, 'kick': -3, 'snare': -6, 'hat': -12, 'crash': -12, 'arp': -7, 'pad': -6, 'motif': -4},
     }[island]
     g = GN.level(S, {k: LV.get(k, -12) for k in S}, 'lead')
     from scipy.signal import butter, sosfilt
@@ -455,7 +476,7 @@ def check_jungla(sg, R):
             print(f'  choques melodía / {k} (≥ corchea): {len(cl)} {cl[:6] if cl else ""}')
 
 
-ISLANDS = ['pradera', 'costa', 'fortaleza', 'nieve', 'costa_helada', 'cuevas', 'final', 'jungla']
+ISLANDS = ['pradera', 'costa', 'fortaleza', 'nieve', 'costa_helada', 'cuevas', 'final', 'jungla', 'estelar']
 
 if __name__ == '__main__':
     which = [a for a in sys.argv[1:]] or ISLANDS

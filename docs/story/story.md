@@ -147,13 +147,32 @@ built: [story-mode](story-mode.md#the-secrets-secret-exits-splinters-the-groove-
 - No text anywhere, as always: the map scenes `groove`, `regrow`, `disco` and the ending's additions are animation and
   sound only. Not watched by a person yet.
 
-## After the story: the Mirror's mind (decided 2026-12-18, not connected yet)
+## The Star Island (world 8, 2026-12-18)
+
+The user: the Starway joins the story as the 9th island, before the Volcano, "with no relation to the shards or
+splinters: something different". After the Caves, the monster gets into the cannon to cross to the Volcano… and the
+cannon FIRES TOO HIGH (on the map: the crossing with `high`, almost vertical, off the top of the screen, falling back
+with a whistle). It lands on an island floating above the clouds, where the stars and the crystal keep a beat. Still on
+foot (the flap is stolen), it has to find the way down. The boss, the Metronome Golem, is NOT a grown enemy: it is the
+island's guardian, the stone metronome of the Sanctuary of the Beat, and it keeps the island in time. Beating it opens
+the way down: the Star Island's cannon to the Volcano. No shard, no fury, nothing in the films: a detour with its own
+music. Its levels: Las Nubes de Cristal (new, teaches the beat), Púlsar, El Observatorio (new), Vía Estelar; bonus El
+Escenario Estelar; boss El Santuario del Compás.
+
+## After the story: the Mirror's mind (the epilogue, connected 2026-12-18)
 
 The Reflection, sealed back in the glass at the end, relives the journey remembered wrong (you play it:
 [mente-del-espejo](../design/mente-del-espejo.md)); the real monster is only shadows it cannot reach. In the last fight
 ([mirror_hero](../bosses/mirror_hero.md)) it beats the monster in its own mind and LETS GO: the faces uncover, the static
 clears, the colour comes back, and it stays inside a WHOLE mirror, only a reflection now. No contradiction with the
-ending. Where it opens on the map: [story-integration-review-2026-12](../design/story-integration-review-2026-12.md).
+ending.
+
+**On the map:** a secret node at the edge of the CRATER, on a short path from the Volcano's castle, that opens once the
+Mirror is beaten (`Worlds` `secrets`, `after = { 'ruta_del_espejo' }`). It is one node of two levels (the mind, then El
+Otro Lado: `nextLevel`). The first time, the film **"Al otro lado del cristal"** (`mind`, [cinematics](cinematics.md)):
+the monster comes back to the whole mirror, its reflection starts lagging and becomes the Reflection, a reverse shot from
+INSIDE the glass shows the monster's face censored by black boxes, the glass cracks to El Monstruo's music and the
+camera dives through it into static, which is where the level begins.
 
 ## Open ideas (optional, from the user)
 

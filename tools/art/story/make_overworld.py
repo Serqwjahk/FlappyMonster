@@ -323,7 +323,8 @@ CRITTERS = [
     ('gummy', 39, 44, 14), ('crabby', 40, 45, 21), ('hopper', 37, 42, 23),
     ('puffer', 36, 41, 8), ('puffer', 52, 57, 26),
 ]
-ISLE_OF = {'w': 'nieve', 'c': 'cueva', 'f': 'fortaleza', 'l': 'volcan', 'j': 'jungla', 't': 'jungla', 'i': 'costa_helada'}
+ISLE_OF = {'w': 'nieve', 'c': 'cueva', 'f': 'fortaleza', 'l': 'volcan', 'j': 'jungla', 't': 'jungla', 'i': 'costa_helada',
+           'v': 'estelar', 'k': 'estelar'}
 ISLE_TYPES = {
     'pradera':   {'crabby': 'crabby_river', 'hopper': 'hopper_pradera'},
     'costa':     {'hopper': 'hopper_costa'},
@@ -333,6 +334,7 @@ ISLE_TYPES = {
     'volcan':    {'gummy': 'gummy_magma', 'crabby': 'crabby_lava', 'hopper': 'hopper_volcan'},
     'jungla':    {'gummy': 'gummy_jungle', 'crabby': 'crabby_jungle', 'hopper': 'hopper_jungla'},   # (+ 'beetle': el suyo)
     'costa_helada': {'gummy': 'gummy_ice', 'crabby': 'crabby_ice', 'hopper': 'hopper_nieve'},
+    'estelar':   {'gummy': 'gummy_star', 'crabby': 'crabby_star', 'hopper': 'hopper_estelar'},
 }
 
 
@@ -543,6 +545,64 @@ for t, x0, x1, y in [('crabby', 92, 97, 16), ('crabby', 99, 104, 13), ('gummy', 
 SPATHS['costa_helada'], SBONUS['costa_helada'] = SCPATH, SCBONUS
 BOSS_ART['costa_helada'] = {'img': 'assets/images/bosses/megacrabby_ice/crab1.png'}
 
+# ── LA ISLA ESTELAR (2026-12-18, el usuario: «la estelar como 9.ª isla, antes del Volcán»; mundo 8 de Worlds.LIST): una
+# isla EN EL CIELO, al suroeste, sobre un banco de NUBES (`k`, la tierra baja) con su tierra de cristal (`v`) en alto.
+# Se llega porque el cañón de las Cuevas se pasa de alto (el cruce Cuevas → aquí, uno largo) y se sale con el cañón
+# de su castillo al Volcán. Sin fragmento: su jefe es el guardián (el Gólem Metrónomo). Con su azar propio y al final:
+# lo de antes no se mueve (el cruce de siempre Cuevas → Volcán sigue contando para la distancia a los caminos).
+srng = random.Random(2041)
+old_land = [(x, y) for y in range(H) for x in range(W) if grid[y][x] != '~']
+blob_sea(18.5, 55.2, 12.5, 4.8, 'v', jag=0.14, gap=2.2)
+blob_sea(18.5, 55.4, 16.5, 6.6, 'k', jag=0.22, gap=1.6)            # (las nubes: alrededor, solo donde era mar)
+EPATH = [(7.5, 54.5), (10.5, 58), (16.5, 59), (22.5, 58), (27.5, 55), (24.5, 52)]
+EBONUS = [(24.5, 52), (20.5, 51.3), (16.5, 52)]
+EBRIDGES = [
+    [(23, 16), (24, 22), (30, 30), (33, 44), (20, 49), (7.5, 54.5)],          # Cuevas → aquí (el cañonazo que se pasa)
+    [(24.5, 52), (30, 48.5), (34, 40), (35.5, 30), (36, 18)],               # aquí → el Volcán
+]
+SEPATH, SEBONUS = catmull(EPATH), catmull(EBONUS)
+SEBRIDGES = [catmull(b) for b in EBRIDGES]
+for y in range(H0 - 3, H):
+    for x in range(W0):
+        dd = min(seg_dist(x + 0.5, y + 0.5, l[i], l[i + 1]) for l in (SEPATH, SEBONUS) for i in range(len(l) - 1))
+        if grid[y][x] in '~k' and dd < 1.3:
+            grid[y][x] = 'v'
+for y in range(H):
+    for x in range(W):
+        dist[y][x] = min(dist[y][x], min(seg_dist(x + 0.5, y + 0.5, l[i], l[i + 1]) for l in [SEPATH, SEBONUS] + SEBRIDGES
+                                         for i in range(len(l) - 1)))
+# relieve: la isla de cristal, en alto sobre las nubes; en ella, dos lomas
+for y in range(H):
+    for x in range(W):
+        if grid[y][x] == 'v' and interior(x, y): hgt[y][x] = 2
+for cx, cy, rx, ry, lv in [(15.5, 55.2, 3.2, 1.6, 3), (24.5, 55.8, 1.8, 1.3, 3)]:
+    raise_blob(cx, cy, rx, ry, lv, 'v', 1.8)
+EDECOS = ['crystal_cluster', 'moon_flower', 'crystal_cluster', 'star_lantern']
+etaken = set()
+edecos = [{'t': 'telescope', 'x': 12, 'y': 52}]
+etaken |= {(x, y) for x in range(11, 14) for y in range(51, 54)}
+for y in range(H0, H - 1):
+    for x in range(2, W0 - 4):
+        if grid[y][x] not in 'vk' or dist[y][x] < 1.6 or (x, y) in etaken:
+            continue
+        if h(x, y - 1) > h(x, y) or h(x, y + 1) != h(x, y):
+            continue
+        if any((x + dx, y + dy) in etaken for dx in (-1, 0, 1) for dy in (-1, 0, 1)):
+            continue
+        roll = srng.random()
+        if grid[y][x] == 'k':
+            if roll < 0.10:
+                etaken.add((x, y)); edecos.append({'t': 'cloud_puff', 'x': x, 'y': y})
+        elif roll < 0.30:
+            etaken.add((x, y)); edecos.append({'t': srng.choice(EDECOS), 'x': x, 'y': y})
+decos += edecos
+for t, x0, x1, y in [('gummy', 9, 14, 56), ('crabby', 19, 24, 57), ('hopper', 14, 19, 53)]:
+    c = place_critter(t, x0, x1, y)
+    if c:
+        critters.append(c)
+SPATHS['estelar'], SBONUS['estelar'] = SEPATH, SEBONUS
+BOSS_ART['estelar'] = {'img': 'assets/images/bosses/metrogolem/body_idle.png', 'fly': True}   # (el Gólem flota)
+
 # ── LOS SECRETOS (Worlds `secrets`, docs/story/world-map.md#the-secret-nodes): un camino corto desde su nodo `from` hasta un
 # nodo ROJO con cerradura, que no existe en el mapa hasta que se abre (StoryMapState). El juego reparte los niveles de cada
 # mundo por su camino por longitud de arco: aquí se calcula igual dónde cae el nodo `from` (`(k, n)` = su nodo k de n,
@@ -577,6 +637,9 @@ SECRETS = [
     # (el usuario, 2026-10-30: que quepan los tres cangrejos y el Groove sin verse apretados — el islote crece hacia el
     #  OESTE, donde hay mar libre, y el Mashup se va a su punta oeste, lejos del Groove)
     ('mashup_cangrejos', 'final', 'isla_del_groove', [(46.6, 7.9)], (43.6, 6.6), (44.6, 6.3, 4.8, 3.2), 's'),
+    # la MENTE DEL ESPEJO (2026-12-18: el epílogo, tras el final): del castillo del Volcán (nodo 5 de 5) al borde del
+    # CRÁTER, donde está el espejo
+    ('mente_espejo', 'final', (5, 5), [(41.2, 15.0)], (40.0, 16.2), None, 'l'),
 ]
 SSECRET, SECRET_END = {}, {}
 for lvl, wk, frm, mid, end, isle, ch in SECRETS:
@@ -602,8 +665,9 @@ decos = [d for d in decos if all(min(seg_dist(d['x'], d['y'], a, b) for a, b in 
          and all(math.dist((d['x'], d['y']), e) >= 1.4 for e in SECRET_END.values())]
 SECRET_OF = {lvl: wk for lvl, wk, *_ in SECRETS}
 
-STORY = ['pradera', 'costa', 'jungla', 'fortaleza', 'nieve', 'costa_helada', 'cuevas', 'final']        # (= Worlds.LIST)
-SCONNECT_OUT = [SCONNECT[0], SJBRIDGES[0], SJBRIDGES[1], SCONNECT[2], SCBRIDGES[0], SCBRIDGES[1], SCONNECT[4]]
+STORY = ['pradera', 'costa', 'jungla', 'fortaleza', 'nieve', 'costa_helada', 'cuevas', 'estelar', 'final']   # (= Worlds.LIST)
+# (2026-12-18: Cuevas → Volcán ya no: Cuevas → la Isla Estelar → Volcán)
+SCONNECT_OUT = [SCONNECT[0], SJBRIDGES[0], SJBRIDGES[1], SCONNECT[2], SCBRIDGES[0], SCBRIDGES[1], SEBRIDGES[0], SEBRIDGES[1]]
 
 
 # ── CAÑONES entre islas (el usuario, 2026-10-29: "para cambiar de isla se usa un puente; estaba pensando en usar un
@@ -687,6 +751,7 @@ for c in SCONNECT_OUT:
     a, la = cannon_end(c, True, AVOID)
     b, lb = cannon_end(c[::-1], False, AVOID)
     CANNONS.append({'a': a, 'la': la, 'b': b, 'lb': lb})
+    if c is SEBRIDGES[0]: CANNONS[-1]['high'] = True        # (Cuevas → la Isla Estelar: el cañonazo que se pasa de alto)
 print('  cañones: %d cruces' % len(CANNONS))
 
 data = {
@@ -810,6 +875,8 @@ TERR = [
     ((47, 122, 58, 255), (29, 74, 42, 255), (95, 176, 74, 255)),                                                       # j (jungle_grass)
     ((95, 110, 88, 255), (62, 74, 60, 255), (138, 154, 124, 255)),                                                     # t (temple_brick)
     (tone(T + 'ice.png', 30, 30), (120, 176, 214, 255), (226, 246, 255, 255)),                                        # i (ice: la Costa Helada)
+    (tone(T + 'star_crystal.png', 30, 30), (96, 80, 160, 255), (214, 206, 255, 255)),                                 # v (la Isla Estelar)
+    ((232, 232, 246, 255), (196, 196, 228, 255), (255, 255, 255, 255)),                                              # k (sus nubes)
 ]
 # 3 variantes por terreno (el juego elige una por casilla): lisa, con motas y con una mancha más oscura
 tops = []

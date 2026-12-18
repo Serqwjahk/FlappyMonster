@@ -113,3 +113,34 @@ it reuses the beat clock directly; **1 (the Conductor)** if a richer, more music
 
 The music (not listened to), the feel and difficulty of the faster beat, whether the two-runway swaps and the shaft
 drops are fair, how the relief and the background plane look in motion, the bot in the bonus as an opponent.
+
+## Third wave (2026-12-18): the Star Island joins the story
+
+The user: "the Starway as a 9th island, before the Volcano, make 2 more levels". `tools/levelgen/levels_estelar_3.py`
+(`python3 tools/levelgen/build.py --only nubes_de_cristal observatorio_estelar`). Both on foot (the monster has no flap
+in the story), both with the beat clock of their music (reused: the user may ask for their own tracks).
+
+- **Las Nubes de Cristal** (`nubes_de_cristal`, 8-1, 184 × 34, `via_estelar` at 120 BPM, the slowest phrase: 4 s). The
+  island's door. Its stretches:
+  - where the monster lands (sign `nubes.landing`: the cannon sent it up here);
+  - a pink then a cyan runway at the same height (wait for the switch);
+  - a metronome pair (sign `nubes.metronome`);
+  - clap spikes;
+  - rising cloud steps;
+  - a two-colour staircase under a one-star orbit;
+  - metronomes over the void to the finish.
+
+  The first half has a solid CLOUD SEA with on-beat springs that send you back up, so falling does not kill; after
+  column 104, spikes. Three stars, three checkpoints. `level_solve`: reaches the finish (608 actions).
+- **El Observatorio** (`observatorio_estelar`, 8-3, 204 × 44, `estelar_bonus` at 126 BPM). Its stretches:
+  - an approach with a runway, clap spikes and metronomes between orbits;
+  - the TELESCOPE TOWER, climbed inside with two metronome LIFTS (`dir = up`), crystal and two-colour ledges, and
+    clap spikes in the walls (signs `obs.intro`, `obs.tower`);
+  - from the roof a two-colour bridge to the DOME with a three-star orbit;
+  - a cloud descent;
+  - the clap-spike courtyard, a Beep pit and the metronomes to the finish.
+
+  Three stars.
+
+Story order of the island: Las Nubes de Cristal · Púlsar · El Observatorio · Vía Estelar · boss El Santuario del Compás
+· bonus El Escenario Estelar ([story-mode](../story/story-mode.md)).

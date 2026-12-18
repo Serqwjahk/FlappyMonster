@@ -1,7 +1,7 @@
 # Story integration review (2026-12-18)
 
-**Status:** review done; the user's decisions (2026-12-18) are in section 6 and everything fixable was fixed the same
-day (0.5.296). Open: the Starway as the 9th island and where the mind levels open on the map (section 7). The user asked for a thorough review of the written story, the story as
+**Status:** review done; the user's decisions (2026-12-18) in sections 6 and 8; everything fixed and built (0.5.296,
+0.5.297: the Star Island as world 8 and the epilogue with its film). Nothing open. The user asked for a thorough review of the written story, the story as
 the game tells it (films, map scenes, collection cards, credits) and everything not yet connected (the Starway island,
 the Mirror's mind levels, the Flappy prequel), so that the plot holds together now and later.
 
@@ -272,3 +272,24 @@ Either way it is an INSERTION: saves count worlds by position. The Jungle (0.5.9
 Proposal: a secret node at the crater, from the Volcano's castle, that opens after the ending (`Worlds.secrets`
 entry with `after = { 'ruta_del_espejo' }`, its path in the map generator). It is played as one node: the mind level
 chains into El Monstruo (`nextLevel`). Alternative: after the true ending (the Mashup).
+
+## 8. The user's answers to section 7 (2026-12-18) and what was built (0.5.297)
+
+The user: **yes to the cannon, before the Volcano, make 2 more levels**, and **yes to the crater node**. The film had
+to be "clearly a really tuff cinematic, even better than the earlier ones, with shots from different perspectives".
+
+Built:
+- **The Star Island**, world 8 of `Worlds.LIST`:
+  - its levels: Las Nubes de Cristal (new), Púlsar, El Observatorio (new), Vía Estelar; boss El Santuario del Compás;
+    bonus El Escenario Estelar;
+  - old saves: `Save.VERSION` 5;
+  - on the map: a sky island over clouds in the south-west, the Caves crossing that fires too high (`high`), its map
+    music `map_estelar`, its cartridge label;
+  - [story](../story/story.md#the-star-island-world-8-2026-12-18), [estelar-levels-2](estelar-levels-2.md).
+- **The epilogue:**
+  - the crater node (a secret of the Volcano, after the Mirror);
+  - its two levels chained inside the story (`nextLevel` keeps the story context);
+  - the film "Al otro lado del cristal" ([cinematics](../story/cinematics.md)).
+
+Only a person can judge: the feel of the two new levels, the film, the new map music and the film's music (never
+listened to).

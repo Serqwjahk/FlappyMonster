@@ -32,7 +32,7 @@ local Worlds        = require 'src/story/Worlds'
 -- historia: las ya vistas se vuelven a ver con confirmar; las demás, cerradas con cuándo se ven). ARRIBA desde la
 -- primera fila da el foco a las pestañas (◀ ▶ cambian, ABAJO vuelve); tocar una pestaña la abre.
 local TABS = { 'items', 'shards', 'films' }
-local FILMS = { 'intro', 'chase', 'lair', 'ending', 'credits' }
+local FILMS = { 'intro', 'chase', 'lair', 'ending', 'credits', 'mind' }   -- (mind: el epílogo, 2026-12-18)
 
 local StoryCollectionState = BaseState:new()
 

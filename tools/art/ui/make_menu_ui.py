@@ -358,6 +358,28 @@ def mini_scene(kind):
         ground(lambda x: 7 + abs(x - 23) if abs(x - 23) < 14 else 21, (70, 40, 40), (110, 60, 50))
         for y in range(4, 9): P((23, y), (255, 140, 40, 255)); P((22, y + 1), (255, 200, 80, 255))
         ground(lambda x: 23, (240, 110, 40), (255, 200, 90))
+    elif kind == 'jungla':          # (2026-12-18: faltaban — la Jungla, la Costa Helada y la Isla Estelar —)
+        sky((70, 150, 110), (170, 220, 150)); disc(38, 5, 3, (255, 236, 140))
+        ground(lambda x: 17 + int(2 * math.sin(x / 5)), (40, 110, 56), (70, 160, 70))
+        for cx in (8, 22, 35):
+            for y in range(8, 18): P((cx, y), (96, 64, 36, 255))
+            for x in range(cx - 4, cx + 5): P((x, 8 - abs(x - cx) // 2), (40, 130, 60, 255)); P((x, 9 - abs(x - cx) // 2), (30, 100, 48, 255))
+        ground(lambda x: 22, (110, 80, 50), (140, 104, 64))
+    elif kind == 'costa_helada':
+        sky((60, 110, 170), (170, 210, 240))
+        ground(lambda x: 15, (36, 80, 140), (120, 180, 230))
+        for x in range(10, 22): P((x, 14 - (x - 10) // 4 if x < 16 else 14 - (21 - x) // 4), (236, 248, 255, 255))
+        ground(lambda x: 20 + (1 if x % 9 < 4 else 0), (190, 220, 240), (250, 255, 255))
+    elif kind == 'estelar':
+        sky((24, 20, 56), (70, 56, 120))
+        for (sx, sy) in ((5, 3), (14, 7), (27, 2), (39, 5), (33, 10), (9, 12)): P((sx, sy), (255, 246, 200, 255))
+        disc(36, 6, 2, (240, 236, 255))
+        for x in range(8, 30):
+            top = 15 + abs(x - 19) // 5
+            for y in range(top, min(h, top + 3 + (4 - abs(x - 19) // 3))): P((x, y), ((160, 140, 230) if y == top else (90, 76, 150)) + (255,))
+        for x in range(32, 38): P((x, 13), (240, 90, 190, 255))
+        for x in range(2, 7): P((x, 18), (70, 220, 240, 255))
+        ground(lambda x: 23, (200, 200, 230), (240, 240, 255))
     else:   # nueva partida: oscuro, con un + que se dibuja en el juego
         sky((34, 38, 60), (56, 62, 92))
     return im
@@ -369,7 +391,7 @@ def cartridges():
         sheet.paste(cartridge_cell(SHELLS[n], False), (i * CW, 0))
         sheet.paste(cartridge_cell(SHELLS[n], True), (i * CW, CH))
     sheet.save(os.path.join(DIR, 'cartridge.png'))
-    kinds = ['pradera', 'costa', 'fortaleza', 'nieve', 'cuevas', 'final', 'new']
+    kinds = ['pradera', 'costa', 'fortaleza', 'nieve', 'cuevas', 'final', 'new', 'jungla', 'costa_helada', 'estelar']
     labels = Image.new('RGBA', (WIN[2] * len(kinds), WIN[3]), (0, 0, 0, 0))
     for i, k in enumerate(kinds): labels.paste(mini_scene(k), (i * WIN[2], 0))
     labels.save(os.path.join(DIR, 'cart_labels.png'))

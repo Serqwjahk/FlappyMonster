@@ -11,6 +11,8 @@
 #   · La última escena: su trozo y luego el primer tiempo de esa canción sostenido y apagándose (el acorde final),
 #     y silencio hasta el final de la escena.
 #   python3 tools/music/credits_music.py        → assets/music/story/story_credits.ogg
+#   python3 tools/music/credits_music.py mind   → assets/music/story/story_mind.ogg (2026-12-18: cualquier película
+#                                                 cuyas escenas lleven `src` se monta igual; la de la Mente del Espejo)
 #   REPORT=1 → solo números (duración por escena, volumen, picos), sin exportar
 # Se comprueba con números (NO se ha escuchado).
 import json, os, sys
@@ -45,8 +47,9 @@ def crash(n, k=1.0):
     return np.stack([x * env, x * env], axis=1)
 
 
-def main():
-    film = FILMS['credits']
+def main(name='credits'):
+    film = FILMS[name]
+    OUT = os.path.join(MUSIC, 'story', 'story_%s.ogg' % name)
     pieces, report, t, gains = [], [], 0.0, {}
     scenes = film['scenes']
     for i, s in enumerate(scenes):
@@ -100,11 +103,11 @@ def main():
     # (libsndfile se cae escribiendo Vorbis largos: WAV temporal + ffmpeg)
     import subprocess, tempfile
     with tempfile.TemporaryDirectory() as d:
-        wav = os.path.join(d, 'credits.wav')
+        wav = os.path.join(d, name + '.wav')
         sf.write(wav, y.astype(np.float32), SR, subtype='FLOAT')
         subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', wav, '-c:a', 'libvorbis', '-q:a', '6', OUT], check=True)
     print('  → ' + os.path.relpath(OUT, ROOT))
 
 
 if __name__ == '__main__':
-    main()
+    main(sys.argv[1] if len(sys.argv) > 1 else 'credits')

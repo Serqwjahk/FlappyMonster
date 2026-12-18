@@ -10,6 +10,8 @@
 -- El camino del cruce es { castillo, primer nodo } con `fly` en el punto de llegada: "este tramo es un vuelo en
 -- cañón" (StoryMapState `reversed` lo mantiene al darle la vuelta). Quien anda (update) se para en ese punto y
 -- aquí se hace todo el número; el cañón de salida es el de la punta más cercana al monstruo.
+-- El cruce con `high` (overworld.json; Cuevas ⇄ la Isla Estelar) se PASA DE ALTO: casi vertical, fuera de la pantalla,
+-- y cae desde arriba silbando (así llega el monstruo a la isla del cielo).
 -- La carga StoryMapState.lua con require(...)(StoryMapState, P).
 local SIDES = { -1, 1 }        -- (izquierda y derecha: constante, sin una tabla nueva en cada vuelta)
 local Worlds = require 'src/story/Worlds'
@@ -37,7 +39,7 @@ function StoryMapState._buildCannons(MAP, dots)
         local c, M, N = list[w], MAP.worlds[w], MAP.worlds[w + 1]
         if c and M and N then
             local castle, first = M.node[#Worlds.nodes(w)], N.node[1]
-            local K = { w = w, a = px(c.a), b = px(c.b), la = px(c.la), lb = px(c.lb) }
+            local K = { w = w, a = px(c.a), b = px(c.b), la = px(c.la), lb = px(c.lb), high = c.high }
             K.faceA = (K.b[1] >= K.a[1]) and 1 or -1
             K.faceB = -K.faceA
             M.cannon = K
@@ -98,6 +100,9 @@ function StoryMapState:_flightStart(p)
         deg = (vx <= 0) and 90 or math.max(30, math.min(90, math.deg(math.atan2(-vy, vx))))
     end
     F.aim = math.floor(deg / 10 + 0.5) * 10
+    -- (el cruce que SE PASA DE ALTO — overworld.json `high`: Cuevas ⇄ la Isla Estelar, en el cielo —: casi vertical,
+    --  sale muy por encima de la pantalla, tarda y cae desde arriba con un silbido; el usuario, 2026-12-18)
+    if K.high then F.aim, F.H, F.T, F.high = 80, 1500, 3.6, true end
     F.mx, F.my = muzzle(can[1], can[2], face, F.aim)
     self.flight = F
     return F
@@ -166,6 +171,7 @@ function StoryMapState:_cannonTick(dt)
         if F.t >= FUSE then
             -- ¡BUM!
             Sound.play('cannonBoom'); Sound.play('cannonWhoosh')
+            if F.high then Sound.play('cannonBoom', 0.7); self.boomShake = 0.6 end      -- (carga doble: ¡demasiada!)
             F.tBoom = self.t
             self.boomShake = 0.35
             self.cannonShots = (self.cannonShots or 0) + 1          -- (para las pruebas: cuántos disparos)
@@ -185,6 +191,8 @@ function StoryMapState:_cannonTick(dt)
         self.flyH = F.H * 4 * u * (1 - u) + (F.can[2] - F.my) * (1 - u)
         self.facing = F.face
         F.trail = (F.trail or 0) + dt
+        -- (el de arriba del todo: cae silbando — la mitad de bajada —)
+        if F.high and u >= 0.55 and not F.whistled then F.whistled = true; Sound.play('cannonWhoosh', 0.75) end
         if F.trail >= 0.06 and u < 0.95 then
             F.trail = 0
             self:_cfx('smoke', self.heroX, self.heroY - self.flyH, { life = 0.45, s = 1.5 })

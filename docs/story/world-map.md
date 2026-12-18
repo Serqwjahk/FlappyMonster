@@ -265,3 +265,10 @@ conflicts with the sections above, the sections above describe the current behav
 - 2026-12-18: the castles of the Coast and the Caves showed the Mega Crabby and the Mega Gloomy (secret bosses since
   they were replaced); `BOSS_ART` now draws the Giant Pufferfish and the Giant Hopper (their enemies' sheets, frame 1;
   `make_overworld.py`, only those two entries of `overworld.json` changed).
+- 2026-12-18: **the Star Island** (world 8, `estelar`): a crystal island (`v`, raised) over a bank of clouds (`k`) in
+  the south-west (`make_overworld.py`, its own seed, at the end: nothing else moves). The Caves → Volcano crossing became
+  Caves → Star Island → Volcano. The Caves crossing has `high` in `cannons`: the shot goes almost vertical (80°), 1500 px
+  high, 3.6 s, with a double boom and a whistle on the way down (`StoryMapCannons`). Its map music `map_estelar`
+  (`worldmap_nes.py estelar`), its colours (`THEME`), its creatures (Star Gummy, Star Crabby, its Hopper) and its
+  decorations (crystal clusters, moon flowers, star lanterns, the telescope, cloud puffs). Also the epilogue's secret
+  node at the crater (`mente_espejo`, from the Volcano's castle).

@@ -31,6 +31,7 @@ local THEME = {
     pradera = { 0.36, 0.62, 0.36 }, costa = { 0.25, 0.6, 0.72 }, jungla = { 0.24, 0.46, 0.26 }, fortaleza = { 0.42, 0.36, 0.44 },
     costa_helada = { 0.36, 0.62, 0.76 },
     nieve = { 0.6, 0.75, 0.88 }, cuevas = { 0.2, 0.2, 0.32 }, final = { 0.5, 0.22, 0.2 },
+    estelar = { 0.36, 0.30, 0.62 },
 }
 StoryMapState.THEME = THEME
 
@@ -43,8 +44,10 @@ local WALK_SPD = 300                     -- px/s andando por el camino (más dep
 -- Terreno: baldosa de arriba (ground-Sheet) y la textura de su bloque para el ACANTILADO (vista de lado)
 -- (j = suelo de la jungla, t = piedra del templo: la isla PRÓXIMAMENTE de la jungla)
 -- (i = hielo: la Costa Helada)
-local GROUND = { g = 1, s = 2, w = 3, c = 4, f = 5, l = 6, j = 7, t = 8, i = 9 }
-local CLIFF = { g = 'grass', s = 'sand', w = 'snow', c = 'border', f = 'stone', l = 'deep_stone', j = 'jungle_grass', t = 'temple_brick', i = 'ice' }
+-- (v = cristal estelar y k = sus nubes: la Isla Estelar, 2026-12-18)
+local GROUND = { g = 1, s = 2, w = 3, c = 4, f = 5, l = 6, j = 7, t = 8, i = 9, v = 10, k = 11 }
+local CLIFF = { g = 'grass', s = 'sand', w = 'snow', c = 'border', f = 'stone', l = 'deep_stone', j = 'jungle_grass', t = 'temple_brick', i = 'ice',
+                v = 'star_crystal', k = 'cloud_top' }
 -- Decoraciones: imagen + ancho de cuadro (animadas) + brillo
 local DECO = {
     tulip = { 'assets/images/world/decorations/foliage/tulip.png' },
@@ -73,6 +76,12 @@ local DECO = {
     broken_pillar = { 'assets/images/world/decorations/jungle/broken_pillar.png' },
     stone_idol = { 'assets/images/world/decorations/jungle/stone_idol-Sheet.png', fw = 24, fps = 1.2, glow = { 0.35, 1, 0.9 } },
     stone_brazier = { 'assets/images/world/decorations/jungle/stone_brazier-Sheet.png', fw = 14, fps = 9, glow = { 1, 0.55, 0.2 } },
+    -- la Isla Estelar (las de su isla en el juego: starway_set.lua)
+    crystal_cluster = { 'assets/images/world/decorations/starway/crystal_cluster.png', glow = { 0.6, 0.8, 1 } },
+    moon_flower = { 'assets/images/world/decorations/starway/moon_flower.png', glow = { 0.8, 0.8, 1 } },
+    star_lantern = { 'assets/images/world/decorations/starway/star_lantern-Sheet.png', fw = 12, fps = 2, glow = { 1, 0.9, 0.5 } },
+    telescope = { 'assets/images/world/decorations/starway/telescope.png' },
+    cloud_puff = { 'assets/images/world/decorations/starway/cloud_puff.png' },
 }
 -- Bichos: cuadros para andar (archivos o cuadros de una tira) y si se voltean al girar
 local CRITTER = {
@@ -96,6 +105,9 @@ local CRITTER = {
     gummy_jungle = { files = { 'assets/images/enemies/gummy_jungle/gummy1.png', 'assets/images/enemies/gummy_jungle/gummy2.png' }, spd = 1.2 },
     crabby_jungle = { files = { 'assets/images/enemies/crabby_jungle/crab1.png', 'assets/images/enemies/crabby_jungle/crab2.png', 'assets/images/enemies/crabby_jungle/crab3.png' }, spd = 1.6,
                       claw = { file = 'assets/images/enemies/crabby_jungle/claw_left-Sheet.png', w = 5, x = 5.4, y = -1.6, inset = 0.5 } },
+    gummy_star = { files = { 'assets/images/enemies/gummy_star/gummy1.png', 'assets/images/enemies/gummy_star/gummy2.png' }, spd = 1.2 },
+    crabby_star = { files = { 'assets/images/enemies/crabby_star/crab1.png', 'assets/images/enemies/crabby_star/crab2.png', 'assets/images/enemies/crabby_star/crab3.png' }, spd = 1.6,
+                    claw = { file = 'assets/images/enemies/crabby_star/claw_left-Sheet.png', w = 5, x = 4.4, y = -1.6, inset = 0.5 } },
     bomb = { sheet = 'assets/images/enemies/bomb/bomb-Sheet.png', fw = 15, frames = { 2, 3 }, spd = 1.1 },
     beetle = { sheet = 'assets/images/enemies/beetle/beetle-Sheet.png', fw = 22, frames = { 1, 2, 3, 4 }, spd = 1.0 },   -- (el Escarabajo Rinoceronte azul)
     puffer = { sheet = 'assets/images/enemies/pufferfish/puffer_fish-Sheet.png', fw = 16, frames = { 1, 2 }, spd = 0.9, swim = true },
@@ -105,7 +117,7 @@ local CRITTER = {
 
 -- SALTARINES (uno por isla): no andan, van a BOTES (se agachan, saltan en arco, caen). Su arte mira a la IZQUIERDA.
 -- Cuadros de su tira: 1 quieto, 2 agachado, 3 en el aire
-for _, isle in ipairs({ 'pradera', 'costa', 'fortaleza', 'nieve', 'cueva', 'volcan', 'jungla' }) do
+for _, isle in ipairs({ 'pradera', 'costa', 'fortaleza', 'nieve', 'cueva', 'volcan', 'jungla', 'estelar' }) do
     CRITTER['hopper_' .. isle] = { sheet = 'assets/images/enemies/hopper/' .. isle .. '-Sheet.png', fw = 16, hop = true, spd = 1.5, left = true }
 end
 
@@ -946,7 +958,8 @@ end
 -- Luz del suelo por altura (los hoyos, oscuros; lo alto, más claro) y textura del CUERPO del acantilado
 -- (bajo el labio, que es la textura de su bloque: el césped enseña tierra debajo, la nieve roca…)
 local LIT = { [0] = 0.4, 0.78, 0.9, 1 }
-local CLIFF_BODY = { g = 'dirt', s = 'sand', w = 'stone', c = 'border', f = 'stone', l = 'deep_stone', j = 'mud', t = 'temple_brick' }
+local CLIFF_BODY = { g = 'dirt', s = 'sand', w = 'stone', c = 'border', f = 'stone', l = 'deep_stone', j = 'mud', t = 'temple_brick',
+                     v = 'nebula_rock', k = 'cloud_under' }
 
 local tilePaths = {}
 local function tilePath(name)

@@ -777,11 +777,16 @@ function AdventureState:update(dt)
         if self.wonT >= AdventureState.WIN_TIME then
             self.finished = true                              -- (terminado: lo conseguido SÍ se guarda; ver exit)
             -- (`nextLevel`: el nivel sigue en OTRO sin salir — la Mente del Espejo → la última pelea, El otro lado —;
-            --  con lo mismo que traía: a dónde se vuelve, la dificultad; sin el editor ni la historia)
+            --  con lo mismo que traía — a dónde se vuelve, la dificultad y, en la HISTORIA, su `onFinish` y lo demás:
+            --  el nodo se supera al acabar el ÚLTIMO, con las vidas que queden —; sin el editor)
             local nx = self.level.nextLevel
-            if nx and not self.onFinish and not (self.enterArgs or {}).fromEditor then
-                gStateMachine:change('adventure', { level = 'assets/levels/' .. nx .. '.json', returnTo = self.returnTo,
-                                                     difficulty = self.level.difficulty })
+            if nx and not (self.enterArgs or {}).fromEditor then
+                local a = {}
+                for k, v in pairs(self.enterArgs or {}) do a[k] = v end
+                a.level, a.difficulty = 'assets/levels/' .. nx .. '.json', self.level.difficulty or a.difficulty
+                if a.lives ~= nil then a.lives = self.player.lives end
+                a.ghost = nil
+                gStateMachine:change('adventure', a)
                 return
             end
             if self.onFinish then self.onFinish(self:result()) else gStateMachine:change(self.returnTo) end

@@ -45,6 +45,16 @@
       { "id": "follow",  "bpm": 172, "beats": 16, "in": "cut",   "cues": { "walk": 2, "hush": 12 } }
     ]
   },
+  "mind": {
+    "music": "story_mind",
+    "scenes": [
+      { "id": "crater",  "bpm": 70,  "beats": 16, "in": "fade",  "cues": { "stop": 9, "look": 11 }, "src": { "track": "mente_espejo", "part": "intro", "bar": 0, "bars": 4 } },
+      { "id": "close",   "bpm": 70,  "beats": 16, "in": "cut",   "cues": { "hop": 2, "late": 2.9, "hop2": 7, "still": 7.9, "lean": 11, "turn": 14 }, "src": { "track": "mente_espejo", "part": "loop", "bar": 0, "bars": 4 } },
+      { "id": "inside",  "bpm": 70,  "beats": 16, "in": "cut",   "cues": { "face": 3, "boxes": 6, "laugh": 11 }, "src": { "track": "mente_espejo", "part": "loop", "bar": 12, "bars": 4 } },
+      { "id": "crack",   "bpm": 156, "beats": 16, "in": "cut",   "cues": { "c1": 0, "c2": 4, "c3": 8, "back": 9, "grin": 12 }, "src": { "track": "mente_espejo_jefe", "part": "loop", "bar": 0, "bars": 4 } },
+      { "id": "dive",    "bpm": 156, "beats": 16, "in": "cut",   "cues": { "push": 2, "through": 11, "static": 13 }, "src": { "track": "mente_espejo_jefe", "part": "loop", "bar": 44, "bars": 4 } }
+    ]
+  },
   "credits": {
     "music": "story_credits",
     "bars": false,

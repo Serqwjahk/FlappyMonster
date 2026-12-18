@@ -172,3 +172,20 @@ conflicts with the sections above, the sections above describe the current behav
   on the map and in these films were still the Mega Crabby / Mega Gloomy (secret bosses since 0.5.101-0.5.237); now the
   Giant Pufferfish and the Giant Hopper, with their normal enemies before the shard. The ending's wave also shrinks
   the Queen, the Scorpion and Tifón (`StoryMapScenes.CRAB_ART`). Not watched by the user yet.
+
+- 2026-12-18: **"Al otro lado del cristal"** (`mind`, `src/story/films/mind.lua`), before the epilogue (the mind level),
+  the first time its crater node is entered; 53.5 s, five scenes, each with ANOTHER CAMERA (the user: "a really tuff
+  cinematic, better than the others, with shots from different perspectives"):
+  - `crater`: the wide shot, with a slow push-in;
+  - `close`: the close-up, where the reflection hops late, then stops and inverts into the Reflection;
+  - `inside`: the reverse shot from INSIDE the mirror. The flipped crater is seen through the glass (drawn inside
+    `Stage.mirror`'s glass mask, because its frame has an opaque backing) and through the Mirror's look
+    (`MirrorMind.apply`). The monster's face is covered by `MirrorMarks.cluster`, and the Reflection is huge in the
+    foreground and laughs;
+  - `crack`: a low, shaking shot where the glass cracks three times on El Monstruo's beat;
+  - `dive`: the camera pushes ×16 into the glass, the aberration and wave grow, and it ends in static.
+
+  The shots are drawn to a canvas and put on screen ZOOMED around a point (`shot`: nearest filter, never rotated). Its
+  music `story_mind` is assembled from the game's own tracks (`tools/music/credits_music.py mind`, from each scene's
+  `src`: the mind theme's intro and two loop sections, then El Monstruo's theme and climax). Verified by numbers only, not
+  listened to; not watched by the user. In the Collection's CUTSCENES tab and the Film Test.

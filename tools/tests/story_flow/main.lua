@@ -990,6 +990,35 @@ function love.update(dt)
             ('versión 1 en la Fortaleza: mundo %s, jungla=%s, Fortaleza=%s, Montañas=%s; en la Pradera: abiertos de más=%s · versión 2 con la Bola vencida: Costa Helada=%s, Cuevas=%s · con el Crabby helado vencido: Costa Helada=%s, Cuevas=%s, Final=%s, mundo %s'):format(
              tostring(v1.world), tostring(o1[3]), tostring(o1[4]), tostring(o1[5]), tostring(next(v1b.open)), tostring(oa[CH]), tostring(oa[CU]),
              tostring(ob[CH]), tostring(ob[CU]), tostring(ob[CU + 1]), tostring(v2b.world)))
+        -- (versión 4 → 5, 2026-12-18: LA ISLA ESTELAR entra como mundo 8, antes del Volcán): una partida que ya había
+        --  vencido al jefe de las Cuevas y estaba en el Volcán (su mundo 8) sigue en el Volcán (ahora el 9), con su nota,
+        --  la Isla Estelar abierta y el Volcán también; otra que aún no había vencido al de las Cuevas: ninguno de los dos
+        local before = all({ 'reino_gummy', 'cala_resaca', 'templo_escarabajo', 'fortaleza_malvada', 'lago_helado', 'glaciar_cangrejo' })
+        local v4a = { version = 4, world = 8, worldReward = { [8] = 'S', [7] = 'A' }, open = {}, collect = {}, found = {}, done = all({ 'gruta_del_farol' }) }
+        for k in pairs(before) do v4a.done[k] = true end
+        local v4b = { version = 4, world = 7, worldReward = {}, open = {}, collect = {}, found = {}, done = before }
+        S.migrate(v4a); S.migrate(v4b)
+        local o4a, o4b = opens(v4a), opens(v4b)
+        local ES, FI = 8, 9
+        check('migrar_estelar', Worlds.get(ES).id == 'estelar' and Worlds.get(FI).id == 'final' and v4a.world == FI
+              and v4a.worldReward[FI] == 'S' and v4a.worldReward[7] == 'A' and v4a.worldReward[ES] == nil and o4a[ES] and o4a[FI]
+              and not o4b[ES] and not o4b[FI],
+            ('en el Volcán antes de la isla: mundo %s, nota %s, Isla Estelar abierta=%s, Volcán abierto=%s · sin las Cuevas: Isla Estelar=%s, Volcán=%s'):format(
+             tostring(v4a.world), tostring(v4a.worldReward[FI]), tostring(o4a[ES]), tostring(o4a[FI]), tostring(o4b[ES]), tostring(o4b[FI])))
+        -- (el EPÍLOGO, la Mente del Espejo: un secreto desde el castillo del Volcán, cerrado hasta vencer al Espejo, con su
+        --  película la primera vez; su nivel sigue solo en El otro lado — `nextLevel` —)
+        do
+            local keep = Run.data
+            Run.data = { done = {}, found = {}, collect = {}, films = {}, open = {} }
+            local closed = Run.secretState('mente_espejo')
+            Run.data.done.ruta_del_espejo = true
+            local opened = Run.secretState('mente_espejo')
+            Run.data = keep
+            local nxt = require('libs/json').decode(love.filesystem.read('assets/levels/mente_espejo.json')).nextLevel
+            check('epilogo', closed == 'locked' and opened == 'open' and Worlds.film('mente_espejo') == 'mind' and nxt == 'mente_espejo_jefe',
+                ('la mente del espejo: antes del final %s, después %s · película %s · sigue en %s'):format(closed, opened,
+                 tostring(Worlds.film('mente_espejo')), tostring(nxt)))
+        end
         gStateMachine:change('story_map', { world = 1, node = 1 }); go('walk0')
     -- ── MAPA: pulsar ENTRAR mientras el monstruo aún anda hacia el nodo: entra al LLEGAR, no antes ──
     elseif step == 'walk0' and t - T > 0.4 then

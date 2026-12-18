@@ -50,7 +50,10 @@ Harness `story_flow` `copiar`.
   `lago_helado` — the Snowball Boss, no longer a mid-island boss —, bonus `la_cima`), **6 `costa_helada` = the FROZEN
   COAST** (0.5.100; `fabrica_criogenica`, `tempanos_a_la_deriva`, `bahia_de_las_mareas`, `bajo_el_hielo`, boss
   `glaciar_cangrejo`, bonus `lago_de_cristal`; the new levels since 0.5.102),
-  7 `cuevas`, 8 `final`. The split (the user, 2026-10-29): "there are 8 bosses and 7 islands" — the Snowball and the
+  7 `cuevas`, **8 `estelar` = the STAR ISLAND** (2026-12-18: `nubes_de_cristal`, `pulsar`, `observatorio_estelar`,
+  `via_estelar`, boss `santuario_del_compas` — the Metronome Golem —, bonus `escenario_estelar`; NO shard and no
+  splinter: an island in the sky the monster reaches because the Caves' cannon fires too high, and its boss is the
+  island's guardian; [story](story.md)), 9 `final`. The split (the user, 2026-10-29): "there are 8 bosses and 7 islands" — the Snowball and the
   Icy Mega Crabby shared the ice island; now every island has one boss and one shard, with no new shard. Music: the
   old ice set (`nieve_*`, `map_nieve` → `map_costa_helada`) goes to the Coast; the Mountains get a new set (pending).
 
@@ -66,6 +69,12 @@ Harness `story_flow` `copiar`.
   should get the jungle): **"Keep their progress, jungle open"** — a save already past the Coast keeps the Fortress and
   everything after it open, and the jungle appears open for it; new saves must beat the jungle boss to open the
   Fortress. To add worlds: `Save.VERSION` + 1 and its list in `Save.WORLDS`. Harness `story_flow` `migrar_mundos`.
+  **Version 5 (2026-12-18): the Star Island inserted before the Volcano**, with the same rule: a save that had beaten
+  the Caves' boss keeps the Volcano open and finds the Star Island open too; one that had not, neither (harness
+  `story_flow` `migrar_estelar`).
+- **A node that is TWO levels** (`nextLevel` in the level JSON): finishing the first goes straight into the second
+  with the same story context (its `onFinish`, the lives it has left, the shards / collectibles bookkeeping), and the
+  node is completed when the LAST one ends (AdventureState). Used by the epilogue: `mente_espejo` → `mente_espejo_jefe`.
 
 ## Finishing a level
 
