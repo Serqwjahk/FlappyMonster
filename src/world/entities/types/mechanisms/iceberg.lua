@@ -38,6 +38,7 @@ local DRAG       = 0.9         -- 1/s: el roce del agua de lado (se desliza y se
 local WIND_K     = 0.45        -- × la velocidad del aire: a lo que lo lleva el viento (sin peso encima)
 local WIND_RATE  = 1.5         -- 1/s: lo que tarda en coger esa velocidad (inercia)
 local GROUND_FRIC = 14         -- 1/s: varado en el fondo, frena en seco
+local PASS_ON    = 0.85        -- lo que le pasa de su velocidad a otro iceberg al chocar con él
 
 Iceberg.denseProbe = true      -- (ancho: choca mirando cada media casilla — Entity:moveAndCollide —)
 Iceberg.pushInWater = true     -- (se empuja también nadando contra él — PlayerCollision, Box:pushBy —)
@@ -210,7 +211,7 @@ function Iceberg:updateCustom(dt, level)
             local want = wx * WIND_K / (1 + 0.3 * w)
             self.vx = self.vx + (want - self.vx) * math.min(1, WIND_RATE * dt)
         end
-    else
+    elseif self.onGround then                                      -- (en el aire conserva su vx: sale lanzado de una cinta)
         self.vx = self.vx * math.max(0, 1 - GROUND_FRIC * dt)
     end
     if math.abs(self.vx) < 1 then self.vx = 0 end
@@ -224,7 +225,17 @@ function Iceberg:updateCustom(dt, level)
     if dy < 0 then carry(level, ents, 0, dy) end
     self:moveAndCollide(level, dx, dy)
     self.facing = f0
-    if dx ~= 0 and math.abs(self.x - (xBefore + dx)) > 0.5 then self.vx = 0 else self.vx = vx end   -- (pared, otro iceberg)
+    if dx ~= 0 and math.abs(self.x - (xBefore + dx)) > 0.5 then
+        -- (choca: contra una pared se para; contra OTRO ICEBERG que flota le pasa casi todo su empuje — 2026-12-18, el
+        -- usuario: los de la cinta tienen que «armar un caminito», no quedarse en fila al final de ella —)
+        local o = level:bodyAt(self.x + (vx > 0 and 1 or -1) * (self.outerW / 2 + 2), self.y, self)
+        if o and o.def and o.def.name == 'iceberg' and o.state ~= 'sunk' and math.abs(o.vx or 0) < math.abs(vx) * PASS_ON then
+            o.vx = vx * PASS_ON
+        end
+        self.vx = 0
+    else
+        self.vx = vx
+    end
     if self.onGround and self.vy > 0 then self.vy = 0 end
     carry(level, ents, self.x - x0, dy < 0 and 0 or (self.y - y0))
     self.lastX = self.x

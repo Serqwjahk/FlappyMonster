@@ -73,8 +73,19 @@ function Level:hitTile(col, row, from)
         if def.blastOnly then return nil end                    -- (la roca agrietada: solo explosiones)
         return self:breakTile(col, row) and 'break' or nil
     end
-    -- Hielo fino: un ground pound encima avanza 3 estados; un cabezazo, 1
-    if def.thinIce then return self:crackIce(col, row, (from == 'pound') and 3 or 1, from) end
+    -- Hielo fino: un ground pound encima avanza 3 estados; un cabezazo, 1 — y como mucho uno cada HEAD_ICE_GAP s en la
+    -- misma casilla (2026-12-18, el usuario: empujado hacia arriba por una columna de burbujas o el viento, la cabeza lo
+    -- tocaba en cada paso y lo rompía al instante)
+    if def.thinIce then
+        if from == 'head' then
+            local k = row * 65536 + col
+            self.iceHeadAt = self.iceHeadAt or {}
+            local now = self.iceClock or 0
+            if self.iceHeadAt[k] and now - self.iceHeadAt[k] < Level.HEAD_ICE_GAP then return nil end
+            self.iceHeadAt[k] = now
+        end
+        return self:crackIce(col, row, (from == 'pound') and 3 or 1, from)
+    end
     if not def.toggle or self.canBreak == false then return nil end
     if not (self.tiles[row] and self.tiles[row][col]) then return nil end
     local to = TileTypes.byName[def.toggle]
@@ -247,6 +258,8 @@ function Level:crackIce(col, row, n, from)
         -- (vuelve a helarse sola: Level:updateIceRegrow; las del lago de un jefe las rehace él; el agua que heló un
         -- Congelador vuelve a ser la de antes y no se rehace: Level:freezeWater)
         local k = row * 65536 + col
+        self.iceBrokeAt = self.iceBrokeAt or {}
+        self.iceBrokeAt[k] = self.iceClock or 0                  -- (Level:freezeWater espera un poco antes de helarla otra vez)
         local melt = self.iceMelt and self.iceMelt[k]
         if melt then
             self.iceMelt[k] = nil
@@ -375,6 +388,8 @@ end
 -- tile cambiado ('set'). No hiela: el agua de una inundación, una casilla con alguien dentro (jugador, cuerpo sólido,
 -- enemigo que se puede congelar) ni las del lago de un jefe (`iceManaged`).
 Level.ICE_MELT_WARN = 1.2
+Level.ICE_REFREEZE  = 0.8          -- s que espera una casilla rota antes de que un chorro la vuelva a helar
+Level.HEAD_ICE_GAP  = 0.3          -- s entre dos cabezazos que agrietan la misma casilla de hielo fino
 local function waterCell(raw, def)
     return def.collision == 'none' and not hasSpikes(raw) and (def.name == 'water' or TileCodec.isWaterlogged(raw))
 end
@@ -396,6 +411,9 @@ function Level:freezeWater(col, row, time)
         return true
     end
     if self.iceManaged and self.iceManaged[k] then return false end
+    -- (recién rota: espera ICE_REFREEZE s — si no, bajo el chorro se rompía y se volvía a helar muchas veces por segundo,
+    --  con su sonido cada vez: el usuario, 2026-12-18 —)
+    if self.iceBrokeAt and self.iceBrokeAt[k] and (self.iceClock or 0) - self.iceBrokeAt[k] < Level.ICE_REFREEZE then return false end
     local raw = self:getRaw(col, row)
     if not waterCell(raw, self:getDef(col, row)) then return false end
     local upRaw = self:getRaw(col, row - 1)
@@ -418,6 +436,7 @@ function Level:freezeWater(col, row, time)
     return true
 end
 function Level:updateIceMelt(dt)
+    self.iceClock = (self.iceClock or 0) + dt                 -- (el reloj del hielo: cabezazos y casillas recién rotas)
     if self.canBreak == false or not self.iceMelt then return end
     local step = Level.ICE_MELT_WARN / 4
     for k, m in pairs(self.iceMelt) do

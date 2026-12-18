@@ -89,6 +89,13 @@ EntityTypes.MIRROR = {
 EntityTypes.MIRROR_FAKE = { key='fake', kind='bool', label='Recuerdo falso', group='Espejo', default=false,
     help='Al tocarlo se deshace en estática y no da nada (la Mente del Espejo)' }
 
+-- SIEMPRE DESPIERTO (2026-12-18, el usuario: «que ciertos objetos importantes permanezcan activos independientemente de
+-- la distancia»): lo colocado duerme hasta que un jugador se acerca (Sim.stepEntities); con esto, nunca. Lo conectado a
+-- un Activador ya lo está solo (Entity:alwaysAwake)
+EntityTypes.AWAKE = { key='awake', kind='bool', label='Siempre despierto', group='Nivel', default=false,
+    help='Funciona desde el principio del nivel esté donde esté el jugador (si no, espera dormido a que se acerque). '
+      .. 'Lo conectado a un Activador ON/OFF ya lo está siempre' }
+
 EntityTypes.COMMON = {
     { key='movement', kind='enum', label='Movimiento', group='Movimiento', default='walk',
       options=opts({'walk','Camina'}, {'fly','Vuela'}, {'static','Quieto'}) },
@@ -203,6 +210,8 @@ function EntityTypes.register(def)
         end
     end
     if t.pickup then table.insert(t.schema, EntityTypes.MIRROR_FAKE) end
+    -- (SIEMPRE DESPIERTO, todos los tipos que duermen: lo importante de un nivel no espera a que llegue el jugador)
+    if not (t.awake or t.boss or t.beat or t.category == 'Directores') then table.insert(t.schema, EntityTypes.AWAKE) end
     if t.activatable then
         local has = false
         for _, p in ipairs(t.schema) do if p.key == 'id' then has = true end end

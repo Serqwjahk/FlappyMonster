@@ -5,6 +5,7 @@
 --   hielo      sin nadie a la vista, al pisar hielo se tira de barriga y se desliza
 --   cuesta     en un escalón hacia abajo se tira y baja deslizándose; en un borde con caída grande no
 --   rebota     deslizándose contra una pared rebota (se da la vuelta y sigue)
+--   ruta       con ruta y en hielo, deslizándose no pasa del final de su ruta (rebota) aunque haya un foso detrás
 --   pisar      pisarlo andando lo deja aturdido de barriga (caja baja); tumbado tocarlo de lado no hace daño; se levanta
 --   trineo     aturdido, el jugador se sube: echa a correr (~380 px/s) llevándolo encima, cruza un hueco de 2 casillas
 --              por el impulso (ninguno cae); saltar lo baja y el viaje acaba (frena, se levanta y anda)
@@ -187,6 +188,23 @@ function cases.rebota()
     end)
     check('rebota', flips >= 1 and maxX <= 15 * T + 1,
         ('rebotes en la pared=%d · nunca dentro de ella (borde %s ≤ %d)'):format(flips, f1(maxX), 15 * T))
+end
+
+-- CON RUTA (2026-12-18, el usuario: «ignoran sus límites: se caen, se atoran o se quedan quietos donde no deberían»):
+-- en hielo, con un foso justo pasado el final de su ruta, deslizándose solo no pasa de ella (rebota) y sigue vivo
+function cases.ruta()
+    local level, es = room(26, 11, function(c) return (c >= 17 and c <= 24) and nil or FLOOR end,
+                           function(c) return (c >= 3 and c <= 16) and 'ice' or nil end,
+                           { penguin(6, 'right', { patrol = { left = 3, right = 15 } }) })
+    local p = es[1]
+    local maxR, slid = 0, false
+    stepAll(level, es, {}, 8, function()
+        if p.state == 'slide' then slid = true end
+        if p.alive then maxR = math.max(maxR, p.x + p.outerW / 2) end
+    end)
+    check('ruta', slid and p.alive and p.state ~= 'dead' and maxR <= 15 * T + 2,
+        ('se desliza=%s · vivo=%s (%s) · lo más a la derecha %s ≤ %d (el final de su ruta; el foso empieza en %d)'):format(
+            tostring(slid), tostring(p.alive), p.state, f1(maxR), 15 * T, 16 * T))
 end
 
 function cases.pisar()
@@ -439,7 +457,7 @@ end
 
 function love.load()
     local only = os.getenv('CASE')
-    for _, n in ipairs({ 've', 'hielo', 'cuesta', 'rebota', 'pisar', 'trineo', 'hueco_grande', 'levanta', 'culetazo', 'vacio', 'red' }) do
+    for _, n in ipairs({ 've', 'hielo', 'cuesta', 'rebota', 'ruta', 'pisar', 'trineo', 'hueco_grande', 'levanta', 'culetazo', 'vacio', 'red' }) do
         if not only or only == n then
             local ok, err = xpcall(cases[n], debug.traceback)
             if not ok then check(n, false, 'error: ' .. tostring(err)) end

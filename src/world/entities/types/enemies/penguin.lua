@@ -51,7 +51,9 @@ local RIDE_TOP  = 8.5 * S              -- px sobre los pies: la cara de arriba d
 
 local BELLY    = { slide = true, dazed = true, sled = true, dead = true }
 local HARMLESS = { dazed = true, sled = true }
-local FREE     = { dive = true, slide = true, dazed = true, sled = true, getup = true }
+-- (fuera de su ruta solo tumbado por un golpe o montado: deslizándose SOLO, los límites de la ruta son paredes y rebota en
+-- ellos — 2026-12-18, el usuario: «ignoran sus límites: se caen, se atoran o se quedan quietos donde no deberían» —)
+local FREE     = { dazed = true, sled = true }
 
 Penguin.animId     = 'enemies/penguin'
 Penguin.ownStunLook = true

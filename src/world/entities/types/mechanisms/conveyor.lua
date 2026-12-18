@@ -135,11 +135,30 @@ function Conv:rides(e)
     return false
 end
 
+-- INERCIA (2026-12-18, el usuario: «lo físicamente correcto sería que, al llegar al final, conservara esa velocidad y
+-- saliera impulsado»): la cinta mueve lo que lleva por posición (no le da velocidad); lo que se BAJA de ella (se acaba
+-- la cinta, lo empujan fuera) se lleva la velocidad de su superficie como `vx` y sigue con su propia física (la Caja
+-- vuela y frena en el suelo, el Iceberg se desliza por el agua). Solo los OBJETOS: un enemigo anda a su velocidad
+-- (`beltMomentum` en la clase lo cambia). Los jugadores no (su avance es suyo).
+local function keepsMomentum(e)
+    if e.beltMomentum ~= nil then return e.beltMomentum end
+    return (e.def and e.def.category) ~= 'Enemigos'
+end
+local function leaving(self, now)
+    for e, v in pairs(self.riders or {}) do
+        if not (now and now[e]) and e.alive and e.state ~= 'carried' and not e.carriedBy and keepsMomentum(e) then
+            if math.abs(e.vx or 0) < math.abs(v) or (e.vx or 0) * v < 0 then e.vx = v end
+        end
+    end
+    self.riders = now
+end
+
 -- Lleva a las entidades que están encima: de lado; subiendo la escalera, además, hacia arriba un peldaño a la vez
 function Conv:carry(level, dt)
     local v = self:surfaceSpeed()
-    if v == 0 then return end
+    if v == 0 then leaving(self, nil); return end
     local dx = v * dt
+    local now
     -- (antes de nada, lo que está cerca de su caja — la revisión: cada cinta miraba cada entidad, cada paso —)
     local bb = self.bbox
     if not bb then bb = { self:netBounds() }; self.bbox = bb end
@@ -158,11 +177,25 @@ function Conv:carry(level, dt)
                 local ty = topUnder(p, e.x, hw) - hh
                 if ty > e.y then e.y = ty end                                    -- (bajando: pegado a la línea)
             else
+                local x0 = e.x
                 e:moveAndCollide(level, dx, 0)
+                -- (lo para un OBJETO suelto que ya salió de la cinta — el iceberg que flota justo al final —: la cinta lo
+                -- empuja a él, con su velocidad; si no, la fila se quedaba atascada al final)
+                if math.abs(e.x - x0) < math.abs(dx) - 0.5 then
+                    local px = e.x + sgn(dx) * (e.outerW / 2 + 2)
+                    local o = level:bodyAt(px, e.y + e.outerH / 2 - 4, e) or level:bodyAt(px, e.y, e)   -- (lo que flota va más bajo)
+                    if o and o ~= self and o.def and o.vx ~= nil and not (self.riders and self.riders[o]) and keepsMomentum(o)
+                       and math.abs(o.vx) < math.abs(v) then
+                        o.vx = v
+                    end
+                end
             end
             e.vx, e.facing, e.onGround = vx, f, g
+            now = now or {}
+            now[e] = v
         end
     end
+    leaving(self, now)
 end
 
 -- Invertida mientras la señal de sus Activadores no sea la del principio (solo si tiene alguno conectado). La señal sale

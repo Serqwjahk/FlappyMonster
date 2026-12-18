@@ -901,6 +901,25 @@ Kept (§8). After 6-1 the user plays world 6 in order and decides whether they n
 
 The Freezer rule (16.0) + the iceberg dispenser → 6-1 → 6-B → the 6-boss approach. One release for the island.
 
+## 17. The user's verdicts after playing 6-1 (2026-12-18)
+
+The user edited 6-1 by hand (fewer static floes — the belt's icebergs must make the first half —, the belt at 240,
+more Freezers on the first floor and the roof, a pufferfish in the cooling pool, a crabby underwater, decorations,
+the dock gun on id 5). **`levels_rework_fabrica_criogenica.py` no longer matches the file: never rebuild 6-1 from
+it.** The user: the design was right as it was — half the pool on icebergs (two are enough), half on the Freezer's
+ice —; the press values (one every 5 s, 12 s of life) stay theirs. Their notes and what was done:
+1. **Belts gave no inertia** (general): built, see [carry-and-push](../gameplay/carry-and-push.md#conveyor-belts-conveyor-0.5.254).
+2. **Penguins ignored their routes** (general): built, see [enemies](../entities/enemies.md#penguin-penguin-pingüino--frozen-coast).
+3. **Asleep entities missed their Activator** (the dock gun): anything linked to an Activator never sleeps, and any
+   placement can be «Siempre despierto»: [overview](../entities/overview.md#waking-up-entities-wait-for-the-player-2026-12-16).
+4. **Players press switches too early** (the control room is on the only way): options in
+   [signs-and-switch-order](signs-and-switch-order.md), waiting for the user.
+5. **Bubble columns too loud:** quieter, one sound at a time among all columns.
+6. **Thin ice broken at once by pushes from below, and the break / freeze loop under a Freezer:** a head crack per cell
+   every 0.3 s, no re-freeze for 0.8 s after a break.
+7. **Carnivorous plant shut after a miss blocked entities:** not an obstacle any more in that state.
+8. **Mini cinematics for important signs:** proposal in [signs-and-switch-order](signs-and-switch-order.md) § 3.
+
 ## History
 
 - 2026-12-16: analysis and proposal written. The user approved it (§10) with two rules: objects free after their
@@ -908,3 +927,4 @@ The Freezer rule (16.0) + the iceberg dispenser → 6-1 → 6-B → the 6-boss a
 - 2026-12-18: world 6 sketched (§16): the Freezer has to learn to freeze water first (16.0).
 - 2026-12-18: the user approved the world-6 sketch ("adelante, empieza por la regla del Congelador"); the Freezer freezes water (`iceTime`) built.
 - 2026-12-18: 6-1 Cryo Works built (§16); the dispenser drops icebergs.
+- 2026-12-18: the user's notes on 6-1 (§ 17): six general fixes built, switch order and interactive signs proposed.

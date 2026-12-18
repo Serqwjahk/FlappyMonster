@@ -272,7 +272,9 @@ brick and a fake one draw no edge between them. The other fakes keep their own l
   fight" (before: 0.8 s per stage, no landing crack, broken for good outside that fight). Harness `mechanics`
   `hielo_desgaste`, `hielo_nivel` (in a real level, lago_de_cristal), `hielo_vuelve`. Tile events `k='crack'|'icebreak'` → client `tileBump('crack')` (shake),
   fx `ice_crack` / `ice_break`, sounds iceCrack / iceBreak (`tools/sounds/ice.py`); SP gets the
-  same through the `level.tileFx(kind, c, r, from)` hook. Thin ice can also be made from water for a while by a
+  same through the `level.tileFx(kind, c, r, from)` hook. Head bumps crack the same cell at most once every
+  `Level.HEAD_ICE_GAP` (0.3 s): pushed up by a bubble column or the wind, the head touched it every step and broke it
+  at once (the user, 2026-12-18; `mechanics hielo_empuje`). Thin ice can also be made from water for a while by a
   Freezer with `iceTime` (it melts back instead of growing back: [traps-and-mechanisms](../entities/traps-and-mechanisms.md#freezer-congelador-and-being-frozen)).
 
 - **Ice drips** (`src/fx/IceDrips.lua`, render-only, per client): tiles with `iceDrip` and air

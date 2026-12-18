@@ -20,6 +20,9 @@ local UP_SHARP = 2.5         -- lo brusco (systems/Push)
 local DOWN_V  = 1000         -- px/s (× power): con la aceleración de Push, nadar hacia arriba no le gana
 local TOP_EVERY = 0.05       -- s: cada cuánto se vuelve a medir la superficie (sube y baja con las inundaciones)
 local SND_EVERY = 0.55       -- s entre borboteos (cerca y en pantalla)
+local SND_VOL   = 0.45       -- su volumen (× el del sonido)
+local SND_GAP   = 0.3        -- s: entre los borboteos de todas las columnas juntas
+local lastSnd   = -1
 
 Bub.wantsLevel = true
 function Bub.sizePx() return TILE_PX, TILE_PX / 4 end
@@ -123,7 +126,13 @@ function Bub:render(camX, camY)
             self.sndT = (self.sndT or 0) - love.timer.getDelta()
             if self.sndT <= 0 then
                 self.sndT = SND_EVERY * (0.8 + hash(self.col, math.floor(t)) * 0.4)
-                Sound.playAt(self.dir < 0 and 'bubblesUp' or 'bubblesDown', self.x, (self.cellBottom + top) / 2)
+                -- (2026-12-18, el usuario: «demasiado ruidosos» con varias columnas a la vista: más flojo y, entre TODAS,
+                --  como mucho uno cada SND_GAP s)
+                local now = love.timer.getTime()
+                if now - lastSnd >= SND_GAP then
+                    lastSnd = now
+                    Sound.playAt(self.dir < 0 and 'bubblesUp' or 'bubblesDown', self.x, (self.cellBottom + top) / 2, nil, SND_VOL)
+                end
             end
         end
     end

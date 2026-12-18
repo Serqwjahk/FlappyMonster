@@ -44,7 +44,8 @@ The user's idea, a Minecraft nod ([design](../design/new-objects-2026-12.md#2-bu
 - **Oxygen: neither refills it** (the user). They are not the oxygen **vents** (those release air bubbles).
 - **Look / sound:** `assets/images/mechanisms/bubbles/` (`tools/art/world/make_bubble_columns.py`): a grate base per
   tile, bubbles rising (light) or sinking and swirling (dark), drawn from time only. Sounds `bubblesUp` / `bubblesDown`
-  (`tools/sounds/props.py`), played from the render while on screen (local to each client), positional.
+  (`tools/sounds/props.py`), played from the render while on screen (local to each client), positional; at 0.45 volume
+  and at most one every 0.3 s among all columns (2026-12-18, the user: too loud with several columns in view).
 - **Tests:** `mechanics burbujas_sube`, `burbujas_baja`, `burbujas_seco`; capture `SHOT_BURBUJAS=1`.
 - **History:** 2026-12-07 designed with the user ("neither refills oxygen"); built 0.5.250, not played; the sounds were
   not listened to.

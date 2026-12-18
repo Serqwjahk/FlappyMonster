@@ -130,6 +130,13 @@ Art and sounds: `tools/art/world/make_thunder_crate.py`, `tools/sounds/props.py`
 
 The user's belts (2026-12-08; [design](../design/new-objects-2026-12.md)). File
 `src/world/entities/types/mechanisms/conveyor.lua`. One object placed at one end, the other end dragged (`corner`):
+- **Inertia** (2026-12-18, the user: "a fast object should keep its speed when it reaches the end and fly off a bit"):
+  the belt moves what it carries by position; whatever LEAVES it (the belt ends, it is pushed off) takes the surface
+  speed as its own `vx` (`Conv.riders`, `leaving`) and goes on with its own physics (a box flies and stops on the
+  ground, an iceberg glides over the water). Objects only (an enemy keeps walking at its pace; class flag
+  `beltMomentum` overrides); players keep their own movement. A carried object blocked by a loose object that already
+  left (the iceberg floating at the end) gives it the belt speed, so the line never jams; an iceberg hitting another
+  floating one passes it 85 % of its speed (`PASS_ON`). Test `mechanics cinta_inercia`.
 - **Flat** (`kind = 'flat'`): one solid BODY PART the belt's length × 1 tile. `dir` 1 = right, -1 = left.
 - **Diagonal** (`kind = 'diag'`), 45°, an **escalator** (the game has no slopes; the user). Since 0.5.255 it is the
   **same belt tilted** (the user: not a triangular ramp): ONE body part that is a **band** — `topAt(x)` its top line,

@@ -400,7 +400,7 @@ with its giant: [giantscorpion](../bosses/giantscorpion.md).
 
 ## Mole, Piranha and Carnivorous Plant (0.5.96) — the user's designs
 
-0.5.199 (the user: "not needed, it causes more problems than it fixes"): a FULL plant (`eat`, `sleep`) has no collision at all — no bounce, no block, not an obstacle (`Plant:isFull`, `isBodyDisabled`). Harness `mechanics` `planta_pisar`.
+0.5.199 (the user: "not needed, it causes more problems than it fixes"): a FULL plant (`eat`, `sleep`) has no collision at all — no bounce, no block, not an obstacle (`Plant:isFull`, `isBodyDisabled`). Harness `mechanics` `planta_pisar`. 2026-12-18 (the user): shut after a MISSED bite (`chew`, also after spitting someone) it is not an obstacle for other entities either (the player still bounces on it); `mechanics planta_paso`.
 
 Three enemies designed with the user on 2026-10-29. Art: `tools/art/enemies/make_jungle_enemies.py` (two designs each, A
 and B; the mole's in the 7 islands; previews in `FlappyMonster_pruebas/enemigos_nuevos/`). The user's brief after the
@@ -555,6 +555,10 @@ rockhopper crest streaming back, red eye, short sharp beak and LONG 1-px legs wi
 it follows the sprite memory best (flat colours, slim original silhouette, not round); previews in
 `FlappyMonster_pruebas/pinguino/` (both sheets + a mockup on ice next to the player at game scale). Switch:
 `python3 tools/art/enemies/make_penguin.py --apply A --force` (same frame layout: the anim set stays valid).
+- **Its ROUTE holds** (2026-12-18, the user: "they ignore their limits: they fall, get stuck or stand still where they
+  should not"): sliding, diving and getting up obey the route (its limits are walls: it bounces back); only knocked
+  over (`dazed`) or ridden (`sled`) is it free of it (`Penguin:freeOfRoute`). Without a route nothing changes. Test
+  `penguin_rules ruta`.
 - WADDLES (base walk, 45 px/s). It drops on its BELLY (`dive` 0.3 s, a hop) and SLIDES (`slide`, 320 px/s) when:
   it stands on ICE (ground material `friction` < 0.5: `Entity:groundMat`), it reaches a DOWNHILL edge (a drop of 1-2
   tiles ahead; a deeper drop does not tempt it) or it SEES a player in front at its height within prop `range` (6 tiles ×

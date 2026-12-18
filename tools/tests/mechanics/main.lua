@@ -2141,6 +2141,32 @@ function cases.cryo_hielo()
             tostring(stays), lastIce, tostring(none), tostring(downIce), tostring(downStop), maxHead, tostring(pfFree)))
 end
 
+-- EL HIELO FINO CON FUERZAS DE FUERA (2026-12-18, el usuario: empujado hacia arriba — columna de burbujas, viento — se
+-- rompía al instante, y bajo el chorro de un Congelador se rompía y se volvía a helar muchas veces por segundo):
+-- cabezazos seguidos a la misma casilla agrietan como mucho uno cada HEAD_ICE_GAP s; una casilla recién rota no se
+-- vuelve a helar hasta ICE_REFREEZE s después
+function cases.hielo_empuje()
+    local Level = require 'src/world/level/Level'
+    local put = { { 8, 5, 'thin_ice' } }
+    for c = 4, 12 do put[#put + 1] = { c, 7, 'water' }; put[#put + 1] = { c, 8, 'water' } end
+    local level = room(16, 9, put)
+    level.players = {}
+    local cracks = 0
+    for _ = 1, 30 do                                          -- (medio segundo de cabezazos, uno por paso)
+        level:updateIceMelt(1 / 60)
+        if level:hitTile(8, 5, 'head') then cracks = cracks + 1 end
+    end
+    -- el agua helada por un chorro: rota, no se vuelve a helar enseguida
+    local froze = level:freezeWater(8, 7, 3)
+    level:crackIce(8, 7, 4, 'head')
+    local again = level:freezeWater(8, 7, 3)
+    for _ = 1, 60 do level:updateIceMelt(1 / 60) end
+    local later = level:freezeWater(8, 7, 3)
+    check('hielo_empuje', cracks <= 2 and cracks >= 1 and froze and not again and later,
+        ('cabezazos en 0,5 s → %d grietas (≤ 2) · helada=%s · rota y otra vez enseguida=%s (no) · 1 s después=%s'):format(
+            cracks, tostring(froze), tostring(again), tostring(later)))
+end
+
 -- SALTARÍN: se agacha, salta en arco hacia el jugador y cae cerca; no se tira al vacío (salvo que se lo permitan);
 -- se le pisa (muere) y de lado hace daño; al caer en pinchos revienta
 function cases.saltarin()
@@ -2548,10 +2574,30 @@ function cases.despertar()
     local g0 = es2[1].x
     for _ = 1, 60 do Sim.stepEntities(level2, es2, 1 / 60) end
     local alone = es2[1].x ~= g0
-    check('despertar', nearMoved and farStill and farMoved and stays and aw and alone,
+    -- LO CONECTADO A UN ACTIVADOR no duerme (el cañón del muelle de la Fábrica Criogénica, lejos de su Activador): un
+    -- Congelador a 60 casillas, en modo Activador, dispara al pulsar el Activador junto al jugador; uno igual SIN
+    -- conectar duerme; uno con «Siempre despierto» (`awake`) tampoco duerme
+    local level3, es3 = room(80, 10, { { 4, 5, 'switch_off' } }, {
+        { type = 'cryo', col = 70, row = 9, props = { mode = 'switch', id = 3, windup = 0.2 } },
+        { type = 'cryo', col = 72, row = 9, props = { mode = 'switch', id = 4, windup = 0.2 } },
+        { type = 'gummy', col = 50, row = 9, props = { pauses = false, awake = true } } })
+    level3.links = { { col = 4, row = 5, to = 3 } }
+    local pa3 = playerAt(level3, 3, 9)
+    for _ = 1, 30 do Sim.stepEntities(level3, es3, 1 / 60) end
+    level3:hitTile(4, 5, 'head')
+    local fired = false
+    for _ = 1, 90 do Sim.stepEntities(level3, es3, 1 / 60); if es3[1].state ~= 'idle' then fired = true end end
+    local linked = not es3[1].dormant and fired and es3[2].dormant == true
+    local g3 = es3[3].x
+    for _ = 1, 60 do Sim.stepEntities(level3, es3, 1 / 60) end
+    local awakeProp = not es3[3].dormant and es3[3].x ~= g3
+    check('despertar', nearMoved and farStill and farMoved and stays and aw and alone and linked and awakeProp,
         ('cerca se mueve=%s · lejos quieto y dormido=%s · al acercarse despierta=%s · al alejarse sigue=%s · '
-         .. 'siempre despiertos (director, compás, awake, jefe; enemigo no)=%s · sin jugadores, todo despierto=%s'):format(
-            tostring(nearMoved), tostring(farStill), tostring(farMoved), tostring(stays), tostring(aw), tostring(alone)))
+         .. 'siempre despiertos (director, compás, awake, jefe; enemigo no)=%s · sin jugadores, todo despierto=%s · '
+         .. 'Congelador conectado a un Activador lejano: despierto y dispara=%s (el no conectado duerme=%s) · '
+         .. '«Siempre despierto» se mueve lejos=%s'):format(
+            tostring(nearMoved), tostring(farStill), tostring(farMoved), tostring(stays), tostring(aw), tostring(alone),
+            tostring(not es3[1].dormant and fired), tostring(es3[2].dormant == true), tostring(awakeProp)))
 end
 
 -- LA MENTE DEL ESPEJO (src/world/systems/OddMinds.lua, docs/design/mente-del-espejo.md): las rarezas por la prop `odd`
@@ -4086,6 +4132,42 @@ function cases.cinta_cosas()
     local lb, eb = cintaRoom({ { type = 'gianthopper', col = 7, row = 8 } })
     check('cinta_cosas', crab.x - c0 > 0.5 * T and box.x - b0 > 0.5 * T and belt:rides(crab) and not eb[1]:canRideBelt(),
         ('en 0,5 s: Crabby %.0f px, Caja %.0f px (> 32) · el jefe no va=%s'):format(crab.x - c0, box.x - b0, tostring(not eb[1]:canRideBelt())))
+end
+
+-- INERCIA (2026-12-18, el usuario): lo que se baja de una cinta se lleva su velocidad. Una caja pequeña al final de una
+-- cinta en el aire sale lanzada (cae lejos del final, no a plomo); un Crabby no (anda a lo suyo); un iceberg sale al agua
+-- deslizándose, y al chocar con otro que flota se lo lleva por delante (le pasa el empujón)
+function cases.cinta_inercia()
+    -- 1 · la caja: cinta en el aire (fila 6, columnas 5-10, 240 px/s), suelo en la fila 12
+    local level, es = room(30, 12, {}, { { type = 'conveyor', col = 5, row = 6, props = { corner = { col = 10, row = 6 }, speed = 240 } },
+                                         { type = 'smallbox', col = 6, row = 5 } })
+    local box = es[2]
+    local landX
+    sim(level, {}, es, 3, function() if not landX and box.onGround and box.y > 9 * T then landX = box.x end end)
+    local endX = 10 * T
+    local flies = landX ~= nil and landX > endX + 1.5 * T
+    -- 2 · un Crabby en la misma cinta: al caer no sale disparado
+    local level2, es2 = room(30, 12, {}, { { type = 'conveyor', col = 5, row = 6, props = { corner = { col = 10, row = 6 }, speed = 240 } },
+                                           { type = 'crabby', col = 6, row = 5, props = { speed = 0, pauses = false } } })
+    local crab = es2[2]
+    local cLand
+    sim(level2, {}, es2, 3, function() if not cLand and crab.onGround and crab.y > 9 * T then cLand = crab.x end end)
+    local crabNear = cLand == nil or cLand < endX + 1.5 * T
+    -- 3 · icebergs: cinta a ras del agua (fila 9, 3-10, suelo debajo), agua de la 11 a la 28 (filas 9-11)
+    local put = {}
+    for c = 2, 10 do put[#put + 1] = { c, 10, 'solid' }; put[#put + 1] = { c, 11, 'solid' } end
+    for c = 11, 28 do for r = 9, 11 do put[#put + 1] = { c, r, 'water' } end end
+    local level3, es3 = room(30, 12, put, { { type = 'conveyor', col = 3, row = 9, props = { corner = { col = 10, row = 9 }, speed = 240 } },
+                                            { type = 'iceberg', col = 6, row = 8, props = { width = 2 } },
+                                            { type = 'iceberg', col = 14, row = 9, props = { width = 2 } } })
+    local ib, other = es3[2], es3[3]
+    local o0 = other.x
+    sim(level3, {}, es3, 6)
+    local glides = ib.x > 11.5 * T
+    local pushed = other.x - o0 > 1 * T
+    check('cinta_inercia', flies and crabNear and glides and pushed,
+        ('caja: cae a %.1f casillas del final (> 1,5) · Crabby a %.1f (< 1,5) · iceberg en la casilla %.1f (> 11,5) · el otro avanza %.1f casillas (> 1)'):format(
+            ((landX or 0) - endX) / T, ((cLand or endX) - endX) / T, ib.x / T, (other.x - o0) / T))
 end
 
 -- Un Activador ON/OFF conectado la invierte
@@ -6709,6 +6791,18 @@ end
 -- PLANTA SE COME DE TODO (0.5.97, el usuario): empujados a su zona por un ground pound (knockback) un Gummy, un Crabby y un
 -- Saltarín se los come; un Topo asomado a su lado y una Piraña que salta por ella, también; bajo tierra o un jefe, nunca.
 -- Y por instinto no van: un Saltarín no salta a ella y un volador libre no la cruza
+-- Cerrada tras fallar el mordisco ('chew'), como comiendo o dormida, no es un obstáculo para las demás entidades
+-- (2026-12-18, el usuario); abierta, sí
+function cases.planta_paso()
+    local level, es = room(24, 9, {}, { { type = 'carnivoreplant', col = 10, row = 8 } })
+    local p = es[1]
+    local out = {}
+    for _, st in ipairs({ 'idle', 'chew', 'eat', 'sleep' }) do p.state = st; out[st] = p:isObstacle() end
+    check('planta_paso', out.idle and not out.chew and not out.eat and not out.sleep,
+        ('obstáculo: abierta=%s · tras fallar=%s · comiendo=%s · dormida=%s'):format(
+            tostring(out.idle), tostring(out.chew), tostring(out.eat), tostring(out.sleep)))
+end
+
 function cases.planta_come()
     local res, bad = {}, {}
     local function knocked(typ, props)
@@ -7112,9 +7206,9 @@ function love.load()
                          'bloque_roto', 'activador', 'tramp_avanza', 'tramp_pinchos', 'tramp_enfriado', 'ping_icono',
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto',
                          'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'espejo', 'espejo_escala', 'espejo_fondo', 'islas_escenas', 'roca_bomba', 'cartel_viento', 'tramp_saltos', 'llave', 'nieve_esconde', 'deco_soporte', 'fabrica', 'editor_pinchos', 'tapa_base', 'manzana', 'meta',
-                         'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'cryo_hielo', 'lava', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
-                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'cinta_subirse', 'cinta_despegarse', 'cinta_red', 'cinta_colgado', 'cinta_banda', 'cinta_editor', 'cinta_jefe_cuerpo', 'cinta_cliente', 'cinta_banda_firme', 'cinta_cliente_base', 'cinta_enemigos_bajan', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
-                         'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_come', 'planta_bomba',
+                         'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'cryo_hielo', 'hielo_empuje', 'lava', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
+                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_inercia', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'cinta_subirse', 'cinta_despegarse', 'cinta_red', 'cinta_colgado', 'cinta_banda', 'cinta_editor', 'cinta_jefe_cuerpo', 'cinta_cliente', 'cinta_banda_firme', 'cinta_cliente_base', 'cinta_enemigos_bajan', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
+                         'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_paso', 'planta_come', 'planta_bomba',
                          'accesibilidad' }) do   -- (accesibilidad al final: usa el azar y puffer_concave depende del que dejan los de antes)
         if not os.getenv('ONLY') or (',' .. os.getenv('ONLY') .. ','):find(',' .. n .. ',', 1, true) then cases[n]() end
     end

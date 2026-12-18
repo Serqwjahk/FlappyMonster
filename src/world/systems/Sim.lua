@@ -87,7 +87,7 @@ function Sim.stepEntities(level, entities, dt, emit, prune)
     if active and not level.wakeReady then
         level.wakeReady = true
         for _, e in ipairs(entities) do
-            if not (e.alwaysAwake and e:alwaysAwake()) and not nearAPlayer(e, players) then e.dormant = true end
+            if not (e.alwaysAwake and e:alwaysAwake(level)) and not nearAPlayer(e, players) then e.dormant = true end
         end
     end
 end

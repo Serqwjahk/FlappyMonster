@@ -77,7 +77,8 @@ its linked Activators and how to link one (the Door).
   `from = 'melt'`: particles and shake, no sound, no noise) and then turns back into the EXACT water it was (`iceMelt`
   remembers the raw tile; it never joins `iceRegrow`). A new stream over it makes it whole and renews its time. Not
   frozen: flood water, a cell with a player / a solid body inside (`cellTaken`) or a freezable enemy (a swimming
-  pufferfish), the cells of a boss's lake (`iceManaged`). Sideways, the stream is not cut by the ice it just made;
+  pufferfish), the cells of a boss's lake (`iceManaged`), a cell broken less than `Level.ICE_REFREEZE` (0.8 s) ago
+  (under the stream it broke and froze again many times a second, with its sound each time: the user, 2026-12-18). Sideways, the stream is not cut by the ice it just made;
   firing down it stops on it like on any solid. Online it needs nothing new: the tiles travel as `set` / `crack` /
   `icebreak` events (the client mutes melt cracks by `ev.from`); no protocol change. Harness `mechanics cryo_hielo`,
   `online_smoke LEVEL=tools/tests/online_smoke/congelador_agua.json WATCH=cryo WANTTILES=thin_ice,thin_ice_3`.

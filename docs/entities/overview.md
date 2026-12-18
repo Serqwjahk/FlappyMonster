@@ -97,6 +97,11 @@ a screen, so it wakes before it is seen) and **never sleeps again** after that.
   (`def.beat`) and types with **`awake = true`** in their definition: areas and level-wide cycles (flood, blizzard,
   gravity zone, conveyor, point zone, bubbles, phase blocks, boss walls / glass, cable car, the mirror chase). A new
   type that works over an AREA or a level-wide cycle adds `awake = true`; everything else sleeps by default (rule 2).
+  Since 2026-12-18 also **anything connected to an Activator** (an `activatable` type whose `id` is a link target in
+  `level.links`; `Entity:alwaysAwake(level)`) and **any placement with «Siempre despierto»** (prop `awake`,
+  `EntityTypes.AWAKE`, offered by every type that can sleep). The user found it in 6-1: the dock gun, far from its
+  Activator on the roof, slept; it only fired when both happened to be awake, and missed the later presses (a sleeping
+  Freezer never saw the signal change). Test `mechanics despertar`.
 - Not built (the user doubted it, Claude agreed): resetting objects when the player goes away and comes back. If ever
   needed, only opt-in per type for objects that drift (icebergs), and only when no player is near the object nor its
   start. Design: [level-rework-2026-12](../design/level-rework-2026-12.md) § 12.

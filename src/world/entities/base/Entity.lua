@@ -1135,9 +1135,17 @@ end
 
 -- ¿Funciona desde que empieza el nivel, esté donde esté el jugador? (las demás DUERMEN hasta que un jugador se acerca:
 -- Sim.stepEntities). Sí: los jefes, los directores, lo que va al reloj de compás (`beat`) y los tipos con `awake = true`
--- en su definición (áreas y ciclos de todo el nivel: inundaciones, ventiscas, zonas, cintas, el teleférico...)
-function Entity:alwaysAwake()
+-- en su definición (áreas y ciclos de todo el nivel: inundaciones, ventiscas, zonas, cintas, el teleférico...), lo que
+-- se puso «Siempre despierto» (prop `awake`) y LO CONECTADO A UN ACTIVADOR (`activatable` con su `id` en los enlaces
+-- del nivel — 2026-12-18, el usuario: el cañón del muelle de la Fábrica Criogénica no se enteraba de su Activador,
+-- lejos, y solo disparaba si los dos estaban despiertos a la vez —)
+function Entity:alwaysAwake(level)
     local d = self.def or {}
+    if self.props and self.props.awake == true then return true end
+    if d.activatable and level and level.links then
+        local id = (self.props and self.props.id) or 1
+        for _, l in ipairs(level.links) do if l.to == id then return true end end
+    end
     -- (`boss` es una TABLA en los tipos — { title = … } —: con `== true` ningún jefe contaba como siempre despierto y uno
     --  colocado lejos de la salida dormía hasta que el jugador se acercaba; el Reflejo, que no se mueve solo, no despertaba)
     return d.awake == true or (d.boss ~= nil and d.boss ~= false) or d.beat == true or d.category == 'Directores'
