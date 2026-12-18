@@ -240,8 +240,12 @@ function love.update(dt)
                 local other = {}
                 for mn in pairs(MUSICS) do if mn ~= 'story_credits' then other[#other + 1] = mn end end
                 check('musica', #other == 0, 'nadie pide otra música durante los créditos: ' .. (#other == 0 and 'sí' or table.concat(other, ', ')))
-                check('escenarios', n == 8 and k >= 8 and bo >= 2 and d >= 1,
-                      ('%d escenarios vivos jugados: %d enemigos muertos, %d explosiones, %d muertes del monstruo'):format(n, k, bo, d))
+                -- (cuántos hay: los bloques de assets/story/credits.lua con `stage` — 10 desde 2026-12-18, con la Jungla y
+                --  la Costa Helada —; antes un 8 fijo)
+                local want = 0
+                for _, b in pairs(love.filesystem.load('assets/story/credits.lua')()) do if b.stage then want = want + 1 end end
+                check('escenarios', n == want and k >= 8 and bo >= 2 and d >= 1,
+                      ('%d / %d escenarios vivos jugados: %d enemigos muertos, %d explosiones, %d muertes del monstruo'):format(n, want, k, bo, d))
             end
             if film.name == 'credits' then
                 -- EL FINAL: la pelea se jugó, el Espejo cayó en ella (no por el seguro del final: FIGHT=1 dice cuándo) y

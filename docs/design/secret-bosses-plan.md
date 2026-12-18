@@ -36,7 +36,7 @@ Proposed order: 1) finish the Queen and the Scorpion (only levels, exits and ent
   grown-up version).
 - **Piece:** the clasp (art done). Entry + node + scene.
 
-## 3. Mother Mole — meadow (new)
+## 3. Mother Mole — meadow (DISCARDED by the user, 2026-12-18: five splinter bosses are enough)
 
 A giant version of the Mole (`mole`) that already digs through soft ground and stops at stone (`EXTRA_DIG` per island).
 

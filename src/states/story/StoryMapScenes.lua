@@ -4,7 +4,7 @@
 -- chispas, rayos y sonidos de las películas. Se ven UNA vez (la partida las apunta en `films[id]`, como las películas)
 -- y se pueden saltar (ENTER / atrás: su efecto se aplica igual).
 --   groove  EL ROBO. Con el Espejo vencido y TODAS las astillas (Collect, tipo 'splinter'): en el islote del Groove,
---           su bola de discoteca saca las astillas de la corona y del amuleto (el jugador se queda las monturas:
+--           su bola de discoteca saca las astillas de las piezas de todos los jefes secretos (el jugador se queda las monturas:
 --           estado 'stolen'), la bola se completa y el aleteo del monstruo chisporrotea y se apaga — en su isla y en el
 --           Mashup la bola no deja aletear —. Al acabar se abre la isla del Groove (Worlds `secrets`: scene = 'groove')
 --   regrow  Vencido el Groove: los rayos de la bola hacen crecer otra vez a los tres cangrejos pequeños (el helado,
@@ -27,7 +27,7 @@ local img, frameQ, nodeXY, mapNodes, stopIndex = P.img, P.frameQ, P.nodeXY, P.ma
 local floor, sin, cos = math.floor, math.sin, math.cos
 local Stage = function() return require 'src/story/Stage' end
 
--- Cómo se ve cada cangrejo secreto en el mapa (por su tipo de jefe: collectibles.json `source.boss`): en grande y su
+-- Cómo se ve cada JEFE SECRETO en el mapa (antes solo cangrejos: CRAB_ART se queda el nombre) (por su tipo de jefe: collectibles.json `source.boss`): en grande y su
 -- enemigo normal (en pequeño, tras la onda del espejo). El helado no es secreto pero vuelve en el Mashup.
 local CRAB_ART = {
     megacrabby     = { big = { img = 'assets/images/bosses/megacrabby/crab1.png' },
@@ -36,6 +36,14 @@ local CRAB_ART = {
                        small = { img = 'assets/images/enemies/gloomy/gloomy-Sheet.png', fw = 26, glow = 'assets/images/enemies/gloomy/glow-Sheet.png' } },
     megacrabby_ice = { big = { img = 'assets/images/bosses/megacrabby_ice/crab1.png' },
                        small = { img = 'assets/images/enemies/crabby_ice/crab1.png' } },
+    -- (los jefes secretos que no son cangrejos: la onda del final también los encoge — 2026-12-18, antes se quedaban
+    --  gigantes: docs/design/story-integration-review-2026-12.md A3 —)
+    carnqueen      = { big = { img = 'assets/images/bosses/carnqueen/body-Sheet.png', fw = 56 },
+                       small = { img = 'assets/images/enemies/carnivoreplant/plant-Sheet.png', fw = 26 } },
+    giantscorpion  = { big = { img = 'assets/images/bosses/giantscorpion/body-Sheet.png', fw = 30 },
+                       small = { img = 'assets/images/enemies/scorpion/body-Sheet.png', fw = 30 } },
+    tifon          = { big = { img = 'assets/images/bosses/tifon/body-Sheet.png', fw = 46 },
+                       small = { img = 'assets/images/enemies/gust/fortaleza-Sheet.png', fw = 16 } },
 }
 SM.CRAB_ART = CRAB_ART
 -- (los del Mega Mashup, en su orden: el Tantrum, el helado, el lúgubre; el Groove aparte)
@@ -60,7 +68,7 @@ local function secretXY(level)
 end
 SM.secretXY = secretXY
 
--- Los cangrejos SECRETOS que la partida ha descubierto (su nodo se ve): { { x, y, art, small } } — los encoge la onda del
+-- Los JEFES SECRETOS que la partida ha descubierto (su nodo se ve): { { x, y, art, small } } — los encoge la onda del
 -- final (ending.lua). Uno por coleccionable con jefe (genérico: un secreto nuevo con su jefe sale solo si tiene arte)
 function SM.secretCrabs()
     local out = {}

@@ -17,12 +17,15 @@ return {
         { text = 'credits.remaster_roles' },
         stage = 'credits_costa',          -- (su escenario vivo: assets/story/sets/credits_costa.json)
     },
-    fortaleza = {
-        { head = 'credits.engine' }, { gap = 26 }, { name = 'LÖVE 11.5' }, { gap = 10 },
-        { line = 'love2d.org  ·  zlib  ·  (c) 2006-2024 LÖVE Development Team' }, { gap = 26 },
+    jungla = {
         { head = 'credits.ports' }, { gap = 12 },
         { line = 'love-nx (Nintendo Switch homebrew)  ·  retronx-team' },
         { line = 'love-android  ·  LÖVE Development Team' },
+        stage = 'credits_jungla',          -- (su escenario vivo: assets/story/sets/credits_jungla.json; desde 2026-12-18)
+    },
+    fortaleza = {
+        { head = 'credits.engine' }, { gap = 26 }, { name = 'LÖVE 11.5' }, { gap = 10 },
+        { line = 'love2d.org  ·  zlib  ·  (c) 2006-2024 LÖVE Development Team' },
         stage = 'credits_fortaleza',          -- (su escenario vivo: assets/story/sets/credits_fortaleza.json)
     },
     nieve = {
@@ -32,10 +35,13 @@ return {
         { line = 'classic, json.lua  ·  rxi  ·  MIT' },
         { line = 'sock.lua  ·  Cameron McHenry  ·  MIT' },
         { line = 'hump.timer  ·  Matthias Richter  ·  MIT' },
-        { line = 'lovesize  ·  Ricardo Bustamante de Queiroz  ·  MIT' }, { gap = 24 },
+        { line = 'lovesize  ·  Ricardo Bustamante de Queiroz  ·  MIT' },
+        stage = 'credits_nieve',          -- (su escenario vivo — las Montañas Heladas —: assets/story/sets/credits_nieve.json)
+    },
+    costa_helada = {
         { head = 'credits.tools' }, { gap = 12 },
         { line = 'Python  ·  Pillow  ·  NumPy  ·  SciPy' }, { line = 'FFmpeg  ·  basic-pitch  ·  Demucs' },
-        stage = 'credits_nieve',          -- (su escenario vivo: assets/story/sets/credits_nieve.json)
+        stage = 'credits_costa_helada',   -- (su escenario vivo: assets/story/sets/credits_costa_helada.json; desde 2026-12-18)
     },
     cuevas = {
         { head = 'credits.bundled' }, { gap = 14 },

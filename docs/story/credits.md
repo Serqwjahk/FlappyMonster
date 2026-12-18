@@ -3,15 +3,15 @@
 **What:** a rolling credits film. It plays after the story's ending film (ending → **credits** → results) and can be
 watched any time from **Settings → CRÉDITOS**. Over the Flappy mode's brick background (repeating both ways, drifting
 sideways, rising slowly with the text and slowly changing colour), the remastered logo drops in; after 16 beats
-everything scrolls up while a medley of the game's own soundtrack plays — one theme per island, two boss themes and
+everything scrolls up while a medley of the game's own soundtrack plays — one theme per island (all 8 since 2026-12-18), two boss themes and
 the Mirror boss (theme, rise, climax) — each credit block entering from the bottom exactly when its song starts. Under
 each block a **live stage**: a little strip of that island that is really PLAYED by the game (its enemies, bombs,
 mortars, trampolines, thin ice, lava, the real Mega Crabby and Mega Ice Crabby, with their sounds) while the monster,
 driven by a small bot, runs, stomps, ground-pounds, dies and respawns. Then **the final fight**: the monster against
 the Mirror in its arena, full screen, PLAYED with the game's real physics (not animated) and identical every time;
-the monster wins at the end of the Mirror's music, the Mirror explodes, flies at the camera, **crashes into the
-screen** (broken glass), slides down and falls away, and "¡GRACIAS POR JUGAR!" appears. It ends there. Skippable like
-every film (hold a button 1 s). About 2:45.
+the monster wins at the end of the Mirror's music, the golden mirror drops in, the defeated Mirror flies back
+**into its own mirror** and stays inside, only a reflection (as in the ending film); the mirror rises away and
+"¡GRACIAS POR JUGAR!" appears. It ends there. Skippable like every film (hold a button 1 s). About 3:12.
 
 **Files**
 
@@ -19,13 +19,12 @@ every film (hold a button 1 s). About 2:45.
 |---|---|
 | `src/story/CreditsFight.lua` | the final fight's PILOT: the monster's buttons each 1/60 s step, from where the Mirror is and what it does (below) |
 | `assets/story/sets/credits_espejo.json` | the fight's arena (20×11, full screen; `espejo()` in `tools/levelgen/make_credits_sets.py`): ash over basalt, two side platforms and a high one, the Mirror with its props for the credits |
-| `assets/images/fx/screen_crack.png` | the broken screen glass of the finale (`tools/art/fx/make_screen_crack.py`, drawn at ×5) |
 | `assets/story/films.json` → `credits` | the timeline: 13 scenes, each with `bpm`, `beats`, `cues` and `src` (track of the catalog, part, start bar, bars: where its music comes from); `bars: false` (no cinema bars) |
 | `assets/story/credits.lua` | the TEXT, one block per scene (headings are language keys `credits.*`; proper names are not translated) and each block's `stage` (its live stage) |
 | `src/story/films/credits.lua` | the film: background, layout and scroll, the live stages' life (built 160 px before entering, invisible and frozen until it APPEARS: it fades in as it enters — 0 with 3 rows in view, 1 with its ground in view (`PLAY_FROM`) —, played from the moment it starts to show, dropped when gone), random fireworks (`src/ui/Celebration.lua`, more often at the climax and the goodbye), the mirror, Claudio's dance and the flying monster |
 | `src/story/LiveStage.lua` | a LIVE STAGE: an `AdventureState` in demo mode (like the menu background) on a set, at fixed 1/60 s steps with its own seeded random generator (the same every time; particles and decorations use the normal one), real sounds, fixed camera, no sky (`demo.noSky`), its SOUND through a proxy (effects at `LiveStage.GAIN` = 0.5 of the game's volume × the strip's fade; music calls ignored, so a respawn never starts the level's track), no boss-zone control (`demo.noBossCtl`: bosses start fighting at once, no intro, music or bar). The monster is driven by the MENU BACKGROUND's bot (`src/ai/Bot.lua`, careful mode: it jumps over, stomps or waits for nearby enemies) on each strip's navigation graph (`assets/nav/credits_*.json`, `run.sh bot_nav BUILD=1 -- assets/story/sets/credits_x.json` — rebuild after changing a strip); instead of a finish line it TOURS varied goals (`LiveStage:_pick`: an enemy to stomp, a bomb to light, a star, any node of the graph — a ledge, across a pond — or the other end), resting a moment at each. `stats` (kills, explosions, deaths, goals, jumps) for the tests |
 | drawing of a stage | into its own canvas, then its left, right and bottom edges are FADED in pixel steps (the alpha × `assets/images/fx/fade_edge.png`, `tools/art/fx/make_fades.py`, premultiplied) so the ground never ends abruptly; and the whole strip fades out as it rises (gone when its bottom reaches mid-screen: `FADE_TO`, `FADE_LEN`), so the previous section is never seen above the next one |
-| `assets/story/sets/credits_*.json` | the 8 stages (20×6 cells: rows 1-4 air, 5 ground; real levels, they open in the editor), written by `tools/levelgen/make_credits_sets.py`; `openTop` (no ceiling over them); the two boss strips have a 10-row zone like their real arenas, rising above the strip, so the ceiling the bosses and their Crabbies climb to is out of view |
+| `assets/story/sets/credits_*.json` | the 10 stages (20×6 cells: rows 1-4 air, 5 ground; real levels, they open in the editor), written by `tools/levelgen/make_credits_sets.py`; `openTop` (no ceiling over them); the two boss strips have a 10-row zone like their real arenas, rising above the strip, so the ceiling the bosses and their Crabbies climb to is out of view |
 | `tools/music/credits_music.py` | builds `assets/music/story/story_credits.ogg` (catalog `story_credits`) from the `src` of each scene |
 | `assets/legal/THIRD_PARTY_LICENSES.txt` | the FULL texts of every third-party license (written by `tools/legal/make_licenses.py`: LÖVE's own `license.txt` with everything it bundles, the `libs/` headers, `tools/legal/OFL-1.1.txt` for the font, the music references and trademarks) |
 | `assets/images/enemies/claudio/claudio_dance-Sheet.png` | Claudio's dance frames (arms up, wave, wave high): made by `tools/art/enemies/make_claudio_extras.py baile` from the user's `claudio_idle.png` (only the arms move); `assets/anim/claudio.json` sequences `cheer` and `wave` |
@@ -40,7 +39,8 @@ before the final fight; each block's position is computed so that its top enters
 at the start of its scene. Changing the text re-computes the layout by itself; changing a scene's song or length
 means editing `films.json` and re-running `credits_music.py`.
 
-**The medley:** map theme ("Rumbo a las islas", the logo), pradera_1, costa_1, fortaleza_1, nieve_1, cuevas_1,
+**The medley:** map theme ("Rumbo a las islas", the logo), pradera_1, costa_1, jungla_1, fortaleza_1, montana_1 (the
+Mountains; scene `nieve`), nieve_1 (the Frozen Coast's set; scene `costa_helada`), cuevas_1,
 volcan_1, crab_tantrum_normal, snowball_boss, mirror_boss (A; the fight on its rise D and climax E: one shared gain, so
 the fight starts soft and gets loud), victory (the finale, then its first beat held as the final chord). The 0.5.49
 ending reused the same music sections (scenes renamed rise/climax/bye → fight/fight2/finale): `story_credits.ogg` did
@@ -71,10 +71,11 @@ inspiration for an effect). Claude appears only as Claudio (the user's choice: n
   pound at 6.50 s, final hit at 15.63 s (the music of the fight lasts 18.23 s) at any frame rate (`FIGHT=1 FPS=30/47/144`).
   Its `DEATH_HOLD` is infinite: it keeps exploding (its real 'dying_hold' blasts) until the finale takes it. If, on some
   other machine, it were not defeated when the finale starts, the finale gives it the last hit (safety net).
-- `finale` cues: `fly` 1 (the film takes the Mirror out of the arena: it flies in an arc to the screen centre, growing to
-  ×4 and flipping — never rotated —, drawn with its own render in the 'dying_fall' look: X eyes), `crash` 3 (screen
-  crack ×5, white flash, shake, ice-break + explosion + ground-pound sounds), `slide` 7 (slips down the glass), `fall`
-  10 (drops off the bottom), `thanks` 12 ("¡GRACIAS POR JUGAR!" drops in, under the impact; the arena dims). Ends there.
+- `finale` cues: `fly` 1 (the golden mirror, whole — `Stage.mirror` — drops to the screen centre; the film takes the
+  Mirror out of the arena: it flies to the glass in an arc, flipping — never rotated —, in the 'dying_fall' look),
+  `seal` 4 (it enters the glass: flash, sparks, `mirrorWarp` + `storyRestore`; inside it kicks, flipping and shaking),
+  `calm` 7 (inside, still, in its usual pose: only a reflection), `away` 10 (the mirror rises off the top),
+  `thanks` 12 ("¡GRACIAS POR JUGAR!" drops in; the arena dims). Ends there.
 
 **How to extend:** a new credit = a line in `assets/story/credits.lua` (+ its keys in `es.lua` and `en.lua`); a new
 third-party component = an entry in `tools/legal/make_licenses.py` (and re-run it) and a line in the credits; a new
@@ -148,3 +149,11 @@ bot neither jumps in place (≤ 3 jump sounds within 32 px in 3 s) nor trembles 
   set) are no longer used by the credits; key `credits.bye` removed. Building it found that drawing a live stage
   changed what happened in it (the volcano decorations spawn embers with the stage's random only when they were
   drawn): the decorations' update now runs with the normal random. Not watched by the user yet.
+
+- 2026-12-18 (story review, [story-integration-review-2026-12](../design/story-integration-review-2026-12.md)): the
+  Jungle (`jungla`, jungla_1) and the Frozen Coast (`costa_helada`, nieve_1) joined the medley with their own live
+  stages; the `nieve` scene became the Mountains (montana_1, the snowball on its strip; the thin ice moved to the
+  Frozen Coast's). Their text: the ports moved from `fortaleza` to `jungla`, the tools from `nieve` to `costa_helada`.
+  The finale no longer smashes the screen (it contradicted the ending, where the Reflection goes back into the mirror):
+  the Mirror flies back INTO its whole mirror (`screen_crack.png` and its generator removed). Music rebuilt
+  (`credits_music.py`, 191.78 s); verified by numbers only, not listened to. Not watched by the user yet.

@@ -20,11 +20,13 @@ def raw(tid):
 
 EMPTY, SOLID, PLATFORM, LAVA, BORDER, WATER = 0, 1, 2, 3, 4, 9
 BREAK, DIRT, GRASS, SNOW, ICE, THIN_ICE, SAND, DEEP, PSNOW, BASALT, ASH = 12, 16, 17, 29, 30, 31, 35, 36, 37, 38, 39
+MUD, JGRASS, GLACIER = 40, 41, 53
 
 
 # decoraciones de colocación 'sub' (docs/reference/decorations-and-modes.md)
 SUB = {'tall_grass', 'flower_patch', 'tulip', 'shell', 'starfish', 'clam', 'torch', 'bones', 'snow_pile', 'ice_crystal',
-       'glow_mushroom', 'stalagmite_small', 'basalt_pebbles', 'glow_rock', 'lava_vent', 'dead_bush'}
+       'glow_mushroom', 'stalagmite_small', 'basalt_pebbles', 'glow_rock', 'lava_vent', 'dead_bush',
+       'bromeliad', 'jungle_mushrooms', 'orchid', 'bollard', 'ice_chunks', 'starfish_ice'}
 
 
 class Strip:
@@ -103,17 +105,43 @@ def fortaleza():
     return s.level('Fortaleza', 'fortress', 'dusk')
 
 
+def jungla():
+    """(2026-12-18: la Jungla no salía en los créditos — docs/design/story-integration-review-2026-12.md —)"""
+    s = Strip(JGRASS, MUD)
+    s.rect(9, 5, 11, 6, WATER)                  # un charco del río: lo salta
+    s.ent('gummy_jungle', 5)
+    s.ent('beetle', 14)                         # el Escarabajo Rinoceronte: lo ve, escarba y embiste
+    s.ent('crabby_jungle', 18)
+    s.ent('star', 10, 2)
+    for c, t in ((3, 'banana_plant'), (7, 'bromeliad'), (12, 'jungle_fern'), (16, 'orchid'), (19, 'jungle_mushrooms')):
+        s.deco(t, c)
+    return s.level('Jungla', 'jungle')
+
+
 def nieve():
-    s = Strip(SNOW, ICE)
-    s.rect(9, 5, 11, 5, THIN_ICE)               # hielo fino sobre un hueco: se rompe y cae
+    """Las MONTAÑAS HELADAS (desde 2026-12-18 con su música, montana_1; el hielo fino pasó a la Costa Helada)"""
+    s = Strip(SNOW, PSNOW)
+    s.ent('gummy_ice', 6)
+    s.ent('snowball', 12)                       # la Bola de Nieve: rueda y arrolla
+    s.ent('crabby_ice_snow', 17)
+    s.ent('star', 9, 2)
+    for c, t in ((3, 'snowy_pine'), (7, 'snow_pile'), (14, 'snowy_fir'), (16, 'snowman'), (19, 'frozen_bush')):
+        s.deco(t, c)
+    return s.level('Montañas Heladas', 'snow')
+
+
+def costa_helada():
+    """(2026-12-18: la Costa Helada no salía en los créditos; su música es la del antiguo hielo, nieve_1)"""
+    s = Strip(ICE, GLACIER)
+    s.rect(9, 5, 11, 5, THIN_ICE)               # hielo fino sobre el agua helada: se rompe y cae
     s.rect(9, 6, 11, 6, EMPTY)
     s.ent('gummy_ice', 6)
-    s.ent('crabby_ice', 14)
-    s.ent('gummy_ice', 17, pauses=False)
+    s.ent('penguin', 14)                        # el Pingüino: se tumba y desliza
+    s.ent('crabby_ice', 18)
     s.ent('star', 10, 3)
-    for c, t in ((3, 'snowy_pine'), (7, 'snow_pile'), (13, 'ice_crystal'), (16, 'snowman'), (19, 'frozen_bush')):
+    for c, t in ((3, 'anchor'), (7, 'ice_chunks'), (13, 'bollard'), (16, 'rowboat'), (19, 'starfish_ice')):
         s.deco(t, c)
-    return s.level('Nieve', 'snow')
+    return s.level('Costa Helada', 'frozen_coast')
 
 
 def cuevas():
@@ -174,7 +202,8 @@ def espejo():
     return s.level('Espejo', 'volcano', 'night', boss=True)
 
 
-SETS = {'pradera': pradera, 'costa': costa, 'fortaleza': fortaleza, 'nieve': nieve, 'cuevas': cuevas,
+SETS = {'pradera': pradera, 'costa': costa, 'jungla': jungla, 'fortaleza': fortaleza, 'nieve': nieve,
+        'costa_helada': costa_helada, 'cuevas': cuevas,
         'volcan': volcan, 'crab': crab, 'bola': bola, 'espejo': espejo}
 
 if __name__ == '__main__':

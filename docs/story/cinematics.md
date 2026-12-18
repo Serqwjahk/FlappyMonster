@@ -164,3 +164,11 @@ conflicts with the sections above, the sections above describe the current behav
   snowball special case are gone. The intro is now 53.4 s and the ending 54.8 s; the four film tracks were regenerated
   (verified by numbers only, NOT listened to). The wide map shots zoom out to fit the 7 islands (`K.far`): the user's
   verdict on how small the bosses look there is pending.
+
+- 2026-12-18 (story review, [story-integration-review-2026-12](../design/story-integration-review-2026-12.md)): a shard
+  can POWER a machine instead of growing its finder (`shards.json` `powers`; the Evil Monster's ship): in `fury` and
+  `shrink` it stays at full size and its size is its energy, drawn as a halo of its island's colour
+  (`assets/images/fx/light_halo.png`, `C.drawExtras`), with smoke when it goes out. The Coast's and the Caves' bosses
+  on the map and in these films were still the Mega Crabby / Mega Gloomy (secret bosses since 0.5.101-0.5.237); now the
+  Giant Pufferfish and the Giant Hopper, with their normal enemies before the shard. The ending's wave also shrinks
+  the Queen, the Scorpion and Tifón (`StoryMapScenes.CRAB_ART`). Not watched by the user yet.

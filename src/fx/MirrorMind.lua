@@ -15,6 +15,8 @@
 --   · VISIÓN DOBLE: a ratos, una copia tenue de la escena, corrida, que aparece y se va (GHOST_*)
 --   · RÁFAGAS DE ESTÁTICA: trozos grandes de estática con bordes rasgados (las roturas, a ×6-×12) aquí y allá (BURST_*)
 --   Con DESTELLOS apagado: sin ráfagas, y la fila y la visión doble a la mitad.
+--   · LO DEJA IR (`level.mmLetGo`, al vencer en la pelea al revés: types/bosses/mirror_hero.lua): en LETGO_T s la
+--     estática, la onda, la aberración y los sucesos se van, y vuelve el COLOR (la mente se calma)
 --   (LA IMAGEN QUE SE CONGELABA un instante se quitó el 2026-12-18, el usuario)
 -- Sin shaders (alguna plataforma, o no compila): el nivel se ve normal (MirrorMind.apply devuelve el lienzo tal cual).
 --   MirrorMind.active(level)       ¿lleva el efecto?
@@ -29,6 +31,7 @@ MirrorMind.PALE  = 0.30          -- cuánto se aclara y aplana hacia el gris cla
 MirrorMind.WAVE  = 1.0           -- la onda (px de pantalla, aprox. ×2)
 MirrorMind.CA    = 1.5           -- la aberración cromática (px de pantalla)
 MirrorMind.VIGN  = 0.45          -- lo que oscurece la viñeta en las esquinas
+MirrorMind.LETGO_T      = 4.0             -- s en que se calma al dejarlo ir
 MirrorMind.ROW_EVERY    = { 2.5, 6.0 }    -- s entre filas que se deslizan (de … a …)
 MirrorMind.ROW_FOR      = { 0.35, 0.7 }   -- lo que dura (va y vuelve)
 MirrorMind.ROW_SHIFT    = { 14, 44 }      -- px de pantalla
@@ -200,17 +203,26 @@ function MirrorMind.apply(src, level, camX, camY)
     local live = level ~= nil                    -- (sin nivel — fotos de los arneses —: solo el aspecto, sin sucesos)
     updateGlitch(now)
     local soft = calm and 0.5 or 1.0
+    -- (lo deja ir: todo baja a 0 y el color vuelve, en LETGO_T s desde que se ve)
+    local still = 1
+    if level and level.mmLetGo then
+        level.mmLetGoAt = level.mmLetGoAt or now
+        still = 1 - math.min(1, (now - level.mmLetGoAt) / MirrorMind.LETGO_T)
+        still = still * still
+        soft = soft * still
+        if still < 1 then gh = 0 end
+    end
     updateRow(now, level, camY or 0, h, soft)
     if live then updateGhost(now, soft) else GHOST[1] = 0 end
-    if calm or not live then burst.n = 0 else updateBurst(now, w, h) end
+    if calm or not live or still < 1 then burst.n = 0 else updateBurst(now, w, h) end
     sh:send('time', now % 1000)
     SIZE[1], SIZE[2] = w, h
     sh:send('size', SIZE)
-    sh:send('colorK', MirrorMind.COLOR)
-    sh:send('pale', MirrorMind.PALE)
+    sh:send('colorK', MirrorMind.COLOR + (1 - MirrorMind.COLOR) * (1 - still))
+    sh:send('pale', MirrorMind.PALE * still)
     sh:send('wave', MirrorMind.WAVE * soft)
-    sh:send('ca', MirrorMind.CA)
-    sh:send('vign', MirrorMind.VIGN)
+    sh:send('ca', MirrorMind.CA * still)
+    sh:send('vign', MirrorMind.VIGN * (0.5 + 0.5 * still))
     GLITCH[1], GLITCH[2], GLITCH[3] = gy, gh, gs
     sh:send('glitch', GLITCH)
     sh:send('rowband', ROWB)

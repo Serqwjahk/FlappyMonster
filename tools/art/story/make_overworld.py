@@ -374,10 +374,10 @@ for a in CRITTERS:
 # El jefe de cada mundo, en pequeño junto a su castillo (sus sprites del juego; fw = ancho de cuadro)
 BOSS_ART = {
     'pradera':   {'img': 'assets/images/bosses/megagummy/body-Sheet.png', 'fw': 16, 'over': 'assets/images/bosses/megagummy/crown.png', 'overBig': True},
-    'costa':     {'img': 'assets/images/bosses/megacrabby/crab1.png'},
+    'costa':     {'img': 'assets/images/enemies/pufferfish/puffer_fish-Sheet.png', 'fw': 16},   # (el Pez Globo Gigante; el Mega Crabby es secreto)
     'fortaleza': {'img': 'assets/images/bosses/miniboss1/ship.png', 'fly': True, 'under': 'assets/images/bosses/miniboss1/monster/Idle1.png'},
     'nieve':     {'img': 'assets/images/bosses/snowboss/body-Sheet.png', 'fw': 16},          # (la Gran Bola de Nieve)
-    'cuevas':    {'img': 'assets/images/bosses/megagloomy/body-Sheet.png', 'fw': 38, 'glow': 'assets/images/bosses/megagloomy/glow-Sheet.png'},
+    'cuevas':    {'img': 'assets/images/enemies/hopper/cueva-Sheet.png', 'fw': 16},              # (el Saltarín Gigante; el Mega lúgubre es secreto)
     'final':     {'img': 'assets/images/bosses/mirror/Body_ArmsDown.png', 'over': 'assets/images/bosses/mirror/Head_Down.png', 'invert': True},
 }
 

@@ -133,11 +133,16 @@ function StorySlotState:_go()
     local cx, cy = self:_cartCenter(self.inserting.slot)
     local map = self.c.map
     local nextState, nextArgs = map, nil
+    -- (la OFERTA del tutorial va DESPUÉS de la intro — 2026-12-18, docs/design/story-integration-review-2026-12.md A4 —:
+    --  el monstruo aprende a moverse a pie cuando ya ha perdido el aleteo, al caer en la Pradera; antes iba delante)
+    local offer = self.inserting.new and self.c.offerTutorial and TutorialOffer.shouldOffer()
     if self.inserting.new and self.c.introFilm then
-        nextState, nextArgs = 'story_film', { film = self.c.introFilm, onDone = function() gStateMachine:change(map) end }
-    end
-    if self.inserting.new and self.c.offerTutorial and TutorialOffer.shouldOffer() then
-        return Transition.go('tutorial_offer', { state = nextState, args = nextArgs }, cx, cy)
+        nextState, nextArgs = 'story_film', { film = self.c.introFilm, onDone = function()
+            if offer then return gStateMachine:change('tutorial_offer', { state = map }) end
+            gStateMachine:change(map)
+        end }
+    elseif offer then
+        nextState, nextArgs = 'tutorial_offer', { state = map }
     end
     Transition.go(nextState, nextArgs, cx, cy)
 end

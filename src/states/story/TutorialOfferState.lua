@@ -1,6 +1,7 @@
 -- src/states/story/TutorialOfferState.lua
 -- La OFERTA del tutorial (0.5.191; el usuario: «sí, de forma opcional»): la primera vez que se empieza una historia
--- nueva en este aparato, antes de la intro, se pregunta si se quiere jugar el nivel tutorial (docs/design/tutorial-level.md).
+-- nueva en este aparato, DESPUÉS de la intro (2026-12-18; antes iba delante, cuando en la historia aún vuela), se pregunta
+-- si se quiere jugar el nivel tutorial (docs/design/tutorial-level.md).
 -- Solo se ofrece una vez (Settings.tutorialOffered, que también marca entrar al tutorial desde el menú de Aventura).
 -- Lo lleva quien tenga `offerTutorial` en su campaña (src/story/Campaigns.lua).
 --   gStateMachine:change / Transition.go('tutorial_offer', { state = a dónde se sigue, args = sus argumentos })

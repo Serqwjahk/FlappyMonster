@@ -52,8 +52,10 @@
       { "id": "logo",      "bpm": 120, "beats": 32, "in": "fade", "cues": { "logo": 0, "roll": 16 }, "src": { "track": "map_pradera", "part": "file", "bar": 0, "bars": 8 } },
       { "id": "pradera",   "bpm": 136, "beats": 32, "in": "cut",  "cues": {}, "src": { "track": "pradera_1", "part": "loop", "bar": 0, "bars": 8 } },
       { "id": "costa",     "bpm": 122, "beats": 32, "in": "cut",  "cues": {}, "src": { "track": "costa_1", "part": "loop", "bar": 0, "bars": 8 } },
+      { "id": "jungla",    "bpm": 138, "beats": 32, "in": "cut",  "cues": {}, "src": { "track": "jungla_1", "part": "loop", "bar": 0, "bars": 8 } },
       { "id": "fortaleza", "bpm": 140, "beats": 32, "in": "cut",  "cues": {}, "src": { "track": "fortaleza_1", "part": "loop", "bar": 0, "bars": 8 } },
-      { "id": "nieve",     "bpm": 148, "beats": 32, "in": "cut",  "cues": {}, "src": { "track": "nieve_1", "part": "loop", "bar": 0, "bars": 8 } },
+      { "id": "nieve",     "bpm": 144, "beats": 32, "in": "cut",  "cues": {}, "src": { "track": "montana_1", "part": "loop", "bar": 0, "bars": 8 } },
+      { "id": "costa_helada", "bpm": 148, "beats": 32, "in": "cut", "cues": {}, "src": { "track": "nieve_1", "part": "loop", "bar": 0, "bars": 8 } },
       { "id": "cuevas",    "bpm": 104, "beats": 32, "in": "cut",  "cues": {}, "src": { "track": "cuevas_1", "part": "loop", "bar": 0, "bars": 8 } },
       { "id": "volcan",    "bpm": 164, "beats": 32, "in": "cut",  "cues": {}, "src": { "track": "volcan_1", "part": "loop", "bar": 0, "bars": 8 } },
       { "id": "crab",      "bpm": 186, "beats": 32, "in": "cut",  "cues": {}, "src": { "track": "crab_tantrum_normal", "part": "loop", "bar": 0, "bars": 8 } },
@@ -61,7 +63,7 @@
       { "id": "mirror",    "bpm": 158, "beats": 24, "in": "cut",  "cues": {}, "src": { "track": "mirror_boss", "part": "loop", "bar": 0, "bars": 6 } },
       { "id": "fight",     "bpm": 158, "beats": 16, "in": "cut",  "cues": {}, "src": { "track": "mirror_boss", "part": "loop", "bar": 32, "bars": 4 } },
       { "id": "fight2",    "bpm": 158, "beats": 32, "in": "cut",  "cues": {}, "src": { "track": "mirror_boss", "part": "loop", "bar": 68, "bars": 8 } },
-      { "id": "finale",    "bpm": 132, "beats": 28, "in": "cut",  "cues": { "fly": 1, "crash": 3, "slide": 7, "fall": 10, "thanks": 12 }, "src": { "track": "victory", "part": "loop", "bar": 0, "bars": 6 } }
+      { "id": "finale",    "bpm": 132, "beats": 28, "in": "cut",  "cues": { "fly": 1, "seal": 4, "calm": 7, "away": 10, "thanks": 12 }, "src": { "track": "victory", "part": "loop", "bar": 0, "bars": 6 } }
     ]
   }
 }

@@ -11,8 +11,8 @@
 --   mirror     sale lo último (en su último pulso se prepara la arena de la pelea)
 --   fight, fight2   LA PELEA: el monstruo contra el Espejo en su arena, a pantalla completa, jugada de verdad (física del
 --              juego, src/story/CreditsFight.lua lleva al monstruo); la misma cada vez: lo vence al final de la música
---   finale     el Espejo explota, sale volando hacia la cámara, se ESTRELLA contra la pantalla (cristal roto), resbala
---              y cae; "¡GRACIAS POR JUGAR!" y ahí termina
+--   finale     el Espejo, vencido, vuelve volando a SU ESPEJO (entero) y se queda dentro, ya solo un reflejo (antes se
+--              estrellaba contra la pantalla); el espejo se va y ¡GRACIAS POR JUGAR!
 local Stage = require 'src/story/Stage'
 local K = require 'src/story/films/common'
 local PixelFont = require 'src/ui/PixelFont'
@@ -240,7 +240,7 @@ local function drawScroll(c, gt)
 end
 
 -- ── Escenas que suben ───────────────────────────────────────────────────────
-local SCROLL = { 'logo', 'pradera', 'costa', 'fortaleza', 'nieve', 'cuevas', 'volcan', 'crab', 'bola', 'mirror' }
+local SCROLL = { 'logo', 'pradera', 'costa', 'jungla', 'fortaleza', 'nieve', 'costa_helada', 'cuevas', 'volcan', 'crab', 'bola', 'mirror' }
 for _, id in ipairs(SCROLL) do
     F[id] = { update = function(c) tickStages(c); fireworks(c) end,
               draw = function(c) background(c); drawFireworks(c); drawScroll(c, c.film.t) end }
@@ -307,25 +307,18 @@ F.fight = {
 }
 F.fight2 = { update = F.fight.update, draw = F.fight.draw }
 
--- ── EL FINAL: el Espejo vencido explota, sale volando hacia la cámara y se ESTRELLA contra la pantalla ──────
+-- ── EL FINAL: el Espejo vencido vuelve a SU ESPEJO ────────────────────────────────────────────────────────────
+-- (2026-12-18, el usuario: antes salía volando y se ESTRELLABA contra la pantalla — cristal roto —; el final de la
+--  historia lo devuelve dentro del espejo, así que los créditos también: docs/design/story-integration-review-2026-12.md)
 -- Al empezar (con la música de la victoria): si por lo que sea no estaba vencido, se le da el último golpe (la pelea
 -- es la misma cada vez, pero que el final no dependa de ello). Sigue explotando en la arena (sus explosiones de
--- verdad: 'dying_hold') hasta `fly`: entonces la película se lo lleva — sale de la arena hacia el centro de la
--- pantalla haciéndose enorme y dando vueltas (volteándose, sin girar: pixel art) —; en `crash` se estrella: cristal
--- roto (assets/images/fx/screen_crack.png), golpe, temblor; se queda pegado y en `slide` empieza a resbalar por el
--- cristal; en `fall` se despega y cae fuera; en `thanks`, ¡GRACIAS POR JUGAR! Y termina ahí.
-local CRACK_S = 5                                  -- escala del cristal roto
-local BIG = 4                                      -- lo grande que llega a la pantalla (× su tamaño en la arena)
-local crackImg
-local function crack()
-    if crackImg == nil then
-        local ok, im = pcall(love.graphics.newImage, 'assets/images/fx/screen_crack.png')
-        if ok then im:setFilter('nearest', 'nearest') end
-        crackImg = ok and im or false
-    end
-    return crackImg or nil
-end
--- El Espejo dibujado a escala k con su centro en (x, y) de la pantalla (su dibujo de siempre, con los ojos en X)
+-- verdad: 'dying_hold') hasta `fly`: el ESPEJO dorado baja al centro de la pantalla (entero, Stage.mirror) y el Espejo
+-- sale de la arena hacia él, en arco y volteándose (pixel art: sin girar), encogiendo; en `seal` entra en el cristal:
+-- destello, brillo; DENTRO patalea un momento y en `calm` se queda quieto, ya solo un reflejo; en `away` el espejo sube
+-- y se va; en `thanks`, ¡GRACIAS POR JUGAR! Y termina ahí.
+local MIRROR_FEET = 0.80                           -- los pies del espejo, en fracción del alto de la pantalla
+local INSIDE_K = 0.9                               -- su tamaño dentro del cristal (× el de la arena)
+-- El Espejo dibujado a escala k con su centro en (x, y) de la pantalla (su dibujo de siempre)
 local function drawMirror(m, x, y, k, flip)
     love.graphics.push()
     love.graphics.translate(math.floor(x), math.floor(y))
@@ -333,31 +326,35 @@ local function drawMirror(m, x, y, k, flip)
     m:render(m.x, m.y)
     love.graphics.pop()
 end
--- Dónde está el Espejo en cada momento del final: → x, y, escala, volteado (±1); nil = ya no se ve
+-- Dónde está el ESPEJO (el marco): → x, pies; nil = aún no / ya no
+local function frameAt(c, t)
+    local tf, ta = c.at('fly'), c.at('away')
+    if t < tf then return nil end
+    local x = math.floor(WINDOW_W / 2)
+    local feet = math.floor(WINDOW_H * MIRROR_FEET)
+    local u = K.clamp((t - tf) / c.b(1.5))
+    feet = math.floor(lerp(-20, feet, K.elastic(u)))                   -- (baja desde arriba)
+    if t >= ta then
+        local v = (t - ta) / c.b(2)
+        if v > 1.3 then return nil end
+        feet = math.floor(WINDOW_H * MIRROR_FEET - K.easeIn(K.clamp(v)) * (WINDOW_H + 300))   -- (sube y se va)
+    end
+    return x, feet
+end
+-- Dónde está el Espejo (el jefe) mientras vuela hacia el cristal: → x, y, escala, volteado; nil = ya está dentro
 local function flight(c, t)
     local m = c.shared.boss
     local f0 = c.shared.flyFrom
     if not (m and f0) then return nil end
-    local tf, tc, ts, tl = c.at('fly'), c.at('crash'), c.at('slide'), c.at('fall')
-    local hx, hy = math.floor(WINDOW_W / 2), math.floor(WINDOW_H * 0.42)
-    if t < tc then
-        local u = (t - tf) / (tc - tf)
-        local k = K.easeIn(u)                                          -- (acelerando hacia la cámara)
-        local x = lerp(f0.x, hx, k)
-        local y = lerp(f0.y, hy, k) - math.sin(u * math.pi) * 160      -- (en arco, saltando hacia arriba)
-        local flip = (math.floor(u * 10) % 2 == 0) and 1 or -1          -- (da vueltas: se voltea)
-        return x, y, 1 + (BIG - 1) * k, flip
-    end
-    -- pegado al cristal: aplastado contra él; luego resbala (cada vez más rápido) y se despega y cae
-    local squash = 1 + 0.12 * math.exp(-(t - tc) * 10)
-    if t < ts then return hx, hy, BIG * squash, 1 end
-    if t < tl then
-        local u = (t - ts) / (tl - ts)
-        return hx, hy + K.easeIn(u) * 90, BIG, 1
-    end
-    local u = (t - tl) / c.b(2)
-    if u > 1.2 then return nil end
-    return hx, hy + 90 + u * u * (WINDOW_H + 200), BIG * (1 - 0.35 * K.clamp(u)), 1
+    local tf, ts = c.at('fly'), c.at('seal')
+    if t >= ts then return nil end
+    local gx, gy = Stage.glassCenter(math.floor(WINDOW_W / 2), math.floor(WINDOW_H * MIRROR_FEET))
+    local u = (t - tf) / (ts - tf)
+    local k = K.easeIn(u)
+    local x = lerp(f0.x, gx, k)
+    local y = lerp(f0.y, gy, k) - math.sin(u * math.pi) * 160          -- (en arco)
+    local flip = (math.floor(u * 10) % 2 == 0) and 1 or -1              -- (se voltea)
+    return x, y, lerp(1, INSIDE_K, k), flip
 end
 
 F.finale = {
@@ -381,56 +378,57 @@ F.finale = {
             c.shared.flyFrom = { x = m.x - (st.cx or 0), y = m.y - (st.cy or 0) }
             m.state, m.deadTimer, m.alive = 'dying_fall', 0, false         -- (la arena ya no lo dibuja: ahora es de la película)
             c.sfx('bossExplode', 0.8)
-            c.sfx('mirrorWarp', 0.7)
+            c.sfx('mirrorPortal')
             Stage.spark(c.shared.flyFrom.x, c.shared.flyFrom.y, 24, 30, 320, { life = 0.7, s = 4 })
         end },
-        { cue = 'crash', fn = function(c)
-            c.sfx('iceBreak', 0.8)
-            c.sfx('bossExplode', 0.6)
-            c.sfx('gpImpact', 0.7)
-            Stage.spark(math.floor(WINDOW_W / 2), math.floor(WINDOW_H * 0.42), 30, 60, 420, { life = 0.9, s = 4 })
+        { cue = 'seal', fn = function(c)
+            c.sfx('mirrorWarp')
+            c.sfx('storyRestore', 1.2, 0.7)
+            local gx, gy = Stage.glassCenter(math.floor(WINDOW_W / 2), math.floor(WINDOW_H * MIRROR_FEET))
+            Stage.spark(gx, gy, 26, 40, 300, { life = 0.8, s = 3 })
         end },
-        { cue = 'fall', fn = function(c) c.sfx('mirrorWarp', 0.6) end },
+        { cue = 'calm', fn = function(c)
+            local m = c.shared.boss                                       -- (ya solo un reflejo: su pose de siempre)
+            if m then m.state, m.frame, m.puff, m.facing = 'calm', 3, 1, 1 end
+        end },
+        { cue = 'away', fn = function(c) c.sfx('mirrorAppear', 0.8) end },
         { cue = 'thanks', fn = function(c) c.sfx('storyRestore') end },
     },
     draw = function(c, t)
-        -- (el golpe contra la pantalla: tiembla todo un momento)
-        local sh = 0
-        if t >= c.at('crash') then sh = 14 * math.exp(-(t - c.at('crash')) * 6) end
-        love.graphics.push()
-        if sh > 0.5 then love.graphics.translate(math.floor((math.random() * 2 - 1) * sh), math.floor((math.random() * 2 - 1) * sh)) end
         background(c)
         -- la arena se apaga un poco cuando llega el gracias
         drawFight(c, 1 - 0.55 * smooth(c.k(c.at('thanks'), c.at('thanks') + c.b(2))))
-        love.graphics.pop()
         local m = c.shared.boss
+        local fx, ffeet = frameAt(c, t)
+        local ts, tc = c.at('seal'), c.at('calm')
+        if fx then
+            local o = { whole = true }
+            if m and t >= ts then
+                -- DENTRO: patalea (se voltea y tiembla) hasta `calm`; luego quieto, ya solo un reflejo
+                o.reflection = function(gx, gy)
+                    local kick = t < tc and math.max(0, 1 - (t - ts) / (tc - ts)) or 0
+                    local flip = (kick > 0 and math.floor(t * 8) % 2 == 0) and -1 or 1
+                    local jx = math.floor((math.random() * 2 - 1) * 6 * kick)
+                    drawMirror(m, gx + jx, gy + 30, INSIDE_K, flip)
+                end
+            end
+            Stage.mirror(fx, ffeet, o)
+            if t >= ts then Stage.flash(0.6 * (1 - c.k(ts, ts + 0.3))) end
+        end
         local x, y, k, flip = flight(c, t)
         if m and x then drawMirror(m, x, y, k, flip) end
-        -- el cristal roto, desde el golpe hasta el final (está EN la pantalla: no tiembla)
-        if t >= c.at('crash') then
-            local im = crack()
-            if im then
-                local a = math.min(1, (t - c.at('crash')) / 0.06)
-                love.graphics.setColor(1, 1, 1, a)
-                love.graphics.draw(im, math.floor(WINDOW_W / 2), math.floor(WINDOW_H * 0.42), 0, CRACK_S, CRACK_S,
-                                   im:getWidth() / 2, im:getHeight() / 2)
-                love.graphics.setColor(1, 1, 1, 1)
-            end
-            Stage.flash(0.7 * (1 - c.k(c.at('crash'), c.at('crash') + 0.25)))
-        end
         Stage.drawSparks()
         if t >= c.at('thanks') then
             local u = c.k(c.at('thanks'), c.at('thanks') + c.b(2))
             local msg = L('credits.thanks')
             local s = 8
             while s > 3 and PixelFont.width(msg, s) > WINDOW_W - 80 do s = s - 1 end
-            local y = math.floor(lerp(-100, WINDOW_H * 0.64 - PixelFont.height(s) / 2, K.elastic(u)))      -- (bajo el golpe: que se lea)
+            local y = math.floor(lerp(-100, WINDOW_H * 0.5 - PixelFont.height(s) / 2, K.elastic(u)))
             PixelFont.shadow(msg, math.floor((WINDOW_W - PixelFont.width(msg, s)) / 2), y, s, 1, { 1, 0.9, 0.35 })
         end
     end,
 }
 
--- (para las pruebas: la disposición de los bloques — dónde está cada uno y a qué velocidad sube —)
 function F._newFight(c) return newFight(c) end
 function F._fightY(st) return fightY(st) end
 function F._layout(c) return getLayout(c) end

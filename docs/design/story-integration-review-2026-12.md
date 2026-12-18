@@ -1,6 +1,7 @@
 # Story integration review (2026-12-18)
 
-**Status:** review + proposal, nothing built. The user asked for a thorough review of the written story, the story as
+**Status:** review done; the user's decisions (2026-12-18) are in section 6 and everything fixable was fixed the same
+day (0.5.296). Open: the Starway as the 9th island and where the mind levels open on the map (section 7). The user asked for a thorough review of the written story, the story as
 the game tells it (films, map scenes, collection cards, credits) and everything not yet connected (the Starway island,
 the Mirror's mind levels, the Flappy prequel), so that the plot holds together now and later.
 
@@ -209,3 +210,65 @@ Then, per decision: D4 (small), D3 (the two film scenes + the story line), D6, D
 
 **Only a person can judge:** every film after these changes (nothing in the films is verified by watching), and the music
 of any new film scene (verified by numbers only).
+
+## 6. The user's decisions (2026-12-18)
+
+| # | Decision |
+|---|---|
+| D1 | **The Starway is a 9th island, but with NO relation to the shards or splinters**: something different. It cannot be post-game, because by then the monster can fly and its levels are made for one that cannot. Its boss needs no normal version. |
+| D2 | **a.** Winning El Monstruo, the Mirror lets go and stays inside a WHOLE mirror. |
+| D3 | **a.** The Evil Monster's shard only powers the ship. |
+| D4 | **a.** The tutorial is offered after the intro. |
+| D5 | **No** Mother Mole (discarded). |
+| D6 | **Yes**: the Jungle and the Frozen Coast in the credits, and the finale changed. |
+
+**Built the same day (0.5.296):**
+- A1: Pufferfish and Hopper castles.
+- A2: their "normal" sprites.
+- A3: the Queen, Scorpion and Tifón shrink.
+- A4 / D4: the tutorial after the intro.
+- D3: the ship lights up / sputters, `shards.json` `powers`.
+- D2: `mmLetGo`, the colour comes back.
+- D6: 10 credit stages, the medley with jungla_1 / montana_1 / nieve_1, and the finale into the mirror.
+- C: the stale docs.
+
+B3 no longer applies (D1: the Golem needs no normal form). A5's Mega Crabby strip stays: it is the credit of
+its music's motif. The `bola` strip still shows the Icy Mega Crabby under the Snowball Boss's music (left as is).
+
+## 7. Still to decide
+
+### The Starway, 9th island without shards: a proposal
+
+**Why the monster goes there (something different from the mirror):** the map already has CANNONS between islands
+(the comic crossing). Proposal: one cannon fires too high. The monster sails up through the clouds and lands on the
+Starway, an island floating in the night sky whose stars and crystal keep a beat. On foot again, it has to find the way
+back down. The Metronome Golem is not a grown enemy but the island's GUARDIAN, the stone metronome of the Sanctuary of
+the Beat. It keeps the island in time and blocks the way down. Beating it opens the way down (a falling star, a beam or
+a cloud stair to the next island). No shard, no splinter, no fury: a detour with its own music.
+
+**Where:**
+- **Proposal: between the Caves and the Volcano** (it becomes world 8, the Volcano world 9). It is the last breath
+  before the end, the night sky before the eruption, and the hardest rhythm levels fit there.
+- **Alternative: between the Frozen Coast and the Caves.**
+
+Either way it is an INSERTION: saves count worlds by position. The Jungle (0.5.99) was inserted the same way, and
+`story-mode` keeps the rule used then. The `open` flags carry it.
+
+**What it needs:**
+- `Worlds.LIST`: one entry with `via_estelar`, `pulsar`, bonus `escenario_estelar`, boss `santuario_del_compas`.
+- Its map island in the sky, and the cannon that overshoots (`make_overworld.py`).
+- The intro card already exists (`Worlds.INTRO.estelar`); a `map_estelar` track would be new music.
+- Any film or map scene for the overshoot (no text, as always).
+- The films need nothing: the Starway has no shard, so `fury` / `shrink` / the wave skip it.
+- **Two levels only** today (the others have 3-4). Either it stays a short island, or one or two more are made.
+
+**Questions:**
+1. The cannon overshoot as the reason, or another idea?
+2. Before the Volcano, or between the Frozen Coast and the Caves?
+3. Two levels, or one or two more?
+
+### Where the Mirror's mind opens on the map
+
+Proposal: a secret node at the crater, from the Volcano's castle, that opens after the ending (`Worlds.secrets`
+entry with `after = { 'ruta_del_espejo' }`, its path in the map generator). It is played as one node: the mind level
+chains into El Monstruo (`nextLevel`). Alternative: after the true ending (the Mashup).

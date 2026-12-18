@@ -262,3 +262,6 @@ conflicts with the sections above, the sections above describe the current behav
   Before/after: `FlappyMonster_pruebas/retema_costa/`. (3) VICTORY music was very quiet: the results screens used fixed
   volumes (0.6 / 0.4, tuned for the borrowed track) × 0.45 while counting; now they take the catalog volume (levels.py,
   victory target −14 LUFS effective) and duck to 60 %.
+- 2026-12-18: the castles of the Coast and the Caves showed the Mega Crabby and the Mega Gloomy (secret bosses since
+  they were replaced); `BOSS_ART` now draws the Giant Pufferfish and the Giant Hopper (their enemies' sheets, frame 1;
+  `make_overworld.py`, only those two entries of `overworld.json` changed).

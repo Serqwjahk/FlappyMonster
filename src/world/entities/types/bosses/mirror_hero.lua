@@ -69,13 +69,13 @@ function Hero:toPlatforms(level)
 end
 
 -- Cae: el espejo se rompe del todo (se destapan las caras)
+-- (vencido: el Espejo LO DEJA IR — el usuario, 2026-12-18, docs/design/story-integration-review-2026-12.md D2 —: el
+--  espejo NO se rompe — antes saltaban cristales —; las caras se destapan y la mente se calma — `mmLetGo`: la estática
+--  se va y vuelve el color, src/fx/MirrorMind.lua —; se queda dentro de un espejo entero, ya solo un reflejo)
 function Hero:onDefeat()
     Mirror.onDefeat(self)
     local level = self.levelRef
-    if level then level.mmUncovered = true end
-    Sound.play('glassHit')
-    Entity.emitFx('mirror_shards', self.x, self.y)
-    Entity.emitFx('shake_small', self.x, self.y)
+    if level then level.mmUncovered, level.mmLetGo = true, true end
 end
 
 return {

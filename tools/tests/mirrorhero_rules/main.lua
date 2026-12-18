@@ -9,7 +9,7 @@
 --   recarga     fase 1: tras un ataque, ESPECIAL no hace nada hasta la recarga; fase 2: dos seguidos
 --   caza        deja de copiar, se sube a las plataformas y salta sobre el jugador desde ellas
 --   cristal     sale el cristal roto (pronto, y al pasar de fase) y El Monstruo se va a una plataforma
---   muerte      el último golpe: cae, las caras se destapan y la zona se suelta
+--   muerte      el último golpe: cae, las caras se destapan, la mente se calma (`mmLetGo`, sin cristales) y la zona se suelta
 --   entrada     la entrada genérica acaba ('ready') con el paso de la partida
 --   dificultad  su vida cambia con la dificultad (bossHp, como todos los jefes), distinta en cada una
 --   musica      en la pelea suena `mente_espejo_jefe`
@@ -251,7 +251,9 @@ function cases.muerte()
     check('muerte', h:isDying() or h.alive == false or seen.dying_hold, ('cae (estados: %s) · caras destapadas=%s · zona=%s'):format(
         table.concat((function() local t = {} for k in pairs(seen) do t[#t + 1] = k end; return t end)(), ','),
         tostring(level.mmUncovered), tostring(h.zone.state)))
-    check('muerte', level.mmUncovered == true, 'el espejo se rompe: se destapan las caras')
+    check('muerte', level.mmUncovered == true and level.mmLetGo == true,
+        ('lo deja ir (el espejo sigue entero): caras destapadas=%s · la mente se calma=%s'):format(
+            tostring(level.mmUncovered), tostring(level.mmLetGo)))
 end
 
 function cases.entrada()

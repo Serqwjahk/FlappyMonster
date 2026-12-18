@@ -13,7 +13,7 @@ Common to all:
 - It shrinks with the mirror's light in the ending.
 - They are built from mechanics that already exist.
 
-## 1. The Mother Mole — Meadow
+## 1. The Mother Mole — Meadow (DISCARDED by the user, 2026-12-18)
 - **Unlock:** in `pradera_explosiva`, a cracked wall that only a well-placed bomb opens, leading to a burrow going down (the secret exit).
 - **Lair:** an arena of soft dirt with patches of hard rock.
 - **Fight:**

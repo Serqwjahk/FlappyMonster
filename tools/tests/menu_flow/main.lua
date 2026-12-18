@@ -725,20 +725,26 @@ local function run()
     shot('story_pick')
     press('back', 0.3)
 
-    -- ── 3b. La OFERTA del tutorial: solo la primera vez que se crea una partida; EMPEZAR YA / atrás → la intro; JUGAR →
-    --        el nivel, y de cualquier salida del nivel → la intro (docs/design/tutorial-level.md)
+    -- ── 3b. La OFERTA del tutorial: solo la primera vez que se crea una partida, DESPUÉS de la intro (2026-12-18: el
+    --        monstruo aprende a ir a pie cuando ya perdió el aleteo); EMPEZAR YA / atrás → el mapa; JUGAR → el nivel, y de
+    --        cualquier salida del nivel → el mapa (docs/design/tutorial-level.md)
     do
         local S = require 'src/core/Settings'
         local keep = S.tutorialOffered
+        local Run = require 'src/story/Run'
+        local keepSlot = Run.slot
         local function newGame(flag)
             S.tutorialOffered = flag
             local slot = top()
             slot.inserting = { slot = 2, t = 0, new = true }
+            Run.open(2, 'normal')                                    -- (el mapa de después necesita una partida abierta)
             slot:_go()
             wait(1.2)
-            return name(top())
+            local film = name(top())
+            if top().onDone then top().onDone(); wait(0.3) end          -- (la intro, acabada: sigue lo de después)
+            return name(top()), film
         end
-        local first = newGame(false)
+        local first, film1 = newGame(false)
         shot('tutorial_offer')
         local marked = S.tutorialOffered == true
         press('back', 1.2)
@@ -793,11 +799,13 @@ local function run()
             ('entrando: %.2f → %.2f, escena %s · saliendo: %.2f, sigue a oscuras=%s · fuera: oscuro=%s'):format(dkMid, dk, tostring(fullIdx), dkOut, tostring(stillDark), tostring(lit)))
         gStateMachine:change(ret); wait(0.3)
         local after = name(top())
-        check('oferta', first == 'TutorialOfferState' and marked and skip == 'StoryFilmState' and again == 'StoryFilmState'
-              and played == 'AdventureState' and lvl == 'assets/levels/tutorial.json' and after == 'StoryFilmState',
-            ('1ª vez: %s (marcada=%s) · atrás: %s · 2ª vez: %s · JUGAR: %s %s · al salir del nivel: %s'):format(first, tostring(marked),
-             skip, again, played, tostring(lvl), after))
+        check('oferta', film1 == 'StoryFilmState' and first == 'TutorialOfferState' and marked and skip == 'StoryMapState'
+              and again == 'StoryMapState' and played == 'AdventureState' and lvl == 'assets/levels/tutorial.json'
+              and after == 'StoryMapState',
+            ('1ª vez: la intro (%s) y luego %s (marcada=%s) · atrás: %s · 2ª vez: %s · JUGAR: %s %s · al salir del nivel: %s'):format(
+             film1, first, tostring(marked), skip, again, played, tostring(lvl), after))
         S.tutorialOffered = keep
+        if keepSlot then Run.open(keepSlot) else Run.close() end
         gStateMachine:change('story_slots'); wait(0.5)
     end
 

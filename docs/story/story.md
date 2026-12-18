@@ -15,11 +15,17 @@ centre one (eight since the jungle, 0.5.99; how many there are is data: `assets/
   monster is left with what it can do physically and the little magic it has left: the **double jump**. That is why
   the adventure is on foot.
 - The other shards fall across the islands, one per island boss. Whoever finds one **grows and becomes furious**: this is **LA FURIA
-  DEL ESPEJO** ("The Fury of the Mirror"), and it is why every boss is the giant version of a normal enemy (the Evil
-  Ship's pilot found one like the rest).
+  DEL ESPEJO** ("The Fury of the Mirror"), and it is why every boss is the giant version of a normal enemy.
+- **The one exception: the Evil Monster** (the Fortress; the villain of the Flappy prequel, born without the flap). It
+  does not grow from its shard: it uses it to POWER its ship and its fortress (the user, 2026-12-18; decided in
+  [flappy-prequel](../design/flappy-prequel.md)). In the films its ship LIGHTS UP instead of growing and, in the
+  ending, SPUTTERS OUT instead of shrinking (`assets/story/shards.json` `powers`).
 
 Each beaten boss drops its shard; with all of them the mirror is restored, the Reflection goes back inside, the fury
 fades (the bosses shrink) and the monster **gets its flap back**.
+
+The tutorial is offered right after the intro film, when the monster lands in the Meadow on foot: it learns to move
+without the flap (before 2026-12-18 it came before the intro, while in the story it could still fly).
 
 There is no dialogue or text anywhere: animation and music only.
 
@@ -39,12 +45,12 @@ in story order.
 | Order | Id | Boss | Level | Position in the mirror |
 |---|---|---|---|---|
 | 1 | 1 | Gummy King | `reino_gummy` | top-left |
-| 2 | 2 | Giant Pufferfish (was Mega Crabby, now a secret boss) | `cala_resaca` | top-right |
+| 2 | 2 | Giant Pufferfish (was Mega Crabby, now a secret boss; its map and film art followed only on 2026-12-18) | `cala_resaca` | top-right |
 | 3 | 8 | Giant Rhino Beetle (the jungle, 0.5.99) | `templo_escarabajo` | right, upper |
 | 4 | 3 | Evil Ship | `fortaleza_malvada` | right, lower |
 | 5 | 4 | Snowball Boss (the Frozen Mountains, world 5) | `lago_helado` | bottom-right |
 | 6 | 5 | Icy Mega Crabby (the Frozen Coast, world 6, 0.5.100) | `glaciar_cangrejo` | bottom-left |
-| 7 | 6 | Giant Hopper (was Mega Gloomy Crabby, now a secret boss) | `gruta_del_farol` | left |
+| 7 | 6 | Giant Hopper (was Mega Gloomy Crabby, now a secret boss; its map and film art followed only on 2026-12-18) | `gruta_del_farol` | left |
 | 8 | 7 | The Mirror | `ruta_del_espejo` | centre (where it crashed) |
 
 - In the level: when the boss falls, its shard comes out of it and hovers; the player picks it up by touching it
@@ -75,7 +81,7 @@ more of them (`plus` in films.json); the times below are for today's 7 bosses + 
 | `reflex` The Reflection steps out | 21.3–26.3 s | The shards float around the empty frame; inside, its REFLECTION (inverted colours) appears and jumps out. | Low galloping drone; the mirror motif; when it lands, the head of the Mirror boss theme. |
 | `steal` It steals the flap | 26.3–33.8 s | The Reflection rips the flap out (an orb of magic), rises flapping and laughs; it keeps the centre shard. The monster tries: a jump, a second jump… and falls. The Reflection throws everything out of the crater. | La llamada, torn away, deflates; the Reflection sings it in its own voice; the laugh; drum roll. |
 | `scatter` A shard for each island | 33.8–39.4 s | On the map (all the islands): the bosses' shards (and the monster) cross the sky from the volcano and fall one by one. | One bell going DOWN per shard (the scale down to G#). |
-| `fury` The fury of the mirror | 39.4–47.4 s | One by one, close up: whoever finds a shard grows and becomes furious (before the shard each is its normal small enemy; the jungle's is a small Rhino Beetle). Then all the islands, reddened. | One hit going UP per boss; the dominant with a roll. |
+| `fury` The fury of the mirror | 39.4–47.4 s | One by one, close up: whoever finds a shard grows and becomes furious (before the shard each is its normal small enemy; the jungle's is a small Rhino Beetle; the Evil Monster's ship does not grow: it LIGHTS UP, the shard powers it). Then all the islands, reddened. | One hit going UP per boss; the dominant with a roll. |
 | `onfoot` On foot | 47.4–53.4 s | The monster lands in the Meadow. It gets up, tries to flap (just a little hop)… and starts walking. → MAP. | Silence; la llamada does not come out; and then it does, determined: it leads into the map music. |
 
 ### Ending (on picking up the last shard) — 54.8 s
@@ -87,7 +93,7 @@ more of them (`plus` in films.json); the times below are for today's 7 bosses + 
 | `whole` The mirror, whole | 17.0–19.5 s | Flash: the cracks vanish; rays of light. | The full chord and la llamada, fast, up high. |
 | `return` The Reflection returns | 19.5–24.5 s | The mirror pulls the Reflection in, kicking; out of the glass comes what it stole: the orb of the flap. | Its theme falls apart downward; the hit; two notes of la llamada. |
 | `light` The light crosses the islands | 24.5–30.5 s | On the map: a wave of light leaves the volcano and reaches each island: the FURY OF THE MIRROR goes out. | The map theme, full; one bell per island. |
-| `shrink` Small again | 30.5–38.5 s | One by one, close up: the bosses shrink (the Gummy, now without its crown). | The theme goes on, playful; a "pop" per boss. |
+| `shrink` Small again | 30.5–38.5 s | One by one, close up: the bosses shrink (the Gummy, now without its crown; the Evil Ship SPUTTERS OUT, smoking, back to plain junk). | The theme goes on, playful; a "pop" per boss. |
 | `flap` The flap | 38.5–45.7 s | The orb returns to the monster. It tries: one flap… two… and rises without stopping out of the chimney; its reflection, now only a reflection, imitates it. | Silence; with each flap, one more note of la llamada; and it rises. |
 | `home` Flying home | 45.7–54.8 s | It flies over the volcano; the sky becomes the Flappy mode's again, the pipes return; the logo. | The whole theme; with the logo, the final chord and la llamada on bells. |
 
@@ -113,18 +119,25 @@ The user's design and decisions of 2026-10-29 (analysis: [secrets-lore-analysis]
 built: [story-mode](story-mode.md#the-secrets-secret-exits-splinters-the-groove-and-the-mashup),
 [world-map](world-map.md#the-secret-nodes).
 
-- **The splinters.** When the mirror broke, tiny SPLINTERS flew off as well as the shards. Crabs that found one became
-  the "Mega" crabs, hidden in secret lairs reached through a SECRET EXIT in a level of their island (Arrecife Globo →
-  the Mega Crabby's lair; Templo del Eco → the Mega Gloomy's grotto). Each WEARS its splinter: the Mega Crabby a SHELL
-  CROWN, the Mega Gloomy an AMULET. Beaten, it drops the piece (crown / amulet with its splinter) and flees, still big,
-  like the main bosses. The player keeps the pieces.
+- **The splinters.** When the mirror broke, tiny SPLINTERS flew off as well as the shards. The creatures that found
+  one grew into the SECRET BOSSES, hidden in lairs reached through a SECRET EXIT in a level of their island. There are
+  five (the catalog: `assets/story/collectibles.json`, kind `splinter`), and each WEARS its splinter in a piece:
+  - the Mega Crabby (Arrecife Globo → its lair): a shell crown;
+  - the Mega Gloomy (Templo del Eco → its grotto): an amulet;
+  - the Carnivorous Queen (Templo de los Pesos → her garden): a dewdrop flower;
+  - the Triple Strike Scorpion (Caldera Roja → its nest): an obsidian clasp;
+  - Tifón (Taller de Trampas → the rooftops): a brass weather vane.
+
+  Beaten, each drops its piece and flees, still big, like the main bosses. The player keeps the pieces. (The Mother
+  Mole, once planned for the Meadow, was DISCARDED by the user on 2026-12-18.)
 - **The rule that holds it together:** losing the piece never shrinks anyone; only the restored mirror's LIGHT does.
-  In the ending the wave shrinks every boss grown by mirror power — the secret crabs too, if the player found them (at
-  their red nodes, all at once, in the wide shot of `shrink`). The GROOVE does not shrink: its disco ball, made of
+  In the ending the wave shrinks every boss grown by mirror power — the secret bosses too, if the player found them
+  (at their red nodes, all at once, in the wide shot of `shrink`; the Queen, the Scorpion and Tifón only since
+  2026-12-18: they had no art there and stayed giant). The GROOVE does not shrink: its disco ball, made of
   splinters, bounces the wave away (shown only when the player owns every splinter: then the Groove matters).
 - **Two endings.** Without every splinter (kind `splinter`) the game ends at the Mirror, exactly as before, nothing
   extra. With all of them (when the Mirror falls, or later when the last one is won), back on the map the Groove's
-  scene plays: its ball pulls the splinters out of the crown and the amulet (the player keeps the empty settings: state
+  scene plays: its ball pulls the splinters out of every piece (the player keeps the empty settings: state
   `stolen`, the cards say so), the ball is whole, and on its island and in the Mashup — the ball's dance field — the
   monster's flap is jammed (it sputters; elsewhere the adventure is on foot anyway). The Groove's island opens: the
   Groove, then the CRAB MEGA MASHUP. After beating the Groove, its ball's beams make the three small crabs (Icy Mega
@@ -133,6 +146,14 @@ built: [story-mode](story-mode.md#the-secrets-secret-exits-splinters-the-groove-
   their settings, everyone small and dancing, the flap free again, and the trophy: the Disco Ball.
 - No text anywhere, as always: the map scenes `groove`, `regrow`, `disco` and the ending's additions are animation and
   sound only. Not watched by a person yet.
+
+## After the story: the Mirror's mind (decided 2026-12-18, not connected yet)
+
+The Reflection, sealed back in the glass at the end, relives the journey remembered wrong (you play it:
+[mente-del-espejo](../design/mente-del-espejo.md)); the real monster is only shadows it cannot reach. In the last fight
+([mirror_hero](../bosses/mirror_hero.md)) it beats the monster in its own mind and LETS GO: the faces uncover, the static
+clears, the colour comes back, and it stays inside a WHOLE mirror, only a reflection now. No contradiction with the
+ending. Where it opens on the map: [story-integration-review-2026-12](../design/story-integration-review-2026-12.md).
 
 ## Open ideas (optional, from the user)
 

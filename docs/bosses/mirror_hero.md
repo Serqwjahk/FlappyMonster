@@ -28,6 +28,15 @@
 **Harnesses:** `mirrorhero_rules`; `hud_layout`, cases `espejo_intro`, `espejo_sigue`, `espejo_sin_intro` and
 `espejo_pelea` (captures `hud_espejo_pelea.png` and `_2`).
 
+## Winning: the Mirror lets go (2026-12-18)
+
+The user's decision ([story-integration-review-2026-12](../design/story-integration-review-2026-12.md) D2): when the
+Monster falls, the Mirror LETS GO and stays inside a WHOLE mirror, only a reflection, so there is no contradiction
+with the story's ending. `Hero:onDefeat` sets `level.mmUncovered` (the faces uncover) and `level.mmLetGo`: in
+`MirrorMind.LETGO_T` (4 s) the static, the wave, the aberration and the screen events fade out and the COLOUR comes
+back (`MirrorMind.apply`). Before: glass shards flew and the screen shook (the earlier decision, "the mirror ends
+broken"). Test: `mirrorhero_rules muerte`. The calming has not been watched yet.
+
 ## The intro and the look (0.5.282)
 
 - **No intro** (since 0.5.295; the user, 2026-12-18: "remove the cinematic intro from the fight"): no Mirror's-mind

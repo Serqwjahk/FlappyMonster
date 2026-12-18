@@ -265,7 +265,7 @@ function C.targets()
         for w = 1, Worlds.count() do
             for k, n in ipairs(Worlds.nodes(w)) do
                 if n.id == s.level then
-                    local tg = { w = w, normal = s.normal, shard = tostring(s.id) }
+                    local tg = { w = w, normal = s.normal, shard = tostring(s.id), powers = s.powers, tint = s.tint }
                     if n.boss then
                         tg.x, tg.y = SM.bossXY(w)
                         tg.castle = true
@@ -339,11 +339,14 @@ local function isSmall(size) return size and size <= C.SMALL + 0.005 end
 
 -- Tamaño de los jefes en el mapa: `sizes[i]` para cada uno de C.targets() (C.SMALL = todavía su enemigo normal);
 -- `mirror` = el del volcán. Los de mitad de isla y los enemigos normales los dibuja C.drawExtras
+-- (un fragmento que ALIMENTA una máquina — shards.json `powers`: la nave del Monstruo Malvado — no la hace crecer: la
+--  máquina se ve siempre a su tamaño y el `size` es su ENERGÍA — C.SMALL apagada, 1 encendida —: C.drawExtras)
 function C.setBosses(map, sizes, mirror)
     for i, tg in ipairs(C.targets()) do
         if tg.castle then
             local size = sizes[i] or 0
-            map.filmBoss[tg.w] = (isSmall(size) and tg.normal) and 0 or size
+            if tg.powers then map.filmBoss[tg.w] = size > 0 and 1 or 0
+            else map.filmBoss[tg.w] = (isSmall(size) and tg.normal) and 0 or size end
         end
     end
     map.filmBoss[C.mirrorWorld()] = mirror or 0
@@ -351,11 +354,34 @@ end
 
 -- Lo que el mapa no dibuja solo (dentro de `extra` de filmDraw, en coordenadas del mapa): los jefes de mitad de isla
 -- (no tienen castillo) y los enemigos normales de antes del fragmento
+-- La ENERGÍA de una máquina alimentada (0 apagada .. 1 encendida) con el tamaño que le toca
+function C.power(size) return math.max(0, math.min(1, ((size or 0) - C.SMALL) / (1 - C.SMALL))) end
+local halo
+local function hex(h)
+    h = (h or '#ffffff'):gsub('#', '')
+    return tonumber(h:sub(1, 2), 16) / 255, tonumber(h:sub(3, 4), 16) / 255, tonumber(h:sub(5, 6), 16) / 255
+end
+-- (encendida: un halo del color de su isla que late detrás y encima de ella — assets/images/fx/light_halo.png —)
+local function drawPower(tg, p, map)
+    if p <= 0 then return end
+    halo = halo or love.graphics.newImage('assets/images/fx/light_halo.png')
+    local r, g, b = hex(tg.tint)
+    local t = love.timer.getTime()
+    local k = (90 + 10 * math.sin(t * 7)) / halo:getWidth()
+    love.graphics.setBlendMode('add')
+    love.graphics.setColor(r, g, b, 0.55 * p)
+    love.graphics.draw(halo, math.floor(tg.x), math.floor(tg.y - 34), 0, k, k, halo:getWidth() / 2, halo:getHeight() / 2)
+    love.graphics.setBlendMode('alpha')
+    love.graphics.setColor(1, 1, 1, 1)
+end
+
 function C.drawExtras(map, sizes)
     love.graphics.setColor(1, 1, 1, 1)
     for i, tg in ipairs(C.targets()) do
         local size = sizes[i] or 0
-        if isSmall(size) and tg.normal then
+        if tg.powers then
+            drawPower(tg, C.power(size), map)
+        elseif isSmall(size) and tg.normal then
             map:_drawBossArt(tg.normal, tg.x, tg.y, tg.w, 0.62)          -- (su sprite, al tamaño de un enemigo del mapa)
         elseif tg.art and size > 0 then
             map:_drawBossArt(tg.art, tg.x, tg.y, tg.w, size)

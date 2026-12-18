@@ -6,7 +6,7 @@
 --   whole    el espejo, entero: las grietas se borran
 --   return   el espejo tira del Reflejo, que vuelve dentro y suelta lo que robó: el aleteo
 --   light    una onda de luz sale del volcán y recorre las islas: la furia del espejo se apaga
---   shrink   los jefes vuelven a ser pequeños
+--   shrink   los jefes vuelven a ser pequeños (la nave del Monstruo Malvado, que no creció, se apaga)
 --   flap     el monstruo recupera su magia: aletea... y sale volando por la chimenea
 --   home     vuela a casa; el cielo vuelve a ser el del modo Flappy, vuelven las tuberías; el logo
 local Stage = require 'src/story/Stage'
@@ -291,6 +291,8 @@ F.shrink = {
                 c.sfx('storyShrink', 0.9 + i * 0.06)
                 local tg = K.targets()[i]
                 Stage.spark(tg.x, tg.y - 24, 7, 30, 200, { life = 0.45, s = 2 })
+                -- (la nave del Monstruo Malvado no encoge: SE APAGA chisporroteando — shards.json `powers` —)
+                if tg.powers then Stage.spark(tg.x, tg.y - 30, 12, 18, 70, { vy = -50, life = 0.9, s = 3 }) end
             end
         end
     end,
