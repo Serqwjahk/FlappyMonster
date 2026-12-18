@@ -184,3 +184,10 @@ be him) without clutter. 5 and 7 cost almost nothing and add a lot of atmosphere
 
    Test: `mechanics espejo_escala` (every type at ×1 and ×1.8). Arena: `tools/levelgen/arenas/escalas.json`
    (`make_escalas.py`, `level_shots HITBOX=1`).
+
+## The user's edits (2026-12-17, 0.5.276)
+
+The user retouched the level in the editor: about 100 tiles, a stack of boxes at column 463, two avalanches at 437 and
+450, and one Gummy removed. **From now on `assets/levels/mente_espejo.json` carries hand edits: never rebuild it with
+`mente_espejo.py --write --force`** (it would wipe them). Changes go through the editor, or through a script that
+patches the file. Checked after the edits: `level_check` clean, and every stretch passes `level_solve`.
