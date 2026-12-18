@@ -54,7 +54,7 @@
   - JUMP or SPECIAL leaps: the Mirror's leap, landing on the mark, with the ground pound at the apex. On its own, it
     leaps at 1 s.
 - **The dive is your ground pound.**
-  - **Hit:** on the opponent it is a hit (1). You bounce and laugh with the Mirror's laugh.
+  - **Hit:** on the opponent it is a hit (2). You bounce and laugh with the Mirror's laugh.
   - **Miss:** you are dazed for 0.8 s (`DAZE_T`) and the opponent punishes.
   - **Platforms:** they stop the dive, as in the original. The opponent's starting spot is under one.
 - **Recharge:** 2 s between attacks. In the opponent's phase 2 / 3 you chain 2 / 3 attacks before the recharge
@@ -72,15 +72,16 @@
   - It repeats this 1 / 2 / 3 times by phase, going back to a platform each time.
   - Measured with the player standing still: 38 % of the time on platforms, 3 leaps in 12 s.
 - **Its copy can hurt you:** landing on your head takes 1; its copied ground pound takes 2.
-- **It is hurt only by a ground pound (1).** A stomp bounces off without damage.
+- **Damage, as in the original fight** (0.5.287, the user): a stomp takes 1, a ground pound 2 (your dive is one), with
+  no KO. Until then only the ground pound hurt it (1) and a stomp bounced off.
 - **Punish:** after your miss it breaks the copy and does the Mirror's 'perch' (0.4 s tell), 'leap' and 'dive' on you.
   It does this from where it stands.
 - **The broken glass:** first at 8 s of fight, then every 16 s, and when each phase starts (`phase1` 0.67, `phase2`
   0.34). Until 0.5.281 it came only in the last phase, when it was almost dead (the user).
   The opponent leaps to a platform (`leapToPlatform`, the Mirror's escape without the damage) and attacks from there.
   Touching the glass hurts it (1) and throws it up, as for the Mirror.
-- **Life:** 8 (+4 per extra player), scaled by the difficulty like every boss (`bossHp`): easy 6, normal 7,
-  original 8, extreme 9. It was 6 until 0.5.284; rounded, it was 5 / 5 / 6 / 7 and the user saw no scaling.
+- **Life:** 18 (+2 per extra player), the original Mirror's in `ruta_del_espejo` (0.5.287, the user: "it has
+  almost no life"), scaled by the difficulty (`bossHp`): easy 14, normal 16, original 18, extreme 21. It was 6, then 8.
 - **Its look:** the player's sprites in their own colours, with a light outline always (`Silhouette`). The pale filter
   of the mind took away the contrast the adaptive edge measures, and the almost-black monster disappeared.
 - **Death:** the Mirror's (falls, then the player's death). On defeat `level.mmUncovered` removes every black box

@@ -42,14 +42,10 @@ function Hero:phaseIndex()
 end
 function Hero:evadeChance() return EVADE[self:phaseIndex()] end
 
--- Pisotón: rebota (solo la caída del Espejo le hace daño). Ground pound: 1
-function Hero:interact(pa)
-    local r, a, b = Boss.interact(self, pa)
-    if r == 'stomp' then return 'bounce', a, (pa.x >= self.x) and 1 or -1 end
-    return r, a, b
-end
+-- El daño, el de la pelea original (el usuario, 2026-12-17): el pisotón quita 1 (Boss:stomp) y el ground pound 2 —sin
+-- dejarlo KO—; la caída del Espejo es un ground pound
 function Hero:pound(pa)
-    if self:damage(1, 'pound') and pa then pa.mmHit = true end
+    if self:damage(2, 'pound') and pa then pa.mmHit = true end
 end
 
 -- El jugador falló su caída (aturdido): salta sobre él y cae en ground pound
@@ -90,7 +86,7 @@ return {
     boss = { title = 'EL MONSTRUO' },
     hide = Boss.HIDE,
     defaults = { points = 25 },
-    props = Boss.props({ hp = 8, hpPerPlayer = 4 }, {
+    props = Boss.props({ hp = 18, hpPerPlayer = 2 }, {
         { key='delay', kind='number', label='Retardo de la copia', group='Monstruo', default=1.5,
           min=0.2, max=3, step=0.1, help='Segundos que tarda en repetir lo que hace el jugador (por fases, menos)' },
         { key='flipMin', kind='number', label='Invierte controles (mín. s)', group='Monstruo', default=2,

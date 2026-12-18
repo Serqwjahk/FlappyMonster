@@ -2,9 +2,9 @@
 -- los ataques del Espejo del jugador (src/player/PlayerMirror.lua), en su nivel real (assets/levels/mente_espejo_jefe.json):
 --   copia       El Monstruo repite lo que hace el jugador con retardo (anda hacia donde anduvo, más tarde)
 --   portal      ESPECIAL: se rompe (invulnerable), aparece en el espejo sobre El Monstruo, ← → lo mueven, ESPECIAL cae
---   golpe       la caída sobre él: -1, el jugador rebota y no queda aturdido
+--   golpe       la caída sobre él (ground pound): -2, el jugador rebota y no queda aturdido
 --   fallo       la caída fuera: el jugador aturdido DAZE_T y El Monstruo salta sobre él y cae en ground pound
---   pisoton     pisarle sin ground pound rebota sin daño
+--   pisoton     pisarle sin ground pound: -1 y rebota (como al Espejo)
 --   plataforma  ↑ + ESPECIAL: agachado en una plataforma de la arena; SALTO: salta y cae en ground pound sobre la marca
 --   recarga     fase 1: tras un ataque, ESPECIAL no hace nada hasta la recarga; fase 2: dos seguidos
 --   caza        deja de copiar, se sube a las plataformas y salta sobre el jugador desde ellas
@@ -123,7 +123,7 @@ function cases.golpe()
     pa.x = h.x
     press('special')
     run(level, es, pa, 90)
-    check('golpe', h.hp == hp0 - 1 and (pa.stunT or 0) <= 0 and pa.mm == nil and (pa.mmCd or 0) > 0,
+    check('golpe', h.hp == hp0 - 2 and (pa.stunT or 0) <= 0 and pa.mm == nil and (pa.mmCd or 0) > 0,
         ('vida %d → %d · sin aturdir=%s · ataque acabado y recargando=%s'):format(hp0, h.hp, tostring((pa.stunT or 0) <= 0),
             tostring(pa.mm == nil and (pa.mmCd or 0) > 0)))
 end
@@ -156,7 +156,7 @@ function cases.pisoton()
     pa.x, pa.y, pa.vy, pa.onGround = h.x, h.y - 2.2 * T, 200, false
     local bounced
     run(level, es, pa, 30, function() if pa.vy < -100 and not pa.onGround then bounced = true end end)
-    check('pisoton', h.hp == hp0 and bounced == true, ('sin daño=%s · rebota=%s'):format(tostring(h.hp == hp0), tostring(bounced)))
+    check('pisoton', h.hp == hp0 - 1 and bounced == true, ('vida %d → %d · rebota=%s'):format(hp0, h.hp, tostring(bounced)))
 end
 
 function cases.plataforma()
