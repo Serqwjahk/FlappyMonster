@@ -188,3 +188,31 @@ thing, and YOU are the villain: you crashed into it and broke it, and you keep i
 - **Its point of view.** It is escaping a monster.
 - **Risk.** Less of a duel, more of a run. It needs its own auto-scroll stretch, not a one-screen arena.
 
+## Chosen: I1 "You are the Mirror" — the design (the user, 2026-12-17: "how would the player control, move and use the real Mirror's attacks?")
+
+**Read first:** every rule below is one of the original's (`src/world/entities/types/bosses/mirror.lua`) seen from
+the other side.
+
+| The original Mirror | Here |
+|---|---|
+| A copy body that replays your inputs `delay` s late (1.0 / 0.85 / 0.7 of the prop) and flips them now and then | **The HERO (the Reflection, drawn as the normal monster) copies YOU**, 1.5 s late, flipping now and then. In its mind the Mirror is the real one and the monster its reflection |
+| It jumps away when you stand right above it (evade) | The hero does the same: you have to catch it, not just stand over it |
+| Every few seconds it shatters → **portal**: a floating mirror above you that follows you, locks 0.35 s, dives (a floor mark warns) | **YOU shatter with SPECIAL** (X / K, R on a pad) → you appear in the floating mirror above the hero. **← → steer the mirror** (the mark on the floor follows); **SPECIAL again or ↓ dives**; it dives by itself after 1.2 s |
+| or → **perch**: it appears on a platform, crouches, leaps at you and ground-pounds at the apex | **SPECIAL with ↑ held** → you appear crouched on the arena platform nearest the hero; ← → move the mark; **JUMP or SPECIAL leaps** (the arc lands on the mark; the ground pound at the apex is automatic); by itself after 1 s |
+| Its ground pound on you takes 2 | Your dive landing on the hero is the HIT (one bar notch). A dive that misses leaves you dazed 0.8 s: that is the hero's chance |
+| Your ground pound on it = KO, and then the hit | The hero punishes a miss: it breaks the copy, leaps and ground-pounds you (2). Its copy of YOUR moves can also land on you (1) or ground-pound you (2): your own path is the danger |
+| It laughs at every death | YOU laugh (its laugh, short) at every hit you land; the hero sighs when you die |
+| Phases at 66 % / 33 %: attacks more often, chains 2 / 3, shorter delay | The same with the hero's life: you can chain 2 / 3 attacks without the wait, the hero copies sooner (1.25 / 1.0 s) and reacts faster |
+| Broken glass (`bossglass`): it rises from the floor; it hurts the player, the Mirror goes to the platforms | The same event, reversed: it launches the HERO (now in the air: a target) and you go to the platforms (it hurts you if you stay) |
+
+- **Between attacks** a short recharge (2 s; a glass meter by your hearts). While shattered or in the mirror you
+  cannot be hurt (the original was not solid then either).
+- **Your body** is the Mirror's: drawn with the invert shader, 12 % faster and jumping 8 % higher (`SPEED_MULT`,
+  `JUMP_MULT` of the original). Walking, jumping and ground-pounding work as always.
+- **The arena:** the original's (`arenas/jefe_espejo.json`) mirrored left to right, with its platforms (they shelter
+  from the portal, as there).
+- **The hint at the start:** one line, translated: "[SPECIAL] SHATTER · [↑]+[SPECIAL] FROM A PLATFORM".
+- **Built from the base:** the hero is the Mirror's copy body (no copied code: Mirror's record / replay / evade, with
+  the roles as data); the player's attacks are a player part switched on by the level (`mirrorPlayer`), reusing
+  `Mirror.drawPortal / drawMark`. Single player only (Free Play), like the level.
+
