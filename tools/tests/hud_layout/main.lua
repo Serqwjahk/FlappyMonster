@@ -185,7 +185,28 @@ function love.load(a)
     do
         gStateMachine:change('adventure', { level = 'assets/levels/mente_espejo_jefe.json', returnTo = 'free_play' })
         local st = gStateMachine:_top()
-        st.mirrorIntro = nil; st.zoom:to(1, 0)
+        -- (la intro: el Espejo ENSAYA ser el monstruo — anda, salta, doble salto, ground pound, se ríe — y ya es el Espejo;
+        --  capturas hud_espejo_ensayo_<s>.png)
+        local seen, x0, ensayo = {}, st.player.x, st.mirrorIntro ~= nil and st.mirrorIntro.practice == true
+        local marks = { [150] = '2_5', [252] = '4_2', [290] = '4_8', [375] = '6_2' }
+        for f = 1, 60 * 9 do
+            st:update(1 / 60)
+            local p = st.player
+            if st.mirrorIntro then
+                if p.vy < -200 then seen.jump = true end
+                if p.gpPhase then seen.gp = true end
+                if math.abs(p.x - x0) > 40 then seen.walk = true end
+                if p.mirrorSkin then seen.skin = true end
+            end
+            if marks[f] then
+                local cv = love.graphics.newCanvas(WINDOW_W, WINDOW_H)
+                love.graphics.setCanvas(cv); love.graphics.clear(0, 0, 0, 1); st:render(); love.graphics.setCanvas()
+                cv:newImageData():encode('png', ('hud_espejo_ensayo_%s.png'):format(marks[f]))
+            end
+        end
+        check('espejo_ensayo', ensayo and seen.walk and seen.jump and seen.gp and seen.skin and st.mirrorIntro == nil and st.zoom.k == 1,
+            ('el Espejo ensaya: anda=%s salta=%s ground pound=%s · ya invertido=%s · al acabar, en marcha=%s · capturas hud_espejo_ensayo_*.png'):format(
+                tostring(seen.walk), tostring(seen.jump), tostring(seen.gp), tostring(seen.skin), tostring(st.mirrorIntro == nil and st.zoom.k == 1)))
         local foe
         for _, e in ipairs(st.enemies or {}) do if e.mirrorFoe then foe = e end end
         st.player.x = 18 * TILE_PX

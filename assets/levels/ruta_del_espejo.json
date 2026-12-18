@@ -61,7 +61,7 @@
     {"col":87,"props":{"attach":"ceiling","detectRange":12,"dropOnSight":true,"patrol":{"left":85,"right":89}},"row":2,"type":"crabbytramp_lava"},
     {"col":89,"props":{"corner":{"col":91,"row":13},"material":"basalt"},"row":3,"type":"bosswall"},
     {"col":110,"props":{"corner":{"col":112,"row":13},"material":"basalt"},"row":3,"type":"bosswall"},
-    {"col":92,"props":{"corner":{"col":109,"row":12}},"row":12,"type":"bossglass"},
+    {"col":92,"props":{"corner":{"col":109,"row":12},"first":8,"every":18},"row":12,"type":"bossglass"},
     {"col":46,"row":13,"type":"apple"},
     {"col":87,"row":13,"type":"apple"},
     {"col":23,"props":{"patrol":{"left":19,"right":25}},"row":13,"type":"hopper"},

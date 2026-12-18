@@ -71,8 +71,9 @@ function PlayerAdventure:_renderBody(camX, camY)
         local sx, sy = s * (1 + 0.14 * q), s * (1 - 0.16 * q)
         local dy = (s - sy) * ih / 2
         hf, hx, hy, hsx, hsy, hox, hoy = img, math.floor(self.x-camX), math.floor(self.y-camY+dy), sx*self.facing*mkx, sy*mky, iw/2, ih/2
-        -- (la pelea al revés: el jugador es el Espejo, con los colores invertidos — el shader de mirror.lua —)
-        local inv = self.mirrorSkin and not self.dying and require('src/fx/Shaders').get('invert')
+        -- (la pelea al revés: el jugador es el Espejo, con los colores invertidos — el shader de mirror.lua —; también al
+        -- morir: volvía a ser el monstruo negro — el usuario —)
+        local inv = self.mirrorSkin and require('src/fx/Shaders').get('invert')
         if inv then love.graphics.setShader(inv) end
         PS.draw(img, hx, hy, 0, hsx, hsy, hox, hoy)
         if inv then love.graphics.setShader() end

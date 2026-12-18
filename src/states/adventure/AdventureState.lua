@@ -131,6 +131,7 @@ function AdventureState:enter(args)
     end
     local sx, sy = self.level:getSpawnPx()
     self.player = PlayerAdventure:new(sx, sy)
+    self.player.mirrorSkin = self.level.mirrorPlayer or nil          -- (la pelea al revés: es el Espejo desde el principio)
     if self.demo then self.player.moveK = 1 end      -- (el bot del fondo de los menús: a su velocidad de siempre)
     self.player:settle(self.level)             -- (de pie sobre el suelo desde el primer fotograma: la cuenta atrás)
     self.player:applyDifficulty()

@@ -7,7 +7,8 @@
 --   pisoton     pisarle sin ground pound rebota sin daño
 --   plataforma  ↑ + ESPECIAL: agachado en una plataforma de la arena; SALTO: salta y cae en ground pound sobre la marca
 --   recarga     fase 1: tras un ataque, ESPECIAL no hace nada hasta la recarga; fase 2: dos seguidos
---   cristal     en la última fase sale el cristal roto y El Monstruo se va a una plataforma
+--   caza        deja de copiar, se sube a las plataformas y salta sobre el jugador desde ellas
+--   cristal     sale el cristal roto (pronto, y al pasar de fase) y El Monstruo se va a una plataforma
 --   muerte      el último golpe: cae, las caras se destapan y la zona se suelta
 --   entrada     la entrada genérica acaba ('ready') con el paso de la partida
 --   musica      en la pelea suena `mente_espejo_jefe`
@@ -210,6 +211,22 @@ function cases.recarga()
             tostring(again), tostring(later), tostring(a1), tostring(a2), tostring(a3)))
 end
 
+-- CAZA desde las plataformas (el usuario: «más agresivo y que se pare más sobre las plataformas»): con el jugador
+-- quieto en el suelo, en 12 s pasa buena parte del tiempo en plataformas y salta sobre él varias veces
+function cases.caza()
+    local level, es, h, pa = arena(20)
+    local onPlat, n, attacks, prev = 0, 0, 0, nil
+    run(level, es, pa, 60 * 12, function()
+        n = n + 1
+        if h:platformUnder(level) then onPlat = onPlat + 1 end
+        if h.state == 'perch' and prev ~= 'perch' then attacks = attacks + 1 end
+        prev = h.state
+        pa.invT = 1                                       -- (que no lo maten: se mide al Monstruo)
+    end)
+    local frac = onPlat / n
+    check('caza', frac >= 0.2 and attacks >= 2, ('en plataformas el %.0f %% del tiempo · saltos sobre el jugador desde ellas: %d'):format(100 * frac, attacks))
+end
+
 function cases.cristal()
     local level, es, h, pa = arena(30)
     local g
@@ -260,7 +277,7 @@ function cases.musica()
     check('musica', h:musicOverride() == 'mente_espejo_jefe', 'en la pelea: ' .. tostring(h:musicOverride()))
 end
 
-local ORDER = { 'copia', 'portal', 'golpe', 'fallo', 'pisoton', 'plataforma', 'recarga', 'cristal', 'muerte', 'entrada', 'musica' }
+local ORDER = { 'copia', 'portal', 'golpe', 'fallo', 'pisoton', 'plataforma', 'recarga', 'caza', 'cristal', 'muerte', 'entrada', 'musica' }
 function love.load()
     local only = os.getenv('CASE')
     for _, name in ipairs(ORDER) do

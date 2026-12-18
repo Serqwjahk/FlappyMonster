@@ -10,6 +10,9 @@
 --  * le hace daño el ground pound del jugador (1 por golpe; ni KO ni pisotón: el pisotón rebota). Si el jugador falla
 --    su caída queda aturdido, y El Monstruo aprovecha: rompe la copia, salta hacia él y cae en ground pound (el
 --    'perch' → 'leap' → 'dive' del Espejo, desde donde esté) — `punish`;
+--  * CAZA desde las plataformas (`platformHunt` del Espejo, aquí encendido; el usuario: "más agresivo y que se pare más
+--    sobre las plataformas"): cada pocos segundos deja de copiar, salta a una plataforma y desde ella salta sobre el
+--    jugador, 1 / 2 / 3 veces seguidas por fase;
 --  * por fases (las del Espejo: con su vida) esquiva más, y el jugador encadena 2 / 3 ataques (`phase().chain`);
 --  * con el cristal roto de su zona activo se va a las plataformas de un salto (no se rompe en cristales: no es el
 --    Espejo) y desde ellas salta sobre el jugador; si lo toca, 1 y despedido arriba (el `glassEscape` del Espejo);
@@ -29,7 +32,7 @@ Hero.mirrorFoe = true                 -- (el rival de los ataques del Espejo del
 Hero.stunnable = false                -- (el ground pound le quita vida; no lo deja KO)
 
 local EVADE = { 0.2, 0.4, 0.6 }       -- esquiva desde abajo por fase
-local PUNISH_TELL = 0.4               -- s agachado antes de saltar sobre el jugador aturdido
+local PUNISH_TELL = 0.3               -- s agachado antes de saltar sobre el jugador aturdido
 
 function Hero:musicOverride() return (self:inFight() or self:inIntro()) and 'mente_espejo_jefe' or nil end
 
@@ -98,6 +101,10 @@ return {
         { key='randomMove', kind='bool', label='Pasos al azar', group='Monstruo', default=true },
         { key='arenaAttacks', kind='bool', label='Ataques de arena', group='Monstruo', default=false,
           help='(los del Espejo: aquí los tiene el jugador)' },
+        { key='platformHunt', kind='bool', label='Caza desde las plataformas', group='Monstruo', default=true,
+          help='Deja de copiar, salta a una plataforma, espera y salta sobre el jugador (más a menudo por fases)' },
+        { key='huntEvery', kind='number', label='Caza cada (s, fase 1)', group='Monstruo', default=2,
+          min=1, max=30, step=0.5 },
         { key='glassJump', kind='number', label='Salto a una plataforma', group='Monstruo', default=950,
           min=500, max=1600, step=20 },
         { key='recoverTime', kind='number', label='Pausa tras caer (s)', group='Monstruo', default=0.5,

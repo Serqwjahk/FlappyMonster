@@ -10,6 +10,12 @@ copies you; on top of that it has arena attacks (floating mirror portal, platfor
 
 ## Behaviour
 
+- **0.5.282 — the broken glass comes sooner in `ruta_del_espejo`** (`first` 8 s, `every` 18 s; it was 15 / 25). The user
+  felt that when the glass appeared the Mirror was already almost dead. Also new, OFF here: `platformHunt` /
+  `huntEvery` (it stops copying, leaps to a platform, waits and leaps on the target), used by El Monstruo
+  ([mirror_hero](mirror_hero.md)). Hooks for that fight: `evadeChance`, `leapToPlatform`, `plainColors` (own colours
+  plus a light outline).
+
 - **3.102.0 — the LEAP goes through platforms** (the user: standing on the floor under a platform was enough to dodge
   it). Its mark is now the floor the TARGET stands on (`Mirror:leapMark`), and during 'leap' and 'dive' its body has
   `passAbove` = that height: one-way platforms (`platform`, `platform_drop`) above it are passed while falling, like

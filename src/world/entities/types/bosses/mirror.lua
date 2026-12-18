@@ -478,6 +478,7 @@ function Mirror:updateBoss(dt, level)
 
     -- ── 'fight' ──────────────────────────────────────────────────────────────
     self:chooseTarget(level, dt)
+    if self:updateHunt(dt, level) then return end
     -- Ataque de arena cada cierto tiempo (solo desde el suelo, sin nada raro)
     self.attackT = (self.attackT or 0) + dt
     if self.props.arenaAttacks ~= false and self.zone and self.attackT >= self:phase().every * (self.props.attackEvery or 7) / 7
@@ -528,6 +529,47 @@ function Mirror:updateBoss(dt, level)
 
     self:runBody(dt, level, mx, jp, cr, cp)
     self:hitPlayers(level)
+end
+
+-- ── Caza desde las plataformas (prop `platformHunt`; El Monstruo, la pelea al revés) ──────────────────────────────────
+-- El usuario (2026-12-17): copiando, casi siempre estaba en el suelo, y cuando salía el cristal roto ya le quedaba poca
+-- vida. Cada `huntEvery` s de copia (×0,8 / ×0,6 por fase) deja de copiar y CAZA: salta a una plataforma de la arena,
+-- se queda en ella HUNT_HOLD s mirando al objetivo y salta sobre él con el ground pound (perch → leap → dive), tantas
+-- veces seguidas como la ristra de su fase (1 / 2 / 3), volviendo cada vez a una plataforma. Sin plataforma a su
+-- alcance, salta desde donde esté. true = este paso ya está hecho
+local HUNT_HOLD, HUNT_K = 1.0, { 1, 0.8, 0.6 }
+function Mirror:updateHunt(dt, level)
+    local b = self.body
+    if not (self.props.platformHunt and self.zone and self.target and b.onGround and not b.gpPhase) then return false end
+    if (self.huntLeft or 0) > 0 then
+        local onPlat = self:platformUnder(level)
+        if onPlat or self.huntTried then
+            self.holdT = (self.holdT or HUNT_HOLD) - dt
+            b.vx = 0
+            b.facing = (self.target.x < self.x) and -1 or 1
+            self.facing = b.facing
+            self:runBody(dt, level, 0)
+            self:hitPlayers(level)
+            if self.holdT <= 0 then
+                self.holdT, self.huntTried = nil, nil
+                self.huntLeft = self.huntLeft - 1
+                self.chainLeft = 1
+                self.state, self.deadTimer = 'perch', 0
+            end
+            return true
+        end
+        self.huntTried = true                               -- (si el salto no lo deja en una, caza desde donde caiga)
+        self:leapToPlatform(level)
+        return true
+    end
+    local r = (self.hpMax or 1) > 0 and (self.hp or 0) / self.hpMax or 1
+    local k = HUNT_K[(r <= 0.33 and 3) or (r <= 0.66 and 2) or 1]
+    self.huntT = (self.huntT or 0) + dt
+    if self.huntT >= (self.props.huntEvery or 3.5) * k then
+        self.huntT, self.huntLeft, self.huntTried, self.holdT = 0, self:phase().chain, nil, nil
+        return true
+    end
+    return false
 end
 
 -- ── Ataques de arena ─────────────────────────────────────────────────────────
@@ -1115,6 +1157,10 @@ return {
           min=500, max=1600, step=20, help='Si cae en el cristal roto de su zona, vuelve a una plataforma de este salto (px/s)' },
         { key='recoverTime', kind='number', label='Pausa tras caer (s)', group='Ataques', default=0.3,
           min=0, max=4, step=0.05, help='Al aterrizar de su ground pound se para este tiempo y sigue (no se aturde)' },
+        { key='platformHunt', kind='bool', label='Caza desde las plataformas', group='Ataques', default=false,
+          help='Cada cierto tiempo deja de copiar, salta a una plataforma, espera un instante y salta sobre el jugador' },
+        { key='huntEvery', kind='number', label='Caza cada (s, fase 1)', group='Ataques', default=3.5,
+          min=1, max=30, step=0.5, help='Copiando este tiempo antes de cazar (luego, más a menudo)' },
     }),
     editor = { sprite = 'assets/images/player/monstrito3.png', invert = true },
 }

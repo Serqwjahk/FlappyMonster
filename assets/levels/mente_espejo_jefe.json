@@ -25,7 +25,7 @@
     {"type":"mirror_hero","col":12,"row":12,"props":{}},
     {"type":"bosswall","col":27,"row":3,"props":{"corner":{"col":29,"row":13},"material":"basalt"}},
     {"type":"bosswall","col":6,"row":3,"props":{"corner":{"col":8,"row":13},"material":"basalt"}},
-    {"type":"bossglass","col":9,"row":12,"props":{"corner":{"col":26,"row":12},"first":999,"every":999,"phase1":0,"phase2":0.34}}
+    {"type":"bossglass","col":9,"row":12,"props":{"corner":{"col":26,"row":12},"first":8,"every":16,"phase1":0.67,"phase2":0.34}}
   ],
   "foliage": [
     {"type":"mirror_tear_tall","col":12,"row":6,"plane":"bg"},

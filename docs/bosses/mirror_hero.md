@@ -23,8 +23,20 @@
 - **Sounds:** the Mirror's.
 - **Music:** `mente_espejo_jefe` during the fight (`musicOverride`). The level has none.
 
-**Harnesses:** `mirrorhero_rules`; `hud_layout`, cases `espejo_intro`, `espejo_sigue` and `espejo_pelea`
-(captures `hud_espejo_pelea.png` and `_2`).
+**Harnesses:** `mirrorhero_rules`; `hud_layout`, cases `espejo_intro`, `espejo_sigue`, `espejo_ensayo` and
+`espejo_pelea` (captures `hud_espejo_ensayo_*.png`, `hud_espejo_pelea.png` and `_2`).
+
+## The intro and the look (0.5.282)
+
+- **The intro:** the generic Mirror's-mind intro (static, close zoom), but the scene is different (the user: "a
+  glimpse of what the Mirror was doing before we arrived"). The Mirror, alone, rehearses being the monster: it looks
+  around, takes a few steps, jumps, double-jumps, ground-pounds, looks up and laughs with a hop
+  (`MirrorIntro.PRACTICE`: its real body with a scripted pad).
+- **The look:** you are the Mirror from the first frame (`mirrorSkin`, set when the state creates the player). Before
+  this the normal monster turned into the Mirror out of nowhere when play started. You stay inverted when you die too.
+- **The controls bar:** always at the bottom while fighting, with the button icons (`RichText`: the glyphs of
+  `assets/images/ui/glyphs/`). It shows what you can do now: shatter / from a platform; in the mirror, move and dive;
+  perched, aim and leap. The charge meter sits above it.
 
 ## The player (the Mirror)
 
@@ -51,11 +63,18 @@
 - **The copy:** it copies the player's inputs 1.5 s late (×0.85 / ×0.7 by phase). Every 2-5 s it flips them. It
   takes random steps when you stand still.
 - **Evading:** it jumps away from right below you 20 / 40 / 60 % of the time by phase.
+- **Hunting from the platforms** (the Mirror's `platformHunt`, on here; 0.5.282, the user: "more aggressive, and stand
+  on the platforms more": copying, it was almost always on the ground).
+  - Every `huntEvery` 2 s of copying (×0.8 / ×0.6 by phase) it stops copying and leaps to a platform.
+  - It waits there 1 s facing you, then leaps on you with the ground pound.
+  - It repeats this 1 / 2 / 3 times by phase, going back to a platform each time.
+  - Measured with the player standing still: 38 % of the time on platforms, 3 leaps in 12 s.
 - **Its copy can hurt you:** landing on your head takes 1; its copied ground pound takes 2.
 - **It is hurt only by a ground pound (1).** A stomp bounces off without damage.
 - **Punish:** after your miss it breaks the copy and does the Mirror's 'perch' (0.4 s tell), 'leap' and 'dive' on you.
   It does this from where it stands.
-- **The broken glass:** in the last phase (life ≤ 1/3: `bossglass` with `first` / `every` 999, `phase2` 0.34) it rises.
+- **The broken glass:** first at 8 s of fight, then every 16 s, and when each phase starts (`phase1` 0.67, `phase2`
+  0.34). Until 0.5.281 it came only in the last phase, when it was almost dead (the user).
   The opponent leaps to a platform (`leapToPlatform`, the Mirror's escape without the damage) and attacks from there.
   Touching the glass hurts it (1) and throws it up, as for the Mirror.
 - **Life:** 6 (+3 per extra player).

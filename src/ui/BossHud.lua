@@ -195,29 +195,39 @@ function BossHud.drawRun(level, entities)
 end
 
 -- LA PELEA AL REVÉS (nivel `mirrorPlayer`: el jugador tiene los ataques del Espejo — src/player/PlayerMirror.lua —):
--- mientras pelea, arriba en el centro, cómo se usan (los primeros HINT_T s) y debajo la RECARGA: un cristal que se
--- llena; lleno = listo (en una ristra de su fase, tantos cristales como ataques le quedan)
-local HINT_T = 9
+-- mientras pelea, SIEMPRE, abajo en el centro (el usuario: «en la parte baja de la arena de forma permanente», con los
+-- iconos de los botones): cómo se ataca, o lo que se puede hacer ahora (en el espejo: moverlo y caer; posado: apuntar y
+-- saltar), sobre una franja oscura; encima, la RECARGA: un cristal que se llena (en una ristra de su fase, tantos
+-- cristales como ataques le quedan)
+local MM_KEYS = { portal = 'hud.mirror_portal', perch = 'hud.mirror_perch' }
 function BossHud.drawMirror(level, pa)
     if not (level and level.mirrorPlayer and pa and not pa.dying) then return end
-    local foe = pa:mirrorFoe(level)
-    if not foe then level._mmAt = nil; return end
-    local now = love.timer.getTime()
-    level._mmAt = level._mmAt or now
-    local PixelFont, HudRects = require 'src/ui/PixelFont', require 'src/ui/HudRects'
-    local y = HudRects.below()
-    if now - level._mmAt < HINT_T then
-        local text = require('src/core/Lang').get('hud.mirror_powers', { special = Input.label('special'), up = Input.label('grab') })
-        local w = PixelFont.width(text, 3)
-        local x = math.floor((WINDOW_W - w) / 2)
-        HudRects.add('mirror_hint', x, y, w, PixelFont.height(3))
-        PixelFont.shadow(text, x, y, 3, 1, { 0.8, 0.95, 1 })
-        y = y + PixelFont.height(3) + 6
-    end
+    if not pa:mirrorFoe(level) then return end
+    local RichText, HudRects = require 'src/ui/RichText', require 'src/ui/HudRects'
+    local st = pa.mm and pa.mm.st
+    local text = require('src/core/Lang').get(MM_KEYS[st] or 'hud.mirror_powers', {
+        special = Input.label('special'), up = Input.label('grab'), down = Input.label('crouch'),
+        jump = Input.label('jump'), left = Input.label('move_left'), right = Input.label('move_right') })
+    love.graphics.setFont(FONT_MED)
+    local tw = RichText.width(text, FONT_MED)
+    local th = math.max(FONT_MED:getHeight(), 11 * RichText.scaleFor(FONT_MED))
+    local pad = 10
+    local by = WINDOW_H - th - 2 * pad - 8
+    local bx = math.floor((WINDOW_W - tw) / 2) - pad
+    HudRects.add('mirror_hint', bx, by, tw + 2 * pad, th + 2 * pad)
+    love.graphics.setColor(0, 0, 0, 0.55)
+    love.graphics.rectangle('fill', bx, by, tw + 2 * pad, th + 2 * pad)
+    local ty = by + pad + math.floor((th - FONT_MED:getHeight()) / 2)
+    love.graphics.setColor(0, 0, 0, 1)
+    RichText.printf(text, 2, ty + 2, WINDOW_W, 'center', { shadow = true })
+    love.graphics.setColor(0.85, 0.95, 1, 1)
+    RichText.printf(text, 0, ty, WINDOW_W, 'center')
+    -- la recarga, encima de la franja
     local n = math.max(1, (pa.mmChain or 0) + 1)
     local k = 1 - (pa.mmCd or 0) / pa.MIRROR.RECHARGE
     local cw, ch, gap = 28, 14, 6
     local x0 = math.floor((WINDOW_W - (n * cw + (n - 1) * gap)) / 2)
+    local y = by - ch - 6
     HudRects.add('mirror_charge', x0, y, n * cw + (n - 1) * gap, ch)
     for i = 0, n - 1 do
         local x = x0 + i * (cw + gap)

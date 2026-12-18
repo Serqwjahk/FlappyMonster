@@ -61,8 +61,9 @@ def build():
         elif e['type'] == 'bossglass':
             ents.append({'type': 'bossglass', 'col': FLIP(e['props']['corner']['col']), 'row': e['row'],
                          'props': {'corner': {'col': FLIP(e['col']), 'row': e['props']['corner']['row']},
-                                   # (solo en la última fase: la de vida ≤ 1/3 — ni a los 15 s ni cada 25 —)
-                                   'first': 999, 'every': 999, 'phase1': 0, 'phase2': 0.34}})
+                                   # (pronto y a menudo, y al pasar a cada fase: el usuario — solo en la última
+                                   #  fase salía cuando ya casi estaba muerto —)
+                                   'first': 8, 'every': 16, 'phase1': 0.67, 'phase2': 0.34}})
     lvl = {
         'name': 'El otro lado', 'name_en': 'The Other Side', 'width': W, 'height': H,
         'playerStart': [W - 3, 13],
