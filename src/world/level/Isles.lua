@@ -79,8 +79,33 @@ function Isles.schemaFor(def)
     return nil
 end
 
--- (Level, ya con su fondo) cambia las colocaciones de una familia con isla 'auto' / otra por el tipo de esa isla
-function Isles.resolveAll(level, normalize)
+-- La isla de la COLUMNA `col` de un nivel con ESCENAS (`scenes` del JSON: cada parte con su fondo — la Mente del
+-- Espejo cose trozos de todas las islas —): la de la escena que la cubre; sin escenas, o fuera de ellas, la del nivel
+function Isles.atColumn(level, scenes, col)
+    for _, sc in ipairs(scenes or {}) do
+        local c0 = tonumber(sc.col) or 1
+        if col and col >= c0 and col < c0 + (tonumber(sc.w) or 0) then
+            return Isles.of({ background = sc.background or level.background, snow = sc.snow,
+                              spikeSkin = sc.spikeSkin or level.spikeSkin })
+        end
+    end
+    return Isles.of(level)
+end
+
+-- (Level, ya con su fondo) cambia las colocaciones de una familia con isla 'auto' / otra por el tipo de esa isla.
+-- Con ESCENAS (`scenes`, el JSON del nivel): la isla 'auto' de una colocación es la de la escena DONDE ESTÁ, y se
+-- queda FIJA (prop `isle` / `skin` = esa isla): antes se preguntaba al nivel al dibujar y, al cambiar de escena, un
+-- Géiser helado de la nieve buscaba el hielo de la costa — que no existe — y el juego se caía (el usuario, en la Mente
+-- del Espejo). Igual en un jugador, el servidor y el cliente: sale de los datos del nivel.
+local AUTO_KEYS = { 'isle', 'skin' }
+function Isles.resolveAll(level, normalize, scenes)
+    for _, n in ipairs(level.entities or {}) do
+        if scenes and #scenes > 0 and n.props then
+            for _, k in ipairs(AUTO_KEYS) do
+                if n.props[k] == 'auto' then n.props[k] = Isles.atColumn(level, scenes, n.col) end
+            end
+        end
+    end
     for i, n in ipairs(level.entities or {}) do
         local fam = familyOf[n.type]
         local want = n.props and n.props.isle

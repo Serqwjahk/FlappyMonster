@@ -209,3 +209,16 @@ patches the file. Checked after the edits: `level_check` clean, and every stretc
   ALL AT ONCE (a nil `sceneIdx` was taken for "the first scene"). Now a seam keeps the scene you came from, and "the
   first one" only happens once (`level.mmSceneSet`). Test: `mechanics espejo_fondo` (now also through a seam).
 - The last fight with the Mirror: options in [mente-del-espejo-jefe](mente-del-espejo-jefe.md).
+
+## Fourth round (0.5.280, the user's playtest of 0.5.279)
+
+- **"Playing from Free Play the zoom does not come back and the fight is impossible"** (the boss level also has the
+  intro): skipping with jump set the time to exactly `OUT`, and the pull-back only started when the time CROSSED it.
+  The skip never zoomed out. Now the pull-back starts the first time the time is at `OUT` or later, and once the intro
+  is over `AdventureState` brings any zoom left back to 1 anyway. Test: `hud_layout espejo_intro` now also skips and
+  checks the zoom returns to 1 (it fails without the fix).
+- **Crash: the coast ice geyser image (`costa-ice.png`) did not exist**: an entity with `isle: auto` took the island of the scene
+  in force when it was DRAWN. A snow geyser frozen as ice, seen after the scene changed to the coast, asked for a coast
+  ice geyser, which does not exist. Now `Isles.resolveAll` fixes `auto` at load time to the island of the scene at the
+  entity's column (`Isles.atColumn`) in levels with scenes. Test: `mechanics islas_escenas`.
+

@@ -151,9 +151,19 @@ function love.load(a)
             if f == 520 then shot('9_0') end
         end
         local done = st.mirrorIntro == nil and st.zoom.k == 1
+        -- (y SALTÁNDOLA con el salto: también vuelve el zoom — con el salto, el zoom ×2,4 se quedaba para siempre —)
+        gStateMachine:change('adventure', { level = 'assets/levels/mente_espejo_jefe.json', returnTo = 'free_play' })
+        local st2 = gStateMachine:_top()
+        for f = 1, 200 do
+            if f == 90 then Input.VirtualPad.pressed['jump'] = true end          -- (un salto, como en el juego)
+            st2:update(1 / 60)
+            Input.VirtualPad.pressed['jump'] = nil
+        end
+        local skipped = st2.mirrorIntro == nil and st2.zoom.k == 1
+        done = done and skipped
         check('espejo_intro', has and zoomed and frozen and faces[1] and faces[-1] and done,
             ('sin tarjeta ni cuenta atrás=%s · zoom cerca=%s · congelado y quieto=%s · mira a los dos lados=%s · al acabar, '
-             .. 'zoom normal y en marcha=%s · capturas %s'):format(tostring(has), tostring(zoomed), tostring(frozen),
+             .. 'zoom normal y en marcha (también saltándola)=%s · capturas %s'):format(tostring(has), tostring(zoomed), tostring(frozen),
                 tostring(faces[1] and faces[-1] or false), tostring(done), table.concat(shots, ',')))
     end
     -- 8. SIGUE SIN SALIR (`nextLevel`): al acabar la Mente del Espejo empieza El otro lado (la última pelea), con la

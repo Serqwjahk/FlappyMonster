@@ -28,8 +28,9 @@ end
 
 function MirrorIntro:update(dt)
     local st, p = self.st, self.st.player
-    if self.t > 1.0 and self.t < MirrorIntro.OUT and Input.pressed('jump') then self.t = MirrorIntro.OUT end   -- (saltarla)
-    local before = self.t
+    -- (saltarla: directo a alejarse. Antes se miraba el CRUCE de OUT con el tiempo de después del salto: caía justo en OUT,
+    --  no lo cruzaba, la cámara no se alejaba y el zoom ×2,4 se quedaba para siempre — el usuario, desde el Juego Libre —)
+    if self.t > 1.0 and self.t < MirrorIntro.OUT and Input.pressed('jump') then self.t = MirrorIntro.OUT end
     self.t = self.t + dt
     -- mirar a los lados (y arriba al final): la pose y hacia dónde mira, en sus momentos
     local look = MirrorIntro.LOOKS[1][2]
@@ -37,7 +38,8 @@ function MirrorIntro:update(dt)
     if self.t >= MirrorIntro.LOOKS[1][1] and self.t < MirrorIntro.OUT then
         if look == 'up' then p.frame = PS.LOOK_UP else p.frame, p.facing = PS.LOOK_SIDE, look end   -- (ojos a un lado)
     end
-    if before < MirrorIntro.OUT and self.t >= MirrorIntro.OUT then
+    if self.t >= MirrorIntro.OUT and not self.out then                    -- (la primera vez que se llega, como sea)
+        self.out = true
         st.zoom:to(1, MirrorIntro.OUT_T)
         p.frame = 3
     end

@@ -710,6 +710,7 @@ function AdventureState:update(dt)
     if self.mirrorIntro then
         if self.mirrorIntro:update(dt) then return end
         self.mirrorIntro = nil
+        if self.zoom.target ~= 1 then self.zoom:to(1, 0.4) end               -- (por si acaso: nunca se juega con su zoom)
     end
     if self.startCd then
         StartCountdown.beeps(self.startPrev, self.startCd - dt)

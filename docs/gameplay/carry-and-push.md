@@ -238,6 +238,10 @@ One generic module for everything that changes with the island (the user: one me
 - FAMILIES (`Isles.FAMILIES`: gummy, crabby, crabbytramp → the type of each island) get the prop `isle` with `self`
   by default (nothing changes in old levels); `auto` or an island swaps the placement for that island's type when
   the level loads (`Isles.resolveAll` in `Level`, same in SP / server / client). A new family = one line.
+  In a level with `scenes` (several islands in one level), `auto` is the island of the scene at the entity's column
+  (`Isles.atColumn`), fixed at load time for every `isle` / `skin` prop. It is never the scene in force when the
+  entity is drawn: that one changes as you walk, and a snow geyser frozen as ice asked for a coast ice image that
+  does not exist (0.5.280).
 - Islands (`Isles.IDS`, in this order — it is also the row order of `enemies/gust/wind-Sheet.png`): pradera, costa,
   fortaleza, nieve, cueva, volcan, jungla. What changes by island: the Gummy / Crabby / trampoline Crabby families, the
   Hopper (`Hopper.SKINS` + its anim-set variant), the food (`apple.lua` `FILES`), and every `isleArt` type — Box and small

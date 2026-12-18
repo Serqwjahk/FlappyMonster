@@ -24,6 +24,7 @@ local Boss        = require 'src/world/entities/base/Boss'
 local SpriteStrip = require 'src/fx/SpriteStrip'
 local PS          = require 'src/player/PlayerSprite'
 local TileCodec   = require 'src/world/tiles/TileCodec'
+local DS          = require 'src/player/DamageSource'
 
 local MM = Entity.extend(Boss, { hitbox = { outerW = 0.6, outerH = 0.9, innerW = 0.5, innerH = 0.8 } })
 MM.hurtSound   = 'glassHit'
@@ -110,8 +111,8 @@ function MM:updateHands(dt, level)
             for _, pa in ipairs(level.players or {}) do
                 if not pa.dying and not pa:isInvulnerable() and Boss.overlap(pa:getOuterBounds(), hb) then
                     -- (1 de vida y un empujón hacia fuera; la fuente: su estática — `shock` —, para el aviso de la muerte)
-                    Boss.strike(pa, { 1, 300, -420, 0.25, 0 }, (pa.x >= h.x) and 1 or -1,
-                                require('src/player/DamageSource').of(self, 'shock'))
+                    local src = DS.of(self, 'shock')
+                    Boss.strike(pa, { 1, 300, -420, 0.25, 0 }, (pa.x >= h.x) and 1 or -1, src)
                 end
             end
         end
