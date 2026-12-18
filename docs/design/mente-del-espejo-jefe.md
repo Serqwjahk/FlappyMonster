@@ -85,3 +85,51 @@ through. To win, you make your own ghosts surround it. Each hit adds static and 
    faces are uncovered.)
 2. Its own level at the end of the mind level, or separate in Free Play?
 3. Does the mirror end restored, or broken for good?
+
+## Rework (to choose; the user's playtest of 0.5.279)
+
+The user, playing it from the editor: "algo raro… ni muy divertido ni muy difícil ni intuitivo"; a total rework of
+the arena and the main mechanic. Why the built fight fails: you never touch the enemy, you steer a copy you watch
+upside down into spots you have to read under the glass, and nothing says when it is open to a hit. The options below
+all have a clear loop: **it warns → it attacks → it is open → you hit it**, and you hit it yourself (a stomp or a
+ground pound). Each keeps the theme: the Mirror, on the other side, made of you. In all of them: three phases every
+third of its life, the shatter death and the uncovered world, the music override and the censor box on its face.
+
+### R1. "The copy" (it walks in your footsteps) — recommended
+
+- **The fight.** The Reflection leaves the glass: a dark, glitching copy of the monster, in the same room as you. It
+  replays your moves exactly, 1.2 s late: your path, your jumps, your ground pounds. Touching it hurts.
+- **The hit.** You know where it will be, because that is where you were. Turn around, jump over it and ground-pound
+  its head.
+- **Phases.**
+  1. A delay of 1.2 s.
+  2. 0.9 s, and every ground pound of the copy throws glass shards along the floor (jump them).
+  3. 0.6 s and a second copy, 2 s late. Only the copy you stomp takes damage; the other one flickers.
+- **The arena.** One screen. A flat floor and three low platforms: room to turn around. No pits, nothing to read
+  under the glass.
+- **Why.** It is pure platforming and you get it in two seconds. The danger is your own path, so you write the fight
+  yourself.
+- **How it is built.** It reuses the existing ghost / recorder idea. The copy is driven by a ring buffer of the
+  player's positions (shared sim, travels in snapshots).
+
+### R2. "Through the crack" (the upside-down room)
+
+- **The arena.** Split by a horizontal glass. Under it, gravity is reversed (the existing gravity zones). Cracks in
+  the glass let you through.
+- **The boss.** A huge face that slides along the glass and attacks the side you are on: its hands rise or fall.
+- **The hit.** Its eye opens on the OTHER side. You cross through a crack and ground-pound the eye: on the upside-down
+  side, "down" is up.
+- **Phases.** The cracks close and open elsewhere, the eye stays open less time, and both hands at once.
+- **Why.** It turns the idea of the first build (the floor is a mirror) into something you do yourself.
+- **Risk.** Some players find upside-down movement hard to read.
+
+### R3. "The hall of mirrors" (which one is real)
+
+- **The arena.** Four or five mirror frames along the back wall. The Reflection hides in one, and its image shows in
+  all of them.
+- **The tell.** The real one is a little late, or blinks. Hands reach out of the frames to grab you.
+- **The hit.** Ground-pound the base of the real frame to crack it. On a wrong frame, shards fall on you.
+- **Phases.** More frames, the frames swap places, and two real ones at once.
+- **Why.** It is a mix of reading and reflexes. The tell is "don't look at it" from the level.
+- **Risk.** It is slower, and it can feel like guessing if the tell is too subtle.
+

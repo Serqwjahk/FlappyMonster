@@ -19,10 +19,18 @@
 #   A "latido"   70 BPM, como el tema: la tensión es el pulso y el trémolo
 #   B "cristal"  84 BPM, más deprisa: además, la CELESTA en semicorcheas por las notas del acorde (cristal que va a
 #                romperse) y GOLPES de metal cortos en cada cambio de acorde en A'
+#   C "espejo"   la A (70 BPM, SIN subir el tempo) con la instrumentación de la pelea del Espejo original
+#                (tools/music/mirror_boss.py; el usuario, 2026-12-17): su BAJO SLAP al galope (larga-corta, la corta una
+#                octava arriba: en 4/4, corchea con puntillo + semicorchea en cada tiempo), su BATERÍA DPCM (bombo al
+#                galope, caja en 2 y 4, charles de ruido en semicorcheas, timbales al cerrar cada frase, platillos al
+#                entrar las secciones, la subida de ruido antes de volver), sus GOLPES de quinta (pulso 25 %), su
+#                ARPEGIO de pulso fino y su SIERRA VRC6 doblando la melodía una octava abajo en A' y en el tema del
+#                héroe (allí es la voz del tema, como en la original). Fuera el bajo y la batería GM de la A.
 #
 #   ~/.venvs/fm-music/bin/python tools/music/tema_him_jefe.py [A B]   → FlappyMonster_pruebas/musica/him/jefe_<v>_*.ogg
 #   INSTALL=1 … tema_him_jefe.py → assets/music/bosses/mente_espejo_jefe_intro|_loop.ogg + tools/music/mid/mente_espejo_jefe.mid
 #                                   (la A "latido" con el tema del héroe: la eligió el usuario, 2026-12-17)
+#   (los stems chip de la C no van al MIDI: el MIDI es el del arreglo GM)
 import os, sys
 import numpy as np
 
@@ -31,10 +39,14 @@ import famicom as F
 from famicom import SR
 import gm as GM
 import tema_him as TH
+import tentacle_nes as TN
+import slap as SL
+import worlds_nes as W
+import mirror_boss as MB
 
 PRUEBAS = TH.PRUEBAS
-VNAME = {'A': 'latido', 'B': 'cristal'}
-BPM_OF = {'A': 70, 'B': 84}
+VNAME = {'A': 'latido', 'B': 'cristal', 'C': 'espejo'}
+BPM_OF = {'A': 70, 'B': 84, 'C': 70}
 LUFS, CEILING = -11.5, 0.72
 
 P_BOX, P_CEL, P_PIZZ, P_TREM, P_CELLO, P_BRASS, P_LOWBR, P_BASS = 10, 8, 45, 44, 42, 61, 58, 35
@@ -78,6 +90,7 @@ def build(v):
                                     ('cello', P_CELLO), ('brass', P_BRASS), ('lowbr', P_LOWBR), ('bass', P_BASS))}
     R['kit'] = GM.Rec(drums=True)
     clashes = []
+    chip = v == 'C'                       # (la C: el bajo y la batería son los chip de la pelea original, ver chip_layers)
 
     def sustain(key, bar, chord, s0, ln, vel, sounding, lo, hi):
         ns = TH.voice(TH.safe(chord, sounding), lo, hi)
@@ -88,12 +101,13 @@ def build(v):
     def pulse(bar, chord, s0, ln, vel, fifth=False):
         """el pulso: pizzicato en corcheas (la raíz; en el puente, raíz y quinta) y el bajo largo debajo"""
         r = 40 + (TH.ROOT[chord] - 40) % 12                                   # Mi2..Re#3
-        R['bass'].add(t(bar, s0), t(bar, s0 + ln) - 0.02, r - 12, 74)
+        if not chip: R['bass'].add(t(bar, s0), t(bar, s0 + ln) - 0.02, r - 12, 74)
         for e in range(0, ln, 2):
             m = r + 7 if (fifth and (e // 2) % 2 == 1) else r
             R['pizz'].add(t(bar, s0 + e), t(bar, s0 + e + 1), m, vel if e % 4 == 0 else vel - 10)
 
     def drums(bar, last_of_phrase, strong):
+        if chip: return
         K = R['kit']
         for beat in range(4):
             s = beat * 4
@@ -110,6 +124,7 @@ def build(v):
     # ── INTRO: estática que crece (la pone el final), timbal grave y el motivo del Espejo en los chelos ──
     b0 = starts['IN']
     for i in range(2):
+        if chip: continue
         R['bass'].add(t(b0 + i, 0), t(b0 + i, 16) - 0.02, 36, 70)                        # Do2 (pedal: la dominante, con el motivo encima)
         for s in range(0, 16, 1 if i == 1 else 2):
             R['kit'].add(t(b0 + i, s), t(b0 + i, s + 1), 41, 30 + s * 3 + i * 20)        # redoble que crece
@@ -150,33 +165,39 @@ def build(v):
         notes = TH.phrase(HERO[i])
         snd = [m for k, d, m in notes]
         r = 40 + (TH.ROOT[c] - 40) % 12
-        R['bass'].add(t(b0 + i, 0), t(b0 + i, 16) - 0.02, r - 12, 76)
+        if not chip: R['bass'].add(t(b0 + i, 0), t(b0 + i, 16) - 0.02, r - 12, 76)
         for k2, e in enumerate(HERO_PULSE):
             R['pizz'].add(t(b0 + i, e), t(b0 + i, e + 1), r + (7 if k2 % 3 == 1 else 0), 72 if k2 in (0, 3) else 60)
         sustain('lowbr', b0 + i, c, 0, 16, 58, snd, 41, 53)
         sustain('trem', b0 + i, c, 0, 16, 50, snd, 50, 62)
         for k, d, m in notes:
             R['box'].add(t(b0 + i, k), t(b0 + i, k + d), m, 90)
-            R['cello'].add(t(b0 + i, k), t(b0 + i, k + d) - 0.02, m - 12, 70)
+            if not chip: R['cello'].add(t(b0 + i, k), t(b0 + i, k + d) - 0.02, m - 12, 70)   # (en la C, la sierra)
         drums(b0 + i, i in (3, 7), True)
-        if i >= 6:                                                            # redoble hacia la vuelta (Do → su Fa)
+        if i >= 6 and not chip:                                                            # redoble hacia la vuelta (Do → su Fa)
             for st in range(0, 16):
                 R['kit'].add(t(b0 + i, st), t(b0 + i, st + 1), 41, 30 + (i - 6) * 16 + st * 2)
 
-    print(f'  {v}: choques de lo añadido con lo que suena: {len(clashes)}')
     for k, prog in (('box', P_BOX), ('cel', P_CEL), ('pizz', P_PIZZ), ('trem', P_TREM), ('cello', P_CELLO),
                     ('brass', P_BRASS), ('lowbr', P_LOWBR), ('bass', P_BASS)):
         adv = TH.attack(prog)
         R[k].ev = [(max(0.0, a - adv), max(0.001, b - adv), m, vv) for a, b, m, vv in R[k].ev]
     global EVENTS
     EVENTS = (R, BPM)
-    S = {k: GM.cached(r, n) for k, r in R.items()}
+    S = {k: GM.cached(r, n) for k, r in R.items() if r.ev}
     for k in S: S[k] = S[k] - np.mean(S[k])
+    if chip:
+        S.update(chip_layers(t, starts, BAR, S16, n, mel, rh, lh, clashes))
+
+    print(f'  {v}: choques de lo añadido con lo que suena: {len(clashes)}')
 
     def rms_on(x):
         x = x[np.abs(x) > 1e-4]
         return np.sqrt(np.mean(x ** 2)) if len(x) else 0
     DB = {'box': -1, 'cel': -9, 'pizz': -6, 'trem': -7, 'cello': -5, 'brass': -6, 'lowbr': -8, 'bass': -6, 'kit': -8}
+    if chip:                                                   # (la C: el pizzicato y el trémolo ceden sitio al galope)
+        DB.update({'pizz': -10, 'trem': -9, 'lead': -6, 'dbl': -13, 'stabs': -11, 'arp': -15, 'slap': -3,
+                   'kick': -3, 'snare': -6, 'hat': -17, 'toms': -10, 'crash': -15})
     r0 = rms_on(S['box'])
     g = {k: (r0 * 10 ** (DB[k] / 20) / rms_on(S[k]) if rms_on(S[k]) > 0 else 0) for k in S}
     L = int(round(NB * BAR * SR))
@@ -202,6 +223,126 @@ def build(v):
     print('  nivel por sección: ' + ' '.join(f'{s} {vv:.1f} dB' for s, vv in secs) +
           f' · costura: {db(out[L - int(BAR * SR):L]):.1f} / {db(out[loop0:loop0 + int(BAR * SR)]):.1f} dB')
     return out, loop0
+
+
+def chip_layers(t, starts, BAR, S16, n, mel, rh, lh, clashes):
+    """La C: las capas chip de la pelea del Espejo original (mirror_boss.py: sus mismos instrumentos, I_SAW, I_PUL,
+    I_STAB, I_ARP, su bajo slap, sus muestras DPCM y su ruido), llevadas a este 4/4 a 70 BPM. Devuelve los stems."""
+    NB = sum(nn for _, nn in SECTIONS)
+    NF = F.frames_for(NB * BAR + 8)
+    Cn = {k: F.Chan(NF) for k in ('lead', 'dbl', 'c1', 'c2', 'arp')}
+    NZ = {k: F.Noise(NF) for k in ('hat', 'snare', 'crash', 'fx')}
+    for z in NZ.values(): z.exact = True                       # (semicorcheas a su muestra, no al frame)
+    NS = int(NF * F.FRAME_S) + SR
+    kick, sn, tom = np.zeros(NS), np.zeros(NS), np.zeros(NS)
+    slap = SL.Rec()
+
+    def hit(buf, smp, tt, gn=1.0):
+        i = int(tt * SR); m = max(0, min(len(smp), NS - i))
+        buf[i:i + m] += smp[:m] * gn
+
+    def snare(tt, gn=1.0, vols=MB.SNARE_N):
+        NZ['snare'].hit(tt, 4, vols); hit(sn, TN.SNARE_BODY, tt, gn)
+
+    lo = lambda r: 28 + (r - 28) % 12                          # (el slap, de Mi1 a Re#2)
+
+    def sounding(notes, w0, w1):
+        return [p for k, d, p, vv in notes if k < w1 and k + d > w0]
+
+    def harmony(bar, c, s0, ln, snd, heavy):
+        """bajo al galope, golpes de quinta y (fuerte) arpegio sobre el acorde `c` en los pasos s0..s0+ln"""
+        r = TH.ROOT[c]
+        for st in range(s0, s0 + ln, 4):                       # GALOPE: corchea con puntillo + semicorchea arriba
+            slap.add(t(bar, st), t(bar, st + 2.8), lo(r), 104)
+            slap.add(t(bar, st + 3), t(bar, st + 3.9), lo(r) + 12, 92)
+        ok = TH.safe(c, snd)
+        root = 54 + (r - 54) % 12
+        pair = [m for m in (root, root + 7) if m % 12 in ok]
+        for st in ((s0, s0 + 4) if heavy else (s0,)):         # golpes de quinta (en lo fuerte, en cada tiempo)
+            for ch, m in zip(('c1', 'c2'), pair):
+                F.play(Cn[ch], t(bar, st), t(bar, st + 1.6), m, MB.I_STAB, release=2)
+        clashes.extend(1 for x in pair for m in snd if (m - x) % 12 in (1, 11, 6))
+        if heavy:                                             # arpegio en semicorcheas por los tonos que no chocan
+            tones = TH.voice(ok, 66, 77)
+            for k in range(ln):
+                if tones:
+                    m = tones[k % len(tones)] + (12 if k >= ln // 2 else 0)
+                    F.play(Cn['arp'], t(bar, s0 + k), t(bar, s0 + k + 0.7), m, MB.I_ARP, release=0)
+
+    def kit(bar, heavy, phrase_end, first, last_bar):
+        for st in range(16):
+            tt = t(bar, st)
+            if st % 4 in (0, 3) and (heavy or st % 8 in (0, 3)):            # bombo al galope (en A, a medio tiempo)
+                hit(kick, TN.KICK, tt, 1.0 if st in (0, 8) else (0.85 if st % 4 == 0 else 0.7))
+            if st in (4, 12): snare(tt, 1.0)
+            elif heavy and st in (10, 14): snare(tt, 0.35, [6, 3, 1])
+            if st not in (4, 12):
+                NZ['hat'].hit(tt, 1, [5, 2, 1] if st % 4 == 0 else ([3, 1] if st % 2 == 0 else [2, 1]))
+            if phrase_end and st >= 10:                                     # timbales que cierran la frase
+                hit(tom, W.TOMS[min(2, (st - 10) // 2)], tt, 0.9)
+            if last_bar and st >= 8:                                        # redoble hacia la vuelta
+                snare(tt, 0.4 + (st - 8) * 0.07, [8 + (st - 8) // 2, 5, 2])
+        if first: NZ['crash'].hit(t(bar, 0), 3, MB.CRASH)
+
+    def riser(bar):
+        nn = int(BAR * 60)
+        for i in range(nn):
+            x = i / (nn - 1)
+            NZ['fx'].hit(t(bar, 0) + i / 60.0, int(round(9 - 7 * x)), [max(1, int(round(10 * x ** 1.5)))])
+
+    def lead(bar, k, d, m, heavy):
+        t0, t1 = t(bar, k), t(bar, k + d * 0.93)
+        F.play(Cn['lead'], t0, t1, m - 12, MB.I_SAW, q=F.q_saw, release=2 if d <= 2 else 3)
+        if d >= 4:                                            # sobre las notas largas el pulso TREMOLA (como allí)
+            for i_ in range(int(d) // 2):
+                F.play(Cn['dbl'], t(bar, k + 2 * i_), t(bar, k + 2 * i_ + 1.2), m, MB.I_PUL, release=1)
+        elif heavy:
+            F.play(Cn['dbl'], t0, t1, m, MB.I_PUL, release=2)
+
+    # ── INTRO: timbales y bombo profundo en 1 y 3; el 2.º compás, en cada tiempo, con el redoble y la subida ──
+    b0 = starts['IN']
+    for i in range(2):
+        slap.add(t(b0 + i, 0), t(b0 + i, 15.6), 36, 96)                 # (Do2: pedal en la dominante)
+        for st in range(0, 16, 4):
+            if st in (0, 8): hit(tom, W.TOMS[2], t(b0 + i, st), 1.0); hit(kick, TN.KICK_DEEP, t(b0 + i, st), 0.9)
+            elif i == 1: hit(tom, W.TOMS[1], t(b0 + i, st), 0.7)
+        if i == 1:
+            for st in range(16): snare(t(b0 + i, st), 0.3 + st * 0.04, [5 + st // 3, 3, 1])
+    riser(b0 + 1)
+
+    # ── A y A': el galope bajo su pieza; en A' (lo fuerte) la sierra con su melodía, golpes en cada tiempo, arpegio ──
+    for sec in ('A', 'A2'):
+        b0 = starts[sec]
+        heavy = sec == 'A2'
+        for i in range(TH.PIECE):
+            for h, c in enumerate(TH.H_PIECE[i].split()):
+                w0 = i * 16 + h * 8
+                harmony(b0 + i, c, h * 8, 8, sounding(rh + lh, w0, w0 + 8), heavy)
+            kit(b0 + i, heavy, i % 3 == 2 and i < TH.PIECE - 1, i == 0 or (heavy and i % 3 == 0), False)
+        if heavy:
+            for k, d, p, vv in mel:
+                if k < TH.PIECE * 16: lead(b0 + k // 16, k % 16, d, p, True)
+
+    # ── B: EL TEMA DEL HÉROE en la sierra (su voz en la original), todo fuerte; subida de ruido antes de volver ──
+    b0 = starts['B']
+    for i, c in enumerate(H_HERO):
+        notes = TH.phrase(HERO[i])
+        snd = [m for k, d, m in notes]
+        harmony(b0 + i, c, 0, 8, snd, True); harmony(b0 + i, c, 8, 8, snd, True)
+        for k, d, m in notes: lead(b0 + i, k, d, m, True)
+        kit(b0 + i, True, i == 3, i in (0, 4), i == 7)
+    riser(b0 + 7)
+
+    tail = n
+    fit = lambda x: (np.pad(x, (0, max(0, tail - len(x))))[:tail]) - np.mean(x[:tail])
+    base = F.tnd_dac(np.full(NS, 64 / 22638.0))
+    dac = lambda x: fit(F.tnd_dac((x + 64) / 22638.0) - base)
+    nz = lambda k: fit(F.tnd_dac(NZ[k].render() / 22638.0 * 12))
+    return {'lead': fit(F.pulse_dac(F.render_saw(Cn['lead']))), 'dbl': fit(F.pulse_dac(F.render_pulse(Cn['dbl']))),
+            'stabs': fit(F.pulse_dac(F.render_pulse(Cn['c1']))) + fit(F.pulse_dac(F.render_pulse(Cn['c2']))),
+            'arp': fit(F.pulse_dac(F.render_pulse(Cn['arp']))), 'slap': slap.render(n),
+            'kick': dac(kick), 'snare': dac(sn) + nz('snare'), 'toms': dac(tom), 'hat': nz('hat'),
+            'crash': nz('crash') + nz('fx')}
 
 
 EVENTS = None
