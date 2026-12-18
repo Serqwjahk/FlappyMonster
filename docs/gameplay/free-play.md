@@ -7,7 +7,7 @@ match against the bot.
 
 **Tabs (2026-11-03, the user: "por fin separar los niveles de carrera de los de jefes"):** RACES (levels with no boss
 zone) and BOSSES (with one: `LevelCatalog.hasBossZone`, read from the JSON without loading the level). UP from the first
-row focuses the tabs (◀ ▶ change), UP again the difficulty. A search looks in both. BOSSES starts with the **BOSS RUSH**
+row focuses the tabs (◀ ▶ change), UP again the difficulty. A search looks only inside the open tab (0.5.285; it used to search both, and boss levels showed up under RACES — the user). BOSSES starts with the **BOSS RUSH**
 card (`src/story/BossRush.lua`): every boss fight in a row — story bosses world by world, each followed by its secret
 bosses, then any other boss-zone level; not EVENT levels —, each level starting inside its first boss arena
 (`AdventureState` `atBoss`) and ending when its bosses are beaten (`endOnBoss`, no finish line). Lives carry over (starts

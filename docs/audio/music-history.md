@@ -1157,3 +1157,17 @@ motifs of the real fight". The user also noted: "the calm part remixed after the
     the hero theme · the original's climax · theme with everything and its mirror inversion · the original's closing.
   - The loop is 64 bars (1:50), at −9.4 LUFS (volume 0.59).
 - **NOT LISTENED** by the assistant; the user approved the preview.
+
+### "El Monstruo": the original Mirror fight turned inside out (2026-12-17, REJECTED, removed)
+
+The user's idea: we are the Mirror now and the boss is the monster, so the boss theme should be the monster's own
+theme. In the original fight the Mirror's motif is the monster's la llamada inverted.
+- **What was tried:** `monstruo_boss.py` (deleted) ran `mirror_boss.py`'s engine with every melody inverted
+  diatonically. The inversion was in F♯ minor around C♯6, one octave down, so the Mirror's motif came out as la
+  llamada exactly. Long notes snapped to a chord tone; short ones kept the raw inversion.
+- **Verdict:** "it sounds incredibly out of tune and horrible".
+- **Why:** a mechanical inversion keeps the intervals but throws away the tonal sense of each note. Leading tones,
+  harmonic-minor notes (E♯) and passing notes land on dissonant degrees of the unchanged chords. The snapping only
+  fixed the long notes, so the short ones clash all the time.
+- **LESSON:** inverting a melody is a motif device (one line against another, as in A''), never a way to produce a
+  whole track. A "monster as the boss" theme has to be composed from la llamada, not computed.

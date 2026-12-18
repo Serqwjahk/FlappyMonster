@@ -106,13 +106,13 @@ end
 function FreePlayState:_filter()
     local cur = self.files and self.files[self.sel or 1]
     local out = {}
-    -- (buscando: en todos; si no, los de la pestaña — y en JEFES, primero el Boss Rush —)
+    -- (los de la pestaña — y en JEFES, primero el Boss Rush —; buscando, también DENTRO de la pestaña: antes buscaba en
+    --  todos y en CARRERAS salían niveles de jefe — el usuario, 2026-12-17 —)
     local boss = last.tab == 'boss'
-    if self.query == '' and boss then out[1] = RUSH end
+    local q = self.query ~= ''
+    if boss and (not q or TextUtil.matches(self.query, searchText(RUSH))) then out[1] = RUSH end
     for _, f in ipairs(self.all) do
-        if self.query ~= '' then
-            if TextUtil.matches(self.query, searchText(f)) then out[#out + 1] = f end
-        elseif LevelCatalog.hasBossZone(f) == boss then
+        if LevelCatalog.hasBossZone(f) == boss and (not q or TextUtil.matches(self.query, searchText(f))) then
             out[#out + 1] = f
         end
     end
