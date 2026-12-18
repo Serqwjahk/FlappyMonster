@@ -271,7 +271,11 @@ function AdventureState:enter(args)
         if e.type == 'star' and not (e.props and e.props.fake) then stars = stars + 1 end   -- (las falsas no cuentan)
     end
     -- (la mente del espejo: el chasquido del disco rayado, donde salta — src/world/systems/OddMinds.lua —)
-    self.level.onOdd = function(e, what) if what == 'skip' then Sound.playAt('mirrorSkip', e.x, e.y) end end
+    -- (y la sombra del monstruo — types/mechanisms/mirror_shadow.lua — al deshacerse: la estática del recuerdo falso, grave)
+    self.level.onOdd = function(e, what)
+        if what == 'skip' then Sound.playAt('mirrorSkip', e.x, e.y)
+        elseif what == 'vanish' then Sound.playAt('mirrorFake', e.x, e.y, 0.62) end
+    end
     self.stats = { kills = 0, killable = require('src/world/modes/Modes').entityInfo(self.level.entities).killable or 0,
                    stars = 0, starsTotal = stars, deaths = 0, hits = 0, items = 0, itemsTotal = 0, zoneT = 0 }
     -- (los vencidos SIN pisotón —bomba, bloque roto, pinchos, lava— también cuentan: antes usar bombas bajaba la nota)

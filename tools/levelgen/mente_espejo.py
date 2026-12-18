@@ -260,7 +260,7 @@ class Build:
             p = e.setdefault('props', {})
             if cat == 'Enemigos':
                 k = r.random()
-                odd = 'mimic' if k < 0.17 else 'rewind' if k < 0.35 else 'watch' if k < 0.52 else None
+                odd = ('stutter', 'backwards', 'wrongmem')[int(k / 0.17 * 3)] if k < 0.17 else 'rewind' if k < 0.35 else 'watch' if k < 0.52 else None
                 if odd:
                     p['odd'] = odd
                     self.odd_count[odd] = self.odd_count.get(odd, 0) + 1

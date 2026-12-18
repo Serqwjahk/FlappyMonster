@@ -166,6 +166,50 @@ function love.load(a)
              .. 'zoom normal y en marcha (también saltándola)=%s · capturas %s'):format(tostring(has), tostring(zoomed), tostring(frozen),
                 tostring(faces[1] and faces[-1] or false), tostring(done), table.concat(shots, ',')))
     end
+    -- 7b. LAS RAREZAS DE LA MENTE DEL ESPEJO (2026-12-18), en el nivel de verdad y ya jugando: la SOMBRA del monstruo
+    --    (col 76), el Crabby que ANDA HACIA ATRÁS (col 89), los cuadros negros en AMALGAMA y los sucesos de la pantalla
+    --    — la fila que se desliza, la visión doble, una ráfaga de estática — (src/fx/MirrorMind.lua, MirrorMind.trigger);
+    --    luego el RECUERDO EQUIVOCADO (el mortero de la col 45, forzado) y los FOTOGRAMAS PERDIDOS (la ráfaga de la 34).
+    --    Capturas hud_espejo_rarezas_<n>.png. Pasa si el jugador es el Espejo (`mirrorPlayer`), la intro NO es el ensayo
+    --    y hay sombras vivas
+    do
+        local MM, MK = require 'src/fx/MirrorMind', require 'src/fx/MirrorMarks'
+        gStateMachine:change('adventure', { level = 'assets/levels/mente_espejo.json', returnTo = 'free_play' })
+        local st = gStateMachine:_top()
+        local notPractice = st.mirrorIntro ~= nil and not st.mirrorIntro.practice
+        st.mirrorIntro = nil; st.zoom:to(1, 0)
+        local shots = {}
+        local function shot(tag)
+            local cv = love.graphics.newCanvas(WINDOW_W, WINDOW_H)
+            love.graphics.setCanvas(cv); love.graphics.clear(0, 0, 0, 1); st:render(); love.graphics.setCanvas()
+            cv:newImageData():encode('png', ('hud_espejo_rarezas_%s.png'):format(tag)); shots[#shots + 1] = tag
+        end
+        local function goTo(col, row)
+            local p = st.player
+            p.x, p.y, p.vx, p.vy = (col - 0.5) * TILE_PX, (row - 0.5) * TILE_PX, 0, 0
+            p.invT = 99
+            for _ = 1, 45 do st:update(1 / 60) end
+        end
+        goTo(80, 15)
+        local shadows = 0
+        for _, e in ipairs(st.enemies) do if e.typeName == 'mirror_shadow' and e.alive then shadows = shadows + 1 end end
+        shot('1_sombra')
+        MM.trigger('row'); MM.trigger('ghost'); MM.trigger('burst')
+        for _ = 1, 20 do st:update(1 / 60) end
+        shot('2_sucesos')
+        goTo(42, 13)
+        MK.WRONG_FORCE = true
+        shot('3_recuerdo')
+        MK.WRONG_FORCE = nil
+        local wrongAs
+        for _, e in ipairs(st.enemies) do
+            if e.odd == 'wrongmem' and e.col == 45 then wrongAs = e._mmPuppet and e._mmPuppet.typeName end
+        end
+        check('espejo_rarezas', notPractice and st.player.mirrorSkin and shadows >= 10 and wrongAs and wrongAs ~= 'mortar',
+            ('el Espejo de protagonista=%s · la intro de siempre (no el ensayo)=%s · sombras vivas %d · el mortero de la '
+             .. 'col 45 se ve como %s · capturas %s'):format(tostring(st.player.mirrorSkin), tostring(notPractice), shadows,
+                tostring(wrongAs), table.concat(shots, ',')))
+    end
     -- 8. SIGUE SIN SALIR (`nextLevel`): al acabar la Mente del Espejo empieza El otro lado (la última pelea), con la
     --    misma pantalla de vuelta; probando desde el editor, no
     do

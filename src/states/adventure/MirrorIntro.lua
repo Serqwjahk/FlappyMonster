@@ -34,11 +34,22 @@ MirrorIntro.PRACTICE = {
 }
 MirrorIntro.PRACTICE_OUT = 7.0
 
+function MirrorIntro.hasFoe(level)
+    local ET = require 'src/world/entities/base/EntityTypes'
+    for _, pl in ipairs(level.entities or {}) do
+        local t = ET.get(pl.type)
+        if t and t.class and t.class.mirrorFoe then return true end
+    end
+    return false
+end
+
 function MirrorIntro.new(state)
     if not state.level.mirror or state.demo or state.fromEditor then return nil end
     local self = setmetatable({ st = state, t = 0 }, MirrorIntro)
     state.zoom:to(MirrorIntro.ZOOM, 0)
-    if state.level.mirrorPlayer then
+    -- (el ensayo, solo donde está su rival — la pelea al revés —; en la Mente del Espejo, que también lleva `mirrorPlayer`
+    --  desde 2026-12-18 — el usuario: el protagonista del nivel también es el Espejo —, la intro de siempre)
+    if state.level.mirrorPlayer and MirrorIntro.hasFoe(state.level) then
         self.practice, self.ev, self.held, self.pressed = true, 1, {}, {}
         self.OUT = MirrorIntro.PRACTICE_OUT
     end

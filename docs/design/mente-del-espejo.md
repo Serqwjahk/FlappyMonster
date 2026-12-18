@@ -222,3 +222,31 @@ patches the file. Checked after the edits: `level_check` clean, and every stretc
   ice geyser, which does not exist. Now `Isles.resolveAll` fixes `auto` at load time to the island of the scene at the
   entity's column (`Isles.atColumn`) in levels with scenes. Test: `mechanics islas_escenas`.
 
+
+## Fifth round (0.5.293, 2026-12-18): the Mirror is the protagonist, new oddities, more distortion
+
+The user's notes:
+- **The protagonist is the Mirror** (the user set `"mirrorPlayer": true` on the level in the editor): the final fight
+  is the Mirror (you) against the monster, so the mind level is played as the Mirror too. Consequences:
+  - inverted colours and the Mirror's body (×1.12 speed, ×1.08 jump: `PlayerMirror.updateMirror`); its attacks only
+    work against a `mirrorFoe`, so here there are none;
+  - the intro: the Mirror's rehearsal (`MirrorIntro` `practice`) is only for a level with its rival
+    (`MirrorIntro.hasFoe`); the mind level keeps the old intro (static, looking around), now as the Mirror.
+- **"Reflection" (`mimic`) removed** ("it sounded good, but in practice it did not convince me"). Its 14
+  placements became the new oddities: `stutter` (missing frames), `backwards` (walks backwards) and `wrongmem` (for an
+  instant, it is drawn as another enemy). "Stares" was proposed and dropped: `watch` already does it.
+- **Shadows of the real monster** (the user's idea): `mirror_shadow`, intangible, they run and jump around; touching
+  one makes it dissolve ominously into static. 14 placed, about one per piece, on flat ground (5 tiles of floor, 3 of air).
+- **More distortion** (`src/fx/MirrorMind.lua`): a ROW of tiles that slides sideways and back (never the player's
+  row), DOUBLE VISION (a faint offset copy that comes and goes), the image FREEZES for 0.07-0.16 s, BURSTS of big static
+  (the tears at ×5-×10). With Flashes off (ASSIST): no freezes or bursts, the row and double vision at half. They are
+  timed events of the live game only (a harness still without a level gets the plain look).
+- **More and bigger static**: a new decoration `mirror_tear_big` (64x40 art px), and 78 more tears in the level (per
+  piece: a big one in the background plane, a big one high up behind, a wide or tall one).
+- **The black boxes are an AMALGAM** (`MirrorMarks.face`): 3-6 boxes per face that keep changing position, size and
+  shape, each at its own rate (3-9 changes per second); the first, the biggest, always covers the middle.
+
+The level was patched by a script (its hand edits stay). Tests: `mechanics espejo` (stutter catches up, the shadow),
+`hud_layout espejo_rarezas` (the Mirror as protagonist, the plain intro, 14 shadows, the mortar shown as another
+enemy; captures `hud_espejo_rarezas_*.png`). Not played yet: the feel of the effects (too much? too little?) needs the
+user.

@@ -7,6 +7,7 @@
 #   assets/images/fx/mirror/tear_small-Sheet.png   las ROTURAS DE ESTÁTICA (decoración `mirror_tear`): ruido gris que
 #   assets/images/fx/mirror/tear_wide-Sheet.png    parpadea, con rayas horizontales y bordes rasgados; 6 cuadros
 #   assets/images/fx/mirror/tear_tall-Sheet.png    (16x8, 48x12 y 12x40 px de arte, ×4)
+#   assets/images/fx/mirror/tear_big-Sheet.png     la GRANDE (64x40 px de arte; 2026-12-18: "más estática y más grande")
 # Pixel art: píxeles duros, sin suavizado; semilla fija (siempre la misma salida).
 #   python3 tools/art/fx/make_mirror_mind.py
 import os
@@ -121,6 +122,7 @@ if __name__ == '__main__':
     tear('tear_small', 16, 8, seed=11)
     tear('tear_wide', 48, 12, seed=12)
     tear('tear_tall', 12, 40, seed=13)
+    tear('tear_big', 64, 40, seed=14)
     static_screen()
     glass_art()
     print('escrito en', os.path.normpath(OUT))

@@ -8,7 +8,7 @@ local SpriteStrip = require 'src/fx/SpriteStrip'
 
 local CAT = 'Espejo'
 local FPS = 11
-local SIZES = { small = 16, wide = 48, tall = 12 }
+local SIZES = { small = 16, wide = 48, tall = 12, big = 64 }
 
 local strips = {}
 local function strip(k)
@@ -39,4 +39,5 @@ return {
     tear('small', 'Rotura de estática', 'sub', 1.6),
     tear('wide', 'Rotura de estática ancha', 'cell', 0.6),
     tear('tall', 'Rotura de estática alta', 'cell', 0.7),
+    tear('big', 'Rotura de estática grande', 'cell', 0.4),            -- (2026-12-18: "más estática y más grande")
 }

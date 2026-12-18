@@ -10,11 +10,14 @@
 -- `faceBox = false` = nunca).
 -- Cuáles: las categorías de CATS, y de ellas la mayoría (SHARE), elegidas por su sitio en el nivel (siempre las mismas).
 -- La pieza (assets/images/fx/mirror/censor.png, tools/art/fx/make_mirror_mind.py) es de 9 trozos de 2x2 px de arte: se
--- dibuja por casillas a ×SCALE, sin estirar el borde tramado (un solo tamaño de píxel); tiembla 1 px de arte a ratos.
+-- dibuja por casillas a ×SCALE, sin estirar el borde tramado (un solo tamaño de píxel). Desde 0.5.293 no es UN cuadro
+-- sino una AMALGAMA de PIECES cuadros que cambian de sitio, tamaño y forma (cada uno a su ritmo, RATE).
 local MirrorMarks = {}
 
 MirrorMarks.SCALE = 4
 MirrorMarks.SHARE = 0.8
+MirrorMarks.PIECES = { 3, 6 }   -- cuadros de la amalgama de cada cara (de … a …)
+MirrorMarks.RATE   = { 3, 9 }   -- cambios por segundo de cada cuadro (de … a …)
 local CATS = { Enemigos = true, Jefes = true, Objetos = true, Trampas = true, Flappy = true }
 local DEFAULT = { 0.08, -0.20, 0.80, 0.52 }
 
@@ -95,6 +98,8 @@ local function measure(g)
     return b
 end
 
+local function r01(h, k) return ((h / (k * 7919 + 1)) % 1000) / 1000 end   -- (azar de pantalla, estable por cuadro)
+
 function MirrorMarks.face(g, camX, camY)
     if not wants(g) or not load() then return end
     local b = measure(g)
@@ -109,36 +114,100 @@ function MirrorMarks.face(g, camX, camY)
     local fb = g.def.faceBox or DEFAULT
     local S = MirrorMarks.SCALE
     local cell = 2 * S                                             -- un trozo de la pieza, en px de pantalla
-    local cw = math.max(3, math.floor(w0 * fb[3] / cell + 0.5))    -- (al menos un trozo de cada: esquina, borde, centro)
-    local ch = math.max(3, math.floor(h0 * fb[4] / cell + 0.5))
     local facing = (g.facing or 1) < 0 and -1 or 1
+    if g.odd == 'backwards' then facing = -facing end              -- (anda hacia atrás: se dibuja mirando al otro lado)
     if g.flipped then by = -by end                                 -- (boca abajo: la cara, abajo)
     local cx = g.x + facing * (bx + fb[1] * w0) - camX
     local cy = g.y + by + (g.flipped and -1 or 1) * fb[2] * h0 - camY
-    -- tiembla un píxel de arte a ratos (reloj de pantalla: no toca la partida)
-    local t = math.floor(love.timer.getTime() * 8) + (g.col or 0) * 7
-    local jx = (t % 5 == 0) and S or ((t % 7 == 0) and -S or 0)
-    local x0 = math.floor(cx - cw * cell / 2 + 0.5) + jx
-    local y0 = math.floor(cy - ch * cell / 2 + 0.5)
-    -- (un lote por cuadro: una sola llamada de dibujo, y el lote se reutiliza — sin basura —)
-    batch = batch or love.graphics.newSpriteBatch(img, 256, 'stream')
+    local fw, fh = w0 * fb[3], h0 * fb[4]                          -- (la zona de la cara, en px de pantalla)
+    -- UNA AMALGAMA de cuadros (el usuario, 2026-12-18: "varios juntos, que cambian de posición, tamaño y forma"): PIECES
+    -- cuadros dentro de la zona de la cara; cada uno cambia a su ritmo (reloj de pantalla: no toca la partida)
+    batch = batch or love.graphics.newSpriteBatch(img, 512, 'stream')
     batch:clear()
-    for r = 0, ch - 1 do
-        local qr = r == 0 and 0 or (r == ch - 1 and 2 or 1)
-        for c = 0, cw - 1 do
-            local qc = c == 0 and 0 or (c == cw - 1 and 2 or 1)
-            batch:add(quads[qr * 3 + qc + 1], x0 + c * cell, y0 + r * cell, 0, S, S)
+    local now, seed = love.timer.getTime(), (g.col or 0) * 7 + (g.row or 0) * 13
+    local n = MirrorMarks.PIECES[1] + (seed % (MirrorMarks.PIECES[2] - MirrorMarks.PIECES[1] + 1))
+    local maxW = math.max(2, math.floor(fw / cell + 0.5))
+    local maxH = math.max(2, math.floor(fh / cell + 0.5))
+    for i = 1, n do
+        local rate = MirrorMarks.RATE[1] + ((seed + i * 5) % 7) / 6 * (MirrorMarks.RATE[2] - MirrorMarks.RATE[1])
+        local tick = math.floor(now * rate + i * 0.37)
+        local h1 = (tick * 2654435761 + i * 40503 + seed * 9973) % 4294967296
+        -- (el primero, el más grande: tapa siempre el centro; los demás, más pequeños, alrededor)
+        local big = i == 1
+        local cw = math.max(2, math.floor((big and 0.6 or 0.25) * maxW + r01(h1, 1) * (big and 0.5 or 0.55) * maxW + 0.5))
+        local ch = math.max(2, math.floor((big and 0.6 or 0.25) * maxH + r01(h1, 2) * (big and 0.5 or 0.55) * maxH + 0.5))
+        local ox = big and (r01(h1, 3) - 0.5) * 0.3 * fw or (r01(h1, 3) - 0.5) * 1.25 * fw
+        local oy = big and (r01(h1, 4) - 0.5) * 0.3 * fh or (r01(h1, 4) - 0.5) * 1.25 * fh
+        local x0 = math.floor((cx + ox - cw * cell / 2) / S + 0.5) * S   -- (en la rejilla de píxel de arte)
+        local y0 = math.floor((cy + oy - ch * cell / 2) / S + 0.5) * S
+        for r = 0, ch - 1 do
+            local qr = r == 0 and 0 or (r == ch - 1 and 2 or 1)
+            for c = 0, cw - 1 do
+                local qc = c == 0 and 0 or (c == cw - 1 and 2 or 1)
+                batch:add(quads[qr * 3 + qc + 1], x0 + c * cell, y0 + r * cell, 0, S, S)
+            end
         end
     end
     love.graphics.setColor(1, 1, 1, 1)
     love.graphics.draw(batch)
 end
 
+-- EL RECUERDO EQUIVOCADO (`odd = 'wrongmem'`, src/world/systems/OddMinds.lua): a ratos (cada WRONG_EVERY s, durante
+-- WRONG_FOR s) se dibuja como OTRO enemigo del nivel — un muñeco de otro tipo, creado una vez con su colocación, con
+-- los pies donde los tiene él y mirando a donde mira —, con un chispazo de estática al cambiar. → true si lo dibujó
+-- (entonces no se dibuja él). Solo dibujo; el muñeco no se mueve ni se actualiza.
+MirrorMarks.WRONG_EVERY = { 2.2, 4.5 }
+MirrorMarks.WRONG_FOR   = 0.32
+local Entities, EntityTypes
+local function puppetFor(g, level)
+    if g._mmPuppet ~= nil then return g._mmPuppet end
+    g._mmPuppet = false
+    if not level then return false end
+    Entities = Entities or require 'src/world/entities/Entities'
+    EntityTypes = EntityTypes or require 'src/world/entities/base/EntityTypes'
+    local pool = {}
+    for _, pl in ipairs(level.entities or {}) do
+        local t = EntityTypes.get(pl.type)
+        if t and pl.type ~= g.typeName and t.category == 'Enemigos' and not t.boss then pool[#pool + 1] = pl end
+    end
+    if #pool == 0 then return false end
+    local pl = pool[((g.col or 0) * 31 + (g.row or 0) * 17) % #pool + 1]
+    local props = {}
+    for k, v in pairs(pl.props or {}) do if k ~= 'odd' and k ~= 'scale' then props[k] = v end end
+    local ok, e = pcall(Entities.create, { type = pl.type, col = g.col or pl.col, row = g.row or pl.row, props = props })
+    if ok and e then
+        if e.wantsLevel then e.levelRef = level end
+        g._mmPuppet = e
+    end
+    return g._mmPuppet
+end
+
+function MirrorMarks.wrong(g, camX, camY, level)
+    if g.state == 'dead' or g.state == 'reserve' then return false end
+    local now, seed = love.timer.getTime(), (g.col or 0) * 11 + (g.row or 0) * 3
+    local ev = MirrorMarks.WRONG_EVERY
+    local period = ev[1] + (seed % 10) / 9 * (ev[2] - ev[1])
+    local ph = MirrorMarks.WRONG_FORCE and MirrorMarks.WRONG_FOR / 2 or (now + seed * 0.71) % period   -- (FORCE: arneses)
+    if ph > MirrorMarks.WRONG_FOR then return false end
+    local p = puppetFor(g, level)
+    if not p then return false end
+    p.x = g.x
+    p.y = g.y + (g.outerH or 0) / 2 - (p.outerH or 0) / 2           -- (los pies donde los tiene él)
+    p.facing, p.flipped, p.onGround = g.facing, g.flipped, g.onGround
+    local ok = pcall(p.render, p, camX, camY)
+    love.graphics.setShader(); love.graphics.setColor(1, 1, 1, 1)
+    if not ok then g._mmPuppet = false; return false end
+    -- (el chispazo: al entrar y al salir)
+    if ph < 0.07 or ph > MirrorMarks.WRONG_FOR - 0.07 then g._mmFlash = true end
+    return true
+end
+
 -- LO RARO, a la vista (src/world/systems/OddMinds.lua): el DISCO RAYADO, al saltar atrás, un instante de estática
 -- encima (la rotura pequeña, del tamaño de su cuerpo); NO LO MIRES, congelado, la estática apenas parpadea encima
 local tear
 function MirrorMarks.odd(g, camX, camY)
-    local a = g.mmSkipT and 0.9 or (g.mmFrozen and 0.18 or nil)
+    local a = (g.mmSkipT or g._mmFlash) and 0.9 or (g.mmFrozen and 0.18 or nil)
+    g._mmFlash = nil
     if not a then return end
     if tear == nil then
         local ok, s = pcall(require('src/fx/SpriteStrip').load, 'assets/images/fx/mirror/tear_small-Sheet.png', 16)

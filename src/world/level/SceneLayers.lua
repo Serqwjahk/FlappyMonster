@@ -36,7 +36,23 @@ local MirrorMarks = require 'src/fx/MirrorMarks'
 -- `drawScale`), escalado alrededor de su centro (también lo usa el arnés level_shots)
 -- (mientras dibuja, ve su caja de golpes de SIEMPRE: muchos dibujos se colocan con ella — los pies en y + outerH/2 — y,
 -- escalada, el escalado se aplicaba dos veces: la bomba se hundía en el suelo — el usuario, 2026-12-17 —)
+-- (y las RAREZAS que solo se ven — src/world/systems/OddMinds.lua —: ANDA HACIA ATRÁS se dibuja dado la vuelta alrededor de
+--  su centro; el RECUERDO EQUIVOCADO, a ratos, como otro enemigo del nivel — MirrorMarks.wrong —)
+local curLevel
 function SceneLayers.drawEntity(g, camX, camY)
+    local odd = g.odd
+    if odd == 'wrongmem' and MirrorMarks.wrong(g, camX, camY, curLevel) then return end
+    if odd == 'backwards' and g.state ~= 'dead' then
+        local sx = g.x - camX
+        love.graphics.push()
+        love.graphics.translate(sx, 0); love.graphics.scale(-1, 1); love.graphics.translate(-sx, 0)
+        g.odd = nil
+        local ok, err = pcall(SceneLayers.drawEntity, g, camX, camY)
+        g.odd = odd
+        love.graphics.pop()
+        if not ok then error(err, 0) end
+        return
+    end
     local s = g.drawScale
     if not s then return (g.renderLive or g.render)(g, camX, camY) end
     local ow, oh, iw, ih = g.outerW, g.outerH, g.innerW, g.innerH
@@ -102,6 +118,7 @@ function SceneLayers.draw(level, camX, camY, canvas, ents, actors, noSky, reuse)
     level:renderVents(camX, camY)
     level:renderFoliageBack(camX, camY)
 
+    curLevel = level
     marks = MirrorMind.active(level) and not level.mmUncovered     -- (vencido el Reflejo, las caras se destapan)
     Edge.level = level                                    -- (el borde de contraste: src/fx/Edge.lua)
     local force = Edge.pauseForce()                       -- (un nivel dentro de una cinemática: sin el filo forzado)
@@ -136,7 +153,7 @@ function SceneLayers.draw(level, camX, camY, canvas, ents, actors, noSky, reuse)
     if scX then love.graphics.setScissor(scX, scY, scW, scH) end
     love.graphics.pop()
     -- (la MENTE DEL ESPEJO — nivel con `mirror` —: la escena pasa por su efecto: gris pálido, onda, aberración, viñeta)
-    if MirrorMind.active(level) then out = MirrorMind.apply(out) end
+    if MirrorMind.active(level) then out = MirrorMind.apply(out, level, camX, camY) end
     lastOut[canvas] = out
 
     -- ── Volver a donde se dibujaba y aplicar el efecto del agua ──

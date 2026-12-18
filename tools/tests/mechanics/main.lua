@@ -2702,9 +2702,11 @@ function cases.despertar()
 end
 
 -- LA MENTE DEL ESPEJO (src/world/systems/OddMinds.lua, docs/design/mente-del-espejo.md): las rarezas por la prop `odd`
--- en el paso compartido (Sim.stepEntities) — REFLEJO (va al revés que el jugador, mira al revés, como mucho 6 casillas),
--- DISCO RAYADO (a los 2,6 s vuelve a donde empezó la vuelta y avisa), NO LO MIRES (quieto si el jugador lo mira, se
--- mueve si le da la espalda) —; el TAMAÑO (`scale`: la caja de golpes ×2) y el RECUERDO FALSO (`fake`: no da nada)
+-- en el paso compartido (Sim.stepEntities) — DISCO RAYADO (a los 2,6 s vuelve a donde empezó la vuelta y avisa), NO LO
+-- MIRES (quieto si el jugador lo mira, se mueve si le da la espalda), FOTOGRAMAS PERDIDOS (a ratos clavado y luego
+-- recupera: al final ha andado lo mismo que uno normal) —; el TAMAÑO (`scale`: la caja de golpes ×2), el RECUERDO
+-- FALSO (`fake`: no da nada) y la SOMBRA DEL MONSTRUO (types/mechanisms/mirror_shadow.lua: corre y salta sin salirse
+-- de su distancia, no hace daño, el jugador la toca y se deshace — avisa — y no vuelve)
 function cases.espejo()
     local Sim = require 'src/world/systems/Sim'
     local OM = require 'src/world/systems/OddMinds'
@@ -2714,16 +2716,6 @@ function cases.espejo()
         for k, v in pairs(extra or {}) do p[k] = v end
         return p
     end
-    -- reflejo
-    local level, es = room(40, 10, {}, { { type = 'gummy', col = 20, row = 9, props = g('mimic', { movement = 'static' }) } })
-    local pa = playerAt(level, 12, 9)
-    pa.facing = 1
-    Sim.stepEntities(level, es, 1 / 60)
-    local m, x0 = es[1], es[1].x
-    for _ = 1, 30 do pa.x = pa.x + 4; Sim.stepEntities(level, es, 1 / 60) end          -- (el jugador, 120 px a la derecha)
-    local mimicOk = math.abs((x0 - m.x) - 120) < 6 and m.facing == -1
-    for _ = 1, 120 do pa.x = pa.x + 8; Sim.stepEntities(level, es, 1 / 60) end         -- (mucho más: tope de 6 casillas)
-    local capped = math.abs((x0 - m.x) - OM.MIMIC_RANGE) < 6
     -- disco rayado
     local level2, es2 = room(40, 10, {}, { { type = 'gummy', col = 10, row = 9, props = g('rewind', { speed = 80 }) } })
     playerAt(level2, 5, 9)
@@ -2747,6 +2739,20 @@ function cases.espejo()
     local still = w.x == wx0 and w.mmFrozen == true
     for _ = 1, 60 do pw.facing = -1; Sim.stepEntities(level3, es3, 1 / 60) end         -- (le da la espalda)
     local goes = w.x ~= wx0 and not w.mmFrozen
+    -- fotogramas perdidos: junto a uno normal, por la misma pista; a ratos se queda clavado, al final va a la par
+    local level6, es6 = room(60, 12, {}, { { type = 'gummy', col = 20, row = 11, props = g('none', { speed = 80 }) } })
+    local level6b, es6b = room(60, 12, {}, { { type = 'gummy', col = 20, row = 11, props = g('stutter', { speed = 80 }) } })
+    playerAt(level6, 8, 11); playerAt(level6b, 8, 11)
+    local nG, sG = es6[1], es6b[1]
+    for _ = 1, 20 do Sim.stepEntities(level6, es6, 1 / 60); Sim.stepEntities(level6b, es6b, 1 / 60) end   -- (asentados)
+    local held, prevX, sx0, nx0 = 0, nil, sG.x, nG.x
+    for _ = 1, 150 do
+        Sim.stepEntities(level6, es6, 1 / 60); Sim.stepEntities(level6b, es6b, 1 / 60)
+        if prevX and sG.x == prevX then held = held + 1 end
+        prevX = sG.x
+    end
+    local dn, ds = math.abs(nG.x - nx0), math.abs(sG.x - sx0)
+    local stutterOk = held >= 10 and dn > 60 and math.abs(dn - ds) < 50
     -- tamaño
     local level4, es4 = room(20, 10, {}, { { type = 'gummy', col = 5, row = 9, props = P },
                                            { type = 'gummy', col = 12, row = 9, props = g('none', { scale = 2 }) } })
@@ -2757,12 +2763,35 @@ function cases.espejo()
     local got, fake = 0, 0
     Interactions.run(p5, es5, { pickup = function() got = got + 1 end, fake = function() fake = fake + 1 end })
     local fakeOk = got == 0 and fake == 1 and es5[1].mmFake == true
-    check('espejo', mimicOk and capped and moved and back and still and goes and big and fakeOk,
-        ('reflejo: el jugador +120 px, él %.0f px al revés, mira %d, tope %.0f/%d=%s · disco rayado: se mueve=%s, a los 2,6 s '
-         .. 'vuelve (%.0f px) y avisa %d vez=%s · no lo mires: mirado quieto=%s, de espaldas se mueve=%s · tamaño ×2=%s · '
-         .. 'recuerdo falso: no da nada y avisa=%s'):format(x0 - m.x, m.facing or 0, x0 - m.x, OM.MIMIC_RANGE, tostring(capped),
-            tostring(moved), math.abs(r.x - rx0), skips, tostring(back), tostring(still), tostring(goes), tostring(big),
-            tostring(fakeOk)))
+    -- la sombra del monstruo: lejos del jugador corre y salta (sin pasar de su distancia); el jugador no recibe daño;
+    -- al tocarla se deshace (avisa 'vanish') y no vuelve
+    local level7, es7 = room(50, 10, {}, { { type = 'mirror_shadow', col = 25, row = 8, props = { range = 4 } } })
+    local p7 = playerAt(level7, 12, 8)
+    local vanish = 0
+    level7.onOdd = function(e, what) if what == 'vanish' then vanish = vanish + 1 end end
+    local sh = es7[1]
+    local hx, minX, maxX, jumps, wasGround = sh.x, sh.x, sh.x, 0, true
+    for _ = 1, 600 do
+        Sim.stepEntities(level7, es7, 1 / 60)
+        minX, maxX = math.min(minX, sh.x), math.max(maxX, sh.x)
+        if wasGround and not sh.onGround and (sh.vy or 0) < -200 then jumps = jumps + 1 end
+        wasGround = sh.onGround
+    end
+    local roams = maxX - minX > 2 * TILE_PX and minX >= hx - 4 * TILE_PX - 40 and maxX <= hx + 4 * TILE_PX + 40 and jumps >= 1
+    local hurtBox = sh.getHazardBoxes and sh:getHazardBoxes() or nil
+    local touch = Interactions.check(p7, sh)
+    p7.x, p7.y = sh.x, sh.y
+    local lives0 = p7.lives
+    for _ = 1, 90 do Sim.stepEntities(level7, es7, 1 / 60) end
+    local shadowOk = roams and hurtBox == nil and touch == nil and vanish == 1 and not sh.alive and p7.lives == lives0
+    check('espejo', moved and back and still and goes and stutterOk and big and fakeOk and shadowOk,
+        ('disco rayado: se mueve=%s, a los 2,6 s vuelve (%.0f px) y avisa %d vez=%s · no lo mires: mirado quieto=%s, de '
+         .. 'espaldas se mueve=%s · fotogramas perdidos: %d pasos clavado, normal %.0f px / él %.0f px=%s · tamaño ×2=%s · '
+         .. 'recuerdo falso: no da nada y avisa=%s · sombra: recorre %.0f px (±%d casillas) y salta %d veces, sin daño, '
+         .. 'tocada se deshace (%d aviso, viva=%s)=%s'):format(
+            tostring(moved), math.abs(r.x - rx0), skips, tostring(back), tostring(still), tostring(goes), held, dn, ds,
+            tostring(stutterOk), tostring(big), tostring(fakeOk), maxX - minX, 4, jumps, vanish, tostring(sh.alive),
+            tostring(shadowOk)))
 end
 
 -- LA MENTE DEL ESPEJO, el TAMAÑO equivocado (prop `scale`): cada enemigo y trampa que lo ofrece se dibuja a ×1,8

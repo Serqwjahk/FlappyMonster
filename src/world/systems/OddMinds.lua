@@ -2,74 +2,29 @@
 -- LAS RAREZAS de la Mente del Espejo (docs/design/mente-del-espejo.md): cómo actúan "raro" los recuerdos del Espejo.
 -- Cualquier enemigo o trampa las lleva con su prop `odd` (Entity.create la copia en `e.odd`); este módulo envuelve su
 -- paso en Sim.stepEntities (el paso compartido: un jugador y servidor; regla de oro 2, en la BASE y genérico):
---   'mimic'   REFLEJO: imita al jugador AL REVÉS. Desde que lo ve cerca, su x es la de su sitio menos lo que el jugador
---             se ha movido desde entonces (si el jugador va a la derecha, él va a la izquierda), sin meterse en bloques
---             y como mucho MIMIC_RANGE de su sitio; mira al revés que el jugador; si anda y el jugador salta, salta.
 --   'rewind'  DISCO RAYADO: cada REWIND_T s vuelve, con un chasquido, a donde estaba al empezar la vuelta (posición,
 --             velocidad, mirando a dónde), como una aguja que salta atrás. Lo que hace entre medias es lo suyo.
 --   'watch'   NO LO MIRES: solo se mueve mientras el jugador más cercano le da la ESPALDA; si lo mira (de frente y a
 --             menos de WATCH_X / WATCH_Y), se queda congelado en su sitio. Tocarlo sigue haciendo lo de siempre.
+--   'stutter' FOTOGRAMAS PERDIDOS: se queda clavado un instante (STUTTER_HOLD s) y luego recupera de golpe todo el
+--             tiempo perdido, en pasos pequeños dentro del mismo fotograma (la física no se rompe): se mueve a saltos,
+--             como un vídeo al que le faltan cuadros. Luego anda normal un rato (STUTTER_RUN s) y vuelta a empezar.
+--   'backwards' ANDA HACIA ATRÁS: se mueve como siempre, pero se DIBUJA mirando al otro lado (solo dibujo:
+--             SceneLayers.drawEntity lo da la vuelta alrededor de su centro).
+--   'wrongmem' RECUERDO EQUIVOCADO: se mueve como siempre; a ratos, un instante, se DIBUJA como otro enemigo del nivel
+--             (solo dibujo: src/fx/MirrorMarks.lua, MirrorMarks.wrong).
+-- ('mimic', el REFLEJO que imitaba al jugador al revés, se quitó el 2026-12-18 — el usuario: "en la práctica no me
+--  terminó de convencer" —; un nivel que aún lo lleve se mueve normal.)
 -- Sin love.graphics ni Sound: los avisos (el chasquido) van por `level.onOdd(e, que)`, si quien juega lo pone.
 local OddMinds = {}
 
 local T = TILE_PX or 64
-OddMinds.MIMIC_RANGE = 6 * T
-OddMinds.MIMIC_SEE   = 12 * T
 OddMinds.REWIND_T    = 2.6
 OddMinds.WATCH_X     = 13 * T
 OddMinds.WATCH_Y     = 7 * T
-
-local function nearest(level, e)
-    local best, bd
-    for _, pa in ipairs(level.players or {}) do
-        if not pa.dying and not pa.dead then
-            local d = math.abs(pa.x - e.x) + math.abs(pa.y - e.y) * 1.5
-            if not bd or d < bd then best, bd = pa, d end
-        end
-    end
-    return best
-end
-
--- ¿cabe su caja de cuerpo con el centro en (x, y)? (bloques y cuerpos sólidos: lo que pisan las entidades)
-local function fits(level, e, x, y)                               -- (sin tablas: se llama varias veces por paso)
-    local hw, hh = e.outerW / 2 - 2, e.outerH / 2 - 2
-    for i = -1, 1 do
-        local px = x + i * hw
-        if level:entitySolidAt(px, y - hh, e) or level:entitySolidAt(px, y, e) or level:entitySolidAt(px, y + hh - 2, e) then
-            return false
-        end
-    end
-    return true
-end
-
-local function mimic(e, level, dt)
-    e:update(dt, level)
-    local pa = nearest(level, e)
-    if not pa or not e.alive or e.state == 'dead' then return end
-    if not e.mmAnchor then
-        if math.abs(pa.x - e.x) > OddMinds.MIMIC_SEE then return end
-        e.mmAnchor, e.mmPlayer = e.x, pa.x                         -- (desde aquí, su reflejo)
-    end
-    local target = e.mmAnchor - (pa.x - e.mmPlayer)
-    target = math.max(e.mmAnchor - OddMinds.MIMIC_RANGE, math.min(e.mmAnchor + OddMinds.MIMIC_RANGE, target))
-    -- (hacia el objetivo, a trozos de como mucho medio cuerpo: se para en la pared que encuentre)
-    local step = math.max(2, e.outerW / 2)
-    local x = e.x
-    while math.abs(target - x) > 0.5 do
-        local nx = x + math.max(-step, math.min(step, target - x))
-        if not fits(level, e, nx, e.y) then break end
-        x = nx
-    end
-    e.vx = (x - e.x) / math.max(dt, 1e-6)
-    e.x = x
-    if pa.facing then e.facing = -pa.facing end
-    -- salta con él (solo lo que anda por el suelo)
-    local jumping = (pa.vy or 0) < -200 and not pa.onGround
-    if jumping and not e.mmJumped and e.onGround and not e.flying then
-        e.vy, e.onGround = pa.vy * 0.85, false
-    end
-    e.mmJumped = jumping
-end
+OddMinds.STUTTER_HOLD = { 0.10, 0.32 }         -- (s clavado: de … a …)
+OddMinds.STUTTER_RUN  = { 0.12, 0.55 }         -- (s normal entre una y otra)
+OddMinds.STUTTER_STEP = 1 / 60                 -- (al recuperar: pasos de como mucho esto)
 
 local function rewind(e, level, dt)
     if not e.mmRec then
@@ -105,7 +60,42 @@ local function watch(e, level, dt)
     if not frozen then e:update(dt, level) end
 end
 
-local STEP = { mimic = mimic, rewind = rewind, watch = watch }
+-- (azar estable sin math.random: el n-ésimo valor de cada entidad, de su sitio — la partida no cambia de una vez a otra —)
+local function hash01(e, n)
+    local h = ((e.col or 0) * 73856093 + (e.row or 0) * 19349663 + n * 83492791) % 1000003
+    return (h % 1000) / 1000
+end
+local function between(r, e, n) return r[1] + (r[2] - r[1]) * hash01(e, n) end
+
+local function stutter(e, level, dt)
+    local s = e.mmSt
+    if not s then
+        s = { n = 0, hold = false, t = between(OddMinds.STUTTER_RUN, e, 0), owed = 0 }
+        e.mmSt = s
+    end
+    s.t = s.t - dt
+    if not s.hold then
+        e:update(dt, level)
+        if s.t <= 0 and e.alive and e.state ~= 'dead' then
+            s.n = s.n + 1
+            s.hold, s.t = true, between(OddMinds.STUTTER_HOLD, e, s.n)
+        end
+        return
+    end
+    s.owed = s.owed + dt                                             -- (clavado: el tiempo se le debe)
+    if s.t > 0 and e.alive and e.state ~= 'dead' then return end
+    local owed, h = s.owed, OddMinds.STUTTER_STEP
+    local n = math.min(40, math.max(1, math.ceil(owed / h - 1e-6)))
+    for _ = 1, n do
+        e:update(owed / n, level)
+        if not e.alive then break end
+    end
+    s.owed, s.hold = 0, false
+    s.n = s.n + 1
+    s.t = between(OddMinds.STUTTER_RUN, e, s.n)
+end
+
+local STEP = { rewind = rewind, watch = watch, stutter = stutter }
 
 -- El paso de una entidad con rareza (en lugar de e:update); sin rareza conocida, su paso de siempre
 function OddMinds.update(e, level, dt)

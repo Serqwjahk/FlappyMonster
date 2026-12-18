@@ -111,12 +111,17 @@ a screen, so it wakes before it is seen) and **never sleeps again** after that.
 
 For the Mirror's mind level ([design](../design/mente-del-espejo.md)); any level can use them. Every ENEMY and TRAP
 (not bosses) has the group **Espejo** in the editor (`EntityTypes.MIRROR`, appended to the schema):
-- `odd`: **mimic** (Reflection: it moves OPPOSITE to the nearest player from when it first sees him, up to 6 tiles from
-  its spot, without entering blocks; it faces the other way and jumps when he jumps), **rewind** (Skipping record:
-  every 2.6 s it snaps back to where the loop began; `level.onOdd(e, 'skip')` lets the game play `mirrorSkip`) or
-  **watch** (Don't look at it: it is frozen while the nearest player FACES it within 13 x 7 tiles). It is applied in
+- `odd`: **rewind** (Skipping record: every 2.6 s it snaps back to where the loop began; `level.onOdd(e, 'skip')` lets
+  the game play `mirrorSkip`), **watch** (Don't look at it: it is frozen while the nearest player FACES it within
+  13 x 7 tiles), **stutter** (Missing frames: it freezes for 0.10-0.32 s, then catches up all the time it owes in
+  small steps inside one frame, so the physics stay sound; then it moves normally for 0.12-0.55 s; the lengths come
+  from a hash of its spot, not `math.random`), **backwards** (Walks backwards: it moves as usual but
+  `SceneLayers.drawEntity` draws it flipped around its centre; render only) or **wrongmem** (Wrong memory: every
+  2.2-4.5 s, for 0.32 s, it is DRAWN as another enemy type of the level: `MirrorMarks.wrong` makes a puppet once from
+  another placement, with its feet where this one's are, plus a flash of static; render only). The step is applied in
   `Sim.stepEntities` (`src/world/systems/OddMinds.lua`) instead of `e:update`, in the base, so every type gets it for
-  free.
+  free. **mimic** (Reflection: it copied the player in reverse) was REMOVED on 2026-12-18 (the user: "in practice it
+  did not convince me"); a level that still has it just moves normally.
 - `scale` (Wrong size): the hitboxes scale in `Entity.create` and the drawing scales around the centre
   (`e.drawScale`, `SceneLayers.drawEntity`). While a scaled entity draws, it sees its ORIGINAL hitbox. Many renders
   place themselves with it (feet at `y + outerH / 2`), and without this the scale was applied twice: bombs sank into
@@ -128,6 +133,16 @@ PICKUPS get `fake` (False memory, `EntityTypes.MIRROR_FAKE`): touching one disso
 callback `fake`; single player plays `mirrorFake` and a puff), it gives nothing, and fake stars do not count in the
 level's star total. Drawing (`src/fx/MirrorMarks.lua`, only in a `mirror` level): static over a rewinding enemy when
 it snaps back, and a faint static over a frozen "watch" enemy. Test: `mechanics espejo`.
+
+**The Monster's Shadow** (`mirror_shadow`, `types/mechanisms/mirror_shadow.lua`, 2026-12-18): the real monster as a
+memory, in a level where the player is the Mirror. It is a real player body (`PlayerAdventure`, like the Mirror boss's)
+driven by a fake controller: it runs, stops and looks (at the player if near), jumps (sometimes double), jumps walls
+and turns at gaps, within `range` tiles of its spot. Nothing touches it and it touches nothing (`interact` → nil, not
+stompable, launched, frozen, eaten or knocked back). When the player touches it, it dissolves into static ('fading',
+`level.onOdd(e, 'vanish')` → `mirrorFake` pitched down) and never comes back. Spikes, lava or falling off the map
+dissolve it too, and it comes back to its spot 4 s later. Drawn in its true colours, at about 60 % opacity, with a faint pale
+edge (the monster is almost black: in a cave it could not be seen). Single player (no netPack). Test:
+`mechanics espejo` (roams and jumps within its range, no harm, touched it vanishes for good).
 
 ## Player ↔ entity interactions
 
