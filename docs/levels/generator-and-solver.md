@@ -62,6 +62,7 @@ columns and trampolines. Every water body needs an exit from its bottom; check w
 rebuilt one by one, each in its own module `tools/levelgen/levels_rework_<level>.py` (its docstring = build order and
 sections); when one is rebuilt it leaves `levels_batch2.py`'s `BUILDERS`. Never build them from the batch-2 pieces
 again: those pieces are what made them all the same. Done: `pradera_explosiva`, `bosque_interruptores`, `playa_rebotes`, `jungla_colgante`, `arrecife_globo`, `cala_de_los_muelles`, `fabrica_morteros`, `cantera_dinamita`, `ciudadela_alterna`.
+  Boss paths: `bosspath.py` copies the arena cell by cell and dresses only the path (`--dress` in each module).
 
 **Batch 2** (`tools/levelgen/levels_batch2.py`, 15 levels, 3.35.0): 10 race + hunt (pradera_explosiva, bosque_interruptores,
 playa_rebotes, arrecife_globo, cantera_dinamita, cumbres_escarcha, fabrica_criogenica, templo_del_eco (dark),

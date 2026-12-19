@@ -35,8 +35,8 @@ Every file in `assets/levels/` (77). **Story** = world number, world id and posi
 | `fortaleza_malvada` | Fortaleza Malvada / Evil Fortress | 121x15 | 4 fortaleza · boss |  | `fortaleza_1` | `miniboss1` | fortress night · floods |
 | `glaciar_cangrejo` | Glaciar del Cangrejo / Crab Glacier | 120x34 | 6 costa_helada · boss |  | `nieve_1` | `megacrabby_ice` | frozen_coast · snowfall, depth icecave |
 | `gruta_del_farol` | Gruta del Farol / Lantern Grotto | 125x32 | 7 cuevas · boss |  | `cuevas_oscuras` | `gianthopper` | cave night · dark |
-| `gruta_lugubre` | Gruta Lúgubre / Gloomy Grotto | 124x15 |  |  | `cuevas_oscuras` | `megagloomy` | cave night · dark |
-| `guarida_cangrejo_rey` | Guarida del Cangrejo Rey / King Crab's Lair | 122x15 |  |  | `costa_1` | `megacrabby` | coast |
+| `gruta_lugubre` | Gruta Lúgubre / Gloomy Grotto | 124x32 |  |  | `cuevas_oscuras` | `megagloomy` | cave night · dark |
+| `guarida_cangrejo_rey` | Guarida del Cangrejo Rey / King Crab's Lair | 122x33 |  |  | `costa_1` | `megacrabby` | coast |
 | `huida_del_espejo` | La Huida del Espejo / Mirror Escape | 214x11 | 9 final · 4 | race | `mirror_chase` |  | volcano dusk · auto-scroll |
 | `isla_del_groove` | Isla del Groove / Groove Island | 85x15 |  |  | `costa_groove` | `groovecrab` | coast night |
 | `isla_flotante` | Isla Flotante / Floating Island | 60x22 | 1 pradera · bonus | koth | `pradera_bonus` |  | meadow · 1 point zone, match 100 s |

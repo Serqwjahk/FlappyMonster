@@ -2,7 +2,7 @@
 
 **Status: APPROVED by the user (2026-12-16, verdicts in §10). World 1 and 2 sketches approved (§11); 1-2 and 1-3 BUILT (not played yet). Entities
 now wait for the player (§12, built). Worlds 1, 2, 4, 5 and 6 done (6-B and the 6-boss approach not played; world 3 kept).
-Worlds 7 and 8 BUILT (§19, §20). Next: the user plays worlds 6, 7 and 8; then the secret lairs and the online-only levels (§7.9, §7.10).**
+Worlds 7 and 8 BUILT (§19, §20), and the secret bosses' paths (§21). Next: the user plays worlds 6, 7, 8 and the lairs; then the online-only levels (§7.10).**
 
 The user (2026-12-16): the levels Claude generated in the first batches all look like the same level slightly
 remixed. Find every one of them, compare them with the levels the user made by hand (structure, layout, decoration),
@@ -1006,6 +1006,29 @@ ledges), zone 2 on the rock below it. Walking bombs fall from the rims. Player 6
 bot passes with 3 seeds. Rejected on the way: a LAKE of lava at the bottom (the bot is immortal, it fell in and never
 got out): now a floor with puddles. And a stalk under the crag split zone 2 in two: it is on the background plane.
 
+## 21. The secret bosses' paths: built 2026-12-19 (not played yet)
+
+Only the path before each arena; the arenas are copied cell by cell (tiles, background plane, entities, decorations, boss
+zone). What the three modules share is in `tools/levelgen/bosspath.py` (`copy_arena`, `dress`); build, then `--dress`.
+
+**`guarida_cangrejo_rey`** (122 × 33, it was 15 deep; path 1-83): a cove between two shores. Above, from rock to rock with
+wall-walking Crabbies; below, a pool and more crabs. The King's door is shut (important sign `tut.kingdoor`): its
+Activator is in a cellar under the hall, and the hall's cracked floor only breaks with a GROUND POUND, which is what hurts
+the boss. Optional burrow, bottom left: the extra life.
+
+**`gruta_lugubre`** (124 × 32, it was 15 deep; path 1-82, dark): a broken bridge of cave bricks over a deep hall. Below, a
+crouch tunnel (silent) or the trampoline (loud). A cracked wall shuts the way (`tut.gloomywall`); the bomb is in the
+pantry right below it, and its blast calls every Gloomy: the boss's rule (it attacks where there is noise). No spikes or
+deadly pits, as before. Optional hideout, bottom left, entered crouching: the extra life.
+
+**`isla_del_groove`** (same size; path 1-45, it was flat): dunes and drum crabs below, decks above; a rock at the end.
+
+Left alone: `jardin_de_la_reina`, `nido_del_escorpion`, `tejados_del_tifon` (15-25 columns of entrance, the last one with
+the user's edits) and `mashup_cangrejos` (arenas side by side).
+
+Rejected on the way: stairs whose last ledge was right under the bridge deck (no way up), and a return ledge in the cellar
+with one free row above it.
+
 ## History
 
 - 2026-12-16: analysis and proposal written. The user approved it (§10) with two rules: objects free after their
@@ -1020,3 +1043,4 @@ got out): now a floor with puddles. And a stalk under the crag split zone 2 in t
 - 2026-12-19: world 7 built (§19): 7-1, 7-4, 7-B and the 7-boss approach. Next: world 8.
 - 2026-12-19: the user: the caves must not use the jungle's bricks → the cave pack (tiles 76-81).
 - 2026-12-19: world 8 built (§20): 8-1, 8-2 and 8-B.
+- 2026-12-19: the secret bosses' paths built (§21): King Crab's Lair, Gloomy Grotto, Groove Island.

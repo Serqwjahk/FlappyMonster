@@ -59,7 +59,7 @@ Background: [dark-levels](../gameplay/dark-levels.md).
   netPackExtra: phase, frame, face, mark x/y (claw: the aim point), endX, attack kind (1 charge, 2 claw, 3 pounce,
   4 dive), light scale, icon, rage, ang·100, pings {id,x,y,t,max} (protocol v46). Arena
   `tools/levelgen/arenas/jefe_lugubre.json`; real level **gruta_lugubre** "Gruta Lúgubre" / "Gloomy Grotto"
-  (`levels_boss.py`, cave theme, dark: no spikes or pits, Gloomies, then the arena, zone from column 88).
+  (path: `levels_rework_gruta_lugubre.py`, cave theme, dark: no spikes or pits, Gloomies, then the arena, zone from column 88).
   `retheme.py` has NO --help: any unknown flag runs it over EVERY level — pass level names. Harnesses
   `megagloomy_rules` (+ `LOOK=1`: claws, ring, rage, each telegraph in the dark), `boss_sim` / `boss_intro` / `online_boss`
   with `LEVEL=` that arena.

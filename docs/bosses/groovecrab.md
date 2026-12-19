@@ -12,7 +12,7 @@ Mega Mashup.
 **Sounds:** reused (`megaSlam`, `megaClack`, `megaWindup`, `megaHurt`, `megaRoar`, `trampoline`, `crabPop`, `gpImpact`,
 `bossExplode`) + the crowd's own `crowdCheer` / `crowdBoo` (`assets/sounds/bosses/groove/`, `tools/sounds/groove.py`:
 many detuned saw "voices" through a vowel formant — no samples).
-**Level:** `isla_del_groove` "Isla del Groove" / "Groove Island" (`tools/levelgen/levels_boss.py`; beach at night; level music `costa_groove`, the slap remix of Calipso: `tools/music/groove_island.py`);
+**Level:** `isla_del_groove` "Isla del Groove" / "Groove Island" (path: `tools/levelgen/levels_rework_isla_del_groove.py`; beach at night; level music `costa_groove`, the slap remix of Calipso: `tools/music/groove_island.py`);
 arena `tools/levelgen/arenas/jefe_groove.json` (`make_jefe_groove.py`). **Music:** `groove`. **Shard:** none.
 **Harnesses:** `groovecrab_rules`, `boss_sim` / `boss_intro` / `online_boss` / `boss_frames` with `LEVEL=` that arena
 (`boss_frames HIT_AT=` = when the hook stomps it knocked out; in phase 2 the hook spins both decks), `sp_boss LEVEL=assets/levels/isla_del_groove.json`,

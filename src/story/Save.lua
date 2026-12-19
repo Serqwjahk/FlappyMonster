@@ -64,6 +64,8 @@ Save.REBUILT = {
     caldera_roja = 2,               -- (2026-12-19: dentro del cráter, tres lagos)
     tren_fugaz = 2,                 -- (2026-12-16: la segunda mitad nueva: túnel, barranco, vagones de carga)
     cumbres_escarcha = 2,           -- (2026-12-16: la travesía de la cresta; la vida extra, en un montón de nieve de la cueva)
+    guarida_cangrejo_rey = 2,       -- (2026-12-19: la cala de los cangrejos antes de la arena)
+    gruta_lugubre = 2,              -- (2026-12-19: el puente roto antes de la arena)
 }
 function Save.forgetRebuilt(d)
     d.rebuilt = type(d.rebuilt) == 'table' and d.rebuilt or {}

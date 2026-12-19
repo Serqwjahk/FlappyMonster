@@ -158,42 +158,6 @@ def fortaleza_malvada():
     return L
 
 
-def guarida_cangrejo_rey():
-    """Guarida de cangrejos: paredes que trepan, bloques rompibles y el Mega Crabby al final."""
-    src = load_src('jefe_cangrejo.json')
-    L = Level('Guarida del Cangrejo Rey', 122, 15, (4, 13), music='hidro_city')
-    G = 14
-    _floor(L, 2, 121, G)
-    L.walker('crabby', 12, G - 1, 8, 16)
-    L.ent('crabby', 22, G - 1, wallWalk=True, patrol=False, speed=60)
-    # columnas con cangrejos trepadores
-    L.rect(26, G - 2, 27, G - 1, SOLID)
-    L.ent('crabby', 28, G - 1, wallWalk=True, patrol=False, speed=60)
-    L.plat(30, 34, 10, DROP)
-    L.walker('gummy', 32, 9, 30, 34)
-    L.ent('star', 32, 7)
-    L.ent('checkpoint', 38, G - 1)
-    # foso de pinchos con plataformas
-    for c in range(42, 56):
-        L.set(c, G, EMPTY)
-    L.spikes(42, 55, G, UP)
-    for i, c in enumerate((43, 47, 51)):
-        L.plat(c, c + 2, 11, SLAB)
-    L.walker('crabby', 48, 10, 47, 49)
-    # sala de bloques rompibles: se baja pisando (ground pound)
-    L.terrain(56, 72, G - 2)
-    L.rect(62, G - 2, 66, G - 2, BREAK)
-    L.walker('gummy', 59, G - 3, 57, 61)
-    L.walker('crabby', 69, G - 3, 67, 72, wallWalk=True) if False else None
-    L.ent('extralife', 64, G - 4)
-    L.ent('checkpoint', 72, G - 3)
-    L.terrain(73, 83, G)
-    L.walker('gummy', 77, G - 1, 74, 81)
-    # arena del Mega Crabby (la zona empieza en la columna 92)
-    graft(L, src, 6, 84)
-    return L
-
-
 def _enc(i): return i % 16 + (i // 16) * 2 ** 17      # id de tile → valor de celda (TileCodec)
 
 
@@ -288,46 +252,6 @@ def reino_gummy():
     return L
 
 
-def gruta_lugubre():
-    """Gruta Lúgubre: una cueva A OSCURAS (linterna) con Crabbies lúgubres — cazan de oído y huyen de
-    la luz — y el MEGA CRABBY LÚGUBRE al final (arena jefe_lugubre: la sima). Sin pinchos ni fosos:
-    a oscuras serían injustos; el peligro es lo que no se ve."""
-    src = load_src('jefe_lugubre.json')
-    L = Level('Gruta Lúgubre', 124, 15, (4, 12), music='cuevas_oscuras')
-    L.extra.update({'name_en': 'Gloomy Grotto', 'dark': True, 'background': 'cave', 'time': 'night'})
-    G = 13
-    L.rect(2, G, 82, 14, SOLID)
-    L.rect(2, 2, 82, 2, SOLID)                       # techo de roca (por él trepan)
-    # entrada tranquila: aquí se prueba la linterna
-    L.ent('star', 9, G - 2)
-    # el primero, solo y de frente: alumbrarlo lo hace huir
-    L.ent('gloomy', 19, G - 1)
-    # un escalón y una columna: por ellos sube y baja
-    L.rect(25, G - 2, 28, G - 1, SOLID)
-    L.ent('star', 26, G - 4)
-    L.rect(33, G - 3, 33, G - 1, SOLID)
-    L.ent('checkpoint', 30, G - 1)
-    # techo bajo con uno colgado: cae donde oye ruido (pasar despacio o espantarlo)
-    L.rect(37, 3, 46, 6, SOLID)
-    L.ent('gloomy', 41, 7)
-    L.ent('star', 42, G - 2)
-    # la sala grande: plataformas, un Gummy (matarlo hace ruido) y dos lúgubres
-    L.plat(50, 54, G - 3, DROP)
-    L.plat(57, 61, G - 5, DROP)
-    L.ent('extralife', 59, G - 6)
-    L.walker('gummy', 55, G - 1, 51, 60)
-    L.ent('gloomy', 52, G - 4)
-    L.ent('gloomy', 63, G - 1)
-    L.rect(66, G - 2, 67, G - 1, SOLID)
-    # el último tramo, estrecho, con uno en el techo
-    L.rect(70, 3, 76, 5, SOLID)
-    L.ent('gloomy', 73, 6)
-    L.ent('checkpoint', 78, G - 1)
-    # arena del Mega Crabby lúgubre (la zona empieza en la columna 88)
-    graft(L, src, 6, 82)
-    return L
-
-
 def cala_resaca():
     """Cala de la Resaca: la orilla de la costa con Crabbies, una poza con un pez globo (para ver el pez antes que su
     versión gigante) y el PEZ GLOBO GIGANTE al final (arena jefe_pez: la cala con la marea de la pelea y su resaca).
@@ -364,31 +288,6 @@ def cala_resaca():
     return L
 
 
-def isla_del_groove():
-    """Isla del Groove: el nivel SECRETO de después del juego (se abre al vencer al Espejo: un islote junto al volcán en
-    el mapa). Una playa al atardecer camino del escenario — Crabbies trampolín para practicar lo que pide el jefe (caerle
-    al trampolín te lanza muy alto) — y EL GROOVE al final (arena jefe_groove: el escenario, a cielo abierto, con su
-    tema `groove`). Corto: lo que importa es la pelea."""
-    src = load_src('jefe_groove.json')
-    L = Level('Isla del Groove', 85, 15, (4, 12), music='costa_groove')   # (Calipso con slap: tools/music/groove_island.py)
-    L.extra.update({'name_en': 'Groove Island', 'background': 'coast', 'time': 'night'})   # (el concierto, de noche: el usuario)
-    G = 13
-    L.rect(2, G, 42, 14, SOLID)
-    # el trampolín de un Crabby te lanza: así se llega arriba (la estrella)
-    L.ent('crabbytramp', 12, G - 1)
-    L.ent('star', 12, G - 9)
-    L.walker('crabby', 19, G - 1, 16, 22)
-    # dos trampolines seguidos y una vida extra en lo alto
-    L.ent('crabbytramp', 27, G - 1)
-    L.plat(29, 33, G - 7, DROP)
-    L.ent('extralife', 31, G - 8)
-    L.ent('crabbytramp', 35, G - 1)
-    L.ent('checkpoint', 39, G - 1)
-    # el escenario de El Groove (la zona empieza en la columna 49)
-    graft(L, src, 6, 43)
-    return L
-
-
 def templo_escarabajo():
     """Templo del Escarabajo: la JUNGLA (isla futura; aún fuera de la historia: se juega en Juego Libre). Un tramo corto
     con Escarabajos Rinoceronte — te embisten si te ven delante; pisados quedan patas arriba y se cogen y se lanzan
@@ -416,5 +315,4 @@ def templo_escarabajo():
     return L
 
 
-BUILDERS = [ruta_del_espejo, fortaleza_malvada, cala_resaca, guarida_cangrejo_rey, lago_helado, reino_gummy, gruta_lugubre,
-            isla_del_groove, templo_escarabajo]
+BUILDERS = [ruta_del_espejo, fortaleza_malvada, cala_resaca, lago_helado, reino_gummy, templo_escarabajo]

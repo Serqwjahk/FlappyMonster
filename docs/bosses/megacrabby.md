@@ -8,7 +8,7 @@ flees still big — the mirror's light shrinks it in the ending
 ceiling, pounces, drops spike-first and summons Crabbies. It is also the base class of the Icy Mega Crabby.
 **File:** `src/world/entities/types/bosses/megacrabby.lua`. **Art:** `assets/images/bosses/megacrabby/` (the claws
 are the USER's drawing: never overwrite). **Sounds:** `assets/sounds/bosses/megacrabby/` (`tools/sounds/megacrabby.py`).
-**Level:** `guarida_cangrejo_rey`; arena `tools/levelgen/arenas/jefe_cangrejo.json`. **Music:** `crab_tantrum_normal`.
+**Level:** `guarida_cangrejo_rey` (path: `tools/levelgen/levels_rework_guarida_cangrejo_rey.py`, [§21](../design/level-rework-2026-12.md)); arena `tools/levelgen/arenas/jefe_cangrejo.json`. **Music:** `crab_tantrum_normal`.
 **Harnesses:** `boss_sim`, `boss_intro` (`gp_subditos`), `crawler_drop SUMMON=1`, `online_boss`.
 
 ## Behaviour

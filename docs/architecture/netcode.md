@@ -234,6 +234,7 @@ v141: the loose spike is smaller (10x11 art px) and its hurt zone fits the spike
 v142: packed snow hides things (`buries`, like suspicious sand).
 v143-144: the Mirror's Mind bosses (`mirror_mind`, then `mirror_hero`).
 v148: two new Starway levels (`nubes_de_cristal`, `observatorio_estelar`) in the online race list.
+v162: the secret bosses' paths (other entity lists in `guarida_cangrejo_rey`, `gruta_lugubre`, `isla_del_groove`).
 v161: the Volcano of the rework (other entity lists in `carrera01`, `caldera_roja`, `cantera_real`).
 v160: the cave pack (tiles 76-81) and the user's edits of `cavernas_cristal`.
 v159: the Caves of the rework (other entity lists in `cavernas_cristal`, `templo_del_eco`, `cripta_del_silencio`, `gruta_del_farol`).
