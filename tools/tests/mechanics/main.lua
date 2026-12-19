@@ -4931,6 +4931,139 @@ function cases.soplon()
             tostring(states.inhale), tostring(states.blow), pushed, hp0, pa.hp, tostring(bb), tostring(aliveB), si))
 end
 
+-- ── 0.5.299 (la prueba de equilibrio de jefes, el usuario) ─────────────────────────────────────────────────────────
+-- La bomba ENCENDIDA se coge; en las manos la mecha sigue; lanzada sigue encendida; aguantada, explota en las manos
+function cases.cargar_encendida()
+    local Core = require 'src/world/entities/base/BombCore'
+    local level, es = room(24, 9, {}, { { type = 'bombobject', col = 8, row = 8, props = { fuseTime = 3 } } })
+    local b = es[1]
+    settle(level, es)
+    local pa = playerAt(level, 7, 8)
+    pa.x = b.x - T * 0.9
+    Core.light(b, 3)
+    local reach = Carry.reachable(pa, es) == b
+    clear(); stub.state.grab_pressed = true; sim(level, { pa }, es, 0.1); clear()
+    local carried = b.carriedBy == pa and b.litCarried == true
+    local t0 = b.deadTimer
+    sim(level, { pa }, es, 0.5)
+    local burns = b.carriedBy == pa and b.deadTimer > t0 + 0.4
+    stub.state.grab_pressed = true; sim(level, { pa }, es, 0.1); clear()
+    local thrownLit = b.carriedBy == nil and b.state == 'lit'
+    -- aguantada hasta el final de la mecha: explota en las manos (y le da a quien la lleva)
+    local level2, es2 = room(24, 9, {}, { { type = 'bombobject', col = 8, row = 8, props = { fuseTime = 1 } } })
+    settle(level2, es2)
+    local pb = playerAt(level2, 7, 8)
+    pb.x = es2[1].x - T * 0.9
+    Core.light(es2[1], 1)
+    stub.state.grab_pressed = true; sim(level2, { pb }, es2, 0.1); clear()
+    local hp0 = pb.hp
+    local boom = false
+    sim(level2, { pb }, es2, 1.5, function() if es2[1].state == 'exploding' then boom = true end end)
+    local inHands = boom and es2[1].carriedBy == nil and pb.carrying == nil and (pb.hp < hp0 or pb.dying)
+    check('cargar_encendida', reach and carried and burns and thrownLit and inHands,
+        ('encendida al alcance=%s · la coge y sigue encendida=%s · la mecha corre en las manos=%s · lanzada, encendida=%s · aguantada explota en las manos y le da=%s'):format(
+            tostring(reach), tostring(carried), tostring(burns), tostring(thrownLit), tostring(inHands)))
+end
+
+-- Una explosión cerca de la bomba que llevas la ENCIENDE de verdad (antes solo cambiaba el dibujo y no hacía nada):
+-- con su mecha entera, para poder lanzarla; lanzada sigue ardiendo y explota
+function cases.bomba_en_manos()
+    local level, es = room(24, 9, {}, { { type = 'bombobject', col = 8, row = 8, props = { fuseTime = 2 } },
+                                        { type = 'bombobject', col = 10, row = 8, props = { fuseTime = 2 } } })
+    local a, other = es[1], es[2]
+    settle(level, es)
+    local pa = playerAt(level, 7, 8)
+    pa.x = a.x - T * 0.9
+    clear(); stub.state.grab_pressed = true; sim(level, { pa }, es, 0.1); clear()
+    local held = a.carriedBy == pa and not a.litCarried
+    require('src/world/entities/base/BombCore').light(other, 0.1)
+    sim(level, { pa }, es, 0.3, os.getenv('TRACE_BOMB') and function() print(('  otra %s (%.0f,%.0f) · la mía %s prev=%s lit=%s (%.0f,%.0f)'):format(other.state, other.x, other.y, a.state, tostring(a.carryPrevState), tostring(a.litCarried), a.x, a.y)) end)
+    local lit = a.carriedBy == pa and a.litCarried == true and a.carryPrevState == 'lit' and a.state == 'carried'
+    local t1 = a.deadTimer
+    sim(level, { pa }, es, 0.4)
+    local runs = a.deadTimer > t1 + 0.3
+    stub.state.grab_pressed = true; sim(level, { pa }, es, 0.1); clear()
+    local boom = false
+    sim(level, { pa }, es, 2.5, function() if a.state == 'exploding' then boom = true end end)
+    check('bomba_en_manos', held and lit and runs and boom,
+        ('la lleva apagada=%s · otra explota cerca: se enciende en las manos=%s · la mecha corre=%s · lanzada explota=%s'):format(
+            tostring(held), tostring(lit), tostring(runs), tostring(boom)))
+end
+
+-- El VACÍO: entrar en su área es morir al instante, con escudo, casco e invulnerable; fuera, nada
+function cases.vacio()
+    local level, es = room(24, 10, {}, { { type = 'void', col = 2, row = 2, props = { corner = { col = 10, row = 6 } } } })
+    local pa = PlayerAdventure:new(5.5 * T, 4 * T)
+    pa.shield, pa.helmet = true, true
+    pa:grantInvulnerability(3)
+    sim(level, { pa }, es, 0.05)
+    local died = pa.dying == true
+    local cause = pa.lastHit and pa.lastHit.what
+    local pb = PlayerAdventure:new(15.5 * T, 4 * T)
+    sim(level, { pb }, es, 0.05)
+    check('vacio', died and cause == 'fall' and not pb.dying,
+        ('dentro (con escudo, casco e invulnerable): muere=%s, causa %s · fuera: vivo=%s'):format(tostring(died), tostring(cause), tostring(not pb.dying)))
+end
+
+-- A CUBIERTO del viento (systems/Push.sheltered): un bloque entre el Soplón y tú, cerca, tapa su racha (como en el Tifón)
+function cases.soplon_cobijo()
+    local level, es = room(30, 10, { { 13, 8, 'solid' }, { 13, 9, 'solid' } },
+                           { { type = 'gust', col = 16, row = 8, props = { speed = 0, bobAmp = 0 } } })
+    local g = es[1]
+    local pa = playerAt(level, 11, 9)
+    local x0, blew = pa.x, false
+    sim(level, { pa }, es, 2.4, function() if g.state == 'blow' then blew = true end end)
+    local moved = math.abs(pa.x - x0) / T
+    check('soplon_cobijo', blew and moved < 0.2,
+        ('el Soplón sopla=%s · tras un bloque a 1,5 casillas se mueve %.2f casillas'):format(tostring(blew), moved))
+end
+
+-- LA FÍSICA NO CAMBIA CON LA DIFICULTAD (el usuario: en Fácil todo caía a cámara lenta): por el aire, tiempo real;
+-- en el suelo, el ritmo de su categoría
+function cases.aire_tiempo_real()
+    local D = require 'src/core/Difficulty'
+    D.bind({ difficulty = 'easy' })
+    local g = Entities.create({ type = 'gummy', col = 5, row = 5, props = {} })
+    g.onGround, g.vy, g.flying = false, 200, false
+    local air = D.dt(g, 0.1)
+    g.onGround, g.vy = true, 0
+    local ground = D.dt(g, 0.1)
+    local b = Entities.create({ type = 'giantbeetle', col = 5, row = 5, props = {} })
+    b.onGround, b.vy = true, 0
+    local bossGround = D.dt(b, 0.1)
+    b.onGround, b.vy = false, -300
+    local bossAir = D.dt(b, 0.1)
+    D.bind(nil)
+    check('aire_tiempo_real', math.abs(air - 0.1) < 1e-9 and math.abs(ground - 0.09) < 1e-9 and math.abs(bossGround - 0.08) < 1e-9
+        and math.abs(bossAir - 0.1) < 1e-9,
+        ('Fácil: Gummy por el aire %.3f, en el suelo %.3f · jefe en el suelo %.3f, saltando %.3f (paso 0,1)'):format(air, ground, bossGround, bossAir))
+end
+
+-- La NAVE MALVADA: pinchos en el techo patrullando (subirse encima quita lo de los pinchos), guardados clavada
+function cases.nave_techo()
+    local level, es = room(30, 12, {}, { { type = 'miniboss1', col = 15, row = 4, props = {} } })
+    local ship = es[1]
+    level.players = {}
+    ship.state, ship.deadTimer, ship.hp, ship.hpMax = 'patrol', 0, 10, 10
+    for _ = 1, 30 do ship:updateBoss(1 / 60, level) end
+    local out = (ship.roof or 0) >= 1
+    local pa = PlayerAdventure:new(ship.x, 0)
+    local ob = pa:getOuterBounds()
+    pa.y = ship.y - ship.sprH / 2 - ob.h / 2 + 2
+    local r, _, kind = ship:interact(pa)
+    local hp0 = pa.hp
+    pa.invT = 0
+    Interactions.run(pa, { ship }, {})
+    local hurt = r == 'kill' and kind == 'hazard' and pa.hp == hp0 - 1 and not pa.dying
+    ship.state, ship.deadTimer, ship.stuckFor = 'stuck', 0, 5
+    for _ = 1, 30 do ship:updateBoss(1 / 60, level) end
+    local tucked = (ship.roof or 0) <= 0 and ship:getHazardBoxes() == nil
+    local pk = ship:netPackExtra()
+    check('nave_techo', out and hurt and tucked and pk[7] == 0,
+        ('patrullando saca los pinchos=%s · encima: %s/%s, vida %d → %d · clavada los guarda=%s · red %s'):format(
+            tostring(out), tostring(r), tostring(kind), hp0, pa.hp, tostring(tucked), tostring(pk[7])))
+end
+
 -- La Semilla: se coge, se planta con un ground pound llevándola, crece con plataformas que se pisan, se marchita y
 -- vuelve a su sitio; sin sitio (techo bajo) no se planta
 function cases.semilla()
@@ -7356,7 +7489,7 @@ function love.load()
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto',
                          'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'espejo', 'espejo_escala', 'espejo_fondo', 'islas_escenas', 'roca_bomba', 'cartel_viento', 'tramp_saltos', 'llave', 'nieve_esconde', 'deco_soporte', 'fabrica', 'editor_pinchos', 'tapa_base', 'manzana', 'meta',
                          'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'cryo_hielo', 'hielo_empuje', 'cryo_power', 'minicinematica', 'lava', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
-                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_inercia', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'cinta_subirse', 'cinta_despegarse', 'cinta_red', 'cinta_colgado', 'cinta_banda', 'cinta_editor', 'cinta_jefe_cuerpo', 'cinta_cliente', 'cinta_banda_firme', 'cinta_cliente_base', 'cinta_enemigos_bajan', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
+                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_inercia', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'cinta_subirse', 'cinta_despegarse', 'cinta_red', 'cinta_colgado', 'cinta_banda', 'cinta_editor', 'cinta_jefe_cuerpo', 'cinta_cliente', 'cinta_banda_firme', 'cinta_cliente_base', 'cinta_enemigos_bajan', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'soplon_cobijo', 'cargar_encendida', 'bomba_en_manos', 'vacio', 'aire_tiempo_real', 'nave_techo', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
                          'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_paso', 'planta_come', 'planta_bomba',
                          'accesibilidad' }) do   -- (accesibilidad al final: usa el azar y puffer_concave depende del que dejan los de antes)
         if not os.getenv('ONLY') or (',' .. os.getenv('ONLY') .. ','):find(',' .. n .. ',', 1, true) then cases[n]() end

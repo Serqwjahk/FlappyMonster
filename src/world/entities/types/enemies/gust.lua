@@ -42,6 +42,7 @@ local function art(isle)
     return sheets[isle]
 end
 
+Gust.windShelter = true          -- (a cubierto no llega: systems/Push)
 function Gust:init()
     self.restT = 0.5
 end

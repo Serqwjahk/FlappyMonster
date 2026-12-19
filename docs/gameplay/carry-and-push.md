@@ -36,7 +36,7 @@ concrete type.
   kicking and counting in the hands and breaks free). While carried: state `'carried'`, `e.carriedBy` (sim),
   `e.carrierIdx` (network), `Entity:update` only follows the carrier, no interactions, the air ignores it. A thrown
   object does not hit its thrower for 0.5 s (`thrownBy` / `thrownT`, checked in `Interactions.check`).
-- **Carryable today:** the snowball a Snowball leaves when it dies (`snowball_ball`, thrown it turns to snow on the first thing it touches and knocks down a stompable enemy: [enemies](../entities/enemies.md)), the bomb object (picked up UNLIT, lit when thrown; put down carefully it stays unlit) and the
+- **Carryable today:** the snowball a Snowball leaves when it dies (`snowball_ball`, thrown it turns to snow on the first thing it touches and knocks down a stompable enemy: [enemies](../entities/enemies.md)), the bomb object (picked up unlit or LIT — 0.5.299: a lit one keeps burning in the hands, and an explosion near a carried one lights it with its full fuse, `whileCarried` + `litCarried` in its netPack —; lit when thrown; put down carefully an unlit one stays unlit) and the
   small box and the Seed (`types/items/seed.lua`): carried, it is PLANTED with a ground pound on firm ground; a plant
   of its island grows in 1 s (4-6 tiles: what fits; fewer than 4, nothing) with big leaves and a crown to stand on
   (one-way body parts, positions measured on the drawing by `make_seed_plants.py` into `<isle>-plant<h>.json`); it wilts
@@ -242,6 +242,10 @@ under the surface when sunk, 1).
 - Sideways the air DRAGS (added to the player's movement with a little inertia, `pa.windVx`); upward it slows the fall
   and lifts towards `wy`; downward it accelerates down. Entities: `Push.canPush` (enemies and objects with physics;
   not bosses, fixed pickups, reserve, carried or clinging ones) × `windK` (big box 0.4: heavy).
+- **Shelter** (0.5.299, the user: Typhoon teaches it and it did not work anywhere else): a source with `windShelter`
+  (the Gust, the Blizzard) does not reach a point with a block or a solid body (box, pan, boss; not the source itself)
+  within 3 tiles upwind — `Push.sheltered`, also used by Typhoon (both ways: blowing and inhaling). The geyser jet, the
+  avalanche, bubbles and the whirlpool are not wind: no shelter.
 
 ## Islands (`Isles`)
 

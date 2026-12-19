@@ -42,7 +42,7 @@ events mark the pause).
 | `p` | the player at 30 Hz: position, velocity, on ground, HP, lives, invulnerable time, ground-pound phase, facing, crouch, water, stun, control lock, dying, jumps left, charge, carrying, shield |
 | `b` | every boss at 30 Hz: id, type, state, time in state, HP / max, invulnerable, position, velocity, phase, fury, attacking, opening, stunned, active, vulnerable, ghost, offstage |
 | `z` | every boss zone at 30 Hz: state, phase, players inside |
-| `m` | everything else alive in the zone (± 3 tiles) or summoned (minions, projectiles, traps, drops) at 15 Hz: id, type, state, time in state, position, velocity, HP, owner |
+| `m` | everything else alive in the zone (± 3 tiles) or summoned (minions, projectiles, traps, drops) at 15 Hz: id, type, state, time in state, position, velocity, HP, owner, and `d` when it has one (a scale's tilt) |
 | `full` | every simple field (number, string, boolean) of the player, each boss and the drops director at 5 Hz |
 | `in` | each change of a game button (move, jump, crouch, grab, run, special, light) in its frame |
 | `spawn` / `st` / `gone` | a boss or zone entity appears / changes state (with the time it spent in the old one and its distance to the player) / goes |
@@ -76,3 +76,7 @@ Single player only (the server and the online client are untouched).
 
 - 2026-12-19: created (the user's request above). The analysis of the first full session goes to
   `docs/design/` as a balance proposal before any number changes.
+- 2026-12-19, first session (36 attempts, it crashed in the Snowball's last phase): analysis and proposals in
+  [boss-balance-2026-12](../design/boss-balance-2026-12.md). Recorder fixes: nothing is written after the attempt is
+  closed (the level's exit came later and left a 1-line `.jsonl` next to every `.gz`); the analyzer reads a `.jsonl`
+  without its `.gz` as an unfinished attempt (`crash`); `m` samples carry a scale's tilt `d`.

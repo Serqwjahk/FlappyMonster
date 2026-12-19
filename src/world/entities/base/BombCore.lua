@@ -48,8 +48,18 @@ function Core.radii(self)
              push = p.pushRadius or Explosions.DEFAULT.push }
 end
 
--- Enciende la mecha (una vez)
+-- Enciende la mecha (una vez). EN LAS MANOS de un jugador (systems/Carry: estado 'carried') también: la mecha arde en
+-- `carryPrevState` (al soltarla vuelve 'lit') y la cuenta su whileCarried (el usuario, 2026-12-19: una explosión
+-- encendía la bomba que llevabas y no hacía nada)
 function Core.light(self, fuse)
+    if self.state == 'carried' then
+        if self.carryPrevState ~= 'rest' then return end
+        self.carryPrevState, self.litCarried, self.deadTimer = 'lit', true, 0
+        self.fuseT = fuse or self.props.fuseTime or 2.0
+        self.fizzAt = 0.15
+        Sound.play('bombIgnite')
+        return
+    end
     if self.state == 'lit' or self.state == 'exploding' or self.state == 'dead' or not self.alive then return end
     self.state, self.deadTimer = 'lit', 0
     self.fuseT = fuse or self.props.fuseTime or 2.0
@@ -61,6 +71,7 @@ end
 -- Patada (pisotón, empujón de un ground pound, otra explosión): sale
 -- despedida (fuera de su ruta, si tenía) y se enciende. k = fuerza (0..1)
 function Core.kick(self, dirX, k)
+    if self.carriedBy then return Core.light(self) end          -- (en las manos no sale despedida: solo se enciende)
     k = k or 1
     self.vx = dirX * Core.KICK_VX * (0.5 + 0.5 * k)
     self.vy = Core.KICK_VY * (0.5 + 0.5 * k)
@@ -97,6 +108,12 @@ end
 -- Otra explosión la alcanza: patada y mecha corta (reacción en cadena)
 function Core.onBlast(self, x, y, d, pushR)
     if self.state == 'exploding' or self.state == 'eaten' or not self.alive then return end
+    -- (en las manos: se enciende con su mecha entera, para que dé tiempo a lanzarla; si ya ardía, se acorta)
+    if self.carriedBy then
+        if self.carryPrevState == 'lit' then self.fuseT = math.min(self.fuseT, self.deadTimer + Core.CHAIN_FUSE)
+        else Core.light(self) end
+        return
+    end
     local dir = (self.x >= x) and 1 or -1
     local wasLit = self.state == 'lit'
     Core.kick(self, dir, 1 - math.min(1, d / pushR))
@@ -149,6 +166,20 @@ function Core.update(self, dt, level)
         end
         if self.deadTimer >= self.fuseT then Core.explode(self, level) end
         return true
+    elseif st == 'carried' then
+        -- en las manos de un jugador (whileCarried): si arde, la mecha sigue y explota ahí mismo
+        self.litCarried = self.carryPrevState == 'lit'
+        if not self.litCarried then return true end
+        self.deadTimer = self.deadTimer + dt
+        if self.deadTimer >= self.fizzAt then
+            self.fizzAt = self.fizzAt + Core.FIZZ_EVERY
+            Sound.play('bombFizz')
+        end
+        if self.deadTimer >= self.fuseT then
+            require('src/world/systems/Carry').drop(self)
+            Core.explode(self, level)
+        end
+        return true
     elseif st == 'eaten' then
         -- dentro de una planta: va con ella y explota a los EATEN_FUSE s (o ya, si la planta murió)
         self.deadTimer = self.deadTimer + dt
@@ -196,7 +227,7 @@ function Core.draw(self, pre, fx, fy, s, name, k, alpha, camX, camY, bx, by)
         set:draw('explosion', t, math.floor(self.x - (camX or 0)), math.floor(self.y - (camY or 0)), 0, es, es, 0.5, 0.5)
         return
     end
-    local lit = st == 'lit'
+    local lit = st == 'lit' or (st == 'carried' and self.litCarried == true)   -- (encendida en las manos)
     local fuse = self.fuseT or self.props.fuseTime or 2.0
     if lit then name, k = Core.litFlash(t, fuse) and 'lit' or 'idle', nil end
     local red = lit and Core.redness(t, fuse) or 0

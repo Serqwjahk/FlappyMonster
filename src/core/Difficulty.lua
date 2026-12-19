@@ -14,7 +14,8 @@
 --                              van más lentos o más rápidos escalando su tiempo: todo lo suyo a la vez
 --                              (andar, caer, avisos, esperas, proyectiles), sin retocar a nadie a mano.
 --                              Un tipo puede salirse con `pace = false` en su definición, o elegir
---                              otro modificador con `pace = 'bossPace'`.
+--                              otro modificador con `pace = 'bossPace'`. Por el aire (ni en el suelo ni volador, con
+--                              vy) va a tiempo real: la física no cambia con la dificultad (0.5.299).
 --
 -- Qué significa cada una (el usuario): NORMAL = los niveles como están hoy; DIFÍCIL = los jefes como
 -- están hoy; FÁCIL, todo más lento y con más margen; EXTREMO, más rápido y con menos margen;
@@ -54,7 +55,7 @@ Difficulty.START = { easy = true, normal = true, hard = true }       -- disponib
 Difficulty.DEFAULT = 'normal'
 
 Difficulty.MODS = {
-    easy    = { scoreMult = 0.8, enemyPace = 0.8, trapPace = 0.8, bossPace = 0.7, bossHp = 0.75, playerHp = 4, invuln = 1.3, airTime = 1.4, hazardDmg = 1,
+    easy    = { scoreMult = 0.8, enemyPace = 0.9, trapPace = 0.9, bossPace = 0.8, bossHp = 0.75, playerHp = 4, invuln = 1.3, airTime = 1.4, hazardDmg = 1,
                 sense = 0.8, botRest = 3.5, botChase = 3, ventDelay = 0.8 },
     normal  = { bossPace = 0.85, bossHp = 0.9, botRest = 2, botChase = 5, hazardDmg = 1 },
     hard    = { scoreMult = 1.2, enemyPace = 1.1, trapPace = 1.1, airTime = 0.9, ventDelay = 1.15, hazardDmg = 2 },
@@ -106,7 +107,12 @@ function Difficulty.dt(e, dt)
     if bound.bossFury and e.furyActive and e:furyActive() then
         k = (k or 1) * ((e.tuning and e.tuning.FURY_PACE) or bound.bossFuryPace or 1)
     end
-    return k and dt * k or dt
+    if not k then return dt end
+    -- LA FÍSICA ES LA MISMA EN TODAS (el usuario, 2026-12-19: «que Fácil sea más accesible, no que la física vaya en
+    -- cámara lenta»): lo que va POR EL AIRE con gravedad (saltando, cayendo: ni en el suelo ni volador) sube y cae a
+    -- tiempo real; el ritmo solo estira o encoge lo que decide en el suelo (andar, avisos, esperas, ataques)
+    if not e.onGround and not e.flying and (e.vy or 0) ~= 0 then return dt end
+    return dt * k
 end
 
 return Difficulty

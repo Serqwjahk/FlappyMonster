@@ -110,6 +110,7 @@ and the network use; **Label** is the (Spanish) name in the editor. Own props = 
 | `trampoline_down` | Trampolín (abajo) | `types/mechanisms/trampoline.lua` | variant of `trampoline` | `power`: number = 1.75 · `cooldown`: number = 0.6 · `skin`: enum = auto |
 | `trampoline_left` | Trampolín (izquierda) | `types/mechanisms/trampoline.lua` | variant of `trampoline` | `power`: number = 1.75 · `cooldown`: number = 0.6 · `skin`: enum = auto |
 | `trampoline_right` | Trampolín (derecha) | `types/mechanisms/trampoline.lua` | variant of `trampoline` | `power`: number = 1.75 · `cooldown`: number = 0.6 · `skin`: enum = auto |
+| `void` | Vacío | `types/mechanisms/void.lua` |  | `corner`: point = … |
 
 ## Objetos
 

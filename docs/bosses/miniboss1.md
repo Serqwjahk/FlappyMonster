@@ -20,3 +20,11 @@ The Fortress boss: a ship piloted by the Evil Monster that patrols waypoints and
   flies `lift` px (default 32) above its placement cell; 1 full-size spike per
   broken block + 1. The hurt face has no eyes: X eyes are drawn on it (hit +
   death hold) and on the thrown dead sprites, at positions measured per sprite.
+- **Roof spikes** (0.5.299, the user: you could climb on the ship and bounce there): after the intro the ship shows
+  spikes on its dome (`roof`, 0..1, the same `spike.png` pointing up, 3 of them) and retracts them only while it can
+  be stomped (`stuck` and the first `RISE_VULN` s of `rise`). Touching them is a hazard (`roofHazard`: spikes damage by
+  difficulty — Easy/Normal 1, Hard/Extreme 2, Xtra death); `roof` travels as field 7 of `netPackExtra` (protocol 149).
+- **The pit under the floor** of `fortaleza_malvada` is a **void** (cols 94-111, rows 14-15; [traps-and-mechanisms](../entities/traps-and-mechanisms.md#void-vacío-05299)):
+  falling through a block the ship broke is death on every difficulty (before, the spikes there only hurt below Xtra
+  and the player could climb back; the boss test logged 459 blocked hits standing in them).
+- Open proposal: its dive kills on contact on every difficulty → a hazard below Xtra ([boss-balance-2026-12](../design/boss-balance-2026-12.md) § 4.1).

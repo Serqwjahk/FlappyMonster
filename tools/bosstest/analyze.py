@@ -22,7 +22,8 @@ DIFFS = ['easy', 'normal', 'hard', 'extreme', 'xtra']
 
 def load(path):
     out = []
-    with gzip.open(path, 'rt', encoding='utf-8') as f:
+    opener = gzip.open if path.endswith('.gz') else open
+    with opener(path, 'rt', encoding='utf-8') as f:
         for line in f:
             line = line.strip()
             if line:
@@ -55,7 +56,7 @@ def analyze(path):
     f0, f1 = fight_window(recs)
     fight = (f1 - f0) if f0 is not None else 0
     inF = (lambda t: f0 is not None and f0 <= t <= f1)
-    A = {'file': meta.get('level'), 'diff': meta.get('diff'), 'n': meta.get('n'), 'outcome': endr.get('outcome'),
+    A = {'file': meta.get('level'), 'diff': meta.get('diff'), 'n': meta.get('n'), 'outcome': endr.get('outcome') or 'crash',
          'fight_s': round(fight, 1), 'lives0': meta.get('lives'), 'playerHp': meta.get('playerHp'),
          'tries': endr.get('tries')}
 
@@ -202,7 +203,8 @@ def main():
             if p['file'] not in order:
                 order.append(p['file'])
         for f in sorted(os.listdir(s)):
-            if f.endswith('.jsonl.gz'):
+            # .jsonl sin su .gz = un intento que no terminó (el juego se cerró o se colgó)
+            if f.endswith('.jsonl.gz') or (f.endswith('.jsonl') and not os.path.exists(os.path.join(s, f + '.gz'))):
                 A = analyze(os.path.join(s, f))
                 if A and A['outcome'] not in (None, 'closed') and A['fight_s'] > 0:
                     rows[(A['file'], A['diff'])] = A

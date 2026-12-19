@@ -11,6 +11,8 @@
 -- Para un jefe futuro: BombObject:throw(vx, vy, lit, fuse) la lanza (ya
 -- encendida si lit).
 --   * SE PUEDE CARGAR (systems/Carry, el usuario): quieta, ARRIBA la coge SIN encenderla; al lanzarla se enciende.
+--     ENCENDIDA también se coge (0.5.299, el usuario) y en las manos la mecha sigue: hay que lanzarla a tiempo. Una
+--     explosión cerca enciende la que llevas (con su mecha entera; la que ya ardía, la acorta).
 --     Dejarla con cuidado (agachado + ARRIBA) o con un ground pound: sigue apagada.
 --   * Un GOLPE FUERTE (caer de muy alto, chocar muy rápida con una pared: IMPACT_V) la enciende.
 -- Sprites: assets/images/enemies/bomb/bombObject-Sheet.png (+ bombObject-fuse-Sheet.png).
@@ -51,9 +53,14 @@ end
 
 -- (De reserva — bombas de un jefe —: Entity:makeReserve, genérico; al explotar vuelven a la reserva)
 
--- Cargar (systems/Carry): solo apagada y quieta; lanzada sale encendida
+-- Cargar (systems/Carry): apagada y quieta, o encendida (la mecha sigue en las manos); lanzada sale encendida
 BombObject.carryable = true
-function BombObject:canBeCarried() return self.state == 'rest' end
+function BombObject:canBeCarried() return self.state == 'rest' or self.state == 'lit' end
+function BombObject:whileCarried(dt, level) Core.update(self, dt, level) end
+function BombObject:onPickUp() self.litCarried = self.carryPrevState == 'lit' end
+-- Online: si la que va en las manos arde (el estado viaja como 'carried')
+function BombObject:netPack() return { self.litCarried and 1 or 0 } end
+function BombObject:netApply(a, b) self.litCarried = b[1] == 1 end
 function BombObject:onThrow(pa, vx, vy) self:throw(vx, vy, true) end
 function BombObject:onPutDown(pa) self.vx, self.vy, self.kicked = 0, 0, false end
 

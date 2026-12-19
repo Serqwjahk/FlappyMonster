@@ -135,6 +135,16 @@ centre (row 9) to dodge the charge and the waves (0.5.81: one tile lower than in
 - `boss_sim LEVEL=assets/levels/templo_escarabajo.json`: its scripted bot only knows the bait, so it no longer wins
   this fight (1-2 launches); a smarter bot is pending. The behaviour is covered by `giantbeetle_rules aprende`.
 
+## 0.5.299 changes (the first boss balance test, [boss-balance-2026-12](../design/boss-balance-2026-12.md) § 2.3)
+
+- **It passed through the pans:** 21 of 65 leaps aimed at a pan ended on the floor under it. The leap fixed `passY`
+  to the pan's height when it chose the mark; if the pan rose meanwhile (the player stepped off) it "passed through"
+  it. Now the leap follows the pan it aims at (`markPan`, its current top every step), and landing on a moving body
+  has a 12 px margin (`Snow:move`, `o.moves`).
+- **"It takes forever to jump to the scale":** `camp` went up +10 per launch with no cap (21 in Easy, 30-40 s to
+  forget). Now it never passes `CAMP_LAUNCH` (10) and `CAMP_DOWN` depends on the difficulty: Easy 1.0 · Normal 0.6 ·
+  Hard 0.4 · Extreme/Xtra 0.3 per second (≈ 4 s off the pans after a launch on Easy, 13 s on Extreme/Xtra).
+
 ## How to extend
 
 - Tuning lives in the constants at the top of the file (`{ normal, angry }` pairs).

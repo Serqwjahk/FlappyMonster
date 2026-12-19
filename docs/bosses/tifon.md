@@ -30,8 +30,8 @@ and faces you.
 
 - **Blow** (`warn` 1 s: dashed streaks, puffed cheeks, the vane turns → `blow` 2.6 s): wind across the WHOLE zone at
   400 px/s (450 in phase 2), faster than walking (240): it pushes you, the boxes and the bombs (`systems/Push`,
-  `pushAt`). **Shelter:** anything solid within 3 tiles upwind of you at your height (a chimney, a ledge, a box: any
-  entity with `pushBy`) cuts it. **Phase 2:** 60 % of blows SWAP sides at 1.3 s; 0.55 s before, the vane goes
+  `pushAt`). **Shelter:** anything solid within 3 tiles upwind of you at your height (a chimney, a ledge, a box or any
+  solid body) cuts it — since 0.5.299 the rule of every wind source, `Push.sheltered` ([carry-and-push](../gameplay/carry-and-push.md#air-push)). **Phase 2:** 60 % of blows SWAP sides at 1.3 s; 0.55 s before, the vane goes
   edge-on with `tifonVane` + `tifonSpin` and the streaks show the new side; the wind pauses 0.2 s around the swap.
 - **Inhale** (`inhale`, 2 s, the mouth opens for 0.35 s first): it pulls players along the roof towards under its
   mouth (170 px/s, never lifting them) and lifts loose objects within 7 tiles into its mouth (520 px/s, brusque, so a

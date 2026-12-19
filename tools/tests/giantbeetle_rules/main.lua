@@ -436,6 +436,55 @@ function cases.aprende()
             table.concat(first, ','), table.concat(after, ','), baits, tostring(off), hp0, qa.hp, tostring(forgot)))
 end
 
+-- 0.5.299 (la prueba de equilibrio): salta al platillo del jugador y el jugador se baja mientras vuela → el platillo
+-- sube; el salto lo SIGUE y se posa en él (antes lo atravesaba y caía al suelo de debajo)
+function cases.salto_platillo()
+    local level, es, boss, scale = arena()
+    stepAll(level, es, {}, 0.3)
+    local q2 = scale:bodyParts()[2]
+    local c2, t2 = panTop(q2)
+    local pa = playerAt(level, es, c2, t2)
+    stepAll(level, es, { pa }, 1.5)                                  -- (su peso baja el platillo)
+    local _, low = panTop(q2)
+    putBoss(level, boss, 24 * T)
+    boss.camp = 99                                                   -- (salta ENCIMA del platillo del jugador)
+    for seed = 1, 60 do
+        math.randomseed(seed); boss.last = nil; boss:choose(level)
+        if boss.state == 'leap_wind' and math.abs(boss.markX - c2) < q2:getOuterBounds().w / 2 + 8 then break end
+        putBoss(level, boss, 24 * T)
+    end
+    local aimed = boss.state == 'leap_wind'
+    stepAll(level, es, { pa }, 2, function() return boss.state == 'leap' end)
+    pa.x, pa.y, pa.standBody, pa.vy = 4 * T, (FLOOR - 1) * T - 60, nil, 0  -- (se baja: el platillo sube)
+    local foot, top
+    stepAll(level, es, { pa }, 3, function()
+        if boss.state == 'slam' then foot = boss:feetY(); top = select(2, panTop(q2)); return true end
+    end)
+    local _, now = panTop(q2)
+    check('salto_platillo', aimed and foot ~= nil and math.abs(foot - top) <= 8 and foot < (FLOOR - 1) * T - 8,
+        ('apunta al platillo=%s (bajado a %d) · el jugador se baja · cae con los pies en %s, la tabla en %s (suelo %d)'):format(
+            tostring(aimed), low, tostring(foot and math.floor(foot)), tostring(top and math.floor(top)), (FLOOR - 1) * T))
+end
+
+-- La cuenta de lo que acampas no pasa de un lanzamiento (antes se sumaba: 21 en Fácil) y se olvida antes cuanto más
+-- fácil: 5 s fuera de los platillos bastan en Fácil y no en Xtra
+function cases.cuenta_tope()
+    local function after(diff, secs)
+        local level, es, boss, scale = arena(diff)
+        stepAll(level, es, {}, 0.3)
+        boss.camp = 0
+        for _ = 1, 3 do boss:enter('rest'); boss:onScaleLaunch(-1500, scale); boss:enter('rest') end
+        local top = boss.camp
+        local pa = playerAt(level, es, 4 * T, (FLOOR - 1) * T)
+        stepAll(level, es, { pa }, secs, function() boss.restLen = 99; boss.state = 'rest' end)
+        return top, boss.camp
+    end
+    local topE, easy = after('easy', 5)
+    local topX, xtra = after('xtra', 5)
+    check('cuenta_tope', topE == 10 and topX == 10 and easy < 6 and xtra >= 6,
+        ('tras 3 lanzamientos: %.1f / %.1f (tope 10) · 5 s fuera: Fácil %.1f (vuelve a picar), Xtra %.1f (aún no)'):format(topE, topX, easy, xtra))
+end
+
 function cases.embestida()
     local level, es, boss = arena()
     putBoss(level, boss, 22 * T)
@@ -691,7 +740,7 @@ end
 
 function love.load(arg)
     local only = os.getenv('CASE')
-    for _, n in ipairs({ 'arena', 'platillos', 'bajarse', 'acorazado', 'caparazon', 'cascotes', 'vuelco', 'golpe', 'levanta', 'doble_filo', 'cebo', 'aprende', 'embestida', 'lanzar', 'ondas', 'enfado', 'derrota', 'purga', 'trozo', 'sombra_movil', 'madera', 'voladores', 'red' }) do
+    for _, n in ipairs({ 'arena', 'platillos', 'bajarse', 'acorazado', 'caparazon', 'cascotes', 'vuelco', 'golpe', 'levanta', 'doble_filo', 'cebo', 'aprende', 'salto_platillo', 'cuenta_tope', 'embestida', 'lanzar', 'ondas', 'enfado', 'derrota', 'purga', 'trozo', 'sombra_movil', 'madera', 'voladores', 'red' }) do
         if not only or only == n then
             local ok, err = xpcall(cases[n], debug.traceback)
             if not ok then check(n, false, 'error: ' .. tostring(err)) end

@@ -7,7 +7,13 @@
 --   * De lado: el aire ARRASTRA (se suma al avance, como la resaca de una inundación), con un poco de inercia.
 --   * Hacia arriba: frena la caída y eleva hacia esa velocidad (ayuda a volar; el géiser lanza).
 --   * Hacia abajo: empuja hacia el suelo (cuesta subir).
+-- A CUBIERTO (2026-12-19, el usuario: el Tifón enseña a cubrirse del viento y en los demás niveles no servía): lo que
+-- sopla VIENTO declara `windShelter = true` (el Soplón, la Ventisca) y un bloque, una caja o cualquier cuerpo sólido a
+-- menos de SHELTER de donde viene el aire tapa: ahí no llega (Push.sheltered; el Tifón lo usa igual a su manera).
+-- El chorro del Géiser, la avalancha, las burbujas o el remolino no son viento: no se tapan.
 local Push = {}
+
+local SHELTER = 3          -- casillas: lo que tapa el viento tiene que estar así de cerca, contra el viento
 
 local SIDE_K = 6          -- 1/s: lo rápido que el arrastre de lado llega a la velocidad del aire (inercia)
 local UP_K   = 4          -- 1/s: lo rápido que el aire de abajo lleva la caída hacia su velocidad
@@ -27,10 +33,26 @@ end
 -- (× la rapidez con la que lleva la velocidad hacia la suya: 1 = viento, el Géiser ~10 = un chorro explosivo).
 -- `pushAt(x, y, o)` recibe también A QUIÉN (jugador o entidad): el Géiser empuja distinto lo que levanta; un cuarto
 -- valor `true` = ya contó su peso (no se multiplica por su `windK`)
+-- ¿Hay algo sólido entre (x, y) y SHELTER casillas en la dirección (ux, uy)? (bloques y cuerpos sólidos: cajas,
+-- platillos, un jefe — menos `except`, quien sopla —; en el cliente, los cuerpos de las instantáneas: igual)
+function Push.sheltered(level, x, y, ux, uy, except)
+    local T = TILE_PX
+    for d = T * 0.5, SHELTER * T, T / 2 do
+        local px, py = x + ux * d, y + uy * d
+        if level:collisionAt(px, py, false) then return true end
+        if level.bodyAt and level:bodyAt(px, py, except) then return true end
+    end
+    return false
+end
+
 function Push.at(level, x, y, o)
     local wx, wy, k, exact = 0, 0, 1, false
     for _, p in ipairs(level.pushers or {}) do
         local ax, ay, ak, ex = p:pushAt(x, y, o)
+        if ax and p.windShelter and (ax ~= 0 or (ay or 0) ~= 0) then       -- (viento: a cubierto no llega)
+            local m = math.sqrt(ax * ax + (ay or 0) * (ay or 0))
+            if Push.sheltered(level, x, y, -ax / m, -(ay or 0) / m, p) then ax = nil end
+        end
         if ax then wx, wy = wx + ax, wy + (ay or 0); k = math.max(k, ak or 1); exact = exact or ex == true end
     end
     return wx, wy, k, exact

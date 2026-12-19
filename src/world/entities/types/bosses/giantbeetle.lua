@@ -80,7 +80,11 @@ local PAN_BAIT    = 0.65                        -- probabilidad de saltar al OTR
 -- CAMP_LAUNCH cada vez que la balanza lo dispara contra el techo; baja CAMP_DOWN por segundo fuera. Con CAMP_MAX o
 -- más ya no salta al otro platillo: intenta BAJARLO del suyo — le salta encima (el aterrizaje lo aparta) o le lanza
 -- trozos —. (Antes: 2 saltos y se le olvidaba a los 2 s fuera: lo que se tarda en ir a pegarle.)
-local CAMP_UP, CAMP_LAUNCH, CAMP_DOWN, CAMP_MAX = 0.2, 10, 0.3, 6
+-- (2026-12-19, la prueba de equilibrio: cada lanzamiento SUMABA 10 y se acumulaba — en Fácil llegó a 21 y en 30-40 s no
+-- volvió a picar: «tarda muchísimo en saltar a la balanza» → la cuenta no pasa de CAMP_LAUNCH, y se olvida antes cuanto
+-- más fácil: tras un lanzamiento vuelve a picar a los ~4 s fuera de los platillos en Fácil … ~13 s en Extremo / Xtra)
+local CAMP_UP, CAMP_LAUNCH, CAMP_MAX = 0.2, 10, 6
+local CAMP_DOWN = { easy = 1.0, normal = 0.6, hard = 0.4, extreme = 0.3, xtra = 0.3 }
 
 -- Bloques lanzados y cascotes
 local BLOCK_G, BLOCK_VY = 2400, -1050
@@ -156,7 +160,7 @@ function GB:canBeKnocked() return false end
 -- Un ground pound en el otro platillo: sale DISPARADO hacia arriba
 function GB:onScaleLaunch(vy, scale)
     if not self:isActive() or BACK[self.state] then return end
-    self.camp = (self.camp or 0) + CAMP_LAUNCH                            -- (lo ha pillado la balanza: aprende)
+    self.camp = math.min(CAMP_LAUNCH, (self.camp or 0) + CAMP_LAUNCH)     -- (lo ha pillado la balanza: aprende)
     self.vx, self.vy, self.onGround = 0, -LAUNCH_V, false
     self.waves = {}
     self:enter('launched')
@@ -541,8 +545,8 @@ function GB:updateBoss(dt, level)
     BossWaves.update(self, level, dt, WAVES)
     -- (lo que el jugador acampa en los platillos: sube encima, se le olvida despacio fuera)
     local near = self:nearestPlayer(level)
-    if near and panOf(level, near) then self.camp = (self.camp or 0) + CAMP_UP * dt
-    else self.camp = math.max(0, (self.camp or 0) - CAMP_DOWN * dt) end
+    if near and panOf(level, near) then self.camp = math.min(CAMP_LAUNCH, (self.camp or 0) + CAMP_UP * dt)
+    else self.camp = math.max(0, (self.camp or 0) - (CAMP_DOWN[level.difficulty or ''] or CAMP_DOWN.normal) * dt) end
     self:updateBlocks(level, dt)
     self:updateRocks(level, dt)
     self:updateShot(level, dt)
@@ -623,6 +627,11 @@ function GB:updateBoss(dt, level)
         self:touch(level)
         if math.abs(self.markX - self.x) > 4 then self.facing = (self.markX > self.x) and 1 or -1 end
         if t >= LEAP_WIND[ph] then
+            -- (la marca en un PLATILLO: el salto sigue a ese platillo, que se mueve; 2026-12-19, la prueba de equilibrio:
+            -- con `passY` fija en su altura de antes, si el platillo subía mientras tanto — el jugador se bajaba —, lo
+            -- atravesaba y caía al suelo de debajo)
+            local o = level:bodyAt(self.markX, self.markY + 2, self)
+            self.markPan = isPan(o) and o or nil
             self.passY = self.markY
             self:jumpTo(self.markX, self.markY, LEAP_UP)
             self:enter('leap')
@@ -630,11 +639,15 @@ function GB:updateBoss(dt, level)
         end
 
     elseif st == 'leap' then
+        if self.markPan then                                       -- (sigue al platillo marcado: posarse en él donde esté)
+            local b = self.markPan:getOuterBounds()
+            self.markY, self.passY = math.floor(b.y), b.y
+        end
         self:physics(level, dt)
         self:touch(level)
         if math.floor(t / BUZZ_EVERY) ~= math.floor((t - dt) / BUZZ_EVERY) then Sound.play('gustBlow', 1.6, 0.2) end    -- (el zumbido)
         if self.onGround and self.vy >= 0 and t > 0.1 then
-            self.passY, self.vx = nil, 0
+            self.passY, self.vx, self.markPan = nil, 0, nil
             Sound.play('megaSlam', 1, 0.9)
             Sound.play('gpImpact', 1, 0.7)
             Entity.emitFx('gp_land', self.x, self:feetY())

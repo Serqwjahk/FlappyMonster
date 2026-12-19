@@ -288,6 +288,17 @@ Ground turret of the Evil Monster: glows 0.6 s, then fires a straight net upward
 - 2026-10-29: first version (agent). The cable has no sag (straight segments) and towers sit under every point, so a
   cabin passes IN FRONT of a tower (side view). No user verdict yet on looks, sounds or feel.
 
+## Void (Vacío, 0.5.299)
+
+`mechanisms/void.lua`, "Vacío" (Mecanismos; the user, after the first boss balance test — [boss-balance-2026-12](../design/boss-balance-2026-12.md)):
+an AREA like the gravity zone (the entity's cell is the top-left corner, `corner` the bottom-right). A player whose
+centre enters it dies at once — falling off the map — on every difficulty, through invulnerability, shield and helmet
+(`pa:die(nil, true, DamageSource 'fall')`). Invisible in play (the level draws the pit), a dark box in the editor.
+Level data: simulated by whoever runs the level (single player, server), never sent; the death reaches clients with
+the player's state. Use it for pits that must be final and to keep players inside the map. First use: under the
+breakable floor of the Evil Ship's arena (`fortaleza_malvada`), where the player could stand in the spikes and climb
+back.
+
 ## Rhythm objects of Starway (0.5.224)
 
 Four types (the fourth, the orbiting stars, 0.5.230) that act on the MUSIC's beat, for the level Starway / Vía Estelar (design and the user's pick:

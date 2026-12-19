@@ -41,9 +41,11 @@ unlocked); Free Play has a ◀ ▶ selector (key F or tap either half); online, 
   PACE = time scale per entity category: `Difficulty.dt(e, dt)` in the entity update loops (SP + server) scales the
   whole entity (walk, fall, telegraphs, cooldowns, projectiles) — `enemyPace` (Enemigos), `trapPace` (Trampas),
   `bossPace` (Jefes); a type opts out with `pace = false` or picks one with `pace = '...'`. No boss was retuned by
-  hand. Others: `bossHp` (`Boss:startFight`), `playerHp` (`pa:applyDifficulty()`, called by whoever creates the player
+  hand. **Physics is the same on every difficulty** (0.5.299, the user: Easy made everything jump and fall in slow
+  motion): an entity in the air under gravity (not `onGround`, not `flying`, with `vy`) gets the real `dt`; pace only
+  stretches what it does on the ground (walking, warnings, waits, attacks). Others: `bossHp` (`Boss:startFight`), `playerHp` (`pa:applyDifficulty()`, called by whoever creates the player
   after binding), `invuln` (hit / respawn), `airTime` (drowning), `hazardDmg` (spikes and lava: `pa:hazardHit()` =
-  1 HP + a hop instead of death), `bossExtra` (stage 6). Values: easy .8/.8/.7 pace, boss hp .75, 4 HP, invuln 1.3,
+  1 HP + a hop instead of death), `bossExtra` (stage 6). Values: easy .9/.9/.8 pace (0.5.299; it was .8/.8/.7: "so slow it makes you sleepy", the user), boss hp .75, 4 HP, invuln 1.3,
   air 1.4, hazardDmg 1; normal = boss pace .85, hp .9 (levels as today); hard = enemies/traps 1.1, air .9 (bosses as
   today); extreme 1.25/1.3/1.2, boss hp 1.15, invuln .75, air .8. Online: `set_mode { difficulty = id | 'none' }` →
   `room.difficulty` → `game_init.difficulty` (no room UI yet; additive, no protocol bump). Story: a NEW save asks the

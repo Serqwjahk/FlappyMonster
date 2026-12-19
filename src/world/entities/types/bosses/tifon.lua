@@ -54,7 +54,6 @@ local WARN_T, BLOW_T = 1.0, 2.6
 local SWAP_AT, SWAP_WARN = 1.3, 0.55             -- fase 2: el viento cambia de lado a los SWAP_AT s (aviso antes)
 local POWER    = { 400, 450 }                    -- px/s del viento (andar: 240 → no se le puede plantar cara)
 local FADE     = 0.25
-local SHELTER  = 3 * T                           -- un bloque a esta distancia contra el viento te tapa
 local OPEN_T, INHALE_T = 0.35, 2.0
 local SUCK_P   = 170                             -- px/s: lo que tira de un jugador hacia debajo de su boca
 local SUCK_E   = 520                             -- px/s: lo que tira de un objeto hacia la boca (y lo levanta)
@@ -159,20 +158,11 @@ end
 
 -- ── EL AIRE (systems/Push): soplando, de lado por toda la zona; aspirando, hacia su boca ─────────────────────────
 -- ¿Hay algo sólido entre (x, y) y de donde viene el aire (dirección ux, uy), cerca? (chimenea, cornisa, caja)
+-- (la regla de todos los vientos: systems/Push.sheltered — 2026-12-19 —)
 function TF:sheltered(x, y, ux, uy)
     local level = self.levelRef
     if not level then return false end
-    for d = T * 0.5, SHELTER, T / 2 do
-        local px, py = x + ux * d, y + uy * d
-        if level:collisionAt(px, py, false) then return true end
-        for _, e in ipairs(level.liveEntities or {}) do
-            if e.pushBy and e.alive and e ~= self then
-                local b = e:getOuterBounds()
-                if px >= b.x and px <= b.x + b.w and py >= b.y and py <= b.y + b.h then return true end
-            end
-        end
-    end
-    return false
+    return require('src/world/systems/Push').sheltered(level, x, y, ux, uy, self)
 end
 
 -- El viento del soplo (dirección) en este instante: con el giro de la fase 2

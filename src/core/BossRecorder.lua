@@ -109,6 +109,7 @@ function BossRecorder:emit(ev, fields)
 end
 
 function BossRecorder:flush()
+    if self.done then self.lines = {}; return end        -- (cerrado: el exit del estado llega después del final)
     if #self.lines == 0 then return end
     love.filesystem.append(self.file, table.concat(self.lines, '\n') .. '\n')
     self.lines = {}
@@ -277,7 +278,7 @@ function BossRecorder:step(dt, st)
             if not bossOf(e) then
                 self:emit('m', { id = self:id(e), type = e.def and e.def.name, st = e.state, st_t = r2(e.deadTimer),
                                  x = r2(e.x), y = r2(e.y), vx = r2(e.vx), vy = r2(e.vy), hp = e.hp, alive = e.alive,
-                                 of = e.summonOf })
+                                 of = e.summonOf, d = type(e.d) == 'number' and r2(e.d) or nil })   -- (d: el desnivel de una Balanza)
             end
         end
     end

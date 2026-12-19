@@ -269,7 +269,9 @@ function Snow:move(level, dx, dy)
                 local td, top = level:landingCross(px, f0, f1)
                 if not top then
                     local o, b = level:bodyAt(px, f1, self)
-                    if o and f0 <= b.y + 0.5 then top = b.y end
+                    -- (un cuerpo que SE MUEVE — un platillo que sube — puede haber pasado de los pies un poco en este
+                    -- paso: margen, o se atravesaba)
+                    if o and f0 <= b.y + (o.moves and 12 or 0.5) then top = b.y end
                 end
                 if top and pass and top < pass - 8 and not (only1 and td and td.collision == 'solid') then
                     top = nil                                               -- (más arriba que la marca: la atraviesa)

@@ -56,6 +56,7 @@ local function rnd(a, b) return a + math.random() * (b - a) end
 
 function Bliz:inside(x, y) return x >= self.x0 and x < self.x1 and y >= self.y0 and y < self.y1 end
 
+Bliz.windShelter = true          -- (a cubierto no llega: systems/Push)
 function Bliz:pushAt(x, y)
     if self.state ~= 'blow' or not self:inside(x, y) then return nil end
     local t = self.deadTimer or 0

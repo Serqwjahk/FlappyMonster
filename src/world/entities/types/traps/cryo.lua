@@ -377,9 +377,9 @@ end
 -- Bajando del techo (solo dibujo, con su reloj): 0 = arriba (escondido) .. 1 = en su sitio
 function Cryo:descendK(now)
     if EDITOR_VIEW or (self.props.phase or 0) <= 0 then return 1 end
-    if not self:phaseReached() then self.appearAt = nil; return 0 end
-    self.appearAt = self.appearAt or now
-    return math.min(1, (now - self.appearAt) / DESCEND_T)
+    if not self:phaseReached() then self.descendAt = nil; return 0 end
+    self.descendAt = self.descendAt or now
+    return math.min(1, (now - self.descendAt) / DESCEND_T)
 end
 
 -- Altura del techo sobre él (px de mundo; solo dibujo)
@@ -406,7 +406,7 @@ function Cryo:render(camX, camY)
         dropY = -math.floor((1 - e) * dist + 0.5)
         if dk > 0.85 then dropY = dropY - math.floor(math.sin((dk - 0.85) / 0.15 * math.pi) * 6) end
         self.dropFx = nil
-    elseif not self.dropFx and self.appearAt then
+    elseif not self.dropFx and self.descendAt then
         self.dropFx = true
         emit('cryo_puff', self.x, self.y - TILE_PX / 2, { nx = 0, ny = -1 })
         emit('snow_puff', self.x, self.y - TILE_PX / 2)

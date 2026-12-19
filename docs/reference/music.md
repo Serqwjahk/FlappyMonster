@@ -74,8 +74,8 @@ plays the intro once and then repeats the loop. `level` = offered as level music
 | `story_ending` | El Final del Viaje | `story/story_ending.ogg` | 0.89 | plays once |
 | `story_chase` | La Emboscada | `story/story_chase.ogg` | 0.9 | plays once |
 | `story_lair` | La Guarida | `story/story_lair.ogg` | 0.9 | plays once |
-| `story_credits` | Gracias por Jugar | `story/story_credits.ogg` | 0.96 | plays once |
-| `story_mind` | Al Otro Lado del Cristal | `story/story_mind.ogg` | 0.8 | plays once |
+| `story_credits` | Gracias por Jugar | `story/story_credits.ogg` | 0.97 | plays once |
+| `story_mind` | Al Otro Lado del Cristal | `story/story_mind.ogg` | 0.66 | plays once |
 | `victory` | Victoria | `jingles/victory_intro.ogg` + `jingles/victory_loop.ogg` | 0.8 |  |
 | `timer_switch` | ¡Corre, Corre! | `jingles/timer_switch.ogg` | 0.72 |  |
 

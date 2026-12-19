@@ -24,6 +24,9 @@
 --    ('rise'): es el momento de saltarle encima (solo clavado y al empezar a
 --    subir se le puede hacer daño: ~2 golpes por picado). Como el suelo va desapareciendo, cada golpe cae hasta donde
 --    de verdad haya algo.
+--  * PINCHOS EN EL TECHO (2026-12-19, el usuario: se podía subir encima de la nave y quedarse rebotando): tras su
+--    entrada saca pinchos por arriba (la misma púa de abajo, hacia arriba) y los guarda solo CLAVADA y al empezar a
+--    subir — cuando se le puede pisar —. Tocarlos es un peligro (como los pinchos: según la dificultad, en Xtra mata).
 --  * Muerte: se queda quieta explotando; suena la muerte y el Monstruo sale
 --    despedido en arco (animación de muerte, ojos en X, cae fuera de la
 --    pantalla) mientras la nave sigue estallando hasta una explosión final.
@@ -85,6 +88,7 @@ function Ship:initBoss()
     self.hoverY  = self.y
     self.idle, self.idleT, self.hurtT = 1, rand(IDLE_EVERY[1], IDLE_EVERY[2]), 0
     self.spike   = 0
+    self.roof    = 0                   -- (0..1: los pinchos del techo)
     self.detectT = 0
     self.wp      = 1
     self.vy      = 0
@@ -222,6 +226,10 @@ function Ship:updateBoss(dt, level)
 
     local st = self.state
     self.deadTimer = self.deadTimer + dt
+    -- Pinchos del techo: fuera en toda la pelea menos clavada y al empezar a subir (cuando se le pisa)
+    local roofOn = st == 'patrol' or st == 'prep' or st == 'slam' or (st == 'rise' and self.deadTimer >= RISE_VULN)
+    self.roof = roofOn and math.min(1, (self.roof or 0) + dt / SPIKE_GROW) or math.max(0, (self.roof or 0) - dt / SPIKE_GROW)
+    if roofOn and (self.roof or 0) > 0 and (self.roof - dt / SPIKE_GROW) <= 0 then Sound.play('spikesOut', 1.2, 0.6) end
     if st == 'dormant' then
         return
     elseif st == 'intro_fight' then
@@ -301,24 +309,41 @@ function Ship:updateBoss(dt, level)
     end
 end
 
--- El picado mata a quien pille debajo (pinchos y casco de la nave)
+-- El picado mata a quien pille debajo (pinchos y casco de la nave); los pinchos del TECHO son un peligro
+-- (`roofHazard`: quitan lo de los pinchos según la dificultad)
+local ROOF_W = 0.92                    -- × el ancho del dibujo: todo lo que se puede pisar arriba
 function Ship:getHazardBoxes()
-    if self.state ~= 'slam' and self.state ~= 'prep' then return nil end
-    local w = self.sprW * 0.9
-    local b = self._hz or { {} }
+    local b = self._hz or { {}, {} }
     self._hz = b
-    local box = b[1]
-    box.x, box.w = self.x - w / 2, w
-    box.y = self.y + self.sprH * 0.1
-    box.h = self.sprH * 0.4 + SPIKE_LEN * self.spike
-    box.effect, box.part = 'kill', 'spike'
-    return b
+    local out = self._hzOut or {}
+    self._hzOut = out
+    for i = #out, 1, -1 do out[i] = nil end
+    if self.state == 'slam' or self.state == 'prep' then
+        local w = self.sprW * 0.9
+        local box = b[1]
+        box.x, box.w = self.x - w / 2, w
+        box.y = self.y + self.sprH * 0.1
+        box.h = self.sprH * 0.4 + SPIKE_LEN * self.spike
+        box.effect, box.part, box.roofHazard = 'kill', 'spike', nil
+        out[#out + 1] = box
+    end
+    if (self.roof or 0) >= 0.6 and not self:isDying() then
+        local w = self.sprW * ROOF_W
+        local top = self.y - self.sprH / 2
+        local box = b[2]
+        box.x, box.w = self.x - w / 2, w
+        box.y, box.h = top - SPIKE_LEN * self.roof, SPIKE_LEN * self.roof + 6
+        box.effect, box.part, box.roofHazard = 'kill', 'spike', true
+        out[#out + 1] = box
+    end
+    return #out > 0 and out or nil
 end
 
 function Ship:interact(pa)
     for _, hb in ipairs(self:getHazardBoxes() or {}) do
         local ob = pa:getOuterBounds()
         if ob.x < hb.x + hb.w and ob.x + ob.w > hb.x and ob.y < hb.y + hb.h and ob.y + ob.h > hb.y then
+            if hb.roofHazard then return 'kill', nil, 'hazard', hb end      -- (el techo: un peligro, como los pinchos)
             return 'kill'
         end
     end
@@ -396,7 +421,8 @@ end
 -- ── Red ───────────────────────────────────────────────────────────────────────
 function Ship:netPackExtra()
     return { self.hurtT > 0 and 4 or self.idle, math.floor(self.spike * 100 + 0.5),
-             math.floor(self.mx + 0.5), math.floor(self.my + 0.5), self.shipGone and 1 or 0, self.monFrame }
+             math.floor(self.mx + 0.5), math.floor(self.my + 0.5), self.shipGone and 1 or 0, self.monFrame,
+             math.floor((self.roof or 0) * 100 + 0.5) }
 end
 
 function Ship:netApplyExtra(a, b, f)
@@ -414,6 +440,7 @@ function Ship:netApplyExtra(a, b, f)
     end
     self.shipGone = b[5] == 1
     self.monFrame = tonumber(b[6]) or 0
+    self.roof = (tonumber(b[7]) or 0) / 100
 end
 
 -- ── Dibujo: nave y monstruo por separado ─────────────────────────────────────
@@ -430,8 +457,8 @@ end
 -- nave); salen menos cuantos menos bloques rompe: 2 con 1 bloque, 3 con 2...
 local SPIKE_W = 24 * S / 5
 local spikeImg
-local function drawSpikes(x, bottomY, len, nTiles)
-    if len < 1 then return end
+local function drawSpikes(x, bottomY, len, nTiles)     -- (len < 0: hacia arriba, desde bottomY)
+    if math.abs(len) < 1 then return end
     local n  = math.min(5, nTiles + 1)
     local sw = SPIKE_W
     local w  = n * sw
@@ -491,6 +518,8 @@ function Ship:render(camX, camY)
         end
         -- Pinchos por debajo al atacar
         drawSpikes(x, y + self.sprH / 2 - S, SPIKE_LEN * (self.spike or 0), math.max(1, self.props.breakTiles or 1))
+        -- Pinchos del techo (la misma púa, hacia arriba), sobre la cúpula
+        drawSpikes(x, y - self.sprH / 2 + S, -SPIKE_LEN * (self.roof or 0), 2)
         -- Nave: se voltea cada segundo; roja al recibir daño o explotando
         local flip = (math.floor(love.timer.getTime() / FLIP_EVERY) % 2 == 0) and 1 or -1
         if self:flashRed() or (dying and math.floor(love.timer.getTime() * 12) % 2 == 0) then

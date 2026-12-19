@@ -67,6 +67,9 @@ local function release(e, pa)
     e.onGround = false
 end
 
+-- Soltarlo sin más, donde está (lo que lleva en las manos explota: la bomba encendida)
+function Carry.drop(e) release(e, e.carriedBy) end
+
 function Carry.pickUp(pa, e)
     e.carriedBy, e.carrierIdx, pa.carrying = pa, pa.ownerIdx or 1, e
     e.carryPrevState = e.state
