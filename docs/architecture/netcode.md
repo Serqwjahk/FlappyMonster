@@ -234,6 +234,7 @@ v141: the loose spike is smaller (10x11 art px) and its hurt zone fits the spike
 v142: packed snow hides things (`buries`, like suspicious sand).
 v143-144: the Mirror's Mind bosses (`mirror_mind`, then `mirror_hero`).
 v148: two new Starway levels (`nubes_de_cristal`, `observatorio_estelar`) in the online race list.
+v158: the Mirror and the Monster back to 0.5.300: the Mirror's netPackExtra loses field 5 (`missed`).
 v157: Crab Glacier (`glaciar_cangrejo`): a new path before the arena, deeper level: another entity list online.
 v156: Glass Lake (`lago_de_cristal`) rebuilt: another entity list online.
 v155: drop-through platforms can be dropped through again (the drop now ends past the 10 px `ONEWAY_SNAP` margin): predicted physics changes.

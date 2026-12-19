@@ -162,10 +162,10 @@ at what it is doing:
 So Easy never moves in slow motion: it gives more time to READ the tells and to HIT in the openings; Extreme / Xtra
 shorten both and hurry the waits. In the air everything is real time (as before) and entrances too. The Xtra fury
 multiplies on top. A boss that already scales something per difficulty overrides that knob in `diff` so it is not
-scaled twice: the Beetle (`FLIP_T`), the Scorpion (`STUCK_T`), the Mirror (`RECOVER_MISS`) keep `open = 1`; the
+scaled twice: the Beetle (`FLIP_T`), the Scorpion (`STUCK_T`), the
 Pufferfish keeps `tell = 1` on Extreme / Xtra (its `EASE`). Profiled (0.5.303): King Gummy, Pufferfish, Mega Crabby
-(and the Icy one), Beetle, Queen, Evil Ship, Typhoon, Snowball, Hopper, Mega Gloomy, Mirror (and the Monster),
-Net-Copter. Not profiled: the Groove Crab (its clock is the song: `pace = false`), the Mirror chase (`pace = false`),
+(and the Icy one), Beetle, Queen, Evil Ship, Typhoon, Snowball, Hopper, Mega Gloomy, Net-Copter (the Mirror and the Monster had one in 0.5.303-0.5.306;
+removed by the revert of 0.5.307). Not profiled: the Groove Crab (its clock is the song: `pace = false`), the Mirror chase (`pace = false`),
 the Metronome Golem (being replaced). Extras that exist only from some difficulty stay in each boss (the Queen's extra
 mouth, the Net-Copter's nets, the Groove's golden notes…). Harnesses: `difficulty_rules categorias`, `mechanics
 aire_tiempo_real`.

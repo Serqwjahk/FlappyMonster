@@ -69,7 +69,6 @@ function love.load()
     local lastHp = pa.hp
     local mirror = boss.def.name == 'mirror'
     local VULN = { stuck = true, recover = mirror }
-    -- (Espejo: solo en su ocasión — aturdido tras FALLAR su caída, `missed`; C4 de boss-balance-2026-12-r2)
     local snow = boss.def.name == 'snowboss'
     if snow then VULN = { dizzy = true, frozen = true, soaked = true } end      -- (fase 3: solo congelada; lo decide isVulnerable)
     local king = boss.def.name == 'megagummy'
@@ -204,7 +203,7 @@ function love.load()
             print(('%6.1fs   jugador: -%d vida (%d) jefe=%s'):format(t, lastHp - pa.hp, pa.hp, boss.state))
             local byGlass = glass and glass:isActiveGlass() and pa.vy < -700     -- (lo lanzó el cristal)
             -- (con 1 de vida le quita 1 y muere: eso no dice nada del golpe)
-            if mirror and (boss.state == 'dive' or boss.state == 'recover') and boss.gpHit ~= nil and not byGlass and lastHp >= 2 then
+            if mirror and (boss.state == 'dive' or boss.state == 'recover') and boss.gpHit ~= nil and not byGlass and lastHp >= 2 and pa.lastHit and pa.lastHit.part == 'pound' then   -- (caerle encima sin ground pound quita 1: no es esto)
                 gpDmg[#gpDmg + 1] = lastHp - pa.hp
             end
         end
@@ -277,7 +276,7 @@ function love.load()
                     if e.def.name == 'cryo' and e:isSolidBody() and math.abs(e.x - boss.x) < 2 * TILE_PX then waitFreeze = true end
                 end
             end
-            if VULN[boss.state] and not waitFreeze and not (mirror and (not boss.missed or (boss.chainLeft or 1) > 1 or t - (lastHitT or -99) < 10)) then
+            if VULN[boss.state] and not waitFreeze and not (mirror and ((boss.chainLeft or 1) > 1 or t - (lastHitT or -99) < 10)) then
                 if mirror then lastHitT = t end
                 attack = { t0 = t, n = 0, kind = (attacksDone % 2 == 0 and not (snow and boss.state == 'frozen')) and 'stomp' or 'pound' } end       -- (congelada: siempre ground pound, que vale 3)
         end
@@ -524,50 +523,6 @@ function love.load()
         local function check(name, ok, msg)
             print(('%-10s %s  %s'):format(name, ok and 'OK   ' or 'FALLA', msg))
             if not ok then fails = fails + 1 end
-        end
-        -- OCASIONES (C4 de docs/design/boss-balance-2026-12-r2.md), en una copia aparte de la arena: copiando o posado, caerle
-        -- encima rebota; aturdido tras FALLAR su caída, sí (y eso viaja en su netPack); recién caído de su salto en una
-        -- plataforma, con el cristal roto, no se posa ahí mismo (debajo del jugador): se va a otra
-        do
-            local lv = Level.fromData(json.decode(love.filesystem.read(os.getenv('LEVEL'))))
-            local es2 = {}
-            for _, pl in ipairs(lv.entities) do es2[#es2 + 1] = Entities.create(pl) end
-            lv.liveEntities = es2
-            BossZones.link(lv, es2)
-            local m
-            for _, e in ipairs(es2) do if e.def.name == 'mirror' then m = e end end
-            m.levelRef = lv
-            m.zone.state = 'fight'
-            m:startFight(1)
-            local q = PlayerAdventure:new(m.x, m.y)
-            lv.players = { q }
-            local function dropOn()
-                local o, g = q:getOuterBounds(), m:getOuterBounds()
-                q.x, q.y = m.x, g.y + 4 - o.h / 2
-                q.prevY, q.vy, q.gpPhase, q.onGround = q.y - 20, 900, 'fall', false
-                return m:interact(q)
-            end
-            m.inv, m.state = 0, 'fight'
-            local rFight = dropOn()
-            m.state = 'perch'
-            local rPerch = dropOn()
-            m.state, m.missed, m.deadTimer = 'recover', true, 0
-            local rMiss = dropOn()
-            local pk = m:netPack()
-            local other = Entities.create({ type = 'mirror', col = m.col, row = m.row, props = {} })
-            other:netApply(pk, pk, 1)
-            -- recién caído en una plataforma con el cristal roto
-            local plat = m:arenaPlatforms(lv)[1]
-            local b = m.body
-            b.x, b.y = (plat.x0 + plat.x1) / 2, plat.top - m:feetOff()
-            b.onGround = true
-            m:syncFromBody()
-            m.state, m.missed, m.justLanded = 'recover', nil, true
-            m:toPlatforms(lv)
-            local moved = m.state ~= 'perch'
-            check('ocasion', rFight == 'bounce' and rPerch == 'bounce' and rMiss == 'pound' and other.missed == true and moved,
-                ('copiando: %s · posado: %s · aturdido tras fallar: %s (el cliente lo ve=%s) · recién caído en plataforma con cristal: %s'):format(
-                    tostring(rFight), tostring(rPerch), tostring(rMiss), tostring(other.missed), m.state))
         end
         check('ataques', seen.portal and seen.perch and seen.leap and seen.dive and seen.recover,
             'espejo=' .. tostring(seen.portal) .. ' plataforma=' .. tostring(seen.perch) .. ' salto=' .. tostring(seen.leap))

@@ -106,7 +106,7 @@ goal is behind the left wall. The opponent starts where the Mirror did, mirrored
 
 ## History
 
-- **2026-12-19 (0.5.301), the user's boss-test notes** ("the fastest bosses of the whole review", [boss-balance-2026-12-r2](../design/boss-balance-2026-12-r2.md)): invulnerable 3 s after a hit like the Mirror after its KO (`Hero.INV_TIME = Boss.STUN_INV`; it was 1 s: hits came every second); it cannot be hit while it waits on a platform to leap (`perch` and the hunt's hold) and after its leap on you it never waits where it landed (`justLanded`: it leaps to ANOTHER platform); it hunts more often (`huntEvery` 2 → 1.5 s) and from Hard its punish is two leaps. Your ↑+SPECIAL leap now passes through platforms like the Mirror's (`passAbove` = the mark, set by `PlayerMirror` for the leap and its dive): the reason the move exists (harness `atraviesa`).
+- **2026-12-19: 0.5.301's changes to the Monster were REVERTED in 0.5.307** (3 s invulnerability, not hittable while perched, never perching where it landed, hunting every 1.5 s, the two-leap punish, the difficulty profile): the user found the fight unfair and pointless with them. What stays: your ↑+SPECIAL leap passes through platforms like the Mirror's (`passAbove`, harness `atraviesa`).
 
 - **0.5.278-0.5.280: "The Reflection" (`mirror_mind`, retired 0.5.281).** It was a copy of the player upside down,
   under a glass floor, hurt by its own spikes, which you steered it onto. The user found it "odd, not very fun, not

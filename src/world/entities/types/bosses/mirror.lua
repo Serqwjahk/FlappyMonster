@@ -97,12 +97,6 @@ local PORTAL_UP      = 4.5           -- casillas por encima del objetivo (mín.:
 local PERCH_T        = 0.75          -- s en la plataforma antes de saltar
 local LEAP_VY        = -760          -- salto desde la plataforma (px/s)
 local RECOVER_T      = 0.3           -- s de pausa al aterrizar (NO aturdido: sus ataques no le aturden)
--- Su caída FALLÓ (no dio a nadie): se queda aturdido, con estrellas — LA OCASIÓN de verdad (2026-12-19, C4 de
--- docs/design/boss-balance-2026-12-r2.md: solo hay golpes en sus ocasiones; antes se le podía golpear copiando o posado
--- en una plataforma, y en la del cristal roto se volvía a posar justo debajo de ti). Por dificultad
-local RECOVER_MISS   = { easy = 1.6, normal = 1.3, hard = 1.1, extreme = 0.95, xtra = 0.85 }
-Mirror.RECOVER_MISS  = RECOVER_MISS
-Mirror.onlyOpenings  = true          -- (solo se le golpea en sus ocasiones: falló su caída, o KO)
 local GP_DAMAGE      = 2             -- su ground pound encima de alguien
 -- Fases (fracción de vida → cada cuánto ataca, ataques seguidos, retardo x)
 local PHASES = { { at = 1.0, every = 7.0, chain = 1, delay = 1.0 },
@@ -546,20 +540,10 @@ end
 local HUNT_HOLD, HUNT_K = 1.0, { 1, 0.8, 0.6 }
 function Mirror:updateHunt(dt, level)
     local b = self.body
-    self.huntHold = nil                                      -- (esperando en su plataforma: solo mientras dura este paso)
     if not (self.props.platformHunt and self.zone and self.target and b.onGround and not b.gpPhase) then return false end
     if (self.huntLeft or 0) > 0 then
         local onPlat = self:platformUnder(level)
-        -- (recién caído de su salto sobre el jugador en una plataforma: no se queda ahí, debajo de él — a otra; C4)
-        if onPlat and self.justLanded then
-            self.justLanded = nil
-            self.huntTried = true
-            self:leapToPlatform(level, onPlat)
-            return true
-        end
-        self.justLanded = nil
         if onPlat or self.huntTried then
-            self.huntHold = true
             self.holdT = (self.holdT or HUNT_HOLD) - dt
             b.vx = 0
             b.facing = (self.target.x < self.x) and -1 or 1
@@ -567,7 +551,7 @@ function Mirror:updateHunt(dt, level)
             self:runBody(dt, level, 0)
             self:hitPlayers(level)
             if self.holdT <= 0 then
-                self.holdT, self.huntTried, self.huntHold = nil, nil, nil
+                self.holdT, self.huntTried = nil, nil
                 self.huntLeft = self.huntLeft - 1
                 self.chainLeft = 1
                 self.state, self.deadTimer = 'perch', 0
@@ -684,9 +668,7 @@ end
 
 -- Toca los cristales: 1 de vida y de un salto a la plataforma alcanzable más cercana
 function Mirror:glassEscape(level)
-    self.glassHurt = true                    -- (el cristal sí le hace daño fuera de sus ocasiones: onlyOpenings)
     self:damage(1, 'hazard')
-    self.glassHurt = nil
     if self:isDying() then return end
     Sound.play('glassHit', 0.85)
     Entity.emitFx('mirror_shards', self.x, self.y + self.sprH / 2)
@@ -694,7 +676,7 @@ function Mirror:glassEscape(level)
 end
 
 -- De un salto a la plataforma alcanzable más cercana (estado 'leap', sin ristra)
-function Mirror:leapToPlatform(level, avoid)
+function Mirror:leapToPlatform(level)
     local b, g = self.body, ADV_GRAVITY
     local vy = -(self.props.glassJump or 950)
     local rise = vy * vy / (2 * g)
@@ -702,7 +684,7 @@ function Mirror:leapToPlatform(level, avoid)
     local feet = ob.y + ob.h
     local best, bd
     for _, p in ipairs(self:arenaPlatforms(level)) do
-        if p.top > feet - rise + 16 and p ~= avoid then    -- (llega por encima de ella; `avoid`: no a esa)
+        if p.top > feet - rise + 16 then                   -- (llega por encima de ella)
             local d = math.max(0, p.x0 - self.x, self.x - p.x1)
             if not bd or d < bd then best, bd = p, d end
         end
@@ -711,7 +693,6 @@ function Mirror:leapToPlatform(level, avoid)
     self.leapTX, self.leapVX = tx, (tx - self.x) / (-vy / g)
     b.vy, b.onGround, b.gpPhase, b.crouching = vy, false, nil, false
     self.state, self.deadTimer, self.chainLeft = 'leap', 0, 0
-    self.toPlat = true                                       -- (este salto no iba a por nadie: ver justLanded)
 end
 
 function Mirror:startWarp(level)
@@ -731,8 +712,7 @@ end
 -- se rompe y aparece en una
 function Mirror:toPlatforms(level)
     self.chainLeft = 1
-    -- (recién caído de un ataque: a OTRA plataforma, nunca posado donde cayó — debajo del jugador al que apuntaba; C4)
-    if self:platformUnder(level) and not self.justLanded then
+    if self:platformUnder(level) then
         self.state, self.deadTimer = 'perch', 0
         return true
     end
@@ -834,9 +814,6 @@ function Mirror:updateAttack(dt, level)
             self.markX, self.markY = nil, nil
             b.passAbove, self.leapY = nil, nil
             self.state, self.deadTimer = 'recover', 0
-            self.missed = not self.gpHit and not self.toPlat
-            self.justLanded, self.toPlat = not self.toPlat, nil
-            if self.missed and self.onlyOpenings then Sound.play('stunned', 0.85) end
         end
         return true
     elseif st == 'recover' then
@@ -844,12 +821,7 @@ function Mirror:updateAttack(dt, level)
         -- el ground pound de un JUGADOR lo aturde)
         self.deadTimer = self.deadTimer + dt
         self:runBody(dt, level, 0)
-        local rt = self.props.recoverTime or RECOVER_T
-        if self.missed and self.onlyOpenings then
-            rt = math.max(rt, RECOVER_MISS[require('src/core/Difficulty').id() or ''] or RECOVER_MISS.normal)
-        end
-        if self.deadTimer >= rt then
-            self.missed = nil
+        if self.deadTimer >= (self.props.recoverTime or RECOVER_T) then
             self.chainLeft = (self.chainLeft or 1) - 1
             if self:glassDanger(level) then return self:toPlatforms(level) end
             if self.chainLeft > 0 and not self:mayAttack(level) then self.chainLeft = 0 end   -- (aliado: por turnos)
@@ -955,14 +927,6 @@ function Mirror:isSolidBody() return self.state ~= 'warp_out' and self.state ~= 
 
 -- Aturdido (KO): solo admite un golpe (ver Boss.damage)
 Mirror.stunnable = true
--- ¿Su ocasión? (`onlyOpenings`): aturdido tras fallar su caída, o KO. Copiando, posado o saltando, un golpe rebota
-function Mirror:inOpening() return self.state == 'ko' or (self.state == 'recover' and self.missed == true) end
-function Mirror:isOpening() return self.onlyOpenings and self:inOpening() or Boss.isOpening(self) end
-function Mirror:isVulnerable()
-    if not Boss.isVulnerable(self) then return false end
-    if self.onlyOpenings and not self.glassHurt then return self:inOpening() end
-    return true
-end
 function Mirror:isStunned() return self.state == 'ko' end
 function Mirror:endStun()
     self.state, self.deadTimer = 'fight', 0
@@ -994,7 +958,6 @@ function Mirror:onDamaged(n, kind)
         if self.levelRef and self:glassDanger(self.levelRef) then self:toPlatforms(self.levelRef) end
     end
     self.chainLeft = 0                      -- (golpeado: se acaba la ristra de ataques)
-    if self.state == 'recover' then self.missed = nil end      -- (un golpe por ocasión: se le acaba)
 end
 
 -- Ground pound encima: KO
@@ -1010,8 +973,6 @@ end
 -- Ground pound cerca: sale despedido y aturdido
 function Mirror:onKnocked(dir)
     local b = self.body
-    -- (con `onlyOpenings`, un ground pound cerca solo lo tumba en su ocasión: si no, era otra ocasión gratis)
-    if self.onlyOpenings and not self:inOpening() then return end
     if self.state == 'fight' or self.state == 'laugh' or self.state == 'recover' or self.state == 'perch' then
         self.state, self.deadTimer, self.koDur = 'ko', 0, KO_KNOCK
         self.chainLeft = 0
@@ -1033,15 +994,13 @@ function Mirror:onDeathFall() Sound.play('dies2', PITCH) end
 -- ── Red ───────────────────────────────────────────────────────────────────────
 function Mirror:netPackExtra()
     return { math.floor(self.puff * 100 + 0.5), self.crouching and 1 or 0,
-             self.markX and math.floor(self.markX + 0.5) or 0, self.markY and math.floor(self.markY + 0.5) or 0,
-             self.missed and 1 or 0 }                         -- (5: aturdido tras fallar — su ocasión)
+             self.markX and math.floor(self.markX + 0.5) or 0, self.markY and math.floor(self.markY + 0.5) or 0 }
 end
 function Mirror:netApplyExtra(a, b, f)
     if type(b[1]) == 'number' then self.puff = b[1] / 100 end
     self.crouching = b[2] == 1
     local mx, my = tonumber(b[3]) or 0, tonumber(b[4]) or 0
     if mx ~= 0 or my ~= 0 then self.markX, self.markY = mx, my else self.markX, self.markY = nil, nil end
-    self.missed = (b[5] == 1) or nil
 end
 
 -- ── Dibujo ────────────────────────────────────────────────────────────────────
@@ -1108,7 +1067,7 @@ function Mirror:render(camX, camY)
     local f    = self.facing or 1
     local r, g, bb = 1, 1, 1
     if self:flashRed() then r, g, bb = 1, 0.2, 0.2 end
-    if st == 'ko' or (st == 'recover' and self.missed) then PlayerAdventure.drawStunStars(self.x - camX, self.y - camY, nil, 'back') end   -- (detrás)
+    if st == 'ko' then PlayerAdventure.drawStunStars(self.x - camX, self.y - camY, nil, 'back') end   -- (detrás)
     if not self.plainColors then useInvert() end       -- (El Monstruo, la pelea al revés: con sus colores de verdad)
     local ga = self:ghostAlpha()
     love.graphics.setColor(r, g, bb, ga)
@@ -1167,11 +1126,8 @@ function Mirror:render(camX, camY)
     end
     love.graphics.setShader()
     love.graphics.setColor(1, 1, 1, 1)
-    if st == 'ko' or (st == 'recover' and self.missed) then PlayerAdventure.drawStunStars(self.x - camX, self.y - camY, nil, 'front') end  -- (delante)
+    if st == 'ko' then PlayerAdventure.drawStunStars(self.x - camX, self.y - camY, nil, 'front') end  -- (delante)
 end
-
--- PERFIL DE DIFICULTAD (D1, docs/design/boss-balance-2026-12-r2.md; Difficulty.dt): sus estados de AVISO (y lo que ya escala él por dificultad, que no se escala dos veces)
-Boss.profile(Mirror, { warp_out = true, portal = true, perch = true }, { diff = { easy = { open = 1 }, normal = { open = 1 }, hard = { open = 1 }, extreme = { open = 1 }, xtra = { open = 1 } } })
 
 return {
     name = 'mirror', label = 'Jefe Espejo', category = 'Jefes',

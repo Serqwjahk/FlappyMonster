@@ -5742,15 +5742,11 @@ function cases.gp_techo()
     local m = es[1]
     local pa = playerAt(level, 15, 11)
     for _ = 1, 30 do m.body:update(1 / 60, level); m:syncFromBody() end
-    -- (0.5.301, C4: solo en su OCASIÓN — aturdido tras fallar su caída —; copiando, un ground pound cerca no lo tumba)
     m.state, m.inv = 'fight', 0
+    if m.isVulnerable and not m:isVulnerable() then m.introDone = true end
     pa.gpLanded, pa.gpZoneDone, pa.onGround = true, false, true
     Interactions.run(pa, es, {})
-    local copying = m.state == 'fight'
-    m.state, m.missed, m.inv, m.deadTimer = 'recover', true, 0, 0
-    pa.gpLanded, pa.gpZoneDone, pa.onGround = true, false, true
-    Interactions.run(pa, es, {})
-    local mir = copying and m.state == 'ko'
+    local mir = m.state == 'ko'
     check('gp_techo', s1 and s2 and s3 and not solid and thin and plat and mir,
         ('pegado al techo %s/%s/%s · bajo casilla entera %s · bajo hielo fino %s · bajo pasarela %s · Espejo cerca %s (%s)'):format(
         tostring(s1), tostring(s2), tostring(s3), tostring(solid), tostring(thin), tostring(plat), tostring(mir), tostring(m.state)))

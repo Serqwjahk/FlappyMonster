@@ -30,15 +30,6 @@ local Hero = Entity.extend(Mirror, {
 Hero.plainColors = true               -- (sin el shader invertido)
 Hero.mirrorFoe = true                 -- (el rival de los ataques del Espejo del jugador: PlayerMirror busca este)
 Hero.stunnable = false                -- (el ground pound le quita vida; no lo deja KO)
--- (invulnerable tras un golpe lo mismo que el Espejo tras su KO: con 1 s se le encadenaban golpes cada segundo — la
---  prueba de jefes, 2026-12-19, B4 de docs/design/boss-balance-2026-12-r2.md)
-Hero.INV_TIME = Boss.STUN_INV
--- (no son los del Espejo: aquí el jugador le cae encima desde su espejo mientras COPIA — es su pelea —; lo que no vale
---  es golpearlo POSADO en una plataforma antes de saltar, de donde salían casi todos los golpes: C4)
-Hero.onlyOpenings = false
-function Hero:isVulnerable() return Mirror.isVulnerable(self) and self.state ~= 'perch' and not (self.huntHold and self.state == 'fight') end
--- (castigo al jugador aturdido: de Difícil arriba, dos saltos seguidos)
-local PUNISH_CHAIN = { hard = 2, extreme = 2, xtra = 2 }
 
 local EVADE = { 0.2, 0.4, 0.6 }       -- esquiva desde abajo por fase
 local PUNISH_TELL = 0.3               -- s agachado antes de saltar sobre el jugador aturdido
@@ -61,7 +52,7 @@ end
 function Hero:punish(level, pa)
     if self.state ~= 'fight' or not self.body.onGround or self.body.gpPhase then return false end
     self.target, self.targetT = pa, 0
-    self.chainLeft = PUNISH_CHAIN[require('src/core/Difficulty').id() or ''] or 1
+    self.chainLeft = 1
     self.state, self.deadTimer = 'perch', math.max(0, 0.75 - PUNISH_TELL)   -- (PERCH_T del Espejo: 0,75 s)
     return true
 end
@@ -69,14 +60,11 @@ end
 -- Cristal roto: no se rompe en cristales como el Espejo; salta a una plataforma (o, ya en una, salta sobre el jugador)
 function Hero:toPlatforms(level)
     self.chainLeft = 1
-    -- (recién caído de un salto: a OTRA plataforma, nunca posado donde cayó, debajo del jugador; C4)
-    local under = self:platformUnder(level)
-    if under and not self.justLanded then
+    if self:platformUnder(level) then
         self.state, self.deadTimer = 'perch', 0
         return true
     end
-    self.justLanded = nil
-    self:leapToPlatform(level, under)
+    self:leapToPlatform(level)
     return true
 end
 
@@ -111,7 +99,7 @@ return {
           help='(los del Espejo: aquí los tiene el jugador)' },
         { key='platformHunt', kind='bool', label='Caza desde las plataformas', group='Monstruo', default=true,
           help='Deja de copiar, salta a una plataforma, espera y salta sobre el jugador (más a menudo por fases)' },
-        { key='huntEvery', kind='number', label='Caza cada (s, fase 1)', group='Monstruo', default=1.5,
+        { key='huntEvery', kind='number', label='Caza cada (s, fase 1)', group='Monstruo', default=2,
           min=1, max=30, step=0.5 },
         { key='glassJump', kind='number', label='Salto a una plataforma', group='Monstruo', default=950,
           min=500, max=1600, step=20 },
