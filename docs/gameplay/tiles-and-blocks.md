@@ -317,6 +317,19 @@ art px into the neighbour + ROUND clumps with a shaded tip, so it does not read 
 B (frost dither) = `make_frozen_tiles.py --apply --seam B`; A/B captures of the real frozen levels in
 `FlappyMonster_pruebas/tiles_helados/costura_nieve/`.
 
+## The cave pack (tiles 76-81, 2026-12-19)
+
+The user: the Echo Temple used the JUNGLE's bricks; caves need their own, similar but worn, with pillars.
+`src/world/tiles/types/cave_pack.lua`, art `tools/art/world/make_cave_tiles.py` (`--apply`; sheet in
+`~/FlappyMonster_pruebas/cuevas_paquete/`). Violet-grey stone, lighter than the plain stone so it reads in front of it;
+chipped corners, a few cracks, no moss. Layered skins, all allowed on the background plane; `cave_brick` is also a mini
+block and a boss-wall material.
+- `cave_brick` 76 (4x4 drawing) and `cave_rubble` 77 (the same with missing bricks).
+- `cave_pillar` 78 (shaft + capital + base) and `cave_pillar_broken` 79 (splintered top); they join each other.
+- `cave_window` 80: the brick with an arched niche, meant for the plane. `cave_ledge` 81: drop-through worn ledge.
+Used in `templo_del_eco` and `cripta_del_silencio`, with ruined walls on the plane (`ruin()` in their modules). Not
+judged by the user yet (looks).
+
 ## Spikes and their skins
 
 - Spikes are images too: assets/images/traps/spikes/spike.png (tile spikes, rotated/flipped for the 4 directions; falling spike) — SPIKE SKINS: level JSON `"spikeSkin": "ice"` (editor Nivel → Fondo y clima → Pinchos; `src/world/level/SpikeSkins.lua` LIST = id + PNG, new skin = PNG + one line) → `spike_ice.png` (`tools/art/world/make_ice_spikes.py`) for tile AND falling spikes (spikefall/rainspike `wantsLevel` → `levelRef.spikeSkin`); render only. Set in the snowy levels (lago_helado, torre_viento, icy arenas; retheme 'snow' theme + make_jefe_nieve write it; their Crabbies are Icy Crabbies too: retheme `ICY_CRABS` swaps crabby/crabbytramp), crabby/spike.png and bosses/miniboss1/spike.png (stretched in height while they grow)

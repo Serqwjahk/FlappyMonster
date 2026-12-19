@@ -77,6 +77,12 @@ Every tile registered in `src/world/tiles/Tiles.lua`. **Id** is stored in the le
 | 73 | `foliage` | Follaje (seto) | Terreno | solid | grass | joins `foliage` |
 | 74 | `leaf_platform` | Plataforma de hojas (traspasable) | Plataformas | oneway (drop-through) | grass | partial hitbox |
 | 75 | `sus_sand` | Arena sospechosa (rompible, esconde cosas) | Terreno | solid | sand | breakable, joins `ground` |
+| 76 | `cave_brick` | Sillar gastado | Terreno | solid | stone | joins `ground` |
+| 77 | `cave_rubble` | Sillar gastado con huecos | Terreno | solid | stone | joins `ground` |
+| 78 | `cave_pillar` | Columna gastada | Terreno | solid | stone | joins `cave_pillar` |
+| 79 | `cave_pillar_broken` | Columna rota | Terreno | solid | stone | joins `cave_pillar` |
+| 80 | `cave_window` | Hornacina gastada | Terreno | solid | stone | joins `ground` |
+| 81 | `cave_ledge` | Repisa gastada (traspasable) | Plataformas | oneway (drop-through) | stone | partial hitbox |
 
 ## Materials
 

@@ -39,6 +39,7 @@ the diff before committing anything they write.
 
 ## Notes on specific generators
 
+- `tools/art/world/make_cave_tiles.py` (2026-12-19): the cave pack (tiles 76-81, `cave_*.png`); `--apply` writes them.
 - `tools/art/world/make_frozen_tiles.py` (2026-10-29): the layered snow and ice (`snow.png` body + `snow_top` /
   `snow_under`, `ice.png` 2x2 body + `ice_top` / `ice_under` / `ice_blend`) and the frozen pack (tiles 50-58:
   `frost_brick`, `ice_rock`, `ice_brick`, `glacier_ice`, `snow_brick`, `frost_top`, `ice_pillar` + `_top` / `_bottom`,

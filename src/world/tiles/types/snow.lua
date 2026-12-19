@@ -22,5 +22,5 @@ return {
     -- (sobre qué bloques deja su costura: el terreno que no es nieve ni hielo, que tienen la suya)
     spill = { image = 'assets/images/world/tiles/snow_spill.png', frame = 1,
               onto = { 'dirt', 'grass', 'solid', 'border', 'deep_stone', 'sand', 'basalt', 'ash', 'mud', 'jungle_grass',
-                       'temple_brick', 'frost_brick', 'ice_rock', 'frost_window', 'breakable' } },
+                       'temple_brick', 'frost_brick', 'ice_rock', 'frost_window', 'cave_brick', 'cave_rubble', 'breakable' } },
 }
