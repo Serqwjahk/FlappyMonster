@@ -65,7 +65,7 @@ def build():
     rock(2)
     for zi, (role, name, extra) in enumerate(SOURCES, start=1):
         d = json.load(open(os.path.join(LEVELS, name + '.json'), encoding='utf-8'))
-        assert d['height'] == H, name
+        assert d['height'] >= H, name                   # (más hondo — glaciar_cangrejo y su grieta —: la arena, en las 15 de arriba)
         z = d['bossZones'][0]
         walls = [e for e in d['entities'] if e['type'] == 'bosswall' and (e.get('props') or {}).get('zone')]
         c0 = min([e['col'] for e in walls] + [z['col'] - 1])

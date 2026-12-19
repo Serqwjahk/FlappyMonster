@@ -35,9 +35,9 @@ and from invulnerable players — [megacrabby](megacrabby.md#behaviour)).
   flash when they appear; no red pulse; anger symbols = vein + steam only (`angerKinds`, no scribble);
   icicle fields last `ragePatchTime`. Its head spike sits 2 art px lower (`Mega.loadArt(..., spikeDy)`). netPackExtra = the
   Mega's 9 fields + waves {id,x,y,dir,t} + fields {x0,x1,y,dir,t,life}. Arena `tools/levelgen/arenas/jefe_cangrejo_helado.json` (music `tentacle_nes`);
-  real level **glaciar_cangrejo** "Glaciar del Cangrejo" / "Crab Glacier" (`levels_boss.py`, snow theme): thin ice
-  over water, ice track with a snow-mound Crabby, ice-spike pit with an icicle Crabby, low ceiling with icicle/snow
-  droppers, a wall-walking climber, an icy trampoline Crabby, then that arena grafted (zone from column 89).
+  real level **glaciar_cangrejo** "Glaciar del Cangrejo" / "Crab Glacier" (`levels_rework_glaciar_cangrejo.py`,
+  2026-12-19): the crevasse (gallery, thin-ice bridge, ice gate and its switch in the cave below), then that arena
+  (zone from column 89; hand-edited: the generator copies it from the level file, never rebuilds it).
   Harnesses: `icecrabby_rules` (mega_* cases, `LOOK=1` → icemega_look.png), `boss_sim`/`boss_intro`/`online_boss`
   with `LEVEL=` that arena. Protocol v40 (v42: icicle field).
 - 0.5.28: flees walking and jumping, not crawling (`Mega:fleeStep`: docs/bosses/megacrabby.md).

@@ -1,8 +1,8 @@
 # The general level rework (2026-12-16)
 
 **Status: APPROVED by the user (2026-12-16, verdicts in §10). World 1 and 2 sketches approved (§11); 1-2 and 1-3 BUILT (not played yet). Entities
-now wait for the player (§12, built). Worlds 1, 2, 4 and 5 done (not played; world 3 kept).
-Next: world 6 — sketch approved (§16, 2026-12-18); the Freezer rule (16.0), 6-1 and 6-B BUILT (6-B not played); then the 6-boss approach.**
+now wait for the player (§12, built). Worlds 1, 2, 4, 5 and 6 done (6-B and the 6-boss approach not played; world 3 kept).
+Next: the user plays world 6 in order (6-2…6-4: more pressure or not); then world 7.**
 
 The user (2026-12-16): the levels Claude generated in the first batches all look like the same level slightly
 remixed. Find every one of them, compare them with the levels the user made by hand (structure, layout, decoration),
@@ -902,6 +902,15 @@ ice pillars, icicle Crabbies hiding in the ceiling, as their boss does), a thin-
 the extra life under it (reached by a ledge, out by an up-column), then up the far wall to the checkpoint at the
 arena's gate. Decoration ≥ 4 per 10 columns. The user's edits in the arena are not touched.
 
+**BUILT 2026-12-19 (not played yet)**, `tools/levelgen/levels_rework_glaciar_cangrejo.py` (120 × 34, it was 15 deep).
+Columns 86 on (the arena) are COPIED from the level file, cell by cell, with their entities and decoration; the level
+only grew downwards, so the arena camera is the same. The path: a glacier wall closes the surface → down the crack →
+the gallery (Crabbies dropping from the ceiling, a fake snow pile) → the thin-ice bridge over the frozen lake → up the
+far wall to the ICE GATE, shut → its Activator is at the end of the cave under the bridge (extra life in a snow pile
+there; `reveal` shows the gate opening) → checkpoint 2 and the arena. Differences from the sketch: the gate makes the
+deep part required (§13: never just forward). The start was at column 84, next to the arena (left there since the
+hand edits of 2026-11-01: the old path was skipped); it is at the surface again. Decorate with `--dress` (path only).
+
 ### 6-2…6-4
 
 Kept (§8). After 6-1 the user plays world 6 in order and decides whether they need more pressure.
@@ -948,3 +957,4 @@ the camera shows the hut on the roof) with simpler words (`tut.coldgun`). Edited
 - 2026-12-18: the user's notes on 6-1 (§ 17): six general fixes built, switch order and interactive signs proposed.
 - 2026-12-18: 6-1 reordered (dock first), the dock gun powered, the showcase built (§ 18); the review of signs and switches waits for the user.
 - 2026-12-19: 6-B Glass Lake built (§16).
+- 2026-12-19: the 6-boss approach built (§16): world 6 complete.

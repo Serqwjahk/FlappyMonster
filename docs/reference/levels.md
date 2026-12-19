@@ -33,7 +33,7 @@ Every file in `assets/levels/` (77). **Story** = world number, world id and posi
 | `fabrica_criogenica` | Fábrica Criogénica / Cryo Works | 150x30 | 6 costa_helada · 1 | race, hunt, hide | `nieve_2` |  | frozen_coast night · snowfall, depth icecave |
 | `fabrica_morteros` | Fábrica de Morteros / Mortar Factory | 130x20 | 4 fortaleza · 1 | race | `fortaleza_1` |  | fortress dusk |
 | `fortaleza_malvada` | Fortaleza Malvada / Evil Fortress | 121x15 | 4 fortaleza · boss |  | `fortaleza_1` | `miniboss1` | fortress night · floods |
-| `glaciar_cangrejo` | Glaciar del Cangrejo / Crab Glacier | 120x15 | 6 costa_helada · boss |  | `nieve_1` | `megacrabby_ice` | frozen_coast · snowfall |
+| `glaciar_cangrejo` | Glaciar del Cangrejo / Crab Glacier | 120x34 | 6 costa_helada · boss |  | `nieve_1` | `megacrabby_ice` | frozen_coast · snowfall, depth icecave |
 | `gruta_del_farol` | Gruta del Farol / Lantern Grotto | 125x15 | 7 cuevas · boss |  | `cuevas_oscuras` | `gianthopper` | cave night · dark |
 | `gruta_lugubre` | Gruta Lúgubre / Gloomy Grotto | 124x15 |  |  | `cuevas_oscuras` | `megagloomy` | cave night · dark |
 | `guarida_cangrejo_rey` | Guarida del Cangrejo Rey / King Crab's Lair | 122x15 |  |  | `costa_1` | `megacrabby` | coast |

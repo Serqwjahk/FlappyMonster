@@ -234,6 +234,7 @@ v141: the loose spike is smaller (10x11 art px) and its hurt zone fits the spike
 v142: packed snow hides things (`buries`, like suspicious sand).
 v143-144: the Mirror's Mind bosses (`mirror_mind`, then `mirror_hero`).
 v148: two new Starway levels (`nubes_de_cristal`, `observatorio_estelar`) in the online race list.
+v157: Crab Glacier (`glaciar_cangrejo`): a new path before the arena, deeper level: another entity list online.
 v156: Glass Lake (`lago_de_cristal`) rebuilt: another entity list online.
 v155: drop-through platforms can be dropped through again (the drop now ends past the 10 px `ONEWAY_SNAP` margin): predicted physics changes.
 v154: new boss type `orrery` (the Orrery, boss of `santuario_del_compas` instead of the Golem): its netPackExtra (phase, cycle start, slam, notes, waves) and its stone planets as moving one-way bodies computed from the beat clock.
