@@ -12,7 +12,8 @@ docs/design/level-rework-2026-12.md § 19.
 
 LO QUE OBLIGA A EXPLORAR: las dos puertas de la geoda; hay que recorrerla hacia arriba Y hacia abajo.
 
-    python3 tools/levelgen/build.py --only cavernas_cristal
+RETOCADO A MANO por el usuario (2026-12-19: repisas en la geoda, el ascensor de burbujas del pozo): NO reconstruir desde
+aquí, editar el JSON.
 """
 import json, os
 from lib import *

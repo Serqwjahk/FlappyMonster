@@ -960,6 +960,8 @@ Generators `tools/levelgen/levels_rework_<level>.py`. 7-2 `nivel01` and 7-3 `lab
 - **The heavy shaft** (cols 180-203, HIGH gravity, sign `tut.heavy`): the short drop (ledges with spikes) or the long
   one (balconies with 1-block steps and falling spikes; extra life in a corner). They meet at the bottom: finish.
 - The finish moved there; 4 checkpoints.
+- The user edited it by hand the same day (more ledges in the geode, a bubble lift inside the shaft's central wall with a
+  fake wall at its foot, solid slabs in the old part): **never rebuild it from its module.**
 
 **7-4 `templo_del_eco`** (104 × 50, dark, it was 154 × 28): "the temple that listens". In each place a SILENT way (crouch
 tunnels, ledges) and a LOUD one (break the floor, trampoline, bell), and the noise brings the Gloomies. Atrium (upper
