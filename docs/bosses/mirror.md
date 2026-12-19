@@ -10,6 +10,8 @@ copies you; on top of that it has arena attacks (floating mirror portal, platfor
 
 ## Behaviour
 
+- **0.5.301 — only its openings** (C4 of [boss-balance-2026-12-r2](../design/boss-balance-2026-12-r2.md); the boss test: on Easy 6 of its 7 hits came while it stood on the platform where its dive had landed, right under the player, during the broken glass; on Easy / Normal it never touched the player): `Mirror.onlyOpenings` → it can be hit only when its dive MISSED (`recover` with `missed`: stars, `RECOVER_MISS` Easy 1.6 · Normal 1.3 · Hard 1.1 · Extreme 0.95 · Xtra 0.85 s, one hit) or when KO'd; copying, perched or leaping a pound bounces and a nearby pound does not knock it down. The glass still hurts it. After a dive at a player it never perches where it landed (`justLanded` → another platform). `missed` travels in netPackExtra (field 5). The credits film keeps the old rule (`CreditsFight`). Harness `boss_sim` `ocasion`.
+
 - **0.5.282 — the broken glass comes sooner in `ruta_del_espejo`** (`first` 8 s, `every` 18 s; it was 15 / 25). The user
   felt that when the glass appeared the Mirror was already almost dead. Also new, OFF here: `platformHunt` /
   `huntEvery` (it stops copying, leaps to a platform, waits and leaps on the target), used by El Monstruo

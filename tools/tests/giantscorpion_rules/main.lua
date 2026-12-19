@@ -26,7 +26,8 @@
 --   un_golpe      TODOS los jefes: un solo golpe por noqueo
 --   fases         baja de fase a 2/3 y 1/3 de la vida (más rápido)
 --   alcance       una marca nunca sale de la zona ni del alcance de la cola
---   derrota       el último golpe: tumbado, huye atravesando la pared, libera la zona y suelta su pieza
+--   derrota       el último golpe: tumbado forcejeando, huye por el terreno (salta paredes, cae; nunca dentro de un
+--                 bloque ni flotando), libera la zona y suelta su pieza
 --   red           netPackExtra → otro (cliente): fase, marcas, orden y mano iguales; interact igual
 --
 --   tools/tests/run.sh giantscorpion_rules   (CASE=nombre)
@@ -595,8 +596,17 @@ function CASES.derrota()
     check('derrota', boss.state == 'dying_flee' and boss:releasesZone(), 'huye y libera la zona')
     check('derrota', boss:shardDrop(), 'suelta la pieza')
     local x0 = boss.x
-    stepAll(level, es, { pa }, 17, function() return boss.state == 'dead' end)
+    -- (huye POR EL TERRENO: nunca dentro de un bloque ni andando por el aire — antes era pura función del tiempo y
+    --  atravesaba paredes y salía flotando por los bordes; el usuario, 2026-12-19)
+    local inside, floating, airT = 0, 0, 0
+    stepAll(level, es, { pa }, 17, function()
+        if boss.state ~= 'dying_flee' then return boss.state == 'dead' end
+        if level:entitySolidAt(boss.x, boss.y) then inside = inside + 1 end
+        if not boss.onGround and math.abs(boss.vy or 0) < 1 then floating = floating + 1 end
+        return false
+    end)
     check('derrota', boss.state == 'dead' and math.abs(boss.x - x0) > 300, 'se va lejos y acaba')
+    check('derrota', inside == 0 and floating == 0, ('por el terreno: pasos dentro de un bloque %d, flotando %d'):format(inside, floating))
 end
 function CASES.red()
     local level, es, boss = arena('normal')

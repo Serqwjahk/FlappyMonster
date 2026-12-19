@@ -5005,6 +5005,43 @@ function cases.vacio()
         ('dentro (con escudo, casco e invulnerable): muere=%s, causa %s · fuera: vivo=%s'):format(tostring(died), tostring(cause), tostring(not pb.dying)))
 end
 
+-- LO QUE YA DISPARÓ SIGUE (el usuario, 2026-12-19: el proyectil se quedaba quieto y desaparecía al morir su dueño): el
+-- fuego del Mortero sigue volando y quemando con él muerto, y la ráfaga del jugador sigue mientras él muere
+function cases.proyectil_huerfano()
+    local level, es = room(30, 10, {}, { { type = 'mortar', col = 15, row = 9 } })
+    local m = es[1]
+    level.players = {}
+    m:fire(1)
+    sim(level, {}, es, 0.1)
+    local x0 = m.proj[1] and m.proj[1].x
+    m.state, m.deadTimer = 'dead', 0                          -- (muere con el fuego en el aire)
+    sim(level, {}, es, 0.3)
+    local moved = x0 and m.proj[1] and m.proj[1].x - x0 or 0
+    local stillThere = m.alive
+    -- y quema: un jugador donde cae el fuego recibe el golpe
+    local hb = m:getHazardBoxes() and m:getHazardBoxes()[1]
+    local hurt = false
+    if hb then
+        local pa = PlayerAdventure:new(hb.x + hb.w / 2, hb.y + hb.h / 2)
+        pa.invT = 0
+        hurt = Interactions.check(pa, m) ~= nil
+    end
+    sim(level, {}, es, 8)
+    local gone = not m.alive
+    -- la ráfaga del jugador (Flappy) mientras muere
+    local level2 = room(40, 10, {}, {})
+    local pa = PlayerAdventure:new(5.5 * T, 5 * T)
+    pa.charge = 3
+    pa:fireSpecial()
+    local bx0 = pa.bursts[1].x
+    pa.dying, pa.deathTimer, pa.deathPhase, pa.deathY = true, 0, 'freeze', pa.y
+    for _ = 1, 10 do pa:update(1 / 60, level2) end
+    local bmoved = pa.bursts[1] and (pa.bursts[1].x - bx0) or 999
+    check('proyectil_huerfano', moved > 50 and stillThere and hurt and gone and bmoved > 100,
+        ('mortero muerto: su fuego avanza %.0f px, sigue en el nivel=%s, quema=%s, se va al apagarse=%s · ráfaga del jugador muriendo: %.0f px'):format(
+            moved, tostring(stillThere), tostring(hurt), tostring(gone), bmoved))
+end
+
 -- A CUBIERTO del viento (systems/Push.sheltered): un bloque entre el Soplón y tú, cerca, tapa su racha (como en el Tifón)
 function cases.soplon_cobijo()
     local level, es = room(30, 10, { { 13, 8, 'solid' }, { 13, 9, 'solid' } },
@@ -7514,7 +7551,7 @@ function love.load()
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto',
                          'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'espejo', 'espejo_escala', 'espejo_fondo', 'islas_escenas', 'roca_bomba', 'cartel_viento', 'tramp_saltos', 'llave', 'nieve_esconde', 'deco_soporte', 'fabrica', 'editor_pinchos', 'tapa_base', 'manzana', 'meta',
                          'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'cryo_hielo', 'hielo_empuje', 'cryo_power', 'minicinematica', 'lava', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
-                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_inercia', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'cinta_subirse', 'cinta_despegarse', 'cinta_red', 'cinta_colgado', 'cinta_banda', 'cinta_editor', 'cinta_jefe_cuerpo', 'cinta_cliente', 'cinta_banda_firme', 'cinta_cliente_base', 'cinta_enemigos_bajan', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'soplon_cobijo', 'cargar_encendida', 'bomba_en_manos', 'vacio', 'aire_tiempo_real', 'nave_techo', 'jefes_equilibrio', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
+                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_inercia', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'cinta_subirse', 'cinta_despegarse', 'cinta_red', 'cinta_colgado', 'cinta_banda', 'cinta_editor', 'cinta_jefe_cuerpo', 'cinta_cliente', 'cinta_banda_firme', 'cinta_cliente_base', 'cinta_enemigos_bajan', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'soplon_cobijo', 'cargar_encendida', 'bomba_en_manos', 'vacio', 'proyectil_huerfano', 'aire_tiempo_real', 'nave_techo', 'jefes_equilibrio', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
                          'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_paso', 'planta_come', 'planta_bomba',
                          'accesibilidad' }) do   -- (accesibilidad al final: usa el azar y puffer_concave depende del que dejan los de antes)
         if not os.getenv('ONLY') or (',' .. os.getenv('ONLY') .. ','):find(',' .. n .. ',', 1, true) then cases[n]() end

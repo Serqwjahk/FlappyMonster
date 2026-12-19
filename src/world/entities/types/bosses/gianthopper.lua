@@ -32,6 +32,7 @@ local BossFx = require 'src/fx/BossFx'
 local Lights = require 'src/world/level/Lights'
 local SpriteStrip = require 'src/fx/SpriteStrip'
 local BossWaves = require 'src/world/entities/base/BossWaves'
+local Noise = require 'src/world/systems/Noise'
 
 local GH = Entity.extend(Boss, {
     ATTACKS  = { crouch = true, hop = true, flare_wind = true, flare = true },
@@ -165,7 +166,7 @@ function GH:hearsLoud(level, listen)
     if not listen then return false end
     local k = require('src/core/Difficulty').k('sense')
     for _, z in ipairs(n.list) do
-        if z.seq > since and z.from ~= 'hurt' and z.from ~= 'boss' and z.r >= LOUD then
+        if z.seq > since and z.from ~= 'hurt' and z.from ~= 'boss' and z.r >= LOUD and Noise.reaches(level, z, self.x, self.y) then
             local d = math.sqrt((z.x - self.x) ^ 2 + (z.y - self.y) ^ 2)
             if d <= math.min(z.r * k, SCARE_NEAR) then return true end
         end
@@ -182,7 +183,12 @@ function GH:touch(level)
     for _, pa in ipairs(level.players or {}) do
         if not pa.dying and pa.alive ~= false and not pa:isInvulnerable() then
             local pb = pa:getOuterBounds()
-            local onTop = pb.y + pb.h <= b.y + 14 and (pa.vy or 0) >= -50
+            -- (encima = con los pies sobre su cabeza AHORA o en el paso ANTERIOR: un ground pound baja 25 px por paso y
+            --  cruzaba el margen en uno, así que caerle encima contaba como tocarlo de lado y quitaba vida; el usuario,
+            --  2026-12-19: «ningún saltarín funciona así». Caerle encima nunca hace daño: es rebote)
+            local feetNow = pb.y + pb.h
+            local feetWas = feetNow - ((pa.y or 0) - (pa.prevY or pa.y or 0))
+            local onTop = math.min(feetNow, feetWas) <= b.y + 14 and (pa.vy or 0) >= -50
             if not onTop and overlap(pb, box) and strike(pa, HIT_TOUCH, (pa.x >= self.x) and 1 or -1, require('src/player/DamageSource').of(self, 'body')) then
                 self.graceT = GRACE
             end

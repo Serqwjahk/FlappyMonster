@@ -43,7 +43,7 @@ unlocked); Free Play has a ◀ ▶ selector (key F or tap either half); online, 
   `bossPace` (Jefes); a type opts out with `pace = false` or picks one with `pace = '...'`. No boss was retuned by
   hand. **Physics is the same on every difficulty** (0.5.299, the user: Easy made everything jump and fall in slow
   motion): an entity in the air under gravity (not `onGround`, not `flying`, with `vy`) gets the real `dt`; pace only
-  stretches what it does on the ground (walking, warnings, waits, attacks). Others: `bossHp` (`Boss:startFight`), `playerHp` (`pa:applyDifficulty()`, called by whoever creates the player
+  stretches what it does on the ground (walking, warnings, waits, attacks). **Boss entrances run at real time** (0.5.301: a boss whose zone is in `intro`; on Easy the Mashup's crab finished its roar after the music had started the fight and stayed in `ready` forever). `Difficulty.id()` = the bound difficulty's id (nil = none), for per-difficulty tables in a boss (`level.difficulty` where the level is at hand). Others: `bossHp` (`Boss:startFight`), `playerHp` (`pa:applyDifficulty()`, called by whoever creates the player
   after binding), `invuln` (hit / respawn), `airTime` (drowning), `hazardDmg` (spikes and lava: `pa:hazardHit()` =
   1 HP + a hop instead of death), `bossExtra` (stage 6). Values: easy .9/.9/.8 pace (0.5.299; it was .8/.8/.7: "so slow it makes you sleepy", the user), boss hp .75, 4 HP, invuln 1.3,
   air 1.4, hazardDmg 1; normal = boss pace .85, hp 1 (levels as today; boss hp .9 until 0.5.300); hard = enemies/traps 1.1, air .9 (bosses as

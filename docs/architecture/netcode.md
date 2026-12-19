@@ -165,6 +165,11 @@ piece took damage, immortal online), and a rewound "stomp" may hit a boss that i
 - Projectiles: there is no global projectile system; an entity owns its
   projectiles (list), exposes them as hazard boxes and sends them in
   `netPack` with a stable id so the client interpolates them (see mortar).
+- **They outlive their owner** (0.5.301, the user: a shot froze and vanished when its shooter died): a non-boss type
+  with `stepShots(dt, level)` + `shotsLive()` keeps stepping them in its `dead` state and is not removed until they
+  finish (`Entity:update`); `Interactions.check` still applies their `projectile` / `fire` hazard boxes then. Mortar
+  and data enemies have it; the player's special bursts keep moving while the player dies. Bosses do not: their
+  shots vanish with them (the user's exception).
 
 ## Player names and room administration
 
@@ -229,6 +234,7 @@ v141: the loose spike is smaller (10x11 art px) and its hurt zone fits the spike
 v142: packed snow hides things (`buries`, like suspicious sand).
 v143-144: the Mirror's Mind bosses (`mirror_mind`, then `mirror_hero`).
 v148: two new Starway levels (`nubes_de_cristal`, `observatorio_estelar`) in the online race list.
+v151: the Mirror's netPackExtra adds field 5 `missed` (stunned after its dive missed: its only opening, C4 of [boss-balance-2026-12-r2](../design/boss-balance-2026-12-r2.md)); the Net-Copter's fewer nets and the Groove's denser openings on Hard / Extreme+ follow `Difficulty.id()` on both sides.
 v150: falling onto a one-way platform or body, feet up to 10 px below its face land (predicted physics changes); Typhoon's wind-carried hail (same list in its netPack).
 v149: the bomb object can be carried LIT (`litCarried` in its netPack); the Evil Ship's roof spikes (field 7 of its netPack); the void (new type `void`, level data, never sent); entities in the air fall at real time on every difficulty and wind shelter for every wind source (predicted physics changes).
 v147: the Monster's Shadow (new type `mirror_shadow`, the Mirror's Mind: single player, nothing of its own travels).

@@ -685,6 +685,25 @@ function cases.enfriar()
         ('tras el bajón faltan %.1f s; se pueden pisar: durante %s, después %s'):format(cool0, tostring(liveDuring), tostring(liveAfter)))
 end
 
+-- B2 (docs/design/boss-balance-2026-12-r2.md): en Extremo y Xtra, dorada también en el 4º compás de cada frase y los
+-- platos se enfrían antes (8 compases en vez de 12); en Normal como siempre
+function cases.ocasiones()
+    if not GC then arena() end                               -- (arena() apunta GC)
+    local D = require 'src/core/Difficulty'
+    local function count(diff)
+        D.bind({ difficulty = diff })
+        local n = 0
+        for k = 1, 16 do if GC.goldAt('A', k) then n = n + 1 end end
+        return n, GC.deckCoolNow()
+    end
+    local nN, cN = count('normal')
+    local nX, cX = count('xtra')
+    local nE = count('extreme')
+    D.bind(nil)
+    check('ocasiones', nN == 2 and nX == 4 and nE == 4 and cX < cN,
+        ('doradas en 16 compases: normal %d, extremo %d, xtra %d · enfriamiento de los platos: normal %.1f s, xtra %.1f s'):format(nN, nE, nX, cN, cX))
+end
+
 local function duelBar(boss)                                       -- (el compás en que empieza "la pista")
     return boss.INTRO_BARS + 16 + 16 + 8 + 8 + 16
 end
@@ -913,7 +932,7 @@ function cases.duelo_red()
 end
 function love.load(arg)
     local only = os.getenv('CASE')
-    for _, n in ipairs({ 'reloj', 'salto', 'notas', 'dorada', 'aturdido', 'trampolin', 'tocar', 'pista', 'dibujos', 'baile', 'temblor', 'platos', 'enfriar', 'ocultos', 'publico', 'trepar', 'enfado',
+    for _, n in ipairs({ 'reloj', 'salto', 'notas', 'dorada', 'aturdido', 'trampolin', 'tocar', 'pista', 'dibujos', 'baile', 'temblor', 'platos', 'enfriar', 'ocasiones', 'ocultos', 'publico', 'trepar', 'enfado',
                          'solo', 'derrota', 'duelo', 'duelo_ko', 'duelo_solo', 'duelo_red', 'ko_para', 'techo', 'revientan', 'canta', 'red' }) do
         if not only or only == n then
             local ok, err = xpcall(cases[n], debug.traceback)

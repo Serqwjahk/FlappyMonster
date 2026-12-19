@@ -195,6 +195,9 @@ function DataEnemy:addShot(x, y, vx, vy, life, size, dmg)
     self.shots[#self.shots + 1] = { id = self.shotId, x = x, y = y, vx = vx, vy = vy, life = life, size = size or 20, dmg = dmg or 1, t = 0 }
 end
 
+-- (también muerto: Entity:update los sigue moviendo hasta que acaban)
+function DataEnemy:shotsLive() return #(self.shots or {}) > 0 end
+function DataEnemy:stepShots(dt, level) return DataEnemy._stepShots(self, dt, level) end
 local function stepShots(self, dt, level)
     for i = #self.shots, 1, -1 do
         local s = self.shots[i]
@@ -203,6 +206,7 @@ local function stepShots(self, dt, level)
         if s.t >= s.life or (t and t.collision == 'solid') then table.remove(self.shots, i) end
     end
 end
+DataEnemy._stepShots = stepShots
 
 DataEnemy.Core.stepShots = stepShots
 
@@ -329,7 +333,7 @@ function DataEnemy:stomp()
         if not (self.spec.sounds and self.spec.sounds.hurt) then Sound.play('helmetBounce') end
         return
     end
-    self.owner, self.shots = nil, {}
+    self.owner = nil                                  -- (sus proyectiles en vuelo siguen: Entity:update)
     Entity.stomp(self)
 end
 function DataEnemy:resetToHome()

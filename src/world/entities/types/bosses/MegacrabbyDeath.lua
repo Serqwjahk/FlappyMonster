@@ -96,6 +96,7 @@ function Mega:fleeStep(level, dt)
     local moved = self:walk(level, dt, d * FLEE_SPEED)
     self.facing = d                                           -- (moveAndCollide lo da la vuelta al chocar)
     if not (was and self.onGround) then return end
+    if self:fleeUnstick(dt) then return end                   -- (una pared que no puede saltar: al otro lado)
     local feet = self.y + self.outerH / 2
     local front = self.x + d * (self.outerW / 2 + 6)
     -- (lo normal: salta con antelación, calculado con su velocidad, y pasa por encima sin rozar la pared)

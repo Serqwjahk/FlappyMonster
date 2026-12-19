@@ -464,6 +464,23 @@ function cases.fase2()
         ('con 6 de 12: fase %d, %s'):format(boss:phase(), boss:look()))
 end
 
+-- B1 (docs/design/boss-balance-2026-12-r2.md): en la fase 2, de Difícil arriba, dos redes en vez de tres (siempre la
+-- apuntada) y más aviso del cañón
+function cases.redes_dificultad()
+    local got = {}
+    for _, d in ipairs({ 'normal', 'hard', 'xtra' }) do
+        local level, es, boss, pa = fight(d)
+        boss.inv = 0
+        boss:damage(math.ceil(boss.hpMax / 2) + 1)
+        local before = #liveOf(es, 'netshot')
+        boss:fireNets(level, pa)
+        got[d] = #liveOf(es, 'netshot') - before
+    end
+    Difficulty.bind(nil)
+    check('redes_dificultad', got.normal == 3 and got.hard == 2 and got.xtra == 2,
+        ('redes en la fase 2: normal %d, difícil %d, xtra %d'):format(got.normal, got.hard, got.xtra))
+end
+
 function cases.especial()
     local _, _, boss, pa = fight(nil)
     boss.inv = 0
@@ -1277,7 +1294,7 @@ function cases.reaparece_lejos()
 end
 
 local ORDER = { 'rebote', 'de_lado', 'falla', 'bomba_fondo', 'mecha', 'cargas', 'lastima', 'aire', 'aventura', 'ultima_vida',
-                'vida', 'fase2', 'especial', 'no_pisa', 'red', 'garra', 'huye', 'bomba', 'azar', 'paquete',
+                'vida', 'fase2', 'redes_dificultad', 'especial', 'no_pisa', 'red', 'garra', 'huye', 'bomba', 'azar', 'paquete',
                 'etapa_jefe', 'muerte_en_pelea', 'fondo_pelea', 'intro_planea', 'pilar', 'red_repetida', 'derrota_bombas',
                 'lanzada', 'devuelta_arco', 'cruza', 'mira_izq', 'cruce_justo', 'risa', 'dibujo', 'ruido',
                 'reaparece_lejos', 'cabina', 'garra_anim' }

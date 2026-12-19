@@ -62,7 +62,20 @@ function Interactions.onHead(pa, e)
 end
 
 local RPB, REB = {}, {}   -- (cajas de la devolución, reutilizadas)
+-- Lo que AÚN DISPARÓ un muerto (no los jefes): sus proyectiles en vuelo siguen siendo peligro (Entity: `shotsLive`)
+local SOB = {}
+local function deadShots(pa, e)
+    local pob = pa:getOuterBounds(SOB)
+    for _, hb in ipairs(e:getHazardBoxes() or {}) do
+        if (hb.part == 'projectile' or hb.part == 'fire') and overlap(pob, hb) then
+            return hb.effect or 'kill', hb.time or hb.dmg, 'hazard', hb
+        end
+    end
+    return nil
+end
+
 function Interactions.check(pa, e)
+    if e.alive and e.state == 'dead' and e.shotsLive and e:shotsLive() and not (e.def and e.def.boss) then return deadShots(pa, e) end
     if not e.alive or e.state == 'dead' or (e.isGhost and e:isGhost()) then return nil end
     if e.state == 'carried' then return nil end                     -- (en las manos de alguien: systems/Carry)
     if e.thrownBy == pa and (e.thrownT or 0) > 0 then return nil end   -- (recién lanzado: no le da a quien lo lanzó)

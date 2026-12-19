@@ -626,9 +626,55 @@ function cases.seca_aturdida()
     for _ = 1, 100 do boss:update(1 / 60, level) end
     local st2 = boss.state
     local again = boss:canFreeze()
-    check('seca_aturdida', ok1 and st == 'dizzy' and dz < 2 and fr > 5 and st2 ~= 'dizzy' and not again,
-        ('seca + chorro: %s %.1f s, escarchada %.1f s · a los 1.7 s: %s · otro chorro le afecta=%s'):format(
-            st, dz or 0, fr or 0, st2, tostring(again)))
+    -- (aturdida en seco no queda escarchada: en cuanto se recupera, otro chorro vuelve a valer; aturdida, no)
+    local level2, es2, boss2 = room(20, 10, nil, { { type = 'snowboss', col = 8, row = 9 } })
+    fight(boss2)
+    boss2:freeze(3)
+    local during = boss2:canFreeze()
+    check('seca_aturdida', ok1 and st == 'dizzy' and dz < 2 and (fr or 0) <= 0 and st2 ~= 'dizzy' and again and not during,
+        ('seca + chorro: %s %.1f s, escarchada %.1f s · a los 1.7 s: %s · otro chorro aturdida=%s, luego=%s'):format(
+            st, dz or 0, fr or 0, st2, tostring(during), tostring(again)))
+end
+
+-- Muere en la charca de la IZQUIERDA (su pared mide 4 casillas) y huye hacia la izquierda: sale (salta lo que mide la
+-- pared o, si no puede, huye hacia el otro lado). Antes saltaba 3,2 casillas contra la pared hasta acabar el nivel
+function cases.huida_charca()
+    local level, es, boss = lago()
+    fight(boss)
+    boss:findLake(level)
+    boss.phase = 3; boss:setScale(6)
+    putBoss(boss, 79)
+    for c = 78, 80 do level:crackIce(c, 13, 4, 'pound') end
+    local wet = step(level, es, 2, function() return boss:inWater(level) end)
+    local x0 = boss.x
+    boss.fleeDir, boss.dir, boss.facing, boss.fleeing = -1, -1, -1, true
+    boss.alive = true
+    boss:enter('dying_flee')
+    boss.FLEE_MAX, boss.FLEE_HIDDEN = 60, 60                 -- (sin jugadores que la vean: que no se acabe)
+    local k = 0
+    step(level, es, 5, function() k = k + 1; if os.getenv('TRACE') and k % 15 == 0 then print(('%.2f x=%.1f y=%.1f vy=%.0f g=%s st=%s dir=%s'):format(k/60, boss.x/T, boss.y/T, boss.vy, tostring(boss.onGround), boss.state, tostring(boss.fleeDir))) end end)
+    check('huida_charca', wet == true and math.abs(boss.x - x0) > 4 * T and not boss:inWater(level),
+        ('en la charca=%s · huyendo 5 s: %.1f casillas desde la charca, fuera del agua=%s'):format(
+            tostring(wet), math.abs(boss.x - x0) / T, tostring(not boss:inWater(level))))
+end
+
+-- Fase 3: el chorro la aturde rodando en seco, cae al agua aturdida y el SIGUIENTE chorro la congela (antes quedaba
+-- escarchada 7 s y no se congelaba: el usuario, 2026-12-19)
+function cases.aturdida_agua()
+    local level, es, boss = lago()
+    fight(boss)
+    boss:findLake(level)
+    boss.phase = 3; boss:setScale(6)
+    putBoss(boss, 80)
+    boss.levelRef = level
+    boss:freeze(3)                                             -- (en seco: aturdida)
+    local st0 = boss.state
+    for c = 79, 81 do level:crackIce(c, 13, 4, 'pound') end
+    local wet = step(level, es, 2, function() return boss:inWater(level) end)
+    local x0 = boss:poolSpan(level)
+    boss:onChilledWater(level, x0, boss:feetY() - 8, 3)
+    check('aturdida_agua', st0 == 'dizzy' and wet == true and boss.state == 'frozen',
+        ('chorro en seco → %s · cae al agua=%s · chorro en su agua → %s'):format(st0, tostring(wet), boss.state))
 end
 
 function cases.encoge()
@@ -697,7 +743,7 @@ function love.load(arg)
     for _, n in ipairs({ 'bola', 'carambano', 'carambano_jefe', 'carambano_sacude', 'ola', 'onda_golpe',
                          'rueda_pared', 'rueda_escalon', 'rueda_activa', 'rueda_rompe', 'rueda_nieve', 'rueda_fin',
                          'salto_plataforma', 'salto_debajo', 'empapada', 'romper', 'bola_plataforma', 'salto_bajar',
-                         'risa', 'descansa', 'fase3_aparece', 'congelada', 'congelada_saliendo', 'carambano_fase3',
+                         'risa', 'descansa', 'fase3_aparece', 'congelada', 'congelada_saliendo', 'aturdida_agua', 'huida_charca', 'carambano_fase3',
                          'agua_trampa', 'fase3_hielo', 'verity',
                          'seca_aturdida', 'encoge' }) do
         if not only or only == n then

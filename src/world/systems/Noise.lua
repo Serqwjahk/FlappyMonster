@@ -69,13 +69,26 @@ function Noise.src(x, y) Noise.srcX, Noise.srcY = x, y end
 -- ruido, dónde y hasta dónde: es adonde irán los Crabbies lúgubres.
 -- `quiet` = sin marca (el golpe del propio jefe, que ya se ve).
 -- `from` = quién lo hace, si importa ('boss': los golpes de un jefe; otro jefe no va a por ellos).
+-- Una ZONA DE JEFE CERRADA (entrando o peleando) aísla el ruido: lo que suena dentro solo se oye dentro y lo de fuera
+-- no entra (el usuario, 2026-12-19: los Crabbies lúgubres del nivel oían la pelea del Mega Crabby lúgubre a través de
+-- sus paredes, venían y se quedaban contra ellas haciendo ruido). La zona cerrada que contiene (x, y), o nil
+local CLOSED = { intro = true, fight = true }
+function Noise.zoneAt(level, x, y)
+    for _, z in ipairs(level and level.bossZones or {}) do
+        if CLOSED[z.state] and z.x0 and x >= z.x0 and x <= z.x1 and y >= z.y0 and y <= z.y1 then return z end
+    end
+    return nil
+end
+-- ¿Llega el ruido `z` (de la lista) a un oyente en (x, y)? (solo si están al mismo lado de las paredes de un jefe)
+function Noise.reaches(level, z, x, y) return z.zone == Noise.zoneAt(level, x, y) end
+
 function Noise.emit(x, y, r, quiet, from)
     local level = Noise.level
     if not level or not level.dark or not x or not r then return end
     local n = level.noises
     if not n then n = { seq = 0, list = {} }; level.noises = n end
     n.seq = n.seq + 1
-    n.list[#n.list + 1] = { x = x, y = y, r = r * TILE_PX, seq = n.seq, from = from }
+    n.list[#n.list + 1] = { x = x, y = y, r = r * TILE_PX, seq = n.seq, from = from, zone = Noise.zoneAt(level, x, y) }
     if #n.list > KEEP then table.remove(n.list, 1) end
     if not quiet then
         local Entity = require 'src/world/entities/base/Entity'
@@ -89,8 +102,9 @@ function Noise.heard(level, x, y, since, k, ignore)
     local n = level and level.noises
     if not n then return nil, since or 0 end
     local best, bs
+    local here = Noise.zoneAt(level, x, y)
     for _, z in ipairs(n.list) do
-        if z.seq > (since or 0) and not (ignore and z.from == ignore) then
+        if z.seq > (since or 0) and not (ignore and z.from == ignore) and z.zone == here then
             local d = math.sqrt((z.x - x) ^ 2 + (z.y - y) ^ 2)
             local r = z.r * (k or 1) * require('src/core/Difficulty').k('sense')      -- (la dificultad: más o menos oído)
             if d <= r then

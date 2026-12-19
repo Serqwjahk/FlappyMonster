@@ -51,7 +51,7 @@ local REACH = 520                               -- px desde la base de las colas
 local STRETCH = 1.4                             -- (clavando, las colas se estiran lo justo para llegar a su marca)
 
 -- Ritmo por fase (1, 2, 3)
-local REST_T    = { 1.1, 0.85, 0.6 }
+local REST_T    = { 0.7, 0.55, 0.4 }             -- (2026-12-19, B3: era 1.1 / 0.85 / 0.6; muy pasivo en la prueba de jefes)
 local WALK_V    = { 200, 240, 290 }
 local LEAP_WIND = { 0.35, 0.28, 0.22 }
 local LEAP_UP   = 2.5                           -- casillas por encima de lo más alto del salto
@@ -97,6 +97,8 @@ local HIT_HEAVY = { 2, 620, -560, 0.3, 0 }
 local OUT_D    = 2.2
 local FLEE_MIN = 1.6
 local FLEE_V   = 300
+local FLEE_JUMP_MAX = 6          -- casillas: la pared más alta que salta huyendo
+local SNOW_GRAV = Snow.GRAV      -- (su física es la de la Bola de Nieve: Snow.physics, con su gravedad)
 local DEATH = { dying_out = true, dying_flee = true }
 
 -- Órdenes en que golpean las colas (el jugador los aprende por el destello)
@@ -523,7 +525,8 @@ function GS:updateBoss(dt, level)
 
     elseif st == 'land' then
         self.vx = 0; self:phys(level, dt)
-        if t >= LAND_T then self:rest() end
+        -- (tras un salto, ataca enseguida: un salto no es un ataque y antes descansaba después — B3)
+        if t >= LAND_T then self:rest(); self.restLen = math.min(self.restLen, 0.15) end
 
     elseif st == 'to_wall' then
         self.facing = self.toWall
@@ -575,8 +578,22 @@ function GS:updateBoss(dt, level)
         end
 
     elseif st == 'dying_flee' then
-        -- se va corriendo y atraviesa la pared, aún grande, sin el broche (pura función del tiempo)
-        self.x = self.fleeX0 + self.fleeDir * FLEE_V * t
+        -- se va corriendo POR EL TERRENO, aún grande, sin el broche: gravedad, salta las paredes con antelación
+        -- (Boss.jumpAhead), si una no la puede saltar se va al otro lado. (Antes era pura función del tiempo y se iba
+        -- andando por el aire y a través de los bloques; el usuario, 2026-12-19: «como los Mega Crabbies»)
+        self.vx = self.fleeDir * FLEE_V
+        self.facing = self.fleeDir
+        local was = self.onGround
+        local hit = self:phys(level, dt)
+        if was and self.onGround then
+            local vy = self:jumpAhead(level, self.fleeDir, FLEE_V, SNOW_GRAV, FLEE_JUMP_MAX, self.outerW / 2, self:feetY())
+            if not vy and hit == 'wall' then
+                local h = self:wallAhead(level, self.fleeDir, self:feetY(), FLEE_JUMP_MAX)
+                if h > 0 and h < FLEE_JUMP_MAX then vy = self:hopOver(h, SNOW_GRAV) end
+            end
+            if vy then self.vy, self.onGround = vy, false; Sound.play('jump', 0.6, 0.7) end
+        end
+        self:fleeUnstick(dt)
         if self:fleeOver(level, dt, t, FLEE_MIN) then self.state, self.alive = 'dead', false end
     end
 end
@@ -738,6 +755,8 @@ function GS:render(camX, camY)
     local f = self.facing or 1
     local alpha = self:ghostAlpha()
     if st == 'dying_flee' then alpha = alpha * self:fleeAlpha(t) end
+    -- (vencido: forcejea, sacudiéndose, antes de levantarse y huir — como los Mega Crabbies)
+    if st == 'dying_out' then camX = camX + math.floor(math.sin(now * 38) * 3 * math.min(1, t / 0.3)) end
     -- Lo del suelo, antes que nada: marcas y grietas
     self:drawMarks(camX, camY, st, t, now, alpha)
     local fr
@@ -790,9 +809,12 @@ end
 
 function GS:drawMarks(camX, camY, st, t, now, alpha)
     local blink = (math.floor(now * 12) % 2 == 0) and 1 or 0.6
+    -- (la GRIETA va metida en la superficie — su borde de arriba, un píxel de arte por encima de la cara —; con el
+    --  borde de abajo en la cara quedaba entera en el aire, flotando: el usuario, 2026-12-19)
     local function drawFx(name, mk, tt, a)
         love.graphics.setColor(1, 1, 1, a * alpha)
-        fx:drawFrame(fx:frameAt(name, tt), math.floor(mk.x - camX), math.floor(mk.y - camY) + 1, 0, 4, 4, 0.5, 1)
+        local oy = (name == 'crack') and 0.125 or 1
+        fx:drawFrame(fx:frameAt(name, tt), math.floor(mk.x - camX), math.floor(mk.y - camY) + 1, 0, 4, 4, 0.5, oy)
     end
     if st == 'join_wind' or st == 'join_hit' then
         love.graphics.setColor(1, 1, 1, blink * alpha)

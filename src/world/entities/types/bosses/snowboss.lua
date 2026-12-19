@@ -51,6 +51,7 @@ local SC = { 10, 8, 6 }                 -- escala del arte por fase (16x16 → 1
 Snow.SC = SC
 local T = TILE_PX
 local GRAV = 2200
+Snow.GRAV = GRAV                        -- (quien usa su física — el Escorpión — salta con la misma)
 
 -- Duraciones / fuerzas
 -- RITMO (por fase: normal / media / agresiva). La fase media tiene el ritmo que antes era
@@ -1035,10 +1036,14 @@ end
 -- ── Congelador ────────────────────────────────────────────────────────────────
 -- En el AGUA (empapada, cogiendo impulso para salir o saliendo, mientras siga dentro) →
 -- CONGELADA (FROZEN_T s; ground pound 3). Seca → solo aturdida (DAZE_T s).
--- Después queda escarchada `frostProof` s: ningún Congelador le hace nada.
+-- Después de CONGELADA (al descongelarse) queda escarchada `frostProof` s: ningún Congelador le hace nada. El aturdido
+-- en seco NO la escarcha (2026-12-19, el usuario: en la fase 3 el chorro la aturdía rodando, caía al agua y el
+-- siguiente chorro no hacía nada en 7 s); aturdida no se la vuelve a aturdir, pero si cae al agua se congela.
 local NO_FREEZE = { frozen = true, phase_up = true, dizzy = true }
 function Snow:canFreeze()
-    return self:isActive() and not NO_FREEZE[self.state] and self.inv <= 0 and (self.frostT or 0) <= 0
+    if not self:isActive() or self.inv > 0 or (self.frostT or 0) > 0 then return false end
+    if self.state == 'dizzy' then return self.levelRef ~= nil and self:inWater(self.levelRef) end
+    return not NO_FREEZE[self.state]
 end
 function Snow:freeze(t)
     if not self:canFreeze() then return false end
@@ -1051,7 +1056,6 @@ function Snow:freeze(t)
         self.vy = math.max(self.vy or 0, 0)          -- (si saltaba para salir, se queda en el agua)
         self:enter('frozen')
     else
-        self.frostT = self.props.frostProof or 7
         self.dizzyFor = DAZE_T
         self.vx = 0
         self:enter('dizzy')
@@ -1332,10 +1336,14 @@ function Snow:updateBoss(dt, level)
             self.vy, self.onGround = vy, false
             Sound.play('jump', 0.6)
         elseif (hit == 'wall' or wet) and self.onGround then
-            self.vy = -math.sqrt(2 * GRAV * FLEE_HOP * T)
+            -- (tan alto como la pared que tiene delante, no un salto fijo: desde la charca de la izquierda su pared
+            -- mide 4 casillas y saltaba 3,2 contra ella hasta acabar el nivel; el usuario, 2026-12-19)
+            local h = self:wallAhead(level, self.fleeDir, self:feetY(), FLEE_JUMP_MAX)
+            self.vy = math.min(-math.sqrt(2 * GRAV * FLEE_HOP * T), self:hopOver(h, GRAV))
             self.onGround = false
             Sound.play(wet and 'waterSplash' or 'jump', 0.6)
         end
+        self:fleeUnstick(dt)                                    -- (atascada: huye hacia el otro lado)
         if self:fleeOver(level, dt, t, FLEE_T) then self.state, self.alive = 'dead', false end
     end
 end

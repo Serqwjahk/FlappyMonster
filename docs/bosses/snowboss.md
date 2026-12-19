@@ -30,8 +30,9 @@ user's). **Sounds:** `tools/sounds/snowboss.py`. **Level:** `lago_helado`; arena
   jumps out (they return as soon as it clears them or lands — never closes its exit, never lands on fresh ice); other
   breaks keep the `lakeRegrow` timer; only on ENTERING water: `wasWet`) and 'frozen' (IN THE WATER — soaked, or winding
   up / jumping out while still in it — + a Freezer stream: `FROZEN_T` 4.5 s, GP 3, then thaw; a Freezer on a DRY
-  boss = short daze `DAZE_T`; the user found "stunned + water + beam" too hard). After any Freezer it is FROST-PROOF
-  `frostProof` s (blue tint; `frostT` in netPack). Water itself never freezes it (user's rule).
+  boss = short daze `DAZE_T`; the user found "stunned + water + beam" too hard). After a FREEZE (when it thaws) it is
+  FROST-PROOF `frostProof` s (blue tint; `frostT` in netPack); a dry daze no longer makes it frost-proof and a dazed ball
+  that falls into water can be frozen (0.5.301). Water itself never freezes it (user's rule).
   THREE PHASES THAT SHRINK IT (`SC` = {10, 8, 6}; 'phase_up' roars, sheds snow `snow_shed` and shrinks;
   `bossPhase()` → zone phase, see Phase system): cycles `CYCLE` — 1: shoot, roll, hop (low: never reaches the
   platforms), roll · 2: LEAP (ballistic jump to the `spots` surface nearest the target — platforms included;
@@ -87,6 +88,15 @@ user's). **Sounds:** `tools/sounds/snowboss.py`. **Level:** `lago_helado`; arena
   ball freezes if it is in that pool. Phases 1-2 keep the old rule (stream on the body). Map: mid-island bosses
   stand beside their node until beaten (`overworld.json worlds[i].nodeBoss[levelId]` = art, `tools/art/story/make_overworld.py`
   `NODE_BOSS`; `StoryMapState:_drawNodes`). Harness `snowboss_rules` agua_trampa / fase3_hielo.
+
+- **2026-12-19 (0.5.301), the user's boss-test notes** ([boss-balance-2026-12-r2](../design/boss-balance-2026-12-r2.md)
+  §§ 2.2-2.3): (1) DYING it often stayed hopping in place: dead in the LEFT pool, its escape went left, and in the water
+  it hopped a fixed `FLEE_HOP` 3.2 tiles against a 4-tile wall until the level ended. Now a blocked or wet escape hops
+  as high as the wall ahead (`Boss:wallAhead` / `hopOver`, up to `FLEE_JUMP_MAX`) and if it still has not moved half a
+  tile in 1 s it flees the other way (`Boss:fleeUnstick`, also the Mega Crabbies'). Harness `huida_charca`. (2) In
+  phase 3 the Freezer often did NOT freeze it in the water: the Activador fired while it rolled under the Freezer, the
+  dry daze made it frost-proof 7 s, it fell into the pool dazed and the next stream did nothing. Now only a real freeze
+  gives `frostProof`; a dazed ball in water can be frozen (`canFreeze`). Harnesses `aturdida_agua`, `seca_aturdida`.
 
 ## Verity
 

@@ -278,6 +278,18 @@ function cases.flujo()
         ('fase %s/%s, pieza %s/%s'):format(other.phase, cm.phase, tostring(other.piece), tostring(cm.piece)))
 end
 
+-- La entrada del cangrejo acaba DESPUÉS del corte de la música (en Fácil va más lenta): la pelea empieza igual
+-- (antes se quedaba en 'ready' para siempre: ni atacaba ni se le podía golpear; el usuario, 2026-12-19)
+function cases.tarde()
+    local level, es, ctl, pa, cm = build()
+    step(level, es, ctl, pa, 14, function() return cm.piece == 'tantrum' end)
+    local tan = cm.main.tantrum
+    tan.state, tan.deadTimer = 'roar_in', 0                  -- (aún rugiendo cuando la música ya pelea)
+    step(level, es, ctl, pa, 4)
+    check('tarde', cm.phase == 'crab' and tan:isActive() and tan.state ~= 'ready',
+        ('entrada tardía: fase %s, el Tantrum %s, activo %s'):format(cm.phase, tan.state, tostring(tan:isActive())))
+end
+
 function cases.control()
     local level, es, ctl, pa, cm = build(3)
     step(level, es, ctl, pa, 3, function() return cm.teleported end)
@@ -290,7 +302,7 @@ end
 
 function love.load()
     local only = os.getenv('CASE')
-    for _, n in ipairs({ 'flujo', 'control' }) do
+    for _, n in ipairs({ 'flujo', 'tarde', 'control' }) do
         if not only or only == n then
             local ok, err = xpcall(cases[n], debug.traceback)
             if not ok then check(n, false, 'error: ' .. tostring(err)) end

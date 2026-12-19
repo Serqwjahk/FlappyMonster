@@ -73,6 +73,7 @@ local T = {
     NET_FIRST = { 1.2, 2.8 },       -- rollStart: la primera red
     NET_EVERY = { { 2.2, 3.2 }, { 1.5, 2.3 } },
     AIM_T = 0.6,                    -- el cañón brilla antes de disparar
+    AIM_EASE = 0.2,                 -- … y esto más de Difícil arriba (NC.EASE)
     NET_SPD = 520,                  -- px/s de la red
     NET_SPREAD = 150,               -- px/s de deriva de las redes de los lados (fase 2)
     BOMB_FIRST = { 2.5, 5.0 },      -- rollStart: la primera bomba
@@ -100,6 +101,7 @@ local T = {
     NET_POOL = 6, BOMB_POOL = 3,    -- súbditos de reserva
 }
 NC.T = T
+NC.EASE = { hard = true, extreme = true, xtra = true }   -- (B1: una red menos en la fase 2 y más aviso)
 NC.introLength = T.INTRO
 
 -- Medidas del arte (×6)
@@ -262,6 +264,9 @@ function NC:fireNets(level, pa)
     local mx, my = self.x + f * (CX - CANNON_OUT) * S, self.y + MOUTH_DY
     local ty = clamp(pa and pa.y or my, zy0 + TP / 2, floor - TP / 2)
     local drifts = (self:phase() == 2) and { -T.NET_SPREAD, 0, T.NET_SPREAD } or { 0 }
+    -- (de Difícil arriba, una red de los lados menos: era el jefe que más dañaba por minuto de toda la prueba, siendo el
+    --  primero de los Flappy — docs/design/boss-balance-2026-12-r2.md B1)
+    if #drifts == 3 and NC.EASE[require('src/core/Difficulty').id() or ''] then table.remove(drifts, math.random(2) == 1 and 1 or 3) end
     for _, d in ipairs(drifts) do
         local n = self:freeMinion(level, 'netshot')
         if n then
@@ -473,7 +478,7 @@ function NC:updateBoss(dt, level)
             end
         end
     elseif st == 'aim_net' then
-        if t >= T.AIM_T then
+        if t >= T.AIM_T + (NC.EASE[require('src/core/Difficulty').id() or ''] and T.AIM_EASE or 0) then
             self:fireNets(level, pa)
             self.netT = rand(T.NET_EVERY[ph][1], T.NET_EVERY[ph][2])
             self:enter('hover')

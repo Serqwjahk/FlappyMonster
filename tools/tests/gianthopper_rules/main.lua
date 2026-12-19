@@ -13,6 +13,7 @@
 --   golpe      solo asustado se le hace daño (pisotón -1, ground pound -2, un golpe por ocasión: luego 'hurt');
 --              si no, caerle encima rebota
 --   tocar      tocarlo de lado quita 1; asustado, no
+--   encima     caerle encima con un ground pound (25 px por paso) no quita vida: es rebote
 --   enfado     a mitad de vida se enfada y suelta saltarines de cueva (Normal 2 a la vez, Fácil 1), ninguno antes
 --   derrota    el último golpe: se le apaga el farol, aturdido, y se va de un salto hacia arriba atravesando el
 --              techo (libera la zona, suelta el fragmento) hasta irse del todo; sus saltarines se mueren
@@ -298,6 +299,26 @@ function cases.tocar()
     check('tocar', a == 1 and b == 0, ('de lado: -%d · asustado: -%d'):format(a, b))
 end
 
+-- Caerle ENCIMA con un ground pound (25 px por paso: en un paso los pies ya pasan el margen de su cabeza) no quita
+-- vida: venía de arriba (el usuario, 2026-12-19: «saltarle encima hace daño y ningún saltarín funciona así»)
+function cases.encima()
+    local level, es, boss = arena()
+    putBoss(boss, 24)
+    local pa = playerAt(level, 20)
+    boss:rest(9)
+    local gob = boss:getOuterBounds()
+    local hp = pa.hp
+    pa.invT, boss.graceT = 0, 0
+    local ob = pa:getOuterBounds()
+    local feetOff = (ob.y + ob.h) - pa.y
+    pa.x, pa.y = boss.x, gob.y + 20 - feetOff                  -- (pies 20 px por debajo de su cabeza)
+    pa.prevY = pa.y - 25                                       -- (el paso anterior, por encima)
+    pa.vx, pa.vy, pa.onGround, pa.gpPhase = 0, 1500, false, 'fall'
+    level.players = { pa }
+    boss:update(DT, level)
+    check('encima', pa.hp == hp, ('ground pound sobre su cabeza sin asustar: -%d'):format(hp - pa.hp))
+end
+
 local function count(level, boss)
     local n = 0
     for _, e in ipairs(boss:minions(level)) do if e.alive then n = n + 1 end end
@@ -390,7 +411,7 @@ end
 
 function love.load(arg)
     local only = os.getenv('CASE')
-    for _, n in ipairs({ 'linterna', 'plataforma', 'farol', 'roca', 'ondas', 'susto', 'golpe', 'tocar', 'enfado', 'derrota', 'red' }) do
+    for _, n in ipairs({ 'linterna', 'plataforma', 'farol', 'roca', 'ondas', 'susto', 'golpe', 'tocar', 'encima', 'enfado', 'derrota', 'red' }) do
         if not only or only == n then
             local ok, err = xpcall(cases[n], debug.traceback)
             if not ok then check(n, false, 'error: ' .. tostring(err)) end

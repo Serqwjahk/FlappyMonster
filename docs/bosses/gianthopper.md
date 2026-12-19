@@ -58,6 +58,8 @@ its hoppers burst.
 
 ## History and decisions
 
+- **2026-12-19 (0.5.301), the user's boss-test notes** ("extremely bad fight; jumping on it hurts although it does not look like it, and no hopper works like that", [boss-balance-2026-12-r2](../design/boss-balance-2026-12-r2.md)): `GH:touch` judged "on top" with the feet of THIS step only; a ground pound falls 25 px per step and crossed the 14 px band in one, so landing on its head counted as a side touch (3 of the Easy hits, two more right after a bounce). Now the feet of the step before count too: landing on it is always a bounce (harness `encima`). A closed boss zone now isolates noise (its scares come only from noise inside the arena). The rework of its opening is C1.
+
 - 2026-10-26: the user asked for it to be built "like the Giant Pufferfish": its OWN level (`gruta_del_farol`), with
   `gruta_lugubre` kept in the game; the world map uses the new one for the caves. The design follows the moth the
   user picked for the small cave Hopper ("Polilla": hunts by light, noise scares it). Not played by the user yet.

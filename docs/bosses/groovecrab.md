@@ -115,6 +115,8 @@ Protocol 107.
 
 ## History and decisions
 
+- 2026-12-19 (0.5.301), the boss test: 135-311 s, one opening every ~45-50 s on Xtra (every stun became a hit). On Extreme / Xtra (`GC.DENSE`) the golden note also comes on bar 4 of each phrase and the decks cool down in 8 bars instead of 12 (`GC.deckCoolNow`); Normal unchanged (the user found a golden note every 4 bars too many there, 0.5.48). Harness `ocasiones`. ([boss-balance-2026-12-r2](../design/boss-balance-2026-12-r2.md) B2)
+
 - 2026-10-26: born from the music. The user loved the slap-bass mockup ("the best track in the game by far") and
   asked for a boss worthy of it, "probably secret". Proposed: (1) a rhythm boss on the beat (picked), (2) a band of 3
   Gummies whose defeat removes instruments, (3) the Mirror's echo. Unlocked after beating the game (the user: "not

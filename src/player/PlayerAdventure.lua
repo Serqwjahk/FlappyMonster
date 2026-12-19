@@ -538,6 +538,8 @@ end
 function PlayerAdventure:_update(dt, level)
     self.hitNow = nil
     if self.dying then
+        -- (sus ráfagas ya lanzadas siguen su camino aunque muera: el usuario, 2026-12-19 — se quedaban quietas y se iban)
+        if self.bursts and #self.bursts > 0 then self:updateBursts(dt, level) end
         self.deathTimer=self.deathTimer+dt
         if self.deathPhase=='freeze' then
             if self.deathTimer>=DEATH_FREEZE_TIME then

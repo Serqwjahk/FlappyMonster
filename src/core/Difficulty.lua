@@ -78,9 +78,13 @@ local bound          -- la tabla de modificadores del nivel en curso (nil = neut
 
 function Difficulty.valid(id) return type(id) == 'string' and Difficulty.MODS[id] ~= nil end
 
+local boundId
 function Difficulty.bind(level)
     bound = level and Difficulty.MODS[level.difficulty or ''] or nil
+    boundId = bound and level.difficulty or nil
 end
+-- La dificultad del nivel en curso ('easy' … 'xtra'), o nil (sin dificultad: el juego de siempre)
+function Difficulty.id() return boundId end
 
 function Difficulty.k(name, default)
     local v = bound and bound[name]
@@ -113,6 +117,9 @@ function Difficulty.dt(e, dt)
     -- cámara lenta»): lo que va POR EL AIRE con gravedad (saltando, cayendo: ni en el suelo ni volador) sube y cae a
     -- tiempo real; el ritmo solo estira o encoge lo que decide en el suelo (andar, avisos, esperas, ataques)
     if not e.onGround and not e.flying and (e.vy or 0) ~= 0 then return dt end
+    -- (las ENTRADAS de los jefes — su zona en 'intro' — van a tiempo real: son cine, no pelea; en Fácil la del Mega
+    -- Crabby del Mashup acababa después de que la música empezara la pelea: 2026-12-19)
+    if e.zone and e.zone.state == 'intro' then return dt end
     return dt * k
 end
 

@@ -163,7 +163,9 @@ function Mortar:updateCustom(dt, level)
     return true
 end
 
-function Mortar:onDead(dt) self.proj = {} end
+-- (muerto, sus bolas en vuelo y ardiendo siguen hasta apagarse: Entity:update)
+function Mortar:shotsLive() return #self.proj > 0 end
+function Mortar:stepShots(dt, level) self:updateFire(dt, level) end
 function Mortar:canBeKnocked() return false end
 function Mortar:canFreeze() return false end
 

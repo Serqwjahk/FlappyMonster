@@ -693,6 +693,33 @@ function Boss:jumpAhead(level, dir, speed, g, maxCells, halfW, feet)
     end
     return nil
 end
+-- Cuántas casillas sólidas seguidas hay justo delante (dir), desde los pies hacia arriba (hasta maxCells)
+function Boss:wallAhead(level, dir, feet, maxCells)
+    local T = TILE_PX
+    local front = self.x + dir * (self.outerW / 2 + 6)
+    local h = 0
+    while h < maxCells and level:entitySolidAt(front, feet - 8 - h * T) do h = h + 1 end
+    return h
+end
+-- La vy (negativa) del salto que pasa JUSTO por encima de una pared de h casillas (con `JUMP_CLEAR`), con gravedad g
+function Boss:hopOver(h, g) return -math.sqrt(2 * g * (h * TILE_PX + self.JUMP_CLEAR)) end
+-- ¿ATASCADO huyendo? (el usuario, 2026-12-19: la Bola de Nieve murió en la charca de la izquierda y saltaba contra su
+-- pared hasta acabar el nivel). Si en FLEE_STUCK_T s no avanza ni media casilla, huye hacia el OTRO lado: da la vuelta
+-- a fleeDir (y facing / dir) y devuelve true. Lo llama cada jefe que huye por el terreno, en cada paso de su huida
+Boss.FLEE_STUCK_T = 1.0
+function Boss:fleeUnstick(dt)
+    local fx = self.fleeStuckX
+    if not fx or math.abs(self.x - fx) > TILE_PX / 2 then
+        self.fleeStuckX, self.fleeStuckT = self.x, 0
+        return false
+    end
+    self.fleeStuckT = (self.fleeStuckT or 0) + dt
+    if self.fleeStuckT < self.FLEE_STUCK_T then return false end
+    self.fleeDir = -(self.fleeDir or self.facing or 1)
+    self.facing, self.dir = self.fleeDir, self.fleeDir
+    self.fleeStuckX, self.fleeStuckT = self.x, 0
+    return true
+end
 -- Opacidad huyendo (t = deadTimer): entero hasta que se acerca FLEE_MAX
 function Boss:fleeAlpha(t) return math.max(0, math.min(1, (self.FLEE_MAX - (t or 0)) / self.FLEE_FADE)) end
 -- Dónde salen los símbolos del enfado genérico: { {x, y, w}, ... } (centro de arriba y ancho). Lo normal, encima de

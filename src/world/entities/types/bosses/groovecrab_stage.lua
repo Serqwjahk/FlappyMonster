@@ -617,7 +617,7 @@ function GC:drawDecks(camX, camY)
             -- la cuenta atrás: N_LED en la tira de delante (rojos y parpadeando al final); enfriándose, se van
             -- encendiendo en verde-apagado según falta menos (cuando están todos, ya se puede)
             local lit = on and math.ceil(d.on / DECK_T * N_LED) or 0
-            if cool > 0 and not on then lit = math.floor((1 - cool / GC.DECK_COOL) * N_LED) end
+            if cool > 0 and not on then lit = math.floor((1 - cool / GC.deckCoolNow()) * N_LED) end
             for k = 0, N_LED - 1 do
                 local lf = 1
                 if k < lit then lf = (lit <= 2) and ((math.floor(now * 8) % 2 == 0) and 3 or 1) or 2 end

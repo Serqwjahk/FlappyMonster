@@ -222,6 +222,8 @@ splinters ([story-mode](../story/story-mode.md#the-secrets-secret-exits-splinter
 
 ## History and decisions
 
+- **2026-12-19 (0.5.301), the first time the user played it** (the boss test): on Easy the crabs never fought (no attacks, no contact, not hittable). Tantrum's entrance, slowed by Easy's pace, ended its roar AFTER the music had started the fight and overwrote `fight` with `ready`; the director only calls `startFight` once. Now the director starts the crab whose turn it is as soon as its entrance is done (`tick`, phase `crab`, like the final already did), and every boss entrance runs at real time ([difficulty](../gameplay/difficulty.md)). Harness `mashup_rules tarde` and `GAME=1 DIFF=easy`. [boss-balance-2026-12-r2](../design/boss-balance-2026-12-r2.md) § 2.1.
+
 - 2026-10-27: the music came first (0.5.57, a linear track), then 0.5.58 (Groove section = its climax; a coda with all
   four). The first script (synced to the linear track, all four together in the finale) was replaced the same day by
   the user's design: each crab in its own arena with a shared bar and a re-intro; move on after 2 damage (capped per

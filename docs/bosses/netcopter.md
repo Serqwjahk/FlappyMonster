@@ -205,6 +205,8 @@ fight in the `T` table of `netcopter.lua`. A new reflectable projectile: the `re
 
 ## History
 
+- 2026-12-19 (0.5.301), the boss test: the hardest boss of the session per minute from Hard up (7.6-12.4), being the first Flappy boss → from Hard (`NC.EASE`) phase 2 fires two nets instead of three (the aimed one always) and the cannon glows 0.2 s longer (`AIM_EASE`). Harness `redes_dificultad`. ([boss-balance-2026-12-r2](../design/boss-balance-2026-12-r2.md) B1)
+
 - 2026-11-08, the user after 0.5.178: **approved** ("queda aprobado"). The fight, art and sounds stand as built.
 
 - 2026-11-08 (Plan 5, task 4): first version (provisional art, reused sounds).

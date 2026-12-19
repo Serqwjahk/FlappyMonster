@@ -1167,7 +1167,13 @@ function Entity:update(dt, level)
     if self.state == 'dead' then
         self:onDead(dt)
         self.deadTimer = self.deadTimer + dt
-        if self.deadTimer >= tn.deadDuration then self:finishDeath() end
+        -- (LO QUE YA DISPARÓ SIGUE: sus proyectiles en vuelo terminan su camino aunque él haya muerto — el usuario,
+        --  2026-12-19: se quedaban quietos y desaparecían con él —. Un tipo con `stepShots(dt, level)` + `shotsLive()`
+        --  los mueve aquí y no se va del todo hasta que acaban; sus cajas de peligro siguen: Interactions. Los jefes no:
+        --  lo suyo desaparece con ellos)
+        local shots = self.stepShots and self.shotsLive and not (self.def and self.def.boss)
+        if shots then self:stepShots(dt, level) end
+        if self.deadTimer >= tn.deadDuration and not (shots and self:shotsLive()) then self:finishDeath() end
         return
     elseif self.state == 'dead_fling' then
         -- Despedida girando (le rompieron el bloque de debajo): vuela sin chocar

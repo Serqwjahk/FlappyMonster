@@ -85,6 +85,8 @@ kills it. Touching it from the side, −1.
 
 ## History and decisions
 
+- **2026-12-19 (0.5.301), the user's boss-test notes** ([boss-balance-2026-12-r2](../design/boss-balance-2026-12-r2.md)): the stinger CRACKS floated (drawn with their bottom edge on the surface: now sunk into it, `drawFx` oy 0.125); on defeat it WALKED AWAY through the air and the blocks (a pure function of time): now `dying_out` shakes (struggling) and `dying_flee` runs on the ground with physics, jumps walls ahead (`Boss.jumpAhead` / `wallAhead` / `hopOver`, its gravity `Snow.GRAV`) and turns back when stuck (`Boss:fleeUnstick`); harness `derrota` checks it is never inside a block nor floating. Too passive: rests `REST_T` 1.1 / 0.85 / 0.6 → 0.7 / 0.55 / 0.4 s and it attacks right after landing a leap. Still to come: the three tails (colours, attacks, rigid segments) and the landing crush (C3).
+
 - 2026-10-31: replaces the Emperor Penguin. The user's ideas: three tails with a rattle, joined or split, claws that catch, and
   tails made of live segments. Island (volcano), real grab, small one-tailed form and clasp agreed with the user. Design C
   «Obsidiana», shorter body, tails over the body. First sound rejected (3 clicks 0.36 s apart, not tied to the movement);

@@ -89,7 +89,9 @@ function PlayerAdventure:updateMirror(dt, level, inX, pJump, pCrouch, locked)
     if (self.mmCd or 0) > 0 then self.mmCd = math.max(0, self.mmCd - dt) end
     local mm = self.mm
     local foe = (mm and mm.foe and mm.foe.alive and mm.foe:inFight() and mm.foe) or self:mirrorFoe(level)
-    if not foe then self.mm = nil; return false end
+    if not foe then self.mm = nil end
+    if not self.mm and self.mmPass then self.passAbove, self.mmPass = nil, nil end
+    if not foe then return false end
     local pSpecial = Input.pressed('special')
     if not mm then
         if pSpecial and not locked and not self.gpPhase and self:mirrorReady() then
@@ -100,6 +102,8 @@ function PlayerAdventure:updateMirror(dt, level, inX, pJump, pCrouch, locked)
     end
     mm.t = mm.t + dt
     local z, T = foe.zone, TILE_PX
+    -- (el salto atraviesa plataformas solo mientras dura: salto y su caída)
+    if self.mmPass and mm.st ~= 'leap' and mm.st ~= 'dive' then self.passAbove, self.mmPass = nil, nil end
     if mm.st == 'warp' then
         self.vx, self.vy = 0, 0
         if mm.t >= WARP_T then
@@ -130,6 +134,9 @@ function PlayerAdventure:updateMirror(dt, level, inX, pJump, pCrouch, locked)
             local vy = -math.sqrt(2 * ADV_GRAVITY * rise)
             mm.leapVX = (tx - self.x) / (-vy / ADV_GRAVITY)
             self.vy, self.onGround, self.crouching = vy, false, false
+            -- (cae en la MARCA, en el suelo del rival, ATRAVESANDO las plataformas que haya por encima, como el salto
+            --  del Espejo — `passAbove`, PlayerCollision —: es para lo que existe este ataque; el usuario, 2026-12-19)
+            self.passAbove, self.mmPass = mm.markY, true
             self.puff = 1.15
             Sound.play('jump', 0.8)
             mm.st, mm.t = 'leap', 0
@@ -153,6 +160,7 @@ function PlayerAdventure:updateMirror(dt, level, inX, pJump, pCrouch, locked)
         if self.gpPhase and mm.t < 3 then return false end
         mm.markX = nil
         self.mm = nil
+        if self.mmPass then self.passAbove, self.mmPass = nil, nil end
         if self.mmHit then
             Sound.play('mirrorLaugh', 1.1)               -- (el que ríe ahora es él)
         else

@@ -7,6 +7,7 @@
 --   estado_propio la linterna viaja en el estado propio (pack → apply) y en el bit de input
 --   oye           un ground pound lejos (10 casillas) lo atrae; un salto a esa distancia, no; un salto
 --                 cerca, sí; ANDAR no hace ruido
+--   zona_jefe     una zona de jefe cerrada aísla el ruido: lo de dentro no se oye fuera (abierta, sí)
 --   marca         cada ruido deja su "!" (fx noise_s/m/l); en niveles con luz no hay ruidos
 --   navega        planea el camino: baja de una plataforma al ruido de debajo, rodea una columna, va del
 --                 techo a una repisa; sin ir y venir (≤ 3 cambios de sentido)
@@ -178,6 +179,24 @@ function cases.oye()
         and Noise.R.hit < Noise.R.hurt and Noise.R.hurt < Noise.R.kill and Noise.R.kill < Noise.R.pound,
         ('ground pound a 10 casillas: se acerca %.1f (%s); ruido flojo a 10: %.1f (%s); a 2,5: %.1f (%s); ruidos andando 1 s: %d; al saltar: %d'):format(
          farPound / T, st1, farJump / T, st2, nearJump / T, st3, walkN, jumpN))
+end
+
+-- Una zona de jefe CERRADA (peleando) aísla el ruido: lo de dentro no lo oye un lúgubre de fuera (venían a la arena
+-- del Mega Crabby lúgubre y se quedaban contra sus paredes; el usuario, 2026-12-19). Abierta, sí
+function cases.zona_jefe()
+    local function try(state)
+        local level, es, e = room(34, 8, { gl(4, 7, { pauses = false }) })
+        level.bossZones = { { x0 = 12 * T, x1 = 33 * T, y0 = 0, y1 = 8 * T, state = state } }
+        step(level, es, 0.3)
+        e.cdir, e.state = -1, 'walk'
+        local x0 = e.x
+        Noise.emit(e.x + 10 * T, e.y, Noise.R.pound)
+        step(level, es, 2.0)
+        return e.x - x0
+    end
+    local closed, open = try('fight'), try('cleared')
+    check('zona_jefe', closed < T and open > 2 * T,
+        ('ground pound a 10 casillas dentro de una zona peleando: se acerca %.1f · con la zona abierta: %.1f'):format(closed / T, open / T))
 end
 
 -- Cada ruido deja su marca "!" (fx) del tamaño de lo que se oye; en un nivel CON luz, nada
@@ -590,7 +609,7 @@ end
 
 function love.load()
     local only = os.getenv('CASE')
-    for _, n in ipairs({ 'linterna', 'luz_pared', 'estado_propio', 'oye', 'marca', 'navega', 'parkour', 'burla', 'busca', 'salta', 'contacto', 'huye', 'pisoton',
+    for _, n in ipairs({ 'linterna', 'luz_pared', 'estado_propio', 'oye', 'zona_jefe', 'marca', 'navega', 'parkour', 'burla', 'busca', 'salta', 'contacto', 'huye', 'pisoton',
                          'bloque', 'choque', 'distraer', 'base', 'techo', 'explora', 'red' }) do
         if not only or only == n then
             local ok, err = pcall(cases[n])

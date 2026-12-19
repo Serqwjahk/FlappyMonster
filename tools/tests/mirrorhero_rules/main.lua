@@ -6,12 +6,13 @@
 --   fallo       la caída fuera: el jugador aturdido DAZE_T y El Monstruo salta sobre él y cae en ground pound
 --   pisoton     pisarle sin ground pound: -1 y rebota (como al Espejo)
 --   plataforma  ↑ + ESPECIAL: agachado en una plataforma de la arena; SALTO: salta y cae en ground pound sobre la marca
+--   atraviesa   ↑ + ESPECIAL con El Monstruo bajo una plataforma: el salto la atraviesa y cae en su suelo (passAbove)
 --   recarga     fase 1: tras un ataque, ESPECIAL no hace nada hasta la recarga; fase 2: dos seguidos
 --   caza        deja de copiar, se sube a las plataformas y salta sobre el jugador desde ellas
 --   cristal     sale el cristal roto (pronto, y al pasar de fase) y El Monstruo se va a una plataforma
 --   muerte      el último golpe: cae, las caras se destapan, la mente se calma (`mmLetGo`, sin cristales) y la zona se suelta
 --   entrada     la entrada genérica acaba ('ready') con el paso de la partida
---   dificultad  su vida cambia con la dificultad (bossHp, como todos los jefes), distinta en cada una
+--   dificultad  su vida cambia con la dificultad (bossHp, como todos los jefes): Fácil menos, Normal la original, Extremo más
 --   musica      en la pelea suena `mente_espejo_jefe`
 --   tools/tests/run.sh mirrorhero_rules   (CASE=nombre)
 io.stdout:setvbuf('no')
@@ -81,6 +82,7 @@ local cases = {}
 
 function cases.copia()
     local level, es, h, pa = arena(20)
+    h.props.platformHunt = false                         -- (aquí se mide la copia: que no se vaya a cazar)
     local x0 = h.x
     stub.state.right = true
     run(level, es, pa, 30)                               -- medio segundo andando a la derecha
@@ -183,6 +185,40 @@ function cases.plataforma()
             tostring(perched and plat), tostring(leapt), tostring(dove)))
 end
 
+-- ↑+ESPECIAL con El Monstruo DEBAJO de una plataforma: el salto la atraviesa y cae en su suelo, como el del Espejo
+-- (antes la primera plataforma lo paraba: el usuario, 2026-12-19 — «es para lo único que existe ese ataque»)
+function cases.atraviesa()
+    local level, es, h, pa = arena(22)
+    h.props.evade = false
+    -- (El Monstruo quieto bajo una plataforma de la arena)
+    local plat
+    for _, p in ipairs(h:arenaPlatforms(level)) do if not plat or p.top > plat.top then plat = p end end
+    local b = h.body
+    b.x, b.vx = (plat.x0 + plat.x1) / 2, 0
+    h.x = b.x
+    local frozen = h.update
+    h.update = function() end                                   -- (que no se mueva: aquí se mide el salto)
+    stub.state.grab = true
+    press('special')
+    run(level, es, pa, math.ceil(MM.WARP_T / DT) + 2)
+    stub.state.grab = false
+    if not (pa.mm and pa.mm.st == 'perch') then check('atraviesa', false, 'no se posó'); h.update = frozen; return end
+    press('jump')
+    local markY, markX
+    run(level, es, pa, 3, function() if pa.mm and pa.mm.markY then markY, markX = pa.mm.markY, pa.mm.markX end end)
+    local low = -1e9
+    run(level, es, pa, 150, function()
+        local o = pa:getOuterBounds()
+        if pa.x >= plat.x0 and pa.x <= plat.x1 then low = math.max(low, o.y + o.h) end
+    end)
+    h.update = frozen
+    local under = markY and plat.top < markY and markX >= plat.x0 and markX <= plat.x1
+    -- (pasa por debajo de la cara de la plataforma: cae sobre El Monstruo — un golpe — o en su suelo)
+    check('atraviesa', under and low > plat.top + 40 and pa.passAbove == nil,
+        ('marca bajo la plataforma (cara %d, marca %s)=%s · lo más bajo bajo ella: pies a %.0f · sin passAbove después=%s'):format(
+            plat.top, tostring(markY), tostring(under), low, tostring(pa.passAbove == nil)))
+end
+
 -- un ataque entero que falla, sin castigo (para medir la recarga)
 local function attack(level, es, h, pa)
     press('special')
@@ -190,13 +226,14 @@ local function attack(level, es, h, pa)
     local started = pa.mm ~= nil
     press('special')
     run(level, es, pa, 80)
+    for _ = 1, 240 do if not pa.mm then break end; step(level, es, pa) end     -- (que acabe su caída: la recarga cuenta desde ahí)
     h.state, h.deadTimer = 'fight', 0
     pa.stunT = 0
     return started
 end
 function cases.recarga()
     local level, es, h, pa = arena(22)
-    h.props.evade = false
+    h.props.evade, h.props.platformHunt = false, false
     attack(level, es, h, pa)
     local again = attack(level, es, h, pa)                -- recién acabado: no
     run(level, es, pa, math.ceil(MM.RECHARGE / DT))
@@ -204,6 +241,7 @@ function cases.recarga()
     -- fase 2: dos seguidos sin esperar, y el tercero no
     h.hp = math.floor(h.hpMax * 0.6)
     run(level, es, pa, math.ceil(MM.RECHARGE / DT) + 2)
+    for _ = 1, 240 do if (pa.mmCd or 0) <= 0 then break end; step(level, es, pa) end
     local a1 = attack(level, es, h, pa)
     local a2 = attack(level, es, h, pa)
     local a3 = attack(level, es, h, pa)
@@ -221,6 +259,7 @@ function cases.caza()
         n = n + 1
         if h:platformUnder(level) then onPlat = onPlat + 1 end
         if h.state == 'perch' and prev ~= 'perch' then attacks = attacks + 1 end
+        if os.getenv('TRACE') and h.state ~= prev then print(('%.2f %s → %s plat=%s jl=%s hl=%s'):format(n / 60, tostring(prev), h.state, tostring(h:platformUnder(level) ~= nil), tostring(h.justLanded), tostring(h.huntLeft))) end
         prev = h.state
         pa.invT = 1                                       -- (que no lo maten: se mide al Monstruo)
     end)
@@ -290,7 +329,8 @@ function cases.dificultad()
     local level, es, h = arena(22)
     h:startFight(1)
     got.none = h.hpMax
-    check('dificultad', got.easy < got.normal and got.normal < got.none and got.extreme > got.none,
+    -- (0.5.300: Normal es el jefe tal cual — bossHp 1 —)
+    check('dificultad', got.easy < got.normal and got.normal == got.none and got.extreme > got.none,
         ('vida: fácil %d · normal %d · original %d · extremo %d'):format(got.easy, got.normal, got.none, got.extreme))
 end
 
@@ -299,7 +339,7 @@ function cases.musica()
     check('musica', h:musicOverride() == 'mente_espejo_jefe', 'en la pelea: ' .. tostring(h:musicOverride()))
 end
 
-local ORDER = { 'copia', 'portal', 'golpe', 'fallo', 'pisoton', 'plataforma', 'recarga', 'caza', 'cristal', 'muerte', 'entrada', 'dificultad', 'musica' }
+local ORDER = { 'copia', 'portal', 'golpe', 'fallo', 'pisoton', 'plataforma', 'atraviesa', 'recarga', 'caza', 'cristal', 'muerte', 'entrada', 'dificultad', 'musica' }
 function love.load()
     local only = os.getenv('CASE')
     for _, name in ipairs(ORDER) do

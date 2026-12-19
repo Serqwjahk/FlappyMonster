@@ -421,6 +421,11 @@ function CM:tick(dt, level)
             self.teleported = true
             self:moveTo(self.seamTo, players)
         end
+    elseif self.phase == 'crab' then
+        -- (su entrada acabó DESPUÉS del corte de la música — en Fácil va más lenta —: fightMain ya pasó y el cangrejo
+        -- se quedaba en 'ready' para siempre, sin atacar ni dejarse golpear; el usuario, 2026-12-19. Que pelee ya)
+        local b = self.main[CM.ROLES[self.ci]]
+        if b and not b.eventFrozen and b.introDone and b:introDone() then b:startFight(#players) end
     elseif self.phase == 'final' then
         self:tickFinal(dt, level, players)
     elseif self.phase == 'end' then

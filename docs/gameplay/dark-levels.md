@@ -68,6 +68,7 @@ The enemies of the dark: the Gloomy Crabby (hunts by sound), the cave Hopper as 
   `noise_s` / `noise_m` / `noise_l` → `Particles.emit` forwards them to `src/fx/NoiseMarks.lua` (SP and online, same
   path as any fx) → a red "!" (`fx/noise_mark.png`) for 1.5 s + a ring growing to the hearing radius, drawn by
   `Darkness.renderGlow` over the darkness.
+- **A closed boss zone isolates noise** (0.5.301, the user: the level's Gloomies heard the Mega Gloomy fight through its walls, came and stayed against them making noise): while a zone is `intro` / `fight`, a noise made inside it is heard only inside and noise from outside does not get in (`Noise.zoneAt`, stored in each noise; `Noise.heard` and `Noise.reaches` compare). Harness `gloomy_rules zona_jefe`.
 
 ## Light moods (every level)
 
