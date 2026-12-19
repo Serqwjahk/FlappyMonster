@@ -5064,6 +5064,31 @@ function cases.nave_techo()
             tostring(out), tostring(r), tostring(kind), hp0, pa.hp, tostring(tucked), tostring(pk[7])))
 end
 
+-- Reequilibrio 0.5.300 (docs/design/boss-balance-2026-12.md § 4): el picado de la Nave es un PELIGRO (−1 en Normal, no
+-- muerte); las pinzas del Mega Crabby dañan delante en Difícil y no en Normal
+function cases.jefes_equilibrio()
+    local level, es = room(30, 12, {}, { { type = 'miniboss1', col = 15, row = 4, props = {} } })
+    local ship = es[1]
+    level.players = {}
+    ship.state, ship.deadTimer, ship.spike, ship.hp, ship.hpMax = 'slam', 0, 1, 10, 10
+    local pa = PlayerAdventure:new(ship.x, ship.y + ship.sprH * 0.4)
+    local r, _, kind = ship:interact(pa)
+    local hp0 = pa.hp
+    Interactions.run(pa, { ship }, {})
+    local dive = r == 'kill' and kind == 'hazard' and pa.hp == hp0 - 1 and not pa.dying
+    local function claws(diff)
+        local lv, e2 = room(30, 12, {}, { { type = 'megacrabby', col = 15, row = 11, props = {} } })
+        lv.difficulty = diff
+        local m = e2[1]
+        m.state, m.facing = 'chase', 1
+        return #m:contactBoxes(lv)
+    end
+    local n, h = claws('normal'), claws('hard')
+    check('jefes_equilibrio', dive and n == 2 and h == 3,
+        ('picado de la Nave: %s/%s, vida %d → %d (sin morir) · cajas del Mega Crabby: Normal %d, Difícil %d (las pinzas)'):format(
+            tostring(r), tostring(kind), hp0, pa.hp, n, h))
+end
+
 -- La Semilla: se coge, se planta con un ground pound llevándola, crece con plataformas que se pisan, se marchita y
 -- vuelve a su sitio; sin sitio (techo bajo) no se planta
 function cases.semilla()
@@ -7489,7 +7514,7 @@ function love.load()
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto',
                          'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'espejo', 'espejo_escala', 'espejo_fondo', 'islas_escenas', 'roca_bomba', 'cartel_viento', 'tramp_saltos', 'llave', 'nieve_esconde', 'deco_soporte', 'fabrica', 'editor_pinchos', 'tapa_base', 'manzana', 'meta',
                          'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'cryo_hielo', 'hielo_empuje', 'cryo_power', 'minicinematica', 'lava', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
-                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_inercia', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'cinta_subirse', 'cinta_despegarse', 'cinta_red', 'cinta_colgado', 'cinta_banda', 'cinta_editor', 'cinta_jefe_cuerpo', 'cinta_cliente', 'cinta_banda_firme', 'cinta_cliente_base', 'cinta_enemigos_bajan', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'soplon_cobijo', 'cargar_encendida', 'bomba_en_manos', 'vacio', 'aire_tiempo_real', 'nave_techo', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
+                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_inercia', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'cinta_subirse', 'cinta_despegarse', 'cinta_red', 'cinta_colgado', 'cinta_banda', 'cinta_editor', 'cinta_jefe_cuerpo', 'cinta_cliente', 'cinta_banda_firme', 'cinta_cliente_base', 'cinta_enemigos_bajan', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'soplon_cobijo', 'cargar_encendida', 'bomba_en_manos', 'vacio', 'aire_tiempo_real', 'nave_techo', 'jefes_equilibrio', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
                          'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_paso', 'planta_come', 'planta_bomba',
                          'accesibilidad' }) do   -- (accesibilidad al final: usa el azar y puffer_concave depende del que dejan los de antes)
         if not os.getenv('ONLY') or (',' .. os.getenv('ONLY') .. ','):find(',' .. n .. ',', 1, true) then cases[n]() end

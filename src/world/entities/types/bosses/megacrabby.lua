@@ -78,6 +78,12 @@ local GETUP_MAX = 3.0               -- s: si no llega a aterrizar, sigue igual
 local LAND_RECOVER = 1.0            -- s quieto tras aterrizar
 local LAND_GRACE   = 1.4            -- s sin dañar por contacto tras aterrizar
 local CONTACT_GRACE = 1.0           -- s sin dañar por contacto tras un golpe
+-- MÁS PRESIÓN (0.5.300, docs/design/boss-balance-2026-12.md § 4.4: 2 min casi sin daño, esperando a la ventana): los
+-- tiempos entre ataques corren 1/WAIT_K más deprisa y sus descansos duran WAIT_K; en Difícil y más, sus PINZAS de
+-- delante también dañan (una caja de CLAW_REACH delante del cuerpo, a la altura de las pinzas)
+local WAIT_K      = 0.75
+local CLAW_REACH  = 0.9 * TILE_PX
+local CLAW_DIFF   = { hard = true, extreme = true, xtra = true }
 local WALL_ESCAPE_VX, WALL_ESCAPE_VY = 560, -900   -- rebote para salir de una pared
 -- PERSEGUIR CON JUSTICIA (0.5.152, el usuario: al saltarle encima se ponía justo donde ibas a caer y encadenaba
 -- golpes; tras golpearte en la embestida seguía andando hacia ti, más rápido, y te dejaba atrapado sin haber fallado):
@@ -404,18 +410,26 @@ end
 -- Tras golpear a alguien se para un momento (no lo aplasta contra una pared).
 -- Lo que quita vida al tocarlo: el cuerpo (sin las pinzas) y la base del pincho de la cabeza, con la caja de un
 -- pincho normal (se le puede saltar por encima)
-function Mega:contactBoxes()
+function Mega:contactBoxes(level)
     local ob = self:getOuterBounds()
-    return {
+    local out = {
         { x = ob.x - CONTACT_PAD, y = ob.y - CONTACT_PAD, w = ob.w + 2 * CONTACT_PAD, h = ob.h + 2 * CONTACT_PAD },
         self:footBox(-SPIKE_HW / 2, -self.sprH - SPIKE_HH, SPIKE_HW, SPIKE_HH),
     }
+    -- (las pinzas de delante, en Difícil y más: de pie en el suelo, a la altura de las pinzas)
+    level = level or self.levelRef
+    if level and CLAW_DIFF[level.difficulty or ''] and not CRAWL[self.state] and (self.facing or 0) ~= 0 then
+        local f = self.facing
+        local h = ob.h * 0.5
+        out[#out + 1] = { x = (f > 0) and (ob.x + ob.w) or (ob.x - CLAW_REACH), y = ob.y + ob.h - h, w = CLAW_REACH, h = h }
+    end
+    return out
 end
 function Mega:debugBoxes() return CONTACT[self.state] and self:contactBoxes() or nil end      -- (F1)
 
 function Mega:hitPlayers(level)
     if not CONTACT[self.state] or (self.graceT or 0) > 0 then return end
-    local boxes = self:contactBoxes()
+    local boxes = self:contactBoxes(level)
     self._dbgBoxes = boxes                    -- (para ver las cajas en las pruebas)
     for _, pa in ipairs(level.players or {}) do
         if not pa.dying and pa.alive ~= false and not pa:isInvulnerable() then
@@ -760,10 +774,11 @@ function Mega:updateBoss(dt, level)
             self:walk(level, dt, dir * (p.chaseSpeed or 150) * k * slow)
             if dir ~= 0 then self:animWalk(dt, self.tuning.walkFps * k * slow) end
         end
-        self.chargeCd = self.chargeCd - dt
-        self.ceilT = self.ceilT + dt
-        self.pounceT = self.pounceT + dt
-        self.summonT = self.summonT + dt
+        local wdt = dt / WAIT_K
+        self.chargeCd = self.chargeCd - wdt
+        self.ceilT = self.ceilT + wdt
+        self.pounceT = self.pounceT + wdt
+        self.summonT = self.summonT + wdt
         self.restT = (self.restT or 0) + dt
         local summonsOn = (p.summonCount or 2) > 0 and (p.summonPool or 4) > 0
         local may = self:mayAttack(level) and not self:keepAway(tgt)   -- (con un aliado: por turnos, Boss:mayAttack)
@@ -771,7 +786,7 @@ function Mega:updateBoss(dt, level)
             -- Descanso: se queda quieto respirando (un respiro para él y para el
             -- jugador); mientras tanto no cuentan los tiempos de los ataques
             self.restT = 0
-            local rt = p.restTime or 1.8
+            local rt = (p.restTime or 1.8) * WAIT_K
             self.restFor = rt * (0.8 + math.random() * 0.5)
             self.restN = (self.restN or 0) + 1
             self.restKind = REST_KINDS[(self.restN - 1) % #REST_KINDS + 1]

@@ -1,6 +1,6 @@
 # Boss balance, round 1 (2026-12-19): what the first boss-test session shows
 
-**Status:** the analysis of the user's first `love . --bosstest` session, the user's written notes about that
+**Status:** proposals 1-7 of § 4 BUILT in 0.5.300 (the user, 2026-12-19: «hacé todas las propuestas menos la del director de vidas»; § 4.8 not built). The analysis of the user's first `love . --bosstest` session, the user's written notes about that
 session, what was fixed straight away (0.5.299) and the **rebalance proposals for the user to choose**. No proposal in
 § 4 is built. Tool: [boss-balance-test](../testing/boss-balance-test.md).
 
@@ -140,7 +140,19 @@ avalanche, the bubbles and the whirlpool are not wind and are not blocked. **Sti
   Extreme there are none by design, and on Xtra the player never dropped to 1 life, the only time it gives one. That
   is the deferred director rework ([bossdrops-rework-pending] in the user's notes): to be decided with § 4.8.
 
-## 4. Proposals (for the user to choose; none is built)
+## 4. Proposals (the user chose 1-7, built in 0.5.300; 8 not wanted)
+
+**What was built** (details in each boss page): 1 the Evil Ship's dive is a hazard · 2 Pufferfish on Extreme/Xtra: one
+spine ring fewer, +0.15 s warnings · 3 Beetle `FLIP_T` +0.5 s on Hard+, one chunk when angry · 4 Mega Crabby: waits
+×0.75, front claws hurt on Hard+ · 5 Queen: health 12, waits ×0.8, one more Lanza from Hard · 6 Typhoon: wind-carried
+hail, crosses the arena every 2-3 attacks, first blow from the sheltered side, the middle gap is a void pit, health 9,
+a sign before the first Gust of the story · 7 `bossHp` Normal 1.0, Xtra 1.3.
+
+**Correction to § 2.3** (the user): "the game doesn't see me on the pan" was NOT the camping counter. Climbing from the
+wall ledge onto the RAISED pan, the top of the jump left the feet 3.6 px inside the plank (the recording: feet at
+451.6, plank at 448); it looked like standing on it, and the ground pound fell through to the floor. Every one-way
+surface now takes feet up to 10 px below its face when falling (`PlayerCollision` `ONEWAY_SNAP`, 0.5.300).
+
 
 The target, from the user's brief: hard but never unfair, and coherent by tier and difficulty. As a ruler: on Xtra,
 damage taken per minute should rise with the world, ~3-4 (W1) → 4-5 (W2) → 5-6 (W3) → 6-7 (W4) → …, with each world's

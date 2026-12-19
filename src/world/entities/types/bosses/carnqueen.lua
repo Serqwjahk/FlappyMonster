@@ -46,9 +46,13 @@ local EAT_W, EAT_H = 120, 130                   -- px: medio ancho y alto de lo 
 -- Ritmo por fase (1, 2, 3)
 local MOUTHS   = { 2, 3, 4 }                    -- Lanzas a la vez
 local BURST    = { 1, 2, 3 }                    -- cuántas pueden brotar de golpe
-local MOUTH_CD = { 2.4, 1.9, 1.5 }              -- s entre una tanda y la siguiente
+-- (0.5.300, docs/design/boss-balance-2026-12.md § 4.5: la jefa más fácil de las siete — 34 s y 0-1 golpes de Fácil a
+-- Difícil —, y es la secreta de la isla 3 → vida 8 → 12, sus esperas un 20 % más cortas — ×0,8 en MOUTH_CD, UP_CD,
+-- CHOMP_CD, VINE_CD, SPIT_CD — y desde Difícil una Lanza más a la vez y brotando juntas — DIFF_MOUTH —)
+local MOUTH_CD = { 1.9, 1.5, 1.2 }              -- s entre una tanda y la siguiente
 local UP_MOUTHS = { 3, 4, 5 }                   -- ...si estás arriba o hay enredaderas (el usuario: más; con 6-8, demasiadas)
-local UP_CD     = { 1.1, 0.9, 0.75 }
+local UP_CD     = { 0.9, 0.72, 0.6 }
+local DIFF_MOUTH = { hard = 1, extreme = 1, xtra = 1 }
 local WARN_T   = { 0.7, 0.6, 0.5 }              -- s con el agujero abriéndose
 local OUT_T    = 0.2                            -- s asomando
 local SEEK_T   = { 0.8, 0.68, 0.56 }            -- s de amago: te apunta, se encoge y tiembla antes de lanzarse
@@ -73,7 +77,7 @@ local HIGH     = 1.5 * T                        -- sobre el suelo: "estás arrib
 local CHOMP_R, CHOMP_H = 2.3 * T, 2.2 * T       -- px: te tiene a tiro
 local CHOMP_WIND = { 0.16, 0.13, 0.1 }          -- (el usuario: mucho más rápida que la pequeña, que avisa 0,3 s)
 local CHOMP_BOX = 2.6 * T
-local CHOMP_CD  = 1.2
+local CHOMP_CD  = 0.95
 local CHOMP_EXTRA = 0.3                         -- s cerrada si falla
 local CHOMP_SNAP = 0.08                         -- s cerrándose: lo que dura el mordisco
 -- Squash & stretch del mordisco (lo mismo que la planta chiquita: Plant:pose), a su tamaño
@@ -81,7 +85,7 @@ local STRETCH_MIN, STRETCH_MAX = 0.2, 0.45      -- estirón (fracción de su alt
 local LEAN_MAX  = 110                           -- px que se inclina la punta hacia ti
 local RECOIL_T  = 0.7                           -- s del rebote
 -- Las enredaderas del piso
-local VINE_CD   = { 13, 11, 9 }
+local VINE_CD   = { 10.5, 8.8, 7.2 }
 local VINE_WARN = { 1.6, 1.4, 1.2 }             -- s asomando, sin hacer daño: para subir
 local VINE_T    = { 3.2, 3.8, 4.4 }
 local VINE_BACK = 0.5
@@ -89,7 +93,7 @@ local VINE_H    = 42                            -- px de alto: lo que pincha
 local HIT_VINE  = { 1, 240, -760, 0.2, 0 }      -- (te lanza hacia arriba: hacia las plataformas)
 local HEAD_BOX = 34
 local HOP_DELAY, HOP_T, HOP_ARC = 0.2, 0.6, 70  -- el salto a su plataforma
-local SPIT_CD  = { 7.5, 6, 5 }
+local SPIT_CD  = { 6, 4.8, 4 }
 local SPIT_WIND, SPIT_T = 0.5, 0.35
 local SEED_G, SEED_FLY, SPROUT_T = 1500, 1.0, 0.7
 local PLANTS   = { 2, 3, 4 }                    -- plantas de semilla a la vez, por fase (cuanta menos vida, más)...
@@ -345,8 +349,9 @@ function Q:tickMouths(level, dt, up)
     local pa = self:freePlayer(level)
     if not pa or self.mouthT > 0 or not self:mayAttack(level) then return end
     up = up or pa.y < self.groundY - HIGH
-    local most = up and UP_MOUTHS[ph] or MOUTHS[ph]
-    for _ = 1, math.random(1, BURST[ph]) do                          -- (varias a la vez)
+    local more = DIFF_MOUTH[level.difficulty or ''] or 0
+    local most = (up and UP_MOUTHS[ph] or MOUTHS[ph]) + more
+    for _ = 1, math.random(1, BURST[ph] + more) do                   -- (varias a la vez)
         if #self.mouths < most then self:spawnMouth(level, pa, up) end
     end
     self.mouthT = (up and UP_CD[ph] or MOUTH_CD[ph]) * rand(0.85, 1.15)
@@ -935,7 +940,7 @@ return {
     boss = { title = 'REINA CARNÍVORA' },
     hide = Boss.HIDE,
     defaults = { points = 30 },
-    props = Boss.props({ hp = 8, hpPerPlayer = 3 }, {
+    props = Boss.props({ hp = 12, hpPerPlayer = 3 }, {
         Boss.WEAR_PROP,
         { key = 'angerAt', kind = 'number', label = 'Fase 2 con (fracción de vida)', group = G, default = 2 / 3,
           min = 0.2, max = 0.95, step = 0.05 },

@@ -485,6 +485,33 @@ function cases.cuenta_tope()
         ('tras 3 lanzamientos: %.1f / %.1f (tope 10) · 5 s fuera: Fácil %.1f (vuelve a picar), Xtra %.1f (aún no)'):format(topE, topX, easy, xtra))
 end
 
+-- 0.5.300 (el usuario): desde la plataforma de la pared, subiendo al platillo levantado, la cima del salto le dejaba los
+-- pies unos px DENTRO de la tabla (se veía encima) y el ground pound la atravesaba hasta el suelo. Ahora se apoya
+-- (PlayerCollision ONEWAY_SNAP) y el ground pound dispara al jefe del otro platillo
+function cases.pound_dentro()
+    local level, es, boss, scale = arena()
+    stepAll(level, es, {}, 0.3)
+    local p1, p2 = scale:bodyParts()[1], scale:bodyParts()[2]
+    local c1, t1 = panTop(p1)
+    putBoss(level, boss, c1, t1)
+    stepAll(level, es, {}, 2, function() boss.restLen = 99 end)          -- (su peso baja su platillo y sube el otro)
+    local c2, t2 = panTop(p2)
+    local pa = PlayerAdventure:new(c2, 0)
+    local ob = pa:getOuterBounds()
+    pa.y = t2 + 4 - (ob.y + ob.h - pa.y)                                 -- (los pies 4 px dentro de la tabla)
+    pa.vy, pa.onGround = 0, false
+    local launched = false
+    local n = 0
+    stepAll(level, es, { pa }, 1.2, function()
+        boss.restLen = 99
+        if boss.state == 'launched' then launched = true end
+    end, function() n = n + 1; if n < 4 then stub.state.crouch_pressed = true end end)
+    local fb = pa:getOuterBounds()
+    check('pound_dentro', launched and fb.y + fb.h < (FLOOR - 1) * T - 32,
+        ('platillo arriba en %d, pies 4 px dentro · ground pound: el jefe sale disparado=%s · el jugador acaba en %d (suelo %d)'):format(
+            t2, tostring(launched), math.floor(fb.y + fb.h), (FLOOR - 1) * T))
+end
+
 function cases.embestida()
     local level, es, boss = arena()
     putBoss(level, boss, 22 * T)
@@ -740,7 +767,7 @@ end
 
 function love.load(arg)
     local only = os.getenv('CASE')
-    for _, n in ipairs({ 'arena', 'platillos', 'bajarse', 'acorazado', 'caparazon', 'cascotes', 'vuelco', 'golpe', 'levanta', 'doble_filo', 'cebo', 'aprende', 'salto_platillo', 'cuenta_tope', 'embestida', 'lanzar', 'ondas', 'enfado', 'derrota', 'purga', 'trozo', 'sombra_movil', 'madera', 'voladores', 'red' }) do
+    for _, n in ipairs({ 'arena', 'platillos', 'bajarse', 'acorazado', 'caparazon', 'cascotes', 'vuelco', 'golpe', 'levanta', 'doble_filo', 'cebo', 'aprende', 'salto_platillo', 'cuenta_tope', 'pound_dentro', 'embestida', 'lanzar', 'ondas', 'enfado', 'derrota', 'purga', 'trozo', 'sombra_movil', 'madera', 'voladores', 'red' }) do
         if not only or only == n then
             local ok, err = xpcall(cases[n], debug.traceback)
             if not ok then check(n, false, 'error: ' .. tostring(err)) end

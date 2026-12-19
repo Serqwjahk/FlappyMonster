@@ -24,7 +24,7 @@ lightning marks, bolt, arc, hail, scorch). Anchors are in [design/tifon](../desi
 
 ## The fight
 
-Hp 6 + 2 per extra player. Phase 2 at half health (`angerAt`). Its body can be walked through and never hurts; what
+Hp 9 + 2 per extra player (6 until 0.5.300). Phase 2 at half health (`angerAt`). Its body can be walked through and never hurts; what
 hurts is what it does. It floats about 4.3 tiles over the roof, keeping 5.5 tiles to the side of the nearest player,
 and faces you.
 
@@ -77,6 +77,21 @@ nothing. Harness `mechanics secreto_tifon`.
 Everything drawn and what blows come from `state`, `deadTimer` and the netPack: phase, facing, wind side, swap flag,
 the zone bounds, the marks, arcs and hailstones. `pushAt` also runs on the client (it predicts the local player's
 push from the snapshot data; the shelter check uses the client's level). Protocol 111.
+
+## 0.5.300 (the user's notes after the first boss balance test, [boss-balance-2026-12](../design/boss-balance-2026-12.md) § 4.6)
+
+- **Wind-carried hail:** every blow brings `GUST_HAIL` (3 / 5 by phase) stones from the upwind edge of the zone,
+  flying with the wind at `GUST_V` × its power, at most `GUST_UP` (2.6 tiles) over the roof — a player's height. −1
+  each (`ice`); a chimney, a ledge or a box stops them. Same list as the hail (`vx` in each stone; the netPack is unchanged).
+- **The whole arena:** every `CROSS_EVERY` (2-3) attacks it flies (× `CROSS_V` 2.6 its drift) to the side of the zone
+  far from the nearest player, and its next attack is a blow from there.
+- **Teaching shelter:** the first blow of the fight waits (up to `TEACH_WAIT` 4 s) until something solid can cover
+  you on one side and blows from that side. The first Gust of the story (`valle_soleado`) has a sign before it
+  (`tut.wind_shelter`), and shelter works for every wind since 0.5.299.
+- **The gap is a pit now:** columns 28-29 open down to the bottom of the level with a **void** below (rows 15-17):
+  falling in is death on every difficulty (before: a 1-deep spike pit, −1 and jump out). This reverses the 2026-11-04
+  choice below; the void removes the soft-lock that choice avoided. Phase 2's stronger wind can push you towards it.
+- Lit bombs were already pushed by the wind (`Push.canPush`: objects): nothing new for § 4.6 A-c.
 
 ## Tests
 

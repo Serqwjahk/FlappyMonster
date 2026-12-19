@@ -70,7 +70,8 @@ local LAUNCH_MAX  = 1.4                         -- s subiendo como mucho (sin te
 -- s patas arriba (vulnerable), según la dificultad: { normal, enfadado } (0.5.81, el usuario: con 4,2 / 3,4 era casi
 -- imposible pasar de un platillo al otro a tiempo → bastante más en Fácil / Normal, unos segundos más en las difíciles)
 -- (0.5.82: 1 s menos; y tras el primer golpe se levanta en Boss.GETUP_T, como todos los jefes)
-local FLIP_T      = { easy = { 9, 7.5 }, normal = { 7.5, 6 }, hard = { 5.5, 4.5 }, extreme = { 5.2, 4.2 }, xtra = { 5, 4 } }
+-- (0.5.300, docs/design/boss-balance-2026-12.md § 4.3: +0,5 s en Difícil, Extremo y Xtra — 380 s y dos derrotas en la prueba —)
+local FLIP_T      = { easy = { 9, 7.5 }, normal = { 7.5, 6 }, hard = { 6, 5 }, extreme = { 5.7, 4.7 }, xtra = { 5.5, 4.5 } }
 local RIGHT_T     = 0.7
 local GRACE       = 0.8                         -- s sin volver a dar a nadie tras un golpe
 local SLAM_POWER  = 1.5                         -- × la catapulta de la balanza cuando cae él en un platillo
@@ -435,7 +436,7 @@ function GB:choose(level)
         local _, mine, other = panOf(level, pa)
         if other and (self.camp or 0) >= CAMP_MAX then
             if math.random() < 0.3 then
-                self.last, self.tossN = 'toss', self.rage and 2 or 1
+                self.last, self.tossN = 'toss', 1
                 Sound.play('megaWindup', 1.3, 0.5)
                 return self:enter('toss_wind')
             end
@@ -462,7 +463,7 @@ function GB:choose(level)
         Sound.play('megaWindup', 1, 0.7)
         return self:enter('charge_wind')
     elseif pick == 'toss' then
-        self.tossN = self.rage and 2 or 1
+        self.tossN = 1                                  -- (enfadado ya no lanza dos: 0.5.300, § 4.3 — 34 golpes de trozos en la prueba —)
         Sound.play('megaWindup', 1.3, 0.5)
         return self:enter('toss_wind')
     end

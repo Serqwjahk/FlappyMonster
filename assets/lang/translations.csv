@@ -847,6 +847,7 @@ tut.door,Esta puerta se abre con un activador. Búscalo.,This door opens with an
 tut.light,Aquí está oscuro: pulsa {light} para encender tu linterna. Su batería se gasta: apágala si no la necesitas.,It is dark here: press {light} to switch on your flashlight. Its battery runs down: switch it off when you do not need it.,
 tut.seed,Lleva la semilla y haz un ground pound sobre tierra firme: ¡crece una planta a la que subir!,Carry the seed and ground pound on firm ground: a plant grows that you can climb!,
 tut.run_tip,¡Mantén {run} para correr!,Hold {run} to run!,El cartel del primer nivel de la historia
+tut.wind_shelter,"Los Soplones te empujan con su viento. ¡Detrás de un bloque o una caja no te alcanza!","Gusts push you with their wind. It can't reach you behind a block or a box!",El cartel antes del primer Soplón de la historia (valle_soleado): a cubierto del viento
 tut.stars,¡Coge las estrellas: dan puntos!,Grab the stars: they give points!,El tutorial: la primera estrella
 tut.checkpoint,"Esto es un checkpoint: tócalo y, si caes, volverás aquí.","This is a checkpoint: touch it and if you fall, you come back here.",
 tut.goal,¡Toca la meta para terminar! Hay mucho más que descubrir por tu cuenta.,Touch the goal to finish! There is much more to discover on your own.,

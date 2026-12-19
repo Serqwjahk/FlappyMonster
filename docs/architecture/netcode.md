@@ -229,6 +229,7 @@ v141: the loose spike is smaller (10x11 art px) and its hurt zone fits the spike
 v142: packed snow hides things (`buries`, like suspicious sand).
 v143-144: the Mirror's Mind bosses (`mirror_mind`, then `mirror_hero`).
 v148: two new Starway levels (`nubes_de_cristal`, `observatorio_estelar`) in the online race list.
+v150: falling onto a one-way platform or body, feet up to 10 px below its face land (predicted physics changes); Typhoon's wind-carried hail (same list in its netPack).
 v149: the bomb object can be carried LIT (`litCarried` in its netPack); the Evil Ship's roof spikes (field 7 of its netPack); the void (new type `void`, level data, never sent); entities in the air fall at real time on every difficulty and wind shelter for every wind source (predicted physics changes).
 v147: the Monster's Shadow (new type `mirror_shadow`, the Mirror's Mind: single player, nothing of its own travels).
 v146: camera scenes — input bit `IN_READ` (512; `IN_MAX` 1023), snapshot flag `PF_READ` (2048) ([showcase](../gameplay/showcase.md)); the Freezer's `power` mode.

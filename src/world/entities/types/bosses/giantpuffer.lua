@@ -69,6 +69,10 @@ local WARN_T     = { 0.75, 0.6, 0.6 }                -- aviso (tiembla a medio h
 local PUFF_T     = { 1.4, 2.0, 2.0 }                 -- hinchado
 local DEFLATE_T  = 0.45
 local SPINE_WARN = { 0.7, 0.55, 0.55 }
+-- (0.5.300, docs/design/boss-balance-2026-12.md § 4.2: en EXTREMO y XTRA era el jefe que más daño hacía de los siete
+-- — 10,7 vidas/min en Xtra, más que los de la isla 4 — → allí un aro de púas menos y EASE_WARN s más de aviso)
+local EASE      = { extreme = true, xtra = true }
+local EASE_WARN = 0.15
 local BURSTS     = { 0, 0.249, 0.497 }          -- ráfagas a golpe de 3+3+2 semicorcheas a 181 BPM
 local BURSTS_N   = { 2, 3, 3 }                   -- cuántas de ellas (enfadado, las tres)
 local SPINES_N   = { 12, 14, 16 }                 -- púas por ráfaga
@@ -539,7 +543,7 @@ function GP:updateBoss(dt, level)
         self.vx, self.vy = self.vx * (1 - 4 * dt), self.vy * (1 - 4 * dt)
         local wet = self:wet(level)
         self:physics(level, dt, not wet)
-        local len = (st == 'puff_warn') and WARN_T[ph] or SPINE_WARN[ph]
+        local len = ((st == 'puff_warn') and WARN_T[ph] or SPINE_WARN[ph]) + (EASE[level.difficulty or ''] and EASE_WARN or 0)
         if t >= len then
             if st == 'puff_warn' then
                 self:enter('puffed')
@@ -615,7 +619,8 @@ function GP:updateBoss(dt, level)
 
     elseif st == 'spines' then
         self:physics(level, dt, not self:wet(level))
-        while self.burst < BURSTS_N[ph] and t >= BURSTS[self.burst + 1] do
+        local nB = math.max(1, BURSTS_N[ph] - (EASE[level.difficulty or ''] and 1 or 0))
+        while self.burst < nB and t >= BURSTS[self.burst + 1] do
             self:fireBurst(level, self.burst)
             self.burst = self.burst + 1
         end

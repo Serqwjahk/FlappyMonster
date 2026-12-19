@@ -15,6 +15,11 @@
 --   · GRANIZO (fase 2, 'hail' 3 s): piedras que caen de lo alto; las cornisas y las cajas te tapan.
 --   · Fase 2 a mitad de vida: ruge y gira ('roar'), todo más deprisa.
 --   · Su cuerpo se atraviesa y no hace daño (como la Reina): lo que pega es lo que hace.
+--   · 0.5.300 (docs/design/boss-balance-2026-12.md § 4.6, el usuario: faltaban peligros físicos, la vida era casi la
+--     misma en todas y la pelea se quedaba en la izquierda): el SOPLO ARRASTRA GRANIZO de lado (piedras que vienen
+--     con el viento a tu altura: a cubierto no llegan); cada 2-3 ataques CRUZA al lado de la arena lejos de ti y sopla
+--     desde allí; el PRIMER soplo espera a que una chimenea te pueda tapar y viene de ese lado (enseña a cubrirse);
+--     el tejado tiene un hueco con VACÍO en medio (el nivel); vida 6 → 9.
 -- Todo lo que se dibuja y lo que empuja (pushAt, que también corre en el cliente para predecir al jugador) sale del
 -- estado, deadTimer y netPackExtra.
 
@@ -71,6 +76,12 @@ local HIT_BOLT = { 1, 320, -520, 0.3, 0 }
 local HAIL_T, HAIL_EVERY, HAIL_V = 3.0, 0.2, 560
 local HAIL_R   = 14
 local HIT_HAIL = { 1, 180, -300, 0.2, 0 }
+local GUST_HAIL = { 3, 5 }                       -- piedras que arrastra cada soplo (fase 1, 2)
+local GUST_V    = 1.6                            -- × la fuerza del viento: lo rápido que vienen
+local GUST_UP   = 2.6 * T                        -- vienen a esta altura (o menos) sobre el tejado: la tuya
+local CROSS_EVERY = { 2, 3 }                     -- cada tantos ataques cruza al otro lado de la arena
+local CROSS_V   = 2.6                            -- × su deriva al cruzar
+local TEACH_WAIT = 4                             -- s que el primer soplo espera a que una chimenea te pueda tapar
 local BOMB_T   = 1.4                             -- (BombCore.EATEN_FUSE: 1,2 s y revienta)
 local BOOM_T, FALL_T, RISE_T = 0.4, 0.55, 0.8
 local STUN_T   = { easy = 6, normal = 5, hard = 4.2, extreme = 3.8, xtra = 3.5 }
@@ -92,6 +103,7 @@ function TF:initBoss()
     self.marks, self.arcs, self.hail, self.nextId = {}, {}, {}, 0
     self.idleT, self.attackN, self.hailT = IDLE_T[1], 0, 0
     self.swapped, self.roared = false, false
+    self.crossIn, self.taught = math.random(CROSS_EVERY[1], CROSS_EVERY[2]), false
 end
 
 function TF:onFightStart(n) self:enter('idle') end
@@ -325,6 +337,18 @@ function TF:dropHail(level)
     self.hail[#self.hail + 1] = { id = self:nid(), x = math.floor(x), y = zy0 + 8, t = 0, broke = false }
 end
 
+-- Una piedra que trae el viento: entra por el borde de donde sopla, a la altura de un jugador (o algo más arriba)
+function TF:gustStone(level)
+    local zx0, zx1 = self:zb()
+    local d = self:windNow()
+    local pa = self:nearestPlayer(level)
+    local roof = (pa and self:roofBelow(level, pa.x, pa.y)) or self.cruiseRoof or select(4, self:zb())
+    local y = roof - rand(0.4 * T, GUST_UP)
+    local x = (d > 0) and (zx0 + HAIL_R) or (zx1 - HAIL_R)
+    self.hail[#self.hail + 1] = { id = self:nid(), x = math.floor(x), y = math.floor(y), t = 0, broke = false,
+                                  vx = d * POWER[self:ph()] * GUST_V }
+end
+
 function TF:updateHail(level, dt)
     for i = #self.hail, 1, -1 do
         local h = self.hail[i]
@@ -332,8 +356,10 @@ function TF:updateHail(level, dt)
         if h.broke then
             if h.t >= 0.25 then table.remove(self.hail, i) end
         else
-            h.y = h.y + HAIL_V * dt
-            local stop = level:collisionAt(h.x, h.y + HAIL_R, true) ~= nil
+            if h.vx then h.x = h.x + h.vx * dt else h.y = h.y + HAIL_V * dt end
+            -- (la que trae el viento choca de lado: con lo que tapa — chimenea, cornisa, caja —; la que cae, por abajo)
+            local stop = (h.vx and level:collisionAt(h.x + sgn(h.vx) * HAIL_R, h.y, true) ~= nil)
+                      or (not h.vx and level:collisionAt(h.x, h.y + HAIL_R, true) ~= nil)
             if not stop then
                 for _, e in ipairs(level.liveEntities or {}) do
                     if e.pushBy and e.alive then
@@ -350,8 +376,8 @@ function TF:updateHail(level, dt)
                     stop = true
                 end
             end
-            local _, _, _, zy1 = self:zb()
-            if stop or h.y > zy1 + 2 * T then
+            local zx0, zx1, _, zy1 = self:zb()
+            if stop or h.y > zy1 + 2 * T or h.x < zx0 - T or h.x > zx1 + T then
                 h.broke, h.t = true, 0
                 Sound.play('tifonHail', rand(0.9, 1.15), 0.7)
             end
@@ -383,6 +409,17 @@ function TF:cruise(level, dt, target)
     local roof = self.cruiseRoof or zy1
     local pa = target or self:nearestPlayer(level)
     local tx = self.x
+    if self.crossX then
+        -- cruzando: al lado de la arena lejos del jugador, deprisa; allí se queda y sopla
+        local v = DRIFT_V[self:ph()] * CROSS_V
+        local dx = self.crossX - self.x
+        self.x = self.x + math.max(-v * dt, math.min(v * dt, dx))
+        if pa then self.facing = sgn(pa.x - self.x) end
+        if math.abs(dx) < 4 then self.crossX, self.crossed = nil, true end
+        local ty0 = math.max(zy0 + 2.2 * T, roof - CRUISE) + math.sin((self.fightT or 0) * 1.7) * 10
+        self.y = self.y + (ty0 - self.y) * math.min(1, 3 * dt)
+        return
+    end
     if pa then
         local side = sgn(self.x - pa.x)
         tx = pa.x + side * KEEP
@@ -399,6 +436,7 @@ end
 
 -- La siguiente: aspira cada dos ataques como mucho (la ventana no puede tardar); en fase 2 hay granizo
 function TF:nextAttack(level)
+    if self.crossed then self.crossed = false; return 'blow' end         -- (acaba de cruzar: sopla desde allí)
     self.attackN = self.attackN + 1
     if self.attackN % 2 == 0 then return 'inhale' end
     local pool = (self:ph() >= 2) and { 'blow', 'charge', 'hail', 'blow' } or { 'blow', 'charge', 'blow' }
@@ -428,13 +466,36 @@ function TF:updateBoss(dt, level)
             Entity.emitFx('shake_big', self.x, self.y)
             return
         end
+        if self.crossX then return end                                     -- (cruzando la arena: primero llegar)
         if self.idleT <= 0 and self:mayAttack(level) then
-            local a = self:nextAttack(level)
             local pa = self:nearestPlayer(level)
+            -- EL PRIMER SOPLO ENSEÑA A CUBRIRSE: espera (hasta TEACH_WAIT s) a que algo sólido te pueda tapar de un
+            -- lado y sopla desde ese lado
+            local teachDir
+            if not self.taught and pa then
+                for _, d in ipairs({ -1, 1 }) do
+                    if not teachDir and self:sheltered(pa.x, pa.y, -d, 0) then teachDir = d end
+                end
+                if not teachDir and self.idleT > -TEACH_WAIT then return end
+                self.taught = true
+            end
+            -- CRUZA la arena cada CROSS_EVERY ataques: al lado lejos de ti (y sopla desde allí)
+            self.crossIn = (self.crossIn or 2) - 1
+            if self.crossIn <= 0 and pa and not teachDir then
+                self.crossIn = math.random(CROSS_EVERY[1], CROSS_EVERY[2])
+                local far = (pa.x - zx0 > zx1 - pa.x) and (zx0 + 2.5 * T) or (zx1 - 2.5 * T)
+                if math.abs(far - self.x) > 3 * T then
+                    self.crossX = far
+                    Sound.play('tifonSpin', 1.2, 0.6)
+                    return
+                end
+            end
+            local a = teachDir and 'blow' or self:nextAttack(level)
             if pa then self.facing = sgn(pa.x - self.x) end
             if a == 'blow' then
-                self.windDir = self.facing
-                self.swapped = ph >= 2 and math.random() < 0.6
+                self.windDir = teachDir or self.facing
+                self.swapped = ph >= 2 and math.random() < 0.6 and not teachDir
+                self.gustN = GUST_HAIL[ph]
                 self:enter('warn')
                 Sound.play('tifonWarn')
                 Sound.play('tifonVane', 1, 0.6)
@@ -468,6 +529,14 @@ function TF:updateBoss(dt, level)
             Sound.play('tifonSpin', 1.1, 0.7)
         end
         self.facing = self:windNow()
+        -- el viento ARRASTRA granizo: entra por el lado de donde sopla, a la altura de un jugador
+        if (self.gustN or 0) > 0 and t >= FADE and t < BLOW_T - 0.6 then
+            local every = (BLOW_T - 0.6 - FADE) / GUST_HAIL[ph]
+            if t >= FADE + (GUST_HAIL[ph] - self.gustN) * every then
+                self.gustN = self.gustN - 1
+                self:gustStone(level)
+            end
+        end
         if t >= BLOW_T then
             self.swapWarned = false
             self.idleT = IDLE_T[ph]
@@ -604,7 +673,7 @@ function TF:netPackExtra()
     out[#out + 1] = #self.hail
     for _, h in ipairs(self.hail) do
         local n = #out
-        out[n + 1], out[n + 2], out[n + 3], out[n + 4], out[n + 5] = h.id, h.x, math.floor(h.y), math.floor(h.t * 100), h.broke and 1 or 0
+        out[n + 1], out[n + 2], out[n + 3], out[n + 4], out[n + 5] = h.id, math.floor(h.x), math.floor(h.y), math.floor(h.t * 100), h.broke and 1 or 0
     end
     return out
 end
@@ -788,7 +857,7 @@ return {
     boss = { title = 'TIFÓN' },
     hide = Boss.HIDE,
     defaults = { points = 30 },
-    props = Boss.props({ hp = 6, hpPerPlayer = 2 }, {
+    props = Boss.props({ hp = 9, hpPerPlayer = 2 }, {
         Boss.WEAR_PROP,
         { key = 'angerAt', kind = 'number', label = 'Fase 2 con (fracción de vida)', group = G, default = 0.5,
           min = 0.2, max = 0.95, step = 0.05 },

@@ -20,7 +20,7 @@ Sounds: `queenBite` (her own) and `plantBite` (Lanzas, shared with the small Pla
 
 ## The fight
 
-Hp 8 + 3 per extra player. Phases at 2/3 and 1/3 of her health. Her body can be walked through and never hurts.
+Hp 12 + 3 per extra player (8 until 0.5.300). Phases at 2/3 and 1/3 of her health. Her body can be walked through and never hurts.
 
 - **Lanzas** (the user's name for the stalks that sprout from walls; `self.mouths` in code: `warn` → `out` → `seek` → `lunge` → `hold`, `shut` or `camp` → `back`): the socket opens 2.4-5.5 tiles from you, up to 9.5 if nothing nearer fits; on the floor never within 2.2 tiles horizontally, never within 2.5 tiles of another. Standing on an opening hole closes it. It peeks, then winds up for 0.8 / 0.68 / 0.56 s: it aims, shrinks back and trembles more and more, and blinks red for the last 0.24 s, when its aim is fixed and you should move. Then it lunges straight at 1300-1700 px/s, past where you were (up to 10 tiles, stopping at solid tiles). **Any contact swallows instantly**, from when it peeks until the lunge ends; it does no other damage: mash to get out, −1 every 1.75 s (`PlayerGulp`, `gulpBy`). A Lanza that missed is finished: it no longer aims or swallows; 40 % stay still and closed (`camp`) for 2.5-4 s. They turn gradually while aiming (3 / 3.5 / 4 rad/s). Up to 2 / 3 / 4 at once, 1-3 sprouting together, every 2.4 / 1.9 / 1.5 s; **when you are above the floor or vines are out, up to 3 / 4 / 5, every 1.1 / 0.9 / 0.75 s**, from the ceiling and walls only. **When no player is free, the others retract, none sprout, and 1.5 s pass after you get out.**
 - **She bites too:** within about 2.3 tiles she opens her lobes (`bite_wind`, 0.16 / 0.13 / 0.1 s, much shorter than the small Plant's 0.3 s), then shuts, catching anyone within 2.6 tiles (`hold` if she caught you, `chomp_miss` if not). Cooldown 1.2 s.
@@ -33,6 +33,11 @@ Hp 8 + 3 per extra player. Phases at 2/3 and 1/3 of her health. Her body can be 
 ## Single player, server, client
 
 What swallows comes from each mouth's state (`netPackExtra`: phase, mouths, seeds). Stalks are local, each client's `SegmentChain`. Protocol 103.
+
+- **0.5.300** (the first boss balance test, [boss-balance-2026-12](../design/boss-balance-2026-12.md) § 4.5: the easiest of seven — 34 s and 0-1 hits from Easy
+  to Hard — for a secret boss): health 8 → 12; every wait 20 % shorter (`MOUTH_CD` 1.9 / 1.5 / 1.2, `UP_CD` 0.9 / 0.72
+  / 0.6, `CHOMP_CD` 0.95, `VINE_CD` 10.5 / 8.8 / 7.2, `SPIT_CD` 6 / 4.8 / 4); from Hard one more Lanza at once and
+  sprouting together (`DIFF_MOUTH`).
 
 ## Tests
 

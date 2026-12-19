@@ -40,13 +40,13 @@ centre (row 9) to dodge the charge and the waves (0.5.81: one tile lower than in
      into it = 1 HP and a big push) → into a wall: 'bonk' (armoured) and DEBRIS falls from the ceiling (`ROCKS` 4 / 6:
      one above each player, the rest anywhere; a SHADOW warns `ROCK_WARN` 0.75 s; 1 HP). Angry: two charges in a row.
   2. **Toss**: tears a CHUNK of the floor it stands on (0.5.78; see below) ('toss_wind') and throws it in an arc onto the player ('toss';
-     1 HP; it shatters on landing). Angry: two blocks.
+     1 HP; it shatters on landing). Angry: two blocks (one since 0.5.300).
   3. **Wing leap**: 'leap_wind' (the target mark) → 'leap' (wings buzzing) → 'slam': two shockwaves along the floor
      (`BossWaves`, 1 HP). Landing ON A PAN fires the other pan (`Scale.slamUnder`, × `SLAM_POWER` 1.5): a player there
      shoots up and, hitting the ceiling, loses 1 (`HIT_CEIL`). With a player standing on a pan it jumps to the OTHER
      one `PAN_BAIT` 65 % of the time — so stand on a pan to bait it, step off before it lands, get on the other pan
      and ground-pound.
-- **Angry** (under `rageAt` 0.5): faster, double charge, double toss, and FLYING Rhino Beetles appear near the ceiling
+- **Angry** (under `rageAt` 0.5): faster, double charge, (double toss until 0.5.300), and FLYING Rhino Beetles appear near the ceiling
   (reserve minions, `def.summons` with `wings`, `movement` 'fly', free flight in the upper half of the zone; they patrol
   and never charge; a stomp drops them on their back, righted they fly again — [enemies](../entities/enemies.md#rhino-beetle-beetle-0576--jungle-only);
   `MINIONS` easy 1 · normal / hard 2 · extreme / xtra 3).
@@ -144,6 +144,14 @@ centre (row 9) to dodge the charge and the waves (0.5.81: one tile lower than in
 - **"It takes forever to jump to the scale":** `camp` went up +10 per launch with no cap (21 in Easy, 30-40 s to
   forget). Now it never passes `CAMP_LAUNCH` (10) and `CAMP_DOWN` depends on the difficulty: Easy 1.0 · Normal 0.6 ·
   Hard 0.4 · Extreme/Xtra 0.3 per second (≈ 4 s off the pans after a launch on Easy, 13 s on Extreme/Xtra).
+
+## 0.5.300 changes ([boss-balance-2026-12](../design/boss-balance-2026-12.md) § 4.3 and the user's note)
+
+- **The pound through the raised pan:** climbing to the raised pan from the wall ledge, the top of the jump left the
+  player's feet 3-4 px INSIDE the plank (it looked like standing on it) and the ground pound went through to the floor.
+  Player rule, every one-way surface: falling, feet up to `ONEWAY_SNAP` 10 px below its face land on it
+  (`PlayerCollision`). Harness case `pound_dentro`.
+- `FLIP_T` +0.5 s on Hard, Extreme and Xtra (6 / 5, 5.7 / 4.7, 5.5 / 4.5); angry it throws ONE chunk, not two.
 
 ## How to extend
 

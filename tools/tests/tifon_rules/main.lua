@@ -15,6 +15,9 @@
 --   fase         a mitad de vida pasa a la fase 2 y ruge al volver a vagar
 --   derrota      el último golpe: se va hacia arriba, libera la zona y suelta la astilla
 --   red          netPackExtra → otro (cliente): fase, viento, marcas, arcos, granizo iguales; su aire empuja igual
+--   viento_granizo  el soplo arrastra granizo de lado: al descubierto da, tras la chimenea no; 3 piedras por soplo
+--   cruza        cruza al lado de la arena lejos del jugador y sopla desde allí
+--   ensena       el primer soplo viene del lado de la chimenea que te tapa; al descubierto espera y luego ataca
 --
 --   tools/tests/run.sh tifon_rules   (CASE=nombre)
 io.stdout:setvbuf('no')
@@ -321,6 +324,93 @@ function CASES.granizo()
     stepAll(level, es, {}, 3.1, function() hold(); most = math.max(most, #boss.hail) end)
     check('granizo', most >= 3 and boss.state == 'idle', ('granizada: hasta %d piedras a la vez, y acaba'):format(most))
 end
+-- 0.5.300 (docs/design/boss-balance-2026-12.md § 4.6): el soplo ARRASTRA granizo de lado; al descubierto te da, tras
+-- la chimenea no; cada soplo trae sus piedras
+function CASES.viento_granizo()
+    local level, es, boss = arena()
+    still(boss, 18 * T)
+    boss.taught = true
+    local hold = freeze(boss)
+    local pa = playerAt(level, 30.3 * T)
+    local ob = pa:getOuterBounds()
+    local z0 = boss:zb()
+    boss.windDir = 1
+    attack(boss, 'blow', 1)
+    boss.deadTimer = 0.3                                    -- (ya soplando)
+    boss.hail = { { id = 1, x = math.floor(pa.x - 3 * T), y = math.floor(ob.y + ob.h / 2), t = 0, broke = false, vx = 700 } }
+    local hp = pa.hp
+    stepAll(level, es, { pa }, 0.6, function() hold(); boss.gustN = 0 end)
+    check('viento_granizo', pa.hp == hp - 1, ('al descubierto, la piedra que trae el viento te da (%d → %d)'):format(hp, pa.hp))
+    -- tras la chimenea de la columna 25 (a su derecha): la piedra choca con ella
+    local pb = playerAt(level, 25 * T + 30)
+    ob = pb:getOuterBounds()
+    boss.hail = { { id = 2, x = math.floor(22 * T), y = math.floor(ob.y + ob.h / 2), t = 0, broke = false, vx = 700 } }
+    hp = pb.hp
+    stepAll(level, es, { pb }, 0.6, function() hold(); boss.gustN = 0; pb.invT = 0 end)
+    check('viento_granizo', pb.hp == hp, ('tras la chimenea no llega (%d → %d)'):format(hp, pb.hp))
+    -- un soplo entero trae GUST_HAIL[1] = 3 piedras desde el lado de donde sopla
+    still(boss, 18 * T)
+    boss.taught = true
+    attack(boss, 'blow', 1)
+    boss.gustN = 3
+    local seen, fromLeft = {}, true
+    stepAll(level, es, {}, 2.7, function()
+        hold()
+        for _, h in ipairs(boss.hail) do
+            if h.vx and not seen[h.id] then seen[h.id] = true; if h.x > z0 + T then fromLeft = false end end
+        end
+    end)
+    local n = 0
+    for _ in pairs(seen) do n = n + 1 end
+    check('viento_granizo', n == 3 and fromLeft, ('un soplo hacia la derecha trae %d piedras, todas desde la izquierda=%s'):format(n, tostring(fromLeft)))
+end
+
+-- CRUZA la arena: al tocarle, se va al lado lejos del jugador y el siguiente ataque es un soplo desde allí
+function CASES.cruza()
+    local level, es, boss = arena()
+    still(boss, 20 * T)
+    boss.taught, boss.crossIn, boss.idleT = true, 1, 0
+    local pa = playerAt(level, 18 * T)
+    local zx0, zx1 = boss:zb()
+    local went, blew
+    stepAll(level, es, { pa }, 8, function()
+        pa.invT = 9
+        if boss.crossX then went = boss.crossX end
+        if boss.state == 'warn' then blew = true; return true end
+    end)
+    check('cruza', went ~= nil and went > (zx0 + zx1) / 2 and blew and boss.x > (zx0 + zx1) / 2 + 3 * T and boss.windDir == -1,
+        ('con el jugador a la izquierda cruza a x=%s (zona %d-%d), está en %d y sopla hacia la izquierda=%s'):format(
+            tostring(went and math.floor(went)), zx0, zx1, math.floor(boss.x), tostring(blew and boss.windDir == -1)))
+end
+
+-- EL PRIMER SOPLO ENSEÑA A CUBRIRSE: con una chimenea que te puede tapar, sopla desde ese lado; al descubierto
+-- espera, y pasado TEACH_WAIT sopla igual
+function CASES.ensena()
+    local level, es, boss = arena()
+    still(boss, 30 * T)
+    boss.taught, boss.crossIn, boss.idleT, boss.attackN = false, 9, 0, 0
+    local pa = playerAt(level, 25 * T + 30)                 -- (a la derecha de la chimenea de la columna 25)
+    stepAll(level, es, { pa }, 0.3, function() pa.invT = 9; if boss.state == 'warn' then return true end end)
+    check('ensena', boss.state == 'warn' and boss.windDir == 1,
+        ('junto a una chimenea: sopla desde ella (estado %s, viento %s)'):format(boss.state, tostring(boss.windDir)))
+    local level2, es2, b2 = arena()
+    still(b2, 30 * T)
+    b2.taught, b2.crossIn, b2.idleT, b2.attackN = false, 9, 0, 0
+    local openX                                              -- (un sitio del tejado sin nada que tape a 3 casillas)
+    for c = 17, 40 do
+        local pt = playerAt(level2, (c + 0.5) * T)
+        if pt.onGround and not b2:sheltered(pt.x, pt.y, -1, 0) and not b2:sheltered(pt.x, pt.y, 1, 0) then openX = pt.x; break end
+    end
+    local pb = playerAt(level2, openX or 29 * T)
+    local waited = 0
+    stepAll(level2, es2, { pb }, 6, function()
+        pb.x, pb.invT = openX or 29 * T, 9
+        if b2.state == 'idle' then waited = waited + DT end
+        if b2.state ~= 'idle' then return true end
+    end)
+    check('ensena', openX ~= nil and waited > 3 and b2.state ~= 'idle', ('al descubierto (x=%s) espera %.1f s y luego ataca (%s)'):format(tostring(openX), waited, b2.state))
+end
+
 function CASES.pisar()
     local level, es, boss = arena()
     still(boss, 22 * T)

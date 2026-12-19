@@ -18,7 +18,7 @@
 --  * Si tiene un jugador debajo detectionTime s: se para, saca los pinchos y
 --    se lanza en picado ('slam'). Cae hasta chocar con lo que haya debajo
 --    (o hasta slamMax casillas): si son bloques rompibles los rompe todos a lo
---    ancho de la nave. Quien esté debajo MUERE. Nunca baja del suelo de su
+--    ancho de la nave. Quien esté debajo pierde lo de los PINCHOS (según la dificultad; en Xtra muere: 0.5.300). Nunca baja del suelo de su
 --    zona: si ahí ya hay un agujero, se clava igual a esa altura.
 --  * Tras el golpe se queda clavado stuckTime s ('stuck') y sube despacio
 --    ('rise'): es el momento de saltarle encima (solo clavado y al empezar a
@@ -309,7 +309,7 @@ function Ship:updateBoss(dt, level)
     end
 end
 
--- El picado mata a quien pille debajo (pinchos y casco de la nave); los pinchos del TECHO son un peligro
+-- El picado daña a quien pille debajo (pinchos y casco de la nave) y los pinchos del TECHO también: un peligro
 -- (`roofHazard`: quitan lo de los pinchos según la dificultad)
 local ROOF_W = 0.92                    -- × el ancho del dibujo: todo lo que se puede pisar arriba
 function Ship:getHazardBoxes()
@@ -343,8 +343,10 @@ function Ship:interact(pa)
     for _, hb in ipairs(self:getHazardBoxes() or {}) do
         local ob = pa:getOuterBounds()
         if ob.x < hb.x + hb.w and ob.x + ob.w > hb.x and ob.y < hb.y + hb.h and ob.y + ob.h > hb.y then
-            if hb.roofHazard then return 'kill', nil, 'hazard', hb end      -- (el techo: un peligro, como los pinchos)
-            return 'kill'
+            -- (el picado y el techo: un PELIGRO, como los pinchos — según la dificultad: Fácil/Normal −1, Difícil/Extremo
+            -- −2, Xtra mata —; 0.5.300, docs/design/boss-balance-2026-12.md § 4.1: antes el picado mataba siempre y era
+            -- todas las muertes de Difícil para arriba)
+            return 'kill', nil, 'hazard', hb
         end
     end
     return Boss.interact(self, pa)

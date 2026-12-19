@@ -27,4 +27,4 @@ The Fortress boss: a ship piloted by the Evil Monster that patrols waypoints and
 - **The pit under the floor** of `fortaleza_malvada` is a **void** (cols 94-111, rows 14-15; [traps-and-mechanisms](../entities/traps-and-mechanisms.md#void-vacío-05299)):
   falling through a block the ship broke is death on every difficulty (before, the spikes there only hurt below Xtra
   and the player could climb back; the boss test logged 459 blocked hits standing in them).
-- Open proposal: its dive kills on contact on every difficulty → a hazard below Xtra ([boss-balance-2026-12](../design/boss-balance-2026-12.md) § 4.1).
+- **The dive is a hazard** (0.5.300, [boss-balance-2026-12](../design/boss-balance-2026-12.md) § 4.1: it caused every death from Hard up): −1 Easy/Normal, −2 Hard/Extreme, death on Xtra, like spikes (before: death on every difficulty).

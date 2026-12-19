@@ -24,7 +24,8 @@
 -- Modificadores:
 --   enemyPace, trapPace, bossPace   ritmo (× tiempo) de enemigos / trampas / jefes
 --   ventDelay                       × lo que tardan los respiraderos en soltar una burbuja de aire
---   bossHp                          × vida de los jefes
+--   bossHp                          × vida de los jefes (0.5.300, docs/design/boss-balance-2026-12.md § 4.7: Normal 1 = el jefe
+--                                   tal cual; Xtra 1,3 — antes 1,15, igual que Extremo: misma vida siempre —)
 --   playerHp                        vida del jugador (3)
 --   invuln                          × tiempo invulnerable tras un golpe o al reaparecer
 --   airTime                         × aire bajo el agua
@@ -57,11 +58,11 @@ Difficulty.DEFAULT = 'normal'
 Difficulty.MODS = {
     easy    = { scoreMult = 0.8, enemyPace = 0.9, trapPace = 0.9, bossPace = 0.8, bossHp = 0.75, playerHp = 4, invuln = 1.3, airTime = 1.4, hazardDmg = 1,
                 sense = 0.8, botRest = 3.5, botChase = 3, ventDelay = 0.8 },
-    normal  = { bossPace = 0.85, bossHp = 0.9, botRest = 2, botChase = 5, hazardDmg = 1 },
+    normal  = { bossPace = 0.85, bossHp = 1.0, botRest = 2, botChase = 5, hazardDmg = 1 },
     hard    = { scoreMult = 1.2, enemyPace = 1.1, trapPace = 1.1, airTime = 0.9, ventDelay = 1.15, hazardDmg = 2 },
     extreme = { scoreMult = 1.5, enemyPace = 1.25, trapPace = 1.3, bossPace = 1.2, bossHp = 1.15, invuln = 0.75, airTime = 0.8, livesStart = 4, hazardDmg = 2,
                 sense = 1.3, botRest = 0.7, botChase = 10, ventDelay = 1.35, bossFood = 15.12 },   -- (0.5.26: un 25 % menos que 11,34)
-    xtra    = { scoreMult = 2, enemyPace = 1.25, trapPace = 1.3, bossPace = 1.2, bossHp = 1.15, invuln = 0.75, airTime = 0.8, livesStart = 6, hazardDmg = 0,
+    xtra    = { scoreMult = 2, enemyPace = 1.25, trapPace = 1.3, bossPace = 1.2, bossHp = 1.3, invuln = 0.75, airTime = 0.8, livesStart = 6, hazardDmg = 0,
                 sense = 1.3, botRest = 0.7, botChase = 10, ventDelay = 1.35, botCount = 2, pairHp = 0.65,     -- (restartGame: hasta 0.5.25; ya no, el usuario)
                 bossFury = true, bossFuryPace = 1.2,
                 bossFood = 13.98, bossLives = 70 },   -- (comida 0.5.26: un 35 % menos que 9,09; vidas 0.5.25: un 54 % menos que 31,9 — salían hasta 8 por jefe, el usuario)

@@ -46,8 +46,8 @@ unlocked); Free Play has a ◀ ▶ selector (key F or tap either half); online, 
   stretches what it does on the ground (walking, warnings, waits, attacks). Others: `bossHp` (`Boss:startFight`), `playerHp` (`pa:applyDifficulty()`, called by whoever creates the player
   after binding), `invuln` (hit / respawn), `airTime` (drowning), `hazardDmg` (spikes and lava: `pa:hazardHit()` =
   1 HP + a hop instead of death), `bossExtra` (stage 6). Values: easy .9/.9/.8 pace (0.5.299; it was .8/.8/.7: "so slow it makes you sleepy", the user), boss hp .75, 4 HP, invuln 1.3,
-  air 1.4, hazardDmg 1; normal = boss pace .85, hp .9 (levels as today); hard = enemies/traps 1.1, air .9 (bosses as
-  today); extreme 1.25/1.3/1.2, boss hp 1.15, invuln .75, air .8. Online: `set_mode { difficulty = id | 'none' }` →
+  air 1.4, hazardDmg 1; normal = boss pace .85, hp 1 (levels as today; boss hp .9 until 0.5.300); hard = enemies/traps 1.1, air .9 (bosses as
+  today); extreme 1.25/1.3/1.2, boss hp 1.15, invuln .75, air .8; xtra as extreme with boss hp 1.3 (0.5.300: it was 1.15, so Extreme and Xtra always had the same health — [boss-balance-2026-12](../design/boss-balance-2026-12.md) § 4.7). Online: `set_mode { difficulty = id | 'none' }` →
   `room.difficulty` → `game_init.difficulty` (no room UI yet; additive, no protocol bump). Story: a NEW save asks the
   difficulty (`StorySlotState` picker; Extreme / Xtra locked until `Save.global().unlocked`); `AdventureState` takes
   `args.difficulty`. Harness `difficulty_rules`; `online_smoke DIFF=easy`.

@@ -280,6 +280,10 @@ function PlayerAdventure:moveAndCollide(level, dx, dy)
     end
 
     -- Y
+    -- (MARGEN de lo traspasable — 0.5.300, el usuario: subiendo a través del platillo de la Balanza, la cima del salto
+    -- le dejaba los pies 3-4 px DENTRO de la tabla — se veía encima — y el ground pound la atravesaba. Bajando, unos
+    -- pies hasta ONEWAY_SNAP px por debajo de la cara de una plataforma o cuerpo de un solo sentido también se apoyan)
+    local ONEWAY_SNAP = 10
     local prevFoot = self.y + yoff - OUTER_YOFF + hh - lift     -- (misma referencia que de pie; subido el escalón)
     y = y + dy
     local groundTop                                     -- (la cara de la casilla en la que se apoya, si alguna)
@@ -301,7 +305,7 @@ function PlayerAdventure:moveAndCollide(level, dx, dy)
                     -- `passAbove` (y del mundo): las plataformas cuya cara está por ENCIMA se atraviesan cayendo (un
                     -- jefe que salta a por alguien que está debajo: types/bosses/mirror.lua). Los bloques, no
                     if self.passAbove and top < self.passAbove - 8 then passing = true end
-                    ok = not passing and prevFoot<=top+2
+                    ok = not passing and prevFoot<=top+2+ONEWAY_SNAP
                 end
                 if ok and (not best or top < best) then best, bestT = top, t end
             end
@@ -386,7 +390,7 @@ function PlayerAdventure:moveAndCollide(level, dx, dy)
                     -- (apoyado ya en algo MÁS ALTO — una casilla, otro cuerpo —: manda lo más alto; si no, montado en
                     -- la cabina que queda unos px por debajo de su estación, lo volvía a bajar a ella al subir el escalón)
                     local higher = groundTop and groundTop < ob.y - 0.5
-                    if not passing and not higher and (dy > 0 or riding) and (footWas <= wasTop + 2 + up or (ramp and self.vy >= 0 and y + hh <= ob.y + 20))
+                    if not passing and not higher and (dy > 0 or riding) and (footWas <= wasTop + 2 + up + (o.oneway and ONEWAY_SNAP or 0) or (ramp and self.vy >= 0 and y + hh <= ob.y + 20))
                        and y + hh >= ob.y - (riding and (ramp and 16 or 8) or 0) then
                         -- (en la BANDA, bajando con los pies metidos como mucho lo que sube un escalón también se apoya:
                         -- la revisión — un saltito subiendo la escalera dejaba los pies bajo la línea y la atravesaba —)

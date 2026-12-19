@@ -88,3 +88,4 @@ state + x + phase. Protocol 61; 129 for the rework.
   solid blocks, `rageMode` never, charge in shallow water).
 - 0.5.237 one look per island (`isleArt`, the small pufferfish's island variants + `<isle>-spine.png`); the cove is
   Coast, so the fight looks as before.
+- 0.5.300 (the first boss balance test, [boss-balance-2026-12](../design/boss-balance-2026-12.md) § 4.2: on Xtra it hurt more per minute than both world-4 bosses, 10.7): on **Extreme and Xtra** one spine ring fewer per volley (`BURSTS_N` − 1) and `EASE_WARN` 0.15 s more on the puff and spine warnings (`EASE`).
