@@ -961,6 +961,9 @@ function GB:debugBoxes()
 end
 
 local G = 'Escarabajo Rinoceronte Gigante'
+-- PERFIL DE DIFICULTAD (D1, docs/design/boss-balance-2026-12-r2.md; Difficulty.dt): sus estados de AVISO (y lo que ya escala él por dificultad, que no se escala dos veces)
+Boss.profile(GB, { charge_wind = true, toss_wind = true, leap_wind = true }, { diff = { easy = { open = 1 }, normal = { open = 1 }, hard = { open = 1 }, extreme = { open = 1 }, xtra = { open = 1 } } })
+
 return {
     name = 'giantbeetle', label = 'Escarabajo Rinoceronte Gigante', category = 'Jefes',
     description = 'El jefe del templo de la jungla. Acorazado: solo se le golpea PATAS ARRIBA. Con él en un platillo de la '

@@ -545,6 +545,9 @@ function Ship:render(camX, camY)
     love.graphics.setColor(1, 1, 1, 1)
 end
 
+-- PERFIL DE DIFICULTAD (D1, docs/design/boss-balance-2026-12-r2.md; Difficulty.dt): sus estados de AVISO
+Boss.profile(Ship, { prep = true })
+
 return {
     name = 'miniboss1', label = 'Nave Malvada', category = 'Jefes',
     description = 'Nave que patrulla por su ruta y se lanza en picado rompiendo el suelo.',

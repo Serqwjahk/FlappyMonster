@@ -848,6 +848,9 @@ function TF:debugBoxes()
 end
 
 local G = 'Tifón'
+-- PERFIL DE DIFICULTAD (D1, docs/design/boss-balance-2026-12-r2.md; Difficulty.dt): sus estados de AVISO
+Boss.profile(TF, { warn = true })
+
 return {
     name = 'tifon', label = 'Tifón (Soplón Supremo)', category = 'Jefes',
     description = 'Jefe secreto de la fortaleza: una nube de tormenta. Sopla toda la zona (cúbrete tras una chimenea o una caja), '

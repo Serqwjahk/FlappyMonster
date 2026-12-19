@@ -1569,6 +1569,9 @@ P.SPIT_AT = SPIT_AT; P.SPIT_WIND = SPIT_WIND; P.SPLAT_AT = SPLAT_AT; P.T = T; P.
 require('src/world/entities/types/bosses/SnowbossRender')(Snow, P)          -- (El DIBUJO de la Gran Bola de Nieve (snowboss.lua))
 
 local G = 'Bola de nieve'
+-- PERFIL DE DIFICULTAD (D1, docs/design/boss-balance-2026-12-r2.md; Difficulty.dt): sus estados de AVISO
+Boss.profile(Snow, { windup = true, leap_wind = true, slam_up = true, slam_hold = true })
+
 return {
     name = 'snowboss', label = 'Gran Bola de Nieve', category = 'Jefes',
     description = 'Jefe de hielo en 3 fases que la encogen: rueda, escupe bolas, salta a las plataformas y da '

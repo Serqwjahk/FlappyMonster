@@ -693,6 +693,17 @@ function Boss:jumpAhead(level, dir, speed, g, maxCells, halfW, feet)
     end
     return nil
 end
+-- PERFIL DE DIFICULTAD del tipo (D1 de docs/design/boss-balance-2026-12-r2.md; Difficulty.dt): `tells` = sus estados de
+-- AVISO (cogiendo impulso, apuntando, la marca…); los de ataque y ocasión salen de ATTACKS / OPENINGS (u `opens`, si
+-- sus ocasiones no son OPENINGS); `diff` = lo que cambia él por dificultad { easy = { tell, open, attack, rest }, … }
+function Boss.profile(cls, tells, opts)
+    local t = cls.tuning
+    t.PROFILE, t.TELLS = true, tells or {}
+    if opts and opts.opens then t.OPEN_STATES = opts.opens end
+    if opts and opts.diff then t.DIFF = opts.diff end
+    return cls
+end
+
 -- Cuántas casillas sólidas seguidas hay justo delante (dir), desde los pies hacia arriba (hasta maxCells)
 function Boss:wallAhead(level, dir, feet, maxCells)
     local T = TILE_PX

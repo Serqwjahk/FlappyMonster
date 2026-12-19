@@ -1041,6 +1041,9 @@ function MG:renderGlow(camX, camY)
 end
 
 local G = 'Mega Crabby lúgubre'
+-- PERFIL DE DIFICULTAD (D1, docs/design/boss-balance-2026-12-r2.md; Difficulty.dt): sus estados de AVISO
+Boss.profile(MG, { aim = true, ping = true, ceil_ping = true }, { opens = { tired = true, dazzled = true } })
+
 return {
     name = 'megagloomy', label = 'Mega Crabby lúgubre', category = 'Jefes',
     description = 'Jefe de los niveles A OSCURAS, sobre todo de tierra. Ciego: ronda buscándote y SOLO ataca si hay un "!" ROJO: '

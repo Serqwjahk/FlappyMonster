@@ -989,6 +989,9 @@ function GP:debugBoxes()
 end
 
 local G = 'Pez Globo Gigante'
+-- PERFIL DE DIFICULTAD (D1, docs/design/boss-balance-2026-12-r2.md; Difficulty.dt): sus estados de AVISO (y lo que ya escala él por dificultad, que no se escala dos veces)
+Boss.profile(GP, { charge_warn = true, flop_wind = true, puff_warn = true, spines_warn = true, whirl_warn = true }, { diff = { extreme = { tell = 1 }, xtra = { tell = 1 } } })
+
 return {
     name = 'giantpuffer', label = 'Pez Globo Gigante', category = 'Jefes',
     description = 'El pez globo en grande, con la marea: nadando se hincha, dispara aros de púas con un hueco, embiste '

@@ -1170,6 +1170,9 @@ function Mirror:render(camX, camY)
     if st == 'ko' or (st == 'recover' and self.missed) then PlayerAdventure.drawStunStars(self.x - camX, self.y - camY, nil, 'front') end  -- (delante)
 end
 
+-- PERFIL DE DIFICULTAD (D1, docs/design/boss-balance-2026-12-r2.md; Difficulty.dt): sus estados de AVISO (y lo que ya escala él por dificultad, que no se escala dos veces)
+Boss.profile(Mirror, { warp_out = true, portal = true, perch = true }, { diff = { easy = { open = 1 }, normal = { open = 1 }, hard = { open = 1 }, extreme = { open = 1 }, xtra = { open = 1 } } })
+
 return {
     name = 'mirror', label = 'Jefe Espejo', category = 'Jefes',
     description = 'Jefe que copia los movimientos de los jugadores con retraso, con los colores invertidos.',

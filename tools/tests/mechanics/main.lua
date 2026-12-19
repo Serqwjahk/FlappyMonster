@@ -5143,10 +5143,12 @@ function cases.aire_tiempo_real()
     local bossGround = D.dt(b, 0.1)
     b.onGround, b.vy = false, -300
     local bossAir = D.dt(b, 0.1)
+    b.onGround, b.vy, b.state = true, 0, 'charge_wind'        -- (con PERFIL — D1 —: su aviso dura ×1,4 en Fácil)
+    local bossTell = D.dt(b, 0.1)
     D.bind(nil)
-    check('aire_tiempo_real', math.abs(air - 0.1) < 1e-9 and math.abs(ground - 0.09) < 1e-9 and math.abs(bossGround - 0.08) < 1e-9
-        and math.abs(bossAir - 0.1) < 1e-9,
-        ('Fácil: Gummy por el aire %.3f, en el suelo %.3f · jefe en el suelo %.3f, saltando %.3f (paso 0,1)'):format(air, ground, bossGround, bossAir))
+    check('aire_tiempo_real', math.abs(air - 0.1) < 1e-9 and math.abs(ground - 0.09) < 1e-9 and math.abs(bossGround - 0.1) < 1e-9
+        and math.abs(bossAir - 0.1) < 1e-9 and math.abs(bossTell - 0.1 / 1.4) < 1e-9,
+        ('Fácil: Gummy por el aire %.3f, en el suelo %.3f · jefe en el suelo %.3f (con perfil: a tiempo real), saltando %.3f, avisando %.3f (paso 0,1)'):format(air, ground, bossGround, bossAir, bossTell))
 end
 
 -- La NAVE MALVADA: pinchos en el techo patrullando (subirse encima quita lo de los pinchos), guardados clavada

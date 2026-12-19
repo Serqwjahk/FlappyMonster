@@ -1081,6 +1081,9 @@ P.INTRO = INTRO; P.MS = MS; P.SIDES = SIDES; P.SPIKE_HW = SPIKE_HW; P.SUMMON_WAR
 require('src/world/entities/types/bosses/MegacrabbyDeath')(Mega, P)     -- (la muerte: patalea, se levanta y huye)
 require('src/world/entities/types/bosses/MegacrabbyRender')(Mega, P)    -- (el dibujo; también del helado y del lúgubre)
 
+-- PERFIL DE DIFICULTAD (D1, docs/design/boss-balance-2026-12-r2.md; Difficulty.dt): sus estados de AVISO
+Boss.profile(Mega, { aim = true, windup = true, wallaim = true })
+
 return {
     name = 'megacrabby', label = 'Mega Crabby', category = 'Jefes',
     description = 'Crabby gigante: persigue y embiste; trepa al techo y cae de cabeza (su pincho mata). '

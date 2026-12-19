@@ -826,6 +826,9 @@ function NC:debugBoxes()
     return out
 end
 
+-- PERFIL DE DIFICULTAD (D1, docs/design/boss-balance-2026-12-r2.md; Difficulty.dt): sus estados de AVISO
+Boss.profile(NC, { aim_net = true, sweep_warn = true })
+
 return {
     name = 'netcopter', label = 'Redcóptero', category = 'Flappy', flappyOnly = true, pace = 'bossPace',
     description = 'Jefe del Valle (solo niveles Flappy): el Monstruo Malvado en su máquina de chatarra. Dispara redes, '

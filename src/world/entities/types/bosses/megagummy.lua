@@ -1153,6 +1153,9 @@ end
 
 local G = 'Rey Gummy'
 local GG = 'Guardia real'
+-- PERFIL DE DIFICULTAD (D1, docs/design/boss-balance-2026-12-r2.md; Difficulty.dt): sus estados de AVISO
+Boss.profile(MG, { flop_wind = true }, { opens = { dazed = true } })
+
 return {
     name = 'megagummy', label = 'Rey Gummy', category = 'Jefes',
     description = 'Un Gummy gigante con corona. Persigue a saltitos; su PANZAZO (marca dónde cae) suelta olas de '

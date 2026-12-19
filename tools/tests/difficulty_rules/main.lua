@@ -110,9 +110,16 @@ function cases.categorias()
     gdef.pace = false
     local out = Difficulty.dt(es[1], 1)
     gdef.pace = nil
-    check('categorias', k.gummy == 0.9 and k.spikefall == 0.9 and k.megagummy == 0.8 and k.star == 1 and k.trampoline == 1 and out == 1,
-        ('Fácil: enemigo ×%s, trampa ×%s, jefe ×%s, estrella ×%s, trampolín ×%s; con pace=false ×%s'):format(k.gummy, k.spikefall,
-         k.megagummy, k.star, k.trampoline, out))
+    -- (el Rey Gummy tiene PERFIL — D1, Boss.profile —: en Fácil anda a tiempo real, su aviso dura ×1,4 y su ocasión ×1,4)
+    local mg
+    for _, e in ipairs(es) do if e.def.name == 'megagummy' then mg = e end end
+    mg.state = 'flop_wind'; local tell = Difficulty.dt(mg, 1)
+    mg.state = 'dazed'; local open = Difficulty.dt(mg, 1)
+    mg.state = 'flop_air'; mg.onGround = true; local atk = Difficulty.dt(mg, 1)
+    check('categorias', k.gummy == 0.9 and k.spikefall == 0.9 and k.megagummy == 1 and k.star == 1 and k.trampoline == 1 and out == 1
+        and math.abs(tell - 1 / 1.4) < 1e-6 and math.abs(open - 1 / 1.4) < 1e-6 and atk == 1,
+        ('Fácil: enemigo ×%s, trampa ×%s, jefe andando ×%s (aviso ×%.2f, ocasión ×%.2f, ataque ×%s), estrella ×%s, trampolín ×%s; con pace=false ×%s'):format(
+         k.gummy, k.spikefall, k.megagummy, tell, open, atk, k.star, k.trampoline, out))
 end
 
 function cases.jefe()

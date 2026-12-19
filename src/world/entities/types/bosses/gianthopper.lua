@@ -649,6 +649,9 @@ function GH:debugBoxes()
 end
 
 local G = 'Saltarín Gigante'
+-- PERFIL DE DIFICULTAD (D1, docs/design/boss-balance-2026-12-r2.md; Difficulty.dt): sus estados de AVISO
+Boss.profile(GH, { crouch = true, flare_wind = true })
+
 return {
     name = 'gianthopper', label = 'Saltarín Gigante', category = 'Jefes',
     description = 'El Saltarín de cueva en grande, A OSCURAS: solo ve la luz (tu linterna, su farol, su fogonazo) y salta '

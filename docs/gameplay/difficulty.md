@@ -144,6 +144,32 @@ unlocked); Free Play has a ◀ ▶ selector (key F or tap either half); online, 
   or water. `bossdrops.lua`; harness `difficulty_rules` (`ayuda`). The server's Sound stub gained `playAt` (the
   director's drop sound crashed the online room).
 
+## Boss difficulty profiles (0.5.303)
+
+The user's note 10 of the second boss test ("the difficulty should change the challenge, the patterns, the openings…
+without destroying the natural rhythm of the fights nor the game's physics"; D1 of
+[boss-balance-2026-12-r2](../design/boss-balance-2026-12-r2.md)). A boss with a PROFILE (`Boss.profile(cls, tells,
+{ opens, diff })` in its file) is no longer slowed down or sped up as a whole by `bossPace`. `Difficulty.dt` looks
+at what it is doing:
+
+| Its state | Multiplier | Easy | Normal | Hard | Extreme | Xtra |
+|---|---|---|---|---|---|---|
+| a TELL (`tells`: winding up, aiming, the mark) | lasts × `bossTell` | 1.4 | 1.15 | 1 | 0.9 | 0.85 |
+| an OPENING (`OPENINGS` or `opens`) | lasts × `bossOpen` | 1.4 | 1.15 | 1 | 0.9 | 0.85 |
+| an ATTACK (`ATTACKS`, not a tell) | speed × `bossAttack` | 1 | 1 | 1 | 1.05 | 1.1 |
+| anything else (walking, waiting) | speed × `bossRest` | 1 | 1 | 1 | 1.15 | 1.2 |
+
+So Easy never moves in slow motion: it gives more time to READ the tells and to HIT in the openings; Extreme / Xtra
+shorten both and hurry the waits. In the air everything is real time (as before) and entrances too. The Xtra fury
+multiplies on top. A boss that already scales something per difficulty overrides that knob in `diff` so it is not
+scaled twice: the Beetle (`FLIP_T`), the Scorpion (`STUCK_T`), the Mirror (`RECOVER_MISS`) keep `open = 1`; the
+Pufferfish keeps `tell = 1` on Extreme / Xtra (its `EASE`). Profiled (0.5.303): King Gummy, Pufferfish, Mega Crabby
+(and the Icy one), Beetle, Queen, Evil Ship, Typhoon, Snowball, Hopper, Mega Gloomy, Mirror (and the Monster),
+Net-Copter. Not profiled: the Groove Crab (its clock is the song: `pace = false`), the Mirror chase (`pace = false`),
+the Metronome Golem (being replaced). Extras that exist only from some difficulty stay in each boss (the Queen's extra
+mouth, the Net-Copter's nets, the Groove's golden notes…). Harnesses: `difficulty_rules categorias`, `mechanics
+aire_tiempo_real`.
+
 ## Damage rework (0.5.190, the user: "almost every classic enemy kills on contact, that is too OP even for Xtra Extreme")
 
 - **Enemies:** the common prop `onTouch` now defaults to `hurt` (1 HP, every difficulty); a placement set by hand to

@@ -932,6 +932,9 @@ function Q:debugBoxes()
 end
 
 local G = 'Reina Carnívora'
+-- PERFIL DE DIFICULTAD (D1, docs/design/boss-balance-2026-12-r2.md; Difficulty.dt): sus estados de AVISO
+Boss.profile(Q, { bite_wind = true, spit_wind = true, vine_wind = true, warn = true })
+
 return {
     name = 'carnqueen', label = 'Reina Carnívora', category = 'Jefes',
     description = 'Jefa secreta de la jungla, enraizada. Lanzas que brotan del suelo, las paredes y el techo y te tragan; escupe '

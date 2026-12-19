@@ -57,12 +57,16 @@ Difficulty.DEFAULT = 'normal'
 
 Difficulty.MODS = {
     easy    = { scoreMult = 0.8, enemyPace = 0.9, trapPace = 0.9, bossPace = 0.8, bossHp = 0.75, playerHp = 4, invuln = 1.3, airTime = 1.4, hazardDmg = 1,
+                bossTell = 1.4, bossOpen = 1.4, bossRest = 1, bossAttack = 1,
                 sense = 0.8, botRest = 3.5, botChase = 3, ventDelay = 0.8 },
-    normal  = { bossPace = 0.85, bossHp = 1.0, botRest = 2, botChase = 5, hazardDmg = 1 },
+    normal  = { bossPace = 0.85, bossHp = 1.0, botRest = 2, botChase = 5, hazardDmg = 1,
+                bossTell = 1.15, bossOpen = 1.15, bossRest = 1, bossAttack = 1 },
     hard    = { scoreMult = 1.2, enemyPace = 1.1, trapPace = 1.1, airTime = 0.9, ventDelay = 1.15, hazardDmg = 2 },
     extreme = { scoreMult = 1.5, enemyPace = 1.25, trapPace = 1.3, bossPace = 1.2, bossHp = 1.15, invuln = 0.75, airTime = 0.8, livesStart = 4, hazardDmg = 2,
+                bossTell = 0.9, bossOpen = 0.9, bossRest = 1.15, bossAttack = 1.05,
                 sense = 1.3, botRest = 0.7, botChase = 10, ventDelay = 1.35, bossFood = 15.12 },   -- (0.5.26: un 25 % menos que 11,34)
     xtra    = { scoreMult = 2, enemyPace = 1.25, trapPace = 1.3, bossPace = 1.2, bossHp = 1.3, invuln = 0.75, airTime = 0.8, livesStart = 6, hazardDmg = 0,
+                bossTell = 0.85, bossOpen = 0.85, bossRest = 1.2, bossAttack = 1.1,
                 sense = 1.3, botRest = 0.7, botChase = 10, ventDelay = 1.35, botCount = 2, pairHp = 0.65,     -- (restartGame: hasta 0.5.25; ya no, el usuario)
                 bossFury = true, bossFuryPace = 1.2,
                 bossFood = 13.98, bossLives = 70 },   -- (comida 0.5.26: un 35 % menos que 9,09; vidas 0.5.25: un 54 % menos que 31,9 — salían hasta 8 por jefe, el usuario)
@@ -120,6 +124,26 @@ function Difficulty.dt(e, dt)
     -- (las ENTRADAS de los jefes — su zona en 'intro' — van a tiempo real: son cine, no pelea; en Fácil la del Mega
     -- Crabby del Mashup acababa después de que la música empezara la pelea: 2026-12-19)
     if e.zone and e.zone.state == 'intro' then return dt end
+    -- PERFIL POR JEFE (2026-12-19, D1 de docs/design/boss-balance-2026-12-r2.md; el usuario: «que la dificultad cambie
+    -- el desafío, los avisos, las ocasiones… sin destruir el ritmo ni la física»): un jefe con perfil (`Boss.profile`)
+    -- no va más lento ni más rápido entero: sus AVISOS duran `bossTell` veces (Fácil 1,4: más tiempo para leerlos), sus
+    -- OCASIONES `bossOpen` veces, sus ATAQUES van a `bossAttack` y lo demás — andar, esperas — a `bossRest` (1 en
+    -- Fácil y Normal: nada de cámara lenta; Extremo / Xtra, más deprisa). Cada jefe puede cambiar un valor por
+    -- dificultad (`tuning.DIFF`: lo que ya escala él mismo, p. ej. su propio tiempo tumbado por dificultad)
+    local tn = e.tuning
+    if tn and tn.PROFILE then
+        local own = tn.DIFF and tn.DIFF[boundId or '']
+        local st = e.state
+        local m
+        if tn.TELLS and tn.TELLS[st] then m = 1 / ((own and own.tell) or bound.bossTell or 1)
+        elseif (tn.OPEN_STATES or tn.OPENINGS) and (tn.OPEN_STATES or tn.OPENINGS)[st] then m = 1 / ((own and own.open) or bound.bossOpen or 1)
+        elseif tn.ATTACKS and tn.ATTACKS[st] then m = (own and own.attack) or bound.bossAttack or 1
+        else m = (own and own.rest) or bound.bossRest or 1 end
+        if bound.bossFury and e.furyActive and e:furyActive() then
+            m = m * ((e.tuning and e.tuning.FURY_PACE) or bound.bossFuryPace or 1)
+        end
+        return dt * m
+    end
     return dt * k
 end
 

@@ -850,6 +850,9 @@ function GS:debugBoxes()
 end
 
 local G = 'Escorpión Triple Aguijón'
+-- PERFIL DE DIFICULTAD (D1, docs/design/boss-balance-2026-12-r2.md; Difficulty.dt): sus estados de AVISO (y lo que ya escala él por dificultad, que no se escala dos veces)
+Boss.profile(GS, { claw_wind = true, join_coil = true, join_wind = true, leap_wind = true, split_aim = true, split_coil = true }, { diff = { easy = { open = 1 }, normal = { open = 1 }, hard = { open = 1 }, extreme = { open = 1 }, xtra = { open = 1 } } })
+
 return {
     name = 'giantscorpion', label = 'Escorpión Triple Aguijón', category = 'Jefes',
     description = 'Jefe secreto del volcán. Tres clics de matraca: se enrollan (un golpe fuerte que se queda CLAVADO, la '
