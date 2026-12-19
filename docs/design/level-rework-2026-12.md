@@ -2,7 +2,7 @@
 
 **Status: APPROVED by the user (2026-12-16, verdicts in §10). World 1 and 2 sketches approved (§11); 1-2 and 1-3 BUILT (not played yet). Entities
 now wait for the player (§12, built). Worlds 1, 2, 4, 5 and 6 done (6-B and the 6-boss approach not played; world 3 kept).
-World 7 BUILT (§19). Next: the user plays worlds 6 and 7 in order (6-2…6-4: more pressure or not); then world 8.**
+Worlds 7 and 8 BUILT (§19, §20). Next: the user plays worlds 6, 7 and 8; then the secret lairs and the online-only levels (§7.9, §7.10).**
 
 The user (2026-12-16): the levels Claude generated in the first batches all look like the same level slightly
 remixed. Find every one of them, compare them with the levels the user made by hand (structure, layout, decoration),
@@ -979,6 +979,33 @@ First zone: player 6.9 s, bot 6.0 s.
 great grotto with an upper road (islands) and a lower one (rocks that block the light, moths). The gate before the
 arena is locked; its KEY is in the nest, bottom left (important sign `tut.mothkey`). Decorate with `--dress`.
 
+## 20. World 8 — Volcano: built 2026-12-19 (not played yet)
+
+Generators `tools/levelgen/levels_rework_<level>.py`. `lluvia_pinchos`, `huida_del_espejo` and `ruta_del_espejo` are kept.
+
+**8-1 `carrera01`** (206 × 40, it was 96 × 17): the old trail is copied cell by cell (+60 columns, +12 rows) between a
+new opening and a new ending. Its ceiling spikes and ceiling Crabbies are gone (they hung from the frame: now open sky).
+- **The slope** (2-61): over three lava streams by basalt columns, or inside by the LAVA TUBE. A cracked rock wall shuts
+  the way (important sign `tut.rockwall`); the only bomb is in the tube: required.
+- **The crater rim** (156-205): the last lake, by the high stones with Gusts or by the islets at lava level (extra life
+  in the wall, a geyser up). Finish on the rim. 3 checkpoints.
+- The module copies from the OLD file, so it refuses to run on the new one (restore it from `05929488` first).
+- The main menu's volcano race keeps running on the OLD trail: `assets/story/sets/menu_volcan.json` (the bot cannot use
+  bombs).
+
+**8-2 `caldera_roja`** (140 × 42): inside the crater, three lava lakes, two ways across each.
+1. SCALES that sink under your weight, or the islets just above the lava.
+2. (below) two CONVEYORS that push you back under falling spikes (a helmet waits at the start), or the ledges above.
+   The gate's Activator and an extra life are at the far end; the belts carry you back.
+3. HIGH GRAVITY: short exact jumps going down, or over the zone by ledges with a Gust.
+The gate (between 1 and 3) is seen before its Activator (important sign `tut.caldera`). Then the way out: mortar and
+falling spikes above, or the tunnel. Secret exit: behind a fake lava curtain, up two ledges from the mortar's rock.
+
+**8-B `cantera_real`** (76 × 34, mirrored): a quarry pit between two rims. Zone 1 on the crag in the middle (by scales or
+ledges), zone 2 on the rock below it. Walking bombs fall from the rims. Player 6.8 s, bot 6.2 s to the first zone; the
+bot passes with 3 seeds. Rejected on the way: a LAKE of lava at the bottom (the bot is immortal, it fell in and never
+got out): now a floor with puddles. And a stalk under the crag split zone 2 in two: it is on the background plane.
+
 ## History
 
 - 2026-12-16: analysis and proposal written. The user approved it (§10) with two rules: objects free after their
@@ -991,3 +1018,5 @@ arena is locked; its KEY is in the nest, bottom left (important sign `tut.mothke
 - 2026-12-19: 6-B Glass Lake built (§16).
 - 2026-12-19: the 6-boss approach built (§16): world 6 complete.
 - 2026-12-19: world 7 built (§19): 7-1, 7-4, 7-B and the 7-boss approach. Next: world 8.
+- 2026-12-19: the user: the caves must not use the jungle's bricks → the cave pack (tiles 76-81).
+- 2026-12-19: world 8 built (§20): 8-1, 8-2 and 8-B.

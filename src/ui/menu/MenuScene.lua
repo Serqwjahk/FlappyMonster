@@ -30,10 +30,14 @@ local MenuScene = {}
 MenuScene.SCENES = {
     { level = 'valle_soleado',    seed = 3 },      -- la Pradera (40 s, 0 muertes; 2026-12-19: el cartel del viento cambió la suerte)
     { level = 'senda_del_dosel',  seed = 1 },      -- la Jungla (58 s, 0 muertes; 2026-12-16: el Arrecife rehecho tiene una puerta que el bot no abre)
-    { level = 'carrera01',        seed = 4 },     -- el Volcán (33 s, 0 muertes; 2026-12-16: la Fábrica rehecha tiene un Activador que el bot no pulsa)
+    { level = 'menu_volcan',      seed = 4, dir = 'assets/story/sets' },   -- el Volcán: el Sendero Relámpago de ANTES del rework
+    -- (33 s, 0 muertes; el de ahora, carrera01, tiene una pared que solo rompe una bomba, y el bot no las usa. Solo del
+    --  menú: no está en assets/levels, así que no sale en ninguna lista)
     -- (las Cumbres: sin escena desde 2026-12-16 — cumbres_escarcha rehecho tiene una puerta con llave y el bot no sube
     --  las repisas de la Torre del Viento ni pasa el Teleférico ni la Ladera del Alud —)
 }
+-- El archivo del nivel de una escena
+function MenuScene.pathOf(def) return (def.dir or 'assets/levels') .. '/' .. def.level .. '.json' end
 MenuScene.SCENE_MAX = 100       -- s como mucho por escena (si el bot no llega a la meta)
 MenuScene.STALL = 8             -- s sin avanzar hacia la meta → se rinde (muere y reaparece en el punto de control)
 MenuScene.STALLS = 3            -- … tantas veces → se pasa a la escena siguiente
@@ -126,7 +130,7 @@ local function newScene(i)
     local sc = { i = i, def = def, t = 0, best = math.huge, bestT = 0, acc = 0,
                  rng = love.math.newRandomGenerator(def.seed or love.math.random(1, 2 ^ 30)) }
     muted(function()
-        st:enter({ level = 'assets/levels/' .. def.level .. '.json', returnTo = 'main_menu',
+        st:enter({ level = MenuScene.pathOf(def), returnTo = 'main_menu',
                    onFinish = function() sc.reason = sc.reason or 'meta' end,
                    demo = { camX = MenuScene.CAM_X, camY = MenuScene.CAM_Y,
                             step = function(dt, level) if sc.bot then sc.bot:step(dt, level, nil) end end } })

@@ -923,7 +923,7 @@ local function run()
         local json = require 'libs/json'
         for i, def in ipairs(MenuScene.SCENES) do
             -- (solo niveles de CARRERA: modo race, sin zonas de jefe ni de puntos)
-            local data = json.decode(love.filesystem.read('assets/levels/' .. def.level .. '.json'))
+            local data = json.decode(love.filesystem.read(MenuScene.pathOf(def)))
             local race = false
             for _, m in ipairs(data.modes or {}) do if m == 'race' then race = true end end
             local okData = race and not (data.bossZones and #data.bossZones > 0) and not (data.pointAreas and #data.pointAreas > 0)

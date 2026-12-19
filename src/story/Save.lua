@@ -60,6 +60,8 @@ Save.REBUILT = {
     cavernas_cristal = 2,           -- (2026-12-19: la geoda y el pozo pesado: dos vidas extra más)
     templo_del_eco = 2,             -- (2026-12-19: el templo que escucha)
     gruta_del_farol = 2,            -- (2026-12-19: la gruta de las polillas antes de la arena)
+    carrera01 = 2,                  -- (2026-12-19: la ladera y el borde del cráter)
+    caldera_roja = 2,               -- (2026-12-19: dentro del cráter, tres lagos)
     tren_fugaz = 2,                 -- (2026-12-16: la segunda mitad nueva: túnel, barranco, vagones de carga)
     cumbres_escarcha = 2,           -- (2026-12-16: la travesía de la cresta; la vida extra, en un montón de nieve de la cueva)
 }

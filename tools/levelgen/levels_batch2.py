@@ -676,61 +676,12 @@ def jungla_colgante():
     return L
 
 
-def caldera_roja():
-    """Volcán al atardecer: fosos de LAVA con plataformas, morteros y paredes rompibles."""
-    L = B('Caldera Roja', 'Red Caldera', 190, music='flying_machine', background='mountain', time='dusk', depth='underground')
-    c = L.flat(2, 10); L.walk('crabby', 6, 10)
-    s1 = c; c = L.stairs(c)
-    c = L.lava_hops(c, 13)
-    c = L.flat(c, 7); L.walk('gummy', c - 6, c - 1)
-    c = L.mortar_nest(c, 10)
-    c = L.flat(c, 3); L.ent('checkpoint', c - 2, G - 1)
-    k = c; c = L.lava_hops(c, 17); L.fly('gummy', k + 4, k + 12, G - 4)
-    c = L.hill(c, 10, 4); L.ent('mortar', c - 6, G - 5, range=9)
-    k = c; c = L.spikefall_hall(c, 11)
-    s2 = c; c = L.stairs(c, right=False)
-    c = L.flat(c, 3); L.ent('checkpoint', c - 2, G - 1)
-    c = L.bomb_vault(c)
-    c = L.lava_hops(c, 13)
-    c = L.flat(c, 7); L.walk('crabby', c - 6, c - 1)
-    c = L.bomb_wall(c)
-    c = L.flat(c, 4)
-    L.end(c)
-    L.upper([s1, s2], mortar=True)
-    L.populate()
-    return L
-
-
 # ═════════════════════════════════════════════════════════════════════════════
 # REY DE LA COLINA (arenas grandes de varias alturas)
 # ═════════════════════════════════════════════════════════════════════════════
 def arena(name, name_en, w=92, **extra):
     L = B(name, name_en, w, start_col=6, modes=('koth', 'hide'), **extra)
     L.match_time = 180
-    return L
-
-
-def cantera_real():
-    """Arena de BOMBAS: la colina central está sobre suelo rompible — una explosión te la quita."""
-    L = arena('Cantera Real', 'Royal Quarry', music='flying_machine', background='mountain')
-    m = 46
-    L.rect(m - 8, G - 3, m + 8, G - 1, SOLID)              # la colina
-    L.rect(m - 6, G - 3, m + 6, G - 3, BREAK)              # … con el suelo rompible
-    L.plat(m - 11, m - 9, G - 2, DROP); L.plat(m + 9, m + 11, G - 2, DROP)
-    L.koth_zone(m - 6, G - 8, m + 6, G - 4)
-    for c in (m - 16, m + 16):
-        L.ent('bomb', c, G - 1, patrol={'left': c - 3, 'right': c + 3}, respawn=7, speed=40)
-    L.walk('crabby', 14, 20, **K); L.walk('crabby', 72, 78, **K)
-    L.pit(22, 3); L.pit(67, 3)
-    L.ladder(7); L.ladder(80, right=False)
-    L.island(13, 30); L.island(62, 79)
-    L.deck(34, 58)
-    L.koth_zone(40, U - 5, 52, U - 1, points=3)
-    L.fly('gummy', 38, 54, U - 4, **KG)
-    L.ent('mortar', 22, U - 1, range=8); L.ent('mortar', 70, U - 1, range=8)
-    L.ladder(43, base=U, top=TOP + 2)
-    L.deck(49, 55, TOP + 2); L.ent('apple', 52, TOP)
-    L.stars((18, U - 2), (74, U - 2))
     return L
 
 
@@ -783,6 +734,5 @@ def cala_de_los_muelles():
     return L
 
 
-# (pradera_explosiva, bosque_interruptores, playa_rebotes, jungla_colgante, arrecife_globo, cala_de_los_muelles, cantera_dinamita, ciudadela_alterna, cumbres_escarcha, templo_del_eco, cripta_del_silencio: rehechos en levels_rework_<nivel>.py, rework general 2026-12-16)
-BUILDERS = [fabrica_criogenica, caldera_roja,
-            cantera_real]
+# (pradera_explosiva, bosque_interruptores, playa_rebotes, jungla_colgante, arrecife_globo, cala_de_los_muelles, cantera_dinamita, ciudadela_alterna, cumbres_escarcha, templo_del_eco, cripta_del_silencio, caldera_roja, cantera_real: rehechos en levels_rework_<nivel>.py, rework general 2026-12-16)
+BUILDERS = [fabrica_criogenica]

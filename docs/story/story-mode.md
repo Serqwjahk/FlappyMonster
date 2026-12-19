@@ -163,10 +163,9 @@ line in `Worlds.lua`, its branch in the map generator and, if it gives something
     under the big box opens — block and box were raised 2 tiles so the box falls hard enough), step right onto the pan:
     the box lands on the other pan and throws you up through the ceiling into the exit. A double jump does not reach.
     Harness `mechanics secreto_reina`.
-  - `caldera_roja` (140, 12-13), 2026-11-03: a curtain of FAKE lava (col 136, rows 11-13) pours from the overhang of the
-    big rock pillar near the end; behind it, a chamber carved in the pillar. Reached with a jump from the floating
-    platforms beside it. (The planned version — a real lavafall stopped by an ON/OFF block — needs switchable lava,
-    which does not exist.) `run.sh level_solve GOAL=secret_exit -- assets/levels/caldera_roja.json`.
+  - `caldera_roja` (124, 12), rebuilt 2026-12-19: a curtain of FAKE lava (col 118, rows 10-12) on the side of the big
+    rock that hangs over the way out; behind it, a chamber with the exit. Reached by two ledges (cols 112-116) from the
+    mortar's rock. `run.sh level_solve GOAL=secret_exit START=100,19 -- assets/levels/caldera_roja.json`.
   - `taller_trampas` (2, 3-4), 2026-11-04: a stone chimney against the left wall beside the start — a real base, a FAKE
     shaft, the exit on top under fake stone. An upward Ventisca inside lifts whoever jumps into the shaft; walking into
     the base does nothing. Harness `mechanics secreto_tifon` ([tifon](../bosses/tifon.md#the-secret-exit-in-taller_trampas)).
