@@ -28,7 +28,7 @@ local Anim   = require 'src/fx/Anim'
 
 local GS = Entity.extend(Boss, {
     ATTACKS  = { join_coil = true, join_wind = true, join_hit = true, split_coil = true, split_aim = true, sting = true,
-                 claw_wind = true, claw = true, hold = true },
+                 claw_wind = true, claw = true, hold = true, sweep_wind = true, sweep = true, grab_wind = true, grab = true },
     OPENINGS = { stuck = true },
     debugColor = { 0.55, 0.45, 0.9 },
     hitbox = { outerW = 0.8, outerH = 0.58, innerW = 0.7, innerH = 0.46 },
@@ -47,8 +47,11 @@ local T  = TILE_PX
 local MS = 7                                    -- (0.5.118, el usuario: a ×10 no dejaba sitio para esquivar ni para moverse)
 local FW, FH = Kit.FW, Kit.FH
 local N, GAP = 19, 3.4 * MS
-local REACH = 520                               -- px desde la base de las colas hasta donde llega un aguijón
-local STRETCH = 1.4                             -- (clavando, las colas se estiran lo justo para llegar a su marca)
+local REACH = 470                               -- px desde la base de las colas hasta donde llega un aguijón
+-- (clavando, las colas se estiran lo justo para llegar a su marca. 2026-12-19, C3: era 1,4 y REACH 520 — el usuario:
+--  "demasiado gelatinosas" —; colas de QUITINA: casi no se estiran y con muelles más tiesos, TAIL_K)
+local STRETCH = 1.1
+local TAIL_K = { calm = { 0.45, 0.3 }, coil = { 0.8, 0.32 }, fast = { 0.92, 0.3 } }   -- (muelle, amortiguación)
 
 -- Ritmo por fase (1, 2, 3)
 local REST_T    = { 0.7, 0.55, 0.4 }             -- (2026-12-19, B3: era 1.1 / 0.85 / 0.6; muy pasivo en la prueba de jefes)
@@ -91,6 +94,22 @@ local STUCK_T   = { easy = 4.4, normal = 3.6, hard = 2.9, extreme = 2.5, xtra = 
 
 -- Golpes a los jugadores: { vida, vx, vy, s sin control, s aturdido }
 local HIT_STING = { 1, 420, -460, 0.2, 0 }
+-- LAS TRES COLAS, cada una con su papel (2026-12-19, C3 de docs/design/boss-balance-2026-12-r2.md; el usuario: "expandir
+-- y exprimir mucho más la mecánica de las tres colas"; cada una de su color — ámbar, rojo, violeta: make_scorpion.py
+-- --boss-tails — y brillando en su color cuando avisa):
+--   · ámbar (1) y todas: CLAVAR en marcas, con dibujos: abiertas (la de siempre), VALLA (las dos de los lados a la
+--     vez y luego el centro) y JAULA (las tres a la vez en fila, con un hueco donde estar a salvo);
+--   · roja (2): BARRE el suelo de un lado a otro (`sweep_wind` → `sweep`): hay que saltarla;
+--   · violeta (3): AGARRA (`grab_wind` → `grab`): a quien pilla lo tira hacia la pinza (sin daño).
+--   · nunca dos veces seguidas en el mismo sitio (la marca apuntada se aparta de la anterior);
+--   · su salto CAE ENCIMA: aplasta (1; 2 de Difícil arriba).
+local SWEEP_WIND, SWEEP_T = { 0.6, 0.5, 0.42 }, { 0.75, 0.62, 0.52 }
+local SWEEP_H = 44                              -- px de alto de la barrida (sobre el suelo: se salta)
+local GRAB_WIND, GRAB_T = { 0.55, 0.45, 0.38 }, 0.22
+local GRAB_PULL = { 560, -360 }                 -- (vx hacia el jefe, vy) a quien agarra
+local HIT_LAND = { 1, 380, -420, 0.2, 0 }
+local LAND_HARD = { hard = 2, extreme = 2, xtra = 2 }
+local PATTERNS = { { 'spread' }, { 'spread', 'fence', 'cage' }, { 'fence', 'cage', 'spread' } }   -- (por fase)
 local HIT_HEAVY = { 2, 620, -560, 0.3, 0 }
 
 -- Muerte
@@ -287,6 +306,55 @@ function GS:predictX(pa, secs)
     return pa.x + (pa.vx or 0) * secs * LEAD[self:ph()]
 end
 
+-- La ROJA barre el suelo: de un lado del jugador al otro, a lo largo de su alcance (pura: también el cliente)
+function GS:startSweep(level, pa)
+    self.last = 'sweep'
+    local zx0, zx1 = self:zoneBounds()
+    local dir = (pa.x >= self.x) and 1 or -1
+    local bx = self:tailX()
+    local far = math.max(zx0 + 20, math.min(zx1 - 20, bx + dir * REACH))
+    local near = math.max(zx0 + 20, math.min(zx1 - 20, bx + dir * 1.2 * T))
+    -- (de lejos a cerca o de cerca a lejos, al azar: no siempre igual)
+    if math.random() < 0.5 then self.sweepX0, self.sweepX1 = far, near else self.sweepX0, self.sweepX1 = near, far end
+    self.sweepY = self:floorBelow(level, pa.x, pa.y)
+    self.facing = dir
+    self.vx = 0
+    self:enter('sweep_wind')
+    Sound.play('scorpionRattleSplit', 0.9)
+end
+-- La punta de la barrida en el instante t de 'sweep'
+function GS:sweepTip(t)
+    local ph = self:ph()
+    local u = math.max(0, math.min(1, t / SWEEP_T[ph]))
+    return (self.sweepX0 or self.x) + ((self.sweepX1 or self.x) - (self.sweepX0 or self.x)) * u, self.sweepY or self:feetY()
+end
+
+-- La VIOLETA agarra: apunta al jugador (su marca le sigue hasta el último tramo) y cae
+function GS:startGrab(level, pa)
+    self.last = 'grab'
+    local mk = self.marks[3]
+    mk.x, mk.y = self:markAt(level, pa.x, pa.y)
+    self.facing = (pa.x >= self.x) and 1 or -1
+    self.vx = 0
+    self:enter('grab_wind')
+    Sound.play('scorpionHiss', 1.2, 0.6)
+end
+
+-- Cae de un salto ENCIMA de alguien: aplasta
+function GS:crushLanding(level)
+    local b = self:getOuterBounds()
+    local hit = HIT_LAND
+    if LAND_HARD[require('src/core/Difficulty').id() or ''] then hit = { LAND_HARD[require('src/core/Difficulty').id()], hit[2], hit[3], hit[4], hit[5] } end
+    for _, pa in ipairs(level.players or {}) do
+        if not pa.dying and pa.alive ~= false and not pa:isInvulnerable() then
+            local ob = pa:getOuterBounds()
+            if ob.x < b.x + b.w - 8 and ob.x + ob.w > b.x + 8 and ob.y < b.y + b.h and ob.y + ob.h > b.y + b.h * 0.4 then
+                strike(pa, hit, (pa.x >= self.x) and 1 or -1, require('src/player/DamageSource').of(self, 'body'))
+            end
+        end
+    end
+end
+
 function GS:startSplit(uncoilOnly)
     self.uncoilOnly = uncoilOnly == true
     self:enter('split_coil')
@@ -308,6 +376,11 @@ function GS:choose(level)
         Sound.play('scorpionHiss', 1.2, 0.5)
         return
     end
+    -- (la ROJA barre y la VIOLETA agarra: a partir de la fase 2, o de vez en cuando ya en la 1)
+    local r = math.random()
+    local reach = math.abs(pa.x - self:tailX()) < REACH * 0.95
+    if reach and self.last ~= 'sweep' and r < (self:ph() >= 2 and 0.28 or 0.15) then return self:startSweep(level, pa) end
+    if reach and self.last ~= 'grab' and r > (self:ph() >= 2 and 0.78 or 0.88) then return self:startGrab(level, pa) end
     -- (se alternan, con una de cada tres repitiendo: que no se pueda contar con el orden)
     local nextOne = (self.last == 'join') and 'split' or 'join'
     if math.random() < 0.33 then nextOne = self.last end
@@ -427,12 +500,32 @@ function GS:updateBoss(dt, level)
             self.order = math.random(1, #ORDERS)
             self.two = ph == 3 and math.random() < 0.5
             self.gapT = STING_GAP[ph]
-            local o = ORDERS[self.order]
+            local pats = PATTERNS[ph]
+            local pat = pats[math.random(#pats)]
+            self.pattern = pat
             local side = (math.random() < 0.5) and 1 or -1
             local sp = SPREAD[ph]
-            for pos, off in ipairs({ 0, side * rand(sp[1], sp[2]), -side * rand(sp[1], sp[2]) }) do
+            local offs = { 0, side * rand(sp[1], sp[2]), -side * rand(sp[1], sp[2]) }
+            if pat == 'fence' then
+                -- VALLA: las dos de los lados a la vez cierran el paso; luego, la de en medio donde estés
+                self.two = true
+                offs = { -side * 2.4 * T, side * 2.4 * T, 0 }
+            elseif pat == 'cage' then
+                -- JAULA: las tres casi a la vez, en fila sobre ti, con UN hueco (a un lado) donde estar a salvo
+                self.two, self.gapT = false, 0.06
+                offs = { 0, -side * 1.6 * T, side * 3.0 * T }
+            end
+            local o = ORDERS[self.order]
+            -- (nunca dos veces seguidas en el mismo sitio: si la apuntada cae donde la anterior, se aparta)
+            local aimed = pa and self:predictX(pa, AIM_T[ph] + self:stingAt(o[1])) or self.x
+            if self.lastAimX and math.abs(aimed - self.lastAimX) < 0.6 * T then
+                aimed = aimed + (((pa and (pa.vx or 0) or 0) >= 0) and 1 or -1) * 0.9 * T
+            end
+            self.lastAimX = aimed
+            for pos, off in ipairs(offs) do
                 local i = o[pos]
-                local px = pa and self:predictX(pa, AIM_T[ph] + self:stingAt(i)) or self.x
+                local px = (pat == 'spread') and (pa and self:predictX(pa, AIM_T[ph] + self:stingAt(i)) or self.x) or aimed
+                if pos == 1 or pat ~= 'spread' then px = aimed end
                 local mk = self.marks[i]
                 mk.x, mk.y = self:markAt(level, px + off, py)
             end
@@ -459,6 +552,58 @@ function GS:updateBoss(dt, level)
     elseif st == 'split_back' then
         self.vx = 0; self:phys(level, dt)
         if t >= BACK_T then self:rest() end
+
+    elseif st == 'sweep_wind' then
+        self.vx = 0; self:phys(level, dt)
+        if t >= SWEEP_WIND[ph] then
+            self:enter('sweep')
+            self.sweepHit = {}
+            Sound.play('scorpionSting', 0.8, 0.7)
+        end
+
+    elseif st == 'sweep' then
+        -- la cola ROJA barre el suelo de sweepX0 a sweepX1: quien esté en el suelo a su paso, 1 (saltándola, nada)
+        self.vx = 0; self:phys(level, dt)
+        local x, y = self:sweepTip(t)
+        for _, pa in ipairs(level.players or {}) do
+            if not self.sweepHit[pa] and not pa.dying and pa.alive ~= false and not pa:isInvulnerable() then
+                local ob = pa:getOuterBounds()
+                if ob.x < x + STING_BOX and ob.x + ob.w > x - STING_BOX and ob.y + ob.h > y - SWEEP_H and ob.y < y then
+                    self.sweepHit[pa] = true
+                    strike(pa, HIT_STING, (self.sweepX1 >= self.sweepX0) and 1 or -1, require('src/player/DamageSource').of(self, 'spike'))
+                end
+            end
+        end
+        if math.floor(t / 0.12) ~= math.floor((t - dt) / 0.12) then Entity.emitFx('gp_land', x, y) end
+        if t >= SWEEP_T[ph] then self:enter('split_back') end
+
+    elseif st == 'grab_wind' then
+        self.vx = 0; self:phys(level, dt)
+        local pa = self:nearestPlayer(level)
+        if pa and t < GRAB_WIND[ph] * 0.7 then
+            local mk = self.marks[3]
+            mk.x, mk.y = self:markAt(level, pa.x, pa.y)
+        end
+        if t >= GRAB_WIND[ph] then self:enter('grab') end
+
+    elseif st == 'grab' then
+        -- la cola VIOLETA cae en su marca: a quien pilla lo lanza hacia la pinza (sin daño), y la pinza ya está lista
+        self.vx = 0; self:phys(level, dt)
+        if t >= GRAB_T and t - dt < GRAB_T then
+            local mk = self.marks[3]
+            Sound.play('scorpionSting', 1.1, 0.8)
+            Entity.emitFx('gp_land', mk.x, mk.y)
+            local box = { x = mk.x - STING_BOX, y = mk.y - BOX_H, w = STING_BOX * 2, h = BOX_H + 8 }
+            for _, pa in ipairs(level.players or {}) do
+                if not pa.dying and pa.alive ~= false and overlap(box, pa:getOuterBounds()) then
+                    local dir = (self.x >= pa.x) and 1 or -1
+                    if pa.launch then pa:launch(dir * GRAB_PULL[1], GRAB_PULL[2], 1) end
+                    Sound.play('scorpionHiss', 1.3, 0.6)
+                    self.clawCd = 0                          -- (lo trae a la pinza: la usa en cuanto pueda)
+                end
+            end
+        end
+        if t >= GRAB_T + BACK_T then self:rest(); self.restLen = math.min(self.restLen, 0.2) end
 
     elseif st == 'claw_wind' then
         self.vx = 0; self:phys(level, dt)
@@ -520,6 +665,7 @@ function GS:updateBoss(dt, level)
             self.passY, self.vx = nil, 0
             Sound.play('gpImpact', 1, 0.6)
             Entity.emitFx('gp_land', self.x, self:feetY())
+            self:crushLanding(level)
             self:enter('land')
         end
 
@@ -624,7 +770,8 @@ function GS:netPackExtra()
     local m = self.marks
     return { self:ph(), m[1].x, m[1].y, m[2].x, m[2].y, m[3].x, m[3].y, self.order or 1, self.two and 1 or 0,
              math.floor((self.gapT or 0) * 100), self.uncoilOnly and 1 or 0, math.floor(self.handX or 0), math.floor(self.handY or 0),
-             math.floor(self.lockX or 0), math.floor(self.lockY or 0), (self.fleeDir or 1), self.wall or 0 }
+             math.floor(self.lockX or 0), math.floor(self.lockY or 0), (self.fleeDir or 1), self.wall or 0,
+             math.floor(self.sweepX0 or 0), math.floor(self.sweepX1 or 0), math.floor(self.sweepY or 0) }   -- (18-20: la barrida)
 end
 
 function GS:netApplyExtra(a, b, f)
@@ -635,6 +782,7 @@ function GS:netApplyExtra(a, b, f)
     self.order, self.two, self.gapT, self.uncoilOnly = b[8], b[9] == 1, b[10] / 100, b[11] == 1
     self.handX, self.handY, self.lockX, self.lockY, self.fleeDir = b[12], b[13], b[14], b[15], b[16]
     self.wall = (b[17] ~= 0) and b[17] or nil
+    if type(b[18]) == 'number' then self.sweepX0, self.sweepX1, self.sweepY = b[18], b[19], b[20] end
 end
 
 -- ── Dibujo ────────────────────────────────────────────────────────────────────
@@ -661,41 +809,58 @@ end
 -- Mueve las 3 colas hacia lo que toca en este estado (solo dibujo)
 function GS:moveTails(dt, bx, by, f, st, t, now)
     self.tails = self.tails or { Chain.new(N, GAP), Chain.new(N, GAP), Chain.new(N, GAP) }
-    local ct, cd = Kit.CALM_K, Kit.CALM_DAMP
+    local ct, cd = TAIL_K.calm[1], TAIL_K.calm[2]
+    local CK, CD, FK, FD = TAIL_K.coil[1], TAIL_K.coil[2], TAIL_K.fast[1], TAIL_K.fast[2]
     if self.wall then f = -self.wall end                 -- (agarrado a la pared: las colas salen hacia la arena)
     for i, c in ipairs(self.tails) do
         local b2x, b2y = bx + (i - 2) * MS, by
         if BRAIDED[st] then
             local tipX, tipY, up, amp = bx + 19 * MS * f, by - 37 * MS, 1, 1.5
-            local kk, dd = Kit.COIL_K, Kit.COIL_DAMP
+            local kk, dd = CK, CD
             if st == 'join_wind' then tipX, tipY, up = bx - 4 * MS * f, by - 30 * MS, 1.2; kk, dd = ct, cd
             elseif st == 'join_hit' or st == 'stuck' then
                 f = (self.marks[1].x >= bx) and 1 or -1      -- (la curva, hacia donde esté la marca: también a su espalda)
                 tipX, tipY, up, amp = self.marks[1].x - Kit.TIP_D * MS * f, self.marks[1].y - Kit.TIP_D * MS, 0.45, 1
-                kk, dd = Kit.FAST_K, Kit.FAST_DAMP
+                kk, dd = FK, FD
             elseif st == 'pull' then
                 tipX, tipY, up, amp = self.marks[1].x - Kit.TIP_D * MS * f, self.marks[1].y - Kit.TIP_D * MS, 0.45, 1
-                kk, dd = Kit.FAST_K, Kit.FAST_DAMP
-                if t >= PULL_T * 0.55 then tipX, tipY, up, kk, dd = bx + 19 * MS * f, by - 37 * MS, 1, Kit.COIL_K, Kit.COIL_DAMP; amp = 1.5 end
+                kk, dd = FK, FD
+                if t >= PULL_T * 0.55 then tipX, tipY, up, kk, dd = bx + 19 * MS * f, by - 37 * MS, 1, CK, CD; amp = 1.5 end
             end
             c:advance(dt, kk, dd, (st == 'join_hit' or st == 'stuck' or st == 'pull') and STRETCH or nil, Kit.braid, b2x, b2y, MS, f, i, now, tipX, tipY, up, amp)
         elseif st == 'sting' and t >= self:stingAt(i) - SWING_T then
             local mk = self.marks[i]
-            c:advance(dt, Kit.FAST_K, Kit.FAST_DAMP, STRETCH, Kit.strike, b2x, b2y, MS, (mk.x >= b2x) and 1 or -1, mk.x, mk.y)
+            c:advance(dt, FK, FD, STRETCH, Kit.strike, b2x, b2y, MS, (mk.x >= b2x) and 1 or -1, mk.x, mk.y)
+        elseif st == 'sweep' and i == 2 then
+            local x, y = self:sweepTip(t)
+            c:advance(dt, FK, FD, STRETCH, Kit.strike, b2x, b2y, MS, (x >= b2x) and 1 or -1, x, y)
+        elseif st == 'grab' and i == 3 then
+            local mk = self.marks[3]
+            c:advance(dt, FK, FD, STRETCH, Kit.strike, b2x, b2y, MS, (mk.x >= b2x) and 1 or -1, mk.x, mk.y)
+        elseif (st == 'sweep_wind' and i == 2) or (st == 'grab_wind' and i == 3) then
+            c:advance(dt, CK, CD, nil, Kit.fan, b2x, b2y, MS, f, i, now, 1.25)          -- (la que va a atacar, en alto)
         elseif DEATH[st] then
             -- (derrotado: las colas caen, lacias, hacia atrás)
             c:advance(dt, ct, cd, nil, Kit.strike, b2x, b2y, MS, f, bx - (12 + i * 11) * MS * f, self:feetY() + 1)
         elseif st == 'split_coil' then
-            c:advance(dt, Kit.COIL_K, Kit.COIL_DAMP, nil, Kit.fan, b2x, b2y, MS, f, i, now, 1.1)
+            c:advance(dt, CK, CD, nil, Kit.fan, b2x, b2y, MS, f, i, now, 1.1)
         elseif st == 'intro' or st == 'dormant' then
             -- (entrada: recogidas hasta que se abren con la matraca)
             local open = (self.deadTimer or 0) >= OPEN_AT
-            c:advance(dt, open and Kit.COIL_K or ct, open and Kit.COIL_DAMP or cd, nil, Kit.fan, b2x, b2y, MS, f, i, now, open and 1 or 0.3)
+            c:advance(dt, open and CK or ct, open and CD or cd, nil, Kit.fan, b2x, b2y, MS, f, i, now, open and 1 or 0.3)
         else
             c:advance(dt, ct, cd, nil, Kit.fan, b2x, b2y, MS, f, i, now, (st == 'split_aim' or st == 'sting') and 1.1 or 1)
         end
     end
 end
+
+-- ¿Brilla esta cola? (avisa: enrollándose, apuntando o cogiendo impulso para lo suyo)
+local LIT_ALL = { split_coil = true, split_aim = true, join_coil = true, join_wind = true }
+function GS:tailLit(i, st)
+    if LIT_ALL[st] then return true end
+    return (st == 'sweep_wind' and i == 2) or (st == 'grab_wind' and i == 3)
+end
+function GS:segName(i, st) return 'segment' .. i .. (self:tailLit(i, st) and '_lit' or '') end
 
 function GS:drawTails(camX, camY, st, t, alpha, now)
     if BRAIDED[st] then
@@ -715,13 +880,13 @@ function GS:drawTails(camX, camY, st, t, alpha, now)
             return a.i < b.i
         end)
         for _, it in ipairs(items) do
-            Kit.drawSeg(parts, self.tails[it.i], it.j, MS, camX, camY, 0.72 + 0.28 * (it.z + 1) / 2, alpha)
+            Kit.drawSeg(parts, self.tails[it.i], it.j, MS, camX, camY, 0.72 + 0.28 * (it.z + 1) / 2, alpha, self:segName(it.i, st))
         end
         for i, c in ipairs(self.tails) do Kit.drawStinger(parts, c, 'stinger' .. i, self:flashing(i, t), MS, camX, camY, alpha) end
     else
-        Kit.drawTail(parts, self.tails[1], 'stinger1', self:flashing(1, t), MS, camX, camY, 0.62, alpha)
-        Kit.drawTail(parts, self.tails[3], 'stinger3', self:flashing(3, t), MS, camX, camY, 0.8, alpha)
-        Kit.drawTail(parts, self.tails[2], 'stinger2', self:flashing(2, t), MS, camX, camY, nil, alpha)
+        Kit.drawTail(parts, self.tails[1], 'stinger1', self:flashing(1, t), MS, camX, camY, 0.62, alpha, self:segName(1, st))
+        Kit.drawTail(parts, self.tails[3], 'stinger3', self:flashing(3, t), MS, camX, camY, 0.8, alpha, self:segName(3, st))
+        Kit.drawTail(parts, self.tails[2], 'stinger2', self:flashing(2, t), MS, camX, camY, nil, alpha, self:segName(2, st))
     end
 end
 
@@ -762,7 +927,8 @@ function GS:render(camX, camY)
     local fr
     local running = (st == 'rest' and self.vx ~= 0) or st == 'to_wall' or st == 'climb' or st == 'dying_flee'
     if running then fr = set:frameAt('walk', now * 1.8)
-    elseif st == 'join_wind' or st == 'claw_wind' or st == 'split_aim' or st == 'join_coil' or st == 'leap_wind' or st == 'land' then fr = set:frameAt('windup', 0)
+    elseif st == 'join_wind' or st == 'claw_wind' or st == 'split_aim' or st == 'join_coil' or st == 'leap_wind' or st == 'land'
+        or st == 'sweep_wind' or st == 'grab_wind' then fr = set:frameAt('windup', 0)
     elseif st == 'stuck' or st == 'pull' or st == 'dying_out' then fr = set:frameAt('hurt', 0)
     else fr = set:frameAt('idle', 0) end
     local sink = Kit.SINK
@@ -851,7 +1017,7 @@ end
 
 local G = 'Escorpión Triple Aguijón'
 -- PERFIL DE DIFICULTAD (D1, docs/design/boss-balance-2026-12-r2.md; Difficulty.dt): sus estados de AVISO (y lo que ya escala él por dificultad, que no se escala dos veces)
-Boss.profile(GS, { claw_wind = true, join_coil = true, join_wind = true, leap_wind = true, split_aim = true, split_coil = true }, { diff = { easy = { open = 1 }, normal = { open = 1 }, hard = { open = 1 }, extreme = { open = 1 }, xtra = { open = 1 } } })
+Boss.profile(GS, { claw_wind = true, join_coil = true, join_wind = true, leap_wind = true, split_aim = true, split_coil = true, sweep_wind = true, grab_wind = true }, { diff = { easy = { open = 1 }, normal = { open = 1 }, hard = { open = 1 }, extreme = { open = 1 }, xtra = { open = 1 } } })
 
 return {
     name = 'giantscorpion', label = 'Escorpión Triple Aguijón', category = 'Jefes',

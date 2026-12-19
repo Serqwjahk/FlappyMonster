@@ -12,6 +12,7 @@
 #   python tools/art/enemies/make_scorpion.py          → FlappyMonster_pruebas/escorpion/final/ (el elegido, con sonido)
 #   python tools/art/enemies/make_scorpion.py --all    → los 4 diseños, para comparar
 #   python tools/art/enemies/make_scorpion.py --apply  → assets/ (hojas y animaciones)
+#   python tools/art/enemies/make_scorpion.py --boss-tails  → solo las colas del jefe (color por cola, encendidas)
 import json, math, os, shutil, subprocess, sys
 from PIL import Image, ImageDraw, ImageFont
 
@@ -763,6 +764,80 @@ def apply():
              {"mark1": a([1], 1), "mark2": a([2], 1), "mark3": a([3], 1), "mark_heavy": a([4], 1), "crack": a([5], 1, False), "impact": a([6, 7, 8, 9], 14, False)})
 
 
+# ── LAS TRES COLAS DEL JEFE, cada una con su color y su papel (2026-12-19, C3 de docs/design/boss-balance-2026-12-r2.md;
+#    el usuario: "todas tienen el mismo color", "demasiado gelatinosas"): placas de quitina facetadas con una junta y
+#    un anillo del color de la cola (ámbar = clava, rojo = barre el suelo, violeta = agarra), y su versión ENCENDIDA
+#    (enrollándose / apuntando: brilla en su color). Solo las piezas del jefe: el pequeño no cambia.
+TAIL_COLORS = [('#ffe6a0', '#ff9a1e', '#8a4a10'), ('#ffc8b8', '#ff3a2a', '#7a1418'), ('#ecd0ff', '#a050ff', '#4a1e86')]
+
+
+def boss_segment(D, r, col, lit):
+    """placa de quitina redonda-facetada (no se gira): borde oscuro, junta interior y anillo del color de su cola"""
+    r *= D['ss'] * 1.08
+    n = SEG_N; c = n / 2
+    hi, mid, dk = (hx(x) for x in col)
+    big = r >= 3.0                                                            # (en las pequeñas no cabe la junta: salían cruces)
+    def fn(x, y):
+        dx, dy = (x - c) / r, (y - c) / r
+        d = max(abs(dx), abs(dy), (abs(dx) + abs(dy)) * 0.72)
+        if d > 1: return None
+        if lit: return hi if -(dx + dy) > 0.1 else mid                        # (encendida: toda brillando en su color)
+        if not big:                                                           # (pequeña: toda de su color, con brillo)
+            return mid if -(dx + dy) > 0.3 else dk
+        if 0.5 <= d <= 0.68: return hx(D['line'])                          # (la junta: placa dentro de placa)
+        if d > 0.68:                                                          # (el anillo de la placa, en su color)
+            if lit: return hi if -(dx + dy) > 0.2 else mid
+            return mid if -(dx + dy) > -0.2 else dk
+        if lit: return hi if -(dx + dy) > 0.1 else mid
+        return tone(D, -(dx + dy) * 0.75)
+    return raster(n, n, fn, hx(D['line']))
+
+
+def apply_boss_tails():
+    D = DESIGNS[CHOSEN]
+    a = lambda fr, fps, loop=True: {"fps": fps, "frames": fr, "loop": loop}
+    fan = [i * TAU / 16 for i in range(16)]
+    out = {}
+    for t, col in enumerate(TAIL_COLORS):
+        out[B_DIR + f'segments{t + 1}-Sheet.png'] = strip([boss_segment(D, r, col, False) for r in SIZES], SEG_N, SEG_N)
+        out[B_DIR + f'segments{t + 1}_lit-Sheet.png'] = strip([boss_segment(D, r, col, True) for r in SIZES], SEG_N, SEG_N)
+        out[B_DIR + f'stinger{t + 1}-Sheet.png'] = strip([stinger(D, g, (col[0], col[1])) for g in fan], ST_N, ST_N)
+    for rel, im in out.items():
+        im.save(os.path.join(ROOT, rel)); print('  ', rel)
+    d16 = list(range(1, 17))
+    sheets = [(E_DIR + 'segments-Sheet.png', SEG_N, SEG_N, 5), (E_DIR + 'pincer_open-Sheet.png', PIN_N, PIN_N, 16),
+              (E_DIR + 'pincer_closed-Sheet.png', PIN_N, PIN_N, 16), (E_DIR + 'stinger_flash-Sheet.png', ST_N, ST_N, 16)]
+    an = {"segment": a([1, 2, 3, 4, 5], 1, False), "pincer_open": a([5 + i for i in d16], 8), "pincer_closed": a([21 + i for i in d16], 8),
+          "stinger_flash": a([37 + i for i in d16], 8)}
+    n = 53
+    for t in range(3):
+        sheets.append((B_DIR + f'stinger{t + 1}-Sheet.png', ST_N, ST_N, 16))
+        an[f'stinger{t + 1}'] = a([n + i for i in d16], 8)
+        n += 16
+    for t in range(3):
+        for suf in ('', '_lit'):
+            sheets.append((B_DIR + f'segments{t + 1}{suf}-Sheet.png', SEG_N, SEG_N, 5))
+            an[f'segment{t + 1}{suf}'] = a([n + i for i in range(1, 6)], 1, False)
+            n += 5
+    anim_set('bosses/giantscorpion_parts', BOSS_K, [0.5, 0.5], sheets, an)
+    # (vista previa para el usuario: las piezas viejas y las nuevas, a ×7 como en el juego)
+    prev_dir = os.path.expanduser('~/FlappyMonster_pruebas/escorpion_colas')
+    os.makedirs(prev_dir, exist_ok=True)
+    K = BOSS_K
+    old = Image.open(os.path.join(ROOT, E_DIR + 'segments-Sheet.png')).convert('RGBA')
+    W_, H_ = 5 * SEG_N * K + 40, (SEG_N * K + 20) * 7 + 40
+    canv = Image.new('RGBA', (W_, H_), hx('#2a2236'))
+    y = 20
+    def row(sheet, y):
+        im = sheet if isinstance(sheet, Image.Image) else Image.open(os.path.join(ROOT, sheet)).convert('RGBA')
+        canv.alpha_composite(im.resize((im.width * K, im.height * K), Image.NEAREST), (20, y))
+    row(old, y); y += SEG_N * K + 20
+    for t in range(3):
+        row(B_DIR + f'segments{t + 1}-Sheet.png', y); y += SEG_N * K + 20
+        row(B_DIR + f'segments{t + 1}_lit-Sheet.png', y); y += SEG_N * K + 20
+    canv.save(os.path.join(prev_dir, 'vista_previa_piezas.png')); print('   vista previa:', prev_dir)
+
+
 def wav(rel):
     import wave
     with wave.open(os.path.join(ROOT, 'assets/sounds', rel)) as w:
@@ -792,6 +867,9 @@ def video(name, frames_s=312 * 0.03):
 
 
 if __name__ == '__main__':
+    if '--boss-tails' in sys.argv:
+        apply_boss_tails()
+        sys.exit(0)
     if '--apply' in sys.argv:
         apply()
         sys.exit(0)

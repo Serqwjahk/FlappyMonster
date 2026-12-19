@@ -89,10 +89,11 @@ K.dirIndex = dirIndex
 local function segIndex(j, n) return math.min(5, math.floor((j - 1) * 5 / n) + 1) end
 
 -- El segmento j de una cadena (shade: la cola de atrás, más oscura; a = alfa)
-function K.drawSeg(set, chain, j, k, camX, camY, shade, a)
+-- (`seg`: el nombre de la secuencia de sus segmentos — el jefe, una por cola y encendida: 'segment2_lit' —)
+function K.drawSeg(set, chain, j, k, camX, camY, shade, a, seg)
     local x, y = chain:pos(j)
     col(shade or 1, a)
-    set:drawFrame(set:frameN('segment', segIndex(j, chain.n)), math.floor(x - camX), math.floor(y - camY), 0, k, k, 0.5, 0.5)
+    set:drawFrame(set:frameN(seg or 'segment', segIndex(j, chain.n)), math.floor(x - camX), math.floor(y - camY), 0, k, k, 0.5, 0.5)
 end
 
 function K.drawStinger(set, chain, name, flash, k, camX, camY, a)
@@ -102,8 +103,8 @@ function K.drawStinger(set, chain, name, flash, k, camX, camY, a)
                   math.floor(x - camX), math.floor(y - camY), 0, k, k, 0.5, 0.5)
 end
 
-function K.drawTail(set, chain, name, flash, k, camX, camY, shade, a)
-    for j = 1, chain.n - 1 do K.drawSeg(set, chain, j, k, camX, camY, shade, a) end
+function K.drawTail(set, chain, name, flash, k, camX, camY, shade, a, seg)
+    for j = 1, chain.n - 1 do K.drawSeg(set, chain, j, k, camX, camY, shade, a, seg) end
     K.drawStinger(set, chain, name, flash, k, camX, camY, a)
 end
 

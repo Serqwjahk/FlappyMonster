@@ -37,6 +37,19 @@ phase); the other two marks land 90-260 px to the sides, wider each phase. Marks
 | **Joined** | `join_coil` → `join_wind` → `join_hit` → `stuck` → `pull` → `split_coil` → `rest` | rattle while they braid; big floor mark under the player, locked; one heavy strike at the mark (−2); it stays STUCK: the window; it pulls free and uncoils with its rattle |
 | **Split** | `split_coil` → `split_aim` → `sting` → `split_back` → `rest` | rattle while they uncoil; 3 coloured marks, the first striker aimed at the player and two beside; each stinger strikes in turn (−1, only at its mark); last phase, half of the time, two at once and then the third (`two`) |
 | **Pincer** | `claw_wind` → `claw` → `hold` / `claw_back` | within 4.5 tiles, at most every 4.5 s: hiss, pincer drawn back; aim locks for the last 30 % of the warning; if it reaches you, you are CAUGHT |
+| **Sweep** (red tail) | `sweep_wind` → `sweep` → `split_back` | 0.5 s: the red tail rises, lit; then its tip runs along the floor from near to far or far to near (`sweepX0 → sweepX1`, `SWEEP_T` 0.75 / 0.62 / 0.52 s): on the ground it hits (−1), jumping over it nothing (`SWEEP_H` 44 px) |
+| **Grab** (violet tail) | `grab_wind` → `grab` → `rest` | the violet tail rises lit, its mark follows you until the last 30 %; where it lands it throws you TOWARD the boss (no damage) and its pincer is ready at once |
+
+**The three tails (0.5.304, C3 of [boss-balance-2026-12-r2](../design/boss-balance-2026-12-r2.md); the user: "they all
+have the same colour", "too jelly", "expand and squeeze the three tails much more").** Each tail has its colour and its
+role: amber (1) stings, red (2) sweeps, violet (3) grabs. The segments are chitin plates in that colour
+(`segments<i>-Sheet.png`, `make_scorpion.py --boss-tails`; the small Scorpion is unchanged) and a tail that is warning
+glows (`segments<i>_lit`: coiling, aiming, winding up its own attack; `GS:tailLit`). The tails are rigid: they
+stretch at most ×1.1 (was ×1.4) with stiffer springs (`TAIL_K`), so the reach is 470 px. The SPLIT has patterns
+(`PATTERNS` by phase): open (as before), FENCE (the two sides strike together and close the way, then the middle where
+you are) and CAGE (the three almost at once in a row over you, with one 3-tile gap to stand in). The aimed mark never
+falls twice in a row on the same spot (`lastAimX`, ≥ 0.6 tiles). Its leap CRUSHES whoever it lands on (1; 2 from
+Hard). Sweep and grab: from phase 2 (rarely in phase 1). `netPackExtra` 18-20: the sweep. Protocol 153.
 
 - **The rattle:** `scorpionRattleJoin` / `scorpionRattleSplit`, played the frame the movement starts; the movement lasts
   0.21 s; each of the 3 clicks (0, 0.09, 0.18 s) flashes one stinger. The clicks never lie: coiling announces the strike,
@@ -49,9 +62,9 @@ phase); the other two marks land 90-260 px to the sides, wider each phase. Marks
 - **Caught:** like the Plant's swallow, but the player stays VISIBLE, lifted in the pincer (no `PF_GULP` for `gulpKind` 1); mashes buttons to get out (10 presses) and loses 1 HP every
   1.75 s, with the pincer's sounds (`gulpKind` = 1, in the own state because the client predicts them). Hitting the boss
   with someone caught frees them.
-- **Size:** art ×7 (was ×10). **Reach:** the tails reach 520 px from their base, stretching up to ×1.4 so the point always lands on its mark (`SegmentChain` `stretch`). It walks closer while you are out of reach. Marks stay inside the zone.
-- **Entry:** tails tucked, skitter, they open with the rattle, hiss. **Defeat:** `dying_out` (tails fall limp), `dying_flee`: runs
-  away through the wall, still big, without the clasp.
+- **Size:** art ×7 (was ×10). **Reach:** the tails reach 470 px from their base, stretching up to ×1.1 so the point always lands on its mark (`SegmentChain` `stretch`; 520 / ×1.4 until 0.5.303). It walks closer while you are out of reach. Marks stay inside the zone.
+- **Entry:** tails tucked, skitter, they open with the rattle, hiss. **Defeat:** `dying_out` (tails fall limp, it struggles),
+  `dying_flee`: runs away on the ground (jumps walls, turns back when stuck), still big, without the clasp.
 
 ## The small one
 

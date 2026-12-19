@@ -28,6 +28,12 @@
 --   alcance       una marca nunca sale de la zona ni del alcance de la cola
 --   derrota       el último golpe: tumbado forcejeando, huye por el terreno (salta paredes, cae; nunca dentro de un
 --                 bloque ni flotando), libera la zona y suelta su pieza
+--   dibujos       VALLA (los lados a la vez, luego el centro) y JAULA (las tres casi a la vez, en fila con un hueco)
+--   barre         la cola roja barre el suelo: al jugador de pie le da, saltándola no
+--   agarra        la violeta lanza al jugador hacia el jefe, sin daño, y deja la pinza lista
+--   otro_sitio    nunca dos golpes seguidos en el mismo sitio
+--   aplasta       su salto cae encima: aplasta (Normal 1, Difícil 2)
+--   colores       cada cola de su color y encendida al avisar
 --   red           netPackExtra → otro (cliente): fase, marcas, orden y mano iguales; interact igual
 --
 --   tools/tests/run.sh giantscorpion_rules   (CASE=nombre)
@@ -608,6 +614,122 @@ function CASES.derrota()
     check('derrota', boss.state == 'dead' and math.abs(boss.x - x0) > 300, 'se va lejos y acaba')
     check('derrota', inside == 0 and floating == 0, ('por el terreno: pasos dentro de un bloque %d, flotando %d'):format(inside, floating))
 end
+-- C3 (docs/design/boss-balance-2026-12-r2.md): las tres colas con su papel
+-- VALLA: las dos de los lados a la vez y luego la del centro; JAULA: las tres en fila con un hueco
+function CASES.dibujos()
+    local level, es, boss = arena('normal')
+    still(boss)
+    local pa = playerAt(level, es, 22 * T)
+    local got = {}
+    for _, want in ipairs({ 'fence', 'cage' }) do
+        for _ = 1, 40 do
+            boss.phase = 3
+            boss:startSplit(false)
+            waitState(level, es, { pa }, boss, 'split_aim')
+            if boss.pattern == want then break end
+            still(boss)
+        end
+        local xs, ts = {}, {}
+        for i = 1, 3 do xs[i], ts[i] = boss.marks[i].x, boss:stingAt(i) end
+        got[want] = { xs = xs, ts = ts, pat = boss.pattern }
+        still(boss)
+    end
+    local f, c = got.fence, got.cage
+    -- valla: dos golpean juntas (los lados) y la tercera después, en medio de ellas
+    local tsF = { f.ts[1], f.ts[2], f.ts[3] }
+    table.sort(tsF)
+    local fenceOk = f.pat == 'fence' and math.abs(tsF[1] - tsF[2]) < 0.01 and tsF[3] > tsF[2] + 0.1
+    -- jaula: las tres a menos de 0,2 s y, ordenadas, un hueco entre dos de ellas de más de 2 casillas
+    local cx = { c.xs[1], c.xs[2], c.xs[3] }
+    table.sort(cx)
+    local gap = math.max(cx[2] - cx[1], cx[3] - cx[2])
+    local cageOk = c.pat == 'cage' and math.max(c.ts[1], c.ts[2], c.ts[3]) - math.min(c.ts[1], c.ts[2], c.ts[3]) < 0.2 and gap > 2 * T
+    check('dibujos', fenceOk, ('valla: golpes a %.2f / %.2f / %.2f s'):format(tsF[1], tsF[2], tsF[3]))
+    check('dibujos', cageOk, ('jaula: golpes en menos de 0,2 s, hueco de %.1f casillas'):format(gap / T))
+end
+-- La ROJA barre el suelo: al jugador en el suelo le da; saltando por encima, no
+function CASES.barre()
+    local res = {}
+    for _, jump in ipairs({ false, true }) do
+        local level, es, boss = arena('normal')
+        still(boss)
+        local pa = playerAt(level, es, 24 * T)
+        local hp0 = pa.hp
+        boss:startSweep(level, pa)
+        local sx = boss.sweepX0
+        stepAll(level, es, { pa }, 3, function()
+            if jump and boss.state == 'sweep' then
+                local x = boss:sweepTip(boss.deadTimer)
+                if math.abs(x - pa.x) < 1.6 * T and pa.onGround then pa.vy, pa.onGround = -900, false end
+            end
+            pa.x = 24 * T
+            return boss.state == 'split_back' or boss.state == 'rest'
+        end)
+        res[jump] = hp0 - pa.hp
+    end
+    check('barre', res[false] == 1 and res[true] == 0, ('en el suelo: -%d · saltándola: -%d'):format(res[false], res[true]))
+end
+-- La VIOLETA agarra: lanza al jugador hacia el jefe, sin daño, y deja la pinza lista
+function CASES.agarra()
+    local level, es, boss = arena('normal')
+    still(boss)
+    local pa = playerAt(level, es, 22 * T)
+    local hp0 = pa.hp
+    boss.clawCd = 99
+    boss:startGrab(level, pa)
+    local pulled = false
+    stepAll(level, es, { pa }, 2, function()
+        if boss.state == 'grab' and ((boss.x < pa.x and pa.vx < -200) or (boss.x > pa.x and pa.vx > 200)) then pulled = true end
+        return boss.state == 'rest'
+    end)
+    check('agarra', pulled and pa.hp == hp0 and boss.clawCd == 0, ('tirado hacia el jefe=%s · vida %d→%d · pinza lista=%s'):format(
+        tostring(pulled), hp0, pa.hp, tostring(boss.clawCd == 0)))
+end
+-- Nunca dos veces seguidas en el mismo sitio
+function CASES.otro_sitio()
+    local level, es, boss = arena('normal')
+    still(boss)
+    local pa = playerAt(level, es, 22 * T)
+    local xs = {}
+    for k = 1, 2 do
+        boss.phase = 1
+        boss:startSplit(false)
+        waitState(level, es, { pa }, boss, 'split_aim')
+        xs[k] = boss.lastAimX
+        pa.x, pa.vx = 22 * T, 0
+        still(boss)
+    end
+    check('otro_sitio', math.abs(xs[1] - xs[2]) >= 0.6 * T, ('quieto el jugador: la apuntada de un golpe y del siguiente, %.1f casillas aparte'):format(math.abs(xs[1] - xs[2]) / T))
+end
+-- Su salto cae encima: aplasta (1; 2 en Difícil)
+function CASES.aplasta()
+    local out = {}
+    for _, d in ipairs({ 'normal', 'hard' }) do
+        local level, es, boss = arena(d)
+        require('src/core/Difficulty').bind(level)
+        still(boss)
+        local pa = playerAt(level, es, 22 * T)
+        local hp0 = pa.hp
+        boss.x, boss.y, boss.vy, boss.onGround = pa.x, pa.y - 3 * T, 600, false
+        boss:enter('leap')
+        boss.deadTimer = 0.2
+        stepAll(level, es, { pa }, 1.5, function() pa.x = boss.x; return boss.state == 'land' end)
+        out[d] = hp0 - pa.hp
+        require('src/core/Difficulty').bind(nil)
+    end
+    check('aplasta', out.normal == 1 and out.hard == 2, ('le cae encima: Normal -%d, Difícil -%d'):format(out.normal, out.hard))
+end
+-- Cada cola de su color (y encendida al avisar): las piezas están
+function CASES.colores()
+    local Anim = require 'src/fx/Anim'
+    local set = Anim.load('bosses/giantscorpion_parts')
+    local ok = true
+    for i = 1, 3 do for _, suf in ipairs({ '', '_lit' }) do if not set:has('segment' .. i .. suf) then ok = false end end end
+    local level, es, boss = arena('normal')
+    local lit = boss:segName(2, 'sweep_wind') == 'segment2_lit' and boss:segName(1, 'sweep_wind') == 'segment1'
+    check('colores', ok and lit, ('segmentos de las 3 colas y encendidos=%s · al barrer brilla solo la roja=%s'):format(tostring(ok), tostring(lit)))
+end
+
 function CASES.red()
     local level, es, boss = arena('normal')
     still(boss)

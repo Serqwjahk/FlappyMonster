@@ -713,6 +713,216 @@
       "w": 21,
       "x": 315,
       "y": 0
+    },
+    {
+      "h": 13,
+      "image": "assets/images/bosses/giantscorpion/segments1-Sheet.png",
+      "w": 13,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 13,
+      "image": "assets/images/bosses/giantscorpion/segments1-Sheet.png",
+      "w": 13,
+      "x": 13,
+      "y": 0
+    },
+    {
+      "h": 13,
+      "image": "assets/images/bosses/giantscorpion/segments1-Sheet.png",
+      "w": 13,
+      "x": 26,
+      "y": 0
+    },
+    {
+      "h": 13,
+      "image": "assets/images/bosses/giantscorpion/segments1-Sheet.png",
+      "w": 13,
+      "x": 39,
+      "y": 0
+    },
+    {
+      "h": 13,
+      "image": "assets/images/bosses/giantscorpion/segments1-Sheet.png",
+      "w": 13,
+      "x": 52,
+      "y": 0
+    },
+    {
+      "h": 13,
+      "image": "assets/images/bosses/giantscorpion/segments1_lit-Sheet.png",
+      "w": 13,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 13,
+      "image": "assets/images/bosses/giantscorpion/segments1_lit-Sheet.png",
+      "w": 13,
+      "x": 13,
+      "y": 0
+    },
+    {
+      "h": 13,
+      "image": "assets/images/bosses/giantscorpion/segments1_lit-Sheet.png",
+      "w": 13,
+      "x": 26,
+      "y": 0
+    },
+    {
+      "h": 13,
+      "image": "assets/images/bosses/giantscorpion/segments1_lit-Sheet.png",
+      "w": 13,
+      "x": 39,
+      "y": 0
+    },
+    {
+      "h": 13,
+      "image": "assets/images/bosses/giantscorpion/segments1_lit-Sheet.png",
+      "w": 13,
+      "x": 52,
+      "y": 0
+    },
+    {
+      "h": 13,
+      "image": "assets/images/bosses/giantscorpion/segments2-Sheet.png",
+      "w": 13,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 13,
+      "image": "assets/images/bosses/giantscorpion/segments2-Sheet.png",
+      "w": 13,
+      "x": 13,
+      "y": 0
+    },
+    {
+      "h": 13,
+      "image": "assets/images/bosses/giantscorpion/segments2-Sheet.png",
+      "w": 13,
+      "x": 26,
+      "y": 0
+    },
+    {
+      "h": 13,
+      "image": "assets/images/bosses/giantscorpion/segments2-Sheet.png",
+      "w": 13,
+      "x": 39,
+      "y": 0
+    },
+    {
+      "h": 13,
+      "image": "assets/images/bosses/giantscorpion/segments2-Sheet.png",
+      "w": 13,
+      "x": 52,
+      "y": 0
+    },
+    {
+      "h": 13,
+      "image": "assets/images/bosses/giantscorpion/segments2_lit-Sheet.png",
+      "w": 13,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 13,
+      "image": "assets/images/bosses/giantscorpion/segments2_lit-Sheet.png",
+      "w": 13,
+      "x": 13,
+      "y": 0
+    },
+    {
+      "h": 13,
+      "image": "assets/images/bosses/giantscorpion/segments2_lit-Sheet.png",
+      "w": 13,
+      "x": 26,
+      "y": 0
+    },
+    {
+      "h": 13,
+      "image": "assets/images/bosses/giantscorpion/segments2_lit-Sheet.png",
+      "w": 13,
+      "x": 39,
+      "y": 0
+    },
+    {
+      "h": 13,
+      "image": "assets/images/bosses/giantscorpion/segments2_lit-Sheet.png",
+      "w": 13,
+      "x": 52,
+      "y": 0
+    },
+    {
+      "h": 13,
+      "image": "assets/images/bosses/giantscorpion/segments3-Sheet.png",
+      "w": 13,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 13,
+      "image": "assets/images/bosses/giantscorpion/segments3-Sheet.png",
+      "w": 13,
+      "x": 13,
+      "y": 0
+    },
+    {
+      "h": 13,
+      "image": "assets/images/bosses/giantscorpion/segments3-Sheet.png",
+      "w": 13,
+      "x": 26,
+      "y": 0
+    },
+    {
+      "h": 13,
+      "image": "assets/images/bosses/giantscorpion/segments3-Sheet.png",
+      "w": 13,
+      "x": 39,
+      "y": 0
+    },
+    {
+      "h": 13,
+      "image": "assets/images/bosses/giantscorpion/segments3-Sheet.png",
+      "w": 13,
+      "x": 52,
+      "y": 0
+    },
+    {
+      "h": 13,
+      "image": "assets/images/bosses/giantscorpion/segments3_lit-Sheet.png",
+      "w": 13,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 13,
+      "image": "assets/images/bosses/giantscorpion/segments3_lit-Sheet.png",
+      "w": 13,
+      "x": 13,
+      "y": 0
+    },
+    {
+      "h": 13,
+      "image": "assets/images/bosses/giantscorpion/segments3_lit-Sheet.png",
+      "w": 13,
+      "x": 26,
+      "y": 0
+    },
+    {
+      "h": 13,
+      "image": "assets/images/bosses/giantscorpion/segments3_lit-Sheet.png",
+      "w": 13,
+      "x": 39,
+      "y": 0
+    },
+    {
+      "h": 13,
+      "image": "assets/images/bosses/giantscorpion/segments3_lit-Sheet.png",
+      "w": 13,
+      "x": 52,
+      "y": 0
     }
   ],
   "anims": {
@@ -858,6 +1068,72 @@
         101
       ],
       "loop": true
+    },
+    "segment1": {
+      "fps": 1,
+      "frames": [
+        102,
+        103,
+        104,
+        105,
+        106
+      ],
+      "loop": false
+    },
+    "segment1_lit": {
+      "fps": 1,
+      "frames": [
+        107,
+        108,
+        109,
+        110,
+        111
+      ],
+      "loop": false
+    },
+    "segment2": {
+      "fps": 1,
+      "frames": [
+        112,
+        113,
+        114,
+        115,
+        116
+      ],
+      "loop": false
+    },
+    "segment2_lit": {
+      "fps": 1,
+      "frames": [
+        117,
+        118,
+        119,
+        120,
+        121
+      ],
+      "loop": false
+    },
+    "segment3": {
+      "fps": 1,
+      "frames": [
+        122,
+        123,
+        124,
+        125,
+        126
+      ],
+      "loop": false
+    },
+    "segment3_lit": {
+      "fps": 1,
+      "frames": [
+        127,
+        128,
+        129,
+        130,
+        131
+      ],
+      "loop": false
     }
   }
 }
