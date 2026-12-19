@@ -13,6 +13,7 @@ love .                                   the game
 love . --editor [assets/levels/x.json]   the level editor (Spanish UI)
 love . --anim [id]                       the animation editor (assets/anim/<id>.json)
 love . --enemy [id]                      the enemy editor (assets/enemies/<id>.json)
+love . --bosstest [level] [diff]         boss balance test: every boss × difficulty, all recorded (docs/testing/boss-balance-test.md)
 love server [--headless]                 the server (port 22122); run it from the repo root
 tools/tests/run.sh all                   the test battery (must end "TODO OK"; opens a live progress window)
 tools/tests/run.sh watch                 the battery's progress bar

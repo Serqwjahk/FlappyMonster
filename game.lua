@@ -341,6 +341,7 @@ function love.quit() end
 -- love . --editor [assets/levels/x.json]   editor de NIVELES
 -- love . --anim   [id]                     editor de ANIMACIONES (assets/anim/<id>.json)
 -- love . --enemy  [id]                     editor de ENEMIGOS    (assets/enemies/<id>.json)
+-- love . --bosstest [nivel] [dificultad]   PRUEBA DE EQUILIBRIO DE JEFES (graba todo: src/story/BossTest.lua)
 -- (reemplazan los callbacks del juego; el juego se usa para "Probar" desde ellas)
 for i, a in ipairs(arg or {}) do
     if a == '--editor' then
@@ -352,6 +353,12 @@ for i, a in ipairs(arg or {}) do
         break
     elseif a == '--enemy' then
         require('src/editor/EnemyEditor').install()
+        break
+    elseif a == '--bosstest' then
+        -- (no es un editor: el juego de siempre, que empieza en la PRUEBA DE EQUILIBRIO DE JEFES — src/story/BossTest.lua —)
+        local lv, df = arg[i + 1], arg[i + 2]
+        if lv and lv:match('^%-%-') then lv, df = nil, nil end
+        require('src/story/BossTest').install(lv, df)
         break
     end
 end

@@ -39,6 +39,7 @@ are never edited by hand.
 | add a text or a language, edit translations (`assets/lang/translations.csv`) | [architecture/i18n](architecture/i18n.md) |
 | test something | [testing/harnesses](testing/harnesses.md), `tools/tests/README.md` |
 | measure speed, garbage, memory leaks (client and server) | [testing/performance](testing/performance.md) |
+| record a full boss balance session and analyse it (`love . --bosstest`) | [testing/boss-balance-test](testing/boss-balance-test.md) |
 | change the logo intro shown at boot | [architecture/startup-intro](architecture/startup-intro.md) |
 | change the title, the menus (online screens included), their background or transitions | [architecture/menus](architecture/menus.md) |
 | release and update the server | [architecture/updates-and-release](architecture/updates-and-release.md) |
@@ -77,7 +78,7 @@ are never edited by hand.
   [background-plane](art/background-plane.md)
 - **audio/** — [sound](audio/sound.md) · [music-catalog](audio/music-catalog.md) · [music-guide](audio/music-guide.md) ·
   [music-history](audio/music-history.md) · [transcription](audio/transcription.md)
-- **testing/** — [harnesses](testing/harnesses.md) · [performance](testing/performance.md)
+- **testing/** — [harnesses](testing/harnesses.md) · [performance](testing/performance.md) · [boss-balance-test](testing/boss-balance-test.md)
 - **tools/** — [ost-videos](tools/ost-videos.md)
 - **design/** — [index of plans, proposals and the archive](design/README.md)
 - **reference/** (generated) — [entities](reference/entities.md) · [tiles](reference/tiles.md) ·

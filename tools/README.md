@@ -14,6 +14,7 @@ Run everything from the repo root. Documentation: `docs/README.md`. Python tools
 | `video/` | OST presentation videos | `docs/tools/ost-videos.md` |
 | `fnf/` | the Friday Night Funkin' V-Slice mod of the Groove duel (music, chart, sprites, stage) → `~/Descargas/funkin-vslice/mods/flappymonster/`; never `assets/` | `docs/design/fnf-groove-mod.md` |
 | `legal/` | `make_licenses.py` → `assets/legal/THIRD_PARTY_LICENSES.txt` (the full third-party license texts; `OFL-1.1.txt` = the font's) | `docs/story/credits.md` |
+| `bosstest/` | `analyze.py`: the report of a boss balance session (`love . --bosstest`) | `docs/testing/boss-balance-test.md` |
 | `story/` | `test_saves.py`: story save slots already advanced to a level (to test something late in the story) | `docs/story/cinematics.md` |
 | `deploy_server.sh` | update the game server after a push (`--status` = look only) | `docs/architecture/updates-and-release.md` |
 

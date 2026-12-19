@@ -68,6 +68,7 @@ function AdventureState:exit()
     -- TERMINADO no se llama: las vidas ya las guardó `onFinish` con los premios (llamarlo aquí las pisaba).
     if not self.finished then self:_saveLostLives() end
     if self.rec then self.rec:finish(self); self.rec = nil end
+    if self.bossTest then self.bossTest:detach(self, self.finished and 'finished' or 'left') end
 end
 
 -- Guarda las vidas PERDIDAS (las de entrada menos las muertes; las ganadas no, hasta terminar): al salir y en cada
@@ -163,6 +164,8 @@ function AdventureState:enter(args)
     self.level.players = { self.player }       -- para trampas/entidades que "ven" al jugador
     -- Grabación de la partida para analizarla (FM_RECORD=1; ver src/core/PlayRecorder.lua)
     if PlayRecorder.enabled() and not self.demo then self.rec = PlayRecorder.new(self.levelPath, self.level.name) end
+    -- (la PRUEBA DE EQUILIBRIO DE JEFES — love . --bosstest, src/story/BossTest.lua —: su grabación, src/core/BossRecorder.lua)
+    self.bossTest = args.bossTest
 
     -- Efectos del jugador (ground pound, bloques rotos...)
     Particles.clear()
@@ -236,7 +239,7 @@ function AdventureState:enter(args)
     -- (la pelea al revés — `mirror` sin intro propia — tampoco lleva tarjeta: en ella cruza el monstruo de siempre, y aquí
     --  eres el Espejo; el usuario, 2026-12-18: sin intro cinemática. Solo la cuenta atrás)
     self.introCard = not self.demo and not args.fromEditor and not self.level.flappy and not self.mirrorIntro
-                     and not self.level.mirror
+                     and not self.level.mirror and not args.noCard          -- (noCard: la prueba de jefes, ya en la arena)
     self.startCd   = (not self.demo and not self.mirrorIntro) and StartCountdown.total(self.introCard) or nil
     -- (la TARJETA DE PRESENTACIÓN: src/ui/IntroCard.lua; se dibuja EN LUGAR del nivel mientras dura su fase)
     self.card = self.introCard and require('src/ui/IntroCard').new(self.level, self.levelPath:match('([^/]+)%.json$')) or nil
@@ -298,6 +301,7 @@ function AdventureState:enter(args)
     self.popups     = {}  -- lista de textos flotantes de puntos
     -- (args.onReady(st): el nivel ya montado — el FILM TEST lo usa para llevar al jugador a la escena que quiere ver)
     if args.onReady then args.onReady(self) end
+    if self.bossTest then self.bossTest:attach(self) end
 end
 
 -- Vuelve a apuntar a ESTE nivel lo que es global (dificultad, partículas, ruidos, efectos): lo usa la demo del
@@ -309,9 +313,10 @@ function AdventureState:rebindGlobals()
     PlayerAdventure.fx, Entity.fx = self._pfx, self._efx
 end
 
-function AdventureState:pause()  end
+function AdventureState:pause() if self.bossTest then self.bossTest:pause(true) end end
 -- Al volver de la pausa la música sigue donde estaba (no se reinicia)
 function AdventureState:resume()
+    if self.bossTest then self.bossTest:pause(false) end
     if not Sound.resumeAll() then Sound.playMusic('level') end
 end
 
@@ -866,6 +871,7 @@ function AdventureState:update(dt)
     self:updateShards(dt)
     self:updateCamera(dt)
     if self.rec then self.rec:step(dt, self) end
+    if self.bossTest then self.bossTest:step(dt, self) end
 
     -- (golpes recibidos: cada vez que baja la vida sin morir)
     if self.player.hp < self.prevHp and not self.player.dying then
