@@ -561,6 +561,7 @@ function cases.techo()
 end
 
 function cases.explora()
+    math.randomseed(7)                                  -- (su paseo depende del azar: que no cambie con los casos de antes)
     local level, es, e = room(14, 8, { gl(4, 7, { pauses = false, hearing = 0 }) }, { { 7, 5 }, { 8, 5 } })
     local surf = {}
     step(level, es, 60, function()

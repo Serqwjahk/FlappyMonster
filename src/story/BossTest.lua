@@ -60,12 +60,24 @@ function BossTest.levels()
     return out
 end
 
--- El plan: cada nivel × cada dificultad
-function BossTest.plan(startLevel, startDiff)
+-- El plan: cada nivel × cada dificultad. Las dificultades de cada jefe, en ORDEN AL AZAR (2026-12-19, D2 de
+-- docs/design/boss-balance-2026-12-r2.md: en orden, Fácil siempre era el primer contacto y cargaba con el aprendizaje
+-- — dos derrotas en Fácil y victorias limpias en Difícil —). `seed` lo repite; `rank` = qué intento es con ese jefe
+-- (1 = el primero: el análisis lo marca)
+function BossTest.plan(startLevel, startDiff, seed)
     local plan = {}
+    local rng = love.math.newRandomGenerator(seed or os.time())
     for _, L in ipairs(BossTest.levels()) do
-        for _, d in ipairs(Difficulty.ORDER) do
-            plan[#plan + 1] = { file = L.file, flappy = L.flappy, event = L.event, diff = d }
+        local order = {}
+        for _, d in ipairs(Difficulty.ORDER) do order[#order + 1] = d end
+        if not BossTest.FIXED_ORDER and os.getenv('FM_BOSSTEST_FIXED') ~= '1' then     -- (el arnés boss_test: en orden)
+            for i = #order, 2, -1 do
+                local j = rng:random(1, i)
+                order[i], order[j] = order[j], order[i]
+            end
+        end
+        for k, d in ipairs(order) do
+            plan[#plan + 1] = { file = L.file, flappy = L.flappy, event = L.event, diff = d, rank = k }
         end
     end
     local first = 1
@@ -80,10 +92,16 @@ end
 
 local run          -- { dir, plan, i, rec, results }
 
+-- La versión del CÓDIGO cargado (se lee al cargar el módulo: LÖVE carga el código una vez al arrancar). La sesión de la
+-- ronda 2 se grabó con el juego abierto antes de publicar la versión siguiente: decía la nueva y corría la vieja
+local CODE_VERSION = (love.filesystem.read('version.txt') or '?'):gsub('%s+$', '')
+BossTest.CODE_VERSION = CODE_VERSION
+
 local function writeSession()
     local s = { version = (love.filesystem.read('version.txt') or '?'):gsub('%s+$', ''), started = run.started,
                 plan = {}, results = run.results }
-    for i, p in ipairs(run.plan) do s.plan[i] = { file = p.file, diff = p.diff } end
+    s.codeVersion = CODE_VERSION
+    for i, p in ipairs(run.plan) do s.plan[i] = { file = p.file, diff = p.diff, rank = p.rank } end
     love.filesystem.write(run.dir .. '/session.json', BossRecorder.encode(s) .. '\n')
 end
 
@@ -114,6 +132,7 @@ function BossTest._play()
     local name = ('%s/%03d_%s_%s'):format(run.dir, run.i, p.file:gsub('%.json$', ''), p.diff)
     run.rec = BossRecorder.new(name, {
         level = p.file, diff = p.diff, n = run.i, total = #run.plan, lives = lives, flappy = p.flappy, event = p.event,
+        rank = p.rank, codeVersion = CODE_VERSION,
         mods = Difficulty.MODS[p.diff], playerHp = Difficulty.of(p.diff, 'playerHp', 3),
         version = (love.filesystem.read('version.txt') or '?'):gsub('%s+$', ''), date = os.date('%Y-%m-%d %H:%M:%S'),
         sampleHz = BossRecorder.SAMPLE_HZ, minionHz = BossRecorder.MINION_HZ, fullHz = BossRecorder.FULL_HZ,
@@ -153,6 +172,10 @@ function BossTest.start(startLevel, startDiff)
     love.filesystem.createDirectory(run.dir)
     writeSession()
     print('[BossTest] grabando en ' .. love.filesystem.getSaveDirectory() .. '/' .. run.dir .. ' (' .. #plan .. ' intentos)')
+    local disk = (love.filesystem.read('version.txt') or '?'):gsub('%s+$', '')
+    if disk ~= CODE_VERSION then
+        print(('[BossTest] ¡OJO! el código cargado es %s pero version.txt dice %s: reinicia el juego'):format(CODE_VERSION, disk))
+    end
     BossTest._play()
 end
 

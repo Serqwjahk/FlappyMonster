@@ -13,6 +13,7 @@
 --   golpe      solo asustado se le hace daño (pisotón -1, ground pound -2, un golpe por ocasión: luego 'hurt');
 --              si no, caerle encima rebota
 --   tocar      tocarlo de lado quita 1; asustado, no
+--   costumbre  se acostumbra a los ground pounds (Normal: el 3.º ya no lo asusta), no al pincho del techo; lo olvida
 --   encima     caerle encima con un ground pound (25 px por paso) no quita vida: es rebote
 --   enfado     a mitad de vida se enfada y suelta saltarines de cueva (Normal 2 a la vez, Fácil 1), ninguno antes
 --   derrota    el último golpe: se le apaga el farol, aturdido, y se va de un salto hacia arriba atravesando el
@@ -319,6 +320,35 @@ function cases.encima()
     check('encima', pa.hp == hp, ('ground pound sobre su cabeza sin asustar: -%d'):format(hp - pa.hp))
 end
 
+-- SE ACOSTUMBRA A TUS GROUND POUNDS (C1 a): en Normal, los dos primeros sustos por ground pound valen; el tercero no
+-- (se acostumbró); un ruido fuerte que no es tuyo — el pincho del techo de la arena al clavarse — lo asusta igual; y con
+-- el tiempo lo olvida. En la arena hay pinchos de techo y su golpe es un ruido fuerte
+function cases.costumbre()
+    local D = require 'src/core/Difficulty'
+    local level, es, boss = arena('normal')
+    D.bind(level)
+    local function try(from)
+        putBoss(boss, 24); boss:rest(9); boss.scareCd = 0
+        boss:update(DT, level)
+        Noise.emit(boss.x + 3 * T, boss.y, Noise.R.pound, nil, from)
+        boss:update(DT, level)
+        local ok = boss.state == 'scared'
+        boss:enter('rest')
+        return ok
+    end
+    local a, b, c = try('pound'), try('pound'), try('pound')
+    local spike = try(nil)
+    for _ = 1, math.ceil(boss:usedDown() * 60) + 5 do boss.used = math.max(0, boss.used - DT / boss:usedDown()) end
+    local back = try('pound')
+    local spikes = 0
+    for _, e in ipairs(es) do if e.def.name == 'spikefall' then spikes = spikes + 1 end end
+    local loud = (Noise.SOUNDS.spikeHit or 0) >= 6
+    D.bind(nil)
+    check('costumbre', a and b and not c and spike and back and spikes >= 3 and loud,
+        ('ground pounds: 1.º %s, 2.º %s, 3.º %s · el pincho del techo: %s · tras olvidarlo, un ground pound: %s · pinchos en la arena %d (su golpe se oye: %s)'):format(
+            tostring(a), tostring(b), tostring(c), tostring(spike), tostring(back), spikes, tostring(loud)))
+end
+
 local function count(level, boss)
     local n = 0
     for _, e in ipairs(boss:minions(level)) do if e.alive then n = n + 1 end end
@@ -411,7 +441,7 @@ end
 
 function love.load(arg)
     local only = os.getenv('CASE')
-    for _, n in ipairs({ 'linterna', 'plataforma', 'farol', 'roca', 'ondas', 'susto', 'golpe', 'tocar', 'encima', 'enfado', 'derrota', 'red' }) do
+    for _, n in ipairs({ 'linterna', 'plataforma', 'farol', 'roca', 'ondas', 'susto', 'golpe', 'tocar', 'encima', 'costumbre', 'enfado', 'derrota', 'red' }) do
         if not only or only == n then
             local ok, err = xpcall(cases[n], debug.traceback)
             if not ok then check(n, false, 'error: ' .. tostring(err)) end

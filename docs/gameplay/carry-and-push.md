@@ -234,6 +234,29 @@ under the surface when sunk, 1).
   facets like the Frozen Coast background berg, smooth lit top face) from `tools/art/world/make_iceberg.py`; sounds from
   `tools/sounds/iceberg.py`.
 
+## Momentum kept, and squeezed solids (0.5.302)
+
+The user's notes 11-12 of the second boss test ("objects pass through each other, teleport to the other side"; "if the
+box breaks in the air, do I keep its speed?"), D3-D4 of [boss-balance-2026-12-r2](../design/boss-balance-2026-12-r2.md).
+
+- **Momentum** (`PlayerAdventure._update`): standing on something that moves (`standBody`: a box, a scale pan, the cable
+  car, the sled, a belt's surface…) the player goes with it by position, as before, and remembers its velocity
+  (`rideVx`, `rideVy`: this step's, or the last one if it broke / vanished). When it stops standing on it — jumps, walks
+  off into the air, the support breaks or disappears — it keeps that velocity: horizontally as `carryVx`, added to its
+  motion and fading in the air (`CARRY_DRAG` 0.9 / s), lost on landing or hitting a wall; vertically added to `vy`
+  unless it is already launched faster (a trampoline, the Scale). Walking from it onto the ground keeps nothing (the
+  ground stops you). `carryVx`, `rideVx`, `rideVy` travel in the own state (47-50): the online prediction does the same.
+  A BOX that loses what carried it (it falls off its edge, the one below breaks) keeps its `carry` as `vx`; if the
+  one below only stops, friction holds it. Jumping straight up from a moving sled lands you back on it (the
+  `penguin_rules trineo` case now jumps backwards). Harness `mechanics impulso`.
+- **Squeezed** (`PlayerCollision`, the bodies block): every solid body measures how far it moved (`bodyDx`,
+  `Entities.solidBodies`). A player overlapping a body that moves into him leaves the WAY IT PUSHES, all at once;
+  one that is still leaves by the side it came in (remembered, `sepDir`), 3 px per step. The spot must be free of tiles
+  AND of other bodies. No free spot (between the body and a wall or another body) → CRUSHED (`crushBy`): 1 of damage,
+  source `crush` (only where damage is decided: not in the client's prediction, `level.predicted`), and it climbs on
+  top of the body if there is room. Before: it left by the shallowest side, 3 px per step and checking only tiles, so a
+  body pushing faster drove it past the middle and it appeared on the other side. Harness `mechanics apretado`.
+
 ## Air (`Push`)
 
 - An entity that blows declares `pushAt(x, y)` → wind velocity `(wx, wy)` px/s at that point; `Push.collect` gathers
@@ -245,7 +268,8 @@ under the surface when sunk, 1).
 - **Shelter** (0.5.299, the user: Typhoon teaches it and it did not work anywhere else): a source with `windShelter`
   (the Gust, the Blizzard) does not reach a point with a block or a solid body (box, pan, boss; not the source itself)
   within 3 tiles upwind — `Push.sheltered`, also used by Typhoon (both ways: blowing and inhaling). The geyser jet, the
-  avalanche, bubbles and the whirlpool are not wind: no shelter.
+  avalanche, bubbles and the whirlpool are not wind: no shelter. Only a mostly HORIZONTAL wind is sheltered: an upward one had the floor "upwind" and
+  everything counted as sheltered (the Blizzard blowing up lifted nothing from 0.5.299 to 0.5.301; fixed 0.5.302).
 
 ## Islands (`Isles`)
 

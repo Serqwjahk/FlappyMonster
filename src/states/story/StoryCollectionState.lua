@@ -35,6 +35,7 @@ local TABS = { 'items', 'shards', 'films' }
 local FILMS = { 'intro', 'chase', 'lair', 'ending', 'credits', 'mind' }   -- (mind: el epílogo, 2026-12-18)
 
 local StoryCollectionState = BaseState:new()
+StoryCollectionState.FILMS = FILMS                 -- (el arnés collection cuenta con ella)
 
 local TOP = 196              -- y donde empiezan las fichas (bajo el rótulo y las pestañas)
 local BOTTOM = 60            -- hueco de abajo (la ayuda)

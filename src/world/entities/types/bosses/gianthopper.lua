@@ -72,12 +72,20 @@ local SCARE_CD    = 2.5                         -- s sin poder asustarse otra ve
 local HURT_T      = 0.7
 local MEMORY      = 4                           -- s yendo a donde te vio
 local GRACE       = 0.8                         -- s sin volver a dar a nadie tras un golpe
+local SHRUG_T     = 0.5                         -- s del respingo de farol al oír un ground pound al que ya se acostumbró
 
 local LAMP_R     = 4.5 * T                      -- lo que alumbra su farol
 local FLARE_R    = 12 * T                       -- el fogonazo
 local SEE_R      = 16 * T                       -- a quien lleva la linterna encendida lo ve desde aquí
 local LOUD       = 6 * T                        -- radio mínimo de un ruido que lo asusta
 local SCARE_NEAR = 7 * T                        -- ... y tiene que sonar así de cerca
+-- SE ACOSTUMBRA A TUS GROUND POUNDS (2026-12-19, C1 a de docs/design/boss-balance-2026-12-r2.md: la pelea era asustarlo
+-- con un ground pound al lado y golpearlo, cada 4 s, sin riesgo). Cada susto que le da un ground pound de un jugador
+-- cuenta; con USED_MAX ya no se asusta con ellos, y olvida uno cada USED_DOWN s. Lo demás que suena fuerte cerca (un
+-- pincho que cae del techo de la arena, un saltarín que muere, una bomba...) lo asusta siempre
+local USED_MAX  = { easy = 3, normal = 2, hard = 2, extreme = 1, xtra = 1 }
+local USED_DOWN = { easy = 6, normal = 8, hard = 10, extreme = 13, xtra = 15 }
+GH.USED_MAX, GH.USED_DOWN = USED_MAX, USED_DOWN
 GH.LAMP_R, GH.FLARE_R, GH.SCARE_NEAR = LAMP_R, FLARE_R, SCARE_NEAR
 
 -- Ondas de roca (al caer de un salto de caza: base/BossWaves.lua)
@@ -158,6 +166,8 @@ end
 
 -- Un ruido FUERTE, CERCA y nuevo (no el de un jugador herido). Siempre se pone al día (lo que suena mientras salta
 -- o con la espera, no cuenta luego)
+function GH:usedMax() return USED_MAX[require('src/core/Difficulty').id() or ''] or USED_MAX.normal end
+function GH:usedDown() return USED_DOWN[require('src/core/Difficulty').id() or ''] or USED_DOWN.normal end
 function GH:hearsLoud(level, listen)
     local n = level.noises
     if not n then self.heardSeq = 0; return false end
@@ -165,10 +175,18 @@ function GH:hearsLoud(level, listen)
     self.heardSeq = n.seq
     if not listen then return false end
     local k = require('src/core/Difficulty').k('sense')
+    local used = (self.used or 0) > self:usedMax() - 1          -- (USED_MAX sustos recientes: va olvidando poco a poco)
     for _, z in ipairs(n.list) do
         if z.seq > since and z.from ~= 'hurt' and z.from ~= 'boss' and z.r >= LOUD and Noise.reaches(level, z, self.x, self.y) then
             local d = math.sqrt((z.x - self.x) ^ 2 + (z.y - self.y) ^ 2)
-            if d <= math.min(z.r * k, SCARE_NEAR) then return true end
+            if d <= math.min(z.r * k, SCARE_NEAR) then
+                if z.from == 'pound' and used then
+                    -- (ya no le asusta: se nota — un chasquido del farol, que sigue encendido —)
+                    if (self.shrugT or 0) <= 0 then Sound.play('lightOn', 0.35, 1.3); self.shrugT = SHRUG_T end
+                else
+                    return z
+                end
+            end
         end
     end
     return false
@@ -319,7 +337,11 @@ function GH:updateBoss(dt, level)
 
     -- Un ruido fuerte cerca, en el suelo: se asusta (lo que sonó saltando o con la espera no cuenta)
     local listen = LISTEN[st] and self.onGround and self.scareCd <= 0
-    if self:hearsLoud(level, listen) then
+    if (self.used or 0) > 0 then self.used = math.max(0, self.used - dt / self:usedDown()) end
+    if (self.shrugT or 0) > 0 then self.shrugT = math.max(0, self.shrugT - dt) end
+    local heard = self:hearsLoud(level, listen)
+    if heard then
+        if heard.from == 'pound' then self.used = (self.used or 0) + 1 end
         self.vx, self.hunting = 0, false
         self:enter('scared')
         Sound.play('lightOff', 0.6)

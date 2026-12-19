@@ -1,6 +1,6 @@
 -- Arnés: la DIFICULTAD como marco genérico de modificadores (src/core/Difficulty.lua), caso a caso:
 --   neutro     sin dificultad (juego libre, online sin elegirla, los demás arneses) todo vale 1: nada cambia
---   enemigos   un Gummy anda 0,8× en Fácil y 1,25× en Extremo (su tiempo escalado: Difficulty.dt)
+--   enemigos   un Gummy anda 0,9× en Fácil y 1,25× en Extremo (su tiempo escalado: Difficulty.dt; 0.5.299: era 0,8)
 --   categorias enemigos, trampas y jefes llevan cada uno su ritmo; lo demás (objetos, mecanismos), ninguno;
 --              un tipo puede salirse (`pace = false`)
 --   jefe       su vida se escala al empezar la pelea (bossHp) y su ritmo es bossPace
@@ -96,7 +96,7 @@ function cases.enemigos()
         return math.abs(g.x - x0)
     end
     local n, e, x = walk(nil), walk('easy'), walk('extreme')
-    check('enemigos', math.abs(e / n - 0.8) < 0.04 and math.abs(x / n - 1.25) < 0.04,
+    check('enemigos', math.abs(e / n - 0.9) < 0.04 and math.abs(x / n - 1.25) < 0.04,
         ('un Gummy en 3 s: %.0f px; en Fácil %.0f (×%.2f); en Extremo %.0f (×%.2f)'):format(n, e, e / n, x, x / n))
 end
 
@@ -110,7 +110,7 @@ function cases.categorias()
     gdef.pace = false
     local out = Difficulty.dt(es[1], 1)
     gdef.pace = nil
-    check('categorias', k.gummy == 0.8 and k.spikefall == 0.8 and k.megagummy == 0.7 and k.star == 1 and k.trampoline == 1 and out == 1,
+    check('categorias', k.gummy == 0.9 and k.spikefall == 0.9 and k.megagummy == 0.8 and k.star == 1 and k.trampoline == 1 and out == 1,
         ('Fácil: enemigo ×%s, trampa ×%s, jefe ×%s, estrella ×%s, trampolín ×%s; con pace=false ×%s'):format(k.gummy, k.spikefall,
          k.megagummy, k.star, k.trampoline, out))
 end
@@ -121,7 +121,7 @@ function cases.jefe()
         boss:startFight(players)
         return boss.hpMax
     end
-    check('jefe', hp(nil, 1) == 12 and hp('hard', 1) == 12 and hp('normal', 1) == 11 and hp('easy', 1) == 9 and hp('extreme', 2) == 18,
+    check('jefe', hp(nil, 1) == 12 and hp('hard', 1) == 12 and hp('normal', 1) == 12 and hp('easy', 1) == 9 and hp('extreme', 2) == 18,
         ('vida 12 (+4 por jugador): sin dificultad %d, Difícil %d, Normal %d, Fácil %d, Extremo con 2 jugadores %d'):format(hp(nil, 1),
          hp('hard', 1), hp('normal', 1), hp('easy', 1), hp('extreme', 2)))
 end
@@ -208,7 +208,7 @@ function cases.salas()
     Difficulty.bind(b); local kb = Difficulty.k('bossPace')
     Difficulty.bind(c); local kc = Difficulty.k('bossPace')
     Difficulty.bind(a); local ka2 = Difficulty.k('bossPace')
-    check('salas', ka == 0.7 and kb == 1.2 and kc == 1 and ka2 == 0.7,
+    check('salas', ka == 0.8 and kb == 1.2 and kc == 1 and ka2 == 0.8,
         ('tres salas (fácil, extremo, ninguna): ritmo del jefe %s, %s, %s; y de vuelta a la primera %s'):format(ka, kb, kc, ka2))
 end
 
@@ -280,7 +280,7 @@ function cases.doble()
         Difficulty.bind(lv2)
         local e = Entities.create(two[1])
         e:startFight(1)
-        local want = math.floor(((two[1].props.hp or 1) * 1.15 * 0.65) + 0.5)
+        local want = math.floor(((two[1].props.hp or 1) * Difficulty.of('xtra', 'bossHp', 1) * 0.65) + 0.5)
         local hpOk = e.hpMax == math.max(want, e.hpMax) and e.hpMax <= math.max(want, (two[1].props.hp or 1))
         Difficulty.bind(nil)
         local ok = #two == 2 * #one and #one > 0 and r2 == 2 * r1 and same and inside and sep and pair and hpOk

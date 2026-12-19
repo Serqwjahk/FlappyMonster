@@ -14,7 +14,7 @@
 --                roce, sin pasar de la pared
 --   nadando      un jugador nadando también lo empuja
 --   viento       el aire (systems/Push) lo lleva hasta la pared y se para; sin aire no se mueve
---   choque       lanzado contra otro iceberg se para en su cara (sin meterse)
+--   choque       lanzado contra otro iceberg FLOTANDO se para sin meterse y le pasa su velocidad (85 %: el otro sale)
 --   caja_encima  una caja encima va con él al deslizarse y al subir la marea
 --   frio         agua helada (inundación `cold`): congelado a los N s; fuera del agua el contador vuelve a 0; roto el
 --                hielo dentro del agua vuelve a empezar; agua normal nunca congela; agua de casillas con `coldWater`
@@ -311,9 +311,11 @@ function cases.choque()
         overlap = math.max(overlap, ab.x + ab.w - cb.x)
     end)
     local ab, cb = a:getOuterBounds(), c:getOuterBounds()
-    check('choque', overlap <= 0.5 and math.abs(ab.x + ab.w - cb.x) < 2 and a.vx == 0 and math.abs(c.x - c0) < 1,
-        ('lanzado a 400 px/s: se para a %.1f px del otro (se mete %.1f px como mucho); el otro se movió %.1f px'):format(
-            cb.x - (ab.x + ab.w), math.max(0, overlap), math.abs(c.x - c0)))
+    -- (2026-12-18, las cintas: un iceberg que choca con otro FLOTANDO le pasa el 85 % de su velocidad — PASS_ON —: se
+    --  para y el otro sale; nunca se meten uno en otro)
+    check('choque', overlap <= 0.5 and cb.x >= ab.x + ab.w - 0.5 and math.abs(a.vx) < 1 and c.x - c0 > 20,
+        ('lanzado a 400 px/s: queda a %.1f px del otro (se mete %.1f px como mucho), su velocidad %.0f; el otro sale %.1f px'):format(
+            cb.x - (ab.x + ab.w), math.max(0, overlap), a.vx, c.x - c0))
 end
 
 function cases.caja_encima()

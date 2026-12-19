@@ -32,6 +32,8 @@ end
 local t, phaseT, attempt, done = 0, 0, 0, false
 local last = {}
 local BossTest = require 'src/story/BossTest'
+local Difficulty = require 'src/core/Difficulty'
+BossTest.FIXED_ORDER = true            -- (las dificultades en orden: el arnés espera fácil → xtra; el juego las desordena)
 local BossRecorder = require 'src/core/BossRecorder'
 local sessionDir
 
@@ -58,6 +60,29 @@ local function check()
     local want = { 'win', 'gameover', 'skipped', 'skipped', 'skipped_boss', 'skipped' }
     local wantDiff = { 'easy', 'normal', 'hard', 'extreme', 'xtra', 'easy' }
     print(('plan: %d intentos'):format(#S.plan))
+    -- (sin FIXED_ORDER: las dificultades de cada jefe salen desordenadas, las cinco, con su rank 1-5 — D2 —)
+    BossTest.FIXED_ORDER = false
+    local shuffled = BossTest.plan(nil, nil, 12345)
+    BossTest.FIXED_ORDER = true
+    local per, moved = {}, false
+    for _, p in ipairs(shuffled) do
+        per[p.file] = per[p.file] or {}
+        per[p.file][#per[p.file] + 1] = p
+    end
+    local fives = true
+    for _, list in pairs(per) do
+        local seen = {}
+        for k, p in ipairs(list) do
+            seen[p.diff] = true
+            if p.rank ~= k then fives = false end
+            if p.diff ~= Difficulty.ORDER[k] then moved = true end
+        end
+        local n = 0
+        for _ in pairs(seen) do n = n + 1 end
+        if n ~= 5 or #list ~= 5 then fives = false end
+    end
+    if not (fives and moved) then fail('el plan desordenado: cinco dificultades por jefe con rank=' .. tostring(fives) .. ', desordenadas=' .. tostring(moved)) end
+    if not S.codeVersion or S.plan[1].rank ~= 1 then fail('session.json sin codeVersion o sin rank') end
     for i, w in ipairs(want) do
         local r = S.results[i]
         if not r then fail('falta el resultado ' .. i)

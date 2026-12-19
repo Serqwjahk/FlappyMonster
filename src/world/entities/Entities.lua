@@ -99,7 +99,14 @@ function Entities.solidBodies(list)
             for _, p in ipairs(e:bodyParts()) do if p.alive ~= false then out[#out+1] = p end end
         end
     end
-    for _, o in ipairs(out) do if o.moves then track(o) end end
+    for _, o in ipairs(out) do
+        if o.moves then track(o) end
+        -- (CUALQUIER cuerpo sólido: cuánto se movió — `bodyDx` —; quien está metido en él sale hacia donde lo empuja
+        --  y, sin sitio, queda aplastado: PlayerCollision. D3 de docs/design/boss-balance-2026-12-r2.md)
+        local b = o:getOuterBounds(TB)
+        local dx = b.x - (o.lastPX or b.x)
+        o.bodyDx, o.lastPX = (math.abs(dx) <= 48) and dx or 0, b.x
+    end
     return out
 end
 

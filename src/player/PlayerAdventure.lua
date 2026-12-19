@@ -40,6 +40,13 @@ local PUFF_SPD   = 14
 -- Escalón bajo subido andando (PlayerCollision, STEP_MAX): el sprite se queda `stepVis` px más abajo y lo recupera a
 -- STEP_EASE px/s (16 px en 3 fotogramas: sin salto brusco). Solo dibujo: no viaja por la red ni cambia la física
 local STEP_EASE = 320
+-- EL IMPULSO DE LO QUE TE LLEVA (2026-12-19, D4 de docs/design/boss-balance-2026-12-r2.md; el usuario: «si la caja se
+-- rompe en el aire, ¿conservo la velocidad?»): de pie sobre algo que se mueve (caja, platillo, teleférico, cinta...) vas
+-- con él por posición; cuando dejas de estar encima — saltas, te bajas, se rompe o desaparece — te quedas con SU
+-- velocidad: en horizontal un impulso propio (`carryVx`) que el aire va frenando (CARRY_DRAG por s) y que se pierde al
+-- tocar suelo o chocar; en vertical se suma a tu vy (salvo que ya vayas lanzado más rápido: un trampolín, la Balanza)
+local CARRY_DRAG = 0.9
+local CARRY_MIN = 8
 
 local DEATH_FREEZE_TIME = 0.05
 local DEATH_JUMP_VEL    = -560
@@ -700,10 +707,51 @@ function PlayerAdventure:_update(dt, level)
     -- (de pie en una Cinta transportadora: su superficie lo lleva — `surfaceVx`, mechanisms/conveyor.lua —; en la
     -- escalera, la regla de los escalones bajos lo sube peldaño a peldaño)
     if ride and ride.alive ~= false and ride.surfaceVx and ride.surfaceVx ~= 0 and not self.bossBody then rdx = rdx + ride.surfaceVx * dt end
+    -- (la velocidad de lo que le lleva: la de este paso si sigue ahí; si se rompió o desapareció, la del anterior)
+    local rideVx, rideVy = self.rideVx, self.rideVy
+    local solid = ride and ride.alive ~= false and (not ride.isSolidBody or ride:isSolidBody())
+    if solid and dt > 0 then rideVx, rideVy = rdx / dt, rdy / dt
+    elseif not ride then rideVx, rideVy = nil, nil end
     self.rideBody, self.standBody = ride, nil
     local wind = Push.player(self, level, dt)       -- (el aire que sopla: Soplón, Ventisca, Géiser — systems/Push)
     local vyMove, wasGround, wasGP = self.vy, self.onGround, self.gpPhase
-    self:moveSteps(level, (self.vx + convey + current + wind)*dt + rdx, self.vy*dt + rdy)
+    local carry = self.carryVx or 0
+    local x0m = self.x
+    self:moveSteps(level, (self.vx + convey + current + wind + carry)*dt + rdx, self.vy*dt + rdy)
+    -- EL IMPULSO DE LO QUE LE LLEVABA (CARRY_DRAG): ¿dejó de estar encima de ello?
+    -- (al suelo directamente — se bajó andando a otra cosa —: nada; lo frena el suelo)
+    if ride and self.standBody ~= ride and rideVx then
+        if math.abs(rideVx) >= CARRY_MIN and not self.onGround then self.carryVx = rideVx end
+        if rideVy and rideVy ~= 0 and not self.onGround and self.vy > -math.abs(ADV_JUMP_VEL) * 1.6 then self.vy = self.vy + rideVy end
+        rideVx, rideVy = nil, nil
+    end
+    self.rideVx, self.rideVy = rideVx, rideVy
+    -- APLASTADO entre un cuerpo que lo empuja y una pared u otro cuerpo (PlayerCollision `crushBy`; D3): 1 de vida — en
+    -- un jugador o el servidor: el cliente no decide daño — y, si cabe, sube encima del cuerpo
+    if self.crushBy then
+        local o = self.crushBy
+        self.crushBy = nil
+        local ob = o:getOuterBounds()
+        local hb = self:getOuterBounds()
+        local ny = self.y - ((hb.y + hb.h) - ob.y)
+        local top = ny - (self.y - hb.y)
+        if not level:collisionAt(self.x - hb.w / 2 + 2, top) and not level:collisionAt(self.x + hb.w / 2 - 2, top) then
+            self.y = ny
+            if self.vy > 0 then self.vy = 0 end
+        end
+        if not level.predicted and not self:isInvulnerable() then
+            self:hurt(1, require('src/player/DamageSource').make('crush'))
+        end
+    end
+    if carry ~= 0 then
+        local want = (self.vx + convey + current + wind + carry) * dt + rdx
+        if self.onGround or (math.abs(want) > 0.5 and math.abs(self.x - x0m) < math.abs(want) * 0.5) then
+            self.carryVx = 0                                         -- (toca suelo o choca: se acaba)
+        else
+            self.carryVx = carry * math.max(0, 1 - CARRY_DRAG * dt)
+            if math.abs(self.carryVx) < CARRY_MIN then self.carryVx = 0 end
+        end
+    end
     -- (solo dibujo: polvo al aterrizar fuerte y un achatado corto; polvo al derrapar dando la vuelta)
     local feetY = self.y + OUTER_YOFF * (self.sizeK or 1) + self.h / 2
     if self.onGround and not wasGround and not self.inWater then

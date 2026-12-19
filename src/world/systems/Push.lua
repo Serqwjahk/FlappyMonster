@@ -49,7 +49,9 @@ function Push.at(level, x, y, o)
     local wx, wy, k, exact = 0, 0, 1, false
     for _, p in ipairs(level.pushers or {}) do
         local ax, ay, ak, ex = p:pushAt(x, y, o)
-        if ax and p.windShelter and (ax ~= 0 or (ay or 0) ~= 0) then       -- (viento: a cubierto no llega)
+        -- (viento: a cubierto no llega. Solo el que va de LADO: el que sube tiene el suelo «a favor del viento» y todo
+        --  quedaba a cubierto — la Ventisca hacia arriba no levantaba nada, 0.5.299-0.5.301 —)
+        if ax and p.windShelter and math.abs(ax) > math.abs(ay or 0) then
             local m = math.sqrt(ax * ax + (ay or 0) * (ay or 0))
             if Push.sheltered(level, x, y, -ax / m, -(ay or 0) / m, p) then ax = nil end
         end

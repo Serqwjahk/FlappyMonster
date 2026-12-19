@@ -234,6 +234,7 @@ v141: the loose spike is smaller (10x11 art px) and its hurt zone fits the spike
 v142: packed snow hides things (`buries`, like suspicious sand).
 v143-144: the Mirror's Mind bosses (`mirror_mind`, then `mirror_hero`).
 v148: two new Starway levels (`nubes_de_cristal`, `observatorio_estelar`) in the online race list.
+v152: the own state adds 47-50 `carryVx`, `rideVx`, `rideVy`, riding (the momentum of what carried the player: predicted physics changes); a player squeezed between solid bodies leaves the way it is pushed or is crushed (`bodyDx`; the client predicts the movement, the server decides the damage).
 v151: the Mirror's netPackExtra adds field 5 `missed` (stunned after its dive missed: its only opening, C4 of [boss-balance-2026-12-r2](../design/boss-balance-2026-12-r2.md)); the Net-Copter's fewer nets and the Groove's denser openings on Hard / Extreme+ follow `Difficulty.id()` on both sides.
 v150: falling onto a one-way platform or body, feet up to 10 px below its face land (predicted physics changes); Typhoon's wind-carried hail (same list in its netPack).
 v149: the bomb object can be carried LIT (`litCarried` in its netPack); the Evil Ship's roof spikes (field 7 of its netPack); the void (new type `void`, level data, never sent); entities in the air fall at real time on every difficulty and wind shelter for every wind source (predicted physics changes).

@@ -38,6 +38,13 @@ pitched down (`hopWind/hopJump/hopLand`, `lightOn/lightOff`, `gpImpact`, `stunne
   cowering and shaking, stun stars. Stomp 1 / ground pound 2, one hit per opening → 'hurt' (a jolt that shoves
   without damage, lantern back on). After a scare it can't be scared again for `SCARE_CD` 2.5 s. Noise made while it
   is in the air doesn't count. Flashlight = bait, noise = weapon — the moth's rules.
+- **It gets used to your ground pounds** (0.5.302, C1 a of [boss-balance-2026-12-r2](../design/boss-balance-2026-12-r2.md)): every scare caused by a
+  player's ground pound (noise tagged `from = 'pound'`, `PlayerGroundPound`) counts in `used`; with `USED_MAX` recent ones
+  (Easy 3 · Normal 2 · Hard 2 · Extreme 1 · Xtra 1) pounds stop scaring it (a click of its lantern says so) and it forgets
+  one every `USED_DOWN` s (6 / 8 / 10 / 13 / 15). Any OTHER loud noise near it always scares it: the arena has four
+  ceiling SPIKES (`spikefall`, cols 15 / 19 / 27 / 30 of the arena; 92 / 96 / 104 / 107 of `gruta_del_farol`) that fall
+  when you pass under them — their impact (`spikeHit`, 8 tiles) is the reliable scare —, its moths killed near it, bombs.
+  The loop the boss test found (pound the floor beside it, pound it, every 4 s) is gone. Harness `costumbre`.
 - **Rage** under `rageAt` (0.5): faster tables (`{ normal, rage }` pairs), flares more often, anger symbols, and it
   releases cave HOPPERS (moths; reserve entities, `def.summons`, `MOTH_POOL` 3, `summonKey gh<col>,<row>`) every
   `SPAWN_EVERY` 6 s while resting, up to `MOTHS` by difficulty (Easy 1, Normal / Hard 2, Extreme / Xtra 3). Killing

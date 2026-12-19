@@ -246,6 +246,8 @@ online client's stomp prediction, which also keeps its own `stompChain` count on
 
 ## Pushes and special states
 
+- Momentum from what carries you and being crushed between solids (0.5.302): [carry-and-push](carry-and-push.md#momentum-kept-and-squeezed-solids-0302).
+
 - `pa:squash(dirX)`: flattened for `squashT` (1.8 s): crouch sprite squashed to
   `SQUASH_K` (0.55) anchored at the feet, hitbox 20 px, stunned, stars at the
   flattened head, sideways hop. Own-state index 28; others see it via `PF_SQUASH`.

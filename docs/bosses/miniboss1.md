@@ -24,6 +24,8 @@ The Fortress boss: a ship piloted by the Evil Monster that patrols waypoints and
   spikes on its dome (`roof`, 0..1, the same `spike.png` pointing up, 3 of them) and retracts them only while it can
   be stomped (`stuck` and the first `RISE_VULN` s of `rise`). Touching them is a hazard (`roofHazard`: spikes damage by
   difficulty — Easy/Normal 1, Hard/Extreme 2, Xtra death); `roof` travels as field 7 of `netPackExtra` (protocol 149).
+  While it is open (`isVulnerable`) the roof is not a hazard even if the spikes are still going in (0.5.302: stomping it
+  stuck hit the spikes instead of the ship; `miniboss1_rules ventana`, hidden by the test runner until then).
 - **The pit under the floor** of `fortaleza_malvada` is a **void** (cols 94-111, rows 14-15; [traps-and-mechanisms](../entities/traps-and-mechanisms.md#void-vacío-05299)):
   falling through a block the ship broke is death on every difficulty (before, the spikes there only hurt below Xtra
   and the player could climb back; the boss test logged 459 blocked hits standing in them).

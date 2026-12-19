@@ -324,16 +324,18 @@ function Ship:getHazardBoxes()
         box.x, box.w = self.x - w / 2, w
         box.y = self.y + self.sprH * 0.1
         box.h = self.sprH * 0.4 + SPIKE_LEN * self.spike
-        box.effect, box.part, box.roofHazard = 'kill', 'spike', nil
+        box.effect, box.roofHazard = 'kill', nil; box.part = 'spike'
         out[#out + 1] = box
     end
-    if (self.roof or 0) >= 0.6 and not self:isDying() then
+    -- (en su ocasión — clavada, o subiendo al principio — el techo no pincha aunque aún se estén recogiendo los pinchos:
+    --  si no, pisarla clavada daba en los pinchos y no en ella — miniboss1_rules ventana, oculto hasta 0.5.302 —)
+    if (self.roof or 0) >= 0.6 and not self:isDying() and not self:isVulnerable() then
         local w = self.sprW * ROOF_W
         local top = self.y - self.sprH / 2
         local box = b[2]
         box.x, box.w = self.x - w / 2, w
         box.y, box.h = top - SPIKE_LEN * self.roof, SPIKE_LEN * self.roof + 6
-        box.effect, box.part, box.roofHazard = 'kill', 'spike', true
+        box.effect, box.roofHazard = 'kill', true; box.part = 'spike'
         out[#out + 1] = box
     end
     return #out > 0 and out or nil

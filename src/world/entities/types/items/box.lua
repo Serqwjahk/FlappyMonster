@@ -27,6 +27,7 @@ local PUSH_SND_T = 0.32                  -- s entre roces al arrastrarla
 local PRED_T     = 0.25                  -- s que el cliente adelanta la caja tras su último empujón
 
 Box.solidFull = true
+Box.yieldsToPlayers = true            -- (nunca se mete en un jugador: lo empuja ella y se para — PlayerCollision no la cuenta como aplastadora)
 Box.moves     = true                     -- (cuerpo que se mueve: lleva encima a quien la pisa — Entities.solidBodies)
 Box.ridesMoving = true                   -- (encima de un cuerpo que se mueve de lado va con él ELLA SOLA — updateCustom:
                                          -- `carry` —; lo que mueve a sus pasajeros — el Teleférico — no la mueve de lado)
@@ -240,6 +241,12 @@ function Box:updateCustom(dt, level)
     local carry = 0
     local under = level:bodyAt(self.x, self.y + self.outerH / 2 + 2, self)
     if under and under.moves and self.onGround then carry = under.stepDx or 0 end
+    -- (se quedó SIN lo que la llevaba — se cayó por su borde, se rompió, desapareció —: sigue con su velocidad; D4 de
+    --  docs/design/boss-balance-2026-12-r2.md. Si lo de debajo solo se para, la caja se para con ello: la sujeta el roce)
+    if self.lastCarry and self.lastCarry ~= 0 and not (under and under.moves) and dt > 0 then
+        self.vx = self.vx + self.lastCarry / dt
+    end
+    self.lastCarry = carry
     local vx0, vy0, wasGround = self.vx, self.vy, self.onGround
     self:applyGravity(level, dt, 1400)
     if self.onGround then self.vx = self.vx * math.max(0, 1 - self.FRICTION * dt) end

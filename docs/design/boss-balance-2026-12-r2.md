@@ -1,6 +1,6 @@
 # Boss balance, round 2 (2026-12-19): the second boss-test session
 
-**Status:** the user chose everything with the recommended options (2026-12-19: «hacé todo con las opciones recomendadas»). **Built in 0.5.301:** A1-A9, B1-B4, C4 (a + c). **Still being built:** C1 a, C2 a, C3, D1-D4. Round 1 (the first seven
+**Status:** the user chose everything with the recommended options (2026-12-19: «hacé todo con las opciones recomendadas»). **Built in 0.5.301:** A1-A9, B1-B4, C4 (a + c). **Built in 0.5.302:** C1 a, D2, D3, D4 (and the test runner: gamescope hid every harness failure since 2026-11-12; the 14 it hid are fixed). **Still being built:** C2 a, C3, D1. Round 1 (the first seven
 bosses, what was built in 0.5.299 / 0.5.300): [boss-balance-2026-12](boss-balance-2026-12.md). Tool:
 [boss-balance-test](../testing/boss-balance-test.md).
 

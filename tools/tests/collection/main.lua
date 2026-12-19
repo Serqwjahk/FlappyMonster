@@ -195,8 +195,8 @@ function love.update(dt)
         TB.closed = gStateMachine:_top() == before
         shot('cine'); go('tabs3')
     elseif step == 'tabs3' and t - T > 0.4 then
-        check('pestanas', TB.sh and #st.list == 5 and TB.intro and TB.closed, ('fragmentos: %d fichas, %d de la partida, el 1 sí y el 2 no=%s · cine: 5 películas=%s, intro vista=%s, una cerrada no se abre=%s'):format(
-            #require('src/story/Shards').ORDER, TB.n, tostring(TB.sh), tostring(#st.list == 5), tostring(TB.intro), tostring(TB.closed)))
+        check('pestanas', TB.sh and #st.list == #require('src/states/story/StoryCollectionState').FILMS and TB.intro and TB.closed, ('fragmentos: %d fichas, %d de la partida, el 1 sí y el 2 no=%s · cine: todas las películas=%s, intro vista=%s, una cerrada no se abre=%s'):format(
+            #require('src/story/Shards').ORDER, TB.n, tostring(TB.sh), tostring(#st.list == #require('src/states/story/StoryCollectionState').FILMS), tostring(TB.intro), tostring(TB.closed)))
         Run.data.shards = TB.keep
         st:_setTab('items')
         local Ly = st.layout(#st.list)

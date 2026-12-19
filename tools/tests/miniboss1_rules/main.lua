@@ -80,10 +80,12 @@ function cases.picado()
     local pa = player(level, 15)
     pa.x, pa.lives = b.x, 5
     local seen, died = {}, false
+    local hp0 = pa.hp
+    -- (0.5.300: el picado es un PELIGRO como los pinchos — sin dificultad quita 1; en Xtra mata —: "muere" = le da)
     steps(level, es, 25, function()
         pa.x = b.x; pa.vx = 0                 -- (siempre debajo)
         seen[b.state] = true
-        if pa.dying then died = true end
+        if pa.dying or pa.hp < hp0 then died = true end
         return seen.rise and b.state == 'patrol'
     end, pa)
     check('picado', patrolled and seen.prep and seen.slam and seen.stuck and seen.rise and died,

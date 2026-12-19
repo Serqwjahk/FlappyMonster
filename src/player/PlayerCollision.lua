@@ -68,6 +68,7 @@ PlayerAdventure.STEP_MAX = 16
 local CHY_P, CHX_P = {}, {}   -- (puntos de choque de cada lado, reutilizados: se recorren enseguida)
 local SPIKE_OB, SPIKE_L = {}, {}   -- (caja y pinchos del paso: reutilizados)
 local OB_B = {}            -- (caja de un cuerpo sólido, rellenada al probarlo: sin basura por paso; solo lectura)
+local OB_C = {}            -- (otra: la de los demás cuerpos al buscar sitio libre — D3, aplastado —)
 local STEP_FOOT = 4
 -- (lo que se subió se DIBUJA subiendo en unos fotogramas: `stepVis`, PlayerAdventure STEP_EASE / PlayerRender)
 
@@ -235,13 +236,50 @@ function PlayerAdventure:moveAndCollide(level, dx, dy)
                         y = ob.y - hh
                         if (self.vy or 0) > 0 then self.vy = 0 end
                     elseif was then
-                        -- Ya estaban metidos (p. ej. cayó a su lado): se separan poco a poco, sin atravesar paredes,
-                        -- por donde MENOS está metido (con un sólido completo; los jefes, hacia su lado más cercano)
-                        local dir = (x < ob.x + ob.w / 2) and -1 or 1
-                        if o.solidFull then dir = ((x + hw - ob.x) < (ob.x + ob.w - (x - hw))) and -1 or 1 end
+                        -- Ya estaban metidos. APRETADOS (2026-12-19, D3 de docs/design/boss-balance-2026-12-r2.md; el
+                        -- usuario: "se atraviesan, se teletransportan al otro lado"): antes salía por donde MENOS estaba
+                        -- metido, 3 px por paso y mirando solo los tiles; un cuerpo que lo empujaba más deprisa lo metía
+                        -- más allá de la mitad y salía por el OTRO lado. Ahora:
+                        --  · si el cuerpo se MUEVE hacia él (`bodyDx`, Entities.solidBodies), sale entero hacia donde lo
+                        --    empuja; si no, por el lado por el que entró (se recuerda: `sepDir`), poco a poco;
+                        --  · el sitio al que sale tiene que estar libre de tiles Y de otros cuerpos;
+                        --  · sin sitio — entre el cuerpo y una pared u otro cuerpo —: APLASTADO (`crushBy`: 1 de vida en
+                        --    un jugador o el servidor, y sube encima del cuerpo si cabe)
+                        self.sepDir = self.sepDir or setmetatable({}, { __mode = 'k' })
+                        local mv = o.bodyDx or 0
+                        local dir = self.sepDir[o]
+                        if not dir then
+                            dir = (x < ob.x + ob.w / 2) and -1 or 1
+                            if o.solidFull then dir = ((x + hw - ob.x) < (ob.x + ob.w - (x - hw))) and -1 or 1 end
+                        end
+                        self.sepDir[o] = dir
+                        -- (EMPUJA solo si va hacia el lado por el que entró: si se aleja — o es el jugador quien anda
+                        --  contra él —, no; nunca se cambia de lado — mechanics aire_caja —)
+                        if mv * dir <= 0 then mv = 0 end
+                        -- (lo que CEDE ante los jugadores — `yieldsToPlayers`: la Caja, que los empuja ella misma y se para
+                        --  en la pared, Box:moveAndCollide — ni empuja aquí ni aplasta)
+                        local yields = o.yieldsToPlayers or (o.owner and o.owner.yieldsToPlayers)
+                        if yields then mv = 0 end
                         if dx * dir < 0 then x = x - dx end        -- no avanzar hacia dentro
-                        local nx = x + dir * 3
-                        if not level:collisionAt(nx + dir * hw, y) then x = nx end
+                        local function freeAt(px)
+                            for _, yy in ipairs({ y - hh + 4, y, y + hh - 4 }) do
+                                if level:collisionAt(px + dir * hw, yy) then return false end
+                            end
+                            for _, q in ipairs(bodies) do
+                                if q ~= o and q ~= self and not q.oneway and not q.topAt and q.alive ~= false and not q.dying then
+                                    local qb = q:getOuterBounds(OB_C)
+                                    if px + hw > qb.x and px - hw < qb.x + qb.w and y + hh > qb.y + 2 and y - hh < qb.y + qb.h then return false end
+                                end
+                            end
+                            return true
+                        end
+                        local out = (dir > 0) and (ob.x + ob.w + hw) or (ob.x - hw)
+                        if math.abs(mv) > 0.5 then
+                            if freeAt(out) then x = out else self.crushBy = o end
+                        else
+                            local nx = x + dir * 3
+                            if freeAt(nx) then x = nx elseif not yields and not freeAt(out) then self.crushBy = o end
+                        end
                         if (self.vx or 0) * dir < 0 then self.vx = 0 end
                     end
                 end

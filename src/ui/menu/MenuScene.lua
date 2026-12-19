@@ -28,7 +28,7 @@ local MenuScene = {}
 -- semillas llega, en cuánto y con cuántas muertes). menu_flow comprueba que cada una llega. Añadir una = una línea
 -- + su grafo + su semilla; si cambia el nivel, el bot o la física, hay que volver a buscarlas.
 MenuScene.SCENES = {
-    { level = 'valle_soleado',    seed = 36 },     -- la Pradera (40 s, 0 muertes; 2026-12-16: las entidades esperan al jugador)
+    { level = 'valle_soleado',    seed = 3 },      -- la Pradera (40 s, 0 muertes; 2026-12-19: el cartel del viento cambió la suerte)
     { level = 'senda_del_dosel',  seed = 1 },      -- la Jungla (58 s, 0 muertes; 2026-12-16: el Arrecife rehecho tiene una puerta que el bot no abre)
     { level = 'carrera01',        seed = 4 },     -- el Volcán (33 s, 0 muertes; 2026-12-16: la Fábrica rehecha tiene un Activador que el bot no pulsa)
     -- (las Cumbres: sin escena desde 2026-12-16 — cumbres_escarcha rehecho tiene una puerta con llave y el bot no sube

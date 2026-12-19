@@ -266,14 +266,18 @@ function cases.trineo()
     local carried = x0 and (pa.x - x0) or 0
     local playerOver = crossed and math.abs(pa.x - p.x) < 40
     -- saltar lo baja: el viaje se acaba, frena y al rato se levanta
+    -- (saltando HACIA ATRÁS: desde 0.5.302 el salto conserva la velocidad del trineo — D4, el impulso de lo que te
+    --  lleva — y saltando recto vuelves a caer en él, como en la vida real)
     local jumped = false
-    stepAll(level, es, { pa }, 1 / 60, nil, function() stub.state.jump_pressed = true; stub.state.jump = true end)
+    local back = (p.facing or 1) > 0 and 'left' or 'right'
+    stepAll(level, es, { pa }, 1 / 60, nil, function() stub.state.jump_pressed = true; stub.state.jump = true; stub.state[back] = true end)
     local ended, stopped, standing = false, false, false
+    local held = 0
     stepAll(level, es, { pa }, 3, function()
         if p.state == 'dazed' then ended = true end
         if ended and p.vx == 0 then stopped = true end
         if p.state == 'walk' or p.state == 'idle' then standing = true; return true end
-    end)
+    end, function() held = held + 1; if held < 50 then stub.state[back] = true end end)
     check('trineo', rode and maxV >= 360 and carried > 6 * T and onSteps >= steps * 0.9 and crossed and not fell
         and playerOver and ended and stopped and standing,
         ('monta=%s (%s px/s) lo lleva %s px · encima %d/%d pasos · cruza el hueco=%s sin caer=%s jugador encima=%s · '

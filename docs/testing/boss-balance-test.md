@@ -74,6 +74,8 @@ Single player only (the server and the online client are untouched).
 
 ## History
 
+- 0.5.302 (D2 of [boss-balance-2026-12-r2](../design/boss-balance-2026-12-r2.md)): each boss's five difficulties are played in a SHUFFLED order (`BossTest.plan`, a `love.math` generator seeded with the time; `rank` 1-5 per attempt in `session.json` and the meta line; `BossTest.FIXED_ORDER` / `FM_BOSSTEST_FIXED=1` keep Easy → Xtra, the `boss_test` harness uses it). Before, Easy was always the first contact and carried the learning (round 2: two Easy game overs, clean wins on Hard). The analyzer marks first contacts with ¹ in the report and adds `rank` and `open_src` to the CSV: a boss that never reports `open` has its hittable spells counted as openings (`vuln`). The recorder now reads `open` BEFORE the hit (after it, the boss had already left its opening: 0 hits in openings everywhere). `codeVersion` = the version of the code LOADED (read at start): round 2 ran 0.5.299 code while `version.txt` said 0.5.300; the game prints a warning and the report flags it.
+
 - 2026-12-19: created (the user's request above). The analysis of the first full session goes to
   `docs/design/` as a balance proposal before any number changes.
 - 2026-12-19, first session (36 attempts, it crashed in the Snowball's last phase): analysis and proposals in

@@ -3633,6 +3633,79 @@ function cases.caja_rota()
             tostring(broke), gone, b.state, b.x, b.y, hx, hy))
 end
 
+-- EL IMPULSO DE LO QUE TE LLEVA (D4 de docs/design/boss-balance-2026-12-r2.md; el usuario: «si la caja se rompe en el
+-- aire, ¿conservo la velocidad?»): de pie en una caja que va a 500 px/s, (a) se rompe → sigues hacia delante por el aire;
+-- (b) saltas → igual; (c) una caja encima de otra que se rompe sigue con su velocidad
+function cases.impulso()
+    local function ride(mode)
+        local level, es = room(40, 9, {}, { { type = 'box', col = 6, row = 8 }, { type = 'box', col = 6, row = 7 } })
+        local b, top = es[1], es[2]
+        if mode ~= 'caja' then top.alive = false end
+        settle(level, es)
+        local pa
+        if mode ~= 'caja' then
+            pa = PlayerAdventure:new(b.x, b.y - 2 * T)
+            sim(level, { pa }, es, 0.4)
+        end
+        local players = pa and { pa } or {}
+        sim(level, players, es, 0.3, function() b.vx = 500 end)
+        local onBox = pa and pa.standBody == b or (mode == 'caja')
+        local x0 = pa and pa.x or top.x
+        if mode == 'rompe' or mode == 'caja' then b:breakApart(true)
+        else clear(); stub.state.jump_pressed = true end
+        local first = true
+        sim(level, players, es, 0.2, function() if first then clear(); first = false end end)
+        clear()
+        return (pa and pa.x or top.x) - x0, onBox, pa
+    end
+    local dxBreak, on1 = ride('rompe')
+    local dxJump, on2 = ride('salta')
+    local dxBox = ride('caja')
+    check('impulso', on1 and on2 and dxBreak > 50 and dxJump > 50 and dxBox > 40,
+        ('en una caja a 500 px/s (encima=%s/%s): se rompe → avanza %.0f px en 0,2 s · salta → %.0f px · caja sobre caja que se rompe → %.0f px'):format(
+            tostring(on1), tostring(on2), dxBreak, dxJump, dxBox))
+end
+
+-- APRETADO ENTRE SÓLIDOS (D3 de docs/design/boss-balance-2026-12-r2.md; el usuario: "se atraviesan, se teletransportan
+-- al otro lado"): un cuerpo sólido que avanza contra el jugador lo EMPUJA por delante (nunca aparece al otro lado) y,
+-- contra una pared, lo APLASTA (1 de vida, una vez)
+function cases.apretado()
+    local function body(x, y, w, h, v)
+        local B = { alive = true, solidFull = true, x = x, y = y, def = { name = 'prueba' }, props = {} }
+        function B.isSolidBody() return true end
+        function B.getOuterBounds(self, into)
+            into = into or {}
+            into.x, into.y, into.w, into.h = self.x - w / 2, self.y - h / 2, w, h
+            return into
+        end
+        B.getInnerBounds = B.getOuterBounds
+        function B.getHazardBoxes() return nil end
+        function B.isBodyDisabled() return true end
+        function B.isGhost() return false end
+        function B.interact() return nil end
+        function B.update(self) self.x = self.x + v end
+        return B
+    end
+    local put = {}
+    for r = 1, 8 do put[#put + 1] = { 16, r, 'solid' } end
+    local level, es = room(24, 9, put, {})
+    local pa = playerAt(level, 9, 8)
+    local floor = 8 * T
+    local b = body(5 * T, floor - 50, 80, 100, 5)            -- (avanza 5 px por paso hacia el jugador)
+    es[#es + 1] = b
+    local hp0, behind, minHp = pa.hp, false, pa.hp
+    pa.invT = 0
+    sim(level, { pa }, es, 3, function()
+        if pa.x < b.x then behind = true end
+        minHp = math.min(minHp, pa.hp)
+        if b.x > 14 * T then b.update = function() end end   -- (se para contra la pared)
+    end)
+    local pushed = pa.x > 12 * T
+    check('apretado', not behind and pushed and minHp == hp0 - 1,
+        ('empujado por delante (nunca al otro lado)=%s · llega a la pared=%s · aplastado contra ella: vida %d→%d'):format(
+            tostring(not behind), tostring(pushed), hp0, minHp))
+end
+
 function cases.caja_borde()
     local put = {}
     for c = 2, 11 do put[#put + 1] = { c, 6, 'solid' } end
@@ -5607,11 +5680,15 @@ function cases.gp_techo()
     local m = es[1]
     local pa = playerAt(level, 15, 11)
     for _ = 1, 30 do m.body:update(1 / 60, level); m:syncFromBody() end
+    -- (0.5.301, C4: solo en su OCASIÓN — aturdido tras fallar su caída —; copiando, un ground pound cerca no lo tumba)
     m.state, m.inv = 'fight', 0
-    if m.isVulnerable and not m:isVulnerable() then m.introDone = true end
     pa.gpLanded, pa.gpZoneDone, pa.onGround = true, false, true
     Interactions.run(pa, es, {})
-    local mir = m.state == 'ko'
+    local copying = m.state == 'fight'
+    m.state, m.missed, m.inv, m.deadTimer = 'recover', true, 0, 0
+    pa.gpLanded, pa.gpZoneDone, pa.onGround = true, false, true
+    Interactions.run(pa, es, {})
+    local mir = copying and m.state == 'ko'
     check('gp_techo', s1 and s2 and s3 and not solid and thin and plat and mir,
         ('pegado al techo %s/%s/%s · bajo casilla entera %s · bajo hielo fino %s · bajo pasarela %s · Espejo cerca %s (%s)'):format(
         tostring(s1), tostring(s2), tostring(s3), tostring(solid), tostring(thin), tostring(plat), tostring(mir), tostring(m.state)))
@@ -7551,7 +7628,7 @@ function love.load()
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto',
                          'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'espejo', 'espejo_escala', 'espejo_fondo', 'islas_escenas', 'roca_bomba', 'cartel_viento', 'tramp_saltos', 'llave', 'nieve_esconde', 'deco_soporte', 'fabrica', 'editor_pinchos', 'tapa_base', 'manzana', 'meta',
                          'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'cryo_hielo', 'hielo_empuje', 'cryo_power', 'minicinematica', 'lava', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
-                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_inercia', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'cinta_subirse', 'cinta_despegarse', 'cinta_red', 'cinta_colgado', 'cinta_banda', 'cinta_editor', 'cinta_jefe_cuerpo', 'cinta_cliente', 'cinta_banda_firme', 'cinta_cliente_base', 'cinta_enemigos_bajan', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'soplon_cobijo', 'cargar_encendida', 'bomba_en_manos', 'vacio', 'proyectil_huerfano', 'aire_tiempo_real', 'nave_techo', 'jefes_equilibrio', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
+                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_inercia', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'cinta_subirse', 'cinta_despegarse', 'cinta_red', 'cinta_colgado', 'cinta_banda', 'cinta_editor', 'cinta_jefe_cuerpo', 'cinta_cliente', 'cinta_banda_firme', 'cinta_cliente_base', 'cinta_enemigos_bajan', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'soplon_cobijo', 'cargar_encendida', 'bomba_en_manos', 'vacio', 'proyectil_huerfano', 'impulso', 'apretado', 'aire_tiempo_real', 'nave_techo', 'jefes_equilibrio', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
                          'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_paso', 'planta_come', 'planta_bomba',
                          'accesibilidad' }) do   -- (accesibilidad al final: usa el azar y puffer_concave depende del que dejan los de antes)
         if not os.getenv('ONLY') or (',' .. os.getenv('ONLY') .. ','):find(',' .. n .. ',', 1, true) then cases[n]() end

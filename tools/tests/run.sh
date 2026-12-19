@@ -56,7 +56,10 @@ fi
 # de partida al azar evita que dos arneses en paralelo choquen)
 screen_runner() {
     if [ $GPU = 1 ]; then
-        runner=(timeout "${TEST_TIMEOUT:-900}" gamescope --backend headless -W 1920 -H 1080 -- env -u WAYLAND_DISPLAY SDL_VIDEODRIVER=x11 love)
+        # (gamescope NO devuelve el código de salida del juego — siempre 0 —: desde que se usa (2026-11-12) un arnés
+        #  que fallaba sin error de Lua contaba como OK; el usuario, 2026-12-19, lo destapó la batería. El código sale
+        #  por un archivo: FM_RC_FILE)
+        runner=(timeout "${TEST_TIMEOUT:-900}" gamescope --backend headless -W 1920 -H 1080 -- env -u WAYLAND_DISPLAY SDL_VIDEODRIVER=x11 FM_RC_FILE="$rcfile" sh -c 'love "$@"; echo $? > "$FM_RC_FILE"' love)
     else
         runner=(timeout "${TEST_TIMEOUT:-900}" env -u WAYLAND_DISPLAY SDL_VIDEODRIVER=x11 xvfb-run -a -n $((100 + RANDOM % 800)) -s "-screen 0 1920x1080x24" love)
     fi
@@ -87,8 +90,9 @@ ROOT=$(pwd)
 
 run_one() {
     local name=$1; shift
-    local envs=() args=() tmp="" server_pid="" had_pub=1 rc out
+    local envs=() args=() tmp="" server_pid="" had_pub=1 rc out rcfile
     out=$(mktemp "${TMPDIR:-/tmp}/fm_test_out.XXXXXX")
+    rcfile=$(mktemp "${TMPDIR:-/tmp}/fm_test_rc.XXXXXX")
     while [ $# -gt 0 ]; do
         case "$1" in
             --) shift; args=("$@"); break ;;
@@ -144,6 +148,8 @@ run_one() {
     env "${envs[@]}" "${runner[@]}" "tools/tests/$name" "${args[@]}" 2>&1 \
         | grep -v "^\[warning\] Tried to activate trigger\|^\[gamescope\]\|^No CAP_SYS_NICE\|^Performance will be affected\|^(EE) failed to read Wayland events\|^The XKEYBOARD keymap compiler\|^Errors from xkbcomp\|^> " | tee "$out"
     rc=${PIPESTATUS[0]}
+    [ "$rc" != 124 ] && [ -s "$rcfile" ] && rc=$(cat "$rcfile")      # (el código de verdad, también bajo gamescope)
+    : > "$rcfile"
     # (muchos arneses a la vez: a veces la pantalla del arnés no está lista y SDL no arranca — "x11 not available" —;
     # eso no es un fallo del arnés: se repite UNA vez, en otra pantalla)
     if grep -q "Could not initialize SDL video subsystem" "$out"; then
@@ -153,9 +159,10 @@ run_one() {
         env "${envs[@]}" "${runner[@]}" "tools/tests/$name" "${args[@]}" 2>&1 \
             | grep -v "^\[warning\] Tried to activate trigger\|^\[gamescope\]\|^No CAP_SYS_NICE\|^Performance will be affected\|^(EE) failed to read Wayland events\|^The XKEYBOARD keymap compiler\|^Errors from xkbcomp\|^> " | tee "$out"
         rc=${PIPESTATUS[0]}
+        [ "$rc" != 124 ] && [ -s "$rcfile" ] && rc=$(cat "$rcfile")
     fi
     grep -q "^Error: \|stack traceback" "$out" && { echo "!! error de Lua en el arnés"; rc=1; }
-    rm -f "$out"
+    rm -f "$out" "$rcfile"
     [ "$rc" = 124 ] && echo "!! tiempo agotado (TEST_TIMEOUT=${TEST_TIMEOUT:-900} s)"
     if [ -n "$server_pid" ]; then
         kill "$server_pid" 2>/dev/null; kill_port

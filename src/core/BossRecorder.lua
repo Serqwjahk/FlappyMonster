@@ -349,11 +349,12 @@ function BossRecorder.installHooks()
         if not R or not R.st then return damage0(self, n, kind, ...) end
         local hp0, st0, stT0, inv0 = self.hp, self.state, self.deadTimer, self.inv
         local vuln = self:isVulnerable()
+        local open = self.isOpening and self:isOpening() or false   -- (ANTES del golpe: después ya salió de su ocasión)
         local ok = damage0(self, n, kind, ...)
         local pa = R.st.player
         R:emit('bhit', { id = R:id(self), type = self.def and self.def.name, n = n or 1, kind = kind, ok = ok and 1 or 0,
                          hp0 = hp0, hp1 = self.hp, hpMax = self.hpMax, st = st0, st_t = r2(stT0), inv0 = r2(inv0),
-                         vuln = vuln and 1 or 0, open = (self.isOpening and self:isOpening()) and 1 or 0,
+                         vuln = vuln and 1 or 0, open = open and 1 or 0,
                          st_after = self.state, inv1 = r2(self.inv), x = r2(self.x), y = r2(self.y),
                          px = r2(pa.x), py = r2(pa.y), pgp = pa.gpPhase })
         if ok then

@@ -57,6 +57,7 @@ def analyze(path):
     fight = (f1 - f0) if f0 is not None else 0
     inF = (lambda t: f0 is not None and f0 <= t <= f1)
     A = {'file': meta.get('level'), 'diff': meta.get('diff'), 'n': meta.get('n'), 'outcome': endr.get('outcome') or 'crash',
+         'meta_version': meta.get('version'), 'code_version': meta.get('codeVersion'),
          'fight_s': round(fight, 1), 'lives0': meta.get('lives'), 'playerHp': meta.get('playerHp'),
          'tries': endr.get('tries')}
 
@@ -118,8 +119,21 @@ def analyze(path):
         if r.get('open') and not prev.get(k):
             opens += 1
         prev[k] = r.get('open')
+    # (a boss that never reports `open` — no OPENINGS table — but is hittable only part of the time: its hittable spells
+    #  are its openings; D2 of docs/design/boss-balance-2026-12-r2.md)
+    A['open_src'] = 'open'
+    if opens == 0 and bsamp and vuln_time / max(dt, len(bsamp) * dt) < 0.6:
+        A['open_src'] = 'vuln'
+        prev = {}
+        for r in bsamp:
+            k = r.get('id')
+            v = r.get('vuln') and (r.get('inv') or 0) <= 0
+            if v and not prev.get(k):
+                opens += 1
+            prev[k] = v
+        A['open_s'] = round(vuln_time, 1)
     A['openings'] = opens
-    A['hits_in_openings'] = sum(1 for r in land if r.get('open'))
+    A['hits_in_openings'] = sum(1 for r in land if (r.get('open') if A['open_src'] == 'open' else r.get('vuln')))
     # hits taken per boss phase (phase at the moment: nearest previous b sample)
     phase_at = []
     for r in bsamp:
@@ -197,16 +211,20 @@ def main():
         sessions, out_dir = [s], s
     rows = {}
     order = []
+    ranks = {}                  # (file, diff) → which attempt with that boss it was (1 = first contact; D2)
     for s in sessions:
         sess = json.load(open(os.path.join(s, 'session.json'))) if os.path.exists(os.path.join(s, 'session.json')) else {}
         for p in sess.get('plan', []):
             if p['file'] not in order:
                 order.append(p['file'])
+            if p.get('rank'):
+                ranks[(p['file'], p['diff'])] = p['rank']
         for f in sorted(os.listdir(s)):
             # .jsonl sin su .gz = un intento que no terminó (el juego se cerró o se colgó)
             if f.endswith('.jsonl.gz') or (f.endswith('.jsonl') and not os.path.exists(os.path.join(s, f + '.gz'))):
                 A = analyze(os.path.join(s, f))
                 if A and A['outcome'] not in (None, 'closed') and A['fight_s'] > 0:
+                    A['rank'] = ranks.get((A['file'], A['diff']))
                     rows[(A['file'], A['diff'])] = A
     if not rows:
         sys.exit('no attempts with a fight')
@@ -214,9 +232,9 @@ def main():
     keys = sorted(rows, key=lambda k: (tier.get(k[0], 999), DIFFS.index(k[1]) if k[1] in DIFFS else 9))
 
     # CSV
-    flat = ['file', 'diff', 'outcome', 'fight_s', 'lives0', 'playerHp', 'deaths', 'hits_taken', 'dmg_taken',
+    flat = ['file', 'diff', 'rank', 'outcome', 'fight_s', 'lives0', 'playerHp', 'deaths', 'hits_taken', 'dmg_taken',
             'dmg_taken_per_min', 'blocked_by_inv', 'boss_hits', 'boss_dmg', 'boss_dmg_per_min', 'boss_hit_refused',
-            'openings', 'hits_in_openings', 'open_s', 'attack_s', 'hittable_s', 'fury_s', 'heals', 'lives_gained',
+            'openings', 'open_src', 'hits_in_openings', 'open_s', 'attack_s', 'hittable_s', 'fury_s', 'heals', 'lives_gained',
             'air_pct', 'ground_pounds', 'mean_dist_tiles']
     with open(os.path.join(out_dir, 'summary.csv'), 'w', newline='') as f:
         w = csv.writer(f)
@@ -226,9 +244,15 @@ def main():
 
     # Markdown
     L = ['# Boss balance test — report', '']
+    # (the code that ran: a session started before a release records the old code — round 2 ran 0.5.299 saying 0.5.300)
+    vers = sorted({(A.get('meta_version'), A.get('code_version')) for A in rows.values()}, key=str)
+    for v, c in vers:
+        if c and v and c != v:
+            L.append(f'**WARNING:** attempts recorded with code {c} while version.txt said {v}: the game was not restarted.')
+            L.append('')
     L.append('## Scaling (one row per boss, story order)')
     L.append('')
-    L.append('Cells: outcome · fight s · deaths · damage taken per minute')
+    L.append('Cells: outcome · fight s · deaths · damage taken per minute; ¹ = the first attempt with that boss (learning)')
     L.append('')
     L.append('| Boss level | ' + ' | '.join(DIFFS) + ' |')
     L.append('|---|' + '---|' * len(DIFFS))
@@ -236,7 +260,8 @@ def main():
         cells = []
         for d in DIFFS:
             A = rows.get((f, d))
-            cells.append('—' if not A else f"{A['outcome']} · {A['fight_s']:.0f}s · {A['deaths']}✝ · {A['dmg_taken_per_min']}/min")
+            first = '¹' if A and A.get('rank') == 1 else ''
+            cells.append('—' if not A else f"{A['outcome']}{first} · {A['fight_s']:.0f}s · {A['deaths']}✝ · {A['dmg_taken_per_min']}/min")
         if any(c != '—' for c in cells):
             L.append(f'| {f} | ' + ' | '.join(cells) + ' |')
     L.append('')

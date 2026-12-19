@@ -226,6 +226,7 @@ function OnlineAdventureState:_buildWorld(data, difficulty)
     self.level.disableOxySpawn = true
     -- Los bloques solo se rompen cuando lo dice el servidor (evento 'tile')
     self.level.canBreak = false
+    self.level.predicted = true          -- (este nivel es la PREDICCIÓN del cliente: el daño lo decide el servidor)
 
     -- Jugador local (predicho). Se posiciona al recibir game_init.
     local sx, sy   = self.level:getSpawnPx()
@@ -373,8 +374,11 @@ function OnlineAdventureState:_collectInput()
         return
     end
     -- (un CARTEL IMPORTANTE al lado: ARRIBA lo lee, si no hay nada que coger)
+    -- (la pulsación de ARRIBA se lee UNA vez: leída dos veces en el mismo fotograma, un Input que la gasta al leerla —
+    --  el de las pruebas — perdía el «coger»; online_helmet falló desde 0.5.291 sin que la batería lo viera)
+    local grabP = Input.pressed('grab')
     local pa = self.localPa
-    if Input.pressed('grab') and pa and not pa.dying and pa.onGround and not pa.carrying and not self.ownData.isSpectator then
+    if grabP and pa and not pa.dying and pa.onGround and not pa.carrying and not self.ownData.isSpectator then
         self._hintList = self._hintList or {}
         local list = self._hintList
         for i = #list, 1, -1 do list[i] = nil end
@@ -398,7 +402,7 @@ function OnlineAdventureState:_collectInput()
     if Input.pressed('jump')   then self.pendingJump   = true end
     if Input.pressed('crouch') then self.pendingCrouch = true end
     if Input.pressed('light')  then self.pendingLight  = true end
-    if Input.pressed('grab')   then self.pendingGrab   = true end
+    if grabP                   then self.pendingGrab   = true end
 end
 
 function OnlineAdventureState:_clearInput()

@@ -24,7 +24,11 @@
   "entities": [
     {"col":24,"row":12,"type":"gianthopper"},
     {"col":9,"props":{"corner":{"col":11,"row":12},"zone":1},"row":3,"type":"bosswall"},
-    {"col":36,"props":{"corner":{"col":38,"row":12},"zone":1},"row":3,"type":"bosswall"}
+    {"col":36,"props":{"corner":{"col":38,"row":12},"zone":1},"row":3,"type":"bosswall"},
+    {"col":15,"row":3,"sub":1,"type":"spikefall"},
+    {"col":19,"row":3,"sub":1,"type":"spikefall"},
+    {"col":27,"row":3,"sub":1,"type":"spikefall"},
+    {"col":30,"row":3,"sub":1,"type":"spikefall"}
   ],
   "foliage": [],
   "vents": [],

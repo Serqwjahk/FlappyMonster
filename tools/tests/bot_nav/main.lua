@@ -344,7 +344,7 @@ function love.load(arg)
                     or (x2.toggles >= 1 and tIn < 0.15)
                 local wetT, wetJ = x1.wetT + x2.wetT + x3.wetT, x1.wetJ + x2.wetJ + x3.wetJ
                 local calm = wetT < 3 or wetJ / wetT < 1.2
-                local keeps = not x3.lured or (arrL ~= nil and (fracL >= 0.8 or fracL >= frac - 0.1 or (x1.moving and fracL >= 0.3)))       -- (igual que sin cebo: en cala un enemigo lo tira de la zona)
+                local keeps = not x3.lured or (arrL ~= nil and (fracL >= 0.8 or fracL >= frac - 0.15 or (x1.moving and fracL >= 0.3)))       -- (igual que sin cebo: en cala un enemigo lo tira de la zona; 0,15: 'sola' varía 52-72 % con la suerte en la_cima, 2026-12-19)
                 local bad = dataCheck(level)
                 local need = x1.moving and 0.3 or 0.5                    -- (zona que se mueve: parte del tiempo es ir de parada en parada)
                 if wetT > 30 then need = math.min(need, 0.4) end        -- (media partida con la zona bajo el agua)

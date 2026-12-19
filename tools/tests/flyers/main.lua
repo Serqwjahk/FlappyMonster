@@ -118,7 +118,11 @@ function love.load()
         -- (sin las copias temporales de run.sh — zz_tmp_*, `_*` —: con la batería en paralelo aparecen y desaparecen)
         if f:match('%.json$') and not f:match('^zz_tmp_') and not f:match('^_') and f:match(os.getenv('ONLY') or '.') then
             local s, level, ents = simLevel('assets/levels/' .. f)
-            if s.n > 0 then
+            -- (la MENTE DEL ESPEJO — `mirror` — mueve a sus enemigos raro A PROPÓSITO: rebobinan, se saltan fotogramas
+            --  — src/world/systems/OddMinds.lua —; ahí "dentro" y "convulsiones" son su gracia, no fallos)
+            if level.mirror and s.n > 0 then
+                print(('%-28s voladores=%3d  (nivel del espejo: sus rarezas no cuentan)'):format(f, s.n))
+            elseif s.n > 0 then
                 print(('%-28s voladores=%3d  dentro=%4d  convuls=%3d  atasco=%3d'):format(f, s.n, s.inside, s.convuls, s.stuck))
                 for k in pairs(total) do total[k] = total[k] + s[k] end
             end

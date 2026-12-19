@@ -47,6 +47,10 @@ def build():
         {'type': 'bosswall', 'col': Z0 - 3, 'row': 3, 'props': {'corner': {'col': Z0 - 1, 'row': 12}, 'zone': 1}},
         {'type': 'bosswall', 'col': Z1 + 1, 'row': 3, 'props': {'corner': {'col': Z1 + 3, 'row': 12}, 'zone': 1}},
     ]
+    # PINCHOS DEL TECHO (2026-12-19, C1 a de docs/design/boss-balance-2026-12-r2.md): caen al pasar debajo y su golpe
+    # en el suelo es un ruido fuerte que siempre lo asusta — tus ground pounds dejan de asustarlo si abusas de ellos
+    for c in (15, 19, 27, 30):
+        ents.append({'type': 'spikefall', 'col': c, 'row': 3, 'sub': 1})
     return {
         'name': 'Jefe: Saltarín Gigante', 'name_en': 'Boss: Giant Hopper',
         'width': W, 'height': H, 'playerStart': [4, 12],

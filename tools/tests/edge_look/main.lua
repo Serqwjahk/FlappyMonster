@@ -702,7 +702,32 @@ case('estelar', function()
     local prev = Settings.edge
     Settings.edge = 'shader'
     local Entities = require 'src/world/entities/Entities'
-    local st = scene('via_estelar', { frames = 40 })
+    -- (en un trozo de suelo con CIELO abierto encima — 6 casillas libres en 5 columnas —, buscado en el nivel: el
+    --  arranque cambió con los retoques del usuario en el editor, 2026-11-15, y ya no tenía el cielo detrás)
+    local function openSky(st)
+        local lv, pl = st.level, st.player
+        local free = function(c, r) local d = lv:getDef(c, r); return d and d.collision == 'none' end
+        local c0 = math.floor(pl.x / TILE_PX) + 1
+        for c = c0 + 4, math.min(lv.tileW - 3, c0 + 120) do
+            for r = 3, lv.tileH - 1 do
+                local d = lv:getDef(c, r)
+                if d and d.collision == 'solid' then
+                    local ok = true
+                    for cc = c - 2, c + 2 do
+                        local g = lv:getDef(cc, r)
+                        if not (g and g.collision == 'solid') then ok = false end
+                        for rr = r - 6, r - 1 do if rr < 1 or not free(cc, rr) then ok = false end end
+                    end
+                    if ok then
+                        pl.x, pl.y, pl.vx, pl.vy = (c - 0.5) * TILE_PX, (r - 1) * TILE_PX - 48, 0, 0
+                        return
+                    end
+                    break
+                end
+            end
+        end
+    end
+    local st = scene('via_estelar', { frames = 40, prep = openSky })
     local p = st.player
     local g = Entities.create({ type = 'gummy_star', col = 4, row = 29, props = {} })
     g.x = p.x + 70                                       -- (pegado al monstruo: las dos zonas se pisan)
@@ -714,8 +739,11 @@ case('estelar', function()
     cv:newImageData():encode('png', 'edge_estelar.png')
     love.timer.getTime = realGetTime
     Settings.edge = prev
-    check('estelar', lo > 0.97 and r[1].min > 0.97 and r[2].max < 0.03,
-        ('monstruo quieto 40 fotogramas=%.2f..%.2f · corriendo la cámara 24 px=%.2f..%.2f (quiero 1) · Gummy estelar al lado=%.2f..%.2f (quiero 0) · %s'):format(
+    -- (2026-12-19: el cielo de la Vía Estelar ya no es el casi negro del principio — los retoques del usuario, 2026-11-15 —
+    --  y el monstruo se lee sin filo; el color de ese cielo lo mira `monstruo_estelar`. Aquí, lo que sigue valiendo: el
+    --  filo del monstruo NO PARPADEA quieto ni con la cámara corriendo, y el Gummy de al lado no tiene)
+    check('estelar', hi - lo < 0.03 and r[1].max - r[1].min < 0.03 and r[2].max < 0.03,
+        ('monstruo quieto 40 fotogramas=%.2f..%.2f · corriendo la cámara 24 px=%.2f..%.2f (quiero fijo) · Gummy estelar al lado=%.2f..%.2f (quiero 0) · %s'):format(
         lo, hi, r[1].min, r[1].max, r[2].min, r[2].max, r[1].min < 0.97 and table.concat(r[1].list, ' ') or ''))
 end)
 -- El sprite DE VERDAD del monstruo (×6) sobre el azul casi negro del cielo estelar, corrido 0..11 px y en sus poses:

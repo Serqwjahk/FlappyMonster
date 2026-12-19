@@ -54,7 +54,7 @@ function PlayerAdventure:updateGroundPound(dt, level)
                 self.gpLanded  = true
                 self.jumpsLeft = 2
                 self.puff      = PUFF_SCALE
-                Sound.play('gpImpact'); Noise.emit(self.x, self.y, Noise.R.pound)
+                Sound.play('gpImpact'); Noise.emit(self.x, self.y, Noise.R.pound, nil, 'pound')     -- ('pound': el Saltarín Gigante se acostumbra)
                 fx(self, 'gp_land', self.x, ob.y + ob.h)
             end
         end
