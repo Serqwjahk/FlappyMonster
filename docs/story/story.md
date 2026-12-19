@@ -153,8 +153,8 @@ The user: the Starway joins the story as the 9th island, before the Volcano, "wi
 splinters: something different". After the Caves, the monster gets into the cannon to cross to the Volcano… and the
 cannon FIRES TOO HIGH (on the map: the crossing with `high`, almost vertical, off the top of the screen, falling back
 with a whistle). It lands on an island floating above the clouds, where the stars and the crystal keep a beat. Still on
-foot (the flap is stolen), it has to find the way down. The boss, the Metronome Golem, is NOT a grown enemy: it is the
-island's guardian, the stone metronome of the Sanctuary of the Beat, and it keeps the island in time. Beating it opens
+foot (the flap is stolen), it has to find the way down. The boss, the Orrery (El Planetario; the Metronome Golem until 0.5.305), is NOT a grown enemy: it
+is the island's guardian, the star clockwork of the Sanctuary of the Beat whose planets turn to the beat; it keeps the island in time. Beating it opens
 the way down: the Star Island's cannon to the Volcano. No shard, no fury, nothing in the films: a detour with its own
 music. Its levels: Las Nubes de Cristal (new, teaches the beat), Púlsar, El Observatorio (new), Vía Estelar; bonus El
 Escenario Estelar; boss El Santuario del Compás.

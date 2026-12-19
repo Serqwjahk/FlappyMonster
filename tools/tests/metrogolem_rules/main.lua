@@ -42,7 +42,8 @@ local function check(case, ok, msg)
     if not ok then fails = fails + 1 end
 end
 
-local LEVEL = 'assets/levels/santuario_del_compas.json'
+-- (su propia copia del nivel CON el Gólem: desde 0.5.305 el jefe del Santuario es El Planetario — orrery —)
+local LEVEL = 'tools/tests/metrogolem_rules/santuario_golem.json'
 local function arena()
     local f = assert(io.open(LEVEL, 'r'))
     local data = json.decode(f:read('*a')); f:close()

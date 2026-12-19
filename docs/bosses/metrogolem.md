@@ -62,6 +62,10 @@ Protocol 126.
 
 ## History
 
+- **2026-12-19 (0.5.305): REPLACED by the Orrery ([orrery](orrery.md)).** The user after the second boss test: "so bad I won't even try
+it… change it for a completely different boss". The type stays in the catalog (ids are never removed) but no level
+uses it; `metrogolem_rules` runs on its own copy of the old level (`tools/tests/metrogolem_rules/santuario_golem.json`).
+
 - 2026-11-15, third pass (0.5.233), the user after playing: "incredibly hard: its only attack is the pendulum, quite
   fast and much faster at the end of its life: almost impossible to dodge or time" → "reduce the swing speed a lot,
   and the golem's too; don't always use the pendulum (another attack, more variety, less oppressive) and use the high

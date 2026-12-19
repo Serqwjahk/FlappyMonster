@@ -51,7 +51,7 @@ Harness `story_flow` `copiar`.
   COAST** (0.5.100; `fabrica_criogenica`, `tempanos_a_la_deriva`, `bahia_de_las_mareas`, `bajo_el_hielo`, boss
   `glaciar_cangrejo`, bonus `lago_de_cristal`; the new levels since 0.5.102),
   7 `cuevas`, **8 `estelar` = the STAR ISLAND** (2026-12-18: `nubes_de_cristal`, `pulsar`, `observatorio_estelar`,
-  `via_estelar`, boss `santuario_del_compas` — the Metronome Golem —, bonus `escenario_estelar`; NO shard and no
+  `via_estelar`, boss `santuario_del_compas` — the Orrery (the Metronome Golem until 0.5.305) —, bonus `escenario_estelar`; NO shard and no
   splinter: an island in the sky the monster reaches because the Caves' cannon fires too high, and its boss is the
   island's guardian; [story](story.md)), 9 `final`. The split (the user, 2026-10-29): "there are 8 bosses and 7 islands" — the Snowball and the
   Icy Mega Crabby shared the ice island; now every island has one boss and one shard, with no new shard. Music: the

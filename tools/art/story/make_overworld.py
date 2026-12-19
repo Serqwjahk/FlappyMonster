@@ -601,7 +601,7 @@ for t, x0, x1, y in [('gummy', 9, 14, 56), ('crabby', 19, 24, 57), ('hopper', 14
     if c:
         critters.append(c)
 SPATHS['estelar'], SBONUS['estelar'] = SEPATH, SEBONUS
-BOSS_ART['estelar'] = {'img': 'assets/images/bosses/metrogolem/body_idle.png', 'fly': True}   # (el Gólem flota)
+BOSS_ART['estelar'] = {'img': 'assets/images/bosses/orrery/core_closed.png', 'fly': True}   # (El Planetario flota; hasta 0.5.304, el Gólem)
 
 # ── LOS SECRETOS (Worlds `secrets`, docs/story/world-map.md#the-secret-nodes): un camino corto desde su nodo `from` hasta un
 # nodo ROJO con cerradura, que no existe en el mapa hasta que se abre (StoryMapState). El juego reparte los niveles de cada

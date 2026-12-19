@@ -90,7 +90,7 @@
     {"col":82,"row":25,"type":"checkpoint"},
     {"col":89,"row":20,"type":"beatspring"},
     {"col":120,"row":20,"type":"beatspring"},
-    {"col":104,"row":13,"type":"metrogolem"},
+    {"col":104,"row":13,"type":"orrery"},
     {"col":82,"props":{"corner":{"col":83,"row":25},"zone":1},"row":23,"type":"bosswall"},
     {"col":126,"props":{"zone":1},"row":23,"type":"bosswall"}
   ],

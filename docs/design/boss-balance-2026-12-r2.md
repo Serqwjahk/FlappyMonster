@@ -1,6 +1,6 @@
 # Boss balance, round 2 (2026-12-19): the second boss-test session
 
-**Status:** the user chose everything with the recommended options (2026-12-19: «hacé todo con las opciones recomendadas»). **Built in 0.5.301:** A1-A9, B1-B4, C4 (a + c). **Built in 0.5.302:** C1 a, D2, D3, D4 (and the test runner: gamescope hid every harness failure since 2026-11-12; the 14 it hid are fixed). **Built in 0.5.303:** D1 (profiles for 13 bosses). **Built in 0.5.304:** C3 (the Scorpion's three tails). **Still being built:** C2 a. Round 1 (the first seven
+**Status:** the user chose everything with the recommended options (2026-12-19: «hacé todo con las opciones recomendadas»). **Built in 0.5.301:** A1-A9, B1-B4, C4 (a + c). **Built in 0.5.302:** C1 a, D2, D3, D4 (and the test runner: gamescope hid every harness failure since 2026-11-12; the 14 it hid are fixed). **Built in 0.5.303:** D1 (profiles for 13 bosses). **Built in 0.5.304:** C3 (the Scorpion's three tails). **Built in 0.5.305:** C2 a (the Orrery replaces the Golem). **Everything in § 5 is built**; the next step is the user's next boss-test session. Round 1 (the first seven
 bosses, what was built in 0.5.299 / 0.5.300): [boss-balance-2026-12](boss-balance-2026-12.md). Tool:
 [boss-balance-test](../testing/boss-balance-test.md).
 

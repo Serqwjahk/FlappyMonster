@@ -31,6 +31,7 @@ miniboss1_rules
 megagummy_rules
 mirrorhero_rules
 metrogolem_rules
+orrery_rules
 icecrabby_rules
 avalanche_rules
 cablecar_rules
@@ -105,6 +106,7 @@ online_smoke LEVEL=assets/levels/jardin_gummies.json MODE=race SECS=12 PERF=1
 online_boss LEVEL=tools/levelgen/arenas/jefe_cangrejo.json NOSHOTS=1
 online_boss LEVEL=tools/tests/online_boss/fortaleza_flood.json NOSHOTS=1 SECS=40
 online_boss LEVEL=tools/tests/online_boss/espejo.json NOSHOTS=1 SECS=30
+online_boss LEVEL=tools/tests/online_boss/santuario_orrery.json NOSHOTS=1 SECS=30
 online_boss LEVEL=tools/tests/online_boss/gummy_trozos.json NOSHOTS=1 SECS=100 HIT=1 WANTPARTS=3 FM_TEST_LIVES=99 FM_TEST_BOSSDMG=0.5
 online_boss LEVEL=assets/levels/mashup_cangrejos.json NOSHOTS=1 SECS=115 MASHUP=full FM_TEST_LIVES=99 FM_TEST_BOSSDMG=0.5
 
