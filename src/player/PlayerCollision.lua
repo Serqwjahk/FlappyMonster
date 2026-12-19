@@ -463,8 +463,10 @@ function PlayerAdventure:moveAndCollide(level, dx, dy)
 
     -- Fin de la bajada: los pies ya pasaron la zona en la que la plataforma
     -- volvería a "atraparlos" (prevFoot se mide OUTER_YOFF más arriba que los
-    -- pies reales, más el margen de 2px del aterrizaje), o aterrizó en otra cosa.
-    if self.dropping and (self.onGround or y + hh > self.dropTop + OUTER_YOFF + 4) then
+    -- pies reales, más el margen de 2px del aterrizaje Y los ONEWAY_SNAP px que acepta debajo de la cara), o aterrizó
+    -- en otra cosa. (Sin el ONEWAY_SNAP aquí — 0.5.300 a 0.5.305 — la bajada acababa dentro de ese margen y la plataforma
+    -- lo volvía a coger: NINGUNA traspasable se atravesaba; el usuario, 2026-12-19, en la pelea del Espejo)
+    if self.dropping and (self.onGround or y + hh > self.dropTop + OUTER_YOFF + ONEWAY_SNAP + 4) then
         self.dropping = false
     end
 

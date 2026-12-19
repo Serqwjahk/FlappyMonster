@@ -234,6 +234,7 @@ v141: the loose spike is smaller (10x11 art px) and its hurt zone fits the spike
 v142: packed snow hides things (`buries`, like suspicious sand).
 v143-144: the Mirror's Mind bosses (`mirror_mind`, then `mirror_hero`).
 v148: two new Starway levels (`nubes_de_cristal`, `observatorio_estelar`) in the online race list.
+v155: drop-through platforms can be dropped through again (the drop now ends past the 10 px `ONEWAY_SNAP` margin): predicted physics changes.
 v154: new boss type `orrery` (the Orrery, boss of `santuario_del_compas` instead of the Golem): its netPackExtra (phase, cycle start, slam, notes, waves) and its stone planets as moving one-way bodies computed from the beat clock.
 v153: the Triple Strike Scorpion sweeps and grabs (states `sweep_wind`, `sweep`, `grab_wind`, `grab`; its netPackExtra adds 18-20, the sweep `sweepX0`, `sweepX1`, `sweepY`).
 v152: the own state adds 47-50 `carryVx`, `rideVx`, `rideVy`, riding (the momentum of what carried the player: predicted physics changes); a player squeezed between solid bodies leaves the way it is pushed or is crushed (`bodyDx`; the client predicts the movement, the server decides the damage).

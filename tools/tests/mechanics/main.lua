@@ -3706,6 +3706,64 @@ function cases.apretado()
             tostring(not behind), tostring(pushed), hp0, minHp))
 end
 
+-- Las plataformas TRASPASABLES se atraviesan agachado: en una sala y en las arenas del Espejo y de El Monstruo (el usuario,
+-- 2026-12-19: "¿por qué en la batalla del Espejo no se pueden traspasar?" — de 0.5.300 a 0.5.305 ninguna se atravesaba:
+-- la bajada acababa dentro del margen ONEWAY_SNAP y la plataforma lo volvía a coger)
+function cases.traspasable_espejo()
+    local json = require 'libs/json'
+    local LevelM = require 'src/world/level/Level'
+    local BZ = require 'src/world/systems/BossZones'
+    local out, ok = {}, true
+    -- (control: una sala con una plataforma traspasable)
+    do
+        local put = {}
+        for c = 4, 8 do put[#put + 1] = { c, 5, 'platform_drop' } end
+        local level = room(12, 9, put, {})
+        local pa = PlayerAdventure:new(6 * T, 4 * T - 60)
+        level.players = { pa }
+        for _ = 1, 30 do pa:update(1 / 60, level) end
+        local y0 = pa.y
+        clear(); stub.state.crouch = true
+        for _ = 1, 60 do pa:update(1 / 60, level) end
+        clear()
+        out[#out + 1] = ('sala: la atraviesa=%s'):format(tostring(pa.y > y0 + T))
+        ok = ok and pa.y > y0 + T
+    end
+    for _, f in ipairs({ 'ruta_del_espejo', 'mente_espejo_jefe' }) do
+        local level = LevelM.fromData(json.decode(love.filesystem.read('assets/levels/' .. f .. '.json')))
+        local es = {}
+        for _, pl in ipairs(level.entities) do es[#es + 1] = Entities.create(pl) end
+        level.liveEntities = es
+        BZ.link(level, es)
+        local boss
+        for _, e in ipairs(es) do if e.def.boss then boss = e end end
+        boss.levelRef = level
+        boss.zone.state = 'fight'
+        boss:startFight(1)
+        local plat = boss:arenaPlatforms(level)[1]
+        local pa = PlayerAdventure:new((plat.x0 + plat.x1) / 2, plat.top - 60)
+        pa.invT = 99
+        level.players = { pa }
+        for _ = 1, 30 do pa:update(1 / 60, level) end
+        local ob = pa:getOuterBounds()
+        local stood = math.abs(ob.y + ob.h - plat.top) < 3
+        local below = false
+        clear()
+        for k = 1, 90 do
+            stub.state.crouch = true
+            level.solidBodies = Entities.solidBodies(es)
+            pa:update(1 / 60, level)
+            local q = pa:getOuterBounds()
+            if q.y > plat.top + 4 then below = true end
+            pa.invT = 99
+        end
+        clear()
+        out[#out + 1] = ('%s: de pie=%s, agachado la atraviesa=%s'):format(f, tostring(stood), tostring(below))
+        ok = ok and stood and below
+    end
+    check('traspasable_espejo', ok, table.concat(out, ' · '))
+end
+
 function cases.caja_borde()
     local put = {}
     for c = 2, 11 do put[#put + 1] = { c, 6, 'solid' } end
@@ -7630,7 +7688,7 @@ function love.load()
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto',
                          'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'espejo', 'espejo_escala', 'espejo_fondo', 'islas_escenas', 'roca_bomba', 'cartel_viento', 'tramp_saltos', 'llave', 'nieve_esconde', 'deco_soporte', 'fabrica', 'editor_pinchos', 'tapa_base', 'manzana', 'meta',
                          'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'cryo_hielo', 'hielo_empuje', 'cryo_power', 'minicinematica', 'lava', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
-                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_inercia', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'cinta_subirse', 'cinta_despegarse', 'cinta_red', 'cinta_colgado', 'cinta_banda', 'cinta_editor', 'cinta_jefe_cuerpo', 'cinta_cliente', 'cinta_banda_firme', 'cinta_cliente_base', 'cinta_enemigos_bajan', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'soplon_cobijo', 'cargar_encendida', 'bomba_en_manos', 'vacio', 'proyectil_huerfano', 'impulso', 'apretado', 'aire_tiempo_real', 'nave_techo', 'jefes_equilibrio', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
+                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_inercia', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'cinta_subirse', 'cinta_despegarse', 'cinta_red', 'cinta_colgado', 'cinta_banda', 'cinta_editor', 'cinta_jefe_cuerpo', 'cinta_cliente', 'cinta_banda_firme', 'cinta_cliente_base', 'cinta_enemigos_bajan', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'soplon_cobijo', 'cargar_encendida', 'bomba_en_manos', 'vacio', 'proyectil_huerfano', 'impulso', 'apretado', 'traspasable_espejo', 'aire_tiempo_real', 'nave_techo', 'jefes_equilibrio', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
                          'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_paso', 'planta_come', 'planta_bomba',
                          'accesibilidad' }) do   -- (accesibilidad al final: usa el azar y puffer_concave depende del que dejan los de antes)
         if not os.getenv('ONLY') or (',' .. os.getenv('ONLY') .. ','):find(',' .. n .. ',', 1, true) then cases[n]() end
