@@ -1282,7 +1282,9 @@ function cases.hielo_nivel()
         local n = name(level, c0, r0)
         if not seen[#seen]:find(n .. '@', 1, true) then seen[#seen + 1] = ('%s@%.1f'):format(n, t) end
     end
-    local broke = name(level, c0, r0) == 'empty'
+    -- (se rompe tras sus 4 estados: queda el aire o, en un lago, su agua; luego puede volver a helarse — hielo_vuelve —)
+    local broke = false
+    for i, n in ipairs(seen) do if i >= 5 and (n:find('^empty@') or n:find('^water@')) then broke = true end end
     check('hielo_nivel', broke,
         ('lago_de_cristal, casilla %d,%d: aterriza a %.1f s · %s'):format(c0, r0, landAt or -1, table.concat(seen, ' → ')))
 end

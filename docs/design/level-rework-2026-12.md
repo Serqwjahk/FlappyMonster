@@ -2,7 +2,7 @@
 
 **Status: APPROVED by the user (2026-12-16, verdicts in §10). World 1 and 2 sketches approved (§11); 1-2 and 1-3 BUILT (not played yet). Entities
 now wait for the player (§12, built). Worlds 1, 2, 4 and 5 done (not played; world 3 kept).
-Next: world 6 — sketch approved (§16, 2026-12-18); the Freezer rule (16.0) and 6-1 BUILT (not played); then 6-B.**
+Next: world 6 — sketch approved (§16, 2026-12-18); the Freezer rule (16.0), 6-1 and 6-B BUILT (6-B not played); then the 6-boss approach.**
 
 The user (2026-12-16): the levels Claude generated in the first batches all look like the same level slightly
 remixed. Find every one of them, compare them with the levels the user made by hand (structure, layout, decoration),
@@ -883,6 +883,15 @@ the arena changes during the match. Under it, up-columns at both banks and in th
   around them breaks. Players can push a floe too (shove it away from the other player).
 - A Freezer on each bank, interval: it re-freezes a strip of the lake (the new rule), so the ice comes back faster
   near the banks than in the middle.
+**BUILT 2026-12-19 (not played yet)**, `tools/levelgen/levels_rework_lago_de_cristal.py` (86 × 26). Differences from the
+sketch: two open FISHING HOLES per side (by the bank and by the island, never ice) with an up-column each, plus one
+under each floe, so a drifting floe can never close every exit; the island has a low shore (2 columns at water level)
+to climb out; the floes are 5 wide, hold both players (`capacity` 3) and float at 0.2 so they are walked onto (16 px
+step); a second, firm route to the island over ice ledges; two Freezers take turns over the island; a star on each
+lake bed, one buried in the igloo's snow pile (left) and one on the ice tower (right). Race to the first zone: player
+7.0 s, bot 6.9 s. `watertraps` 0; `explore` 8 of 8. The bot learned drifting floes
+([bonus-and-bot](../story/bonus-and-bot.md#loose-bodies-the-drifting-floe-2026-12-19)).
+
 - Check: `bonusfair`, `watertraps`; `bot_nav` (the bot must handle broken ice and floes: if it cannot, the floes
   become fixed islands).
 
@@ -938,3 +947,4 @@ the camera shows the hut on the roof) with simpler words (`tut.coldgun`). Edited
 - 2026-12-18: 6-1 Cryo Works built (§16); the dispenser drops icebergs.
 - 2026-12-18: the user's notes on 6-1 (§ 17): six general fixes built, switch order and interactive signs proposed.
 - 2026-12-18: 6-1 reordered (dock first), the dock gun powered, the showcase built (§ 18); the review of signs and switches waits for the user.
+- 2026-12-19: 6-B Glass Lake built (§16).

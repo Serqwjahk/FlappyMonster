@@ -86,6 +86,21 @@ local function play(level, nav, withTarget, lure, counter)
         end
         if cwBody then cw = PlayerAdventure:new(0, 0); cw.immortal = true end
     end
+    -- DERIVA (zonas `ride` en un cuerpo SUELTO — un témpano —, sin otro platillo): se rompe el hielo fino del nivel y cada
+    -- cuerpo se corre 2 casillas hacia el centro; el hielo vuelve a los 4 s y lo deja encajado ahí, con su zona
+    local drifted = nil
+    if counter and not cwBody then
+        for r = 1, level.tileH do
+            for c = 1, level.tileW do if level:getDef(c, r).thinIce then level:crackIce(c, r, 4, 'melt') end end
+        end
+        for _, a in ipairs(level.pointAreas) do
+            if a.ride and a.body then
+                a.body.x = a.body.x + ((a.body.x < level.tileW * TILE_PX / 2) and 2 or -2) * TILE_PX
+                a.body.lastX = a.body.x
+                drifted = (drifted or 0) + 1
+            end
+        end
+    end
     local function cwDrop()                                    -- (encima del centro del platillo, cayendo)
         local b = cwBody:getOuterBounds()
         cw.x, cw.y, cw.vx, cw.vy = b.x + b.w / 2, b.y - 70, 0, 0
@@ -258,7 +273,7 @@ local function play(level, nav, withTarget, lure, counter)
     return arrive, inside / math.max(1, activeT), pushes, tIn / SECS, worst,
            { toggles = toggles, wetT = wetT, wetJ = wetJ, breakable = breakable, lured = tgt ~= nil, stops = stops, reached = reached,
              moving = #level.pointAreas > 1, ride = rideLo ~= nil, rideOn = rideOn / math.max(0.01, rideIn),
-             rideMove = rideLo and (rideHi - rideLo) or 0, avalanche = #avs > 0, avHits = avHits, sweptT = sweptT }
+             rideMove = rideLo and (rideHi - rideLo) or 0, scale = cwBody ~= nil, drifted = drifted, avalanche = #avs > 0, avHits = avHits, sweptT = sweptT }
 end
 
 -- DATOS: en un nivel con zonas de puntos todo enemigo que se puede pisar REAPARECE y da el 40 % de sus puntos
@@ -350,7 +365,11 @@ function love.load(arg)
                 if wetT > 30 then need = math.min(need, 0.4) end        -- (media partida con la zona bajo el agua)
                 local follows = not x1.moving or x1.reached >= x1.stops - 1
                 -- (zona MONTADA en un cuerpo: puntúa de pie EN él y la zona sube y baja con él)
-                local rides = not x1.ride or (x1.rideOn >= 0.8 and x1.rideMove >= TILE_PX and arrC ~= nil and arrC < 25 and fracC >= 0.5 and xC.rideMove >= TILE_PX)
+                -- (en un TÉMPANO la zona no sube y baja: se prueba a la deriva, corrido 2 casillas; sin el tope de 25 s: lo
+                -- primero que se puntúa es la isla, fija, y con todo el hielo roto de golpe se tarda más en cruzar)
+                local rides = not x1.ride or (x1.rideOn >= 0.8 and arrC ~= nil
+                    and (xC.scale and arrC < 25 and fracC >= 0.5 and x1.rideMove >= TILE_PX and xC.rideMove >= TILE_PX
+                         or not xC.scale and (xC.drifted or 0) > 0 and fracC > 0.3 and xC.reached >= xC.stops - 1 and xC.rideOn >= 0.8))
                 -- (ALUD sobre la zona: solo, el bot sale cuando retumba y espera a cubierto — como mucho un golpe: llegar
                 -- justo cuando cae —)
                 local dodges = not x1.avalanche or x1.avHits <= 1
@@ -374,7 +393,11 @@ function love.load(arg)
                     print(('    alud: la zona entera debajo %.0f s (no cuentan) · el torrente pilla al bot: sola %d veces, caza %d, cebo %d'):format(
                         x1.sweptT, x1.avHits, x2.avHits, x3.avHits))
                 end
-                if x1.ride then
+                if x1.ride and not xC.scale then
+                    print(('    montada en un témpano: de pie en él el %d %% del tiempo dentro · a la deriva (hielo roto, corrido 2 casillas): llega en %s s, dentro el %d %%, de pie en él el %d %%, paradas alcanzadas %d/%d'):format(
+                        math.floor(x1.rideOn * 100), arrC and string.format('%.1f', arrC) or '—', math.floor((fracC or 0) * 100),
+                        math.floor(xC.rideOn * 100), xC.reached, xC.stops))
+                elseif x1.ride then
                     print(('    montada: en el platillo el %d %% del tiempo dentro, la zona sube y baja %d px · contrapeso (alguien sube y baja del otro platillo cada 4 s): llega en %s s, dentro el %d %%, la zona sube y baja %d px'):format(
                         math.floor(x1.rideOn * 100), x1.rideMove, arrC and string.format('%.1f', arrC) or '—', math.floor((fracC or 0) * 100), xC.rideMove))
                 end

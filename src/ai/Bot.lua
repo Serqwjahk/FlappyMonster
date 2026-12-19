@@ -74,6 +74,13 @@ end
 
 local L, R, J, JP, C, CP = P.IN_LEFT, P.IN_RIGHT, P.IN_JUMP, P.IN_JUMP_P, P.IN_CROUCH, P.IN_CROUCH_P
 
+-- Hacia `x` y PARARSE ahí, también resbalando: pide la velocidad que toca para esa distancia y frena a contramano
+local function steer(pa, x)
+    local want = math.max(-240, math.min(240, (x - pa.x) * 4))
+    if pa.vx < want - 20 then return R elseif pa.vx > want + 20 then return L end
+    return 0
+end
+
 -- opts.goal(bot, level) → set de casillas, tipo: OTRO OBJETIVO en vez de las zonas de puntos (el corredor del fondo
 -- de los menús va a la META: src/ui/menu/MenuScene.lua); con él no ataca ni pulsa Activadores. opts.mortal: no es
 -- inmortal (le hacen daño, muere y reaparece como el jugador; lo lleva quien lo usa). opts.dodge: con PRECAUCIÓN —
@@ -418,6 +425,77 @@ function Bot:_water(dt, level, goals)
     return self:_emit(bits)
 end
 
+-- ── CUERPOS SUELTOS (un témpano a la deriva, con su zona montada o con el bot encima) ─────────────────────────
+-- Fuera de donde se grabó, el grafo no sabe llegar a él ni salir de él. A OJO: con el grafo hasta un suelo firme cerca y,
+-- desde ahí, andando hacia él y saltando donde se acaba el suelo (y el segundo salto si sigue sin suelo debajo).
+local LOOSE_X, LOOSE_Y = 7, 4            -- casillas: desde dónde se lanza
+-- ¿Hay suelo (casilla o cuerpo) bajo (x, pies), hasta `down` px más abajo?
+local function support(level, x, feet, down)
+    local c = math.floor(x / TILE_PX) + 1
+    for r = math.floor((feet - 20) / TILE_PX) + 1, math.floor((feet + down) / TILE_PX) + 1 do
+        local d = level:getDef(c, r).collision
+        if (d == 'solid' or d == 'oneway') and (r - 1) * TILE_PX >= feet - 20 then return true end
+    end
+    for _, o in ipairs(level.solidBodies or {}) do
+        if o.alive ~= false then
+            local b = o:getOuterBounds()
+            if x >= b.x and x < b.x + b.w and b.y >= feet - 20 and b.y <= feet + down then return true end
+        end
+    end
+    return false
+end
+function Bot:_hopTo(level, x)
+    local pa = self.pa
+    local ob = pa:getOuterBounds()
+    local feet, dir = ob.y + ob.h, (x < pa.x) and -1 or 1
+    local key = (dir < 0) and L or R
+    if pa.onGround then
+        if math.abs(x - pa.x) < 12 then return steer(pa, x) end
+        if (self.stuckT or 0) > 0.25 or not support(level, pa.x + dir * (ob.w / 2 + 14), feet, 24) then
+            self.hopDir = dir
+            return key + J + JP
+        end
+        return key
+    end
+    if pa.vy > 60 and (pa.jumpsLeft or 0) > 0 and not support(level, pa.x + pa.vx * 0.2, feet, TILE_PX * 1.5) then return key + J + JP end
+    return steer(pa, x)
+end
+-- → los bits de este fotograma, o nil y (si la zona va en un cuerpo a la deriva, lejos) las casillas desde las que lanzarse
+function Bot:_loose(level, kind)
+    local pa, nav = self.pa, self.nav
+    local z = PointAreas.target(level)
+    local zb = z and z.ride and BotNav.drifted(nav, z.body) and z.body or nil
+    if pa.inWater then self.onLoose = nil
+    elseif pa.onGround then self.onLoose = BotNav.drifted(nav, pa.standBody) and pa.standBody or nil end
+    local on = self.onLoose
+    if not zb and not on then self.hop = nil; return nil end
+    if math.abs(pa.x - (self.hopX or pa.x)) > 8 or not self.hopX then self.hopX, self.stuckT = pa.x, 0 end
+    if on then
+        if on == zb then
+            return self:_hopTo(level, math.max(z.x0 + 44, math.min(z.x1 - 44, pa.x)))      -- (en su zona: la guarda)
+        end
+        if z then return self:_hopTo(level, (z.x0 + z.x1) / 2) end
+        return 0
+    end
+    if not zb or kind == 'hunt' then return nil end
+    local b = zb:getOuterBounds()
+    local function close(x, y)
+        local dx = math.max(b.x - x, x - (b.x + b.w), 0)
+        return dx < LOOSE_X * TILE_PX and y < b.y + TILE_PX / 2 and y > b.y - LOOSE_Y * TILE_PX
+    end
+    if pa.inWater then self.hop = nil                                   -- (en el agua: con el grafo, a una de esas casillas)
+    elseif not pa.onGround and not self.hop then return nil
+    elseif pa.onGround then self.hop = close(pa.x, pa.y) and not self.edge end
+    if self.hop then return self:_hopTo(level, b.x + b.w / 2) end
+    local near, any = {}, false
+    for id, n in pairs(nav.nodes) do
+        if not n.body and close(n.x, n.y or (n.r * TILE_PX - 40)) and BotNav.standable(nav, n, level) and not level:liquidOfCell(n.c, n.r) then
+            near[id], any = true, true
+        end
+    end
+    return nil, any and near or nil
+end
+
 -- Los bits de este fotograma
 function Bot:think(dt, level, target)
     local pa = self.pa
@@ -538,6 +616,16 @@ function Bot:think(dt, level, target)
     if self.airT > 0.9 then
         local gx
         for id in pairs(goals or {}) do local n = self.nav.nodes[id]; if n then gx = n.x; break end end
+        -- (bajo un témpano a la deriva con su zona: hacia lo seco MÁS CERCANO, no hacia el centro, que está tapado)
+        local _, near
+        if pa.inWater and not self.goalFn then _, near = self:_loose(level, kind) end
+        if near then
+            gx = nil
+            for id in pairs(near) do
+                local nx = self.nav.nodes[id].x
+                if not gx or math.abs(nx - pa.x) < math.abs(gx - pa.x) then gx = nx end
+            end
+        end
         if not gx then
             local z = Bot.pickZone(self.nav, level, pa.x, pa.y, self.clock)
             gx = z and (z.x0 + z.x1) / 2 or pa.x
@@ -560,6 +648,11 @@ function Bot:think(dt, level, target)
             pa.facing = (dx < 0) and -1 or 1
             return self:_emit(J + JP + ((dx < 0) and L or R))
         end
+    end
+    if not self.goalFn and kind ~= 'switch' then
+        local bits, near = self:_loose(level, kind)
+        if bits then self.path, self.kind = nil, 'loose'; return self:_emit(bits) end
+        if near and kind ~= 'hunt' then goals, kind = near, 'zone' end
     end
     if not goals then
         -- en la zona: no se queda clavado — cada pocos segundos se cambia a otra casilla de la zona, al azar
@@ -706,7 +799,9 @@ function Bot:think(dt, level, target)
     local to = self.nav.nodes[e.to]
     -- (el siguiente paso del camino entra en el VIENTO — un Soplón inspirando / soplando, un Géiser —, y aquí no
     -- sopla: espera a que pase, sin contarlo como atascado; si no, el Soplón lo tiraba a los pinchos al cruzar)
-    if to and windy(level, to.x, (to.y or (to.r * TILE_PX - 40)) - 30) and not windy(level, pa.x, pa.y) then
+    -- (de pie en HIELO FINO no espera: se rompía bajo sus pies — lago_de_cristal, 2026-12-19 —)
+    if to and not (not from.body and level:getDef(from.c, from.r + 1).thinIce)
+       and windy(level, to.x, (to.y or (to.r * TILE_PX - 40)) - 30) and not windy(level, pa.x, pa.y) then
         self.stuckT, self.lastX = 0, pa.x
         return self:_emit(0)
     end
@@ -723,6 +818,11 @@ function Bot:think(dt, level, target)
     end
     -- movimiento grabado: primero quieto en el centro de su casilla
     local dx = from.x - pa.x
+    -- (en HIELO patina: con todo o nada iba y venía alrededor del centro hasta que el hielo fino se rompía; frena antes)
+    local gm = pa.onGround and not from.body and level:getDef(from.c, from.r + 1).mat
+    if gm and (gm.friction or 1) < 0.5 and (math.abs(dx) > 5 or math.abs(pa.vx) > 25) then
+        return self:_emit(steer(pa, from.x))
+    end
     if math.abs(dx) > 5 then return self:_emit((dx < 0) and L or R) end
     if math.abs(pa.vx) > 25 then return self:_emit(0) end
     -- (el movimiento se grabó desde el CENTRO exacto de la casilla: se coloca ahí — como mucho 5 px — y parado. Los

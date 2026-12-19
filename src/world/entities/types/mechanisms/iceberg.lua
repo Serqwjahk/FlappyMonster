@@ -45,6 +45,7 @@ Iceberg.pushInWater = true     -- (se empuja también nadando contra él — Pla
 Iceberg.weight = 2             -- (empujarlo cuesta como la caja grande; con gente encima, más: Weight)
 Iceberg.ridesMoving = false    -- (de la Caja: él no sigue solo al cuerpo de debajo; si va encima de algo, lo lleva ese algo)
 Iceberg.wantsLevel = true
+Iceberg.navLoose = true         -- (anda SUELTO, a la deriva: fuera de su sitio sus movimientos grabados no le valen al bot — BotNav.drifted —)
 
 local function clampi(v, lo, hi) return math.max(lo, math.min(hi, math.floor((tonumber(v) or lo) + 0.5))) end
 Iceberg.MAX_W, Iceberg.MAX_H = 8, 3
@@ -77,6 +78,14 @@ function Iceberg:init()
     self.variant = ((self.col or 0) + (self.row or 0)) % 2 + 1
     self.lastX = self.x
 end
+
+-- Para el grafo del bot (BotNav.buildPoses): dónde queda su cara FLOTANDO, vacío y cargado (colocado en la casilla de la
+-- superficie); grabado sin flotar, su cara caía en otra fila que en la partida y el bot no veía camino por él
+function Iceberg:navPoses()
+    local f = tonumber(self.props.float) or 0.3
+    return { f, f * (1 - LOAD_SINK) }
+end
+function Iceberg:navPose(f) self.y = (self.row - 1 - f) * T + self.outerH / 2 end
 
 -- Suelto por una Tubería dispensadora: centrado bajo su boca (init lo pondría en su casilla de colocación)
 function Iceberg:appearAt(x, y)

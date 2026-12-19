@@ -222,6 +222,17 @@ end
 
 -- Pone al día los nodos de cuerpo: dónde están ahora (x / y siguen al cuerpo) y si valen (su cara en su fila)
 local TRB = {}
+-- ¿Un cuerpo SUELTO (`navLoose`: un témpano) se ha ido de donde se grabó el grafo? Sus nodos y saltos ya no valen: el
+-- bot va a él a ojo (Bot:_loose)
+function BotNav.drifted(g, o)
+    if not (o and o.navLoose) then return false end
+    if not g.bodyX then
+        g.bodyX = {}
+        for _, n in pairs(g.nodes) do if n.body then g.bodyX[n.body] = g.bodyX[n.body] or n.bx end end
+    end
+    local x = g.bodyX[keyOfLive(o)]
+    return x ~= nil and math.abs(o:getOuterBounds().x - x) > TILE_PX / 4
+end
 function BotNav.track(g, level)
     if not g.bodyNodes then
         g.bodyNodes = {}
@@ -237,7 +248,7 @@ function BotNav.track(g, level)
         if o then
             local b = o:getOuterBounds(TRB)
             n.x, n.y = n.x0 + (b.x - n.bx), (n.y0 or 0) + (b.y - n.top)
-            n.live = rowOfTop(b.y) == n.r
+            n.live = rowOfTop(b.y) == n.r and not BotNav.drifted(g, o)
         else n.live = false end
     end
 end

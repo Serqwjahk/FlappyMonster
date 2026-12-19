@@ -180,6 +180,17 @@ Arena data rule: plants 20 → 8 points and respawn 8 s, Gummies 10 → 4.
 moves 320 px while the bot approaches or rides): it arrives in 3.6 s and is inside 94 % (6 seeds); `caza` pushes the
 dummy off the pan 22 times.
 
+## Loose bodies: the drifting floe (2026-12-19)
+
+Glass Lake (`lago_de_cristal`) puts two `ride` zones on icebergs that drift. `Iceberg:navPoses` records the floe at its
+floating height (recorded at its placed height the bot saw no path onto it). A body with `navLoose` that has moved more
+than a quarter tile from where the graph was recorded (`BotNav.drifted`) drops its nodes; `Bot:_loose` then takes over:
+by graph to firm ground within 7 tiles, then by eye (`_hopTo`: walk, jump where the ground ends, second jump if there
+is still none below), the same to leave it; in the water it heads for the nearest dry cell. Two more rules that came
+with it: on slippery ground it brakes before a recorded jump (`steer`; it used to skid around the spot until the thin
+ice broke), and it never waits for the wind standing on thin ice. `bot_nav` plays a drift match for these arenas (ice
+broken, floes moved 2 tiles).
+
 ## The new objects of 2026-12 (0.5.255)
 
 The user: "the bot must know them". The graph is recorded with the REAL physics, so whatever changes movement must be

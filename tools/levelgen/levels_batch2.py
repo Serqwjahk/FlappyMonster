@@ -766,28 +766,6 @@ def cantera_real():
     return L
 
 
-def lago_de_cristal():
-    """Arena helada: la colina es una placa de HIELO FINO sobre un lago con peces globo; arriba, otra bajo dos congeladores."""
-    L = arena('Lago de Cristal', 'Glass Lake', music='classic', background='frozen_coast', time='dusk', snow=True, spikeSkin='ice')
-    m = 46
-    L.lake(m - 13, 27, depth=4, puffer=True)
-    L.koth_zone(m - 7, G - 5, m + 7, G - 1)
-    L.rect(14, G, 30, G, ICE); L.rect(62, G, 78, G, ICE)
-    L.walk('crabby', 16, 28, **K); L.walk('crabby', 64, 76, **K)
-    L.ladder(7); L.ladder(80, right=False)
-    L.island(13, 32); L.island(60, 79)
-    L.deck(36, 56)
-    L.rect(40, U - 6, 52, U - 6, SOLID)
-    L.ent('cryo', 43, U - 5, dir='down', interval=4, firstDelay=1, range=4, freezeTime=2)
-    L.ent('cryo', 49, U - 5, dir='down', interval=4, firstDelay=3, range=4, freezeTime=2)
-    L.koth_zone(40, U - 4, 52, U - 1, points=3)
-    L.walk('gummy', 16, 30, U - 1, **KG); L.walk('gummy', 62, 76, U - 1, helmet=True, **KG)
-    L.stars((23, U - 3), (69, U - 3))
-    L.ent('apple', 46, U - 8)
-    L.ladder(33, base=U, top=U - 6); L.ladder(54, base=U, top=U - 6, right=False)
-    return L
-
-
 def ciudadela_alterna():
     """Arena de Activadores: el suelo de cada colina son Bloques ON/OFF — quien golpea el Activador
     le quita el suelo a una y se lo da a la otra."""
@@ -862,4 +840,4 @@ def cripta_del_silencio():
 
 # (pradera_explosiva, bosque_interruptores, playa_rebotes, jungla_colgante, arrecife_globo, cala_de_los_muelles, cantera_dinamita, ciudadela_alterna, cumbres_escarcha: rehechos en levels_rework_<nivel>.py, rework general 2026-12-16)
 BUILDERS = [fabrica_criogenica, templo_del_eco, caldera_roja,
-            cantera_real, lago_de_cristal, cripta_del_silencio]
+            cantera_real, cripta_del_silencio]
