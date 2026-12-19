@@ -649,38 +649,6 @@ def fabrica_criogenica():
     return L
 
 
-def templo_del_eco():
-    """Cueva A OSCURAS: Crabbies lúgubres. Lo que hace ruido los distrae (bloques rompibles,
-    trampolines, bombas, estrellas): úsalo para alejarlos de tu camino."""
-    L = B('Templo del Eco', 'Echo Temple', 190, music='cuevas_oscuras', background='cave', time='night', dark=True)
-    c = L.flat(2, 10); L.stars((8, G - 3),)
-    s1 = c; c = L.stairs(c)
-    c = L.flat(c, 6); L.ent('gloomy', c - 3, G - 1)
-    c = L.hill(c, 8, 2)
-    k = c; c = L.flat(c, 8); L.rect(k + 2, G - 4, k + 4, G - 4, BREAK)   # bloques a mano: romperlos hace ruido
-    L.ent('gloomy', k + 6, G - 1)
-    c = L.pit(c, 3)
-    c = L.flat(c, 3); L.ent('checkpoint', c - 2, G - 1)
-    k = c; c = L.cellar(c, 30, stairs=(2, 26), breaks=(14,))
-    L.ent('gloomy', k + 10, G + 2); L.stars((k + 7, G + 1), (k + 18, G + 1), (k + 20, G + 1)); L.ent('extralife', k + 22, G + 2)
-    L.ent('trampoline', k + 6, G - 1)                      # ruido… y atajo a la pasarela
-    L.crouch_tunnel(k + 17, 7)
-    L.ent('gloomy', k + 12, 4)                             # en el techo
-    c = L.bomb_vault(c, loot=('star', 'star', 'extralife'), respawn=8)   # la bomba: el ruido más fuerte
-    c = L.flat(c, 6); L.ent('gloomy', c - 3, G - 1)
-    c = L.flat(c, 3); L.ent('checkpoint', c - 2, G - 1)
-    s2 = c; c = L.stairs(c, right=False)
-    c = L.switch_bridge(c, 7)
-    c = L.flat(c, 6); L.ent('gloomy', c - 3, G - 1)
-    c = L.hill(c, 10, 4); L.ent('gloomy', c - 5, 4)
-    c = L.pit(c, 3)
-    c = L.flat(c, 3)
-    L.end(c)
-    L.rect(2, 2, L.w - 1, 3, SOLID)                        # techo de la cueva
-    L.upper([s1, s2], foes=('gloomy',))
-    return L
-
-
 def jungla_colgante():
     """Jungla de día: tres alturas de islas colgantes, trampolines para subir y Gummies que vuelan."""
     L = B('Jungla Colgante', 'Hanging Jungle', 190, music='hidro_city', background='forest')
@@ -815,29 +783,6 @@ def cala_de_los_muelles():
     return L
 
 
-def cripta_del_silencio():
-    """Arena A OSCURAS: dos colinas y Crabbies lúgubres que acuden al ruido. Quedarse quieto en la
-    colina es fácil… hasta que alguien hace sonar algo."""
-    L = arena('Cripta del Silencio', 'Silent Crypt', music='cuevas_oscuras', background='cave', time='night', dark=True)
-    L.rect(2, 2, 91, 3, SOLID)
-    L.rect(38, G - 2, 54, G - 1, SOLID)
-    L.koth_zone(40, G - 7, 52, G - 3)
-    for c in (18, 30, 62, 74):
-        L.ent('gloomy', c, G - 1, respawn=10, points=6)
-    L.ent('gloomy', 46, 4, respawn=10, points=6)
-    L.ent('trampoline', 34, G - 1); L.ent('trampoline', 58, G - 1)
-    L.rect(22, G - 4, 24, G - 4, BREAK); L.rect(68, G - 4, 70, G - 4, BREAK)
-    L.ladder(7); L.ladder(80, right=False)
-    L.island(13, 34); L.island(58, 79)
-    L.deck(38, 54)
-    L.koth_zone(40, U - 5, 52, U - 1, points=3)
-    L.stars((24, U - 2), (68, U - 2), (46, U - 3))
-    k = L.cellar(12, 68, stairs=(4, 62), breaks=(32, 36))
-    L.ent('gloomy', 46, G + 2, respawn=10, points=6)
-    L.stars((30, G + 1), (60, G + 1)); L.ent('apple', 40, G + 1)
-    return L
-
-
-# (pradera_explosiva, bosque_interruptores, playa_rebotes, jungla_colgante, arrecife_globo, cala_de_los_muelles, cantera_dinamita, ciudadela_alterna, cumbres_escarcha: rehechos en levels_rework_<nivel>.py, rework general 2026-12-16)
-BUILDERS = [fabrica_criogenica, templo_del_eco, caldera_roja,
-            cantera_real, cripta_del_silencio]
+# (pradera_explosiva, bosque_interruptores, playa_rebotes, jungla_colgante, arrecife_globo, cala_de_los_muelles, cantera_dinamita, ciudadela_alterna, cumbres_escarcha, templo_del_eco, cripta_del_silencio: rehechos en levels_rework_<nivel>.py, rework general 2026-12-16)
+BUILDERS = [fabrica_criogenica, caldera_roja,
+            cantera_real]

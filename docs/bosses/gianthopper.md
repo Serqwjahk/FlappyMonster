@@ -7,7 +7,7 @@ Fought in the DARK. It is the opposite of the Gloomy (blind, hunts by sound): **
 **File:** `src/world/entities/types/bosses/gianthopper.lua`. **Art:** the cave Hopper sheet + its rock shockwave
 `assets/images/bosses/gianthopper/wave-Sheet.png` (`tools/art/bosses/make_giant_hopper.py`). **Sounds:** reused,
 pitched down (`hopWind/hopJump/hopLand`, `lightOn/lightOff`, `gpImpact`, `stunned`); its own set is still open.
-**Level:** `gruta_del_farol` "Gruta del Farol" / "Lantern Grotto" (`tools/levelgen/levels_boss.py`); arena
+**Level:** `gruta_del_farol` "Gruta del Farol" / "Lantern Grotto" (`tools/levelgen/levels_rework_gruta_del_farol.py`: the path, with the locked gate; the arena is copied); arena
 `tools/levelgen/arenas/jefe_saltarin.json` (`make_jefe_saltarin.py`). **Music:** its own theme `polilla` "La Polilla"
 (`tools/music/polilla.py`; [music-history](../audio/music-history.md)). **Shard:** 6.
 **Harnesses:** `gianthopper_rules`, `boss_sim` / `boss_intro` / `online_boss` / `boss_frames` with `LEVEL=` that arena,

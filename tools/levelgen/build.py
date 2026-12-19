@@ -19,7 +19,9 @@ for name in ('levels_hunt', 'levels_koth', 'levels_boss', 'levels_water', 'level
              'levels_rework_arrecife_globo', 'levels_rework_cala_de_los_muelles',
              'levels_rework_fabrica_morteros', 'levels_rework_cantera_dinamita',
              'levels_rework_ciudadela_alterna', 'levels_rework_cumbres_escarcha', 'levels_rework_torre_viento',
-             'levels_rework_fabrica_criogenica', 'levels_rework_lago_de_cristal', 'levels_rework_glaciar_cangrejo'):     # (rework general 2026-12: un módulo por nivel rehecho)
+             'levels_rework_fabrica_criogenica', 'levels_rework_lago_de_cristal', 'levels_rework_glaciar_cangrejo',
+             'levels_rework_cavernas_cristal', 'levels_rework_templo_del_eco', 'levels_rework_cripta_del_silencio',
+             'levels_rework_gruta_del_farol'):     # (rework general 2026-12: un módulo por nivel rehecho)
     try:
         mods.append(__import__(name))
     except ImportError:

@@ -154,8 +154,8 @@ line in `Worlds.lua`, its branch in the map generator and, if it gives something
   - `arrecife_globo` (140, 24): at the bottom of the underwater pocket behind the fake wall (cols 127-134, rows 20-21)
     that already held an extra life — one tile edited. Reachability: `run.sh level_solve GOAL=secret_exit VENTS=1 --
     assets/levels/arrecife_globo.json` (the air bubbles of the vent at col 120 are needed: `VENTS=1`).
-  - `templo_del_eco` (75, 24): the low tunnel (rows 23-24) that ends at col 71 with an apple now goes on through a
-    fake wall at col 72 into a 3-cell chamber. The tunnel is entered through breakable blocks (ground pound):
+  - `templo_del_eco` (81, 27), rebuilt 2026-12-19: in the treasure wing (upper right), a tunnel (rows 26-27) under a
+    breakable floor (cols 94-96, ground pound) ends at col 86 with an apple; a fake wall (cols 84-85) hides the chamber:
     `run.sh level_solve GOAL=secret_exit BREAK=1 -- assets/levels/templo_del_eco.json`. (Behind the finish was tried
     first: unreachable without touching the finish — it is 3 tiles tall.)
   - `templo_de_los_pesos` (50-52, 17), 2026-11-03: above the right pan of the hall's big scale, behind a FAKE ceiling

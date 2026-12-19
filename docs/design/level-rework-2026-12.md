@@ -2,7 +2,7 @@
 
 **Status: APPROVED by the user (2026-12-16, verdicts in §10). World 1 and 2 sketches approved (§11); 1-2 and 1-3 BUILT (not played yet). Entities
 now wait for the player (§12, built). Worlds 1, 2, 4, 5 and 6 done (6-B and the 6-boss approach not played; world 3 kept).
-Next: the user plays world 6 in order (6-2…6-4: more pressure or not); then world 7.**
+World 7 BUILT (§19). Next: the user plays worlds 6 and 7 in order (6-2…6-4: more pressure or not); then world 8.**
 
 The user (2026-12-16): the levels Claude generated in the first batches all look like the same level slightly
 remixed. Find every one of them, compare them with the levels the user made by hand (structure, layout, decoration),
@@ -947,6 +947,36 @@ ledges up the outside wall. The dock gun is `power` (interval 6 s, ice 5 s: you 
 the next shot) with `reveal`: switching it on in the hut, the camera shows it firing. The dock sign is IMPORTANT (UP:
 the camera shows the hut on the roof) with simpler words (`tut.coldgun`). Edited in the JSON (the user's edits kept).
 
+## 19. World 7 — Caves: built 2026-12-19 (not played yet)
+
+Generators `tools/levelgen/levels_rework_<level>.py`. 7-2 `nivel01` and 7-3 `laberinto_submarino` are kept (§8).
+
+**7-1 `cavernas_cristal`** (206 × 46, it was 140 × 22): everything that was there is copied cell by cell, 8 rows lower
+(lobby, lake, spike room; climb, falling-spike corridor, water shaft). Two new rooms introduce the gravity zones:
+- **The geode** (cols 91-126, LOW gravity): a round hollow with a crystal shell. In by the middle of the left wall; the
+  way out is right opposite, shut by TWO doors (important sign `tut.geode`, seen first). One Activator in the crown (top
+  left), one at the bottom under a crystal shelf: the geode must be explored both up and down. Gusts push the floating
+  player; the central crystal has spikes. Extra life near the top right.
+- **The heavy shaft** (cols 180-203, HIGH gravity, sign `tut.heavy`): the short drop (ledges with spikes) or the long
+  one (balconies with 1-block steps and falling spikes; extra life in a corner). They meet at the bottom: finish.
+- The finish moved there; 4 checkpoints.
+
+**7-4 `templo_del_eco`** (104 × 50, dark, it was 154 × 28): "the temple that listens". In each place a SILENT way (crouch
+tunnels, ledges) and a LOUD one (break the floor, trampoline, bell), and the noise brings the Gloomies. Atrium (upper
+left) → the nave (centre, top to bottom; the great door at its foot is shut, the balcony's important sign shows it) →
+the bell's wing (left, half-way up: tunnel or gallery) → the bell opens the door and calls everyone → back by a one-way
+shaft and the crypt → the sanctuary: ring the second bell (a bridge appears, they come) or cross by the ledges above
+under falling spikes. Optional: the treasure wing (upper right): extra life and the SECRET EXIT. 4 checkpoints.
+
+**7-B `cripta_del_silencio`** (72 × 35, dark, mirrored): three galleries and a well. Zone 1 on the tomb slab hung half-way
+down, zone 2 at the bottom. Down: jump in, or the gallery stairs. Up: ledges (silent) or trampolines (loud). The ends
+under the spawns are solid rock: the bot starts on the LOWEST floor of its column, so both start on the top gallery.
+First zone: player 6.9 s, bot 6.0 s.
+
+**7-boss `gruta_del_farol`** (125 × 32, it was 15 deep): only the path (cols 1-83); the arena is copied cell by cell. A
+great grotto with an upper road (islands) and a lower one (rocks that block the light, moths). The gate before the
+arena is locked; its KEY is in the nest, bottom left (important sign `tut.mothkey`). Decorate with `--dress`.
+
 ## History
 
 - 2026-12-16: analysis and proposal written. The user approved it (§10) with two rules: objects free after their
@@ -958,3 +988,4 @@ the camera shows the hut on the roof) with simpler words (`tut.coldgun`). Edited
 - 2026-12-18: 6-1 reordered (dock first), the dock gun powered, the showcase built (§ 18); the review of signs and switches waits for the user.
 - 2026-12-19: 6-B Glass Lake built (§16).
 - 2026-12-19: the 6-boss approach built (§16): world 6 complete.
+- 2026-12-19: world 7 built (§19): 7-1, 7-4, 7-B and the 7-boss approach. Next: world 8.

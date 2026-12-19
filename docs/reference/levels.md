@@ -19,12 +19,12 @@ Every file in `assets/levels/` (77). **Story** = world number, world id and posi
 | `cantera_real` | Cantera Real / Royal Quarry | 92x28 | 9 final · bonus | koth, hide | `volcan_bonus` |  | volcano · 2 point zones, match 100 s, depth magma |
 | `carrera01` | Sendero Relámpago / Lightning Trail | 96x17 | 9 final · 1 | race, hunt | `volcan_1` |  | volcano · depth magma |
 | `cascada_dorada` | Cascada Dorada / Golden Falls | 48x28 |  | koth | `costa_bonus` |  | coast · floods, 1 point zone, match 100 s, depth cave |
-| `cavernas_cristal` | Cavernas Cristalinas / Crystal Caverns | 140x22 | 7 cuevas · 1 | race | `cuevas_1` |  | cave |
+| `cavernas_cristal` | Cavernas Cristalinas / Crystal Caverns | 206x46 | 7 cuevas · 1 | race | `cuevas_1` |  | cave |
 | `ciudadela_alterna` | Ciudadela Alterna / Flip Citadel | 93x24 | 4 fortaleza · bonus | koth, hide | `fortaleza_bonus` |  | fortress dusk · 2 point zones, match 100 s |
 | `ciudadela_cangrejos` | Ciudadela de Cangrejos / Crab Citadel | 96x26 |  | hunt | `pradera_1` |  | coast · depth underground |
 | `claro_de_la_balanza` | El Claro de la Balanza / The Scale Clearing | 48x18 | 3 jungla · bonus | koth | `jungla_bonus` |  | jungle day · 3 point zones, match 150 s |
 | `coliseo_pinchos` | Coliseo de Pinchos / Spike Colosseum | 64x20 |  | koth | `fortaleza_bonus` |  | fortress dusk · 1 point zone, match 100 s |
-| `cripta_del_silencio` | Cripta del Silencio / Silent Crypt | 92x28 | 7 cuevas · bonus | koth, hide | `cuevas_bonus` |  | cave night · dark, 2 point zones, match 100 s |
+| `cripta_del_silencio` | Cripta del Silencio / Silent Crypt | 72x35 | 7 cuevas · bonus | koth, hide | `cuevas_bonus` |  | cave night · dark, 2 point zones, match 100 s |
 | `cumbre_cangrejo` | Peñón del Cangrejo / Crab Rock | 24x11 |  | koth | `costa_bonus` |  | coast dusk · floods, 1 point zone |
 | `cumbres_escarcha` | Cumbres de Escarcha / Frost Peaks | 150x32 | 5 nieve · 1 | race, hunt, hide | `montana_1` |  | snow · snowfall |
 | `el_teleferico` | El Teleférico / The Cable Car Pass | 172x26 | 5 nieve · 2 | race, hide | `montana_1` |  | snow day · snowfall |
@@ -34,7 +34,7 @@ Every file in `assets/levels/` (77). **Story** = world number, world id and posi
 | `fabrica_morteros` | Fábrica de Morteros / Mortar Factory | 130x20 | 4 fortaleza · 1 | race | `fortaleza_1` |  | fortress dusk |
 | `fortaleza_malvada` | Fortaleza Malvada / Evil Fortress | 121x15 | 4 fortaleza · boss |  | `fortaleza_1` | `miniboss1` | fortress night · floods |
 | `glaciar_cangrejo` | Glaciar del Cangrejo / Crab Glacier | 120x34 | 6 costa_helada · boss |  | `nieve_1` | `megacrabby_ice` | frozen_coast · snowfall, depth icecave |
-| `gruta_del_farol` | Gruta del Farol / Lantern Grotto | 125x15 | 7 cuevas · boss |  | `cuevas_oscuras` | `gianthopper` | cave night · dark |
+| `gruta_del_farol` | Gruta del Farol / Lantern Grotto | 125x32 | 7 cuevas · boss |  | `cuevas_oscuras` | `gianthopper` | cave night · dark |
 | `gruta_lugubre` | Gruta Lúgubre / Gloomy Grotto | 124x15 |  |  | `cuevas_oscuras` | `megagloomy` | cave night · dark |
 | `guarida_cangrejo_rey` | Guarida del Cangrejo Rey / King Crab's Lair | 122x15 |  |  | `costa_1` | `megacrabby` | coast |
 | `huida_del_espejo` | La Huida del Espejo / Mirror Escape | 214x11 | 9 final · 4 | race | `mirror_chase` |  | volcano dusk · auto-scroll |
@@ -73,7 +73,7 @@ Every file in `assets/levels/` (77). **Story** = world number, world id and posi
 | `tejados_del_tifon` | Tejados del Tifón / Typhoon's Rooftops | 60x17 |  |  | `fortaleza_2` | `tifon` | fortress night |
 | `tempanos_a_la_deriva` | Témpanos a la Deriva / Drifting Floes | 166x24 | 6 costa_helada · 2 | race, hide | `nieve_1` |  | frozen_coast day · snowfall |
 | `templo_de_los_pesos` | El Templo de los Pesos / The Temple of Weights | 150x40 | 3 jungla · 3 | race | `jungla_1` |  | jungle day · depth temple |
-| `templo_del_eco` | Templo del Eco / Echo Temple | 154x28 | 7 cuevas · 4 | race, hunt, hide | `cuevas_oscuras` |  | cave night · dark |
+| `templo_del_eco` | Templo del Eco / Echo Temple | 104x50 | 7 cuevas · 4 | race, hunt, hide | `cuevas_oscuras` |  | cave night · dark |
 | `templo_escarabajo` | Templo del Escarabajo / Beetle Temple | 85x15 | 3 jungla · boss |  | `jungla_2` | `giantbeetle` | jungle day |
 | `torre_viento` | Torre del Viento / Wind Tower | 46x60 | 5 nieve · 3 | race | `flying_machine` |  | snow night · snowfall |
 | `tren_fugaz` | Tren Fugaz / Bullet Train | 170x11 | 4 fortaleza · 4 | race | `fortaleza_2` |  | fortress dusk · auto-scroll |

@@ -65,93 +65,6 @@ def valle_soleado():
     return L
 
 
-def cavernas_cristal():
-    """Cuevas con lagos, respiraderos de oxígeno, túneles para agacharse y bloques rompibles."""
-    L = Level('Cavernas Cristalinas', 140, 22, (4, 20), music='labyrinth', modes=['race'])
-    L.rect(2, 2, 139, 21, SOLID)
-
-    def carve(c0, c1, r0, r1):
-        L.clear(c0, r0, c1, r1)
-
-    # A: sala de inicio
-    carve(2, 30, 13, 20)
-    L.plat(10, 14, 17, DROP)
-    L.walker('gummy', 12, 16, 10, 14)
-    L.ent('star', 12, 15)
-    L.walker('crabby', 24, 20, 18, 28)
-    L.deco('tulip', 7, 20, sub=4)
-    # pasillo con un escalón hacia B
-    carve(31, 36, 18, 19)
-    L.ent('checkpoint', 35, 19)
-    # B: lago con islas (para cruzar se nada entre ellas; los respiraderos dan aire)
-    carve(37, 62, 9, 19)
-    L.water(37, 18, 62, 19)
-    for c in (39, 46, 53, 60):
-        L.rect(c, 18, c + 2, 19, SOLID)
-    L.vent(43, 19, 3)
-    L.vent(50, 19, 3)
-    L.vent(57, 19, 3)
-    L.walker('crabby', 47, 17, 46, 48)
-    L.walker('gummy', 54, 17, 53, 55)
-    L.ent('star', 44, 14)
-    L.ent('star', 51, 14)
-    L.plat(48, 51, 13, DROP)
-    L.ent('extralife', 50, 12)                            # premio en lo alto
-    L.spikes(41, 41, 17, UP) if False else None
-    # salida elevada: peldaños hasta el pasillo
-    carve(63, 66, 12, 20)
-    L.rect(63, 17, 64, 20, SOLID)                         # pared con hueco arriba
-    L.rect(63, 17, 64, 17, SOLID)
-    L.rect(65, 19, 66, 20, SOLID)
-    # C: cámara con bloques rompibles y pinchos
-    carve(67, 84, 12, 20)
-    L.rect(67, 19, 68, 20, SOLID)
-    L.spikes(72, 78, 20, UP)
-    L.plat(70, 72, 17, DROP)
-    L.plat(76, 79, 16, DROP)
-    L.plat(81, 84, 18, SLAB)
-    L.walker('gummy', 82, 17, 81, 84)
-    L.ent('star', 77, 14)
-    L.rect(80, 12, 84, 13, BREAK)
-    # túnel bajo: hay que agacharse
-    carve(85, 96, 20, 20)
-    L.ent('checkpoint', 84, 17)
-    L.walker('crabby', 90, 20, 86, 95)
-    # D: pozo vertical
-    carve(97, 106, 5, 20)
-    for c, r in ((98, 18), (102, 15), (98, 12), (102, 9)):
-        L.plat(c, c + 3, r, SLAB)
-    L.walker('gummy', 103, 14, 102, 105)
-    L.walker('gummy', 99, 11, 98, 101)
-    L.ent('star', 100, 16)
-    # E: galería alta con pinchos cayendo
-    carve(107, 122, 5, 8)
-    L.terrain(107, 122, 9)
-    L.rect(107, 2, 122, 4, SOLID)
-    L.ent('spikefall', 110, 5, sub=1, detectRange=7)
-    L.ent('spikefall', 114, 5, sub=2, detectRange=7)
-    L.ent('spikefall', 118, 5, sub=1, detectRange=7)
-    L.walker('crabby', 112, 8, 108, 116)
-    L.ent('checkpoint', 108, 8)
-    # F: descenso por lago profundo
-    carve(123, 132, 5, 20)
-    L.water(123, 11, 132, 20)
-    L.rect(123, 5, 123, 10, SOLID)
-    L.clear(123, 5, 123, 8)
-    L.plat(123, 125, 9, SLAB)
-    L.vent(126, 20, 3)
-    L.vent(130, 20, 3)
-    L.spikes(127, 128, 20, UP)
-    L.ent('star', 128, 15)
-    # G: final con peldaños
-    carve(133, 138, 12, 20)
-    L.rect(133, 19, 134, 20, SOLID)
-    L.rect(135, 17, 136, 20, SOLID)
-    L.rect(137, 15, 138, 20, SOLID)
-    L.finish(137, 14)
-    L.walker('crabby', 134, 18, 133, 134, pauses=False)
-    return L
-
 
 def torre_viento():
     """Torre vertical en zig-zag: 25 plataformas hacia el cielo, con descansos y checkpoints."""
@@ -322,4 +235,4 @@ def canon_trampolines():
 
 
 # (fabrica_morteros, torre_viento: rehechos en levels_rework_<nivel>.py, rework general 2026-12-16)
-BUILDERS = [valle_soleado, cavernas_cristal, tren_fugaz, canon_trampolines]
+BUILDERS = [valle_soleado, tren_fugaz, canon_trampolines]
