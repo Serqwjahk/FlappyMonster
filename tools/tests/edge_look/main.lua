@@ -843,6 +843,39 @@ case('de_dia', function()
     check('de_dia', #bad == 0, ('%d personajes de día con contraste: con filo %s'):format(#owners, #bad == 0 and 'ninguno' or table.concat(bad, ' ')))
 end)
 
+-- LA PENUMBRA DE CUEVA NO SE ACABA (0.5.316, el usuario: "se corta de golpe y más abajo todo vuelve a verse como si nada"):
+-- medía una pantalla de alto desde la superficie. Con la superficie N px por encima de la pantalla, toda ella a oscuras;
+-- con la superficie dentro, clara arriba y oscura abajo; con la superficie muy por debajo, clara entera
+case('penumbra_honda', function()
+    local Darkness = require 'src/fx/Darkness'
+    local st = scene('carrera01', { frames = 2 })
+    local lv = st.level
+    lv.decorations = {}                       -- (solo la luz ambiente, sin focos)
+    local surf = require('src/fx/Sky').surfaceY(lv)
+    local amb = Darkness.MOODS.cave.amb[1]
+    local function column(camY)                                  -- (la luz en 9 alturas; la mediana de 9 columnas: sin lava)
+        assert(Darkness.build(lv, 0, camY, {}, {}), 'sin luz que poner')
+        local img = Darkness.lightCanvas(lv):newImageData()
+        local out = {}
+        for k = 0, 8 do
+            local y, xs = math.floor((img:getHeight() - 1) * k / 8), {}
+            for i = 0, 8 do xs[#xs + 1] = (img:getPixel(math.floor((img:getWidth() - 1) * i / 8), y)) end
+            table.sort(xs); out[#out + 1] = xs[1]                -- (la más oscura: la ambiente)
+        end
+        return out
+    end
+    local bad = {}
+    for _, d in ipairs({ 200, 400, WINDOW_H, WINDOW_H * 2, WINDOW_H * 4 }) do
+        for k, v in ipairs(column(surf + d)) do
+            if v > amb + 0.05 then bad[#bad + 1] = ('%d px bajo la superficie, altura %d/9 = %.2f'):format(d, k, v); break end
+        end
+    end
+    local mid, sky = column(surf - WINDOW_H / 2), column(surf - WINDOW_H * 3)
+    local okMid, okSky = mid[1] > 0.95 and mid[9] < amb + 0.05, sky[1] > 0.95 and sky[9] > 0.95
+    check('penumbra_honda', #bad == 0 and okMid and okSky,
+        ('penumbra %.2f · a medias=%s · arriba, sin penumbra=%s · con luz de más: %s'):format(amb, tostring(okMid), tostring(okSky), #bad == 0 and 'nada' or table.concat(bad, ' · ')))
+end)
+
 -- BAJO LA LAVA (0.5.315, src/fx/LavaView.lua): con la cabeza dentro la pantalla se tiñe de naranja y más en los bordes;
 -- con `fire_resist`, menos; fuera, nada. SHOT=1: edge_lava_*.png (dentro, con resistencia, metido a medias y la cascada)
 case('bajo_lava', function()

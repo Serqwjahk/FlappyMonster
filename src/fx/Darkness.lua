@@ -215,7 +215,10 @@ function Darkness.build(level, camX, camY, sources, entities)
             love.graphics.rectangle('fill', 0, y0 + band * i / 4, w, band / 4 + 1)
         end
         love.graphics.setColor(DEEP.amb[1], DEEP.amb[2], DEEP.amb[3], 1)
-        love.graphics.rectangle('fill', 0, y0 + band, w, h)
+        -- (hasta el final de la pantalla, por muy arriba que quede la superficie: con una pantalla de alto desde ella, más
+        -- abajo la penumbra se cortaba de golpe)
+        local from = math.max(0, y0 + band)
+        if from < h then love.graphics.rectangle('fill', 0, from, w, h - from) end
     end
     love.graphics.setBlendMode('add')
     love.graphics.scale(1 / DS, 1 / DS)

@@ -86,6 +86,11 @@ The enemies of the dark: the Gloomy Crabby (hunts by sound), the cave Hopper as 
   darkness, with the same clip via `Clip`). Mortar fireball REDESIGNED (`tools/art/world/make_biome_art.py mortar_flame`, 6
   frames; the user's original in `FlappyMonster_originals/assets/images/enemies/mortar/flame-orig.png`). `level_shots` draws the mood (`LIGHT=0` = without).
 
+- **The cave penumbra ended abruptly, FIXED (0.5.316, the user: "it cuts off and further down everything looks normal")**:
+  the dark rectangle under the surface line was one screen tall counted FROM the surface, so in any level with a `depth`
+  the bottom of the screen was lit again as soon as the surface left it upwards, and more than a screen down there was no
+  darkness at all. It now always reaches the bottom of the screen. Harness `edge_look` case `penumbra_honda`.
+
 - **Background glow at night, FIXED (3.62.1)**: `Sky.renderGlow` used to REDRAW the red-hot pixels of the sky layers on
   top of the darkness — over blocks, boss walls and characters in front, and outside the gameplay viewport (into the
   letterbox bands). Now nothing is redrawn on top: with `Sky.punch` (set by the level states around `Sky.render` when a
