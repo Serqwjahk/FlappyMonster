@@ -35,6 +35,7 @@ function Void:canFreeze() return false end
 function Void:isBodyDisabled() return true end
 function Void:isObstacle() return false end
 function Void:isGhost() return true end
+function Void:onVoid() end
 function Void:interact() return nil end
 function Void:netAtRest() return true end      -- nunca se envía (es un dato del nivel)
 function Void:netRest() end
@@ -43,6 +44,14 @@ function Void:updateCustom(dt, level)
     for _, pa in ipairs(level.players or {}) do
         if not pa.dying and pa.alive ~= false and pa.x >= self.x0 and pa.x < self.x1 and pa.y >= self.y0 and pa.y < self.y1 then
             pa:die(nil, true, require('src/player/DamageSource').make('fall'))   -- (forzada: ni escudo ni invulnerable)
+        end
+    end
+    -- LAS ENTIDADES también (el usuario, 2026-12-20: los Crabbies caían al foso y seguían): la que entra con su centro
+    -- oye `onVoid` (Entity: un enemigo revienta; lo que se rompe y vuelve — cajas, la semilla — vuelve a su sitio)
+    for _, e in ipairs(level.liveEntities or {}) do
+        if e ~= self and e.alive and e.onVoid and e.state ~= 'carried' and not Entity.SPECIAL_DEATH[e.state]
+           and e.state ~= 'dead' and e.x >= self.x0 and e.x < self.x1 and e.y >= self.y0 and e.y < self.y1 then
+            e:onVoid(level)
         end
     end
     return true

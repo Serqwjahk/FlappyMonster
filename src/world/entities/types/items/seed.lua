@@ -126,6 +126,15 @@ function Seed:onCarriedPound(pa)
     Entity.emitFx('gp_start', x, gy)
 end
 
+-- Caída a un VACÍO: vuelve a su sitio (como al marchitarse), sin trozos de caja
+function Seed:onVoid()
+    if self.state ~= 'rest' then return end
+    self:resetToHome()
+    self.plantH, self.plantedBy = 0, nil
+    self.state, self.deadTimer = 'spawning', 0
+    Sound.play('seedWilt')
+end
+
 function Seed:wilt()
     if self.state == 'grow' or self.state == 'plant' then
         self.state, self.deadTimer = 'wilt', 0

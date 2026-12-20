@@ -155,14 +155,6 @@ Beetles respawn in 6 s. The mouths wing is unchanged.
   see"). Closing waits instead of pushing out (nothing gets stuck, nothing is shoved through a wall). No user verdict
   yet on looks, sounds or feel.
 
-## Remove in single player (`soloclear`, 0.5.326)
-
-An AREA (placed at its top-left cell, the `corner` handle is the bottom-right) whose tiles are EMPTIED when a level starts
-in single player (`onSoloStart`). Online (server and client) and in the menu background it does nothing. For what must
-exist only online: the bridge over the Canopy Trail's gorge (in a race one seed for everyone would be a fight; in single
-player the gorge without a bridge is the challenge). Invisible in play, never sent; the editor shows the area in magenta.
-Harness `mechanics`: `dosel_semilla`.
-
 ## Echo Bell (`echobell`, 0.5.324)
 
 **Single player only** (`onSoloStart`; online it is not drawn and does nothing). Touch it and it LISTENS for `time` s
@@ -347,6 +339,9 @@ Level data: simulated by whoever runs the level (single player, server), never s
 the player's state. Use it for pits that must be final and to keep players inside the map. First use: under the
 breakable floor of the Evil Ship's arena (`fortaleza_malvada`), where the player could stand in the spikes and climb
 back.
+**Entities too (0.5.327, the user):** an entity whose centre enters it hears `onVoid(level)` (base in `Entity`): an enemy
+BURSTS (as in lava), what breaks and comes back (boxes: `breakApart`) breaks, the seed goes back to its spot, bosses and
+the rest (mechanisms, still items) are left alone. Harness `mechanics`: `vacio_entidades`.
 
 ## Rhythm objects of Starway (0.5.224)
 

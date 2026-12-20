@@ -543,6 +543,14 @@ function Entity:inLava(level)
 end
 function Entity:onLava(level) self:dieBurst() end
 
+-- Dentro de un VACÍO (types/mechanisms/void: caerse fuera del mapa). Un enemigo REVIENTA (como en la lava); lo que se
+-- rompe y vuelve a su sitio (las cajas: breakApart) se rompe; los jefes y lo demás (mecanismos, objetos quietos), nada
+function Entity:onVoid(level)
+    if self.def and self.def.boss then return end
+    if self.breakApart then return self:breakApart() end
+    if self.def and self.def.category == 'Enemigos' then self:dieBurst() end
+end
+
 -- El jugador vivo más cercano (lo vertical cuenta menos) y su distancia. `filter(self, level, pa)` (opcional): solo
 -- cuenta el que lo cumple (p. ej. `self.sees`: el que ve). Antes, una copia en Boss, otra en DataEnemy y dos en jefes.
 local NO_PLAYERS = {}

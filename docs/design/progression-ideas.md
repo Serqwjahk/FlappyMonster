@@ -148,8 +148,8 @@ The user chose, on the draft: **the three spots spread along the level** (not si
 
 - **One seed** in the start clearing (7,21), lasting 120 s; the two old seeds (33, 62) are gone. A sign beside it
   (single player): one seed, no bridge, three good spots.
-- **The river is a gorge** (141-155): no stepping stones, water far below and a Void. In single player the bridge is
-  removed (`soloclear`); online it stays. A **branch** (row 12, 135-157) crosses it: the goal is reached only from above.
+- **The river is a gorge** (141-155): no stepping stones, no bridge (in any mode), deep water at the bottom. A **branch**
+  (row 12, 135-157) crosses it: the goal is reached only from above. Online too: racers share the seed and its plant.
 - **Spot 1, early: the mound at 36-38.** The plant reaches the canopy; steps (rows 13, 11, 9) climb to a NEW **high
   canopy** (row 8, 56-127, gaps of 2, two Beetles, no plants) that ends on the tower top (a checkpoint there) and the
   branch. It is out of reach from everything below (5 rows or more above any floor).
@@ -162,5 +162,11 @@ The user chose, on the draft: **the three spots spread along the level** (not si
   the plant is still there).
 - The menu background keeps the old level (`assets/story/sets/menu_jungla.json`, its nav graph copied).
 - The piranha of the river is gone (the gorge has no pool to swim in).
-- PATCHED (`tools/levelgen/dosel_semilla.py`), never rebuilt: `levels_jungle_1.py` would erase it. The user plays it and
+- **The user's verdict on 0.5.326 ("good", 2026-12-20) and their edits:** the gorge deeper with four piranhas, Crabbies on
+  the branch, Gummies and a Crabby on the high canopy, two carnivorous plants by the first steps. Rejected: the bridge that
+  existed in the editor and vanished when playing in single player (`soloclear`, 0.5.326): "things that make no sense",
+  what stood on it fell. 0.5.327 removed the bridge in every mode and the `soloclear` type itself; the two Crabbies the user
+  had put on the bridge went with it. Their idea, made a base rule: **any entity that falls into a Void dies** (an enemy
+  bursts; boxes break and come back; the seed goes home).
+- PATCHED (`tools/levelgen/dosel_semilla.py`, then `dosel_sin_puente.py`), never rebuilt: `levels_jungle_1.py` would erase it. The user plays it and
   decides; the solver does not plant seeds.

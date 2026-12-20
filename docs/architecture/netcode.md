@@ -234,6 +234,7 @@ v141: the loose spike is smaller (10x11 art px) and its hurt zone fits the spike
 v142: packed snow hides things (`buries`, like suspicious sand).
 v143-144: the Mirror's Mind bosses (`mirror_mind`, then `mirror_hero`).
 v148: two new Starway levels (`nubes_de_cristal`, `observatorio_estelar`) in the online race list.
+v170: type `soloclear` removed again, the Canopy Trail without its bridge (the user's edits) and the Void bursts entities (0.5.327).
 v169: new type `soloclear` (single player only, always at rest) and the Canopy Trail rebuilt (0.5.326: another entity list).
 v168: new type `echobell`, the Echo Bell (0.5.324: single player only, always at rest online; the Templo del Eco changes).
 v167: the cracked wall in Adventure (0.5.323: intact = at rest, its broken state travels; the Templo de los Pesos changes).
