@@ -22,7 +22,10 @@ function Hint.sizePx() return 12 * S, 16 * S end
 -- Un cartel está CLAVADO: el soplo de un Soplón (systems/Push) no lo mueve (el usuario, 2026-12-16: se los llevaba)
 function Hint:canBePushed() return false end
 
-function Hint:init() self.moving, self.flying, self.vx, self.vy, self.state = false, true, 0, 0, 'idle'; self.show = 0 end
+function Hint:init() self.moving, self.flying, self.vx, self.vy, self.state = false, true, 0, 0, 'idle'; self.show = 0
+    self.off = self.props.solo == true                  -- (prop `solo`: solo sale en un jugador — onSoloStart —)
+end
+function Hint:onSoloStart() self.off = false end
 function Hint:isObstacle() return false end
 function Hint:canBeStomped() return false end
 function Hint:canBeKnocked() return false end
@@ -40,6 +43,7 @@ local function art()
 end
 
 function Hint:render(camX, camY)
+    if self.off and not EDITOR_VIEW then return end
     local x = math.floor(self.x - camX + 0.5)
     local y = math.floor(self.y + self.outerH / 2 - camY + 0.5)      -- (los pies del poste en el suelo)
     love.graphics.setColor(1, 1, 1, 1)
@@ -49,7 +53,7 @@ end
 -- Por encima de todo (y de la oscuridad): el bocadillo, si el jugador de este aparato está cerca. `viewer` = ese
 -- jugador (lo pasa el estado). El bocadillo y sus botones: src/ui/HintBubble.lua (lo comparten las jaulas Flappy)
 function Hint:near(pa)
-    if not pa or pa.dying or pa.alive == false then return false end
+    if self.off or not pa or pa.dying or pa.alive == false then return false end
     local r = (self.props.radius or 3) * TILE_PX
     return math.abs(pa.x - self.x) < r and math.abs(pa.y - self.y) < r * 1.2
 end
@@ -143,6 +147,8 @@ return {
         { key = 'text', kind = 'text', label = 'Texto (clave de traducción)', group = 'Cartel', default = 'tut.missing',
           help = 'Una fila de assets/lang/translations.csv (p. ej. tut.run); {jump}, {run}, {crouch}, {grab}, {light} = los botones' },
         { key = 'radius', kind = 'int', label = 'Se lee a (casillas)', group = 'Cartel', default = 3, min = 1, max = 10, step = 1 },
+        { key = 'solo', kind = 'bool', label = 'Solo en un jugador', group = 'Cartel', default = false,
+          help = 'No sale online (p. ej. habla del Crabby ladrón, que online no existe)' },
         { key = 'important', kind = 'bool', label = 'Importante (se lee con ARRIBA)', group = 'Cartel', default = false,
           help = 'Al pasar solo enseña el botón de interactuar; al pulsarlo, la cámara va a los puntos de abajo (lo que el '
               .. 'cartel quiere que se vea: la puerta cerrada, no dónde está la bomba) y el texto sale abajo en la pantalla' },

@@ -7799,13 +7799,56 @@ local function objetosShot()
     print('captura objetos: ' .. love.filesystem.getSaveDirectory() .. '/mechanics_objetos.png')
 end
 
+-- EL CRABBY LADRÓN (items/flagthief, docs/gameplay/flag-thief.md): sin onSoloStart no existe y la meta sigue; roba al
+-- acercarse; corriendo detrás nunca se le pilla; cayéndole encima sí; a la 2ª (aquí, 2 etapas) la bandera vuelve a ser meta
+function cases.ladron()
+    local function scene()
+        local put = { { 38, 9, 'finish' } }
+        for c = 24, 27 do put[#put + 1] = { c, 10, 0 } end                  -- (un foso que tiene que saltar)
+        local level, es = room(40, 10, put, { { type = 'flagthief', col = 10, row = 9, props = {
+            stage1 = { { col = 16, row = 9 }, { col = 22, row = 9 } }, stage2 = { { col = 30, row = 9 }, { col = 36, row = 9 } } } } })
+        return level, es[1]
+    end
+    local parts, ok = {}, true
+    local function want(c, m) parts[#parts + 1] = m .. (c and '' or ' ✗'); ok = ok and c end
+    local level, e = scene()
+    local pa = playerAt(level, 9, 9)
+    clear(); run(level, pa, 1, nil, { e })
+    want(e.state == 'off' and e:netAtRest() and level:countTrigger('finish') == 1, 'online: inerte y con meta')
+    level, e = scene(); pa = playerAt(level, 2, 9)
+    e:onSoloStart(level)
+    want(level:countTrigger('finish') == 0 and e.state == 'guard', 'se lleva la meta')
+    local caught
+    clear(); stub.state.right = true; stub.state.run = true
+    run(level, pa, 4, nil, { e })                                            -- (corriendo detrás, hasta el foso)
+    caught = e.caught; clear()
+    want(caught == 0 and e.state ~= 'guard', 'corriendo detrás no se le pilla')
+    -- de lado lo ve y huye a otra parada; desde arriba no
+    pa = playerAt(level, 12, 9); run(level, pa, 3, nil, { e })
+    local function settle() for _ = 1, 300 do if e.state == 'wait' then return end; e:update(1 / 60, level) end end
+    local function above() pa = playerAt(level, 2, 9); level.players = {}; settle(); level.players = { pa }; pa.x, pa.y, pa.vx, pa.vy = e.x, e.footY - 5 * T, 0, 0 end
+    above()
+    local c0 = e:cell()
+    pa = playerAt(level, c0 - 3, 9); run(level, pa, 1, nil, { e })
+    want((e:cell()) ~= c0, 'de lado huye')
+    above(); run(level, pa, 1, nil, { e })
+    want(e.caught == 1 and level:countTrigger('finish') == 0, 'desde arriba: 1/2')
+    pa = playerAt(level, 21, 9); run(level, pa, 5, nil, { e })               -- (cruza el foso a la etapa 2)
+    want(e.state == 'wait' and (e:cell()) == 30, 'salta el foso a la etapa 2')
+    above(); run(level, pa, 2, nil, { e })
+    local c = math.floor(e.x / T) + 1
+    want(e.caught == 2 and level:countTrigger('finish') == 1 and name(level, 30, 9) == 'finish', '2/2: la meta vuelve')
+    run(level, pa, 2, nil, { e }); want(not e.alive, 'y se va')
+    check('ladron', ok, table.concat(parts, '; '))
+end
+
 function love.load()
     for _, n in ipairs({ 'fuente_base', 'fuente_contacto', 'fuente_partes', 'fuente_entorno', 'fuente_textos', 'fuente_red', 'aviso_opcion', 'empuje', 'racha', 'inicio_fases', 'onoff_head', 'onoff_pound', 'beep', 'ritmo', 'ritmo_dirs', 'hidden_up', 'hidden_drop', 'hidden_side', 'hidden_vis',
                          'helmet_jump', 'helmet_ride', 'helmet_gp', 'helmet_side', 'stomp_fast',
                          'puffer_through', 'puffer_concave', 'puffer_cycle', 'puffer_dry', 'flyer_anim', 'vuelo_libre', 'boxed_in',
                          'bloque_roto', 'activador', 'tramp_avanza', 'tramp_pinchos', 'tramp_enfriado', 'ping_icono',
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto',
-                         'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'espejo', 'espejo_escala', 'espejo_fondo', 'islas_escenas', 'roca_bomba', 'cartel_viento', 'tramp_saltos', 'llave', 'nieve_esconde', 'deco_soporte', 'fabrica', 'editor_pinchos', 'tapa_base', 'manzana', 'meta',
+                         'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'espejo', 'espejo_escala', 'espejo_fondo', 'islas_escenas', 'roca_bomba', 'cartel_viento', 'tramp_saltos', 'llave', 'nieve_esconde', 'deco_soporte', 'fabrica', 'editor_pinchos', 'tapa_base', 'manzana', 'meta', 'ladron',
                          'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'cryo_hielo', 'hielo_empuje', 'cryo_power', 'minicinematica', 'lava', 'lava_nadar', 'resistencia_fuego', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
                          'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_inercia', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'cinta_subirse', 'cinta_despegarse', 'cinta_red', 'cinta_colgado', 'cinta_banda', 'cinta_editor', 'cinta_jefe_cuerpo', 'cinta_cliente', 'cinta_banda_firme', 'cinta_cliente_base', 'cinta_enemigos_bajan', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'soplon_cobijo', 'cargar_encendida', 'bomba_en_manos', 'vacio', 'proyectil_huerfano', 'impulso', 'apretado', 'traspasable_espejo', 'aire_tiempo_real', 'nave_techo', 'jefes_equilibrio', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
                          'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_paso', 'planta_come', 'planta_bomba',

@@ -17,6 +17,7 @@
 --   VIEWER=col,fila[,carga]  un JUGADOR en esa casilla (con esa carga): se dibuja encima lo que cada entidad enseña a
 --           su jugador (renderOverlay: el bocadillo de los carteles de ayuda y de las jaulas Flappy). DEVICE=keyboard|
 --           gamepad|touch = el aparato (los iconos de los botones; por defecto keyboard)
+--   SOLO=col,fila  como en UN JUGADOR (onSoloStart: el Crabby ladrón, los carteles `solo`), con alguien quieto ahí
 -- Sin suelo (niveles Flappy, `openBottom`): la foto lleva también la franja que el juego ve por debajo del nivel.
 -- Salida: <save>/shot_<nivel>.png  (~/.local/share/love/fm_test_levelshots/)
 io.stdout:setvbuf('no')
@@ -50,6 +51,11 @@ local function shot(path)
     for _, pl in ipairs(level.entities) do es[#es + 1] = Entities.create(pl) end
     level.liveEntities, level.players = es, {}
     BossZones.link(level, es)
+    local solo = { (os.getenv('SOLO') or ''):match('^(%d+),(%d+)$') }
+    if solo[1] then
+        for _, e in ipairs(es) do if e.onSoloStart then e:onSoloStart(level) end end
+        level.players = { { x = (solo[1] - 0.5) * TILE_PX, y = (solo[2] - 0.5) * TILE_PX, alive = true } }
+    end
     for _ = 1, math.max(1, math.floor((tonumber(os.getenv('SECS')) or 1) * 60 + 0.5)) do
         level.solidBodies = Entities.solidBodies(es)
         level.pushers = require('src/world/systems/Push').collect(es)   -- (el aire: la Ventisca mueve icebergs y cajas)

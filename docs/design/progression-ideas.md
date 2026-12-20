@@ -23,7 +23,7 @@ for the doors that remain.
 
 | # | Idea | What the player does | Candidate | Cost |
 |---|---|---|---|---|
-| 1 | **The runaway goal** | a Crabby steals the goal flag and runs through the level; cut it off by the high or low route | `canon_trampolines` | new goal thief |
+| 1 | **The runaway goal** (BUILT 0.5.320, § 5) | a Crabby steals the goal flag and runs through the level; cut it off by the high or low route | `canon_trampolines` | new goal thief |
 | 2 | **There and back** (BUILT 0.5.318-319, § 4) | the goal is beside the start, out of reach; the far end sets off the tide, and the way back is the same terrain, flooded, with other routes | `bahia_de_las_mareas` | level work, existing flood |
 | 3 | **Your echo** | a bell records your next seconds; then a ghost repeats them and weighs, presses and holds like you: you cooperate with yourself | `templo_del_eco` | new system, the most expensive online |
 | 4 | **The enemy is the tool** | no switch: bait a Beetle into charging the cracked wall | `templo_de_los_pesos` | new reaction of the Beetle + a wall for Adventure |
@@ -78,3 +78,18 @@ state, falling in the new state must have its own way back, opened by the SAME e
 - **The same blocks steer the way out:** they close the ship's upper passage (106 and 116), so it is crossed by the hold.
 - **The way back is higher** than mine: the ice stern, the mast yards, a plank over the market and two Gusts, to the
   warehouse roof (checkpoint there).
+
+## 5. Idea 1, the runaway goal: `canon_trampolines` (BUILT 0.5.320)
+
+How the thief works: [flag-thief](../gameplay/flag-thief.md). Approved by the user on 2026-12-20; waiting for them to play it.
+
+- **Out:** the key, its door, the Activator and the red wall. The finish is ONE tile (column 115) instead of six: a Crabby
+  carrying six did not look right (the user).
+- **Start:** the flag stands at column 12; the thief takes it as the player comes near.
+- **Stage 1** (columns 32-42): drop on it from the trampolines at 30 and 43.
+- **Stage 2** (58-68): the roof at row 10, reached with a new trampoline at 55; break its bricks or drop through its slats.
+- **Stage 3** (98-115): the platforms at 93-96 and 100-107.
+- The key's sand hides a star; the key's chamber, now open, has two stars and an apple.
+- Two signs, single player only: it never looks up; and the empty place where the goal was.
+- **Online races:** the fixed goal, no thief, and no wall.
+- The level has the user's hand edits: PATCHED (`tools/levelgen/canon_ladron.py`), never rebuilt.

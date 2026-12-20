@@ -207,6 +207,12 @@ function AdventureState:enter(args)
         end
     end
 
+    -- Lo que SOLO pasa en un jugador (el Crabby ladrón de la meta, los carteles `solo`): ni en el servidor, ni en el
+    -- cliente online, ni en el fondo del menú
+    if not self.demo then
+        for _, e in ipairs(self.enemies) do if e.onSoloStart then e:onSoloStart(self.level) end end
+    end
+
     -- BONUS del modo historia: Rey de la Colina contra el bot (src/story/BonusMatch.lua)
     self.bonus = args.bonus and require('src/story/BonusMatch').new(self, args.bonus) or nil
 
@@ -526,6 +532,7 @@ function AdventureState:checkEnemyCollisions()
                 self.score = self.score + (got or 0)
                 self:spawnPopup(((mult or 1) > 1 and ('x' .. mult .. ' ') or '') .. '+' .. (got or 0) .. '!', g.x, popY)
             end
+            if g.stompNote then self:spawnPopup(g:stompNote(), g.x, popY - 40) end      -- (el ladrón: 1/3, 2/3…)
         end,
         pickup = function(e, pk)
             if pk.lives and not e.taken and e.placeIdx then self.takenNow[e.placeIdx] = true end

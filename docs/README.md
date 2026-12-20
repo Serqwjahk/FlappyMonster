@@ -17,6 +17,7 @@ are never edited by hand.
 | add a tile, a block, a trap | [gameplay/tiles-and-blocks](gameplay/tiles-and-blocks.md), [entities/traps-and-mechanisms](entities/traps-and-mechanisms.md) |
 | change how the player moves or takes damage | [gameplay/player](gameplay/player.md) |
 | make a sign show something with the camera, or a switch show what it changed | [gameplay/showcase](gameplay/showcase.md) |
+| make a level whose goal runs away (the thief Crabby) | [gameplay/flag-thief](gameplay/flag-thief.md) |
 | make something carryable, pushable, blowing, a moving platform, or change by island | [gameplay/carry-and-push](gameplay/carry-and-push.md) |
 | change anything that goes over the network | [architecture/netcode](architecture/netcode.md) |
 | add a difficulty modifier | [gameplay/difficulty](gameplay/difficulty.md) |
@@ -61,7 +62,7 @@ are never edited by hand.
 - **gameplay/** — [player](gameplay/player.md) · [tiles-and-blocks](gameplay/tiles-and-blocks.md) ·
   [water-and-floods](gameplay/water-and-floods.md) · [gravity](gameplay/gravity.md) · [dark-levels](gameplay/dark-levels.md) ·
   [difficulty](gameplay/difficulty.md) · [game-modes](gameplay/game-modes.md) · [autoscroll](gameplay/autoscroll.md) · [start-countdown](gameplay/start-countdown.md) ·
-  [pickups](gameplay/pickups.md) · [showcase](gameplay/showcase.md) · [free-play](gameplay/free-play.md) · [flappy-mode](gameplay/flappy-mode.md) · [flappy-campaign](gameplay/flappy-campaign.md) · [powerups](gameplay/powerups.md)
+  [pickups](gameplay/pickups.md) · [showcase](gameplay/showcase.md) · [flag-thief](gameplay/flag-thief.md) · [free-play](gameplay/free-play.md) · [flappy-mode](gameplay/flappy-mode.md) · [flappy-campaign](gameplay/flappy-campaign.md) · [powerups](gameplay/powerups.md)
 - **entities/** — [overview](entities/overview.md) · [enemies](entities/enemies.md) ·
   [traps-and-mechanisms](entities/traps-and-mechanisms.md) · [enemy-editor](entities/enemy-editor.md) ·
   [how-to-add-an-enemy](entities/how-to-add-an-enemy.md)

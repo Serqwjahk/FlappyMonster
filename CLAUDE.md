@@ -145,6 +145,7 @@ Large files are split into parts that add methods to the same table (`Level`, `P
 | Auto-scroll, spike rain | `docs/gameplay/autoscroll.md` |
 | Pickups, food | `docs/gameplay/pickups.md` |
 | Important signs, switches that show their effect (camera scenes) | `docs/gameplay/showcase.md` |
+| The Crabby that steals the goal | `docs/gameplay/flag-thief.md` |
 | Free Play · Flappy mode | `docs/gameplay/free-play.md` · `flappy-mode.md` |
 | Entity base system · enemies · traps and mechanisms | `docs/entities/overview.md` · `enemies.md` · `traps-and-mechanisms.md` |
 | Animations as data + the animation editor | `docs/art/animation.md` |
