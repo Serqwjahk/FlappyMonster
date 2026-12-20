@@ -65,7 +65,7 @@ THEMES = {
     # 'tropical' (césped + palmeras) sus niveles parecían de la pradera con agua — el usuario lo notó en jungla_colgante
     'tutorial': 'meadow',
     'valle_soleado': 'meadow', 'jardin_gummies': 'meadow', 'carrera01': 'volcano', 'nivel01': 'cave',
-    'lluvia_pinchos': 'volcano', 'tren_fugaz': 'fortress', 'ruta_del_espejo': 'volcano', 'huida_del_espejo': 'volcano', 'ciudadela_cangrejos': 'meadow',
+    'lluvia_pinchos': 'volcano', 'tren_fugaz': 'fortress', 'ruta_del_espejo': 'volcano', 'huida_del_espejo': 'volcano', 'ciudadela_cangrejos': 'beach',
     'marea_alta': 'tropical', 'cascada_dorada': 'tropical', 'isla_flotante': 'meadow', 'canon_trampolines': 'beach',
     'rebote_real': 'tropical', 'guarida_cangrejo_rey': 'tropical', 'cala_resaca': 'beach', 'isla_del_groove': 'beach', 'templo_escarabajo': 'jungle',
     'cumbre_cangrejo': 'beach', 'torre_viento': 'snow', 'lago_helado': 'snow', 'glaciar_cangrejo': 'frozen_coast', 'reino_gummy': 'meadow', 'gruta_lugubre': 'cave', 'gruta_del_farol': 'cave',

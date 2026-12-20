@@ -23,7 +23,7 @@ for name in ('levels_hunt', 'levels_koth', 'levels_boss', 'levels_water', 'level
              'levels_rework_cavernas_cristal', 'levels_rework_templo_del_eco', 'levels_rework_cripta_del_silencio',
              'levels_rework_gruta_del_farol', 'levels_rework_carrera01', 'levels_rework_caldera_roja',
              'levels_rework_cantera_real', 'levels_rework_guarida_cangrejo_rey', 'levels_rework_gruta_lugubre',
-             'levels_rework_isla_del_groove'):     # (rework general 2026-12: un módulo por nivel rehecho)
+             'levels_rework_isla_del_groove', 'levels_rework_jardin_gummies', 'levels_rework_ciudadela_cangrejos'):     # (rework general 2026-12: un módulo por nivel rehecho)
     try:
         mods.append(__import__(name))
     except ImportError:

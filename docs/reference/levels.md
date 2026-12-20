@@ -21,7 +21,7 @@ Every file in `assets/levels/` (77). **Story** = world number, world id and posi
 | `cascada_dorada` | Cascada Dorada / Golden Falls | 48x28 |  | koth | `costa_bonus` |  | coast · floods, 1 point zone, match 100 s, depth cave |
 | `cavernas_cristal` | Cavernas Cristalinas / Crystal Caverns | 206x46 | 7 cuevas · 1 | race | `cuevas_1` |  | cave |
 | `ciudadela_alterna` | Ciudadela Alterna / Flip Citadel | 93x24 | 4 fortaleza · bonus | koth, hide | `fortaleza_bonus` |  | fortress dusk · 2 point zones, match 100 s |
-| `ciudadela_cangrejos` | Ciudadela de Cangrejos / Crab Citadel | 96x26 |  | hunt | `pradera_1` |  | coast · depth underground |
+| `ciudadela_cangrejos` | Ciudadela de Cangrejos / Crab Citadel | 96x34 |  | hunt | `costa_1` |  | coast · depth cave |
 | `claro_de_la_balanza` | El Claro de la Balanza / The Scale Clearing | 48x18 | 3 jungla · bonus | koth | `jungla_bonus` |  | jungle day · 3 point zones, match 150 s |
 | `coliseo_pinchos` | Coliseo de Pinchos / Spike Colosseum | 64x20 |  | koth | `fortaleza_bonus` |  | fortress dusk · 1 point zone, match 100 s |
 | `cripta_del_silencio` | Cripta del Silencio / Silent Crypt | 72x35 | 7 cuevas · bonus | koth, hide | `cuevas_bonus` |  | cave night · dark, 2 point zones, match 100 s |
@@ -41,7 +41,7 @@ Every file in `assets/levels/` (77). **Story** = world number, world id and posi
 | `isla_del_groove` | Isla del Groove / Groove Island | 85x15 |  |  | `costa_groove` | `groovecrab` | coast night |
 | `isla_flotante` | Isla Flotante / Floating Island | 60x22 | 1 pradera · bonus | koth | `pradera_bonus` |  | meadow · 1 point zone, match 100 s |
 | `jardin_de_la_reina` | Jardín de la Reina / The Queen's Garden | 56x16 |  |  | `jungla_1` | `carnqueen` | jungle day · depth temple |
-| `jardin_gummies` | Jardín de Gummies / Gummy Garden | 120x16 |  | hunt | `pradera_1` |  | forest |
+| `jardin_gummies` | Jardín de Gummies / Gummy Garden | 120x32 |  | hunt | `pradera_1` |  | forest · depth underground |
 | `jungla_colgante` | Jungla Colgante / Hanging Jungle | 136x36 | 2 costa · 2 | race, hunt, hide | `costa_2` |  | coast |
 | `la_cima` | La Cima / The Summit | 48x18 | 5 nieve · bonus | koth | `montana_bonus` |  | snow day · 1 point zone, snowfall, match 100 s |
 | `la_estampida` | La Estampida / The Stampede | 200x11 | 3 jungla · 4 | race | `jungla_2` |  | jungle dusk · auto-scroll |

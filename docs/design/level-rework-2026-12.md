@@ -2,7 +2,7 @@
 
 **Status: APPROVED by the user (2026-12-16, verdicts in §10). World 1 and 2 sketches approved (§11); 1-2 and 1-3 BUILT (not played yet). Entities
 now wait for the player (§12, built). Worlds 1, 2, 4, 5 and 6 done (6-B and the 6-boss approach not played; world 3 kept).
-Worlds 7 and 8 BUILT (§19, §20), and the secret bosses' paths (§21). Next: the user plays worlds 6, 7, 8 and the lairs; then the online-only levels (§7.10).**
+Worlds 7 and 8 BUILT (§19, §20), and the secret bosses' paths (§21). The online-only levels BUILT too (§22): the whole plan is done. Next: the user plays worlds 6, 7, 8, the lairs and the online levels.**
 
 The user (2026-12-16): the levels Claude generated in the first batches all look like the same level slightly
 remixed. Find every one of them, compare them with the levels the user made by hand (structure, layout, decoration),
@@ -1029,6 +1029,24 @@ the user's edits) and `mashup_cangrejos` (arenas side by side).
 Rejected on the way: stairs whose last ledge was right under the bridge deck (no way up), and a return ledge in the cellar
 with one free row above it.
 
+## 22. The online-only levels: built 2026-12-19 (not played yet)
+
+**`jardin_gummies`** (hunt, 120 × 32, rebuilt; it was the same 55 columns twice): you start in the CENTRE and hunt either way.
+A plaza with a fountain; hedges to walk through or over (left); an orchard of three trees (right); a root cellar under
+everything, entered by three shafts. Module `levels_rework_jardin_gummies.py`.
+
+**`ciudadela_cangrejos`** (hunt, 96 × 34, rebuilt; it was a grid of equal planks): a SANDCASTLE on the beach. A whole tower,
+the keep with its throne hall and roof chamber (broken from below), a ruined tower climbed by its rubble, and dungeons
+under all three. Its theme is now the beach, with normal Crabbies. Module `levels_rework_ciudadela_cangrejos.py`.
+
+**The other three keep the user's edits**: `tools/levelgen/polish_online_levels.py` starts from commit `8e8cb993` and changes
+only what it lists (do not run it again after the user edits them):
+- `mina_inundada` (hunt): each shaft is different now (breakable · trampoline · planks · closed); two attics in the rock
+  above; pillar 3 and tunnel 3 became mounds. In the lake, only a step more at the edge of the two outer
+  pools: they had no way out. No fixed patrols.
+- `coliseo_pinchos`, `cascada_dorada` (koth): background plane and decorations only (the arches of the colosseum; the golden
+  sand fall). The fight is the same.
+
 ## History
 
 - 2026-12-16: analysis and proposal written. The user approved it (§10) with two rules: objects free after their
@@ -1044,3 +1062,4 @@ with one free row above it.
 - 2026-12-19: the user: the caves must not use the jungle's bricks → the cave pack (tiles 76-81).
 - 2026-12-19: world 8 built (§20): 8-1, 8-2 and 8-B.
 - 2026-12-19: the secret bosses' paths built (§21): King Crab's Lair, Gloomy Grotto, Groove Island.
+- 2026-12-19: the online-only levels built (§22). The plan is complete.
