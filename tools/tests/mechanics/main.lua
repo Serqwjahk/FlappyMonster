@@ -7933,6 +7933,45 @@ function cases.dosel_semilla()
     check('dosel_semilla', ok, table.concat(parts, '; '))
 end
 
+-- EL AGUJERO QUE SE CONGELA (progression-ideas § 9): tirarse por uno lo cierra para siempre a los 1,5 s (hielo); el que
+-- es la última salida de su agua no se cierra; en Bajo el Hielo cada agujero tiene otra salida al empezar
+function cases.hielo_cierra()
+    local parts, ok = {}, true
+    local function want(c, msg) parts[#parts + 1] = (c and '' or 'NO ') .. msg; ok = ok and c end
+    local put = {}
+    for c = 2, 19 do
+        for r = 8, 11 do put[#put + 1] = { c, r, 'water' } end
+        put[#put + 1] = { c, 7, (c == 5 or c == 6 or c == 14 or c == 15) and 'water' or 'ice' }
+    end
+    local level, es = room(20, 12, put, { { type = 'freezehole', col = 5, row = 7, props = { width = 2 } },
+                                          { type = 'freezehole', col = 14, row = 7, props = { width = 2 } } })
+    local h1, h2 = es[1], es[2]
+    local pa = playerAt(level, 3, 6)
+    local function dive(col)
+        pa.x, pa.y, pa.vx, pa.vy = (col + 0.5) * T, 5.5 * T, 0, 0
+        for _ = 1, 60 do pa:update(1 / 60, level); for _, e in ipairs(es) do e:update(1 / 60, level) end end
+        pa.x, pa.y, pa.vx, pa.vy = 10 * T, 10 * T, 0, 0                  -- (se aparta bajo el hielo)
+        for _ = 1, 150 do pa:update(1 / 60, level); pa.x, pa.y = 10 * T, 10 * T; for _, e in ipairs(es) do e:update(1 / 60, level) end end
+    end
+    dive(5)
+    want(h1.state == 'sealed' and name(level, 5, 7) == 'ice' and name(level, 6, 7) == 'ice', 'tirarse lo cierra (' .. h1.state .. ', ' .. name(level, 5, 7) .. ')')
+    want(h2.state == 'open', 'el otro sigue abierto')
+    dive(14)
+    want(h2.state == 'open' and name(level, 14, 7) ~= 'ice', 'la última salida no se cierra (' .. h2.state .. ')')
+    -- el nivel
+    local lv = Level.new('assets/levels/bajo_el_hielo.json')
+    local n, bad = 0, {}
+    for _, pl in ipairs(lv.entities) do
+        if pl.type == 'freezehole' then
+            n = n + 1
+            local e = Entities.create(pl)
+            if not e:otherExit(lv) then bad[#bad + 1] = tostring(pl.col) end
+        end
+    end
+    want(n == 6 and #bad == 0, ('Bajo el Hielo: %d agujeros, sin otra salida: %s'):format(n, #bad == 0 and 'ninguno' or table.concat(bad, ' ')))
+    check('hielo_cierra', ok, table.concat(parts, '; '))
+end
+
 -- EL VACÍO Y LAS ENTIDADES (0.5.327, el usuario: los Crabbies caían al foso y seguían): un Crabby que cae dentro revienta,
 -- una caja se rompe (y vuelve), la semilla vuelve a su sitio; un jefe no
 function cases.vacio_entidades()
@@ -8083,7 +8122,7 @@ function love.load()
                          'puffer_through', 'puffer_concave', 'puffer_cycle', 'puffer_dry', 'flyer_anim', 'vuelo_libre', 'boxed_in',
                          'bloque_roto', 'activador', 'tramp_avanza', 'tramp_pinchos', 'tramp_enfriado', 'ping_icono',
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto',
-                         'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'espejo', 'espejo_escala', 'espejo_fondo', 'islas_escenas', 'roca_bomba', 'cartel_viento', 'tramp_saltos', 'llave', 'nieve_esconde', 'deco_soporte', 'fabrica', 'editor_pinchos', 'tapa_base', 'manzana', 'meta', 'ladron', 'ladron_canon', 'giro_centro', 'muro_embestida', 'templo_muros', 'eco', 'dosel_semilla', 'vacio_entidades',
+                         'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'espejo', 'espejo_escala', 'espejo_fondo', 'islas_escenas', 'roca_bomba', 'cartel_viento', 'tramp_saltos', 'llave', 'nieve_esconde', 'deco_soporte', 'fabrica', 'editor_pinchos', 'tapa_base', 'manzana', 'meta', 'ladron', 'ladron_canon', 'giro_centro', 'muro_embestida', 'templo_muros', 'eco', 'dosel_semilla', 'vacio_entidades', 'hielo_cierra',
                          'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'cryo_hielo', 'hielo_empuje', 'cryo_power', 'minicinematica', 'lava', 'lava_nadar', 'resistencia_fuego', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
                          'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_inercia', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'cinta_subirse', 'cinta_despegarse', 'cinta_red', 'cinta_colgado', 'cinta_banda', 'cinta_editor', 'cinta_jefe_cuerpo', 'cinta_cliente', 'cinta_banda_firme', 'cinta_cliente_base', 'cinta_enemigos_bajan', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'soplon_cobijo', 'cargar_encendida', 'bomba_en_manos', 'vacio', 'proyectil_huerfano', 'impulso', 'apretado', 'traspasable_espejo', 'aire_tiempo_real', 'nave_techo', 'jefes_equilibrio', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
                          'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_paso', 'planta_come', 'planta_bomba',

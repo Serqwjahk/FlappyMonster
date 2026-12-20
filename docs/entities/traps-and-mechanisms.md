@@ -155,6 +155,18 @@ Beetles respawn in 6 s. The mouths wing is unchanged.
   see"). Closing waits instead of pushing out (nothing gets stuck, nothing is shoved through a wall). No user verdict
   yet on looks, sounds or feel.
 
+## Freezing hole (`freezehole`, 0.5.328)
+
+A hole in the ice (placed on its left cell, on the row of the water's surface; `width` cells to the right). A player who
+DIVES through it (their centre goes from above the surface to below, inside its columns) arms it: after 1.5 s a crust
+closes it and it is **ice for good** (the cells copy the solid tile beside it, or Ice). Coming UP through it does not
+close it. It never traps anyone: it waits while someone is in its cells, and if it were the LAST open way out of its
+water (a fill of the connected water cells finds no other cell with air above), it does not close and stays open.
+Decided by whoever runs the level (single player, server); the new cells reach clients as `tile` events of kind `set`;
+its state (`open` → `crust` → `sealed`) travels when sealed. (Not `frozen`: that name is the base's iced-enemy state.)
+Sound `iceFreeze`, particles `ice_crack` / `ice_freeze`; no image of its own (what is left is the level's ice).
+Used in Bajo el Hielo ([progression-ideas § 9](../design/progression-ideas.md)). Harness `mechanics`: `hielo_cierra`.
+
 ## Echo Bell (`echobell`, 0.5.324)
 
 **Single player only** (`onSoloStart`; online it is not drawn and does nothing). Touch it and it LISTENS for `time` s

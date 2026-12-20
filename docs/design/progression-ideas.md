@@ -28,7 +28,7 @@ for the doors that remain.
 | 3 | **Your echo** | a bell records your next seconds; then a ghost repeats them and weighs, presses and holds like you: you cooperate with yourself | `templo_del_eco` | new system, the most expensive online (§ 7: BUILT 0.5.324) |
 | 4 | **The enemy is the tool** (BUILT 0.5.323, § 6) | no switch: bait a Beetle into charging the cracked wall | `templo_de_los_pesos` | new reaction of the Beetle + a wall for Adventure |
 | 5 | **One seed, three places** | carry one seed; each planting spot opens a different route, all reach the end | `senda_del_dosel` (no door today) | level work (§ 8: BUILT 0.5.326) |
-| 6 | **The way closes behind** | everything starts open and collapses / freezes / fills as you pass: choose a branch, no return | `bajo_el_hielo` | level work + maybe a collapsing tile |
+| 6 | **The way closes behind** | everything starts open and collapses / freezes / fills as you pass: choose a branch, no return | `bajo_el_hielo` | level work + maybe a collapsing tile (§ 9: BUILT 0.5.328) |
 | 7 | **Any two of three** | a central room shows three wings; two are enough, in any order, each changes the room | `cavernas_cristal` | level work + a counter |
 | 8 | **The toll** | the way is open, but you must give something up: leave the helmet, or go light over a weak bridge | `caldera_roja` | level work + weak bridge |
 | 9 | **The level is the machine** | the player redirects the belts, and the factory itself carries them to the next room | `fabrica_morteros` | level work + reversible belt |
@@ -142,7 +142,7 @@ draft: **when the bell rings, the player goes back to it** (not "stay where you 
 - The level has hand edits: PATCHED (`tools/levelgen/eco_campana.py`), never rebuilt. The user plays it and decides
   (the 22 s and the 8 s are guesses: no bot climbed the shaft).
 
-## 8. Idea 5, one seed, three places: `senda_del_dosel` (BUILT 0.5.326, the user's direction 2026-12-20)
+## 8. Idea 5, one seed, three places: `senda_del_dosel` (BUILT 0.5.326-327, passed by the user 2026-12-20)
 
 The user chose, on the draft: **the three spots spread along the level** (not side by side at the start).
 
@@ -170,3 +170,23 @@ The user chose, on the draft: **the three spots spread along the level** (not si
   bursts; boxes break and come back; the seed goes home).
 - PATCHED (`tools/levelgen/dosel_semilla.py`, then `dosel_sin_puente.py`), never rebuilt: `levels_jungle_1.py` would erase it. The user plays it and
   decides; the solver does not plant seeds.
+
+## 9. Idea 6, the way closes behind: `bajo_el_hielo` (BUILT 0.5.328, the user's direction 2026-12-20)
+
+The user chose, on the draft: **a hole stays frozen for good** (not reopening after a while).
+
+- **Out:** the door (125,11), its link and its Activator under the ice (137,17, water again).
+- **Freezing holes** ([`freezehole`](../entities/traps-and-mechanisms.md#freezing-hole-freezehole-05328)) at 13-14,
+  35-36, 53-54 (new: the ice there opened), 94-95, 113-114 and 134-135. Dive through one and it closes behind you: under
+  the ice you must come up through another one further on. The lake (63-89) and the last pool (139-149) never freeze.
+- **Three sections, each a choice:** start to 60 (surface over the glaciers and the igloo, or under the ice from 13 to
+  35 or 53), the lake (icebergs on top or the cable car below, as before), 93-150 (the surface past the old door, or the
+  channel and the deep basin under it).
+- **Never stuck:** a hole never closes if it is the last way out of its water, nor with someone in it. Each hole of the
+  level has another exit at the start (tested).
+- Four new stars under the ice (25,14), (47,17), (105,13), (130,17); a sign by the first hole.
+- **Online:** a hole closes for everyone after the first diver (the race leader shuts a way for the rest).
+- **Not built from the draft:** the thin ice that "breaks behind you" on the surface: the existing thin ice only cracks
+  while stood on, so a runner never breaks it; the surface stays as it was.
+- The level has the user's edits: PATCHED (`tools/levelgen/hielo_se_cierra.py`), never rebuilt. The user plays it and
+  decides.
