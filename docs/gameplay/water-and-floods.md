@@ -95,7 +95,7 @@ it drags left) at the top centre — big and shaking on entry, then pulsing with
 'boss' (zone prop `zone`, 0 = the overlapping/nearest one: runs its cycle from the fight
 start while the zone is in 'fight' and a boss is alive and not dying; then falls to its
 minimum and stays — fortaleza_malvada) and 'switch' (ON/OFF blocks linked to it: any
-linked block ON → rises to max and stays; all OFF → falls to min; steps/pauses honoured).
+linked block ON → rises to max and stays; with `reveal` the camera goes to its `look` point, or to the middle of the area; all OFF → falls to min; steps/pauses honoured).
 **Links are generic**: level JSON `"links": [{col,row,to=id}]` (old key `flood` still
 read) from an ON/OFF block to any ACTIVATABLE entity (type def `activatable = true` →
 prop `id`, auto-added if the type doesn't declare it; optional `onLink(props)` run by

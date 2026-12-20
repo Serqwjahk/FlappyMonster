@@ -576,6 +576,52 @@ function cases.olas()
     end
 end
 
+-- ANCLADO (2026-12-20): sube con el agua, pero ni lo empujan, ni lo sopla el aire, ni se lo lleva otro iceberg
+function cases.anclado()
+    local level, es = room({ pool = true, entities = { berg(8, 6, { anchored = true, float = 0.8, capacity = 6 }) } })
+    local b = find(es, 'iceberg')
+    run(level, es, {}, 3)
+    local x0, y0 = b.x, top(b)
+    local pa = PlayerAdventure:new(5 * T, SURF - 60)
+    run(level, es, { pa }, 0.5)
+    run(level, es, { pa }, 1.5, nil, nil, function() stub.state.right = true end)
+    local push = b.x - x0
+    run(level, es, {}, 3, nil, windAll(400))
+    local wind = b.x - x0
+    b.vx = 0
+    check('anclado', push == 0 and wind == 0 and math.abs(y0 - (SURF - 0.8 * T)) < 6,
+        ('empujado se movió %.1f px, soplado %.1f px (0); asoma %.2f casillas (0.80)'):format(push, wind, (SURF - y0) / T))
+end
+
+-- LA BAHÍA DE LAS MAREAS (6-3), el nivel de verdad: con el Activador del faro el mar sube hasta lo alto de la fila 16, el
+-- hielo varado flota en su sitio (es el camino de vuelta) y la cámara enseña la meta; sin él, sigue varado
+function cases.bahia()
+    local data = json.decode(love.filesystem.read('assets/levels/bahia_de_las_mareas.json'))
+    local level = Level.fromData(json.decode(json.encode(data)))
+    local es = {}
+    for _, pl in ipairs(level.entities) do
+        if pl.type == 'iceberg' or pl.type == 'flood' then es[#es + 1] = Entities.create(pl) end
+    end
+    local bergs, x0 = {}, {}
+    for _, e in ipairs(es) do if e.props.anchored then bergs[#bergs + 1] = e; x0[e] = e.x end end
+    local low = 0
+    run(level, es, {}, 30, function()
+        for _, b in ipairs(bergs) do if b.row == 17 and math.abs(top(b) - 16 * T) > 2 then low = low + 1 end end
+    end)
+    local l = data.links[1]
+    level:hitTile(l.col, l.row, 'below')
+    local sea
+    for _, f in ipairs(level.floods) do if f.control == 'switch' then sea = f end end
+    run(level, es, {}, 14)
+    local surf, worst, side = 15 * T, 0, 0
+    for _, b in ipairs(bergs) do
+        worst = math.max(worst, math.abs(top(b) - (surf - 0.8 * T))); side = math.max(side, math.abs(b.x - x0[b]))
+    end
+    check('bahia', #bergs == 11 and low == 0 and math.abs(sea.surf - surf) < 1 and worst < 8 and side == 0,
+        ('%d hielos anclados; en la ida (30 s de marea) %d fotogramas fuera de su sitio; mar en la fila %.1f (15.0); flotando, el peor a %.1f px de su línea y %.1f de lado'):format(
+            #bergs, low, sea.surf / T, worst, side))
+end
+
 function cases.editor()
     local Model = require 'src/editor/EditorModel'
     local _, _, data = room({ pool = true, coldWater = 4.5, entities = { berg(12, 6, { width = 6, capacity = 3 }),
@@ -596,7 +642,7 @@ end
 function love.load()
     local only = os.getenv('CASE')
     for _, n in ipairs({ 'flota', 'fondo', 'inundacion', 'marea', 'montar', 'peso', 'quieto', 'empuje', 'nadando', 'viento',
-                          'choque', 'caja_encima', 'frio', 'red', 'editor', 'olas' }) do
+                          'choque', 'caja_encima', 'frio', 'red', 'anclado', 'bahia', 'editor', 'olas' }) do
         if not only or only == n then
             local ok, err = pcall(cases[n])
             if not ok then check(n, false, 'error: ' .. tostring(err)) end

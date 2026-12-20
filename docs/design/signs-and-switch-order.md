@@ -87,7 +87,7 @@ normal. The ones that talk about something OUT OF SIGHT, and the switches that a
 | 2-1 `playa_rebotes` | (114,14) in the hut | the flood of the dry lagoon | reveal the lagoon filling |
 | 4-1 `fabrica_morteros` | (74,4) the control booth | the shutter (114,16) — the booth is reached BEFORE the shutter: the early-press case | reveal the shutter opening |
 | 4-1 `fabrica_morteros` | (110,4) | the door (79,7) behind the player | reveal |
-| 6-2 `bahia_de_las_mareas` | (88,22), (108,22) | one door each | reveal (the user's level: their call) |
+| 6-3 `bahia_de_las_mareas` | (159,8) | the whole sea (0.5.318; its two doors are gone) | reveal, looks at the goal |
 | 6-4 `bajo_el_hielo` | (137,17) | the door (125,11) | reveal (the user's level) |
 | `via_estelar` | (278,11), (334,35) | the tower doors (364-366,43), far away | reveal |
 | `mente_espejo` | (408,5) | the door (426,19) | leave (the Mirror's Mind is meant to confuse) |

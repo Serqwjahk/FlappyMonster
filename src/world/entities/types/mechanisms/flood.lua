@@ -16,7 +16,10 @@ function Flood.loadAssets() end
 function Flood.sizePx() return TILE_PX, TILE_PX end
 
 -- Lo que enseña la cámara al pulsar su Activador (`reveal`, src/ui/Showcase.lua): el centro de su zona, no su esquina
+-- (o el punto `look`, si lo tiene: una inundación de todo el nivel enseña lo que importa, no su centro)
 function Flood:revealPoint()
+    local q = type(self.props.look) == 'table' and self.props.look[1]
+    if q then return (q.col - 0.5) * TILE_PX, (q.row - 0.5) * TILE_PX end
     local c = self.props.corner
     if type(c) ~= 'table' then return self.x, self.y end
     return ((self.col + c.col) / 2 - 0.5) * TILE_PX, ((self.row + c.row) / 2 - 0.5) * TILE_PX
@@ -161,6 +164,9 @@ return {
         { key='corner', kind='point', label='Esquina inferior derecha', group=G1,
           default=function(d) return { col = (d.col or 1) + 7, row = (d.row or 1) + 4 } end,
           help='Arrastra la cajita en el mapa. La casilla de la entidad es la esquina superior izquierda' },
+        { key='look', kind='points', label='La cámara enseña', group=G0, min=0, max=1, default=function() return {} end,
+          showIf=function(p) return p.reveal == true end,
+          help='Con «Mostrar al activarse»: adónde mira la cámara (sin punto: el centro del área)' },
         { key='startLevel', kind='number', label='Nivel inicial / mínimo', group=G1, default=1,
           min=0, max=200, step=0.25, help='Casillas de agua desde el fondo del area (también a donde vuelve al bajar)' },
         { key='maxLevel', kind='number', label='Nivel máximo', group=G1, default=4,

@@ -1,0 +1,64 @@
+# Progression without "blocked: go and find what opens it"
+
+**Status: approach B chosen by the user (2026-12-20), first batch 2, 1, 4 in that order. Their reminder: in water, unlike
+in lava, the monster CANNOT swim.** So no route of any idea may ask for swimming: every flooded stretch has a dry route
+above it and a way out from its bottom (`watertraps`).
+
+## 1. The problem (the user, 2026-12-19)
+
+Nearly every level with a door or a key has the same shape: walk forward, the way is blocked, look for what opens it,
+come back, go on. A few times is fine; so many times is repetitive, even when the opener changes. Wanted: new,
+completely different, original ways to block the way, to open it, or to make levels progress.
+
+Audit of the level files: 17 levels have a door. 12 of the 35 normal story levels (`playa_rebotes`,
+`canon_trampolines`, `arrecife_globo`, `templo_de_los_pesos`, `fabrica_morteros`, `cumbres_escarcha`,
+`bahia_de_las_mareas`, `bajo_el_hielo`, `cavernas_cristal`, `templo_del_eco`, `via_estelar`, `caldera_roja`), plus 2
+bosses, 2 secrets and the tutorial. 4 use a key. Bomb rocks and ON/OFF blocks are not in this count.
+
+Cause: changing the opener (key, scale, bomb, switch) does not change what the player DOES. The rule "the player meets
+the problem before its switch" ([signs-and-switch-order](signs-and-switch-order.md)) made it stronger. It stays valid
+for the doors that remain.
+
+## 2. Ideas
+
+| # | Idea | What the player does | Candidate | Cost |
+|---|---|---|---|---|
+| 1 | **The runaway goal** | a Crabby steals the goal flag and runs through the level; cut it off by the high or low route | `canon_trampolines` | new goal thief |
+| 2 | **There and back** (BUILT 0.5.318, § 4) | the goal is beside the start, out of reach; the far end sets off the tide, and the way back is the same terrain, flooded, with other routes | `bahia_de_las_mareas` | level work, existing flood |
+| 3 | **Your echo** | a bell records your next seconds; then a ghost repeats them and weighs, presses and holds like you: you cooperate with yourself | `templo_del_eco` | new system, the most expensive online |
+| 4 | **The enemy is the tool** | no switch: bait a Beetle into charging the cracked wall | `templo_de_los_pesos` | new reaction of the Beetle + a wall for Adventure |
+| 5 | **One seed, three places** | carry one seed; each planting spot opens a different route, all reach the end | `senda_del_dosel` (no door today) | level work |
+| 6 | **The way closes behind** | everything starts open and collapses / freezes / fills as you pass: choose a branch, no return | `bajo_el_hielo` | level work + maybe a collapsing tile |
+| 7 | **Any two of three** | a central room shows three wings; two are enough, in any order, each changes the room | `cavernas_cristal` | level work + a counter |
+| 8 | **The toll** | the way is open, but you must give something up: leave the helmet, or go light over a weak bridge | `caldera_roja` | level work + weak bridge |
+| 9 | **The level is the machine** | the player redirects the belts, and the factory itself carries them to the next room | `fabrica_morteros` | level work + reversible belt |
+
+Levels with the user's hand edits (`cavernas_cristal`, `caldera_roja`) are changed only with small patches, never rebuilt.
+
+## 3. Approaches
+
+- **A. Change only the locks**: same maps, other openers. Cheap, but the player still goes, fetches and returns.
+- **B. One structure per level (recommended)**: at most ONE classic door per island; every other door level gets its own
+  idea from § 2, and no idea is the core of more than two levels. Start with a batch of three.
+- **C. Remove the doors and leave the routes open**: fastest, but loses the reason to explore that the user asked for.
+
+Recommended first batch: 2 (cheapest, proves the idea), 1 (the most fun to see) and 4 (reuses an enemy).
+3 is the most original; it goes after them because of its online cost.
+
+## 4. Idea 2 built: `bahia_de_las_mareas` (0.5.318, not played by a person)
+
+- **Out:** the user's level as it was, without its two doors and their switches. The ship is crossed over the deck at
+  high tide or through the hold at low tide.
+- **The goal** is on an ice ledge over the START (4 rows up; the double jump reaches 3). An important sign at the start
+  shows it. The far end (the lighthouse) has the only Activator: it opens the sea.
+- **Back:** one flood over the whole level (`id` 10, `switch`) rises to the top of row 16. Eleven ANCHORED icebergs
+  ([carry-and-push](../gameplay/carry-and-push.md#the-iceberg-floating-ice)), stranded on the docks on the way out, float
+  and become the stepping stones to planks on row 13, the warehouse roof and the goal. New checkpoints: lighthouse, market.
+- **The monster cannot swim:** the whole way back is dry; bubble columns lead out of every basin, the hold and the
+  flooded start quay.
+- **Single player only now** (`modes: []`): in a race it was enough to wait beside the goal.
+- The level has the user's hand edits, so it was PATCHED (`tools/levelgen/bahia_ida_y_vuelta.py`), never rebuilt.
+- Checked with `level_solve` on fixed-water variants: the way back; the goal and the lighthouse gallery out of reach on
+  the way out; an exit from 35 points under water. `iceberg_rules bahia` runs the real ice and sea.
+- To judge by playing: the 4 s of freezing water after a fall, the length of the way back (about 1 min in the solver),
+  whether the sign is enough to understand the idea.

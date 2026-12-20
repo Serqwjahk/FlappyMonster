@@ -78,7 +78,7 @@ local function drawPropFields(schema, props, x, y, w, owner, idPrefix, onChange)
                     ui.text(#v .. ' puntos', x, y + 6, th.muted, ui.fontSm, w, 'right'); y = y + 26
                     local bw = (w - 6) / 2
                     if ui.button('Añadir punto', x, y, bw, 24, { font = ui.fontSm, disabled = #v >= (p.max or 32) }) then
-                        local last = v[#v]
+                        local last = v[#v] or { col = owner.col, row = owner.row }      -- (lista vacía: min = 0)
                         local nv2 = {}
                         for i, q in ipairs(v) do nv2[i] = { col = q.col, row = q.row } end
                         nv2[#nv2+1] = { col = math.min(E.model.width, last.col + 2), row = last.row }

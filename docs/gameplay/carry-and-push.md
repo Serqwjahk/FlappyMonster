@@ -230,6 +230,9 @@ under the surface when sunk, 1).
 - Online: x, y and the state travel in the snapshot (always: it bobs; stranded at home it is at rest); the client
   draws it and predicts the push like the Box; riders use `stepDx/stepDy` as on any moving body. The BOT's nav graph
   does not record its poses (its position depends on the water and pushes: no fixed `navPoses`).
+- ANCHORED (prop `anchored`, 0.5.318): goes up and down with the water but never sideways (not pushed, blown nor hit by
+  another iceberg), for a step the level depends on; drawn with a ring and chain (`anchor.png`). Tests `iceberg_rules
+  anclado`, `bahia`.
 - Art: `assets/images/mechanisms/iceberg/h<h>-w<w>-<1|2>.png` (every size, two variants alternating by cell; flat
   facets like the Frozen Coast background berg, smooth lit top face) from `tools/art/world/make_iceberg.py`; sounds from
   `tools/sounds/iceberg.py`.

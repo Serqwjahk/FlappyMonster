@@ -1,4 +1,6 @@
-"""La Costa Helada, nivel 3: «La Bahía de las Mareas» (bahia_de_las_mareas) — un puerto helado con MAREA.
+"""NO RECONSTRUIR (2026-12-20): el JSON tiene retoques a mano del usuario y la «ida y vuelta» de bahia_ida_y_vuelta.py.
+
+La Costa Helada, nivel 3: «La Bahía de las Mareas» (bahia_de_las_mareas) — un puerto helado con MAREA.
 
 Diseño aprobado (FlappyMonster_pruebas/islas_heladas/diseno.md, Costa 3): un puerto pesquero helado con una MAREA
 (inundación `control = 'tide'`, agua helada `cold`): en MAREA ALTA los ICEBERGS (`iceberg`, siguen el agua) suben a

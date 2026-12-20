@@ -113,6 +113,17 @@ def frost_icon():
     return im
 
 
+def anchor():
+    """La argolla con su cadena de los icebergs ANCLADOS (5x10): cuelga de la cara del hielo y entra en el agua"""
+    im = Image.new('RGBA', (5, 10), (0, 0, 0, 0))
+    dark, mid, lit = rgb('2b2f3f'), rgb('565d75'), rgb('8d97b0')
+    for x, y in ((1, 0), (2, 0), (3, 0), (0, 1), (4, 1), (0, 2), (4, 2), (1, 3), (2, 3), (3, 3)): im.putpixel((x, y), dark)
+    im.putpixel((1, 0), lit); im.putpixel((0, 1), mid)
+    for y in (4, 5, 7, 8): im.putpixel((2, y), mid if y % 3 == 1 else dark)
+    for y in (6, 9): im.putpixel((1, y), dark); im.putpixel((3, y), dark); im.putpixel((2, y), lit)
+    return im
+
+
 def preview(imgs, icon):
     """Mar con témpanos de varios tamaños flotando (la línea del agua donde quedan en el juego, ×4)"""
     S = 4
@@ -153,6 +164,7 @@ def main():
         os.makedirs(OUT, exist_ok=True)
         for (h, w, v), im in imgs.items(): im.save(os.path.join(OUT, f'h{h}-w{w}-{v}.png'))
         icon.save(OUT_ICON)
+        anchor().save(os.path.join(OUT, 'anchor.png'))
         print(f'{len(imgs)} icebergs → {OUT}\nicono → {OUT_ICON}')
     os.makedirs(PRUEBAS, exist_ok=True)
     p = os.path.join(PRUEBAS, 'vista_previa.png')

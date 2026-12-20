@@ -7,6 +7,9 @@
 --   * NO se mueve solo (el usuario, 2026-10-29: ni deriva ni se agrieta): de lado solo se mueve si lo EMPUJAN (andando o
 --     nadando contra él, o empujando una caja contra él: la regla de la Caja, `pushBy`) o lo SOPLA el aire (systems/Push:
 --     Soplón, Ventisca…), y luego se desliza con el ROCE del agua hasta pararse; choca con paredes y otros icebergs.
+--   * ANCLADO (prop `anchored`; 2026-12-20, la Bahía de las Mareas: el hielo varado que al subir el mar es el camino de
+--     vuelta): sube y baja con el agua pero NUNCA va de lado (ni empujado, ni soplado, ni por otro iceberg): un paso del
+--     que depende un nivel no se puede perder. Se ve su argolla con la cadena (anchor.png).
 --   * Hereda de la Caja (types/items/box.lua) lo de empujar en fila según el peso, la predicción del cliente que empuja y
 --     el no meterse NUNCA dentro de un jugador (Box:moveAndCollide).
 --   * Se coloca en su casilla de ARRIBA a la IZQUIERDA. Props: `width` / `height` (casillas), `capacity` (peso que
@@ -53,6 +56,7 @@ Iceberg.MAX_W, Iceberg.MAX_H = 8, 3
 function Iceberg.sizePx() return T, T end
 
 local imgs = {}
+local anchorImg
 local function art(h, w, v)
     local key = h * 100 + w * 10 + v
     if imgs[key] == nil then
@@ -67,6 +71,7 @@ function Iceberg:init()
     Box.init(self)
     local p = self.props
     self.wT, self.hT = clampi(p.width, 1, Iceberg.MAX_W), clampi(p.height, 1, Iceberg.MAX_H)
+    self.anchored = p.anchored == true
     self.outerW, self.outerH = self.wT * T, self.hT * T
     self.innerW, self.innerH = self.outerW, self.outerH
     -- (la casilla colocada es la de arriba a la izquierda)
@@ -103,7 +108,7 @@ function Iceberg:expire(level)
 end
 function Iceberg:isSolidBody() return self.alive end
 function Iceberg:isObstacle() return true end
-function Iceberg:pushable() return self.alive and self.state ~= 'sunk' end
+function Iceberg:pushable() return self.alive and self.state ~= 'sunk' and not self.anchored end
 function Iceberg:canBePushed() return false end          -- (el aire lo mueve él mismo, con su inercia: abajo)
 function Iceberg:breakApart() end                        -- (no se rompe: ni ground pound, ni bombas, ni caídas)
 function Iceberg:onBlastHit() end
@@ -210,12 +215,13 @@ function Iceberg:updateCustom(dt, level)
 
     -- ── De lado: solo empujado o soplado, con el roce del agua ────────────────
     local pushed = self:tickPush(dt)
+    if self.anchored then self.vx = 0 end
     if pushed then
         -- (el empujón ya lo movió — Box:pushBy —: sigue deslizándose a esa velocidad cuando lo suelten)
         self.vx = (self.x - (self.lastX or self.x)) / math.max(dt, 1e-3)
     elseif surf then
         self.vx = self.vx * math.exp(-DRAG * dt)
-        local wx = self:wind(level)
+        local wx = self.anchored and 0 or self:wind(level)
         if wx ~= 0 then
             local want = wx * WIND_K / (1 + 0.3 * w)
             self.vx = self.vx + (want - self.vx) * math.min(1, WIND_RATE * dt)
@@ -238,7 +244,8 @@ function Iceberg:updateCustom(dt, level)
         -- (choca: contra una pared se para; contra OTRO ICEBERG que flota le pasa casi todo su empuje — 2026-12-18, el
         -- usuario: los de la cinta tienen que «armar un caminito», no quedarse en fila al final de ella —)
         local o = level:bodyAt(self.x + (vx > 0 and 1 or -1) * (self.outerW / 2 + 2), self.y, self)
-        if o and o.def and o.def.name == 'iceberg' and o.state ~= 'sunk' and math.abs(o.vx or 0) < math.abs(vx) * PASS_ON then
+        if o and o.def and o.def.name == 'iceberg' and o.state ~= 'sunk' and not o.anchored
+           and math.abs(o.vx or 0) < math.abs(vx) * PASS_ON then
             o.vx = vx * PASS_ON
         end
         self.vx = 0
@@ -270,6 +277,12 @@ function Iceberg:render(camX, camY)
     if img then
         love.graphics.draw(img, math.floor(b.x - camX + 0.5) + dx, math.floor(b.y - camY + 0.5), 0, S, S)
     end
+    if self.anchored then
+        anchorImg = anchorImg or love.graphics.newImage('assets/images/mechanisms/iceberg/anchor.png')
+        anchorImg:setFilter('nearest', 'nearest')
+        love.graphics.draw(anchorImg, math.floor(b.x - camX + b.w / 2 - anchorImg:getWidth() * S / 2 + 0.5) + dx,
+            math.floor(b.y - camY + 0.5) + 5 * S, 0, S, S)
+    end
 end
 
 -- Editor (seleccionado): su tamaño y lo que aguanta
@@ -298,6 +311,8 @@ return {
           help = 'Más peso encima y se hunde (avisa antes). Un jugador pesa 1 (+ lo que lleve), la caja grande 2, la pequeña y un escarabajo 1' },
         { key = 'float', kind = 'number', label = 'Asoma (casillas)', group = 'Iceberg', default = 0.3, min = 0.1, max = 2, step = 0.05,
           help = 'Lo que asoma sobre el agua sin nada encima (con peso se hunde un poco)' },
+        { key = 'anchored', kind = 'bool', label = 'Anclado (no va de lado)', group = 'Iceberg', default = false,
+          help = 'Sube y baja con el agua, pero nadie lo empuja ni lo mueve el aire: para un paso que el nivel necesita' },
         { key = 'sinkDepth', kind = 'number', label = 'Se hunde hasta (casillas)', group = 'Iceberg', default = 1, min = 0.25, max = 6, step = 0.25,
           help = 'Casillas bajo la superficie a las que baja su cara de arriba cuando se hunde por el peso' },
     },

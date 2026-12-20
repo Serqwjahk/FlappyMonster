@@ -219,17 +219,25 @@ local function run()
     local ok = st.focusDifficulty and st:focusDifficulty()
     check('selector', ok == true, 'la sala tiene el selector de dificultad del host')
     for _ = 1, #order do
-        press('nav_right', 0.25)
-        waitFor(function() return b1.room and (b1.room.difficulty or 'none') == diffId() end, 1)
+        -- (se espera la RESPUESTA del servidor, no un rato fijo: con la máquina cargada llegaba después)
+        local was = diffId()
+        press('nav_right', 0.1)
+        waitFor(function() return diffId() ~= was and b1.room and (b1.room.difficulty or 'none') == diffId() end, 4)
         seen[diffId()] = true
     end
     local all = true
     for _, d in ipairs(order) do if not seen[d] then all = false end end
     check('dificultad', all, 'el host pasa por todas: ' .. table.concat(order, ', ') .. ' (el bot ve la misma)')
     local before = diffId()
-    press('nav_left', 0.3)
+    press('nav_left', 0.1)
+    waitFor(function() return diffId() ~= before end, 4)
     check('izquierda', diffId() ~= before, ('a la izquierda vuelve atrás: %s → %s'):format(before, diffId()))
-    for _ = 1, 8 do if diffId() == 'hard' then break end; press('nav_right', 0.25) end
+    for _ = 1, 8 do
+        if diffId() == 'hard' then break end
+        local was = diffId()
+        press('nav_right', 0.1)
+        waitFor(function() return diffId() ~= was end, 4)
+    end
     shots('room_difficulty')
     -- menú de modo de juego
     st:_executeAction('gamemode'); wait(0.5)
@@ -269,7 +277,7 @@ local function run()
     -- ── 5. la partida ────────────────────────────────────────────────────
     b1.c:send('set_ready', { ready = true })
     st:_executeAction('ready')
-    wait(0.5)
+    waitFor(function() return st:_startBlocker() == nil end, 4)
     st:_executeAction('start')
     waitFor(function() return name(top()) == 'OnlineAdventureState' and top().localPaInit end, 8)
     check('partida', name(top()) == 'OnlineAdventureState', 'empieza la partida → ' .. name(top()))
@@ -365,8 +373,9 @@ local function run()
         b6.c:send('join_daily', {})
         waitFor(function() return b6.room ~= nil end, 3)
         local r = b6.room or {}
+        b6.err = nil
         b6.c:send('set_mode', { mode = 'koth' })
-        wait(0.3)
+        waitFor(function() return b6.err ~= nil end, 4)
         local fixed = b6.err and b6.err.key == 'srv.daily_fixed'
         b5.list = nil; b5.c:send('get_rooms', { daily = true })
         waitFor(function() return b5.list ~= nil end, 3)
@@ -419,7 +428,8 @@ local function run()
         if name(st) ~= 'OnlineRoomState' then error('d_solo: no llega a la sala en solitario (' .. name(st) .. ')') end
         wait(0.8)
         local soloIds = ids()
-        st:_executeAction('ready'); wait(0.4)
+        st:_executeAction('ready')
+        waitFor(function() return st:_startBlocker() == nil end, 4)      -- (la respuesta del servidor)
         local blocker = st:_startBlocker()
         shots('daily_solo')
         st:_executeAction('leave')
