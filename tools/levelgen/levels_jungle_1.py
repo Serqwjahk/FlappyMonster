@@ -1,5 +1,9 @@
 """La jungla, nivel 1: "Senda del Dosel" (The Canopy Trail) — la INTRODUCCIÓN de la isla, DOS RUTAS A LA VEZ.
 
+¡YA NO SE RECONSTRUYE CON ESTO! Desde 0.5.326 el nivel es otro (una semilla y tres sitios, el barranco, el dosel alto:
+tools/levelgen/dosel_semilla.py, docs/design/progression-ideas.md § 8); `build.py --only senda_del_dosel` lo borraría.
+Lo de antes vive en assets/story/sets/menu_jungla.json (el fondo del menú).
+
 Diseño aprobado por el usuario: FlappyMonster_pruebas/niveles_jungla/diseno.md § 1. Dos pisos paralelos que se cruzan:
 el SUELO (barro, topos, escarabajos, plantas) y el DOSEL (tablones de liana a 7 casillas del suelo: no se sube de un
 salto; se sube con las SEMILLAS, que crecen hasta él, o por las ruinas del templo donde los pisos se cruzan). Cada piso

@@ -27,7 +27,7 @@ for the doors that remain.
 | 2 | **There and back** (BUILT 0.5.318-319, § 4) | the goal is beside the start, out of reach; the far end sets off the tide, and the way back is the same terrain, flooded, with other routes | `bahia_de_las_mareas` | level work, existing flood |
 | 3 | **Your echo** | a bell records your next seconds; then a ghost repeats them and weighs, presses and holds like you: you cooperate with yourself | `templo_del_eco` | new system, the most expensive online (§ 7: BUILT 0.5.324) |
 | 4 | **The enemy is the tool** (BUILT 0.5.323, § 6) | no switch: bait a Beetle into charging the cracked wall | `templo_de_los_pesos` | new reaction of the Beetle + a wall for Adventure |
-| 5 | **One seed, three places** | carry one seed; each planting spot opens a different route, all reach the end | `senda_del_dosel` (no door today) | level work |
+| 5 | **One seed, three places** | carry one seed; each planting spot opens a different route, all reach the end | `senda_del_dosel` (no door today) | level work (§ 8: BUILT 0.5.326) |
 | 6 | **The way closes behind** | everything starts open and collapses / freezes / fills as you pass: choose a branch, no return | `bajo_el_hielo` | level work + maybe a collapsing tile |
 | 7 | **Any two of three** | a central room shows three wings; two are enough, in any order, each changes the room | `cavernas_cristal` | level work + a counter |
 | 8 | **The toll** | the way is open, but you must give something up: leave the helmet, or go light over a weak bridge | `caldera_roja` | level work + weak bridge |
@@ -141,3 +141,26 @@ draft: **when the bell rings, the player goes back to it** (not "stay where you 
   checkpoint at 66 is inside). The echo weighs on scales anyway (tested), ready for another level.
 - The level has hand edits: PATCHED (`tools/levelgen/eco_campana.py`), never rebuilt. The user plays it and decides
   (the 22 s and the 8 s are guesses: no bot climbed the shaft).
+
+## 8. Idea 5, one seed, three places: `senda_del_dosel` (BUILT 0.5.326, the user's direction 2026-12-20)
+
+The user chose, on the draft: **the three spots spread along the level** (not side by side at the start).
+
+- **One seed** in the start clearing (7,21), lasting 120 s; the two old seeds (33, 62) are gone. A sign beside it
+  (single player): one seed, no bridge, three good spots.
+- **The river is a gorge** (141-155): no stepping stones, water far below and a Void. In single player the bridge is
+  removed (`soloclear`); online it stays. A **branch** (row 12, 135-157) crosses it: the goal is reached only from above.
+- **Spot 1, early: the mound at 36-38.** The plant reaches the canopy; steps (rows 13, 11, 9) climb to a NEW **high
+  canopy** (row 8, 56-127, gaps of 2, two Beetles, no plants) that ends on the tower top (a checkpoint there) and the
+  branch. It is out of reach from everything below (5 rows or more above any floor).
+- **Spot 2, middle: the pyramid top (87).** The plant's crown is 2 rows below the high canopy (a double jump).
+- **Spot 3, late: the step on the bank (138-139).** You carry the seed through the lower gallery (put it down to throw
+  the Beetles at the plant gates); the crown is 2 rows below the branch.
+- New stars: (60,6) and (100,6) on the high canopy, (107,21) in the lower gallery, (146,11) on the branch.
+- **Falls:** off a high route you land on the ground, which leads back to your plant (120 s) or, wilted, to the seed in
+  the clearing. Off the branch into the gorge: back at the tower checkpoint (routes 1-2) or the bank checkpoint (route 3,
+  the plant is still there).
+- The menu background keeps the old level (`assets/story/sets/menu_jungla.json`, its nav graph copied).
+- The piranha of the river is gone (the gorge has no pool to swim in).
+- PATCHED (`tools/levelgen/dosel_semilla.py`), never rebuilt: `levels_jungle_1.py` would erase it. The user plays it and
+  decides; the solver does not plant seeds.

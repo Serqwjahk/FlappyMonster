@@ -7904,6 +7904,40 @@ function cases.muro_embestida()
          tostring(still), tostring(broke), tostring(passed), tostring(w2.state == 'intact')))
 end
 
+-- LA SENDA DEL DOSEL (progression-ideas § 8): en un jugador el puente del río no está (`soloclear`) y online sí; la
+-- semilla plantada en cada uno de sus tres sitios crece hasta tocar su ruta (la copa a ≤ 2 casillas por debajo de ella)
+function cases.dosel_semilla()
+    local parts, ok = {}, true
+    local function want(c, msg) parts[#parts + 1] = (c and '' or 'NO ') .. msg; ok = ok and c end
+    local function load(solo)
+        local level = Level.new('assets/levels/senda_del_dosel.json')
+        local es = {}
+        for _, pl in ipairs(level.entities) do local e = Entities.create(pl); if e then es[#es + 1] = e end end
+        level.liveEntities = es
+        if solo then for _, e in ipairs(es) do if e.onSoloStart then e:onSoloStart(level) end end end
+        return level, es
+    end
+    local on = load(false)
+    want(name(on, 143, 18) ~= 'empty', 'online el puente sigue')
+    local level, es = load(true)
+    want(name(level, 143, 18) == 'empty' and name(level, 152, 18) == 'empty', 'en un jugador no hay puente')
+    local seed
+    for _, e in ipairs(es) do if e.def.name == 'seed' then seed = e end end
+    for _, spot in ipairs({ { 37, 21, 15, 'el montículo → el dosel' }, { 87, 15, 8, 'la pirámide → el dosel alto' },
+                            { 138, 19, 12, 'la orilla → la rama' } }) do
+        local pa = playerAt(level, spot[1], spot[2])
+        seed.state, seed.levelRef, seed.plantedBy = 'rest', level, nil
+        seed:onCarriedPound(pa)
+        for _ = 1, 90 do seed:update(1 / 60, level) end
+        local top
+        for _, b in ipairs(seed:bodyParts()) do local y = b:getOuterBounds().y; top = top and math.min(top, y) or y end
+        local gap = top and (top - (spot[3] - 1) * T) / T
+        want(gap and gap >= 0 and gap <= 2.05, ('%s (alto %s, la copa a %.2f casillas)'):format(spot[4], tostring(seed.plantH), gap or -1))
+        seed:wilt(); for _ = 1, 120 do seed:update(1 / 60, level) end
+    end
+    check('dosel_semilla', ok, table.concat(parts, '; '))
+end
+
 -- LA CAMPANA DEL ECO (progression-ideas § 7): tocarla escucha; el cabezazo al Activador se graba; al acabar el tiempo el
 -- jugador VUELVE a la campana y su eco golpea el Activador en el mismo momento (la puerta con `soloClose` vuelve a abrirse
 -- mientras él espera); el eco pesa (Weight) sobre lo que pisaba; online (sin onSoloStart) la campana no hace nada
@@ -8041,7 +8075,7 @@ function love.load()
                          'puffer_through', 'puffer_concave', 'puffer_cycle', 'puffer_dry', 'flyer_anim', 'vuelo_libre', 'boxed_in',
                          'bloque_roto', 'activador', 'tramp_avanza', 'tramp_pinchos', 'tramp_enfriado', 'ping_icono',
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto',
-                         'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'espejo', 'espejo_escala', 'espejo_fondo', 'islas_escenas', 'roca_bomba', 'cartel_viento', 'tramp_saltos', 'llave', 'nieve_esconde', 'deco_soporte', 'fabrica', 'editor_pinchos', 'tapa_base', 'manzana', 'meta', 'ladron', 'ladron_canon', 'giro_centro', 'muro_embestida', 'templo_muros', 'eco',
+                         'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'espejo', 'espejo_escala', 'espejo_fondo', 'islas_escenas', 'roca_bomba', 'cartel_viento', 'tramp_saltos', 'llave', 'nieve_esconde', 'deco_soporte', 'fabrica', 'editor_pinchos', 'tapa_base', 'manzana', 'meta', 'ladron', 'ladron_canon', 'giro_centro', 'muro_embestida', 'templo_muros', 'eco', 'dosel_semilla',
                          'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'cryo_hielo', 'hielo_empuje', 'cryo_power', 'minicinematica', 'lava', 'lava_nadar', 'resistencia_fuego', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
                          'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_inercia', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'cinta_subirse', 'cinta_despegarse', 'cinta_red', 'cinta_colgado', 'cinta_banda', 'cinta_editor', 'cinta_jefe_cuerpo', 'cinta_cliente', 'cinta_banda_firme', 'cinta_cliente_base', 'cinta_enemigos_bajan', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'soplon_cobijo', 'cargar_encendida', 'bomba_en_manos', 'vacio', 'proyectil_huerfano', 'impulso', 'apretado', 'traspasable_espejo', 'aire_tiempo_real', 'nave_techo', 'jefes_equilibrio', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
                          'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_paso', 'planta_come', 'planta_bomba',

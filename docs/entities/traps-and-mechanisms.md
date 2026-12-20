@@ -155,6 +155,14 @@ Beetles respawn in 6 s. The mouths wing is unchanged.
   see"). Closing waits instead of pushing out (nothing gets stuck, nothing is shoved through a wall). No user verdict
   yet on looks, sounds or feel.
 
+## Remove in single player (`soloclear`, 0.5.326)
+
+An AREA (placed at its top-left cell, the `corner` handle is the bottom-right) whose tiles are EMPTIED when a level starts
+in single player (`onSoloStart`). Online (server and client) and in the menu background it does nothing. For what must
+exist only online: the bridge over the Canopy Trail's gorge (in a race one seed for everyone would be a fight; in single
+player the gorge without a bridge is the challenge). Invisible in play, never sent; the editor shows the area in magenta.
+Harness `mechanics`: `dosel_semilla`.
+
 ## Echo Bell (`echobell`, 0.5.324)
 
 **Single player only** (`onSoloStart`; online it is not drawn and does nothing). Touch it and it LISTENS for `time` s

@@ -29,7 +29,7 @@ local MenuScene = {}
 -- + su grafo + su semilla; si cambia el nivel, el bot o la física, hay que volver a buscarlas.
 MenuScene.SCENES = {
     { level = 'valle_soleado',    seed = 3 },      -- la Pradera (40 s, 0 muertes; 2026-12-19: el cartel del viento cambió la suerte)
-    { level = 'senda_del_dosel',  seed = 1 },      -- la Jungla (58 s, 0 muertes; 2026-12-16: el Arrecife rehecho tiene una puerta que el bot no abre)
+    { level = 'menu_jungla',      seed = 1, dir = 'assets/story/sets' },   -- la Jungla: la Senda del Dosel de ANTES de la semilla única (58 s, 0 muertes; la de ahora necesita plantar la semilla y el bot no sabe; 2026-12-16: el Arrecife rehecho tiene una puerta que el bot no abre)
     { level = 'menu_volcan',      seed = 4, dir = 'assets/story/sets' },   -- el Volcán: el Sendero Relámpago de ANTES del rework
     -- (33 s, 0 muertes; el de ahora, carrera01, tiene una pared que solo rompe una bomba, y el bot no las usa. Solo del
     --  menú: no está en assets/levels, así que no sale en ninguna lista)

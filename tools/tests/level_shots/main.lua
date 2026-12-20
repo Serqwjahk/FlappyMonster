@@ -54,7 +54,10 @@ local function shot(path)
     local solo = { (os.getenv('SOLO') or ''):match('^(%d+),(%d+)$') }
     if solo[1] then
         for _, e in ipairs(es) do if e.onSoloStart then e:onSoloStart(level) end end
-        level.players = { { x = (solo[1] - 0.5) * TILE_PX, y = (solo[2] - 0.5) * TILE_PX, alive = true } }
+        local sx, sy = (solo[1] - 0.5) * TILE_PX, (solo[2] - 0.5) * TILE_PX
+        level.players = { { x = sx, y = sy, alive = true,                      -- (con su caja: lo miran las plantas…)
+                            getOuterBounds = function() return { x = sx - 24, y = sy - 32, w = 48, h = 64 } end,
+                            getInnerBounds = function() return { x = sx - 20, y = sy - 28, w = 40, h = 56 } end } }
     end
     for _ = 1, math.max(1, math.floor((tonumber(os.getenv('SECS')) or 1) * 60 + 0.5)) do
         level.solidBodies = Entities.solidBodies(es)
