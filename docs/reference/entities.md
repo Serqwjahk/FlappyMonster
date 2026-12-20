@@ -122,7 +122,7 @@ and the network use; **Label** is the (Spanish) name in the editor. Own props = 
 | `box` | Caja | `types/items/box.lua` |  | `respawn`: number = 5 |
 | `checkpoint` | Checkpoint | `types/items/checkpoint.lua` | checkpoint |  |
 | `extralife` | Vida extra | `types/items/extralife.lua` | pickup |  |
-| `flagthief` | Crabby ladrón | `types/items/flagthief.lua` |  | `stage1`: points = … · `stage2`: points = … · `stage3`: points = … · `flee`: int = 420 |
+| `flagthief` | Crabby ladrón | `types/items/flagthief.lua` |  | `stage1`: points = … · `stage2`: points = … · `stage3`: points = … · `flee`: int = 350 |
 | `helmet` | Casco | `types/items/helmet.lua` |  | `respawn`: number = 5 |
 | `hint` | Cartel de ayuda | `types/items/hint.lua` |  | `text`: text = tut.missing · `radius`: int = 3 · `solo`: bool = false · `important`: bool = false · `look`: points = … · `lookTime`: number = 1.8 |
 | `key` | Llave | `types/items/key.lua` |  | `respawn`: number = 2 |

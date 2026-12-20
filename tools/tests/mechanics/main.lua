@@ -7799,6 +7799,44 @@ local function objetosShot()
     print('captura objetos: ' .. love.filesystem.getSaveDirectory() .. '/mechanics_objetos.png')
 end
 
+-- El ladrón en SU nivel (canon_trampolines): hay camino de verdad — sin atravesar nada — entre todas sus paradas, y
+-- perseguido a pie no titubea (no se gira una y otra vez), no se atasca y no se pierde de vista mientras va delante
+function cases.ladron_canon()
+    local Plan = require 'src/world/entities/base/RoutePlan'
+    local level = Level.load and Level.load('assets/levels/canon_trampolines.json') or Level.new('assets/levels/canon_trampolines.json')
+    local es, e = {}, nil
+    for _, pl in ipairs(level.entities) do local x = Entities.create(pl); es[#es + 1] = x; if pl.type == 'flagthief' then e = x end end
+    level.liveEntities = es; e:onSoloStart(level)
+    local bad, legs, jumps, tramps = {}, 0, 0, 0
+    local function leg(c, r, q)
+        local s = Plan.now(level, c, r, q.col, q.row, { speed = 350 })
+        legs = legs + 1
+        if not s then bad[#bad + 1] = c .. ',' .. r .. '→' .. q.col .. ',' .. q.row; return end
+        for _, st in ipairs(s) do if st.kind == 'jump' then jumps = jumps + 1; if st.tramp then tramps = tramps + 1 end end end
+    end
+    for i, stage in ipairs(e.stages) do
+        if i == 1 then leg(115, 13, stage[1]) else for _, q in ipairs(e.stages[i - 1]) do leg(q.col, q.row, stage[1]) end end
+        for _, a in ipairs(stage) do for _, b in ipairs(stage) do if a ~= b then leg(a.col, a.row, b) end end end
+    end
+    -- uno que lo persigue a 4 casillas/s por encima de todo
+    local pa = { x = 111 * T, y = 12.5 * T, alive = true }
+    level.players = { pa }
+    local turns, f, far, t, jump = 0, nil, 0, 0, 0
+    while t < 25 and e.state ~= 'wait' do
+        t = t + 1 / 60
+        if pa.x < e.x - 2 * T then pa.x = pa.x + 250 / 60 end
+        local x, y = e.x, e.footY
+        e:update(1 / 60, level)
+        jump = math.max(jump, math.abs(e.x - x), math.abs(e.footY - y))
+        if f and e.facing ~= f then turns = turns + 1 end
+        f = e.facing; far = math.max(far, (e.x - pa.x) / T)
+        if os.getenv('DBG') and math.floor(t * 60) % 20 == 0 then print('DBG', ('%.1f %s %.1f %.1f run=%.0f gap=%.1f %s'):format(t, e.state, e.x / T, e.footY / T, e.run, (e.x - pa.x) / T, e.taunt and 'burla' or '')) end
+    end
+    check('ladron_canon', #bad == 0 and e.state == 'wait' and turns <= 8 and far < 10 and jump < 24,
+        ('%d tramos (%d saltos, %d en trampolín), sin camino: %s; persecución de %.0f s: giros %d, ventaja máxima %.1f casillas, paso máximo %.0f px'):format(
+         legs, jumps, tramps, #bad == 0 and 'ninguno' or table.concat(bad, ' '), t, turns, far, jump))
+end
+
 -- EL CRABBY LADRÓN (items/flagthief, docs/gameplay/flag-thief.md): sin onSoloStart no existe y la meta sigue; roba al
 -- acercarse; corriendo detrás nunca se le pilla; cayéndole encima sí; a la 2ª (aquí, 2 etapas) la bandera vuelve a ser meta
 function cases.ladron()
@@ -7833,7 +7871,7 @@ function cases.ladron()
     want((e:cell()) ~= c0, 'de lado huye')
     above(); run(level, pa, 1, nil, { e })
     want(e.caught == 1 and level:countTrigger('finish') == 0, 'desde arriba: 1/2')
-    pa = playerAt(level, 21, 9); run(level, pa, 5, nil, { e })               -- (cruza el foso a la etapa 2)
+    level.players = {}; e:update(1 / 60, level); for _ = 1, 100 do e:update(1 / 60, level) end; settle()               -- (cruza el foso a la etapa 2)
     want(e.state == 'wait' and (e:cell()) == 30, 'salta el foso a la etapa 2')
     above(); run(level, pa, 2, nil, { e })
     local c = math.floor(e.x / T) + 1
@@ -7848,7 +7886,7 @@ function love.load()
                          'puffer_through', 'puffer_concave', 'puffer_cycle', 'puffer_dry', 'flyer_anim', 'vuelo_libre', 'boxed_in',
                          'bloque_roto', 'activador', 'tramp_avanza', 'tramp_pinchos', 'tramp_enfriado', 'ping_icono',
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto',
-                         'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'espejo', 'espejo_escala', 'espejo_fondo', 'islas_escenas', 'roca_bomba', 'cartel_viento', 'tramp_saltos', 'llave', 'nieve_esconde', 'deco_soporte', 'fabrica', 'editor_pinchos', 'tapa_base', 'manzana', 'meta', 'ladron',
+                         'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'espejo', 'espejo_escala', 'espejo_fondo', 'islas_escenas', 'roca_bomba', 'cartel_viento', 'tramp_saltos', 'llave', 'nieve_esconde', 'deco_soporte', 'fabrica', 'editor_pinchos', 'tapa_base', 'manzana', 'meta', 'ladron', 'ladron_canon',
                          'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'cryo_hielo', 'hielo_empuje', 'cryo_power', 'minicinematica', 'lava', 'lava_nadar', 'resistencia_fuego', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
                          'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_inercia', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'cinta_subirse', 'cinta_despegarse', 'cinta_red', 'cinta_colgado', 'cinta_banda', 'cinta_editor', 'cinta_jefe_cuerpo', 'cinta_cliente', 'cinta_banda_firme', 'cinta_cliente_base', 'cinta_enemigos_bajan', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'soplon_cobijo', 'cargar_encendida', 'bomba_en_manos', 'vacio', 'proyectil_huerfano', 'impulso', 'apretado', 'traspasable_espejo', 'aire_tiempo_real', 'nave_techo', 'jefes_equilibrio', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
                          'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_paso', 'planta_come', 'planta_bomba',

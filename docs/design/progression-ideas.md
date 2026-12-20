@@ -79,17 +79,20 @@ state, falling in the new state must have its own way back, opened by the SAME e
 - **The way back is higher** than mine: the ice stern, the mast yards, a plank over the market and two Gusts, to the
   warehouse roof (checkpoint there).
 
-## 5. Idea 1, the runaway goal: `canon_trampolines` (BUILT 0.5.320)
+## 5. Idea 1, the runaway goal: `canon_trampolines` (BUILT 0.5.320-321)
 
 How the thief works: [flag-thief](../gameplay/flag-thief.md). Approved by the user on 2026-12-20; waiting for them to play it.
 
 - **Out:** the key, its door, the Activator and the red wall. The finish is ONE tile (column 115) instead of six: a Crabby
   carrying six did not look right (the user).
-- **Start:** the flag stands at column 12; the thief takes it as the player comes near.
-- **Stage 1** (columns 32-42): drop on it from the trampolines at 30 and 43.
-- **Stage 2** (58-68): the roof at row 10, reached with a new trampoline at 55; break its bricks or drop through its slats.
-- **Stage 3** (98-115): the platforms at 93-96 and 100-107.
+- **The fake ending** (0.5.321, the user's idea: the thief waits at the goal, not at the start): the level is crossed as always
+  and, one step from the goal (column 115), the thief takes it. The old end wall opens on a NEW stretch, columns 120-224.
+- **Stage 1** (146-156), under a slab. **Stage 2** (180-190), under a roof of bricks (ground pound) with slats at both ends
+  (drop through). **Stage 3** (209-218), around a pillar it climbs, under two slat platforms.
+- Between stages, a low way (the thief's) and a high way of slabs and trampolines; every obstacle can be crossed both ways.
+  Checkpoints at 121, 162 and 206.
+- 0.5.320 had the flag at the start and the three stages inside the old level; the trampoline at 55 stays from then.
 - The key's sand hides a star; the key's chamber, now open, has two stars and an apple.
-- Two signs, single player only: it never looks up; and the empty place where the goal was.
+- One sign after the theft, single player only: it never looks up.
 - **Online races:** the fixed goal, no thief, and no wall.
-- The level has the user's hand edits: PATCHED (`tools/levelgen/canon_ladron.py`), never rebuilt.
+- The level has the user's hand edits: PATCHED (`tools/levelgen/canon_ladron.py`, then `canon_persecucion.py`), never rebuilt.

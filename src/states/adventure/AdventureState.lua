@@ -494,6 +494,14 @@ function AdventureState:updateCamera(dt)
     targetY = targetY + CameraLook.offset(self._look, self.player, dt, not self.demo and not self.level.flappy and not zoneCam)
     targetX = targetX + CameraLook.lead(self._look, self.player, dt, not self.demo and not self.level.flappy and not zoneCam)
 
+    -- (alguien de quien no hay que perder la vista — el Crabby ladrón, `cameraPull` —: la cámara se abre hacia él, despacio)
+    local pull = 0
+    if not self.demo and not zoneCam then
+        for _, e in ipairs(self.enemies) do if e.cameraPull and e.alive then pull = e:cameraPull(self.player) or 0 end end
+    end
+    self._pull = (self._pull or 0) + (pull - (self._pull or 0)) * math.min(1, 2.2 * dt)
+    targetX = targetX + self._pull * TILE_PX
+
     targetX = math.max(0, math.min(self.level.widthPx  - WINDOW_W, targetX))
     targetY = math.max(0, math.min(self.level.heightPx - WINDOW_H, targetY))
     -- Dentro de una zona de jefe la cámara se queda fija en ella
