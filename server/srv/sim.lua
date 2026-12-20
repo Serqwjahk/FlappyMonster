@@ -202,7 +202,8 @@ local function checkPlayerEnemyCollisions(sim, pid, ps, seq)
                 ps.scoreT = sim.levelTime
             end
             if pk.lives then pa.lives = math.min(99, pa.lives + pk.lives) end
-            pushEvent(sim, { type='pickup', playerId=pid, kind = (pk.heal and 'heal') or (pk.lives and 'life') or 'star',
+            pushEvent(sim, { type='pickup', playerId=pid, power = pk.power and e.props.power or nil,
+                             kind = (pk.power and 'power') or (pk.heal and 'heal') or (pk.lives and 'life') or 'star',
                              delta = pk.score, x=round(e.x), y=round(e.y) })
         end,
         checkpoint = function(e, i)

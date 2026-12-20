@@ -1010,11 +1010,13 @@ EMIT['spike_pop'] = function(kind, x, y, opts)
     end
 end
 
+local HeatHaze = require 'src/fx/HeatHaze'
 function Particles.emit(kind, x, y, opts)
     -- (`opts.tile` = id de un tile → su material: `opts.def`; lo mandan las entidades — Entity.emitFx — y viaja online)
     if opts and opts.tile and not opts.def then opts = { tile = opts.tile, def = TileTypes.get(opts.tile) } end
     opts = opts or NO_OPTS                -- (solo lectura: ningún tipo escribe en opts)
     if NoiseMarks.is(kind) then return NoiseMarks.add(kind, x, y) end     -- (marcas de ruido: no son partículas)
+    if HeatHaze.BURSTS[kind] then HeatHaze.burst(kind, x, y) end          -- (una explosión: el aire ondula un momento)
     local f = EMIT[kind]
     if f then f(kind, x, y, opts) end
 end

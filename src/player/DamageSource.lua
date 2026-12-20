@@ -24,6 +24,10 @@ function DS.of(e, part)
     return { what = (d and d.name) or (e and e.type) or 'enemy', part = part, x = e and e.x, y = e and e.y }
 end
 
+-- ¿Es FUEGO? (lo para la RESISTENCIA AL FUEGO: PlayerAdventure:fireProof) La lava (tile `danger`) y toda parte `fire` (las
+-- bolas del mortero, los planetas ascua...). Una explosión NO: es un golpe, no una quemadura
+function DS.isFire(src) return src ~= nil and (src.part == 'fire' or src.what == 'danger') end
+
 -- El registro (igual en todas las máquinas de la misma versión): las causas, los tipos de entidad y los tiles, ordenados
 local WHATS, WHAT_IX
 local function registry()

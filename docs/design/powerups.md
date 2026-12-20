@@ -46,6 +46,7 @@ Durations and ranges are *(Claude's call)*, to be tuned by playing.
 | `magnet_all` | Super magnet | both | Both magnets in one, for 20 s. Rarer and pricier. |
 | `small` | Small monster | Flappy | Half-size hitbox and sprite for 15 s: tight gaps get easier. |
 | `ghost` | Ghost | Flappy | Passes through pipes and zone obstacles for a set time (12 s, like Strength), shown see-through. Machines, their shots and bosses still hurt. It replaces slow time (the user, 2026-11-07). If it runs out inside a pipe, the monster is pushed out to the nearest gap with a short invulnerability instead of being hurt *(Claude's call)*. |
+| `fire_resist` | Fire resistance | Adventure | **Built in 0.5.317** (the user, 2026-12-19): lava and fire do no damage for 20 s *(Claude's call)*; picked up in the level until Adventure has its inventory. |
 | `big` | Big monster | Adventure | Double size for 20 s (or until it runs out of extra hits). Takes twice as many hits (see below), and breaks blocks that normally need a ground pound or a bomb just by running or jumping into them: shortcuts, secret exits, bonus rooms. Each level decides: a big-only block may hide a bonus room, a shortcut or a secret exit with no other way in (the user, 2026-11-07). |
 
 How "twice as many hits" works for `big` *(Claude's call)*: while big, a hit shrinks the monster back to normal size

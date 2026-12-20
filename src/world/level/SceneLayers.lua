@@ -19,6 +19,7 @@
 local IceDrips        = require 'src/fx/IceDrips'
 local LavaFx          = require 'src/fx/LavaFx'
 local LavaView        = require 'src/fx/LavaView'
+local HeatHaze        = require 'src/fx/HeatHaze'
 local Sky             = require 'src/fx/Sky'
 local Snowfall        = require 'src/fx/Snowfall'
 local Darkness        = require 'src/fx/Darkness'
@@ -158,6 +159,7 @@ function SceneLayers.draw(level, camX, camY, canvas, ents, actors, noSky, reuse)
     love.graphics.pop()
     -- (la MENTE DEL ESPEJO — nivel con `mirror` —: la escena pasa por su efecto: gris pálido, onda, aberración, viñeta)
     if MirrorMind.active(level) then out = MirrorMind.apply(out, level, camX, camY) end
+    out = HeatHaze.apply(out, level, camX, camY, ents)    -- (el aire ondula alrededor de lo caliente)
     out = LavaView.apply(out, level)                      -- (el jugador local, bajo la lava: calor y viñeta)
     lastOut[canvas] = out
 

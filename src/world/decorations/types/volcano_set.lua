@@ -125,6 +125,7 @@ return {
     base {
         name = 'lava_vent', label = 'Respiradero', placement = 'sub',
         light = { r = 90, color = FIRE, a = 0.2, dy = -10, pulse = 3 },
+        heat = { r = 60, a = 0.6, dy = -36 },
         editor = { previewScale = 1.5 },
         update = function(d, dt)
             if DecoFx.every(d, 'smoke', dt, 0.35, 0.8) then puff(d, 0, -18, { 0.45, 0.42, 0.44 }) end
@@ -152,6 +153,7 @@ return {
         cullMargin = FALL_MAX,
         description = 'Cuelga del techo de su casilla: lava que cae hasta lo que haya debajo, alumbra y suelta brasas (solo se ve: no hace daño).',
         light = { r = 140, color = FIRE, a = 0.26, dy = 34, pulse = 2.5 },
+        heat = { r = 56, a = 0.45, dy = -40, len = function(d) return (d._fallLen or TILE_PX) - 20 end },
         editor = { previewScale = 0.8 },
         update = function(d, dt)
             if DecoFx.every(d, 'ember', dt, 0.4, 1.0) then ember(d, 0, (d._fallLen or TILE_PX) - TILE_PX - 8, 30) end

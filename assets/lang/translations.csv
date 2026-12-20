@@ -338,6 +338,8 @@ powerup.small,PEQUEÑO,SMALL,
 powerup.small.desc,Medio tamaño durante 15 s,Half size for 15 s,
 powerup.ghost,FANTASMA,GHOST,
 powerup.ghost.desc,Atraviesa pilares durante 12 s,Passes through pillars for 12 s,
+powerup.fire_resist,RESISTENCIA AL FUEGO,FIRE RESISTANCE,
+powerup.fire_resist.desc,Ni la lava ni el fuego queman durante 20 s,Lava and fire cannot burn you for 20 s,
 fc.campaign,CAMPAÑA,CAMPAIGN,"CLÁSICO (src/states/flappy/FlappyCampaignState.lua): la campaña Flappy, aún sin hacer"
 fc.desc_campaign,"La precuela: cómo llegó el monstruo a las islas","The prequel: how the monster reached the islands",
 flappy.slots_title,CAMPAÑA FLAPPY,FLAPPY CAMPAIGN,

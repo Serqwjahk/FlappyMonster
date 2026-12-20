@@ -843,6 +843,56 @@ case('de_dia', function()
     check('de_dia', #bad == 0, ('%d personajes de día con contraste: con filo %s'):format(#owners, #bad == 0 and 'ninguno' or table.concat(bad, ' ')))
 end)
 
+-- EL AIRE ONDULA SOLO JUNTO A LO CALIENTE (0.5.317, src/fx/HeatHaze.lua): sobre la lava sí, a 5 casillas no; una bola del
+-- mortero y una explosión también; la lava tapada no; sin nada caliente a la vista, ni pasada. SHOT=1: edge_calor.png
+case('calor', function()
+    love.timer.getTime = realGetTime
+    local HeatHaze = require 'src/fx/HeatHaze'
+    local st = scene('caldera_roja', { frames = 2 })
+    local lv, spot = st.level, nil
+    for c = 12, math.floor(lv.widthPx / 64) - 12 do
+        for r = 8, math.floor(lv.heightPx / 64) - 3 do
+            if not spot and lv:getDef(c, r).lava and not lv:getDef(c, r - 1).lava and lv:getDef(c, r - 1).collision == 'none'
+                and lv:getDef(c + 1, r).lava and lv:getDef(c - 1, r).lava then spot = { c, r } end
+        end
+    end
+    local decos = lv.decorations
+    lv.decorations = {}
+    local camX, camY = math.max(0, (spot[1] - 0.5) * 64 - WINDOW_W / 2), math.max(0, math.min(lv.heightPx - WINDOW_H, spot[2] * 64 - WINDOW_H * 0.6))
+    local function at_(x, y)                                      -- (el calor en un punto del mundo)
+        local img = HeatHaze.maskCanvas():newImageData()
+        local px_, py_ = math.floor((x - camX) / HeatHaze.DS), math.floor((y - camY) / HeatHaze.DS)
+        if px_ < 0 or py_ < 0 or px_ >= img:getWidth() or py_ >= img:getHeight() then return -1 end
+        return (img:getPixel(px_, py_))
+    end
+    local x, top = (spot[1] - 0.5) * 64, (spot[2] - 1) * 64
+    local n = HeatHaze.build(lv, camX, camY, {})
+    local near, far = at_(x, top - 20), at_(x, top - 5 * 64)
+    -- un sitio sin nada: ni pasada; con una bola de fuego y una explosión, sí
+    local old = lv._hotTiles
+    lv._hotTiles = false
+    local cold = HeatHaze.build(lv, camX, camY, {})
+    local src = love.graphics.newCanvas(WINDOW_W, WINDOW_H)
+    lv._lavaK = 0
+    local same = HeatHaze.apply(src, lv, camX, camY, {}) == src
+    local ball = { alive = true, heats = function() return { { x = x, y = top - 100, r = 130, heat = 0.9 } } end }
+    HeatHaze.build(lv, camX, camY, { ball })
+    local fire, side = at_(x, top - 100), at_(x + 260, top - 100)
+    local Particles = require 'src/fx/Particles'
+    Particles.emit('bomb_blast', x, top - 100)
+    local boom = HeatHaze.build(lv, camX, camY, {}) > 0 and at_(x, top - 120) or 0
+    lv._hotTiles, lv.decorations = old, decos
+    if os.getenv('SHOT') == '1' then
+        st.player.x, st.player.y, st.player.invT = x - 200, top - 200, 0
+        st.camX, st.camY = camX, camY
+        local cv = love.graphics.newCanvas(WINDOW_W, WINDOW_H)
+        love.graphics.setCanvas(cv); love.graphics.clear(0, 0, 0, 1); st:render(); love.graphics.setCanvas()
+        cv:newImageData():encode('png', 'edge_calor.png')
+    end
+    check('calor', n > 0 and near > 0.5 and far == 0 and cold == 0 and same and fire > 0.6 and side == 0 and boom > 0.3,
+        ('sobre la lava %.2f, a 5 casillas %.2f · sin nada caliente: %d fuentes, sin pasada=%s · bola de fuego %.2f, a 4 casillas %.2f · explosión %.2f'):format(near, far, cold, tostring(same), fire, side, boom))
+end)
+
 -- LA PENUMBRA DE CUEVA NO SE ACABA (0.5.316, el usuario: "se corta de golpe y más abajo todo vuelve a verse como si nada"):
 -- medía una pantalla de alto desde la superficie. Con la superficie N px por encima de la pantalla, toda ella a oscuras;
 -- con la superficie dentro, clara arriba y oscura abajo; con la superficie muy por debajo, clara entera

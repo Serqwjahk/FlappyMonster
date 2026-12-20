@@ -111,6 +111,9 @@ function love.load(a)
     case('flappy', 'valle_redcoptero', { boss = true, prep = function(st)
         st.powerups = st.powerups or { items = function() return { { id = 'shield', count = 2 } } end }
     end }, { 'score', 'flappy', 'bag', 'death' })
+    -- 5b. la RESISTENCIA AL FUEGO en un nivel de Aventura: su icono con los segundos y el halo de brasas (hud_fuego_*)
+    case('fuego', 'caldera_roja', { prep = function(st) st.player:grantEffect('fire_resist'); st.player.effects.fire_resist = 12.4 end },
+        { 'score', 'lives', 'players', 'effects', 'death' })
     -- 6. ACCESIBILIDAD: los símbolos para daltónicos sobre los bloques y activadores ON / OFF (captura hud_simbolos_*)
     require('src/core/Settings').cbSymbols = true
     case('simbolos', 'valle_soleado', { prep = function(st)

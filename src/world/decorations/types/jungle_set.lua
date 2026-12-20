@@ -147,6 +147,7 @@ return {
     base {
         name = 'stone_brazier', label = 'Brasero de piedra', placement = 'cell', layer = 'back',
         light = { r = 180, color = { 1, 0.7, 0.4 }, a = 0.42, dy = -70, pulse = 9 },
+        heat = { r = 72, a = 0.7, dy = -100 },
         editor = { previewScale = 0.56 },
         update = function(d, dt)
             if DecoFx.every(d, 'ember', dt, 0.2, 0.55) then

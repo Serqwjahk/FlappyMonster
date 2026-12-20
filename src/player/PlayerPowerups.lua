@@ -9,7 +9,8 @@
 --   · Con tiempo (`effects[id]` = segundos que quedan; repetir el mismo reinicia su tiempo): FUERZA (damageMult 2),
 --     los IMANES (atraen lo coleccionable a IMAN_R casillas), PEQUEÑO (sizeK 0.5: media caja y medio sprite),
 --     FANTASMA (los tiles exclusivos de Flappy que hacen daño — los pilares — no le tocan; si se acaba dentro de uno,
---     queda invulnerable un momento en vez de recibir el golpe).
+--     queda invulnerable un momento en vez de recibir el golpe), RESISTENCIA AL FUEGO (`fire_resist`: ni la lava ni el
+--     fuego le quitan vida; se coge en los niveles, también online — viaja en el estado propio —).
 return function(PlayerAdventure, P)
 local OUTER_YOFF, INNER_W, INNER_H, HURT_FLASH = P.OUTER_YOFF, P.INNER_W, P.INNER_H, P.HURT_FLASH
 
@@ -28,19 +29,24 @@ function PlayerAdventure:canUse(id)
     return require('src/world/powerups/Powerups').get(id) ~= nil
 end
 
+-- Le da el efecto con tiempo de un power-up (callado; repetido, empieza de nuevo): usePowerup y el que se coge en el nivel
+function PlayerAdventure:grantEffect(id)
+    local def = require('src/world/powerups/Powerups').get(id)
+    if not (def and def.duration) then return false end
+    self.effects = self.effects or {}
+    self.effects[id] = def.duration
+    if id == 'magnet_all' then self.effects.magnet_points, self.effects.magnet_items = nil, nil end
+    return true
+end
+
 function PlayerAdventure:usePowerup(id)
     if not self:canUse(id) then return false end
-    local def = require('src/world/powerups/Powerups').get(id)
-    self.effects = self.effects or {}
     if id == 'shield' then
         self.shield = true
     elseif id == 'heart' then
         self.hpMax = (self.hpMax or 3) + 1
         self.hp = math.min(self.hpMax, (self.hp or 0) + 1)
-    elseif def.duration then
-        self.effects[id] = def.duration
-        if id == 'magnet_all' then self.effects.magnet_points, self.effects.magnet_items = nil, nil end
-    end
+    else self:grantEffect(id) end
     self.puff = P.PUFF_SCALE
     Sound.play('checkpoint', 1.2)
     return true

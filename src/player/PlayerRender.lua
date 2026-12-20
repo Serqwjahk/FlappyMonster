@@ -91,6 +91,7 @@ function PlayerAdventure:_renderBody(camX, camY)
         PlayerAdventure.drawIce(math.floor(self.x-camX), math.floor(self.y-camY), love.timer.getTime(), self.iceT,
                                 self.crouching or squashed)
     end
+    if not self.dying and self.fireResist and self:fireResist() then PlayerAdventure.drawFireproof(self.x - camX, self.y - camY, self.effects.fire_resist) end
     if self.shield and not self.dying then PlayerAdventure.drawShield(self.x - camX, self.y - camY) end
 end
 
@@ -155,6 +156,22 @@ function PlayerAdventure.drawShield(sx, sy)
     local k = 4                                                -- (siempre ×4: la densidad de los objetos)
     love.graphics.setColor(1, 1, 1, 0.75 + 0.2 * math.sin(love.timer.getTime() * 5))
     love.graphics.draw(shieldImg, math.floor(sx), math.floor(sy), 0, k, k, 14, 14)
+    love.graphics.setColor(1, 1, 1, 1)
+end
+
+-- El HALO DE BRASAS de la RESISTENCIA AL FUEGO (assets/images/fx/fireproof-Sheet.png, 2 cuadros; make_powerups.py): ×4;
+-- en los últimos 3 s parpadea (`left`; los demás jugadores, sin él)
+local fireImg, fireQ
+function PlayerAdventure.drawFireproof(sx, sy, left)
+    if not fireImg then
+        fireImg = love.graphics.newImage('assets/images/fx/fireproof-Sheet.png')
+        fireImg:setFilter('nearest', 'nearest')
+        fireQ = { love.graphics.newQuad(0, 0, 28, 28, 56, 28), love.graphics.newQuad(28, 0, 28, 28, 56, 28) }
+    end
+    local t = love.timer.getTime()
+    if left and left < 3 and not require('src/fx/Flash').blink(6, t) then return end
+    love.graphics.setColor(1, 1, 1, 0.85)
+    love.graphics.draw(fireImg, fireQ[1 + math.floor(t * 6) % 2], math.floor(sx), math.floor(sy), 0, 4, 4, 14, 14)
     love.graphics.setColor(1, 1, 1, 1)
 end
 

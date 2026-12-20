@@ -41,7 +41,7 @@ local TYPES = { 'enemies/gummy', 'enemies/crabby', 'traps/spikefall', 'traps/glo
                 'enemies/scorpion', 'bosses/giantscorpion', 'bosses/carnqueen', 'bosses/tifon', 'bosses/netcopter', 'traps/netlauncher', 'items/snowball_ball', 'items/hint',
                 'mechanisms/metronome', 'traps/clapspikes', 'mechanisms/beatspring', 'traps/orbitstars', 'bosses/metrogolem', 'bosses/orrery',
                 'enemies/gummy_star', 'enemies/crabby_star', 'items/helmet', 'mechanisms/bubbles', 'mechanisms/timerswitch', 'mechanisms/gravityzone', 'items/thundercrate', 'mechanisms/conveyor',
-                'items/key', 'items/spikebox', 'mechanisms/dispenser',
+                'items/key', 'items/spikebox', 'mechanisms/dispenser', 'items/powerup',
                 'mechanisms/mirror_shadow', 'mechanisms/void' }   -- (el vacío: 2026-12-19) (la sombra del monstruo, la Mente del Espejo: 2026-12-18)   -- (la llave, el bloque de pinchos y la tubería: 2026-12-16)
 
 -- Un archivo puede definir varios tipos (p. ej. el trampolín en sus 4 direcciones)

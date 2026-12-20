@@ -323,7 +323,7 @@ end
 -- le llegan (destello, invulnerable un momento, sale despedido), pero ni pierde vida ni muere ni se ahoga.
 function PlayerAdventure:takeDamage(src)
     if self.dying or not self.alive or self:isInvulnerable() then return false end
-    if self.immortal then return false end
+    if self.immortal or self:fireProof(src) then return false end
     if self.shield then self:breakShield(); return false end        -- (power-up ESCUDO: PlayerPowerups.lua)
     if self.helmet then self:breakHelmet(); return false end        -- (el CASCO, después del escudo: PlayerHelmet.lua)
     self.hp=self.hp-1
@@ -337,7 +337,7 @@ end
 -- jefes... Si no lo mata, queda invulnerable HIT_INV s. true si lo mató. `src` = de dónde vino ({ what, part }:
 -- src/player/DamageSource.lua): queda en `lastHit` si el golpe entra (el aviso de la muerte lo nombra).
 function PlayerAdventure:hurt(n, src)
-    if self.dying or not self.alive or self:isInvulnerable() then return false end
+    if self.dying or not self.alive or self:isInvulnerable() or self:fireProof(src) then return false end
     local KB = require 'src/player/Knockback'
     if self.shield and not self.immortal then
         self:breakShield()                                          -- (el ESCUDO para el golpe ENTERO…)
@@ -372,7 +372,7 @@ function PlayerAdventure:die(drownDeath, force, src)
         Sound.play('dies')
         return false
     end
-    if self:isInvulnerable() and not drownDeath and not force then return false end
+    if (self:isInvulnerable() or self:fireProof(src)) and not drownDeath and not force then return false end
     -- ESCUDO (power-up): para pinchos, lava y ahogarse; las muertes FORZADAS (quedarse atrás, el límite de tiempo) no
     if (self.shield or self.helmet) and not force then
         if self.shield then self:breakShield() else self:breakHelmet() end   -- (el CASCO, después del escudo)
@@ -410,6 +410,7 @@ end
 -- Pinchos y lava (y los demás PELIGROS): quitan `hazardDmg` de vida según la dificultad — 0 = matan (Xtra extremo) —:
 -- hacen daño y te sacan de un bote hacia arriba (para poder salir del foso). true = ha muerto.
 function PlayerAdventure:hazardHit(src)
+    if self:fireProof(src) then return false end            -- (ni daño ni bote)
     local dmg = Difficulty.k('hazardDmg', 1)                -- (0 = mata de un toque: Xtra extremo; Difficulty.lua)
     if dmg <= 0 then return self:die(nil, nil, src) ~= false end
     if self:isInvulnerable() then return false end
@@ -424,9 +425,10 @@ end
 -- LAVA (materials/lava.lua): ¿nada en ella? Los bots inmortales (su grafo cuenta con el bote de siempre), el cuerpo de un
 -- jefe (el Espejo) y los niveles Flappy, no: para ellos es un peligro que rebota (hazardHit)
 function PlayerAdventure:swimsLava() return not (self.immortal or self.bossBody or self.flight) end
--- RESISTENCIA AL FUEGO: el gancho para el futuro power-up (efecto `fire_resist`): la lava no quema y la pantalla se tiñe
--- mucho menos (src/fx/LavaView.lua)
+-- RESISTENCIA AL FUEGO (power-up `fire_resist`): ni la lava ni el fuego (DamageSource.isFire) le hacen nada, y la pantalla se
+-- tiñe y ondula mucho menos (src/fx/LavaView.lua, HeatHaze.lua)
 function PlayerAdventure:fireResist() return self:hasEffect('fire_resist') end
+function PlayerAdventure:fireProof(src) return self:fireResist() and require('src/player/DamageSource').isFire(src) end
 -- Quema mientras se está dentro: `hazardDmg` de vida (0 = mata), otra vez en cuanto se pasa la invulnerabilidad; sin bote
 -- ni empujón (hay que salir nadando). true = ha muerto.
 function PlayerAdventure:lavaBurn(src)
@@ -454,6 +456,7 @@ function PlayerAdventure:respawn()
     self.gulped=false; self.gulpMash=0; self.gulpBiteT=0
     self.lightOn=false; self.lightBat=1; self.lightCd=0
     self.bursts=nil          -- (las ráfagas del ataque especial en vuelo no siguen tras reaparecer)
+    if self.effects then self.effects.fire_resist=nil end         -- (la RESISTENCIA AL FUEGO tampoco)
     self.helmet=false; self.wearHoldT=nil                         -- (el CASCO no sigue en otra vida: PlayerHelmet.lua)
     self:grantInvulnerability(SPAWN_INV * Difficulty.k('invuln'))
     Sound.stopTracked('drowning')

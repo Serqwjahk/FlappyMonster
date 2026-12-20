@@ -48,6 +48,15 @@ each client looks at its own position. `LavaFx.cover` draws the lava again at 35
 as they also blink) and throws drops on entering and leaving;
 the blink drops to 60 % instead of 25 % while inside (`invulnAlpha`).
 
+**Heat haze** (`src/fx/HeatHaze.lua`, 0.5.317, the user: "expand the heat distortion to every considerable heat source,
+especially those that hurt, only in a coherent area around them"): each frame the hot things on screen are painted into a
+small mask (1/8 size) and the scene waves only there, by how hot it is (the same wave as under lava, at most ~5 px). Nothing
+hot in view = no extra pass. Who is hot is DATA: a tile or decoration type's `heat = { r, a, dy, len }`, an entity's
+`e:heats()`, a blast in `HeatHaze.BURSTS`. Now: open lava (fake lava too, or it would give itself away), lava falls, lava
+vents, the stone brazier, mortar fireballs, the Planetarium's ember planets, and bomb / boss / mortar blasts. Left out on
+purpose: torches, glowing rocks, magma Gummies and lava Crabbies (small). Fire resistance × 0.35, flashes off × 0.4; under
+lava only `LavaView` applies. Drawing only: hitboxes do not move. Harness `edge_look` case `calor`.
+
 **Lava particles** (`fx/lava_fx.png`, animations `lava_bubble`, `lava_bubble_big`, `lava_pop`, `lava_drop` of the set
 `fx`): four 5x5 frames, drawn ×3 by `LavaFx`. Until 3.93 the sheet was saved ×4 (80x20) by mistake while the code cut
 5-px frames, so each particle was a 5x20 slice of the first cell; fixed on 2026-10-08 (the sheet is 20x5 again and

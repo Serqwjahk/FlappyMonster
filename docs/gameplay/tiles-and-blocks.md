@@ -343,8 +343,8 @@ material `lava` (`src/world/tiles/materials/lava.lua`, last in the list: its ind
   one jump. From a 4-cell pit on Normal: out in about 2 s with 1 HP lost; standing still, dead in about 3.5 s (3 HP).
 - **Who still bounces** (`pa:swimsLava()` = false, the old `hazardHit`): immortal bots (their navigation maps count on it),
   boss bodies and Flappy flight.
-- **Future fire resistance:** `pa:fireResist()` = the effect `fire_resist`; no power-up gives it yet. With it lava does not
-  burn and the view effect drops to 35 %. Other kinds of fire do NOT ask it yet.
+- **Fire resistance** ([powerups](powerups.md)): with the effect `fire_resist` lava does not burn and the view effect drops
+  to 35 %; the player still sinks and swims.
 - **Looks:** [fx-and-particles](../art/fx-and-particles.md) (`LavaView`, `LavaFx.cover`). Tests: `mechanics` cases
   `lava_nadar`, `lava`; `edge_look` case `bajo_lava`.
 

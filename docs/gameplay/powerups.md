@@ -28,6 +28,7 @@ per type (`FlappyRun.MAX_TOTAL`, `MAX_TYPE`).
 | `strength` | 12 s: `damageMult()` = 2 — the burst's damage to bosses ×2; the charge a cage or wall needs does not change |
 | `magnet_points` / `magnet_items` / `magnet_all` | 20 s: pickups within 4 tiles fly to the player (points = only `score`; items = `lives`, `heal`, `charge`); no single magnet under `magnet_all` |
 | `small` | 15 s: half hitbox (`sizeK` 0.5); the sprite is drawn at ×4 (the items' density) instead of ×3 |
+| `fire_resist` | 20 s: lava and fire do no damage. Adventure only, picked up in levels (below) |
 | `ghost` | 12 s: Flappy-only hurting tiles (pillars) do not touch it; ending inside one gives 1 s of invulnerability instead of a hit; machines, shots and bosses still hurt |
 
 **Getting and spending:** a CAGE gives its `gift` (a prop) when the stage is FINISHED, once per slot (rule 7); with a
@@ -41,11 +42,18 @@ nothing chosen, `Esc` or the pause to cancel; keys `1`–`6` use the type at tha
 (right of the hearts) → tap a cell (or hold and slide). Greyed cells (`not pa:canUse`) are never spent. Settings: "wheel:
 hold / press" (`Settings.wheelToggle`). Not openable while dying, after the finish, in the start countdown or a scene.
 
-**SP / server / client:** single player only for now (power-ups are off online); every effect is plain player state so
+**SP / server / client:** the inventory is single player only for now (`fire_resist`, a pickup, also works online); every effect is plain player state so
 it can go online later (the shield and size would travel in the own state; `Protocol.VERSION` + 1 then).
 
-**Prepared, not built:** fire resistance (the user, 2026-12-19). `pa:fireResist()` reads the effect `fire_resist`; lava and
-its view effect already ask it ([tiles](tiles-and-blocks.md), Lava). Other fire would have to ask it too.
+**Fire resistance (0.5.317, the user) — the first one for ADVENTURE, also online.** Adventure has no inventory yet, so it is
+a PICKUP placed in the level (editor: Objetos → "Power-up", `items/powerup.lua`, prop `power`): it works at once
+(`Interactions.run` → `pa:grantEffect`) and comes back after `respawn` s (10; 0 = never), so a lava passage that needs it
+can always be tried again. Any catalog entry with `pickup = true` can be placed; only this one travels online (own state
+index 51; `PF_FIREPROOF` = the ember halo others see), so another one needs its own field and a protocol bump first.
+What counts as fire: `DamageSource.isFire(src)` = lava (tile `danger`) or any damage with `part = 'fire'` (mortar fireballs,
+the Planetarium's ember planets). Every way of hurting asks `pa:fireProof(src)`. **Not** fire (Claude's call, for the user to
+judge): explosions, and the bodies of the magma Gummy and the lava Crabby. Lost on death. HUD: its icon and seconds
+(`FlappyHud.drawEffects`, name `effects` in `HudRects`); the halo blinks in the last 3 s. No level has one yet.
 
 **How to add a power-up:** a file in `src/world/powerups/` + its name in `Powerups.lua`'s list, an icon in
 `make_powerups.py` (same order), lang keys `powerup.<id>` / `.desc`, and its effect in `PlayerPowerups.lua`

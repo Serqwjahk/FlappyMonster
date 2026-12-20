@@ -10,7 +10,7 @@ local Shaders = require 'src/fx/Shaders'
 
 local LavaView = { WADE = 0.4, RESIST = 0.35, IN = 7, OUT = 4 }
 
-Shaders.define('lava_view', [[
+Shaders.define('lava_view', require('src/fx/HeatHaze').WAVE .. [[
     extern float time;
     extern vec2 size;
     extern float k;
@@ -18,9 +18,7 @@ Shaders.define('lava_view', [[
     vec4 effect(vec4 c, Image t, vec2 uv, vec2 sc) {
         // (en bloques de 4 px, como el arte del juego; el calor sube)
         vec2 p = floor(uv * size / 4.0) * 4.0;
-        float dx = sin(p.y * 0.045 + time * 5.0) * 5.0 + sin(p.y * 0.13 + time * 8.0 + p.x * 0.01) * 3.0;
-        float dy = cos(p.x * 0.030 + time * 3.0) * 4.0;
-        vec2 q = clamp(uv + floor(vec2(dx, dy) * heat * k + 0.5) / size, 0.0, 1.0);
+        vec2 q = clamp(uv + floor(heatWave(p, time) * heat * k + 0.5) / size, 0.0, 1.0);
         vec3 s = Texel(t, q).rgb;
         float light = dot(s, vec3(0.3, 0.59, 0.11));
         // (todo, hacia el naranja: lo oscuro a rojo, lo claro a amarillo)

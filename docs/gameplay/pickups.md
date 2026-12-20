@@ -11,6 +11,7 @@ function decides what collecting does, for single player and server alike: `Inte
 | `apple` ("Comida") | `apple.lua` | heals 1 HP if any is missing, else points. Looks different per island |
 | `checkpoint` | `checkpoint.lua` | becomes the respawn point |
 | `flapcharge` | `flapcharge.lua` | Flappy levels only: +1 charge for the special attack (`pickup.charge`, applied in `Interactions.run`) |
+| `powerup` | `powerup.lua` | gives a power-up's effect at once (fire resistance) and comes back later: [powerups](powerups.md) |
 | `bombobject` | `bombobject.lua` | not a pickup: a physical bomb (see [enemies](../entities/enemies.md)) |
 
 Mirror shards are NOT entities: they are a single-player, story-only layer (`src/story/Shards.lua`, see

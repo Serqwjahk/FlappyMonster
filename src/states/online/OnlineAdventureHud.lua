@@ -175,6 +175,11 @@ function OnlineAdventureState:_renderHUD()
         LightHud.draw(self.localPa, WINDOW_W - 206, 76)
     end
 
+    -- Los efectos con tiempo (la RESISTENCIA AL FUEGO: src/player/PlayerPowerups.lua), bajo lo de arriba a la izquierda
+    if self.localPaInit and not self.ownData.isSpectator then
+        require('src/ui/FlappyHud').drawEffects(self.localPa, 20, HudRects.below(), true)
+    end
+
     -- Indicador ONLINE
     love.graphics.setFont(FONT_SMALL)
     love.graphics.setColor(0.3, 1, 0.5, 0.65)

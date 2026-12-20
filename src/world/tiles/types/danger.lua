@@ -34,6 +34,7 @@ return {
     id = 3, name = 'danger', label = 'Lava', category = 'Peligros',
     -- (da luz de noche / en cueva y no se oscurece nunca: emisiva — src/fx/Darkness.lua)
     light = { r = 160, color = { 1, 0.5, 0.18 }, a = 0.3, pulse = 2.3, emissive = true },
+    heat = { r = 112, a = 0.5, dy = -26 },                        -- (el aire ondula encima: src/fx/HeatHaze.lua)
     collision = 'none', material = 'lava', enemySolid = false, lava = true,
     editorColor = { 0.94, 0.42, 0.12 },
     texture = { image = 'assets/images/world/tiles/lava_top.png', frames = 4, fps = FPS },

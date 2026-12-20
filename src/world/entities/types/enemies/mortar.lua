@@ -236,12 +236,14 @@ function Mortar:lights()
             n = n + 1
             local L = out[n] or {}
             out[n] = L
-            L.x, L.y, L.r, L.color, L.a, L.pulse = f.x, f.y, 130 * sc, FIRE_LIGHT, 0.4 * sc, 7
+            L.x, L.y, L.r, L.color, L.a, L.pulse, L.heat = f.x, f.y, 130 * sc, FIRE_LIGHT, 0.4 * sc, 7, 0.9
         end
     end
     for i = #out, n + 1, -1 do out[i] = nil end
     return out
 end
+
+Mortar.heats = Mortar.lights                          -- (y el aire ondula alrededor de cada bola: src/fx/HeatHaze.lua)
 
 function Mortar:render(camX, camY)
     local p   = self.props

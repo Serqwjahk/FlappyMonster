@@ -43,7 +43,8 @@ function FlappyHud.drawBag(n)
 end
 
 local iconImg, iconQ
-function FlappyHud.drawEffects(pa, x, y)
+-- (`place`: fuera de Flappy — Aventura, también online —, apuntado en HudRects y apartado de lo que haya)
+function FlappyHud.drawEffects(pa, x, y, place)
     local Powerups = require 'src/world/powerups/Powerups'
     if not iconImg then
         iconImg = love.graphics.newImage('assets/images/ui/powerups/icons-Sheet.png')
@@ -57,6 +58,7 @@ function FlappyHud.drawEffects(pa, x, y)
         local t = pa.effects and pa.effects[p.id]
         if t and t > 0 then list[#list + 1] = { id = p.id, t = t } end
     end
+    if place and #list > 0 then x, y = require('src/ui/HudRects').place('effects', x, y, #list * 56, 52) end
     for i, it in ipairs(list) do
         local px = x + (i - 1) * 56
         local blink = (it.t and it.t < 3 and math.floor(love.timer.getTime() * 8) % 2 == 0) and 0.4 or 1

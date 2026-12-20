@@ -2,7 +2,9 @@
 # tools/art/ui/make_powerups.py
 # Los POWER-UPS (docs/design/powerups.md, src/world/powerups/), mapas de caracteres de 12x12 (se dibujan ×4):
 #   assets/images/ui/powerups/icons-Sheet.png  un icono por power-up, en el orden del catálogo (Powerups.LIST):
-#       escudo · corazón extra · fuerza · imán de puntos · imán de objetos · súper imán · pequeño · fantasma
+#       escudo · corazón extra · fuerza · imán de puntos · imán de objetos · súper imán · pequeño · fantasma · resistencia al fuego
+#   assets/images/items/powerup_<id>.png       los que se cogen en un nivel (12x12)
+#   assets/images/fx/fireproof-Sheet.png       el halo de brasas de la resistencia al fuego (2 cuadros de 28x28)
 #   /usr/bin/python3 tools/art/ui/make_powerups.py      (nada de esto está retocado a mano: se puede volver a generar)
 import os
 from PIL import Image
@@ -16,6 +18,7 @@ PAL = {
     'm': (200, 60, 60, 255), 's': (190, 195, 210, 255),           # imán: rojo, plata
     'p': (170, 120, 230, 255), 'P': (215, 185, 255, 255),         # morados (fantasma)
     'k': (60, 60, 80, 255),
+    'n': (240, 110, 30, 255), 'N': (190, 50, 30, 255),            # naranjas (fuego)
 }
 # (DENSIDAD: 12x12 por icono y ×4 en pantalla, unos 8 píxeles de arte de ancho como los objetos — docs/art/style-rules.md;
 #  el usuario, 2026-11-08: los primeros de 16x16 tenían demasiada resolución —)
@@ -36,8 +39,10 @@ ICONS = {
               '.....kk.....', '............', 'o..........o', 'oo........oo', '............', '............'],
     'ghost': ['............', '...P....P...', '....P..P....', '...pppppp...', '...pPwPwp...', '...pPkPkp...',
               '...pPPPPp...', '...pppppp...', '....pPPp....', '...pPppPp...', '...pp..pp...', '............'],
+    'fire_resist': ['.....oo.....', '....ono.....', '....onno....', '...onnnno...', '..onnynno...', '..onyynnno..',
+                    '.onnyYynno..', '.onyYYYyno..', '.onyYwYyNo..', '..onyYynNo..', '...onnNNo...', '....oooo....'],
 }
-ORDER = ['shield', 'heart', 'strength', 'magnet_points', 'magnet_items', 'magnet_all', 'small', 'ghost']
+ORDER = ['shield', 'heart', 'strength', 'magnet_points', 'magnet_items', 'magnet_all', 'small', 'ghost', 'fire_resist']
 
 
 def save(rows, path):
@@ -71,6 +76,27 @@ def bubble():
         rows.append(r)
     return rows
 save(bubble(), 'assets/images/fx/shield.png')
+
+# Los que se cogen sueltos en un nivel (src/world/entities/types/items/powerup.lua)
+save(ICONS['fire_resist'], 'assets/images/items/powerup_fire_resist.png')
+
+# El HALO de la resistencia al fuego: lenguas de fuego alrededor del monstruo, 2 cuadros (las pares y las impares, altas)
+def embers(f):
+    import math
+    g = [['.'] * 28 for _ in range(28)]
+    N = 14
+    for i in range(N):
+        a = 2 * math.pi * i / N
+        tall = (i + f) % 2 == 0
+        for k, ch in enumerate('NnyY' if tall else 'Nn'):
+            r = 10.5 + k * 0.9
+            x, y = 13.5 + math.cos(a) * r, 13.5 + math.sin(a) * r - k * 0.5      # (las puntas, hacia arriba)
+            for dx in ((0, 1) if k < 2 else (0,)):
+                xi, yi = int(round(x)) + dx, int(round(y))
+                if 0 <= xi < 28 and 0 <= yi < 28: g[yi][xi] = ch
+    return [''.join(r) for r in g]
+F0, F1 = embers(0), embers(1)
+save([a + b for a, b in zip(F0, F1)], 'assets/images/fx/fireproof-Sheet.png')
 
 # La BOLSA de los power-ups (assets/images/ui/powerups/bag.png): el botón táctil del HUD de Flappy que abre la rueda
 # (16x16 ×4, unos 10 px de arte como los objetos)

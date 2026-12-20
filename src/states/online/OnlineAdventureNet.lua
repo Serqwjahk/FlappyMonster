@@ -243,6 +243,7 @@ function OnlineAdventureState:_applyInterpolation()
                 lightOn     = Protocol.band(d[6], Protocol.PF_LIGHT) ~= 0,
                 gulped      = Protocol.band(d[6], Protocol.PF_GULP) ~= 0,
                 helmet      = Protocol.band(d[6], Protocol.PF_HELMET) ~= 0,
+                fireproof   = Protocol.band(d[6], Protocol.PF_FIREPROOF) ~= 0,
                 reading     = Protocol.band(d[6], Protocol.PF_READ) ~= 0,
                 place       = d[12],
             })
@@ -424,6 +425,10 @@ function OnlineAdventureState:_processEvent(ev)
         if ev.kind == 'life' then
             Sound.play('oneUp'); Particles.emit('oneup', x, y)
             if ev.playerId == NC.myId then self:_spawnPopup(L('hud.plus_life'), x, y - 30) end
+        elseif ev.kind == 'power' then                              -- (items/powerup: el efecto va en el estado propio)
+            Sound.play('checkpoint', 1.2); Particles.emit('collect', x, y)
+            local key = 'powerup.' .. tostring(ev.power)
+            if ev.playerId == NC.myId and L.has(key) then self:_spawnPopup(L(key), x, y - 30) end
         elseif ev.kind == 'heal' then
             Sound.play('appleHeal'); Particles.emit('collect', x, y)
             if ev.playerId == NC.myId then self:_spawnPopup(L('hud.plus_hp'), x, y - 30) end

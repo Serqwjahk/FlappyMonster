@@ -61,6 +61,7 @@ function OnlinePlayer:applyData(data)
     self.invuln      = data.invuln      or false
     self.squashed    = data.squashed    or false
     self.helmet      = data.helmet      or false
+    self.fireproof   = data.fireproof   or false
     self.reading     = data.reading     or false
     if data.iced and not self.iced then self.icedAt = love.timer.getTime() end
     self.iced        = data.iced        or false
@@ -151,6 +152,7 @@ function OnlinePlayer:_renderBody(camX, camY)
         if self.helmet and not self.dying then PAm.drawHelmet(img, sx, sy, sc * self.facing, sc, iw/2, ih/2) end   -- (el CASCO)
     end
     if iced then love.graphics.setShader() end
+    if self.fireproof and not self.dying then PAm.drawFireproof(sx, sy) end
     if self.dying then
         DeadEyes.draw(sx, sy, sc, self.facing, 1, 1, 1, alpha)
     end

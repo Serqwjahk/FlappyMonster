@@ -253,7 +253,7 @@ function O:getHazardBoxes()
     self._pz = self._pz or {}
     for _, p in ipairs(self:planets(nil, self._pz)) do
         if p.kind == 'ember' then
-            HB[#HB + 1] = { x = p.x - PR + 6, y = p.y - PR + 6, w = PR * 2 - 12, h = PR * 2 - 12, effect = 'hurt', dmg = 1, part = 'planet' }
+            HB[#HB + 1] = { x = p.x - PR + 6, y = p.y - PR + 6, w = PR * 2 - 12, h = PR * 2 - 12, effect = 'hurt', dmg = 1, part = 'fire' }
         end
     end
     -- las notas
@@ -269,6 +269,18 @@ function O:getHazardBoxes()
         HB[#HB + 1] = b
     end
     return #HB > 0 and HB or nil
+end
+-- Los planetas ascua calientan el aire (solo dibujo: src/fx/HeatHaze.lua)
+function O:heats()
+    local out = self._heats or {}
+    self._heats = out
+    for i = #out, 1, -1 do out[i] = nil end
+    if not self:isActive() then return out end
+    self._pzH = self._pzH or {}
+    for _, p in ipairs(self:planets(nil, self._pzH)) do
+        if p.kind == 'ember' then out[#out + 1] = { x = p.x, y = p.y, r = 80, heat = 0.8 } end
+    end
+    return out
 end
 -- (los peligros primero — `'kill'` con 'hazard': según la dificultad, como los pinchos del suelo —; luego lo de jefe)
 function O:interact(pa)

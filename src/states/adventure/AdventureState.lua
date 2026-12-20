@@ -531,6 +531,10 @@ function AdventureState:checkEnemyCollisions()
             if pk.lives and not e.taken and e.placeIdx then self.takenNow[e.placeIdx] = true end
             pk = Entities.interactions.pickupEffect(player, pk, e)
             self.stats.items = self.stats.items + 1
+            if pk.power then                                               -- (items/powerup: el efecto ya lo tiene)
+                self:spawnPopup(L('powerup.' .. e.props.power), e.x, e.y - e.outerH / 2)
+                Sound.play('checkpoint', 1.2); Particles.emit('collect', e.x, e.y)
+            end
             if pk.heal then
                 player.hp = player.hp + pk.heal
                 self.prevHp = player.hp
@@ -1071,6 +1075,7 @@ function AdventureState:renderBossHud()
         local p = self.player
         BossHud.drawPlayers({ { name = L('hud.you'), color = { 1, 0.95, 0.2 }, hp = p.hp, hpMax = p.hpMax, key = p } }, 20, HudRects.below())
     end
+    if not self.level.flappy then require('src/ui/FlappyHud').drawEffects(self.player, 20, HudRects.below(), true) end
     if self.bossBanner then
         BossHud.drawBanner(self.bossBanner.text, self.bossBanner.t, 2.2, self.bossBanner.col)
     end
