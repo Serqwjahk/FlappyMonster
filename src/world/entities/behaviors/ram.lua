@@ -120,6 +120,7 @@ return {
             local ob = e:getOuterBounds()
             local front = { x = (dir > 0) and ob.x + ob.w * 0.5 or ob.x - 8, y = ob.y, w = ob.w * 0.5 + 8, h = ob.h }
             e:sweepAhead(level, front, dir, e.ramSwept or {}, SWEEP_VX, SWEEP_VY)
+            e:ramInto(level, dir, speed * dt + 4)                         -- (lo que cede embistiendo: el muro agrietado)
             if e:fellOut(level) or e:inVoid(level) or e:onDeadlyGround(level) then e:dieBurst(); return end
             -- (contra una pared: rebota y se marea. SUBIENDO en su salto, no: es el escalón al que salta — sube pegado a él y
             -- sigue al pasar el borde —; el usuario: se quedaba atascada en la esquina con el jugador encima)

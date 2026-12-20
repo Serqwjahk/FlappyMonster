@@ -1,4 +1,7 @@
--- MURO AGRIETADO (solo niveles Flappy: docs/design/flappy-plan-4-attack-and-cages.md): un obstáculo ESPECIAL. Sólido
+-- MURO AGRIETADO (docs/design/flappy-plan-4-attack-and-cages.md; en Aventura desde 0.5.323, docs/design/progression-ideas.md § 6):
+-- un obstáculo ESPECIAL. Lo que lo rompe, prop `breakBy`: 'special' (los niveles Flappy) o 'ram' (Aventura: SOLO algo que
+-- EMBISTE contra él — el Escarabajo, un `ram` de los datos: Entity:ramInto —; saltos, pisotones, ground pounds y bombas no
+-- le hacen nada; el Templo de los Pesos). Sólido
 -- (como la Puerta: solidFull + isSolidBody) de `rows` casillas de alto hacia arriba desde su casilla; el ATAQUE ESPECIAL
 -- con al menos `minCharge` de potencia lo rompe (si no llega, aguanta y para la ráfaga). Tapa atajos y premios: la ruta
 -- principal de una etapa nunca depende de romperlo (el piloto de flappy_flight pasa las etapas sin carga).
@@ -10,11 +13,14 @@ local Wall = Entity.extend(Entity, { debugColor = { 0.7, 0.6, 0.5 },
 Wall.solidFull = true
 
 local T = TILE_PX
-local img
+local img, stone, stoneQ = nil, nil, {}
 function Wall.loadAssets()
     if img then return end
     img = love.graphics.newImage('assets/images/world/flappy/crackwall.png')
     img:setFilter('nearest', 'nearest')
+    stone = love.graphics.newImage('assets/images/world/crackwall_temple.png')      -- (16x48: arriba, medio, abajo)
+    stone:setFilter('nearest', 'nearest')
+    for i = 1, 3 do stoneQ[i] = love.graphics.newQuad(0, (i - 1) * 16, 16, 16, 16, 48) end
 end
 function Wall.sizePx() return T, T end
 
@@ -37,12 +43,31 @@ function Wall:canBeStomped() return false end
 function Wall:isGhost() return true end            -- (no se toca como un enemigo: solo choca)
 function Wall:updateCustom(dt) return true end
 
+-- Red: entero = en reposo (no se envía); roto, sí (el cliente lo ve caer aunque llegue después)
+function Wall:netAtRest() return self.state == 'intact' end
+function Wall:netRest() self.state = 'intact' end
+function Wall:canBeKnocked() return false end
+function Wall:canFreeze() return false end
+
+function Wall:shatter()
+    self.state = 'broken'
+    Sound.play('blockBreak', 0.8)
+    Entity.emitFx('shake_small', self.x, self.y)
+    for y = self.y0 + T / 2, self.y1, T do Entity.emitFx('block_break', self.x, y) end
+end
+
+-- Algo que EMBISTE choca con él (Entity:ramInto): con `breakBy = ram`, se rompe. true = se rompió (el que embiste sigue)
+function Wall:onRam(by)
+    if self.state ~= 'intact' or self.props.breakBy ~= 'ram' then return false end
+    self:shatter()
+    return true
+end
+
 function Wall:onSpecialHit(power)
+    if self.props.breakBy == 'ram' then return false end
     if self.state ~= 'intact' then return false end
     if power >= (self.props.minCharge or 2) then
-        self.state = 'broken'
-        Sound.play('blockBreak', 0.8)
-        for y = self.y0 + T / 2, self.y1, T do Entity.emitFx('block_break', self.x, y) end
+        self:shatter()
     else
         Sound.play('headBump')
     end
@@ -52,6 +77,15 @@ end
 function Wall:render(camX, camY)
     if self.state ~= 'intact' then return end
     love.graphics.setColor(1, 1, 1, 1)
+    if self.props.breakBy == 'ram' then
+        -- (piedra agrietada: arriba, el medio las veces que haga falta, abajo)
+        local n = math.floor((self.y1 - self.y0) / T + 0.5)
+        for i = 0, n - 1 do
+            local q = (i == 0 and n > 1) and 1 or (i == n - 1) and 3 or 2
+            love.graphics.draw(stone, stoneQ[q], math.floor(self.x0 - camX), math.floor(self.y0 + i * T - camY), 0, T / 16, T / 16)
+        end
+        return
+    end
     for y = self.y0, self.y1 - 1, T do
         love.graphics.draw(img, math.floor(self.x0 - camX), math.floor(y - camY), 0, T / 16, T / 16)
     end
@@ -65,13 +99,18 @@ function Wall:render(camX, camY)
 end
 
 return {
-    name = 'crackwall', label = 'Muro agrietado', category = 'Flappy', flappyOnly = true,
-    description = 'Solo niveles Flappy: muro sólido que se rompe con el ataque especial (carga mínima). Para atajos y premios.',
+    name = 'crackwall', label = 'Muro agrietado', category = 'Mecanismos',
+    description = 'Muro sólido. En Flappy lo rompe el ataque especial (carga mínima); en Aventura (Se rompe con: embestida), SOLO '
+               .. 'algo que embiste contra él: el Escarabajo. Para atajos, premios y caminos que abre un enemigo.',
     class = Wall,
     defaults = { movement = 'static' }, hide = 'all',
     props = {
+        { key = 'breakBy', kind = 'enum', label = 'Se rompe con', group = 'Muro', default = 'special',
+          options = { { value = 'special', label = 'Ataque especial (Flappy)' }, { value = 'ram', label = 'Embestida (Escarabajo)' } },
+          help = 'Embestida: nada del jugador lo rompe, solo un enemigo que embiste contra él' },
         { key = 'minCharge', kind = 'int', label = 'Carga mínima', group = 'Muro', default = 2, min = 1, max = 5, step = 1,
-          help = 'Potencia del ataque especial que hace falta para romperlo (1..5)' },
+          help = 'Potencia del ataque especial que hace falta para romperlo (1..5)',
+          showIf = function(p) return p.breakBy ~= 'ram' end },
         { key = 'rows', kind = 'int', label = 'Alto (casillas)', group = 'Muro', default = 3, min = 1, max = 9, step = 1,
           help = 'Desde la casilla de la entidad hacia arriba' },
     },

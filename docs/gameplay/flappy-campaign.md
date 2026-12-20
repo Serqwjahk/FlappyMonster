@@ -125,7 +125,7 @@ while Adventure is locked, its saves do not count.
   `key_x`, `pad_r` added —, the touch name `keys.touch_special` and `TouchControls.highlight('special')` on phones;
   above the target, below it when there is no room). Draw-only, per client. Capture:
   `run.sh level_shots SCALE=1 CROP=36,1,52,11 VIEWER=38,3,1 DEVICE=gamepad -- assets/levels/valle_pilares_1.json`.
-- **Cracked walls** (`crackwall`, Flappy-only, props `minCharge`, `rows`): solid like the door until a burst with enough
+- **Cracked walls** (`crackwall`, props `minCharge`, `rows`; in Adventure with `breakBy = ram`: [traps-and-mechanisms](../entities/traps-and-mechanisms.md#cracked-wall-in-adventure-crackwall-breakby--ram-05323)): solid like the door until a burst with enough
   power breaks it. They hide shortcuts / prizes: the main route never needs them (the zero-charge bot clears every
   Valley stage — `flappy_flight etapa`). The camera's left edge never pushes the player through an intact wall (0.5.170, final review of
   Plan 4): against a wall it is the usual AutoScroll rule. In the Valley stages a wall shuts the entrance of a `tunnel`: a

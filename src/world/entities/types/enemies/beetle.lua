@@ -275,6 +275,7 @@ function Beetle:updateCustom(dt, level)
             return true
         end
         local x0 = self.x
+        self:ramInto(level, f, CHARGE_V * dt + 4)                         -- (lo que cede embistiendo: el muro agrietado; sigue)
         self.vx = f * CHARGE_V
         self:applyGravity(level, dt)
         self:moveAndCollide(level, self.vx * dt, self.vy * dt)

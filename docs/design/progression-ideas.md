@@ -26,7 +26,7 @@ for the doors that remain.
 | 1 | **The runaway goal** (BUILT 0.5.320, § 5) | a Crabby steals the goal flag and runs through the level; cut it off by the high or low route | `canon_trampolines` | new goal thief |
 | 2 | **There and back** (BUILT 0.5.318-319, § 4) | the goal is beside the start, out of reach; the far end sets off the tide, and the way back is the same terrain, flooded, with other routes | `bahia_de_las_mareas` | level work, existing flood |
 | 3 | **Your echo** | a bell records your next seconds; then a ghost repeats them and weighs, presses and holds like you: you cooperate with yourself | `templo_del_eco` | new system, the most expensive online |
-| 4 | **The enemy is the tool** | no switch: bait a Beetle into charging the cracked wall | `templo_de_los_pesos` | new reaction of the Beetle + a wall for Adventure |
+| 4 | **The enemy is the tool** (BUILT 0.5.323, § 6) | no switch: bait a Beetle into charging the cracked wall | `templo_de_los_pesos` | new reaction of the Beetle + a wall for Adventure |
 | 5 | **One seed, three places** | carry one seed; each planting spot opens a different route, all reach the end | `senda_del_dosel` (no door today) | level work |
 | 6 | **The way closes behind** | everything starts open and collapses / freezes / fills as you pass: choose a branch, no return | `bajo_el_hielo` | level work + maybe a collapsing tile |
 | 7 | **Any two of three** | a central room shows three wings; two are enough, in any order, each changes the room | `cavernas_cristal` | level work + a counter |
@@ -97,7 +97,7 @@ How the thief works: [flag-thief](../gameplay/flag-thief.md). Approved by the us
 - **Online races:** the fixed goal, no thief, and no wall.
 - The level has the user's hand edits: PATCHED (`tools/levelgen/canon_ladron.py`, then `canon_persecucion.py`), never rebuilt.
 
-## 6. Idea 4, the enemy is the tool: `templo_de_los_pesos` (2026-12-20, the user's direction; building)
+## 6. Idea 4, the enemy is the tool: `templo_de_los_pesos` (BUILT 0.5.323, the user's direction 2026-12-20)
 
 The user (2026-12-20), on the first draft (one cracked wall instead of the three doors, the Beetle brought across three
 rooms): **keep the Activators, the doors and the level's own mechanics, and ADD the Beetle's charge as the way into the
@@ -113,4 +113,5 @@ parts of the level that progress needs.**
 - The three Activators and the three doors stay.
 - **Fairness:** the Beetles respawn if they die; a wall never breaks by itself.
 - **Online:** the walls are entities of the shared simulation; their state travels.
-- The level has generated parts; changes go by a patch on the JSON, never a rebuild.
+- The level has generated parts; PATCHED (`tools/levelgen/templo_embestidas.py`), never rebuilt. A sign by the first wall:
+  «…You need something with a horn… and a very bad temper». The user plays it and decides.

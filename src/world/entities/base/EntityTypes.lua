@@ -104,7 +104,7 @@ EntityTypes.CATEGORIES = {
     { id = 'Mecanismos', description = 'Objetos que cambian el nivel: trampolines, agua...' },
     { id = 'Objetos',    description = 'Coleccionables y puntos de control.' },
     { id = 'Directores', description = 'Invisibles en la partida: controlan a otros objetos.' },
-    { id = 'Flappy',     description = 'Solo en niveles Flappy: carga de aleteo, flappies enjaulados, muros agrietados.' },
+    { id = 'Flappy',     description = 'Solo en niveles Flappy: carga de aleteo, flappies enjaulados.' },
 }
 
 -- Orden de los grupos de propiedades COMUNES en el inspector. Los grupos

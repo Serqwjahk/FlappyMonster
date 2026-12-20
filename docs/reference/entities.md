@@ -95,6 +95,7 @@ and the network use; **Label** is the (Spanish) name in the editor. Own props = 
 | `bubbles_up` | Burbujas arriba | `types/mechanisms/bubbles.lua` |  | `width`: int = 1 · `power`: number = 1 |
 | `cablecar` | Teleférico | `types/mechanisms/cablecar.lua` |  | `path`: points = … · `mode`: enum = pingpong · `speed`: number = 2 · `cabins`: int = 1 · `stops`: number = 0 · `onWeight`: bool = false · `back`: bool = true |
 | `conveyor` | Cinta transportadora | `types/mechanisms/conveyor.lua` | activatable | `corner`: point = … · `kind`: enum = auto · `dir`: enum = 1 · `speed`: number = 128 |
+| `crackwall` | Muro agrietado | `types/mechanisms/crackwall.lua` |  | `breakBy`: enum = special · `minCharge`: int = 2 · `rows`: int = 3 |
 | `dispenser` | Tubería dispensadora | `types/mechanisms/dispenser.lua` |  | `item`: enum = smallbox · `every`: number = 3 · `first`: number = 1 · `max`: int = 3 · `life`: number = 0 · `iceW`: int = 2 |
 | `door` | Puerta | `types/mechanisms/door.lua` | activatable | `height`: int = 3 · `width`: int = 1 · `dir`: enum = up · `source`: enum = switch · `trigger`: enum = any · `zone`: int = 0 · `stay`: bool = true · `closeAfter`: number = 0 · `openTime`: number = 0.8 |
 | `flood` | Inundación | `types/mechanisms/flood.lua` | activatable | `id`: int = 1 · `control`: enum = cycle · `tidePeriod`: number = 20 · `tidePhase`: number = 0 · `cold`: number = 0 · `zone`: int = 0 · `undertow`: number = 0 · `corner`: point = … · `look`: points = … · `startLevel`: number = 1 · `maxLevel`: number = 4 · `startDelay`: number = 3 · `holdTime`: number = 4 · `lowTime`: number = 4 · `riseSpeed`: number = 0.5 · `riseStep`: number = 0 · `risePause`: number = 1 · `fallSpeed`: number = 0.5 · `fallStep`: number = 0 · `fallPause`: number = 1 |
@@ -147,7 +148,6 @@ and the network use; **Label** is the (Spanish) name in the editor. Own props = 
 | Id | Label | File | Flags | Own props |
 |---|---|---|---|---|
 | `cage` | Flappy enjaulado | `types/items/cage.lua` |  | `minCharge`: int = 1 · `gift`: enum = shield · `look`: int = 0 |
-| `crackwall` | Muro agrietado | `types/mechanisms/crackwall.lua` |  | `minCharge`: int = 2 · `rows`: int = 3 |
 | `flapcharge` | Carga de aleteo | `types/items/flapcharge.lua` | pickup |  |
 | `glowbomb` | Bomba luminosa | `types/traps/glowbomb.lua` |  | `fuse`: number = 4 |
 | `netcopter` | Redcóptero | `types/bosses/netcopter.lua` | boss | `zone`: int = 0 · `hp`: int = 12 · `hpPerPlayer`: int = 4 · `title`: text =  · `title_en`: text =  · `event`: bool = false · `mashupRole`: enum = none · `fixedHp`: bool = false · `rageMode`: enum = auto |

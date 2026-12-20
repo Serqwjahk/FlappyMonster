@@ -142,12 +142,29 @@ the Mouths wing's (80,4) → #2, the Tunnels wing's (98,20) → #3. Every other 
 edit; the builder `tools/levelgen/levels_jungle_3.py` makes the same doors, never re-run on it). Solver:
 `DOORS=all` → OK; `DOORS=1,2` / `1,3` / `2,3` / none → FALLA (the closest point is the closed door).
 
+### The Beetles as the tool (0.5.323)
+
+The three doors and Activators stay. Two wings are entered through a cracked wall only a Beetle breaks: the scale wing
+(column 39, R0 → R1; the Hopper of R0 became a Beetle) and the tunnels wing (column 127, where three boxes were). Both
+Beetles respawn in 6 s. The mouths wing is unchanged.
+
 ### Decisions and history
 
 - 2026-10-29: first version (agent), for the Temple of Weights (the user's words above). Slide-into-the-ceiling chosen
   over swinging (a swinging leaf would need a different hitbox through the motion; sliding keeps "solid = what you
   see"). Closing waits instead of pushing out (nothing gets stuck, nothing is shoved through a wall). No user verdict
   yet on looks, sounds or feel.
+
+## Cracked wall in Adventure (`crackwall`, `breakBy = ram`, 0.5.323)
+
+The Flappy cracked wall ([flappy-campaign](../gameplay/flappy-campaign.md)) also works in Adventure (category Mecanismos).
+Prop `breakBy`: `special` (Flappy: the special attack with `minCharge`) or `ram`: **only something charging into it breaks
+it** (base rule `Entity:ramInto(level, dir, ahead)`, called by the Beetle's charge and by the data `ram` behaviour: whatever
+is just ahead and has `onRam(by)` hears it). Jumps, stomps, ground pounds, bombs and the special attack do nothing; the one
+that charges goes on through. Solid like the door, `rows` tiles up from its cell. Art: `assets/images/world/crackwall_temple.png`
+(16x48: top, middle repeated, bottom; `tools/art/world/make_crackwall_temple.py`). Online: intact = at rest (not sent);
+broken travels as its state. Used in the Temple of Weights ([progression-ideas § 6](../design/progression-ideas.md)).
+Harness `mechanics`: `muro_embestida` (the rule), `templo_muros` (both walls of the temple, each broken by its Beetle).
 
 ## Scale, Blizzard and Geyser (0.5.68)
 

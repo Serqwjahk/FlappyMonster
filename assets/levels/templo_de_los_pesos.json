@@ -112,10 +112,7 @@
     {"col":99,"props":{"patrol":{"left":96,"right":103}},"row":38,"type":"mole"},
     {"col":109,"row":38,"type":"mole"},
     {"col":104,"row":33,"type":"star"},
-    {"col":119,"props":{"patrol":{"left":114,"right":125}},"row":38,"type":"beetle"},
-    {"col":127,"props":{"respawn":30},"row":36,"type":"box"},
-    {"col":127,"props":{"respawn":30},"row":37,"type":"box"},
-    {"col":127,"props":{"respawn":30},"row":38,"type":"box"},
+    {"col":119,"props":{"patrol":{"left":114,"right":125},"respawn":6},"row":38,"type":"beetle"},
     {"col":92,"props":{"respawn":4},"row":38,"type":"bombobject"},
     {"col":122,"row":29,"type":"mole"},
     {"col":134,"props":{"patrol":{"left":128,"right":140}},"row":29,"type":"mole"},
@@ -127,10 +124,13 @@
     {"col":94,"props":{"id":2,"reveal":true},"row":29,"type":"door"},
     {"col":95,"props":{"id":3,"reveal":true},"row":29,"type":"door"},
     {"col":15,"props":{"patrol":{"left":14,"right":17}},"row":15,"type":"hopper"},
-    {"col":43,"props":{"patrol":{"left":40,"right":47}},"row":29,"type":"hopper"},
     {"col":81,"props":{"patrol":{"left":80,"right":85}},"row":38,"type":"hopper"},
     {"col":104,"props":{"patrol":{"left":100,"right":107}},"row":29,"type":"hopper"},
-    {"col":137,"props":{"patrol":{"left":133,"right":141}},"row":29,"type":"hopper"}
+    {"col":137,"props":{"patrol":{"left":133,"right":141}},"row":29,"type":"hopper"},
+    {"col":39,"props":{"breakBy":"ram","rows":3},"row":29,"type":"crackwall"},
+    {"col":127,"props":{"breakBy":"ram","rows":3},"row":38,"type":"crackwall"},
+    {"col":46,"props":{"patrol":{"left":41,"right":51},"respawn":6},"row":29,"type":"beetle"},
+    {"col":52,"props":{"radius":3,"text":"tut.temple_ram"},"row":29,"type":"hint"}
   ],
   "foliage": [
     {"col":55,"row":19,"type":"hanging_moss"},
