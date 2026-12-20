@@ -135,7 +135,7 @@ function Model.fromData(lvl, path)
     m.autoScroll = AutoScroll.normalize(lvl.autoScroll)
     -- Modos en los que se ofrece (nil = todos los que admitan el nivel) y
     -- duración de las partidas con tiempo
-    m.modes     = (type(lvl.modes) == 'table' and #lvl.modes > 0) and deepcopy(lvl.modes) or nil
+    m.modes     = type(lvl.modes) == 'table' and deepcopy(lvl.modes) or nil      -- (vacía: en ningún modo)
     m.matchTime = tonumber(lvl.matchTime)
     m.music     = type(lvl.music) == 'string' and lvl.music or nil
     m.snow      = lvl.snow == true or nil                 -- (nieve cayendo: solo visual)

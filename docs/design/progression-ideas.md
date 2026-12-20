@@ -24,7 +24,7 @@ for the doors that remain.
 | # | Idea | What the player does | Candidate | Cost |
 |---|---|---|---|---|
 | 1 | **The runaway goal** | a Crabby steals the goal flag and runs through the level; cut it off by the high or low route | `canon_trampolines` | new goal thief |
-| 2 | **There and back** (BUILT 0.5.318, § 4) | the goal is beside the start, out of reach; the far end sets off the tide, and the way back is the same terrain, flooded, with other routes | `bahia_de_las_mareas` | level work, existing flood |
+| 2 | **There and back** (BUILT 0.5.318-319, § 4) | the goal is beside the start, out of reach; the far end sets off the tide, and the way back is the same terrain, flooded, with other routes | `bahia_de_las_mareas` | level work, existing flood |
 | 3 | **Your echo** | a bell records your next seconds; then a ghost repeats them and weighs, presses and holds like you: you cooperate with yourself | `templo_del_eco` | new system, the most expensive online |
 | 4 | **The enemy is the tool** | no switch: bait a Beetle into charging the cracked wall | `templo_de_los_pesos` | new reaction of the Beetle + a wall for Adventure |
 | 5 | **One seed, three places** | carry one seed; each planting spot opens a different route, all reach the end | `senda_del_dosel` (no door today) | level work |
@@ -45,7 +45,7 @@ Levels with the user's hand edits (`cavernas_cristal`, `caldera_roja`) are chang
 Recommended first batch: 2 (cheapest, proves the idea), 1 (the most fun to see) and 4 (reuses an enemy).
 3 is the most original; it goes after them because of its online cost.
 
-## 4. Idea 2 built: `bahia_de_las_mareas` (0.5.318, not played by a person)
+## 4. Idea 2 built: `bahia_de_las_mareas` (0.5.318; finished, played and passed by the user in 0.5.319)
 
 - **Out:** the user's level as it was, without its two doors and their switches. The ship is crossed over the deck at
   high tide or through the hold at low tide.
@@ -54,11 +54,27 @@ Recommended first batch: 2 (cheapest, proves the idea), 1 (the most fun to see) 
 - **Back:** one flood over the whole level (`id` 10, `switch`) rises to the top of row 16. Eleven ANCHORED icebergs
   ([carry-and-push](../gameplay/carry-and-push.md#the-iceberg-floating-ice)), stranded on the docks on the way out, float
   and become the stepping stones to planks on row 13, the warehouse roof and the goal. New checkpoints: lighthouse, market.
-- **The monster cannot swim:** the whole way back is dry; bubble columns lead out of every basin, the hold and the
-  flooded start quay.
-- **Single player only now** (`modes: []`): in a race it was enough to wait beside the goal.
+- **The monster cannot swim:** the whole way back is dry. NO bubble columns (the user, 2026-12-20, after 0.5.318 put 16):
+  "that is what the icebergs and the rising and falling water were for, to push them and build your own way"; the columns
+  cancelled the level's main mechanic. Do not put them back.
+- **Races:** in a race it is enough to wait beside the goal. 0.5.318 meant to take the level out with `modes: []`, but the
+  game ignored an empty list; since 0.5.319 `[]` = no online mode. The level has no list now (races on): the user's call.
 - The level has the user's hand edits, so it was PATCHED (`tools/levelgen/bahia_ida_y_vuelta.py`), never rebuilt.
-- Checked with `level_solve` on fixed-water variants: the way back; the goal and the lighthouse gallery out of reach on
-  the way out; an exit from 35 points under water. `iceberg_rules bahia` runs the real ice and sea.
-- To judge by playing: the 4 s of freezing water after a fall, the length of the way back (about 1 min in the solver),
-  whether the sign is enough to understand the idea.
+- `iceberg_rules bahia` runs the real ice and sea.
+
+### What the user changed, and why it matters (0.5.319)
+
+Without it the level was "rubbish", in their words: neither playable nor fair. **The rule to copy: when a level changes
+state, falling in the new state must have its own way back, opened by the SAME event.**
+
+- **The way back for whoever falls.** The lighthouse Activator frees the sea and also opens the ON/OFF blocks (OFF, red).
+  On the way out they close holes at the foot of the docks (columns 27-34 and 70-80, rows 23-25) and the base of the
+  lighthouse (154-155); the tunnels behind them are false wall (`fake_solid`), so they look like solid rock. Once the sea is free they are open: even somebody who falls right beside the GOAL walks the whole
+  seabed to the right, through the docks, the warehouse, the hold and the lighthouse, to a shaft (163-165) with four
+  trampolines that comes out, through a one-way floor, at the lighthouse, where the climb over the ice starts again.
+- **Falling costs time, not the run:** the punishment is walking back, never being stuck until death. Vents along the
+  seabed give air.
+- **The player has already seen it:** the red blocks are in sight on the way out, closed, and make sense on the way back.
+- **The same blocks steer the way out:** they close the ship's upper passage (106 and 116), so it is crossed by the hold.
+- **The way back is higher** than mine: the ice stern, the mast yards, a plank over the market and two Gusts, to the
+  warehouse roof (checkpoint there).

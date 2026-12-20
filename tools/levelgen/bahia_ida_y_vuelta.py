@@ -3,7 +3,8 @@
 El nivel tiene retoques A MANO del usuario: NO se reconstruye (levels_costa_helada_2.py es historia); este guion parcha el
 JSON una sola vez (se niega si ya está hecho). La ida es la de siempre sin sus dos puertas; la meta pasa a estar sobre la
 SALIDA, fuera de alcance; el faro abre el mar (inundación 10, hasta lo alto de la fila 16) y se vuelve por arriba, sobre
-el hielo varado que ahora flota. El monstruo NO nada: todo el camino es en seco.
+el hielo varado que ahora flota. El monstruo NO nada: todo el camino es en seco. SIN columnas de burbujas (el usuario, 2026-12-20: anulaban la mecánica del nivel, empujar los
+icebergs y usar la marea).
 
 Por qué en la ida no se llega arriba: los tablones altos están en la fila 13, a 4 filas del hielo varado en los muelles
 (fila 17; el salto doble sube 3); flotando (cara ≈ 0,8 sobre la 16) están a 2,2.
@@ -24,8 +25,6 @@ FINISH, SW_OFF, SW_ON = 11, 14, 13
 SEA_ID = 10
 BERGS = [(27, 17), (33, 17), (74, 17), (79, 17), (94, 17), (101, 17), (117, 17), (121, 17), (134, 17), (139, 17), (144, 25)]
 PLANKS = [(15, 17), (21, 23), (53, 54), (59, 61), (66, 68), (128, 130)]      # fila 13
-BUBBLES = [(13, 17), (19, 25), (25, 25), (35, 25), (52, 25), (57, 25), (64, 25), (69, 25), (81, 25), (93, 24), (106, 24),
-           (115, 25), (125, 25), (131, 25), (143, 25), (147, 25)]
 
 
 def patch(d):
@@ -64,7 +63,6 @@ def patch(d):
     d['links'] = [{'col': 159, 'row': 8, 'to': SEA_ID}]
     for c, r in BERGS:
         ent('iceberg', c, r, width=3 if r == 25 else 2, anchored=True, float=0.8, capacity=6)
-    for c, r in BUBBLES: ent('bubbles_up', c, r)
     for e in ents:                               # (los pingüinos, entre el hielo varado)
         if e['type'] == 'penguin' and e['col'] == 30: e['props']['patrol'] = {'left': 29, 'right': 32}
         if e['type'] == 'penguin' and e['col'] == 96: e['props']['patrol'] = {'left': 96, 'right': 100}
@@ -81,7 +79,7 @@ def patch(d):
         'riseSpeed': 1.5, 'fallSpeed': 1.5, 'reveal': True, 'look': [{'col': 14, 'row': 15}]}})
     d['modes'] = []                              # (en una carrera bastaba con esperar junto a la meta)
     busy = {(e['col'] + k, e['row']) for e in ents for k in range(int(e.get('props', {}).get('width', 1)))
-            if e['type'] in ('iceberg', 'hint', 'checkpoint', 'bubbles_up')}
+            if e['type'] in ('iceberg', 'hint', 'checkpoint')}
     d['foliage'] = [f for f in d['foliage'] if (f['col'], f['row']) not in busy
                     and not (T[f['row'] - 1][f['col'] - 1] not in (0, 9))]
 

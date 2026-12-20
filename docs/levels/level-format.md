@@ -31,7 +31,7 @@ that exists: [reference/levels](../reference/levels.md).
 | `followScenes` | the active scene follows the player's column, fading in and out of darkness (dark caves in a bright level); single player only: such a level is never listed online |
 | `event` | an EVENT level (Free Play shows it first, highlighted: `LevelCatalog.EVENTS`; boss-fight help on every difficulty) |
 | `music` | catalog id of the level track |
-| `modes`, `matchTime` | whitelist of online modes; seconds for timed modes |
+| `modes`, `matchTime` | whitelist of online modes (`[]` = none, since 0.5.319); seconds for timed modes |
 | `parTime` | target time in seconds for the story results (0 / absent = automatic by width) |
 | `peaceful` | harmless enemies (test galleries); never listed online |
 | `flappy` | a FLAPPY level: the player flies ([player](../gameplay/player.md#flight-flappy-levels)), Flappy-only tiles allowed; no online mode lists it (yet). Editor: Nivel → "Nivel Flappy (se vuela)" |

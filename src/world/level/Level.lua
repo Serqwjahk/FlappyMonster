@@ -265,7 +265,7 @@ function Level.fromData(lvl, difficulty)
     self.gravityZones = require('src/world/systems/Gravity').build(self.entities)
     -- Modos en los que se ofrece (nil = todos los que admitan el nivel) y
     -- duración de las partidas con tiempo (Rey de la Colina), en segundos
-    self.modes     = type(lvl.modes) == 'table' and #lvl.modes > 0 and lvl.modes or nil
+    self.modes     = type(lvl.modes) == 'table' and lvl.modes or nil        -- (vacía: en NINGÚN modo en línea)
     self.matchTime = tonumber(lvl.matchTime)
     -- Música del nivel: id de assets/music/index.json (nil = la de siempre)
     self.music     = type(lvl.music) == 'string' and lvl.music or nil
