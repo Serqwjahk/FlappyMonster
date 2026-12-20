@@ -7933,14 +7933,14 @@ function cases.eco()
     clear(); stub.state.jump_pressed = true; stub.state.jump = true
     run(level, pa, 0.1, nil, { bell, door }); clear()
     run(level, pa, 1, nil, { bell, door })
-    want(name(level, 12, 7) == 'switch_on' and #bell.rec.ev == 1, 'el cabezazo se graba')
+    want(name(level, 12, 7) == 'switch_off' and #bell.rec.ev == 1, 'el cabezazo se graba y el Activador no cambia (lo pulsa el eco)')
     for _ = 1, 10 * 60 do if bell.echo then break end; run(level, pa, 1 / 60, nil, { bell, door }) end
     want(bell.state == 'idle' and bell.echo and math.abs(pa.x - x0) < 4, ('vuelve a la campana (x %d → %d)'):format(x0, pa.x))
-    want(door.state == 'closed', 'la puerta ya se cerró (' .. door.state .. ')')
+    want(door.state == 'closed', 'la puerta sigue cerrada al volver (' .. door.state .. ')')
     local tHit
     for i = 1, 4 * 60 do
         run(level, pa, 1 / 60, nil, { bell, door })
-        if not tHit and name(level, 12, 7) == 'switch_off' then tHit = i / 60 end
+        if not tHit and name(level, 12, 7) == 'switch_on' then tHit = i / 60 end
     end
     want(tHit ~= nil, ('el eco golpea el Activador (a los %.2f s)'):format(tHit or -1))
     want(door.state ~= 'closed', 'y la puerta se abre (' .. door.state .. ')')

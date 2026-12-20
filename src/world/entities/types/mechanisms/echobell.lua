@@ -2,6 +2,8 @@
 -- vuelva a la campana»). SOLO EN UN JUGADOR (AdventureState llama a `onSoloStart`; online no sale ni hace nada).
 --   * Tocarla: empieza a ESCUCHAR (`time` s, prop). Todo lo que el jugador hace se graba: dónde está, su cuadro, hacia
 --     dónde mira, sobre qué está de pie, y los bloques que golpea (cabezazo / ground pound: Activadores, rompibles).
+--     Mientras escucha, un Activador que él golpea SOLO se apunta el golpe (salta, no cambia: Level:playerHitTile): lo
+--     pulsa el eco. Pulsado de verdad, la puerta seguía abierta al volver y se pasaba sin el eco (el usuario, 0.5.325).
 --   * Al acabarse el tiempo, o si vuelve a tocarla, SUENA: el jugador VUELVE a donde la tocó (la cámara salta) y su ECO
 --     (el monstruo transparente) empieza a hacer exactamente lo mismo desde allí, mientras él sigue jugando.
 --   * El eco: pesa 1 (systems/Weight: `level.echoes`), golpea los bloques que él golpeó en el mismo momento (si aún se
@@ -67,7 +69,7 @@ function Bell:startListening(pa, level)
     self.state, self.t, self.acc = 'listen', 0, STEP
     self.rec = { d = {}, ev = {}, ex = pa.x, ey = pa.y, efacing = pa.facing }
     local rec = self.rec
-    -- (los golpes del jugador a los bloques: PlayerCollision / PlayerGroundPound avisan a `level.echoEar`)
+    -- (los golpes del jugador a los bloques: Level:playerHitTile avisa a `level.echoEar`)
     level.echoEar = function(c, r, from) rec.ev[#rec.ev + 1] = { self.t, c, r, from } end
     Sound.play('echoListen')
     Entity.emitFx('collect', self.x, self.footY - ART_H * S + 24)

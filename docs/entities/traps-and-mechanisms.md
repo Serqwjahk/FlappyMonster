@@ -163,6 +163,9 @@ block they hit (head or ground pound: Activators, breakables; `level.echoEar`, c
 PlayerGroundPound). When the time runs out, or the player touches it again, it RINGS: **the player goes back to where they
 touched it** (the camera cuts: `level.cameraCut`) and their **echo** (the monster, see-through, light blue, drawn as the
 time-trial ghost) does everything again from there while the player plays on.
+- **While it listens, an Activator the player hits only REMEMBERS the hit** (it bumps and chimes but does not switch:
+  `Level:playerHitTile`); the echo presses it for real. (0.5.325, the user: pressed for real, the door was still open
+  when they were sent back and they walked through without the echo.) Breakable blocks do break.
 - The echo **weighs 1** (`level.echoes`, read by `systems/Weight`: it stands on what the player stood on, and rides it:
   its height is kept relative to that body's top), **hits the same blocks at the same moment** (`Level:hitTile`: an
   Activator changes again, a broken block stays broken) with their noise (the Gloomies go to it).

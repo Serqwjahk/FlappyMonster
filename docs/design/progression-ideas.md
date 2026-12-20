@@ -131,6 +131,9 @@ draft: **when the bell rings, the player goes back to it** (not "stay where you 
 - The balcony sign (45,12) now names the Activator (online it is still true) and its camera shows the door AND the bell; a
   sign beside the bell (single player) explains it.
 - **Online:** no bell; the door stays open from its Activator as before.
+- **The user's playtest (0.5.325):** "quite good"; but hitting the Activator late in the recording opened the door for
+  real, it was still open when they were sent back, and they passed without the echo. Now, while the bell listens, an
+  Activator only remembers the hit; the echo presses it.
 - **Not built from the draft:** the scale at the OFF-block bridge (the bridge already has its own Activator and the level
   needed nothing more), and the second Activator inside the door: two Activators on one door add up as ONE signal
   (`Level:signal` is an OR), so the second hit would not open it, and nothing past the door drops you back west (the

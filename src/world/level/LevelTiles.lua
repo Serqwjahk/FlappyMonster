@@ -67,6 +67,21 @@ end
 -- (lo decide el servidor) y los cambios van a brokenQueue con su tipo.
 -- `from` = 'head' (cabezazo desde abajo) o 'pound' (ground pound encima):
 -- decide la animación del bloque (saltito / aplastarse, ver tileBump).
+-- El golpe de un JUGADOR (cabezazo / ground pound). Mientras la Campana del Eco escucha (`echoEar`, solo en un jugador;
+-- types/mechanisms/echobell) se graba, y un Activador SOLO se apunta el golpe (salta, sin cambiar): lo pulsará el eco
+-- (el usuario, 2026-12-20: pulsado de verdad, la puerta seguía abierta al volver a la campana y se pasaba sin el eco).
+-- → lo de hitTile, o 'held' (el Activador apuntado)
+function Level:playerHitTile(col, row, from)
+    local ear = self.echoEar
+    if not ear then return self:hitTile(col, row, from) end
+    ear(col, row, from)
+    if self:getDef(col, row).toggle and self.canBreak ~= false then
+        self:tileBump(col, row, from)
+        return 'held'
+    end
+    return self:hitTile(col, row, from)
+end
+
 function Level:hitTile(col, row, from)
     local def = self:getDef(col, row)
     if def.breakable then

@@ -34,8 +34,7 @@ function PlayerAdventure:updateGroundPound(dt, level)
                 local c, r = math.floor(px/T)+1, math.floor(footY/T)+1
                 if (t.breakable or t.toggle or t.thinIce) and not done[c] then
                     done[c] = true
-                    local how = level:hitTile(c, r, 'pound')
-                    if how and level.echoEar then level.echoEar(c, r, 'pound') end   -- (la Campana del Eco lo graba)
+                    local how = level:playerHitTile(c, r, 'pound')
                     -- (cliente online: el bloque lo rompe el servidor y su evento llega enseguida; predecir un
                     -- aterrizaje daba un impacto falso —sonido y polvo— y luego un tirón hacia abajo)
                     if TileTypes.hitBreaks(t) and level.canBreak == false then broke = true end   -- (la roca agrietada no cede)
@@ -44,6 +43,8 @@ function PlayerAdventure:updateGroundPound(dt, level)
                         if not t.thinIce then fx(self, 'block_break', (c-1)*T, (r-1)*T) end   -- (hielo: crackIce)
                     elseif how == 'toggle' then
                         fx(self, 'switch_hit', (c-1)*T, (r-1)*T)
+                    elseif how == 'held' then            -- (la Campana del Eco escucha: lo pulsará el eco)
+                        Sound.play('echoListen', 0.7)
                     end
                 end
             end

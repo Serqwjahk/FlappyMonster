@@ -383,14 +383,15 @@ function PlayerAdventure:moveAndCollide(level, dx, dy)
                 y = edge + hh; self.vy=0
                 -- Cabezazo: rompe bloques rompibles y cambia los ON/OFF (desde abajo)
                 local c, r = math.floor(px/T)+1, math.floor((y-hh-2)/T)+1
-                local how = (t.breakable or t.toggle or t.thinIce) and level:hitTile(c, r, 'head')
-                if how and level.echoEar then level.echoEar(c, r, 'head') end   -- (la Campana del Eco lo graba)
+                local how = (t.breakable or t.toggle or t.thinIce) and level:playerHitTile(c, r, 'head')
                 if how == 'crack' then
                     -- (hielo fino: los efectos los hace crackIce / el evento del servidor)
                 elseif how == 'break' then
                     if not t.thinIce then fx(self, 'block_break', (c-1)*T, (r-1)*T) end
                 elseif how == 'toggle' then
                     fx(self, 'switch_hit', (c-1)*T, (r-1)*T)
+                elseif how == 'held' then                -- (la Campana del Eco escucha: lo pulsará el eco)
+                    Sound.play('echoListen', 0.7)
                 elseif not self.crouching then       -- (saltitos agachado en un túnel: sin "bonk")
                     Sound.play('headBump')
                 end
