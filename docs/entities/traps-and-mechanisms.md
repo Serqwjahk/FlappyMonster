@@ -155,6 +155,27 @@ Beetles respawn in 6 s. The mouths wing is unchanged.
   see"). Closing waits instead of pushing out (nothing gets stuck, nothing is shoved through a wall). No user verdict
   yet on looks, sounds or feel.
 
+## Echo Bell (`echobell`, 0.5.324)
+
+**Single player only** (`onSoloStart`; online it is not drawn and does nothing). Touch it and it LISTENS for `time` s
+(prop, default 20): every 1/20 s it records where the player is, the pose, the facing and what they stand on, plus every
+block they hit (head or ground pound: Activators, breakables; `level.echoEar`, called from PlayerCollision and
+PlayerGroundPound). When the time runs out, or the player touches it again, it RINGS: **the player goes back to where they
+touched it** (the camera cuts: `level.cameraCut`) and their **echo** (the monster, see-through, light blue, drawn as the
+time-trial ghost) does everything again from there while the player plays on.
+- The echo **weighs 1** (`level.echoes`, read by `systems/Weight`: it stands on what the player stood on, and rides it:
+  its height is kept relative to that body's top), **hits the same blocks at the same moment** (`Level:hitTile`: an
+  Activator changes again, a broken block stays broken) with their noise (the Gloomies go to it).
+- It does not hurt, cannot be hurt, picks nothing up, touches no checkpoint or goal (golden rule 7).
+- One echo at a time; a new recording replaces it. Dying while it listens cancels the recording.
+- A countdown bar over the player while it listens; a light flash when it rings; in dark levels the bell and the echo
+  give light (`lights()`).
+- Art: `assets/images/mechanisms/echobell/bell-Sheet.png` (3 frames 16x20: still, swing left, swing right;
+  `tools/art/world/make_echo_bell.py`). Sounds `echoListen`, `echoRing` (`tools/sounds/props.py`; not listened to yet).
+- The door's prop **`soloClose`** (s): in single player only, the door does not stay open and closes after that many
+  seconds; online it behaves as set above. Made for the bell: the echo opens it while you wait.
+- Used in the Templo del Eco ([progression-ideas § 7](../design/progression-ideas.md)). Harness `mechanics`: `eco`.
+
 ## Cracked wall in Adventure (`crackwall`, `breakBy = ram`, 0.5.323)
 
 The Flappy cracked wall ([flappy-campaign](../gameplay/flappy-campaign.md)) also works in Adventure (category Mecanismos).

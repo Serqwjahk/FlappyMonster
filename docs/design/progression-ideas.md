@@ -25,7 +25,7 @@ for the doors that remain.
 |---|---|---|---|---|
 | 1 | **The runaway goal** (BUILT 0.5.320, § 5) | a Crabby steals the goal flag and runs through the level; cut it off by the high or low route | `canon_trampolines` | new goal thief |
 | 2 | **There and back** (BUILT 0.5.318-319, § 4) | the goal is beside the start, out of reach; the far end sets off the tide, and the way back is the same terrain, flooded, with other routes | `bahia_de_las_mareas` | level work, existing flood |
-| 3 | **Your echo** | a bell records your next seconds; then a ghost repeats them and weighs, presses and holds like you: you cooperate with yourself | `templo_del_eco` | new system, the most expensive online |
+| 3 | **Your echo** | a bell records your next seconds; then a ghost repeats them and weighs, presses and holds like you: you cooperate with yourself | `templo_del_eco` | new system, the most expensive online (§ 7: BUILT 0.5.324) |
 | 4 | **The enemy is the tool** (BUILT 0.5.323, § 6) | no switch: bait a Beetle into charging the cracked wall | `templo_de_los_pesos` | new reaction of the Beetle + a wall for Adventure |
 | 5 | **One seed, three places** | carry one seed; each planting spot opens a different route, all reach the end | `senda_del_dosel` (no door today) | level work |
 | 6 | **The way closes behind** | everything starts open and collapses / freezes / fills as you pass: choose a branch, no return | `bajo_el_hielo` | level work + maybe a collapsing tile |
@@ -115,3 +115,25 @@ parts of the level that progress needs.**
 - **Online:** the walls are entities of the shared simulation; their state travels.
 - The level has generated parts; PATCHED (`tools/levelgen/templo_embestidas.py`), never rebuilt. A sign by the first wall:
   «…You need something with a horn… and a very bad temper». The user plays it and decides.
+
+## 7. Idea 3, your echo: `templo_del_eco` (BUILT 0.5.324, the user's direction 2026-12-20)
+
+How the bell works: [Echo Bell](../entities/traps-and-mechanisms.md#echo-bell-echobell-05324). The user chose, on the
+draft: **when the bell rings, the player goes back to it** (not "stay where you are and the echo starts at the bell").
+
+- **The Echo Bell** (`echobell`, Mecanismos, single player only): touch it and it listens (22 s here); when it rings you
+  go back to it and your see-through echo repeats what you did: it weighs, hits the Activators and bricks you hit, and
+  makes their noise.
+- **In the temple:** the bell stands beside the great door (60,45). The door (63,45) now closes 8 s after opening, in
+  single player only (`soloClose`); its Activator stays in the left wing (8,25), about 15 s away by the central shaft and
+  the row-28 corridor, so alone you never make it back. Record the climb to the Activator, go back to the bell, wait at
+  the door: the echo hits it, the door opens, and the noise pulls the Gloomies to the echo, far from you.
+- The balcony sign (45,12) now names the Activator (online it is still true) and its camera shows the door AND the bell; a
+  sign beside the bell (single player) explains it.
+- **Online:** no bell; the door stays open from its Activator as before.
+- **Not built from the draft:** the scale at the OFF-block bridge (the bridge already has its own Activator and the level
+  needed nothing more), and the second Activator inside the door: two Activators on one door add up as ONE signal
+  (`Level:signal` is an OR), so the second hit would not open it, and nothing past the door drops you back west (the
+  checkpoint at 66 is inside). The echo weighs on scales anyway (tested), ready for another level.
+- The level has hand edits: PATCHED (`tools/levelgen/eco_campana.py`), never rebuilt. The user plays it and decides
+  (the 22 s and the 8 s are guesses: no bot climbed the shaft).

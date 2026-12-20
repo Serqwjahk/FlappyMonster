@@ -258,7 +258,28 @@ def thunder_crackle():
     return mix(sp, buzz)
 
 
+def _bell(f0, d, k=1.0):
+    """Una campana de bronce: parciales inarmónicos (1, 2, 2,4, 3, 4,1) que se apagan a ritmos distintos"""
+    out = np.zeros(n_(d))
+    for r, a, dec in ((0.5, 0.35, 1.0), (1.0, 1.0, 0.7), (1.2, 0.45, 0.5), (1.5, 0.3, 0.35), (2.0, 0.5, 0.3), (2.7, 0.22, 0.18)):
+        out += np.sin(2 * np.pi * f0 * r * t_(d) * (1 + 0.0007 * np.sin(2 * np.pi * 5 * t_(d)))) * a * env(n_(d), 0.002, dec * d * 0.45 * k)
+    strike = band(noise(0.03), 1500, 6000) * env(n_(0.03), 0.001, 0.008) * 0.4
+    return mix(out, strike)
+
+
+def echo_listen():
+    """La Campana del Eco empieza a escuchar: un «ting» agudo y corto (0,6 s)"""
+    return _bell(1320, 0.6, 0.6)
+
+
+def echo_ring():
+    """La Campana del Eco suena: gong grave y largo con su eco (1,8 s)"""
+    b = _bell(392, 1.8)
+    return mix(b, at(_bell(392, 1.2) * 0.25, 0.32), at(_bell(392, 0.9) * 0.1, 0.64))
+
+
 SOUNDS = {
+    'echo_listen': echo_listen, 'echo_ring': echo_ring,
     'thunder_blast': thunder_blast, 'thunder_crackle': thunder_crackle,
     'gravity_in': gravity_in, 'gravity_out': gravity_out, 'gravity_low_amb': gravity_low_amb, 'gravity_high_amb': gravity_high_amb,
     'timer_press': timer_press,

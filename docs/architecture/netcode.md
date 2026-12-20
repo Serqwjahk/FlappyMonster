@@ -234,6 +234,7 @@ v141: the loose spike is smaller (10x11 art px) and its hurt zone fits the spike
 v142: packed snow hides things (`buries`, like suspicious sand).
 v143-144: the Mirror's Mind bosses (`mirror_mind`, then `mirror_hero`).
 v148: two new Starway levels (`nubes_de_cristal`, `observatorio_estelar`) in the online race list.
+v168: new type `echobell`, the Echo Bell (0.5.324: single player only, always at rest online; the Templo del Eco changes).
 v167: the cracked wall in Adventure (0.5.323: intact = at rest, its broken state travels; the Templo de los Pesos changes).
 v166: new entity type `flagthief` (0.5.320; single player only: online it is inert and never sent).
 v165: the `powerup` pickup (new entity type) and fire resistance (0.5.317: own state index 51, `PF_FIREPROOF`).

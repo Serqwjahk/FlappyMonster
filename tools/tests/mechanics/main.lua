@@ -7904,6 +7904,60 @@ function cases.muro_embestida()
          tostring(still), tostring(broke), tostring(passed), tostring(w2.state == 'intact')))
 end
 
+-- LA CAMPANA DEL ECO (progression-ideas § 7): tocarla escucha; el cabezazo al Activador se graba; al acabar el tiempo el
+-- jugador VUELVE a la campana y su eco golpea el Activador en el mismo momento (la puerta con `soloClose` vuelve a abrirse
+-- mientras él espera); el eco pesa (Weight) sobre lo que pisaba; online (sin onSoloStart) la campana no hace nada
+function cases.eco()
+    local function scene()
+        local level, es = room(30, 10, { { 12, 7, 'switch_off' } },
+            { { type = 'echobell', col = 3, row = 9, props = { time = 8 } },
+              { type = 'door', col = 22, row = 9, props = { id = 1, soloClose = 3 } } })
+        level.links = { { col = 12, row = 7, to = 1 } }
+        return level, es[1], es[2]
+    end
+    local parts, ok = {}, true
+    local function want(c, msg) parts[#parts + 1] = (c and '' or 'NO ') .. msg; ok = ok and c end
+    -- online: nada
+    local lv0, bell0 = scene()
+    local pa0 = playerAt(lv0, 3, 9)
+    run(lv0, pa0, 0.5, nil, { bell0 })
+    want(bell0.state == 'off' and not lv0.echoEar, 'online no escucha')
+    -- un jugador
+    local level, bell, door = scene()
+    bell:onSoloStart(level); door:onSoloStart(level)
+    local pa = playerAt(level, 3, 9)
+    local x0 = pa.x
+    run(level, pa, 0.2, nil, { bell, door })
+    want(bell.state == 'listen', 'tocarla escucha')
+    pa.x = (12 - 0.5) * T
+    clear(); stub.state.jump_pressed = true; stub.state.jump = true
+    run(level, pa, 0.1, nil, { bell, door }); clear()
+    run(level, pa, 1, nil, { bell, door })
+    want(name(level, 12, 7) == 'switch_on' and #bell.rec.ev == 1, 'el cabezazo se graba')
+    for _ = 1, 10 * 60 do if bell.echo then break end; run(level, pa, 1 / 60, nil, { bell, door }) end
+    want(bell.state == 'idle' and bell.echo and math.abs(pa.x - x0) < 4, ('vuelve a la campana (x %d → %d)'):format(x0, pa.x))
+    want(door.state == 'closed', 'la puerta ya se cerró (' .. door.state .. ')')
+    local tHit
+    for i = 1, 4 * 60 do
+        run(level, pa, 1 / 60, nil, { bell, door })
+        if not tHit and name(level, 12, 7) == 'switch_off' then tHit = i / 60 end
+    end
+    want(tHit ~= nil, ('el eco golpea el Activador (a los %.2f s)'):format(tHit or -1))
+    want(door.state ~= 'closed', 'y la puerta se abre (' .. door.state .. ')')
+    want(math.abs(pa.x - x0) < 4, 'el jugador sigue en la campana')
+    -- el eco pesa en lo que pisa y va con ello
+    local Weight = require 'src/world/systems/Weight'
+    local body = { y = 300, getOuterBounds = function(b) return { x = 0, y = b.y, w = 64, h = 8 } end }
+    level.echoes = { { standBody = body } }
+    local _, _, w = Weight.stack(body, level)
+    local echo = { d = { { x = 10, y = 280, frame = 1, facing = 1, body = body, dy = -20 },
+                         { x = 20, y = 280, frame = 1, facing = 1, body = body, dy = -20 } } }
+    body.y = 340
+    local _, ey = bell.posAt(echo, 0.02)
+    want(w == 1 and ey == 320, ('pesa %s; de pie en algo que baja, baja con ello (y %s)'):format(tostring(w), tostring(ey)))
+    check('eco', ok, table.concat(parts, '; '))
+end
+
 -- En el TEMPLO DE LOS PESOS: alguien quieto delante de cada muro agrietado; el Escarabajo de esa sala lo ve y lo rompe
 function cases.templo_muros()
     local out, ok = {}, true
@@ -7987,7 +8041,7 @@ function love.load()
                          'puffer_through', 'puffer_concave', 'puffer_cycle', 'puffer_dry', 'flyer_anim', 'vuelo_libre', 'boxed_in',
                          'bloque_roto', 'activador', 'tramp_avanza', 'tramp_pinchos', 'tramp_enfriado', 'ping_icono',
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto',
-                         'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'espejo', 'espejo_escala', 'espejo_fondo', 'islas_escenas', 'roca_bomba', 'cartel_viento', 'tramp_saltos', 'llave', 'nieve_esconde', 'deco_soporte', 'fabrica', 'editor_pinchos', 'tapa_base', 'manzana', 'meta', 'ladron', 'ladron_canon', 'giro_centro', 'muro_embestida', 'templo_muros',
+                         'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'espejo', 'espejo_escala', 'espejo_fondo', 'islas_escenas', 'roca_bomba', 'cartel_viento', 'tramp_saltos', 'llave', 'nieve_esconde', 'deco_soporte', 'fabrica', 'editor_pinchos', 'tapa_base', 'manzana', 'meta', 'ladron', 'ladron_canon', 'giro_centro', 'muro_embestida', 'templo_muros', 'eco',
                          'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'cryo_hielo', 'hielo_empuje', 'cryo_power', 'minicinematica', 'lava', 'lava_nadar', 'resistencia_fuego', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
                          'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_inercia', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'cinta_subirse', 'cinta_despegarse', 'cinta_red', 'cinta_colgado', 'cinta_banda', 'cinta_editor', 'cinta_jefe_cuerpo', 'cinta_cliente', 'cinta_banda_firme', 'cinta_cliente_base', 'cinta_enemigos_bajan', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'soplon_cobijo', 'cargar_encendida', 'bomba_en_manos', 'vacio', 'proyectil_huerfano', 'impulso', 'apretado', 'traspasable_espejo', 'aire_tiempo_real', 'nave_techo', 'jefes_equilibrio', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
                          'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_paso', 'planta_come', 'planta_bomba',

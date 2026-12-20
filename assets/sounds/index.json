@@ -96,6 +96,8 @@
     {"id": "icebergSink", "file": "assets/sounds/props/iceberg_sink.wav", "note": "… y se hunde · 0.5.68, no escuchado aún por el usuario"},
     {"id": "windWarn", "file": "assets/sounds/props/wind_warn.wav", "note": "aviso de la Ventisca · 0.5.68, no escuchado aún por el usuario"},
     {"id": "windGust", "file": "assets/sounds/props/wind_gust.wav", "note": "la racha · 0.5.68, no escuchado aún por el usuario"},
+    {"id": "echoListen", "file": "assets/sounds/props/echo_listen.wav", "note": "la Campana del Eco empieza a escuchar · 0.5.324, no escuchado aún por el usuario"},
+    {"id": "echoRing", "file": "assets/sounds/props/echo_ring.wav", "echo": 1, "note": "la Campana del Eco suena y empieza el eco · 0.5.324, no escuchado aún por el usuario"},
     {"id": "timerPress", "file": "assets/sounds/props/timer_press.wav", "note": "se pulsa el Botón temporizador · 0.5.251, no escuchado aún por el usuario"},
     {"id": "bubblesUp", "file": "assets/sounds/props/bubbles_up.wav", "gain": 0.6, "note": "borboteo de las Burbujas arriba · 0.5.250, no escuchado aún por el usuario"},
     {"id": "thunderBlast", "file": "assets/sounds/props/thunder_blast.wav", "gain": 1.35, "note": "el Bloque Trueno revienta · 0.5.253, no escuchado aún por el usuario"},

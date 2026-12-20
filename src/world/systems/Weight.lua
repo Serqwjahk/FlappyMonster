@@ -49,6 +49,10 @@ function Weight.stack(base, level, except)
                 frontier[#frontier + 1] = pa                 -- (una caja apoyada en su cabeza también pesa)
             end
         end
+        -- (el ECO de la Campana — types/mechanisms/echobell —: pesa como un jugador, de pie donde lo estuvo él)
+        for _, ec in ipairs(level.echoes or {}) do
+            if not seen[ec] and ec.standBody == cur then seen[ec] = true; w = w + 1 end
+        end
         for _, e in ipairs(level.liveEntities or {}) do
             if not seen[e] and Weight.counts(e, except) and restsOn(e, b) then
                 seen[e] = true

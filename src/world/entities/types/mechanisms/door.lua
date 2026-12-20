@@ -78,6 +78,17 @@ function Door:isGhost() return (self.k or 0) >= 1 end
 function Door:interact() return nil end
 function Door:collect() return false end
 
+-- Un jugador (AdventureState): con `soloClose`, la puerta no se queda abierta y se cierra a los N s (online, como siempre)
+function Door:onSoloStart()
+    local n = tonumber(self.props.soloClose) or 0
+    if n > 0 then
+        local p = {}
+        for k, v in pairs(self.props) do p[k] = v end
+        p.stay, p.closeAfter = false, n
+        self.props = p
+    end
+end
+
 function Door:isle() return Isles.of(self.levelRef, self.props.isle) end
 
 -- ── Red ─────────────────────────────────────────────────────────────────────────
@@ -306,6 +317,10 @@ return {
           help = 'Si no: se cierra a los segundos de abajo, o (con 0) se abre y se cierra con cada salto' },
         { key = 'closeAfter', kind = 'number', label = 'Se cierra a los (s)', group = 'Puerta', default = 0, min = 0, max = 60, step = 0.5,
           showIf = function(p) return p.stay == false end, help = '0 = se cierra cuando su Activador vuelve a saltar' },
+        { key = 'soloClose', kind = 'number', label = 'En un jugador: se cierra a los (s)', group = 'Puerta', default = 0,
+          min = 0, max = 60, step = 0.5, showIf = function(p) return (p.source or 'switch') == 'switch' end,
+          help = '0 = nada cambia. Si no: SOLO en un jugador no se queda abierta y se cierra a los N s (la Campana del Eco: '
+              .. 'el eco la abre mientras esperas). Online sigue como arriba' },
         { key = 'openTime', kind = 'number', label = 'Tarda en abrirse (s)', group = 'Puerta', default = 0.8, min = 0.1, max = 4, step = 0.1 },
     },
     editor = { draw = drawIcon },
