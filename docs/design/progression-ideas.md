@@ -116,7 +116,7 @@ parts of the level that progress needs.**
 - The level has generated parts; PATCHED (`tools/levelgen/templo_embestidas.py`), never rebuilt. A sign by the first wall:
   «…You need something with a horn… and a very bad temper». The user plays it and decides.
 
-## 7. Idea 3, your echo: `templo_del_eco` (BUILT 0.5.324, the user's direction 2026-12-20)
+## 7. Idea 3, your echo: `templo_del_eco` (BUILT 0.5.324-325, passed by the user)
 
 How the bell works: [Echo Bell](../entities/traps-and-mechanisms.md#echo-bell-echobell-05324). The user chose, on the
 draft: **when the bell rings, the player goes back to it** (not "stay where you are and the echo starts at the bell").
@@ -134,6 +134,7 @@ draft: **when the bell rings, the player goes back to it** (not "stay where you 
 - **The user's playtest (0.5.325):** "quite good"; but hitting the Activator late in the recording opened the door for
   real, it was still open when they were sent back, and they passed without the echo. Now, while the bell listens, an
   Activator only remembers the hit; the echo presses it.
+- **Played and passed by the user on 0.5.325 (2026-12-20): "all OK".**
 - **Not built from the draft:** the scale at the OFF-block bridge (the bridge already has its own Activator and the level
   needed nothing more), and the second Activator inside the door: two Activators on one door add up as ONE signal
   (`Level:signal` is an OR), so the second hit would not open it, and nothing past the door drops you back west (the
