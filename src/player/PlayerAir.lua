@@ -166,8 +166,8 @@ function PlayerAdventure:updateSplash(dt, level)
         return
     end
     local hx, hy = self:getHeadPoint()
-    local headUnder = level:liquidAt(hx, hy - SPLASH_HYST) ~= nil   -- claramente bajo el agua
-    local headOut   = level:liquidAt(hx, hy + SPLASH_HYST) == nil   -- claramente fuera
+    local headUnder = level:fluidAt(hx, hy - SPLASH_HYST) ~= nil   -- claramente bajo el agua
+    local headOut   = level:fluidAt(hx, hy + SPLASH_HYST) == nil   -- claramente fuera
     if st == 'out' then
         playSplash(self, self.liquid, 'in')
         st = headUnder and 'under' or 'wading'

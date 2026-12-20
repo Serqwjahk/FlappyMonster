@@ -72,6 +72,8 @@
     {"id": "airGasp", "file": "assets/sounds/water/air_gasp.ogg", "gain": 0.85},
     {"id": "waterSplash", "file": "assets/sounds/water/splash_in.ogg"},
     {"id": "waterSplashOut", "file": "assets/sounds/water/splash_out.ogg"},
+    {"id": "lavaSplash", "file": "assets/sounds/lava/splash_in.wav", "note": "el jugador cae en la lava"},
+    {"id": "lavaSplashOut", "file": "assets/sounds/lava/splash_out.wav", "note": "el jugador sale de la lava"},
     {"id": "drowning", "file": "assets/sounds/water/drowning.ogg", "stream": true},
     {"id": "glugluglu", "file": "assets/sounds/water/glugluglu.ogg", "gain": 0.8},
     {"id": "pointGain", "file": "assets/sounds/mechanics/point_gain.wav", "note": "zona de puntos"},

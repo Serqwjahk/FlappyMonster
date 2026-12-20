@@ -1023,6 +1023,70 @@ function cases.lava()
     check('lava', ok, table.concat(parts, ' · '))
 end
 
+-- NADAR EN LA LAVA (0.5.315): un pozo de 4 casillas. Quieto: se hunde despacio y quema, otra vez tras la invulnerabilidad,
+-- sin rebotar; a brazadas (pulsando saltar a un ritmo humano) sale vivo a la orilla; con `fire_resist` no quema; un bot
+-- inmortal rebota como siempre; con hazardDmg 0 mata de un toque; y lo que busca agua no la ve
+function cases.lava_nadar()
+    local Difficulty = require 'src/core/Difficulty'
+    local function pit()
+        local put = {}
+        for r = 5, 9 do for c = 2, 15 do if c < 6 or c > 10 then put[#put + 1] = { c, r, 'solid' } end end end
+        for r = 5, 9 do for c = 6, 10 do put[#put + 1] = { c, r, 'danger' } end end
+        return room(16, 10, put)
+    end
+    local function drop(setup, secs, each)
+        local level = pit()
+        local pa = PlayerAdventure:new(7.5 * T, 3 * T)
+        pa.hpMax, pa.hp = 3, 3
+        if setup then setup(pa, level) end
+        level.players = { pa }
+        clear()
+        local r = { top = 1e9, hits = 0 }
+        local hp = pa.hp
+        for i = 1, math.floor(secs * 60) do
+            if each then each(i, pa) end
+            pa:update(1 / 60, level)
+            if pa.hp < hp and not pa.dying then r.hits = r.hits + 1 end
+            hp = pa.hp
+            if pa.inWater and not r.inAt then r.inAt = i end
+            if r.inAt then
+                r.top = math.min(r.top, pa.vy)
+                if i == r.inAt + 60 then r.y1 = pa.y end
+                if i == r.inAt + 90 then r.y2 = pa.y end
+            end
+            if pa.dying then r.died = i / 60; break end
+            if pa.onGround and not pa.inWater then r.out = r.out or i / 60 end
+        end
+        clear()
+        return r, pa, level
+    end
+    local still, pa0, lv0 = drop(nil, 8)
+    local sink = still.y2 and (still.y2 - still.y1) / 0.5 or 1e9                          -- (px/s hundiéndose)
+    local okStill = still.died and still.died > 2.5 and still.hits == 2 and still.top >= 0 and sink > 15 and sink < 90
+    local function mash(every) return function(i, pa)
+        stub.state.right = true
+        if i % every == 0 then stub.state.jump_pressed, stub.state.jump = true, true elseif i % every == 4 then stub.state.jump = false end
+    end end
+    local out, pa1 = drop(nil, 6, function(i, pa) if i > 45 then mash(12)(i, pa) end end)      -- (tarda en reaccionar; 5 por segundo)
+    local slow, pa2 = drop(nil, 8, function(i, pa) if i > 45 then mash(20)(i, pa) end end)     -- (3 por segundo)
+    local okOut = out.out and pa1.hp >= 1 and not out.died
+    local resist, pa3 = drop(function(pa) pa.effects = { fire_resist = 99 } end, 8)
+    local okRes = resist.hits == 0 and not resist.died and pa3.inWater
+    local bot = drop(function(pa) pa.immortal = true end, 2)
+    local okBot = bot.hits == 0 and not bot.died
+    local lvK = pit(); lvK.difficulty = 'xtra'
+    Difficulty.bind(lvK)
+    local xtra = drop(function(pa) pa.hp = 3 end, 3)
+    local want0 = Difficulty.k('hazardDmg', 1)
+    Difficulty.bind(nil)
+    local okX = want0 ~= 0 or (xtra.died and xtra.hits == 0)
+    local okDry = lv0:liquidAt(7.5 * T, 6 * T) == nil and lv0:lavaAt(7.5 * T, 6 * T) ~= nil and lv0:fluidAt(7.5 * T, 2 * T) == nil
+    check('lava_nadar', okStill and okOut and okRes and okBot and okX and okDry,
+        ('quieto: muere a los %s s, %d golpes antes, se hunde a %.0f px/s, vy mínima %.0f · 5 brazadas/s: sale a los %s s con %s de vida · 3/s: sale %s, muere %s, vida %s · con resistencia: %d golpes · bot: %d golpes, muere=%s · hazardDmg %s: muere a los %s s · no es agua=%s'):format(
+            tostring(still.died), still.hits, sink, still.top, tostring(out.out), tostring(pa1.hp), tostring(slow.out), tostring(slow.died), tostring(pa2.hp),
+            resist.hits, bot.hits, tostring(bot.died), tostring(want0), tostring(xtra.died), tostring(okDry)))
+end
+
 -- Ahogarse con el nivel ya GANADO (invulnerable) o congelado: no mata; sin eso, sí
 function cases.ahogo_ganado()
     local res = {}
@@ -7685,7 +7749,7 @@ function love.load()
                          'bloque_roto', 'activador', 'tramp_avanza', 'tramp_pinchos', 'tramp_enfriado', 'ping_icono',
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto',
                          'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'espejo', 'espejo_escala', 'espejo_fondo', 'islas_escenas', 'roca_bomba', 'cartel_viento', 'tramp_saltos', 'llave', 'nieve_esconde', 'deco_soporte', 'fabrica', 'editor_pinchos', 'tapa_base', 'manzana', 'meta',
-                         'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'cryo_hielo', 'hielo_empuje', 'cryo_power', 'minicinematica', 'lava', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
+                         'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'cryo_hielo', 'hielo_empuje', 'cryo_power', 'minicinematica', 'lava', 'lava_nadar', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
                          'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_inercia', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'cinta_subirse', 'cinta_despegarse', 'cinta_red', 'cinta_colgado', 'cinta_banda', 'cinta_editor', 'cinta_jefe_cuerpo', 'cinta_cliente', 'cinta_banda_firme', 'cinta_cliente_base', 'cinta_enemigos_bajan', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'soplon_cobijo', 'cargar_encendida', 'bomba_en_manos', 'vacio', 'proyectil_huerfano', 'impulso', 'apretado', 'traspasable_espejo', 'aire_tiempo_real', 'nave_techo', 'jefes_equilibrio', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
                          'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_paso', 'planta_come', 'planta_bomba',
                          'accesibilidad' }) do   -- (accesibilidad al final: usa el azar y puffer_concave depende del que dejan los de antes)

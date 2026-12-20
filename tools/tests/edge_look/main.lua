@@ -827,7 +827,8 @@ case('de_dia', function()
     forward()
     local prev = Settings.edge
     Settings.edge = 'shader'
-    local st = scene('jardin_gummies', { frames = 40 })
+    -- (la superficie, fija: el usuario la sube y la baja en el editor, y bajo ella el filo sí hace falta)
+    local st = scene('jardin_gummies', { frames = 40, prep = function(st) st.level.surfaceRow = 22 end })
     local cv = love.graphics.newCanvas(WINDOW_W, WINDOW_H)
     local owners, names = { st.player }, { 'monstruo' }
     for _, e in pairs(st.enemies) do
@@ -840,6 +841,52 @@ case('de_dia', function()
     love.timer.getTime = realGetTime
     Settings.edge = prev
     check('de_dia', #bad == 0, ('%d personajes de día con contraste: con filo %s'):format(#owners, #bad == 0 and 'ninguno' or table.concat(bad, ' ')))
+end)
+
+-- BAJO LA LAVA (0.5.315, src/fx/LavaView.lua): con la cabeza dentro la pantalla se tiñe de naranja y más en los bordes;
+-- con `fire_resist`, menos; fuera, nada. SHOT=1: edge_lava_*.png (dentro, con resistencia, metido a medias y la cascada)
+case('bajo_lava', function()
+    love.timer.getTime = realGetTime
+    local LavaView = require 'src/fx/LavaView'
+    local function look(name, depth, resist)
+        local st = scene('caldera_roja', { frames = 2 })
+        local lv, spot = st.level, nil
+        for c = 8, math.floor(lv.widthPx / 64) - 8 do
+            for r = 2, math.floor(lv.heightPx / 64) - 3 do
+                if not spot and lv:getDef(c, r).lava and lv:getDef(c, r + 1).lava and not lv:getDef(c, r - 1).lava
+                    and lv:getDef(c, r - 1).collision == 'none' and lv:getDef(c + 1, r).lava then spot = { c, r } end
+            end
+        end
+        local pa = st.player
+        pa.x, pa.y, pa.vx, pa.vy = spot[1] * 64, (spot[2] - 1) * 64 + depth, 0, 0
+        pa.effects = pa.effects or {}
+        pa.effects.fire_resist = resist and 99 or nil
+        pa.invT, pa.hp = 99, pa.hpMax
+        st:update(1 / 60)
+        pa.x, pa.y = spot[1] * 64, (spot[2] - 1) * 64 + depth
+        st.camX = math.max(0, math.min(lv.widthPx - WINDOW_W, pa.x - WINDOW_W / 2))
+        st.camY = math.max(0, math.min(lv.heightPx - WINDOW_H, pa.y - WINDOW_H / 2))
+        lv._lavaK = LavaView.want(lv, pa)                          -- (sin esperar al fundido)
+        local k = lv._lavaK
+        local cv = love.graphics.newCanvas(WINDOW_W, WINDOW_H)
+        love.graphics.setCanvas(cv); love.graphics.clear(0, 0, 0, 1)
+        st:render(); love.graphics.setCanvas(cv); st:render()     -- (dos: el primero marca quién está dentro)
+        love.graphics.setCanvas()
+        local img = cv:newImageData()
+        if os.getenv('SHOT') == '1' then img:encode('png', 'edge_lava_' .. name .. '.png') end
+        local function warm(x0, y0)                                -- (rojo menos azul, de media en 60x60)
+            local s = 0
+            for y = y0, y0 + 59, 4 do for x = x0, x0 + 59, 4 do local r, _, b = img:getPixel(x, y); s = s + r - b end end
+            return s / 225
+        end
+        return k, warm(2, WINDOW_H - 62)
+    end
+    local k0, e0 = look('fuera', -200, false)
+    local kw, ew = look('medio', 2, false)
+    local k1, e1 = look('dentro', 90, false)
+    local kr, er = look('resistencia', 90, true)
+    check('bajo_lava', k0 == 0 and kw > 0.2 and kw < 0.7 and k1 == 1 and kr > 0.1 and kr < 0.5 and e1 > er,
+        ('fuerza: fuera %.2f, medio %.2f, dentro %.2f, con resistencia %.2f · naranja en la esquina: %.2f, %.2f, %.2f, %.2f'):format(k0, kw, k1, kr, e0, ew, e1, er))
 end)
 
 -- Capturas de escenas de verdad en modo shader (SHOT=1): para mirarlas

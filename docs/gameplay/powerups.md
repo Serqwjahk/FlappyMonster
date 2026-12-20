@@ -44,6 +44,9 @@ hold / press" (`Settings.wheelToggle`). Not openable while dying, after the fini
 **SP / server / client:** single player only for now (power-ups are off online); every effect is plain player state so
 it can go online later (the shield and size would travel in the own state; `Protocol.VERSION` + 1 then).
 
+**Prepared, not built:** fire resistance (the user, 2026-12-19). `pa:fireResist()` reads the effect `fire_resist`; lava and
+its view effect already ask it ([tiles](tiles-and-blocks.md), Lava). Other fire would have to ask it too.
+
 **How to add a power-up:** a file in `src/world/powerups/` + its name in `Powerups.lua`'s list, an icon in
 `make_powerups.py` (same order), lang keys `powerup.<id>` / `.desc`, and its effect in `PlayerPowerups.lua`
 (`usePowerup` / `tickEffects`); a test in `flappy_flight powerups`.

@@ -20,7 +20,7 @@ function PlayerAdventure:updateGroundPound(dt, level)
         if self.dying then return end
         if self.gpT >= GP_WINDUP then self.gpPhase, self.gpT = 'fall', 0 end
     else
-        self.vy = GP_SPEED * (self.inWater and GP_WATER or 1)
+        self.vy = GP_SPEED * (self.inWater and (self.liquid and self.liquid.gpMult or GP_WATER) or 1)
         self:moveSteps(level, 0, self.vy * dt)
         if self.dying then return end
         if self.onGround then

@@ -174,7 +174,8 @@ aire_tiempo_real`.
 
 - **Enemies:** the common prop `onTouch` now defaults to `hurt` (1 HP, every difficulty); a placement set by hand to
   "Mata" / "Nada" keeps it (no level in the repo sets it).
-- **Hazards:** `hazardDmg` above, through `PlayerAdventure:hazardHit` (hurt + a hop, so nobody stays standing in lava).
+- **Hazards:** `hazardDmg` above, through `PlayerAdventure:hazardHit` (hurt + a hop); lava burns
+  with the same number and no hop, once per invulnerability (`lavaBurn`, 0.5.315: the player swims in it).
 - **Still lethal:** falling out of the level, drowning, being crushed, the 10-minute limit, and the bosses' own attacks
   (the user: bosses stay as they are; the Evil Ship and the Mega Crabby have hit boxes that kill). Invulnerability and
   food unchanged (the user).

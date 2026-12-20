@@ -261,6 +261,11 @@ duration (the drowning kills when its audio ends, `DROWN_AUDIO_DUR`) and the sam
 Focus (0.5.15): on PC the game keeps sounding without window focus (the sound test is used with other windows in
 front); levels still pause. On phones the app in the background is silent.
 
+## Lava splashes (0.5.315)
+
+`lavaSplash` / `lavaSplashOut` (`assets/sounds/lava/`, made by `tools/sounds/lava.py`): the player enters or leaves lava,
+thick and low. Nobody has listened to them yet.
+
 ## The Mirror's mind sounds (2026-12-17)
 
 `tools/sounds/mirror.py fake skip` → `assets/sounds/bosses/mirror/fake.wav` (`mirrorFake`: a false memory dissolving

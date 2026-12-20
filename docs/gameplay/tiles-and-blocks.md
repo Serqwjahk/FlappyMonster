@@ -330,6 +330,24 @@ block and a boss-wall material.
 Used in `templo_del_eco` and `cripta_del_silencio`, with ruined walls on the plane (`ruin()` in their modules). Not
 judged by the user yet (looks).
 
+## Lava (tile `danger`; swimmable since 0.5.315)
+
+The user: "pseudo solid, like water but super viscous, so you can swim in it and, with luck, swim out". The tile uses the
+material `lava` (`src/world/tiles/materials/lava.lua`, last in the list: its index travels in the own state): `contact =
+'kill'` + `viscous = true`, low gravity, heavy drag, and a weak stroke (`swim`).
+
+- **Only for the player.** It is NOT `liquid`: fish, drowning, freezing, floods and everything that asks `liquidAt` ignore
+  it. Ask `Level:lavaAt` / `lavaInBox`, or `fluidAt` (water, else lava). Enemies still burst; boxes still break.
+- **In it** the player sinks slowly (~40 px/s), each jump press is a stroke, and it burns (`pa:lavaBurn`): `hazardDmg` per
+  invulnerability window, without bounce or push; `hazardDmg` 0 (Xtra Extreme) kills at once. Leaving it always leaves
+  one jump. From a 4-cell pit on Normal: out in about 2 s with 1 HP lost; standing still, dead in about 3.5 s (3 HP).
+- **Who still bounces** (`pa:swimsLava()` = false, the old `hazardHit`): immortal bots (their navigation maps count on it),
+  boss bodies and Flappy flight.
+- **Future fire resistance:** `pa:fireResist()` = the effect `fire_resist`; no power-up gives it yet. With it lava does not
+  burn and the view effect drops to 35 %. Other kinds of fire do NOT ask it yet.
+- **Looks:** [fx-and-particles](../art/fx-and-particles.md) (`LavaView`, `LavaFx.cover`). Tests: `mechanics` cases
+  `lava_nadar`, `lava`; `edge_look` case `bajo_lava`.
+
 ## Spikes and their skins
 
 - Spikes are images too: assets/images/traps/spikes/spike.png (tile spikes, rotated/flipped for the 4 directions; falling spike) — SPIKE SKINS: level JSON `"spikeSkin": "ice"` (editor Nivel → Fondo y clima → Pinchos; `src/world/level/SpikeSkins.lua` LIST = id + PNG, new skin = PNG + one line) → `spike_ice.png` (`tools/art/world/make_ice_spikes.py`) for tile AND falling spikes (spikefall/rainspike `wantsLevel` → `levelRef.spikeSkin`); render only. Set in the snowy levels (lago_helado, torre_viento, icy arenas; retheme 'snow' theme + make_jefe_nieve write it; their Crabbies are Icy Crabbies too: retheme `ICY_CRABS` swaps crabby/crabbytramp), crabby/spike.png and bosses/miniboss1/spike.png (stretched in height while they grow)

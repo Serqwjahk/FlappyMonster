@@ -9,7 +9,7 @@ Every tile registered in `src/world/tiles/Tiles.lua`. **Id** is stored in the le
 | 0 | `empty` | Vacío | Básicos | none | default |  |
 | 1 | `solid` | Piedra | Terreno | solid | stone | joins `ground` |
 | 2 | `platform` | Plataforma | Plataformas | oneway | stone | partial hitbox |
-| 3 | `danger` | Lava | Peligros | none | deadly | gives light |
+| 3 | `danger` | Lava | Peligros | none | lava | gives light |
 | 4 | `border` | Borde | Terreno | solid | stone | joins `ground` |
 | 9 | `water` | Agua | Líquidos | none | water |  |
 | 10 | `platform_drop` | Plataforma traspasable | Plataformas | oneway (drop-through) | wood | partial hitbox |
@@ -86,4 +86,4 @@ Every tile registered in `src/world/tiles/Tiles.lua`. **Id** is stored in the le
 
 ## Materials
 
-`src/world/tiles/materials/<name>.lua`: ash, basalt, deadly, deep_stone, default, dirt, frost_stone, grass, hurtful, ice, mud, sand, snow, stone, temple_stone, water, wood.
+`src/world/tiles/materials/<name>.lua`: ash, basalt, deadly, deep_stone, default, dirt, frost_stone, grass, hurtful, ice, lava, mud, sand, snow, stone, temple_stone, water, wood.

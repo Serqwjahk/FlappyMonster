@@ -1161,6 +1161,7 @@ function AdventureState:_renderScene()
     -- (el ZOOM — src/fx/CameraZoom.lua —: agranda lo que está en el mundo, alrededor del jugador; el HUD no)
     self.zoom:focus(self.player.x - self.camX, self.player.y - self.camY)
     self.zoom:push()
+    require('src/fx/LavaView').track(self.level, self.player)
     local scene = SceneLayers.draw(self.level, self.camX, self.camY, self.sceneCanvas, self.enemies, self._actorsFn,
                                    self.demo and self.demo.noSky)      -- (la escena terminada: src/fx/Edge.lua)
 

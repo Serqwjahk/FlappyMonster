@@ -139,6 +139,7 @@ function OnlineAdventureState:_renderScene()
         for i = #src, n + 1, -1 do src[i] = nil end
         lit = Darkness.build(self.level, self.camX, self.camY, src, self.enemyRenderers)
     end
+    require('src/fx/LavaView').track(self.level, (self.localPaInit and not self.ownData.isSpectator) and self.localPa or nil, self.remotePlayers)
     local scene = SceneLayers.draw(self.level, self.camX, self.camY, self.sceneCanvas, self.enemyRenderers, self._actorsFn, nil, reuse)
     self._sceneDrawn = true
     -- (la luz, encima; y los puntos luminosos encima de ella)

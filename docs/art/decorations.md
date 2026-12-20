@@ -80,6 +80,12 @@ just ABOVE the water, anchored 2 art px under the surface). Showcase arena `tool
 light), telescope, floating star (bobs, glows), constellation sign, moon flower (sub, faint light), cloud puff (front),
 star banner (waves). Cold, muted colours: only the lights shine (the user: the level must not distract).
 
+## The lava fall reaches what is below (0.5.315, the user)
+
+`lava_fall` used to be one cell long and hung in mid-air when placed high. Now it falls from its cell to the first block,
+platform, lava or water (at most 48 cells), repeating the middle rows of its sprite; on dry ground it ends in its puddle.
+The length is looked up again every 0.25 s (blocks break). Drawing only; a level needs no change.
+
 ## Decorations fall with their block (2026-12-17, the user)
 
 Each decoration of the level (not the background plane's) finds, the first time the level updates, the block that HOLDS

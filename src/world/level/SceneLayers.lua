@@ -18,6 +18,7 @@
 -- La oscuridad, los fragmentos, las ayudas y el HUD van DESPUÉS, fuera del lienzo: los pone cada estado.
 local IceDrips        = require 'src/fx/IceDrips'
 local LavaFx          = require 'src/fx/LavaFx'
+local LavaView        = require 'src/fx/LavaView'
 local Sky             = require 'src/fx/Sky'
 local Snowfall        = require 'src/fx/Snowfall'
 local Darkness        = require 'src/fx/Darkness'
@@ -145,6 +146,7 @@ function SceneLayers.draw(level, camX, camY, canvas, ents, actors, noSky, reuse)
         Particles.render(camX, camY)
         drawEntities(ents, true, camX, camY)              -- (por delante de los jugadores: pez globo, la red…)
     end
+    LavaFx.cover(level, camX, camY)                       -- (la lava, por encima de los jugadores que están dentro)
     level:renderFoliage(camX, camY)                       -- (decoraciones: por encima de entidades y jugadores)
     level:renderBubbles(camX, camY)                       -- (burbujas de agua y respiraderos: encima de todo menos el agua)
     Snowfall.render(level, camX, camY)                    -- (nieve cayendo: solo dibujo)
@@ -156,6 +158,7 @@ function SceneLayers.draw(level, camX, camY, canvas, ents, actors, noSky, reuse)
     love.graphics.pop()
     -- (la MENTE DEL ESPEJO — nivel con `mirror` —: la escena pasa por su efecto: gris pálido, onda, aberración, viñeta)
     if MirrorMind.active(level) then out = MirrorMind.apply(out, level, camX, camY) end
+    out = LavaView.apply(out, level)                      -- (el jugador local, bajo la lava: calor y viñeta)
     lastOut[canvas] = out
 
     -- ── Volver a donde se dibujaba y aplicar el efecto del agua ──

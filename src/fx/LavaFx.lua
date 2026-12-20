@@ -6,6 +6,8 @@
 -- Sprites: assets/images/fx/lava_fx.png (20x5: 4 cuadros de 5x5 — burbuja, burbuja
 -- grande, estallido, gota), de tools/art/world/make_world_art.py.
 --   LavaFx.render(level, camX, camY)   (justo después de dibujar el nivel)
+--   LavaFx.cover(level, camX, camY)    (tras los personajes) la lava por ENCIMA de quien está dentro: se le ve hundido;
+--                                      y las gotas al entrar y al salir. Quiénes: LavaView.track
 local SpriteStrip = require 'src/fx/SpriteStrip'
 
 local LavaFx = {}
@@ -86,6 +88,41 @@ function LavaFx.render(level, camX, camY)
             require('src/fx/Anim').clip('fx', frame):play(p.t, math.floor(p.x - camX), math.floor(p.y - camY), 0, SCALE)
         end
     end
+    love.graphics.setColor(1, 1, 1, 1)
+end
+
+local COVER_A = 0.35          -- (más tapaba al jugador, que además parpadea por la invulnerabilidad)
+local DROPS = 10
+local CTX = {}
+local function coverOne(level, p, camX, camY, danger)
+    if not p or not p.x or p.visible == false then return end
+    local T = TILE_PX
+    local inside = isLava(level:getDefAt(p.x, p.y + 14))
+    if inside ~= (p._lavaSeen or false) then
+        p._lavaSeen = inside
+        local list = level._lavaFx
+        if list then
+            for _ = 1, DROPS do
+                list[#list + 1] = { kind = 'drop', x = p.x + (math.random() - 0.5) * 40, y = p.y + 10, y0 = p.y + 14, t = 0,
+                                    vx = (math.random() - 0.5) * 260, vy = -220 - math.random() * 220 }
+            end
+        end
+    end
+    for r = math.floor((p.y - 34) / T) + 1, math.floor((p.y + 34) / T) + 1 do
+        for c = math.floor((p.x - 34) / T) + 1, math.floor((p.x + 34) / T) + 1 do
+            if isLava(level:getDef(c, r)) then
+                CTX.level, CTX.col, CTX.row, CTX.size, CTX.alpha = level, c, r, T, COVER_A
+                CTX.x, CTX.y = math.floor((c - 1) * T - camX), math.floor((r - 1) * T - camY)
+                danger.draw(danger, CTX)
+            end
+        end
+    end
+end
+function LavaFx.cover(level, camX, camY)
+    local danger = require('src/world/tiles/TileTypes').byName.danger
+    if not danger then return end
+    coverOne(level, level._lavaWho, camX, camY, danger)
+    for _, p in pairs(level._lavaOthers or {}) do coverOne(level, p, camX, camY, danger) end
     love.graphics.setColor(1, 1, 1, 1)
 end
 

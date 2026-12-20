@@ -41,6 +41,13 @@ variant needs its own kind name). **From drawing** call `Particles.emit` directl
   `fx/snowflakes.png`, visual only. Decoration `icicle` (Carámbano, `decorations/ice/icicle.png`,
   hangs from the top of its cell). Test arena `tools/levelgen/arenas/hielo.json`.
 
+**Under lava** (`src/fx/LavaView.lua`, 0.5.315, the user): the LOCAL player's finished scene goes through the shader
+`lava_view`: heat wave in 4 px blocks, orange tint and a strong orange vignette; the HUD stays clean. Head inside = full,
+only the body = 40 %, fire resistance × 0.35, flashes off = less wave, no shaders = a plain orange veil. Nothing travels:
+each client looks at its own position. `LavaFx.cover` draws the lava again at 35 % over the players inside (60 % hid them,
+as they also blink) and throws drops on entering and leaving;
+the blink drops to 60 % instead of 25 % while inside (`invulnAlpha`).
+
 **Lava particles** (`fx/lava_fx.png`, animations `lava_bubble`, `lava_bubble_big`, `lava_pop`, `lava_drop` of the set
 `fx`): four 5x5 frames, drawn ×3 by `LavaFx`. Until 3.93 the sheet was saved ×4 (80x20) by mistake while the code cut
 5-px frames, so each particle was a 5x20 slice of the first cell; fixed on 2026-10-08 (the sheet is 20x5 again and

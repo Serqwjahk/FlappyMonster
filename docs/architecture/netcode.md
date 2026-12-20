@@ -234,6 +234,7 @@ v141: the loose spike is smaller (10x11 art px) and its hurt zone fits the spike
 v142: packed snow hides things (`buries`, like suspicious sand).
 v143-144: the Mirror's Mind bosses (`mirror_mind`, then `mirror_hero`).
 v148: two new Starway levels (`nubes_de_cristal`, `observatorio_estelar`) in the online race list.
+v164: swimmable lava (0.5.315: the predicted physics change and the material `lava` joins the list `pa.liquid` indexes).
 v163: the online-only levels of the rework (other entity lists in `jardin_gummies`, `ciudadela_cangrejos`, `mina_inundada`).
 v162: the secret bosses' paths (other entity lists in `guarida_cangrejo_rey`, `gruta_lugubre`, `isla_del_groove`).
 v161: the Volcano of the rework (other entity lists in `carrera01`, `caldera_roja`, `cantera_real`).

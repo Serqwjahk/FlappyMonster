@@ -45,7 +45,7 @@ function PlayerAdventure:_renderBody(camX, camY)
     local r, g, b = PlayerAdventure.hurtTint(self.dying and 0 or self.hurtT)
     local ghostA = (not self.dying and self.hasEffect and self:hasEffect('ghost')) and 0.5 or 1
     -- (en la VICTORIA es invulnerable pero se ve normal, sin parpadeo: el usuario, 2026-11-17)
-    love.graphics.setColor(r, g, b, PlayerAdventure.invulnAlpha(not self.dying and not self.victory and self.invT or 0) * ghostA)
+    love.graphics.setColor(r, g, b, PlayerAdventure.invulnAlpha(not self.dying and not self.victory and self.invT or 0, nil, nil, self._lavaSeen) * ghostA)
     local squashed = not self.dying and (self.squashT or 0) > 0
     local iced = not self.dying and (self.iceT or 0) > 0
     local stunned = not self.dying and (self.stunT or 0) > 0
@@ -175,12 +175,13 @@ function PlayerAdventure.hurtTint(hurtT, a)
     return 1, 1, 1, a or 1
 end
 
--- Parpadeo (transparencia) mientras es invulnerable (por lo que sea)
-function PlayerAdventure.invulnAlpha(invT, a, t)
+-- Parpadeo (transparencia) mientras es invulnerable (por lo que sea). `lava` = dentro de la lava (LavaFx.cover lo marca
+-- en `_lavaSeen`): parpadea menos, que con la lava por encima desaparecía
+function PlayerAdventure.invulnAlpha(invT, a, t, lava)
     if invT == true or (tonumber(invT) or 0) > 0 then
         local Flash = require 'src/fx/Flash'
         if not Flash.on() then return (a or 1) * 0.6 end      -- (sin destellos: medio transparente fijo, sin parpadeo)
-        if math.floor((t or love.timer.getTime()) * 15) % 2 == 0 then return (a or 1) * 0.25 end
+        if math.floor((t or love.timer.getTime()) * 15) % 2 == 0 then return (a or 1) * (lava and 0.6 or 0.25) end
     end
     return a or 1
 end

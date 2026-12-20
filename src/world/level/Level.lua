@@ -621,6 +621,20 @@ function Level:liquidInBox(bx, by, bw, bh)
         or self:liquidAt(bx + bw / 2, by + bh / 2)
 end
 
+-- El material de la LAVA si el punto está dentro (un fluido espeso, pero no un `liquid`: materials/lava.lua), o nil
+function Level:lavaAt(wx, wy)
+    local m = self:getDefAt(wx, wy).mat
+    return m.viscous and m or nil
+end
+-- Lo mismo con la caja (los mismos puntos que liquidInBox)
+function Level:lavaInBox(bx, by, bw, bh)
+    local rx, ry = bx + bw - EDGE_EPS, by + bh - EDGE_EPS
+    return self:lavaAt(bx, by) or self:lavaAt(rx, by) or self:lavaAt(bx, ry) or self:lavaAt(rx, ry)
+        or self:lavaAt(bx + bw / 2, by + bh / 2)
+end
+-- Agua o lava: en lo que el jugador nada
+function Level:fluidAt(wx, wy) return self:liquidAt(wx, wy) or self:lavaAt(wx, wy) end
+
 -- ¿La caja toca algún tile con el trigger `name` (p. ej. 'finish')?
 -- Caja semiabierta como liquidInBox; respeta la hitbox del tile.
 function Level:triggerInBox(bx, by, bw, bh, name)

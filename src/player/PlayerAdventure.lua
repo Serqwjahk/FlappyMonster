@@ -288,6 +288,7 @@ function PlayerAdventure:jump()
         self.vy=vel; self.jumpsLeft=self.jumpsLeft-1
         self.puff=PUFF_SCALE; Sound.play('jump')
         self.jumpV0, self.jumpHeldSeen = vel, false              -- (SALTO VARIABLE: ver update)
+        if self.inWater and self.liquid.swim then self.jumpV0 = nil end   -- (una brazada en la lava: siempre entera)
     end
 end
 
@@ -418,6 +419,21 @@ function PlayerAdventure:hazardHit(src)
     self.vy, self.onGround = -620, false
     self.gpPhase, self.gpT = nil, 0
     return false
+end
+
+-- LAVA (materials/lava.lua): ¿nada en ella? Los bots inmortales (su grafo cuenta con el bote de siempre), el cuerpo de un
+-- jefe (el Espejo) y los niveles Flappy, no: para ellos es un peligro que rebota (hazardHit)
+function PlayerAdventure:swimsLava() return not (self.immortal or self.bossBody or self.flight) end
+-- RESISTENCIA AL FUEGO: el gancho para el futuro power-up (efecto `fire_resist`): la lava no quema y la pantalla se tiñe
+-- mucho menos (src/fx/LavaView.lua)
+function PlayerAdventure:fireResist() return self:hasEffect('fire_resist') end
+-- Quema mientras se está dentro: `hazardDmg` de vida (0 = mata), otra vez en cuanto se pasa la invulnerabilidad; sin bote
+-- ni empujón (hay que salir nadando). true = ha muerto.
+function PlayerAdventure:lavaBurn(src)
+    if self:fireResist() then return false end
+    local dmg = Difficulty.k('hazardDmg', 1)
+    if dmg <= 0 then return self:die(nil, nil, src) ~= false end
+    return self:hurt(dmg, src)
 end
 
 function PlayerAdventure:respawn()

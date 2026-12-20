@@ -40,6 +40,38 @@ local function puff(d, x, y, col, size)
                      scale = size or 4, fade = 1.0, fadeIn = 0.3, wob = 8, color = col, alpha = 0.55 })
 end
 
+-- LA CASCADA DE LAVA cae hasta lo que haya debajo (0.5.315; antes medía siempre una casilla y, puesta en alto, se quedaba a
+-- medias flotando): px desde el techo de su casilla hasta el primer bloque, plataforma, lava o agua. nil = sin nivel
+local FALL_MAX = 48                                  -- casillas
+local FALL_BODY, FALL_N, FALL_FOOT = 4, 10, 3        -- (filas de arte: el tramo que se repite y las del charco del final)
+local function fallLength(d)
+    local lv = d.level
+    if not (lv and lv.getDefAt) then return nil end
+    if d._fallT and d.animT - d._fallT < 0.25 and d.animT >= d._fallT then return d._fallLen end   -- (los bloques se rompen)
+    local top = d.y - TILE_PX
+    local n, wet = 0, false
+    for k = 0, FALL_MAX - 1 do
+        local y = top + k * TILE_PX
+        if y >= lv.heightPx then break end
+        local t = lv:getDefAt(d.x, y + TILE_PX / 2)
+        wet = t.lava == true or lv:liquidAt(d.x, y + TILE_PX / 2) ~= nil
+        if wet or (k > 0 and (t.collision ~= 'none' or lv:getDefAt(d.x, y + 2).collision ~= 'none')) then break end
+        n = k + 1
+    end
+    d._fallT, d._fallLen, d._fallWet = d.animT, math.max(1, n) * TILE_PX, wet
+    return d._fallLen
+end
+local fallQuad
+local function fallBand(d, s, f, x, y, r0, n)       -- (filas de arte [r0, r0 + n) del cuadro f)
+    local r = s.recs and s.recs[f]
+    local img = s.images and s.images[f] or s.image
+    local iw, ih = img:getDimensions()
+    local fx, fy = r and r.x or (f - 1) * s.w, r and r.y or 0
+    if fallQuad then fallQuad:setViewport(fx, fy + r0, s.w, n, iw, ih) else fallQuad = love.graphics.newQuad(fx, fy + r0, s.w, n, iw, ih) end
+    local S = DecoFx.SCALE
+    love.graphics.draw(img, fallQuad, math.floor(x + (d.flip < 0 and s.w * S or 0)), math.floor(y), 0, S * d.flip, S)
+end
+
 return {
     base {
         name = 'charred_tree', label = 'Árbol calcinado', placement = 'cell', layer = 'back',
@@ -117,18 +149,36 @@ return {
     },
     base {
         name = 'lava_fall', label = 'Cascada de lava', placement = 'cell', hang = true,
-        description = 'Cuelga del techo de su casilla: lava que cae, alumbra y suelta brasas (solo se ve: no hace daño).',
+        cullMargin = FALL_MAX,
+        description = 'Cuelga del techo de su casilla: lava que cae hasta lo que haya debajo, alumbra y suelta brasas (solo se ve: no hace daño).',
         light = { r = 140, color = FIRE, a = 0.26, dy = 34, pulse = 2.5 },
         editor = { previewScale = 0.8 },
         update = function(d, dt)
-            if DecoFx.every(d, 'ember', dt, 0.4, 1.0) then ember(d, 0, TILE_PX - 8 - TILE_PX, 30) end
+            if DecoFx.every(d, 'ember', dt, 0.4, 1.0) then ember(d, 0, (d._fallLen or TILE_PX) - TILE_PX - 8, 30) end
             DecoFx.update(d, dt)
         end,
         draw = function(d, sx, sy)
             DecoFx.seen(d)
             local s = A('lava_fall')
             DecoFx.glow(sx, sy - TILE_PX / 2, 40, FIRE, 0.22)
-            DecoFx.sheet(d, sx, sy, s, nil, { hang = true })
+            local len = fallLength(d)
+            if s and len and len > TILE_PX then
+                local S = DecoFx.SCALE
+                local x, top, f = sx - s.w * S / 2, sy - TILE_PX, DecoFx.stepOf(d, s)
+                local y, foot = top + (FALL_BODY + FALL_N) * S, d._fallWet and 0 or FALL_FOOT
+                local stop = top + len - foot * S + (d._fallWet and 0 or S)      -- (la última fila del cuadro es transparente)
+                love.graphics.setColor(1, 1, 1, 1)
+                fallBand(d, s, f, x, top, 0, FALL_BODY + FALL_N)                 -- el caño y el primer tramo
+                while y < stop do                                                -- el chorro, hasta abajo
+                    local n = math.min(FALL_N, math.ceil((stop - y) / S))
+                    fallBand(d, s, f, x, y, FALL_BODY, n)
+                    y = y + n * S
+                end
+                if foot > 0 then fallBand(d, s, f, x, stop, s.h - FALL_FOOT, FALL_FOOT) end
+                DecoFx.glow(sx, top + len - 12, 34, FIRE, 0.2)
+            else
+                DecoFx.sheet(d, sx, sy, s, nil, { hang = true })
+            end
             DecoFx.draw(d, sx, sy)
         end,
     },

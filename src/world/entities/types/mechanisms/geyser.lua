@@ -233,6 +233,10 @@ end
 function Gey:render(camX, camY)
     local isle = self:isle()
     local base = 'assets/images/mechanisms/geyser/' .. isle
+    if not strips[base] then                           -- (todas a la vez: cargarlas en la primera erupción daba un tirón)
+        strips[base] = true
+        for _, part in ipairs({ '-warn-Sheet', '-column-Sheet', '-crest-Sheet' }) do strip(base .. part .. '.png', 16) end
+    end
     local x = math.floor(self.x - camX)
     local bot = math.floor(self.cellBottom - camY)
     local t = self.deadTimer or 0

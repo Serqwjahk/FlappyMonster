@@ -175,8 +175,8 @@ protocol 119).
 lands (`hurt`), the player is pushed AWAY from where it came from (`src.x`; unknown → backwards from where it faces) with a
 small hop and `ctrlLockT`: `PROFILES.normal` (300 / -300, 0.2 s); `strong` (520 / -380, 0.3 s: explosions, slam / pound /
 wave / blast / dash / stomp parts, a boss's body); `weak` (180 / -200: projectiles, ice); none for drowning, time, crush
-and the Flappy edge, nor while flying. Floor spikes and lava keep their upward bounce (-620, to get out of a pit) plus
-160 sideways. A shield that stops a hit gives a short (`weak`) push. `Boss.strike` applies its own attack table through
+and the Flappy edge, nor while flying. Floor spikes keep their upward bounce (-620, to get out of a pit) plus
+160 sideways; lava has none since 0.5.315: the player swims in it ([tiles](tiles-and-blocks.md), Lava). A shield that stops a hit gives a short (`weak`) push. `Boss.strike` applies its own attack table through
 the same `Knockback.apply` (one module for every push). Protocol 120 (the predicted physics changes).
 Respawn grants `SPAWN_INV` (2.5 s) of the same invulnerability (`invT`, see Player).
 `die()` returns false when it was blocked. `invT` is own-state index 27 and others see

@@ -20,7 +20,7 @@ Knockback.PROFILES = {
 --  NADA: lo que no es un golpe — ahogarse, el tiempo, aplastado por la cámara, la caída de un nivel Flappy —)
 local STRONG_PART = { slam = true, pound = true, wave = true, blast = true, dash = true, stomp = true }
 local WEAK_PART   = { projectile = true, ice = true }
-local NONE_WHAT   = { drown = true, time = true, crush = true, fall = true }
+local NONE_WHAT   = { drown = true, time = true, crush = true, fall = true, danger = true }   -- (danger = la lava: se nada)
 
 function Knockback.of(src)
     if not src then return Knockback.PROFILES.normal end

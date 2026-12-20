@@ -484,7 +484,9 @@ function PlayerAdventure:moveAndCollide(level, dx, dy)
         local cx, cy = (k % 2 == 1) and xl or xr, (k <= 2) and yt or yb
         local t = level:contactAt(cx, cy)
         if t then
-            if t.mat.contact == 'kill' and self:hazardHit(require('src/player/DamageSource').make(t.name, nil, (math.floor(cx / TILE_PX) + 0.5) * TILE_PX)) then return end   -- (la lava: tile `danger`)
+            if t.mat.viscous and self:swimsLava() then
+                if self:lavaBurn(require('src/player/DamageSource').make(t.name)) then return end
+            elseif t.mat.contact == 'kill' and self:hazardHit(require('src/player/DamageSource').make(t.name, nil, (math.floor(cx / TILE_PX) + 0.5) * TILE_PX)) then return end   -- (la lava: tile `danger`)
             if t.mat.contact == 'hurt' and not self:ghostPasses(t) and self:hurt(1, require('src/player/DamageSource').make(t.name, nil, (math.floor(cx / TILE_PX) + 0.5) * TILE_PX)) then return end   -- (FANTASMA: PlayerPowerups)
         end
     end
@@ -497,9 +499,14 @@ function PlayerAdventure:moveAndCollide(level, dx, dy)
     end
 
     -- Líquidos
+    local was = self.liquid
     self.liquid  = level:liquidInBox(ob.x, ob.y, ob.w, ob.h)
+    if not self.liquid and self:swimsLava() then self.liquid = level:lavaInBox(ob.x, ob.y, ob.w, ob.h) end
     self.inWater = self.liquid ~= nil
     if self.inWater and self.onGround then self.jumpsLeft=2 end
+    -- (LAVA: se nada a brazadas — otra en cuanto la anterior se frena — y al salir queda siempre un salto para la orilla)
+    local swim = self.liquid and self.liquid.swim
+    if (swim and self.vy > swim) or (was and was.swim and not self.liquid) then self.jumpsLeft = math.max(1, self.jumpsLeft) end
 end
 
 P.dropPlatformTop = dropPlatformTop

@@ -101,7 +101,7 @@ function OnlinePlayer:_renderBody(camX, camY)
     local alpha = self.finished and 0.6 or (self.isSpectator and 0.32 or 1.0)
     -- Parpadeo de invulnerabilidad tras reaparecer
     local PA = require('src/player/PlayerAdventure')
-    local spriteAlpha = PA.invulnAlpha(self.invuln and not self.dying, alpha)
+    local spriteAlpha = PA.invulnAlpha(self.invuln and not self.dying, alpha, nil, self._lavaSeen)
 
     -- Seleccionar sprite según frame / estado de muerte
     local img
