@@ -418,7 +418,7 @@ function Plant:render(camX, camY)
     else
         love.graphics.setColor(1, 1, 1, a)
     end
-    local r = self.rot + ((st == 'dead_fling') and t * 10 * f or 0)
+    local r = self.rot                       -- (la despedida girando: la base, EntityTypes)
     local px, py, lean = self:pose(st, t)
     local sx, sy = S * f * k * px, S * k * py
     -- (inclinación: la punta — FH px por encima de la base — se corre `lean` px a lo largo de su base; la base, quieta)

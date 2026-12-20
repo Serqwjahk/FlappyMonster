@@ -336,7 +336,7 @@ function Piranha:render(camX, camY)
     elseif st == 'dead' or st == 'dead_fling' then
         fr = set:frameAt('dead', 0)
         a = math.max(0, 1 - math.max(0, t - self.tuning.deadDuration * 0.5) / (self.tuning.deadDuration * 0.5))
-        if st == 'dead_fling' then r = t * 10 * f end
+        r = 0                                   -- (girando: la base, EntityTypes)
     else
         fr = set:frameAt('swim', love.timer.getTime() + (self.home and self.home.x or 0) * 0.01)
     end

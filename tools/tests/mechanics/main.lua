@@ -144,6 +144,7 @@
 -- a distintos tiempos, objeto y explosión).
 -- SHOT_PROPS=1: <save>/mechanics_props.png (plantas de la Semilla de todas las islas crecidas, con sus plataformas;
 -- Soplón soplando; Balanza, Caja y caja pequeña; Géiser en erupción y el de la nieve congelado; Ventisca soplando).
+-- SHOT_GIRO=1: <save>/mechanics_giro.png (la despedida girando de varios tipos, con su centro medido).
 -- SHOT_JUNGLA=1: <save>/mechanics_jungla.png (las poses del Topo, la Piraña y la Planta carnívora).
 -- SHOT_GEYSER=1: <save>/mechanics_geyser.png (una caja grande sobre un Géiser, una foto cada SHOT_EVERY s, 0,25).
 -- SHOT=1: además guarda <save>/mechanics.png (bloques, invisible visible,
@@ -7880,13 +7881,65 @@ function cases.ladron()
     check('ladron', ok, table.concat(parts, '; '))
 end
 
+-- LA DESPEDIDA GIRANDO (dead_fling) gira alrededor del CENTRO DE LO QUE SE VE de cada entidad (EntityTypes.spinPivot), no
+-- de sus pies ni del hueco hasta su proyectil (el usuario, 2026-12-20). SHOT_GIRO=1: <save>/mechanics_giro.png, una fila por
+-- tipo, el giro a 0 · 0,06 · 0,12 · 0,18 · 0,24 s; punto rojo = su x, y; verde = el centro medido
+local GIRO = { 'crabby', 'gummy', 'hopper', 'beetle', 'penguin', 'mole', 'scorpion', 'piranha', 'carnivoreplant', 'mortar', 'flagthief' }
+local function giroScene()
+    local ents = {}
+    for i, n in ipairs(GIRO) do ents[#ents + 1] = { type = n, col = 4, row = 2 + i * 2, props = {} } end
+    local level, es = room(8, 4 + #GIRO * 2, {}, ents)
+    return level, es
+end
+function cases.giro_centro()
+    local ET = require 'src/world/entities/base/EntityTypes'
+    local _, es = giroScene()
+    local bad, n = {}, 0
+    for _, e in ipairs(es) do
+        e.state, e.deadTimer = 'dead_fling', 0
+        e:render(e.x - 400, e.y - 300)                                 -- (la base mide su centro al dibujarla)
+        local ox, oy = ET.spinPivot(e)
+        n = n + 1
+        if math.abs(ox) > e.sprW * 0.6 + 8 or math.abs(oy) > e.sprH + 8 or (ox == 0 and oy == 0 and e.typeName ~= 'mortar') then
+            bad[#bad + 1] = ('%s(%d,%d)'):format(e.typeName, ox, oy)
+        end
+    end
+    check('giro_centro', #bad == 0, ('%d tipos; centro fuera de su dibujo: %s'):format(n, #bad == 0 and 'ninguno' or table.concat(bad, ' ')))
+end
+local function giroShot()
+    local ET = require 'src/world/entities/base/EntityTypes'
+    local _, es = giroScene()
+    local CW, CH, TS = 200, 190, { 0, 0.06, 0.12, 0.18, 0.24 }
+    local canvas = love.graphics.newCanvas(CW * #TS, CH * #es)
+    love.graphics.setCanvas(canvas)
+    love.graphics.clear(0.55, 0.75, 0.92, 1)
+    for i, e in ipairs(es) do
+        e.state, e.deadTimer = 'dead_fling', 0
+        if e.typeName == 'mortar' then e.proj = { { x = e.x + 150, y = e.y - 60, id = 1, scale = 1 } } end
+        e:render(e.x - 400, e.y - 300)                                 -- (la base mide su centro al dibujarla)
+        local ox, oy = ET.spinPivot(e)
+        for j, t in ipairs(TS) do
+            e.state, e.deadTimer = 'dead_fling', t
+            local cx, cy = e.x - (j - 0.5) * CW, e.y - (i - 0.5) * CH
+            e:render(cx, cy)
+            love.graphics.setColor(1, 0, 0, 1); love.graphics.rectangle('fill', e.x - cx - 3, e.y - cy - 3, 6, 6)
+            love.graphics.setColor(0, 0.8, 0, 1); love.graphics.rectangle('fill', e.x + ox - cx - 3, e.y + oy - cy - 3, 6, 6)
+            love.graphics.setColor(1, 1, 1, 1)
+        end
+        love.graphics.setColor(0, 0, 0, 1); love.graphics.print(e.typeName, 4, (i - 1) * CH + 4); love.graphics.setColor(1, 1, 1, 1)
+    end
+    love.graphics.setCanvas()
+    canvas:newImageData():encode('png', 'mechanics_giro.png')
+    print('captura giro: ' .. love.filesystem.getSaveDirectory() .. '/mechanics_giro.png')
+end
+
 function love.load()
     for _, n in ipairs({ 'fuente_base', 'fuente_contacto', 'fuente_partes', 'fuente_entorno', 'fuente_textos', 'fuente_red', 'aviso_opcion', 'empuje', 'racha', 'inicio_fases', 'onoff_head', 'onoff_pound', 'beep', 'ritmo', 'ritmo_dirs', 'hidden_up', 'hidden_drop', 'hidden_side', 'hidden_vis',
                          'helmet_jump', 'helmet_ride', 'helmet_gp', 'helmet_side', 'stomp_fast',
                          'puffer_through', 'puffer_concave', 'puffer_cycle', 'puffer_dry', 'flyer_anim', 'vuelo_libre', 'boxed_in',
                          'bloque_roto', 'activador', 'tramp_avanza', 'tramp_pinchos', 'tramp_enfriado', 'ping_icono',
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto',
-                         'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'espejo', 'espejo_escala', 'espejo_fondo', 'islas_escenas', 'roca_bomba', 'cartel_viento', 'tramp_saltos', 'llave', 'nieve_esconde', 'deco_soporte', 'fabrica', 'editor_pinchos', 'tapa_base', 'manzana', 'meta', 'ladron', 'ladron_canon',
+                         'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'espejo', 'espejo_escala', 'espejo_fondo', 'islas_escenas', 'roca_bomba', 'cartel_viento', 'tramp_saltos', 'llave', 'nieve_esconde', 'deco_soporte', 'fabrica', 'editor_pinchos', 'tapa_base', 'manzana', 'meta', 'ladron', 'ladron_canon', 'giro_centro',
                          'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'cryo_hielo', 'hielo_empuje', 'cryo_power', 'minicinematica', 'lava', 'lava_nadar', 'resistencia_fuego', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
                          'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_inercia', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'cinta_subirse', 'cinta_despegarse', 'cinta_red', 'cinta_colgado', 'cinta_banda', 'cinta_editor', 'cinta_jefe_cuerpo', 'cinta_cliente', 'cinta_banda_firme', 'cinta_cliente_base', 'cinta_enemigos_bajan', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'soplon_cobijo', 'cargar_encendida', 'bomba_en_manos', 'vacio', 'proyectil_huerfano', 'impulso', 'apretado', 'traspasable_espejo', 'aire_tiempo_real', 'nave_techo', 'jefes_equilibrio', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
                          'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_paso', 'planta_come', 'planta_bomba',
@@ -7904,6 +7957,7 @@ function love.load()
     if os.getenv('SHOT_CINTA') then cintaShot() end
     if os.getenv('SHOT_CINTA_ENEMIGOS') then cintaEnemigosShot() end
     if os.getenv('SHOT_OBJETOS') then objetosShot() end
+    if os.getenv('SHOT_GIRO') then giroShot() end
     print(fails == 0 and 'TODO OK' or (fails .. ' FALLOS'))
     if not os.getenv('SHOT') then love.event.quit(fails == 0 and 0 or 1); return end
     -- Escena para la captura

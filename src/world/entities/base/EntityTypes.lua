@@ -49,6 +49,52 @@ local StunRing            -- (solo dibujo: el corro de estrellitas de aturdido, 
 local Edge
 local EntityTypes = { byName = {}, list = {}, variants = {} }
 
+-- EL CENTRO DE LO QUE SE VE de una entidad (px desde su x, y): alrededor de él gira la despedida (dead_fling). Se dibuja
+-- una vez en un lienzo aparte, tal cual se despide pero sin girar, y se mide la caja de lo que no es transparente; se guarda por tipo, aspecto, lado y
+-- boca abajo (lo que cambia el dibujo). Sin lienzos (el servidor no dibuja): su x, y. `draw(self, camX, camY)` = su dibujo.
+local PIVOT_PX, pivots, pivotCanvas, measuring = 640, {}, nil, false
+function EntityTypes.spinPivot(self, draw)
+    local p = self.props or {}
+    local key = table.concat({ self.typeName or '?', tostring(p.skin or self.skin or ''), tostring(p.variant or ''),
+                               (self.facing or 1) < 0 and 'L' or 'R', self.flipped and 'F' or '' }, '|')
+    local c = pivots[key]
+    if c then return c[1], c[2] end
+    if measuring or not draw or not (love.graphics and love.graphics.newCanvas) then return 0, 0 end    -- (midiendo ya: sin anidar)
+    measuring = true
+    pivotCanvas = pivotCanvas or love.graphics.newCanvas(PIVOT_PX, PIVOT_PX)
+    local h = PIVOT_PX / 2
+    local st, dt = self.state, self.deadTimer
+    love.graphics.push('all')
+    love.graphics.setCanvas(pivotCanvas)
+    love.graphics.clear(0, 0, 0, 0)
+    love.graphics.origin()
+    love.graphics.setScissor()
+    self.deadTimer = 0                                         -- (su dibujo de la despedida, aún sin girar)
+    local ok = pcall(draw, self, self.x - h, self.y - h)
+    self.state, self.deadTimer = st, dt
+    love.graphics.pop()
+    measuring = false
+    local x0, y0, x1, y1
+    if ok then
+        local img = pivotCanvas:newImageData()
+        for y = 0, PIVOT_PX - 1, 2 do
+            for x = 0, PIVOT_PX - 1, 2 do
+                local _, _, _, a = img:getPixel(x, y)
+                if a > 0.1 then
+                    if not x0 or x < x0 then x0 = x end
+                    if not x1 or x > x1 then x1 = x end
+                    if not y0 then y0 = y end
+                    y1 = y
+                end
+            end
+        end
+        img:release()
+    end
+    c = x0 and { (x0 + x1) / 2 - h, (y0 + y1) / 2 - h } or { 0, 0 }
+    pivots[key] = c
+    return c[1], c[2]
+end
+
 -- Categorías de la paleta del editor, en este orden (una categoría nueva que
 -- no esté aquí sale al final). `description` = ayuda al pasar el ratón.
 EntityTypes.CATEGORIES = {
@@ -283,10 +329,15 @@ function EntityTypes.register(def)
         cls.render = function(self, camX, camY)
             local st = self.state
             if st == 'gone' or st == 'dead_burst' then return end      -- (reventada: solo quedan los pedazos)
+            -- (sus PROYECTILES — `renderShots` —: aparte, encima y nunca dentro de un giro del cuerpo)
+            if self.renderShots then self:renderShots(camX, camY) end
             if st == 'dead_fling' then
-                -- Despedida girando (le rompieron el bloque de debajo)
+                -- Despedida girando (le rompieron el bloque de debajo, una explosión…): alrededor del CENTRO DE LO QUE SE VE
+                -- (el usuario, 2026-12-20: giraban alrededor de un punto lejano — los pies, o el hueco entre el cuerpo y
+                -- su proyectil —). Ese centro se mide una vez por tipo y aspecto (EntityTypes.spinPivot)
                 local t = self.deadTimer or 0
-                local sx, sy = math.floor(self.x - camX + 0.5), math.floor(self.y - camY + 0.5)
+                local ox, oy = EntityTypes.spinPivot(self, draw)
+                local sx, sy = math.floor(self.x + ox - camX + 0.5), math.floor(self.y + oy - camY + 0.5)
                 love.graphics.push()
                 love.graphics.translate(sx, sy)
                 love.graphics.rotate((self.facing or 1) * t * 13)

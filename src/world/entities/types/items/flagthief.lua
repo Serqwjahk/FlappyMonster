@@ -334,7 +334,10 @@ function Thief:render(camX, camY)
         drawFlag(x, fy - TILE_PX)
         return
     elseif Entity.SPECIAL_DEATH[st] then
-        set:draw('idle', 0, x, math.floor(self.y - camY), self.deadTimer * Entity.FLING_SPIN * f, S * f, S, 8, 5)
+        -- (despedida: él con sus pinzas, sin la bandera — ya es una casilla —; la base lo hace girar alrededor del centro de su
+        --  dibujo: EntityTypes.spinPivot)
+        set:draw('idle', 0, x, fy, 0, S * f, S)
+        for _, side in ipairs({ -1, 1 }) do set:draw('claw_open', 0, x + side * 34, fy - 27, 0, S * -side, S) end
         return
     elseif st == 'dazed' or st == 'drop' then
         -- (aplastado; la bandera salta por los aires y vuelve a caerle encima — en la última, a su casilla —)

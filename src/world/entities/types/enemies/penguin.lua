@@ -254,7 +254,7 @@ function Penguin:render(camX, camY)
     local hx, hy = x + f * 5 * S, feet - 13 * S
     if dazed then BossFx.stars(hx, hy, 4 * S, 1.5 * S, 2, 1, 'back') end
     love.graphics.setColor(1, 1, 1, a)
-    local r = (st == 'dead_fling') and (self.deadTimer or 0) * 10 * f or 0
+    local r = 0   -- (la despedida girando la hace la base, alrededor del centro de su dibujo: EntityTypes)
     self:anims():drawFrame(fr, x, feet, r, S * f, S, 0.5, 1)
     love.graphics.setColor(1, 1, 1, 1)
     if dazed then BossFx.stars(hx, hy, 4 * S, 1.5 * S, 2, 1, 'front') end

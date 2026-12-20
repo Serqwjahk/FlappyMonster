@@ -235,6 +235,12 @@ function M:render(camX, camY)
     set:drawFrame(fi, x, y, 0, S * self.facing * (spec.facesLeft and -1 or 1), S, 0.5, 1)
     love.graphics.setColor(1, 1, 1, 1)
     if tired then BossFx.stars(x, y - self.sprH - 10, self.sprW * 0.32, 8, 3, 1, 'front') end
+end
+
+-- Sus proyectiles: aparte del cuerpo (la base los dibuja después y FUERA del giro de la despedida: EntityTypes)
+function M:renderShots(camX, camY)
+    local set = self.animSet
+    love.graphics.setColor(1, 1, 1, 1)
     for _, s in ipairs(self.shots or {}) do
         local px, py = math.floor(s.x - camX), math.floor(s.y - camY)
         if set:has('shot') then
@@ -245,6 +251,7 @@ function M:render(camX, camY)
             set:drawFrame(1, px, py, 0, s.size / w * 0.6, s.size / w * 0.6, 0.5, 0.5)
         end
     end
+    love.graphics.setColor(1, 1, 1, 1)
 end
 
 function M:debugBoxes()

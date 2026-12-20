@@ -54,3 +54,5 @@ dither and stays within 10 tiles). Photos: `SOLO=col,row run.sh level_shots -- <
 - 0.5.321, after the user played it: its movement looked foreign to the world (it slid and passed through rock) → real route and
   physics; it trembled at the edge of the screen (one threshold to stop and to go) → two thresholds; it stayed too far to be seen
   → paced by the player's distance, and the camera; it waited at the start → it waits AT THE GOAL; longer chase → new stretch.
+- 0.5.322, the user: dying, it spun around a far point (its render passed the anchor 8, 5 in pixels where 0-1 goes, and the
+  base spun it too). Now it draws itself still and the base spins it; same fix for every type (entities/overview § Special deaths).

@@ -264,6 +264,12 @@ its centre; a type whose body is not at the centre of its box overrides it (the 
   everything, end like 'dead' (`finishDeath`: respawn or gone). Drawn from state + deadTimer
   + x,y (same online). `dead_fling` = the block under it broke (`Level:breakTile` →
   `Level:forStanders`: 'Enemigos' category standing on the cell), spins up and out.
+  **The spin is the base's** (`EntityTypes` render wrapper): around the CENTRE OF WHAT IS DRAWN, measured once per type,
+  skin, side and upside-down by drawing its `dead_fling` pose unrotated on a canvas (`EntityTypes.spinPivot`). A type never
+  rotates itself in `dead_fling` (0.5.322, the user: Beetle, Penguin, Mole, Scorpion, Piranha and Plant also spun around
+  their feet, two spins at once, and looked like skating). PROJECTILES go in `renderShots(camX, camY)`, which the base draws
+  outside the spin (the Mortar's fireballs spun around the gap between the cannon and the ball); data bosses use it, data
+  enemies are not wrapped and still draw theirs in `render`. Harness `mechanics` `giro_centro` (`SHOT_GIRO=1`: a strip).
   `dead_burst` = a LAUNCHED entity lands on spikes / `contact='kill'` material
   (`Entity:onDeadlyGround`), or one DROPPING FROM THE CEILING (any `drop_*` state but the shake: falling, stuck,
   bouncing, getting up) ends on them (`Entity:droppedOnSpikes`, in `Entity:update`; 0.5.56, user report: a ceiling

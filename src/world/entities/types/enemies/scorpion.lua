@@ -206,7 +206,7 @@ function Scorpion:render(camX, camY)
     local feet = math.floor(feetW - camY) + gap * S
     local a = 1
     if st == 'dead' then a = math.max(0, 1 - t / self.tuning.deadDuration) end
-    local r = (st == 'dead_fling') and t * 10 * f or 0
+    local r = 0   -- (la despedida girando la hace la base, alrededor del centro de su dibujo: EntityTypes)
     love.graphics.setColor(1, 1, 1, a)
     if st == 'dead' or st == 'dead_fling' or st == 'dead_burst' then    -- (panza arriba: sin cola ni pinzas sueltas)
         set:drawFrame(fr, x, feet, r, S * f, S, 0.5, 1)

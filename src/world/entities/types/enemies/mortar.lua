@@ -270,6 +270,12 @@ function Mortar:render(camX, camY)
         love.graphics.setBlendMode('alpha')
     end
 
+    love.graphics.setColor(1, 1, 1, 1)
+end
+
+-- Las bolas de fuego (y sus chispas): aparte del cuerpo — la base las dibuja después y fuera del giro de la despedida —
+function Mortar:renderShots(camX, camY)
+    local set, now = self:anims(), love.timer.getTime()
     -- Bolas de fuego (y sus chispas)
     Particles = Particles or require 'src/fx/Particles'
     for _, f in ipairs(self.proj) do

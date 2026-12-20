@@ -405,7 +405,7 @@ function Beetle:render(camX, camY)
     local a = 1
     if self.state == 'dead' then a = math.max(0, 1 - (self.deadTimer or 0) / self.tuning.deadDuration) end
     love.graphics.setColor(1, 1, 1, a)
-    local r = (self.state == 'dead_fling') and (self.deadTimer or 0) * 10 * f or 0
+    local r = 0   -- (la despedida girando la hace la base, alrededor del centro de su dibujo: EntityTypes)
     self:anims():drawFrame(fr, x, feet, r, S * f * bx, S * by, 0.5, 1)
     love.graphics.setColor(1, 1, 1, 1)
 end

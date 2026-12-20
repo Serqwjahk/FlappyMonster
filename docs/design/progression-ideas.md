@@ -96,3 +96,21 @@ How the thief works: [flag-thief](../gameplay/flag-thief.md). Approved by the us
 - One sign after the theft, single player only: it never looks up.
 - **Online races:** the fixed goal, no thief, and no wall.
 - The level has the user's hand edits: PATCHED (`tools/levelgen/canon_ladron.py`, then `canon_persecucion.py`), never rebuilt.
+
+## 6. Idea 4, the enemy is the tool: `templo_de_los_pesos` (2026-12-20, the user's direction; building)
+
+The user (2026-12-20), on the first draft (one cracked wall instead of the three doors, the Beetle brought across three
+rooms): **keep the Activators, the doors and the level's own mechanics, and ADD the Beetle's charge as the way into the
+parts of the level that progress needs.**
+
+- **The cracked wall** (`crackwall`, until now Flappy only) also works in Adventure with `breakBy = ram`: nothing the player
+  does breaks it (jumps, stomps, ground pounds, bombs); only something CHARGING into it (the Beetle, `ram` behaviours).
+- **Scale wing:** its entrance from the hall (columns 53-54) is a cracked wall. A Beetle walks the hall: lure it, stand
+  against the wall, let it see you and jump out of the way.
+- **Tunnels wing:** the column of boxes at 127 (the thrown Beetle broke them) becomes a cracked wall: the Beetle of that room
+  has to CHARGE it.
+- **Mouths wing:** unchanged (its own way in).
+- The three Activators and the three doors stay.
+- **Fairness:** the Beetles respawn if they die; a wall never breaks by itself.
+- **Online:** the walls are entities of the shared simulation; their state travels.
+- The level has generated parts; changes go by a patch on the JSON, never a rebuild.
