@@ -6,7 +6,7 @@
 #              suena en la puerta Y en el Activador (quien lo pulsa, lejos, sabe que algo se abrió)
 #   doorOpen   (mechanics/door_open.wav, 1,0 s) se abre: piedra / madera que roza al subir, con un retumbo grave
 #   doorThud   (mechanics/door_thud.wav, 0,4 s) acaba de cerrarse: golpe pesado
-#   pumpStroke / pumpEmpty / balloonZoom (mechanics/pump_*.wav, balloon_zoom.wav) el inflador y el pez globo que se
+#   pumpStroke / pumpEmpty / balloonLeak / balloonZoom (mechanics/pump_*.wav, balloon_*.wav) el inflador y el pez globo que se
 #              suelta (types/items/pump.lua, types/mechanisms/balloonfish.lua)
 #   tollEat    (mechanics/toll_eat.wav, 0,9 s) la Boca de piedra se come lo valioso: cuatro mordiscos de roca y traga
 #   python3 tools/sounds/door.py            → vistas previas en FlappyMonster_pruebas/puertas/sonidos/
@@ -117,19 +117,41 @@ def pump_empty():
     return fades(mix(squeak, band(noise(d), 700, 2400) * env(n_(d), 0.01, 0.06) * 0.4, np.zeros(n_(0.3))), 0.004, 0.05)
 
 
-def balloon_zoom():
-    """El globo que se suelta (1,1 s): pedorreta aguda que tiembla, da bandazos de tono y se queda sin aire"""
-    d = 1.1
+def _squeal(f, flap, duty=0.5):
+    """La boca de un globo: pulsos a `f` Hz (una curva) que se abren y cierran `flap` veces por segundo (otra curva)"""
+    ph = np.cumsum(f) / SR
+    body = np.where(ph % 1 < duty, 1.0, -1.0) + 0.5 * np.sin(4 * np.pi * ph)
+    gate = 0.5 + 0.5 * np.tanh(4 * np.sin(2 * np.pi * np.cumsum(flap) / SR))
+    return body * (0.25 + 0.75 * gate)
+
+
+def balloon_leak():
+    """Se le va el aire con alguien encima (2,8 s): chillido de globo pellizcado que tiembla, a trompicones, y baja"""
+    d = 2.8
     t = t_(d)
-    f = 420 + 170 * np.sin(2 * np.pi * 3.1 * t) + 210 * t - 520 * np.clip(t - 0.75, 0, None)
-    flap = np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) * (0.55 + 0.45 * np.sign(np.sin(2 * np.pi * 38 * t)))
-    x = low(flap, 3600) * 0.6 + band(noise(d), 1200, 6000) * 0.25
-    return fades(x * np.clip((d - t) / 0.5, 0, 1), 0.01, 0.1)
+    wob = np.interp(t, np.linspace(0, d, 23), rng.uniform(-1, 1, 23))
+    f = 760 * 2 ** (-0.55 * t / d + 0.22 * wob + 0.05 * np.sin(2 * np.pi * 9 * t))
+    gusts = 0.45 + 0.55 * np.clip(np.sin(2 * np.pi * 2.55 * t) * 1.6 + 0.6, 0, 1)
+    x = low(_squeal(f, 24 + 10 * wob, 0.35), 4200) * 0.6 + band(noise(d), 1800, 7000) * 0.18
+    return fades(x * gusts, 0.03, 0.25)
+
+
+def balloon_zoom():
+    """Sale pitando (2,6 s, a la par que el dibujo: 0,35 s de susto, dos vueltas, y se pierde): un «¡uip!», y una pedorreta
+    que sube y baja con cada vuelta, cada vez más floja y más lejos"""
+    d = 2.6
+    t = t_(d)
+    yip = sweep(420, 1250, 0.3) * env(n_(0.3), 0.02, 0.3) * 0.7
+    u = np.clip(t - 0.35, 0, None)
+    f = 300 * 2 ** (0.65 * np.sin(2 * np.pi * u / 0.75) * (u < 1.5) + 0.75 * np.clip(u / 1.5, 0, 1) - 0.9 * np.clip(u - 1.5, 0, None))
+    x = low(_squeal(f, 46 - 9 * u, 0.4), 3400) * 0.75 + band(noise(d), 1000, 6000) * 0.22
+    x = x * (t > 0.33) * np.where(u < 1.5, 1.0, np.exp(-(u - 1.5) / 0.35))
+    return fades(mix(x, yip), 0.004, 0.12)
 
 
 SOUNDS = {'mechanics/door_click': door_click, 'mechanics/door_open': door_open, 'mechanics/door_thud': door_thud,
           'mechanics/toll_eat': toll_eat,
-          'mechanics/pump_stroke': pump_stroke, 'mechanics/pump_empty': pump_empty, 'mechanics/balloon_zoom': balloon_zoom}
+          'mechanics/pump_stroke': pump_stroke, 'mechanics/pump_empty': pump_empty, 'mechanics/balloon_leak': balloon_leak, 'mechanics/balloon_zoom': balloon_zoom}
 
 if __name__ == '__main__':
     apply = '--apply' in sys.argv

@@ -194,7 +194,7 @@ listened to by anyone yet.
 `tools/sounds/door.py` (previews in `FlappyMonster_pruebas/puertas/sonidos/`, `--apply` writes the game's):
 `doorClick` (`mechanics/door_click.wav`, 0.3 s: a dry metal latch clack and a dull thunk; played at the door AND at
 each linked Activator), `doorOpen` (`mechanics/door_open.wav`, 1.0 s: rough grinding with a low rumble; pitch 0.85 when
-it starts closing), `tollEat` (`mechanics/toll_eat.wav`, 0.9 s: the Toll Mouth's four rock bites and a gulp; 0.5.333), `pumpStroke` / `pumpEmpty` (0.35 / 0.3 s: the pump's piston and puff; a sad squeak) and `balloonZoom` (1.1 s: the balloon fish flying off; 0.5.336, not listened to), `doorThud` (`mechanics/door_thud.wav`, 0.4 s: heavy low thud with dust). Each at −12 dBFS, no GAIN
+it starts closing), `tollEat` (`mechanics/toll_eat.wav`, 0.9 s: the Toll Mouth's four rock bites and a gulp; 0.5.333), `pumpStroke` / `pumpEmpty` (0.35 / 0.3 s: the pump's piston and puff; a sad squeak) `balloonLeak` (2.8 s: a pinched balloon squeal, in gusts) and `balloonZoom` (2.6 s: a yelp and a raspberry that rises and falls with its two loops, timed with the drawing; 0.5.337, not listened to), `doorThud` (`mechanics/door_thud.wav`, 0.4 s: heavy low thud with dust). Each at −12 dBFS, no GAIN
 entry. Not listened to by anyone yet.
 
 ## Distance attenuation

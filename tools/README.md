@@ -82,7 +82,7 @@ and their own folder to `sys.path`; scripts that import each other sit in the sa
 | `world/make_frozen_tiles.py [--apply] [--snow A\|B] [--ice A\|B] [--seam A\|B]` | the layered snow and ice (`world/tiles/snow*`, `ice*`, the snow seam `snow_spill`) and the frozen pack (`frost_brick`, `ice_rock`, `ice_brick`, `glacier_ice`, `snow_brick`, `frost_top`, `ice_pillar*`, `frost_window`, `frost_platform`, `ice_ledge`); sheet in `FlappyMonster_pruebas/tiles_helados/paquete/` | yes (nothing hand-edited yet) |
 | `world/make_sky.py` | `world/sky/` | yes (verified) |
 | `world/make_snow_under.py [--preview]` | `world/sky/snow_under.png`: what is below the snow sky's near layer (the slope going down, 2026-12-17; preview `~/FlappyMonster_pruebas/fondo_nieve/`) | yes |
-| `world/make_balloon_fish.py [--preview]` | the ridable balloon fish (5 sizes), the pump and its hose |
+| `world/make_balloon_fish.py [--preview]` | the ridable balloon fish (7 frames), the pump and its hose |
 | `items/make_key.py [--preview]` | the key, the keyhole, `world/tiles/sus_sand.png` and `world/tiles/packed_snow.png` (since 2026-12-17 the «suspicious snow»: the snow with the same dig marks; the old one, from `make_snowboss_sprites.py`, is in `~/FlappyMonster_originals/world/tiles/`) | yes |
 | `items/make_factory_items.py [--preview]` | the loose spike `items/spikebox/spikebox.png` and the dispenser pipe `mechanisms/dispenser/dispenser-Sheet.png` | yes |
 | `world/make_decorations.py` | `world/decorations/` | not re-run (never overwrites without `--force`) |

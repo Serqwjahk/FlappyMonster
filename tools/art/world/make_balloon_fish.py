@@ -3,8 +3,9 @@
 
     ~/.venvs/fm-music/bin/python tools/art/world/make_balloon_fish.py [--preview]
 
-  assets/images/mechanisms/balloonfish/fish-Sheet.png   5 cuadros de 56x44 (×4), mirando a la derecha: desinflado, un
-                                                        poco, casi, GLOBO, y soltando el aire (sale pitando)
+  assets/images/mechanisms/balloonfish/fish-Sheet.png   7 cuadros de 64x44 (×4), mirando a la derecha: desinflado, un
+                                                        poco, casi, GLOBO (48 = 3 casillas justas, lomo plano hasta
+                                                        las puntas), pitando (mareado), perdiendo aire grande y mediano
   assets/images/items/pump/pump-Sheet.png               2 cuadros de 14x15 (×4): el mango arriba / abajo
   assets/images/items/pump/hose.png                     3x3 (×4): un trozo de la manguera
 
@@ -20,17 +21,17 @@ def rgb(h): return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), 255)
 LINE, TOP, HI, SPOT = rgb('5e3b12'), rgb('e3b84e'), rgb('f8e08e'), rgb('b5842c')
 BELLY, BELLY2, FIN, FIN2, EYE = rgb('fff4d4'), rgb('e9d3a0'), rgb('e58b3a'), rgb('a9561c'), rgb('140c06')
 WHITE, CHEEK = (255, 255, 255, 255), rgb('f0a08a')
-FW, FH = 56, 44
+FW, FH = 64, 44
 BASE = 42                                    # (la fila de abajo del cuerpo: todos los tamaños se apoyan en ella)
 
 
-def fish(w, h, mood):
-    """El cuerpo es una superelipse de w x h con la panza en BASE; `mood`: sad | ok | big | zoom"""
+def fish(w, h, mood, e=3.0):
+    """El cuerpo es una superelipse de w x h con la panza en BASE; `mood`: sad | ok | big | zoom | leak; `e`: lo cuadrado que es"""
     im = Image.new('RGBA', (FW, FH), (0, 0, 0, 0))
     cx, cy = FW / 2, BASE - h / 2
-    e = 2.4
     def inside(x, y, g=0.0):
-        return abs((x + .5 - cx) / (w / 2 - g)) ** e + abs((y + .5 - cy) / (h / 2 - g)) ** e <= 1
+        q = e if y + .5 < cy else min(e, 2.7)                      # (el lomo plano, la panza redonda)
+        return abs((x + .5 - cx) / (w / 2 - g)) ** q + abs((y + .5 - cy) / (h / 2 - g)) ** q <= 1
     def put(x, y, c):
         if 0 <= x < FW and 0 <= y < FH: im.putpixel((int(x), int(y)), c)
     # la cola, detrás del cuerpo
@@ -74,13 +75,23 @@ def fish(w, h, mood):
         for x, y in ((0, 1), (1, 0), (2, 0), (3, 1)): put(mx + x, my + y, LINE)
     else:
         k = 4 if h < 22 else 5
-        for x in range(k):
-            for y in range(k): put(ex + x, ey + y - 1, EYE)
-        for x in range(2):
-            for y in range(2 if k > 4 else 1): put(ex + x + 1, ey + y, WHITE)
+        if mood == 'zoom':                                         # mareado: un aspa
+            for i in range(5): put(ex + i, ey - 1 + i, EYE); put(ex + 4 - i, ey - 1 + i, EYE)
+        elif mood == 'leak':                                       # ojos como platos
+            for x in range(7):
+                for y in range(7):
+                    if (x in (0, 6)) and (y in (0, 6)): continue
+                    put(ex - 1 + x, ey - 2 + y, LINE if x in (0, 6) or y in (0, 6) else WHITE)
+            for x in range(2):
+                for y in range(2): put(ex + 2 + x, ey + 1 + y, EYE)
+        else:
+            for x in range(k):
+                for y in range(k): put(ex + x, ey + y - 1, EYE)
+            for x in range(2):
+                for y in range(2 if k > 4 else 1): put(ex + x + 1, ey + y, WHITE)
         for x in range(3): put(ex - 3 + x, ey + k + 1, CHEEK); put(ex - 3 + x, ey + k + 2, CHEEK)
         mx, my = int(cx + w * .40), int(cy + h * .16)
-        if mood == 'zoom':                                         # la boca abierta, soltando el aire
+        if mood in ('zoom', 'leak'):                                         # la boca abierta, soltando el aire
             for x in range(4):
                 for y in range(5): put(mx + x, my - 1 + y, LINE if x in (0, 3) or y in (0, 4) else EYE)
         else:                                                      # sonrisa
@@ -88,7 +99,8 @@ def fish(w, h, mood):
     return im
 
 
-SIZES = [(34, 13, 'sad'), (36, 20, 'ok'), (38, 27, 'ok'), (42, 34, 'big'), (34, 17, 'zoom')]   # (= SIZES de balloonfish.lua)
+SIZES = [(40, 13, 'sad'), (42, 20, 'ok', 3.4), (44, 27, 'ok', 4.0), (48, 34, 'big', 5.0), (34, 20, 'zoom', 2.4),
+         (48, 34, 'leak', 5.0), (44, 25, 'leak', 4.0)]   # (= SIZES de balloonfish.lua)
 
 PUMP_PAL = {'o': rgb('3a1c10'), 'R': rgb('d8452e'), 'r': rgb('a52c1e'), 'g': rgb('c9ced6'), 'G': rgb('8d95a3'),
             'B': rgb('ee8a34'), 'b': rgb('b95f1d'), 'k': rgb('2a2a30')}

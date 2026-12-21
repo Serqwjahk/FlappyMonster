@@ -285,6 +285,12 @@ EMIT['exhaust'] = function(kind, x, y, opts)
           size = math.random(2, 3) * 3, col = {0.9, 0.9, 0.93}, drag = 3, dust = true })
 end
 
+EMIT['air_puff'] = function(kind, x, y, opts)
+    -- Bocanada de aire (el pez globo que se desinfla): blanca, sale a un lado cualquiera y se deshace
+    add({ x = x + rnd(-8, 8), y = y + rnd(-8, 8), vx = rnd(-110, 110), vy = rnd(-60, 110), life = rnd(0.35, 0.7),
+          size = math.random(2, 4) * 4, col = {1, 1, 1}, drag = 3, dust = true })
+end
+
 EMIT['smoke'] = function(kind, x, y, opts)
     -- Humo negro de algo dañado
     add({ x = x + rnd(-10, 10), y = y, vx = rnd(-25, 25), vy = -rnd(40, 90), g = -20, life = rnd(0.6, 1.1),

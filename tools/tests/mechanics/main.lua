@@ -4039,13 +4039,47 @@ function cases.inflador()
         local cf = client(fish, level.entities[1])
         local a, b = fish.deck:getOuterBounds({}), cf:bodyParts()[1]:getOuterBounds({})
         want(a.x == b.x and a.y == b.y and a.w == b.w and cf.warned == fish.warned, 'el cliente ve el mismo lomo')
-        sim(level, { pa }, es, 8)
+        -- se le va el aire: sale pitando y NO desaparece hasta estar muy lejos del jugador o por encima del nivel; cae del cielo
+        local seen, near, spin = {}, nil, 0
+        pa.immortal = true
+        sim(level, { pa }, es, 14, function()
+            if fish.state == 'away' and not seen.away then near = seen.y end
+            if fish.state == 'zoom' then seen.y = fish:bottom(); spin = fish.deadTimer end
+            seen[fish.state] = true
+        end)
+        want(seen.leak and seen.zoom and seen.away and seen.back, 'pierde aire, sale pitando, se pierde y cae del cielo')
+        want(near and near < -3 * T and spin > 1.8, ('desaparece %.1f casillas por encima del nivel, tras %.1f s'):format(-(near or 0) / T, spin))
         want(fish.state == 'idle' and fish.n == 0 and math.abs(fish.x - fish.home.x) < 1 and math.abs(fish:topY() - t0) < 4, 'sin aire: vuelve desinflado a su sitio (' .. fish.state .. ')')
         -- se queda solo volando
         fish.n = 2; fish:pumpUp(); clear()
         pa.x, pa.y, pa.vx, pa.vy = fish.x, fish:topY() - T, 0, 0; sim(level, { pa }, es, 1.6)
         local flew = fish.state == 'fly'; pa.x, pa.y = 4 * T, 9 * T
         sim(level, { pa }, es, 1.5); want(flew and fish.state == 'zoom', 'solo en el aire: se suelta')
+    end
+    do  -- tres casillas JUSTAS, y se pisa de punta a punta
+        local level, es, fish = pool()
+        fish.n = 2; fish:pumpUp(); sim(level, {}, es, 0.1)
+        local b = fish.deck:getOuterBounds({})
+        want(b.w == 3 * T and fish:bodyW() == 3 * T, ('mide %.2f casillas'):format(b.w / T))
+        for _, d in ipairs({ -1, 1 }) do
+            local pa = PlayerAdventure:new(fish.x + d * (1.5 * T - 8), b.y - 60); level.players = { pa }
+            sim(level, { pa }, es, 0.3); want(pa.standBody == fish.deck, 'de pie en la punta ' .. (d < 0 and 'izquierda' or 'derecha'))
+        end
+    end
+    do  -- el inflador ENCIMA del pez: sube con el lomo al crecer, y vuela con él
+        local level, es, fish, pump = pool()
+        pump.x, pump.y = fish.x, fish:topY() - pump.outerH / 2 - 4
+        local pa = playerAt(level, 4, 10); sim(level, { pa }, es, 0.5)
+        local worst = 0
+        local function gap() return pump.y + pump.outerH / 2 - fish:topY() end
+        for _ = 1, 3 do
+            pa.x, pa.y, pa.vx, pa.vy = pump.x, pump.y - 2.6 * T, 0, 0; clear(); sim(level, { pa }, es, 1 / 60)
+            stub.state.crouch_pressed, stub.state.crouch = true, true; sim(level, { pa }, es, 1 / 60); clear()
+            sim(level, { pa }, es, 1.1, function() worst = math.max(worst, math.abs(gap())) end)
+        end
+        want(fish.state ~= 'idle' and worst < 6, ('el inflador encima nunca se hunde en el lomo (%.1f px, %s)'):format(worst, fish.state))
+        worst = 0; sim(level, { pa }, es, 2.5, function() worst = math.max(worst, math.abs(gap())) end)
+        want(fish.state == 'fly' and worst < 6 and pa.standBody == pump, ('vuela con él y quien lo pisa (%.1f px)'):format(worst))
     end
     do  -- lejos; y perdido
         local level, es, fish, pump = pool(5)
@@ -4058,7 +4092,7 @@ function cases.inflador()
 end
 
 -- El ARRECIFE GLOBO de verdad: el inflador se saca de la bodega con el agujero hecho; tres golpes junto al pez y se pasa el
--- muro montado (con la cabeza libre bajo el techo); sin él el muro no se salta; y el túnel del barco se pasa con aliento
+-- muro montado (con la cabeza libre bajo el techo); sin él el muro no se salta
 function cases.arrecife_globo()
     local parts, ok = {}, true
     local function want(c, msg) parts[#parts + 1] = (c and '' or 'NO ') .. msg; ok = ok and c end
@@ -4103,6 +4137,7 @@ function cases.arrecife_globo()
     for _ = 1, 3 do
         pa.x, pa.y, pa.vx, pa.vy = pump.x, pump.y - 2.6 * T, 0, 0; sim(level, { pa }, es, 1 / 60)
         stub.state.crouch_pressed, stub.state.crouch = true, true; sim(level, { pa }, es, 1 / 60); clear(); sim(level, { pa }, es, 1.1)
+        if os.getenv('TRACE') then print(fish.n, fish.state, pump.state, pump.x / T, pump.y / T, fish.x / T, fish:topY() / T, pa.x / T, pa.y / T, pa.standBody == pump, pa.standBody == fish.deck) end
     end
     want(fish.state == 'ready', 'tres golpes: globo')
     -- montarse de un salto y pisar la derecha
@@ -4115,14 +4150,16 @@ function cases.arrecife_globo()
     want(pa.standBody == fish.deck, 'se sube de un salto')
     local minHead, over, tf = 1e9, nil, 0
     local shots, nextShot = {}, 0                          -- (LOOK=1: tira de fotos del vuelo)
-    sim(level, { pa }, es, 15, function()
+    sim(level, { pa }, es, 22, function()
         tf = tf + 1 / 60
-        if os.getenv('LOOK') and tf >= nextShot and #shots < 10 then
-            nextShot = nextShot + 1.25
-            local cv = love.graphics.newCanvas(17 * T, 14 * T)
+        require('src/fx/Particles').update(1 / 60)
+        if os.getenv('LOOK') and tf >= nextShot and #shots < 25 and fish.state ~= 'away' then
+            nextShot = tf + ((fish.state == 'fly' or fish.state == 'idle') and 2.5 or fish.state == 'zoom' and 0.13 or 0.5)
+            local cv = love.graphics.newCanvas(24 * T, 14 * T)
             love.graphics.setCanvas(cv); love.graphics.clear(0.55, 0.75, 0.92, 1); love.graphics.setColor(1, 1, 1, 1)
             level:render(99 * T, 0)
             for _, e in ipairs(es) do if e.alive then e:render(99 * T, 0) end end
+            require('src/fx/Particles').render(99 * T, 0)
             pa:render(99 * T, 0); love.graphics.setCanvas(); love.graphics.setColor(1, 1, 1, 1)
             shots[#shots + 1] = cv
         end
@@ -4132,9 +4169,9 @@ function cases.arrecife_globo()
     end)
     clear()
     if #shots > 0 then
-        local out = love.graphics.newCanvas(5 * 17 * T * 0.3, 2 * 14 * T * 0.3)
+        local out = love.graphics.newCanvas(5 * 24 * T * 0.25, 5 * 14 * T * 0.25)
         love.graphics.setCanvas(out)
-        for i, cv in ipairs(shots) do love.graphics.draw(cv, ((i - 1) % 5) * 17 * T * 0.3, math.floor((i - 1) / 5) * 14 * T * 0.3, 0, 0.3, 0.3) end
+        for i, cv in ipairs(shots) do love.graphics.draw(cv, ((i - 1) % 5) * 24 * T * 0.25, math.floor((i - 1) / 5) * 14 * T * 0.25, 0, 0.25, 0.25) end
         love.graphics.setCanvas(); out:newImageData():encode('png', 'mechanics_globo.png')
         print('captura: ' .. love.filesystem.getSaveDirectory() .. '/mechanics_globo.png')
     end
@@ -4144,7 +4181,7 @@ function cases.arrecife_globo()
     -- el muro no se salta, ni desde el lomo del pez lleno
     local h = 0
     local l2, e2, f2 = load_()
-    local p2 = PlayerAdventure:new(107 * T, 9 * T); f2.n = 2; sim(l2, { p2 }, e2, 0.3); f2:pumpUp()
+    local p2 = PlayerAdventure:new(107 * T, 9 * T); f2.n = 2; sim(l2, { p2 }, e2, 0.3); f2:pumpUp(); sim(l2, { p2 }, e2, 0.05)
     want((f2:topY() - 5 * T) / T > 3.4, ('del lomo a lo alto del muro: %.1f casillas'):format((f2:topY() - 5 * T) / T))
     -- con TODO el nivel vivo (Soplón, Saltarín) y nadie cerca: ni la bomba ni un inflador dejado en la orilla se mueven de allí
     do
@@ -4164,27 +4201,6 @@ function cases.arrecife_globo()
         end)
         want(worst < T and wp < 1.2 * T, ('40 s con el Soplón: la bomba se mueve %.2f casillas (%d pasos fuera de reposo, %s), el inflador %.2f'):format(worst / T, booms, bomb.state, wp / T))
     end
-    -- el túnel
-    local l3, e3 = load_()
-    local p3 = PlayerAdventure:new(63.5 * T, 20 * T); p3.hpMax, p3.hp = 3, 3
-    sim(l3, { p3 }, e3, 2)
-    local tot, low = 2, 1e9
-    for i, w in ipairs({ { 69.5, 21 }, { 70.4, 24.8 }, { 76, 25.4 }, { 80, 26.4 }, { 86, 25.2 }, { 92.5, 24 }, { 98, 25.3 }, { 110.8, 25.3 } }) do
-        local s = to(l3, e3, p3, w[1], w[2], 14)
-        if not s then want(false, ('tramo %d del túnel (%.1f,%.1f)'):format(i, p3.x / T + 1, p3.y / T + 1)); break end
-        tot = tot + s
-        if i == 6 then
-            low = p3.drownPhase == 'none' and 0 or p3.drownTimer
-            sim(l3, { p3 }, e3, 0.6); tot = tot + 0.6
-            want(low < 18 and p3.drownPhase == 'none', ('en la bolsa de aire respira (llegó con %.0f s sin aire)'):format(tot))
-        end
-    end
-    local topY = 1e9
-    p3.x = 112.5 * T; sim(l3, { p3 }, e3, 4, function() topY = math.min(topY, p3.y) end)
-    want(p3.hp == 3 and not p3.dying and topY < 12 * T, ('el túnel se pasa en %.0f s y sale a flote (fila %.1f)'):format(tot, p3.y / T + 1))
-    local l4, e4 = load_()                                -- (arrepentirse: del túnel se vuelve a la bodega)
-    local p4 = PlayerAdventure:new(72 * T, 24.5 * T); sim(l4, { p4 }, e4, 0.5)
-    want(to(l4, e4, p4, 69.4, 23.4, 6) and to(l4, e4, p4, 67.2, 21, 6), ('y de él se vuelve al barco (%.1f,%.1f)'):format(p4.x / T + 1, p4.y / T + 1))
     check('arrecife_globo', ok, table.concat(parts, '; '))
 end
 

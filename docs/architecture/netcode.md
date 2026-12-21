@@ -234,6 +234,7 @@ v141: the loose spike is smaller (10x11 art px) and its hurt zone fits the spike
 v142: packed snow hides things (`buries`, like suspicious sand).
 v143-144: the Mirror's Mind bosses (`mirror_mind`, then `mirror_hero`).
 v148: two new Starway levels (`nubes_de_cristal`, `observatorio_estelar`) in the online race list.
+v178: the balloon fish is 3 tiles wide and flies off (state `back`, `outDir` packed); Arrecife Globo, the user's edits (0.5.337).
 v177: the pump and the ridable balloon fish (`pump`, `balloonfish`), Arrecife Globo changed (0.5.336).
 v176: Templo de los Pesos, the user's edits (another entity list) (0.5.335).
 v175: Caldera Roja's hidden room moved to the right end, with its geyser shaft (wider level, another entity list) (0.5.334).

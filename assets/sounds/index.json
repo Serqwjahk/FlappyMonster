@@ -121,6 +121,7 @@
     {"id": "tollEat", "file": "assets/sounds/mechanics/toll_eat.wav", "note": "la Boca de piedra mastica el pago"},
     {"id": "pumpStroke", "file": "assets/sounds/mechanics/pump_stroke.wav", "note": "el inflador mete aire en el pez globo"},
     {"id": "pumpEmpty", "file": "assets/sounds/mechanics/pump_empty.wav", "gain": 0.7, "note": "el inflador, sin pez cerca o ya lleno"},
+    {"id": "balloonLeak", "file": "assets/sounds/mechanics/balloon_leak.wav", "gain": 0.7, "note": "al pez globo se le va el aire con alguien encima"},
     {"id": "balloonZoom", "file": "assets/sounds/mechanics/balloon_zoom.wav", "gain": 0.8, "note": "el pez globo se suelta y vuelve a su sitio"},
     {"id": "fwLaunch", "file": "assets/sounds/fireworks/launch.ogg"},
     {"id": "fwBlast1", "file": "assets/sounds/fireworks/blast1.ogg"},

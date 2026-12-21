@@ -123,11 +123,16 @@ not break from a hit and is not solid; in the hands, holding crouch (`WEAR_HOLD`
   or out of the level → home; left for `lostTime` s far from its fish and from every player → home too, so nobody is left without it.
 - **Balloon fish** (`balloonfish`, "Pez globo que se monta", Mecanismos; `types/mechanisms/balloonfish.lua`): friendly, floats
   flat on the water. After `pumps` strokes it is a balloon and waits. With a rider it rises `rise` tiles over the water and drifts to the
-  side the riders stand on (their average; the centre = still), at `speed`. After `air` s it shakes, comes down and flies home, empty.
+  side the riders stand on (their average; the centre = still), at `speed`. The balloon is EXACTLY 3 tiles wide and its flat back is solid from tip
+  to tip. It grows in its own step (`pending`), so what stands on it (a pump, a pump with a player pounding it) rises with it; what only
+  overhangs a tip slides off. After `air` s it shakes, comes down in jerks blowing air (`leak`), and flies off (`zoom`): a fright, two
+  loops spinning, then up and away. It only disappears above the level or 1500 × 1100 px from every player; then it falls
+  from the sky onto its place like a leaf (`back`).
   Alone in the air for 1.2 s it leaves too. Its back is a one-way body part (`bodyParts`, like the cable car's deck): you swim up through it.
-  States `idle, ready, fly, leak, zoom, away`; `netPack` = strokes given and the low-air warning.
+  States `idle, ready, fly, leak, zoom, away, back`; `netPack` = strokes given, the low-air warning and the side it flies off to.
+  0.5.337, the user on 0.5.336: you fell off its tips, the pump sank into it, the deflation was dull and it vanished in plain sight.
 - `systems/Riders.lua`: moving the entities that stand on a platform, shared with the cable car.
-- Art `tools/art/world/make_balloon_fish.py`; sounds `pumpStroke`, `pumpEmpty`, `balloonZoom` (`tools/sounds/door.py`).
+- Art `tools/art/world/make_balloon_fish.py`; sounds `pumpStroke`, `pumpEmpty`, `balloonLeak`, `balloonZoom` (`tools/sounds/door.py`).
 - First use: `arrecife_globo`. Tests: `mechanics` `inflador`, `arrecife_globo` (`LOOK=1` → captures of the flight).
 
 ## The factory: loose spike and dispenser pipe (2026-12-16, the user)

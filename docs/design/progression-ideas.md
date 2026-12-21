@@ -254,7 +254,7 @@ The rule of approach B is at most ONE classic door per island. Levels that still
 (bomb → deck → Activator → gate), both on the Coast; `cumbres_escarcha` (key, Snow); `via_estelar` (Star Island);
 `fabrica_morteros` (Fortress, kept by the user). Only the Coast broke the rule; `arrecife_globo` no longer has a door (0.5.336).
 
-### Idea 10, the balloon: `arrecife_globo` (BUILT 0.5.336, not played yet)
+### Idea 10, the balloon: `arrecife_globo` (BUILT 0.5.336; 0.5.337 with the user's feedback)
 
 My draft was: pound the pufferfish itself to inflate it, passage under the wall always open, wreck optional. **The user's version
 (2026-12-21), better:** in the wreck, instead of the switch, there is a basketball pump; bomb the deck, find the pump, carry it to
@@ -262,8 +262,8 @@ the fish and ground-pound the pump. "The original intention of the level is kept
 
 - Hold of the wreck: pump at (66,21) (was the Activator). The fish floats at (106,12), before the sea wall. No door left.
 - The wall is 2 rows lower (top at row 6) so that balloon + rider fit under the ceiling; from the balloon's back it is still over 4 tiles, not jumpable.
-- **My call, to check with the user:** with the door gone, the passage under the wall was a 10-tile dive and nobody would visit the wreck.
-  It is sealed. The low route is a flooded tunnel from the hold (67-70, 22) to the sea beyond (112-113, 22): about 20 s, with an air
-  pocket half way and bubbles at the exit. So both routes need the bomb and the wreck, and there the player chooses.
+- **Rejected by the user (2026-12-21):** I had sealed the passage under the wall and dug a flooded tunnel from the wreck to the far sea as a
+  second route. "It completely invalidates the balloon fish and the pump." They removed it: the fish is the ONLY way over.
+  Lesson: a new mechanic that is the point of a level gets no way around it.
 - The islet (104-106) joined the shore: checkpoint, bomb, sign and apple moved to 99-103 (bomb and sign two tiles apart: UP reads the sign, it must not grab the bomb); the water at 105-107 is the fish's, with bubbles up.
-- Patch: `tools/levelgen/arrecife_inflador.py` (one shot; the level keeps the user's edits and is never rebuilt).
+- Patch: `tools/levelgen/arrecife_inflador.py` (one shot, already applied, before the user's edits; the level keeps the user's edits and is never rebuilt).
