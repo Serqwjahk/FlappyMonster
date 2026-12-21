@@ -104,11 +104,13 @@ function Showcase.revealPoints(level, list, col, row, camX, camY, seen)
     local pts = {}
     for _, e in pairs(list or {}) do
         local p = e.props
-        if p and p.reveal == true and e.def and e.def.activatable and ids[p.id or 1] and not seen[e] then
+        -- (una puerta que CUENTA — `need` — se enseña una vez por Activador: cada uno enciende un cristal)
+        local sk = p and (p.need or 0) > 0 and (tostring(e) .. col .. ',' .. row) or e
+        if p and p.reveal == true and e.def and e.def.activatable and ids[p.id or 1] and not seen[sk] then
             local x, y = e.x, e.y
             if e.revealPoint then x, y = e:revealPoint() end        -- (un tipo con zona — la inundación — dice dónde mirar)
             local onScreen = x > camX and x < camX + WINDOW_W and y > camY and y < camY + WINDOW_H
-            seen[e] = true
+            seen[sk] = true
             if not onScreen then pts[#pts + 1] = { x = x, y = y } end
         end
     end

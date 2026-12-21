@@ -6,6 +6,9 @@
 --   * Se abre cuando "salta" lo que la suelta (`source`):
 --       'switch' = su Activador ON/OFF (activatable: el enlace genérico `links`, Activador → `id`, herramienta Conectar
 --                  del editor). Salta cuando cambia (`trigger`: cualquier cambio, solo a ON o solo a OFF).
+--                  Con `need` = N > 0 es una PUERTA QUE CUENTA (las Cavernas Cristalinas: «dos de tres»): lleva un
+--                  cristal por Activador conectado, cada uno pulsado enciende uno, y salta al llegar a N. Un Activador
+--                  suyo solo se pulsa UNA vez (se queda en ON: `Level.fixedSwitches`), así que la cuenta nunca baja.
 --       'boss'   = la pelea de su zona de jefe (`zone`, 0 = la más cercana) acaba ganada.
 --   * Al saltar: el cerrojo (doorClick, en la puerta y en sus Activadores: quien lo pulsa lejos lo oye), un momento de
 --     temblor (`unlock`), y se ABRE deslizándose (`dir`: sube al techo o baja al suelo; se recorta en su hueco) en
@@ -129,12 +132,23 @@ function Door:fired(level)
         end
         return false
     end
+    if (p.need or 0) > 0 then                                -- (la que cuenta: no mira el cambio, mira cuántos hay)
+        return self.state == 'closed' and self:lit(level) >= p.need
+    end
     local sig = level:signal(p.id or 1)
     local was = self.lastSig
     self.lastSig = sig
     if was == nil or sig == was then return false end
     local tr = p.trigger or 'any'
     return tr == 'any' or (tr == 'on' and sig) or (tr == 'off' and not sig)
+end
+
+-- La que cuenta: cuántos de sus Activadores están en ON, y cuántos tiene. Sale de las CASILLAS (que ya viajan como
+-- eventos): el cliente online cuenta lo mismo sin nada más en la red.
+function Door:lit(level)
+    local n, cells = 0, level:linkedCells(self.props.id or 1)
+    for _, c in ipairs(cells) do if level:getDef(c[1], c[2]).name == 'switch_on' then n = n + 1 end end
+    return n, #cells
 end
 
 -- ¿Hay alguien dentro de `box`? (jugadores, enemigos, jefes y lo que se mueve: cajas, bombas…). Cerrándose, la
@@ -233,7 +247,24 @@ local function art(isle)
 end
 Door.art = art
 
-local keyhole
+local keyhole, gems, gemQuads
+-- Los cristales de la que cuenta, repartidos a lo alto y encendidos de abajo arriba (door/crystals-Sheet.png, 2 cuadros
+-- de 8x10: apagado, encendido)
+local GEM_W, GEM_H = 8, 10
+function Door:renderGems(level, x, y, H)
+    if not gems then
+        gems = love.graphics.newImage('assets/images/mechanisms/door/crystals-Sheet.png')
+        gems:setFilter('nearest', 'nearest')
+        gemQuads = {}
+        for i = 1, 2 do gemQuads[i] = love.graphics.newQuad((i - 1) * GEM_W, 0, GEM_W, GEM_H, gems:getDimensions()) end
+    end
+    local lit, total = self:lit(level)
+    for i = 1, total do
+        local cy = y + H - (i - 0.5) * H / total
+        love.graphics.draw(gems, gemQuads[i <= lit and 2 or 1], math.floor(x - GEM_W * S / 2), math.floor(cy - GEM_H * S / 2), 0, S, S)
+    end
+end
+
 function Door:render(camX, camY)
     local a = art(self:isle())
     local k = self.k or 0
@@ -246,10 +277,12 @@ function Door:render(camX, camY)
     if self.state == 'unlock' then shake = (math.floor(self.deadTimer * 30) % 2 == 0) and -S / 2 or S / 2 end
     local x0, y0 = math.floor(self.x0 - camX), math.floor(self.y0 - camY)
     love.graphics.setColor(1, 1, 1, (EDITOR_VIEW and k >= 1) and 0.35 or 1)
+    local gemmed = (self.props.need or 0) > 0 and self.levelRef and self.levelRef.linkedCells
     Clip.push(x0, y0, self.x1 - self.x0, H)
     for c = 0, self.c1 - self.c0 do
         for i = 1, h do
-            local fr = h == 1 and 1 or (i == 1 and 2 or (i == h and 4 or 3))
+            -- (la que cuenta va lisa: sus cristales son los únicos que brillan)
+            local fr = gemmed and h > 1 and (i == h and 4 or 3) or h == 1 and 1 or (i == 1 and 2 or (i == h and 4 or 3))
             a:draw(fr, x0 + c * T + T / 2 + shake, y0 + (i - 1) * T + T / 2 + off, 0, S, S)
         end
     end
@@ -259,6 +292,7 @@ function Door:render(camX, camY)
         local kw, kh = keyhole:getWidth() * S, keyhole:getHeight() * S
         love.graphics.draw(keyhole, math.floor(x0 + (self.x1 - self.x0 - kw) / 2 + shake), math.floor(y0 + (H - kh) / 2 + off), 0, S, S)
     end
+    if gemmed then self:renderGems(self.levelRef, x0 + (self.x1 - self.x0) / 2 + shake, y0 + off, H) end
     Clip.pop()
     love.graphics.setColor(1, 1, 1, 1)
 end
@@ -269,7 +303,7 @@ function Door.drawEditorOverlay(props, cx, cy, zoom, ctx)
     local h = math.max(1, num(props.height, 3))
     local txt = (props.source == 'boss') and (((props.zone or 0) > 0) and ('Puerta: zona de jefe ' .. props.zone) or 'Puerta: la zona de jefe más cercana')
                 or (props.source == 'key') and 'Puerta: con LLAVE'
-                or ('Puerta #' .. (props.id or 1) .. (props.stay == false and '' or ' (se queda abierta)'))
+                or ('Puerta #' .. (props.id or 1) .. ((props.need or 0) > 0 and (' con ' .. props.need .. ' de sus Activadores') or '') .. (props.stay == false and '' or ' (se queda abierta)'))
     love.graphics.push()
     love.graphics.translate(cx - TILE_PX / 2, cy - TILE_PX / 2 - (h - 1) * TILE_PX - 18 / zoom); love.graphics.scale(1 / zoom)
     love.graphics.setColor(0, 0, 0, 0.6); love.graphics.print(txt, 1, 1)
@@ -307,8 +341,12 @@ return {
           options = { { value = 'switch', label = 'Su Activador ON/OFF' }, { value = 'boss', label = 'Vencer al jefe de su zona' },
                       { value = 'key', label = 'Una llave (tocarla con ella o lanzársela)' } },
           help = 'Activador: conéctalo en la capa Bloques → Conectar (elige el Activador y, en su panel, esta puerta)' },
-        { key = 'trigger', kind = 'enum', label = 'Salta con', group = 'Puerta', default = 'any',
+        { key = 'need', kind = 'int', label = 'Cuántos Activadores hacen falta', group = 'Puerta', default = 0, min = 0, max = 6,
           showIf = function(p) return (p.source or 'switch') == 'switch' end,
+          help = '0 = salta con cualquiera de ellos. N = lleva un cristal por Activador conectado y se abre con N pulsados '
+              .. '(cada uno se pulsa una sola vez)' },
+        { key = 'trigger', kind = 'enum', label = 'Salta con', group = 'Puerta', default = 'any',
+          showIf = function(p) return (p.source or 'switch') == 'switch' and (p.need or 0) == 0 end,
           options = { { value = 'any', label = 'Cualquier cambio' }, { value = 'on', label = 'Solo al pasar a ON' },
                       { value = 'off', label = 'Solo al pasar a OFF' } } },
         { key = 'zone', kind = 'int', label = 'Zona de jefe (id)', group = 'Puerta', default = 0, min = 0, max = 99,

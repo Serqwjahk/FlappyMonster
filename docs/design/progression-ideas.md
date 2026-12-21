@@ -29,7 +29,7 @@ for the doors that remain.
 | 4 | **The enemy is the tool** (BUILT 0.5.323, § 6) | no switch: bait a Beetle into charging the cracked wall | `templo_de_los_pesos` | new reaction of the Beetle + a wall for Adventure |
 | 5 | **One seed, three places** | carry one seed; each planting spot opens a different route, all reach the end | `senda_del_dosel` (no door today) | level work (§ 8: BUILT 0.5.326) |
 | 6 | **The way closes behind** | everything starts open and collapses / freezes / fills as you pass: choose a branch, no return | `bajo_el_hielo` | level work + maybe a collapsing tile (§ 9: built 0.5.328, reverted by the user; `freezehole` kept) |
-| 7 | **Any two of three** | a central room shows three wings; two are enough, in any order, each changes the room | `cavernas_cristal` | level work + a counter |
+| 7 | **Any two of three** | a central room shows three wings; two are enough, in any order, each changes the room | `cavernas_cristal` | BUILT 0.5.330 (§ 10) |
 | 8 | **The toll** | the way is open, but you must give something up: leave the helmet, or go light over a weak bridge | `caldera_roja` | level work + weak bridge |
 | 9 | **The level is the machine** | the player redirects the belts, and the factory itself carries them to the next room | `fabrica_morteros` | level work + reversible belt |
 
@@ -195,3 +195,27 @@ The user chose, on the draft: **a hole stays frozen for good** (not reopening af
   while stood on, so a runner never breaks it; the surface stays as it was.
 - The level has the user's edits: PATCHED (`tools/levelgen/hielo_se_cierra.py`), never rebuilt. The user plays it and
   decides.
+
+## 10. Idea 7, any two of three: `cavernas_cristal` (BUILT 0.5.330, waiting for the user to play it)
+
+The user (2026-12-21) chose the full version ("La versión completa con las tres alas"). Before, the geode (a big
+low-gravity room, 93-124 × 6-39) had two doors in a row, one Activator each, both compulsory and both in the same room.
+
+Now (patch `tools/levelgen/geoda_tres_alas.py`, refuses to run twice; the user's level is never rebuilt):
+- **One door that counts** at (123,28): prop `need` = 2, three linked Activators, three crystals on it. See
+  [traps-and-mechanisms](../entities/traps-and-mechanisms.md) § The door that counts.
+- **Three wings in the solid rock**, each with its mouth in the geode and its Activator in the return gallery:
+  1. **Wind**, upper left (64-94 × 4-16): ledges over spikes, two Gusts, the climb, a gallery with two holes. Activator
+     (88,4). Out by a shaft and a window high in the geode (rows 10-11).
+  2. **Falling spikes**, lower left (63-99 × 31-41): the run under six spikes, the climb, the gallery with two Crabbies
+     that walk round the rock (floor and ceiling). Activator (87,31). Out down a shaft into its own mouth.
+  3. **Jumps**, lower right (118-153 × 31-43): two brick floors to ground pound, two trampolines, the gallery. Activator
+     (132,31). Out down a shaft into its own mouth.
+- **Loops:** the shafts are 4-5 tiles deep and outside the low gravity, so nobody climbs them (double jump: 3 tiles).
+- **Each Activator lights its crystal path** (ON blocks, `blockLinks`, `revealBlocks`): 1 the bridge between entrance
+  and exit, 2 the porch of the wind wing's mouth, 3 a staircase up the right side. Paths never go away.
+- **The third wing is optional** (three or four stars in each). The checkpoint at the geode's entrance serves all three.
+- Out: the two Activators inside the geode and the second door (a star took its place in the entity list: extra lives
+  are saved by position).
+- Online race: the same, crystals shared.
+- Tests: `mechanics` `geoda` (any order; shafts not climbable; both trampolines reach their goal, real physics).

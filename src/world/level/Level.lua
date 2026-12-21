@@ -236,6 +236,18 @@ function Level.fromData(lvl, difficulty)
         if c and r and id then self.links[#self.links + 1] = { col = c, row = r, to = id } end
     end
     Floods.link(self)
+    -- Activadores de una PUERTA QUE CUENTA (prop `need`: types/mechanisms/door): se pulsan una sola vez (hitTile)
+    self.fixedSwitches = nil
+    for _, e in ipairs(self.entities or {}) do
+        if e.props and (tonumber(e.props.need) or 0) > 0 then
+            for _, l in ipairs(self.links) do
+                if l.to == (e.props.id or 1) then
+                    self.fixedSwitches = self.fixedSwitches or {}
+                    self.fixedSwitches[l.row * 65536 + l.col] = true
+                end
+            end
+        end
+    end
     -- Bloques ON/OFF: su activador (conectado en el editor, o el más cercano)
     self.blockLinks = {}
     for _, l in ipairs(lvl.blockLinks or {}) do

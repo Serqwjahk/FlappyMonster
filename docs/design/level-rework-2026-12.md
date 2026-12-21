@@ -956,7 +956,8 @@ Generators `tools/levelgen/levels_rework_<level>.py`. 7-2 `nivel01` and 7-3 `lab
 - **The geode** (cols 91-126, LOW gravity): a round hollow with a crystal shell. In by the middle of the left wall; the
   way out is right opposite, shut by TWO doors (important sign `tut.geode`, seen first). One Activator in the crown (top
   left), one at the bottom under a crystal shelf: the geode must be explored both up and down. Gusts push the floating
-  player; the central crystal has spikes. Extra life near the top right.
+  player; the central crystal has spikes. Extra life near the top right. **Changed in 0.5.330:** one door that counts and
+  three wings around the geode ([progression-ideas](progression-ideas.md) § 10); never rebuild it from its generator.
 - **The heavy shaft** (cols 180-203, HIGH gravity, sign `tut.heavy`): the short drop (ledges with spikes) or the long
   one (balconies with 1-block steps and falling spikes; extra life in a corner). They meet at the bottom: finish.
 - The finish moved there; 4 checkpoints.

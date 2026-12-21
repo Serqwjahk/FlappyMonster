@@ -7933,6 +7933,102 @@ function cases.dosel_semilla()
     check('dosel_semilla', ok, table.concat(parts, '; '))
 end
 
+-- LA GEODA, DOS DE TRES (progression-ideas § 10): la puerta cuenta — cerrada con un Activador, abierta con dos, en
+-- cualquier orden —; un Activador suyo no se apaga; cada uno enciende su camino; de los pozos de salida no se sube y los
+-- trampolines del ala de los saltos llegan a la galería (física real)
+function cases.geoda()
+    local parts, ok = {}, true
+    local function want(c, msg) parts[#parts + 1] = (c and '' or 'NO ') .. msg; ok = ok and c end
+    local A = { { 88, 4 }, { 87, 31 }, { 132, 31 } }
+    local function load()
+        local level = Level.new('assets/levels/cavernas_cristal.json')
+        local door, es = nil, {}
+        for _, pl in ipairs(level.entities) do
+            local e = Entities.create(pl)
+            if e then es[#es + 1] = e; e.levelRef = level; if pl.type == 'door' then door = e end end
+        end
+        level.liveEntities, level.players = es, {}
+        return level, door, es
+    end
+    for _, ord in ipairs({ { 1, 2, 3 }, { 2, 3, 1 }, { 3, 1, 2 } }) do
+        local level, door = load()
+        local function wait() for _ = 1, 150 do door:update(1 / 60, level) end end
+        local function hit(i) return level:hitTile(A[i][1], A[i][2], 'head') end
+        local function on(i)
+            local n, solid = 0, 0
+            for k, f in pairs(level.blockLinks) do
+                if f[1] == A[i][1] and f[2] == A[i][2] then
+                    n = n + 1
+                    if name(level, k % 65536, math.floor(k / 65536)) == 'switchblock_on' then solid = solid + 1 end
+                end
+            end
+            return n > 0 and n == solid, solid
+        end
+        wait()
+        local a, b = ord[1], ord[2]
+        hit(a); wait()
+        local again = hit(a); wait()
+        want(door.state == 'closed' and door:lit(level) == 1 and again == 'held' and on(a) and select(2, on(b)) == 0,
+             ('%d: cerrada con uno, repetir no lo apaga, su camino encendido'):format(a))
+        hit(b); wait()
+        want(door.state == 'open' and on(a) and on(b), ('%d+%d: abierta'):format(a, b))
+        hit(ord[3]); wait()
+        want(door.state == 'open' and on(ord[3]), 'el tercero: sigue abierta y enciende el suyo')
+    end
+    -- de los pozos no se sube: saltando sin parar hacia un lado, el apoyo más alto (en filas)
+    local level, _, es = load()
+    level.solidBodies = Entities.solidBodies(es)
+    local function top(col, row, dir)
+        local pa = playerAt(level, col, row)
+        local best, hi = row, row
+        clear()
+        for t = 1, 240 do
+            if t % 20 == 1 then stub.state.jump_pressed = true end
+            stub.state.jump = true
+            stub.state[dir] = t > 20                           -- (el primer salto, recto por el pozo)
+            pa:update(1 / 60, level)
+            if math.abs(pa.x / T + 0.5 - col) < 1.6 then local b = pa:getOuterBounds(); hi = math.min(hi, (b.y + b.h) / T) end   -- (en el pozo)
+            if pa.onGround then local b = pa:getOuterBounds(); best = math.min(best, math.floor((b.y + b.h) / T + 0.5)) end
+        end
+        clear()
+        return best, hi
+    end
+    for _, s in ipairs({ { 92, 11, 'left', 6 }, { 90, 37, 'left', 33 }, { 89, 37, 'right', 33 }, { 130, 37, 'right', 33 }, { 129, 37, 'left', 33 } }) do
+        local b, hi = top(s[1], s[2], s[3])
+        want(b > s[4] and hi < s[2] - 2 and hi > s[4] + 0.3, ('del pozo (%d,%d) no se sube: apoyo más alto %d, pies a %.1f (la galería, a %d)'):format(s[1], s[2], b, hi, s[4]))
+    end
+    -- los trampolines: caerle encima, dos saltos en lo alto y a un lado
+    local function tramp(col, row, side, wantRow)
+        local pa = playerAt(level, col, row)
+        pa.x, pa.y, pa.vx, pa.vy = (col - 0.5) * T, (row - 2.5) * T, 0, 0
+        clear()
+        local launched, got, high, hi, n = false, false, 0, 99, 0
+        for _ = 1, 400 do
+            level.solidBodies = Entities.solidBodies(es)
+            pa:update(1 / 60, level)
+            for _, e in ipairs(es) do if e.def.name:match('^trampoline') then e:update(1 / 60, level) end end
+            Interactions.run(pa, es, {})
+            if pa.vy < -500 then launched = true end
+            local b = pa:getOuterBounds()
+            local feet = (b.y + b.h) / T
+            hi = math.min(hi, feet)
+            if launched then
+                if pa.vy > -40 and n < 2 then n = n + 1; stub.state.jump_pressed = true end     -- (cada salto, en lo alto del anterior)
+                stub.state.jump = true
+                stub.state[side] = feet < wantRow + (side == 'left' and 3 or 0.2)
+                if pa.onGround and math.floor(feet + 0.5) == wantRow then got = true; break end
+            end
+        end
+        clear()
+        return got, ('lanzado %s, pies a %.1f'):format(tostring(launched), hi)
+    end
+    for _, s in ipairs({ { 142, 43, 'right', 38, 'el trampolín de abajo llega a la repisa' }, { 149, 40, 'left', 33, 'el de la roca llega a la galería' } }) do
+        local got, d = tramp(s[1], s[2], s[3], s[4])
+        want(got, s[5] .. ' (' .. d .. ')')
+    end
+    check('geoda', ok, table.concat(parts, '; '))
+end
+
 -- EL AGUJERO QUE SE CONGELA (progression-ideas § 9): tirarse por uno lo cierra para siempre a los 1,5 s (hielo); el que
 -- es la última salida de su agua no se cierra (no está en ningún nivel: Bajo el Hielo volvió a como estaba, 0.5.329)
 function cases.hielo_cierra()
@@ -8111,7 +8207,7 @@ function love.load()
                          'puffer_through', 'puffer_concave', 'puffer_cycle', 'puffer_dry', 'flyer_anim', 'vuelo_libre', 'boxed_in',
                          'bloque_roto', 'activador', 'tramp_avanza', 'tramp_pinchos', 'tramp_enfriado', 'ping_icono',
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto',
-                         'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'espejo', 'espejo_escala', 'espejo_fondo', 'islas_escenas', 'roca_bomba', 'cartel_viento', 'tramp_saltos', 'llave', 'nieve_esconde', 'deco_soporte', 'fabrica', 'editor_pinchos', 'tapa_base', 'manzana', 'meta', 'ladron', 'ladron_canon', 'giro_centro', 'muro_embestida', 'templo_muros', 'eco', 'dosel_semilla', 'vacio_entidades', 'hielo_cierra',
+                         'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'espejo', 'espejo_escala', 'espejo_fondo', 'islas_escenas', 'roca_bomba', 'cartel_viento', 'tramp_saltos', 'llave', 'nieve_esconde', 'deco_soporte', 'fabrica', 'editor_pinchos', 'tapa_base', 'manzana', 'meta', 'ladron', 'ladron_canon', 'giro_centro', 'muro_embestida', 'templo_muros', 'eco', 'dosel_semilla', 'vacio_entidades', 'hielo_cierra', 'geoda',
                          'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'cryo_hielo', 'hielo_empuje', 'cryo_power', 'minicinematica', 'lava', 'lava_nadar', 'resistencia_fuego', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
                          'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_inercia', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'cinta_subirse', 'cinta_despegarse', 'cinta_red', 'cinta_colgado', 'cinta_banda', 'cinta_editor', 'cinta_jefe_cuerpo', 'cinta_cliente', 'cinta_banda_firme', 'cinta_cliente_base', 'cinta_enemigos_bajan', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'soplon_cobijo', 'cargar_encendida', 'bomba_en_manos', 'vacio', 'proyectil_huerfano', 'impulso', 'apretado', 'traspasable_espejo', 'aire_tiempo_real', 'nave_techo', 'jefes_equilibrio', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
                          'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_paso', 'planta_come', 'planta_bomba',

@@ -234,6 +234,7 @@ v141: the loose spike is smaller (10x11 art px) and its hurt zone fits the spike
 v142: packed snow hides things (`buries`, like suspicious sand).
 v143-144: the Mirror's Mind bosses (`mirror_mind`, then `mirror_hero`).
 v148: two new Starway levels (`nubes_de_cristal`, `observatorio_estelar`) in the online race list.
+v173: Cavernas Cristalinas, two of three (another entity list, door prop `need`, one-time Activators) (0.5.330).
 v172: Bajo el Hielo back to how it was before 0.5.328 (another entity list; `freezehole` stays, unused) (0.5.329).
 v171: new type `freezehole` (its state travels when sealed; its ice cells as `tile` events of kind `set`) and Bajo el Hielo without its door (0.5.328).
 v170: type `soloclear` removed again, the Canopy Trail without its bridge (the user's edits) and the Void bursts entities (0.5.327).

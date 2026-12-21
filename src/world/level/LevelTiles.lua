@@ -105,6 +105,11 @@ function Level:hitTile(col, row, from)
     if not (self.tiles[row] and self.tiles[row][col]) then return nil end
     local to = TileTypes.byName[def.toggle]
     if not to then return nil end
+    -- (el de una puerta que cuenta, ya en ON: suena el golpe y nada más — nada de lo que encendió se apaga)
+    if def.name == 'switch_on' and self.fixedSwitches and self.fixedSwitches[row * 65536 + col] then
+        self:tileBump(col, row, from)
+        return 'held'
+    end
     local _, water, spikes = decTile(self:getRaw(col, row))
     local new = TileCodec.encode(to.id, water, spikes)
     self.tiles[row][col] = new

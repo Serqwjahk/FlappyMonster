@@ -133,6 +133,17 @@ through.)
   `online_smoke LEVEL=tools/tests/online_smoke/puerta.json WATCH=door WANT=unlock,opening,open` (the bot flips a row of
   Activators with its head; the client sees the door open).
 
+### The door that counts (2026-12-21)
+
+Prop `need` = N (0 = off): the door carries one crystal per linked Activator, each Activator that is ON lights one
+(bottom to top), and it opens when N are lit, in any order. Its Activators can be hit only ONCE: `Level.fixedSwitches`
+(built at load from the links of every entity with `need`), `Level:hitTile` just bumps and returns `'held'`, so the
+count and the ON blocks they light never go back. The count comes from the TILES (`Door:lit`), which already travel as
+events: no new network state. With `reveal` the camera shows it once per Activator, not once per door
+(`Showcase.revealPoints`). Art: `door/crystals-Sheet.png` (2 frames of 8×10, unlit / lit, `tools/art/world/make_door_crystals.py`);
+the leaf uses the plain middle frame so only the crystals shine. Used by `cavernas_cristal` (two of three:
+[progression-ideas](../design/progression-ideas.md) § 10). Harness `mechanics`: `geoda`.
+
 ### The Temple of Weights exit (2026-10-29)
 
 `templo_de_los_pesos`: the 3 OFF blocks at column 93 (rows 27-29) and their `blockLinks` were removed; three doors
