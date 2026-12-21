@@ -23,7 +23,7 @@ Proposed order: 1) finish the Queen and the Scorpion (only levels, exits and ent
 
 ## 1. Carnivorous Queen — DONE (0.5.157; see story-mode § secret exits)
 
-- **Secret exit:** `templo_de_los_pesos`: a fake wall high behind the big scale. Load the other pan with two boxes and
+- **Secret exit (first version; the user moved it in 0.5.335, see story-mode):** `templo_de_los_pesos`: a fake wall high behind the big scale. Load the other pan with two boxes and
   ground-pound: the catapult throws you through it (HardLaunch already stuns into ceilings: the hole must be a clean gap).
 - **Lair `jardin_de_la_reina`:** the test arena dressed as an overgrown temple room, a short run-up with two Carnivorous
   Plants and a bomb crate before the zone (bombs are her weak spot: the player must learn to carry them in).

@@ -158,11 +158,9 @@ line in `Worlds.lua`, its branch in the map generator and, if it gives something
     breakable floor (cols 94-96, ground pound) ends at col 86 with an apple; a fake wall (cols 84-85) hides the chamber:
     `run.sh level_solve GOAL=secret_exit BREAK=1 -- assets/levels/templo_del_eco.json`. (Behind the finish was tried
     first: unreachable without touching the finish — it is 3 tiles tall.)
-  - `templo_de_los_pesos` (50-52, 17), 2026-11-03: above the right pan of the hall's big scale, behind a FAKE ceiling
-    (row 18). Only the catapult gets there: stand on the switch at the pan's left end, ground-pound it (the ON/OFF block
-    under the big box opens — block and box were raised 2 tiles so the box falls hard enough), step right onto the pan:
-    the box lands on the other pan and throws you up through the ceiling into the exit. A double jump does not reach.
-    Harness `mechanics secreto_reina`.
+  - `templo_de_los_pesos` (49-51, 17), the user's route since 0.5.335: the wall beside the high Activator (45, 6) is FAKE (47-60,
+    6-17); behind it a shaft drops to row 17 and the exit is on the left. The old way (the hall's scale as a catapult through a
+    fake ceiling) is solid rock now. Harness `mechanics secreto_reina`.
   - `caldera_roja` (124, 12), rebuilt 2026-12-19: a curtain of FAKE lava (col 118, rows 10-12) on the side of the big
     rock that hangs over the way out; behind it, a chamber with the exit. Reached by two ledges (cols 112-116) from the
     mortar's rock. `run.sh level_solve GOAL=secret_exit START=100,19 -- assets/levels/caldera_roja.json`.

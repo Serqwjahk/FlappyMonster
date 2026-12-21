@@ -5818,65 +5818,29 @@ end
 -- LA SALIDA SECRETA DE LA REINA CARNÍVORA (templo_de_los_pesos): encima del platillo derecho de la balanza grande del
 -- vestíbulo, tras un techo FALSO. Solo la catapulta llega: una caja que cae sobre el otro platillo lanza al jugador a
 -- través del techo hasta la salida; un doble salto no llega
+-- (la ruta del usuario, 2026-12-21: la pared falsa junto al Activador de arriba, se cae por su pozo y a la izquierda está la
+--  salida; desde el vestíbulo de abajo ya no se llega: el hueco del techo es roca)
 function cases.secreto_reina()
     local level = Level.new('assets/levels/templo_de_los_pesos.json')
-    local es = {}
-    for _, pl in ipairs(level.entities) do local e = Entities.create(pl); if e then es[#es + 1] = e end end
-    level.liveEntities = es
-    local scale
-    for _, e in ipairs(es) do if e.def.name == 'scale' and math.floor(e.x / T) + 1 == 47 then scale = e end end
-    settle(level, es)
-    local parts = scale:bodyParts()
-    local right, left = parts[2]:getOuterBounds(), parts[1]:getOuterBounds()
-    local pa = PlayerAdventure:new(right.x + 0.55 * T, right.y - 120)      -- (en la punta izquierda: bajo el interruptor)
-    for _ = 1, 30 do pa:update(1 / 60, level) end
+    local pa = PlayerAdventure:new(45.5 * T, 8 * T - 60)
     level.players = { pa }
-    -- (lo de verdad: la caja grande del nivel está sobre el bloque ON/OFF de encima del platillo izquierdo; el
-    -- interruptor de al lado del platillo derecho lo quita y la caja cae — 4 casillas — sobre el platillo)
-    sim(level, { pa }, es, 2)                         -- (su peso baja el platillo: el interruptor queda encima de la cabeza)
-    local blk0 = level:getDef(43, 20).name
-    if os.getenv('DBG') then
-        local pp = scale:bodyParts()
-        print(('  platillos: izq fila %.2f, der fila %.2f · jugador cabeza %.2f pies %.2f x %.2f · casilla 49,26 = %s'):format(pp[1]:getOuterBounds().y / T,
-            pp[2]:getOuterBounds().y / T, pa:getOuterBounds().y / T, (pa:getOuterBounds().y + pa:getOuterBounds().h) / T, pa.x / T, level:getDef(49, 26).name))
-    end
-    -- (de verdad: de pie en el platillo, salta y le da al interruptor con la cabeza; cae en el platillo y la caja también)
-    local how = 'salto'
-    -- de pie SOBRE el interruptor (la punta izquierda del platillo): GROUND POUND en él (suelta la caja) y un paso a la
-    -- derecha, al platillo, antes de que la caja caiga sobre el otro
-    clear(); stub.state.jump_pressed = true; stub.state.jump = true
-    sim(level, { pa }, es, 1 / 60); clear()
-    sim(level, { pa }, es, 0.15)
-    stub.state.crouch_pressed = true
-    local landedAt
-    for _ = 1, 60 do
-        sim(level, { pa }, es, 1 / 60); stub.state.crouch_pressed = false
-        if pa.gpLanded then landedAt = true; break end
-    end
-    clear(); stub.state.right = true
-    sim(level, { pa }, es, 0.3); clear()
     local hit = false
-    local apex, y0 = pa.y, pa.y
-    sim(level, { pa }, es, 3, function()
-        apex = math.min(apex, pa.y)
-        local ob = pa:getOuterBounds()
-        if level:triggerInBox(ob.x, ob.y, ob.w, ob.h, 'secret_exit') then hit = true end
-    end)
-    if os.getenv('DBG') then print(('  bloque %s → %s (%s) · jugador de fila %.2f a %.2f'):format(blk0, level:getDef(43, 20).name, tostring(how), y0 / T, apex / T)) end
-    -- sin catapulta: doble salto desde el platillo, debajo del hueco
-    local p2 = PlayerAdventure:new(right.x + right.w / 2, right.y - 120)
-    for _ = 1, 30 do p2:update(1 / 60, level) end
-    local reach = false
-    clear(); stub.state.jump_pressed = true; stub.state.jump = true
-    for f = 1, 120 do
-        if f == 18 then stub.state.jump_pressed = true end
-        p2:update(1 / 60, level); stub.state.jump_pressed = false
-        local ob = p2:getOuterBounds()
-        if level:triggerInBox(ob.x, ob.y, ob.w, ob.h, 'secret_exit') then reach = true end
+    local function go(key, secs)
+        clear(); stub.state[key] = true
+        for _ = 1, secs * 60 do
+            pa:update(1 / 60, level)
+            local ob = pa:getOuterBounds()
+            if level:triggerInBox(ob.x, ob.y, ob.w, ob.h, 'secret_exit') then hit = true; break end
+        end
+        clear()
     end
-    clear()
-    check('secreto_reina', hit and not reach, ('la catapulta (el interruptor suelta la caja sobre el otro platillo) lleva a la salida secreta=%s · un doble salto no llega=%s'):format(
-        tostring(hit), tostring(not reach)))
+    go('right', 7)
+    local down = not hit and pa.x > 57 * T and pa.y > 15 * T
+    go('left', 5)
+    local sealed = true
+    for c = 49, 53 do if level:getDef(c, 18).collision == 'none' then sealed = false end end
+    check('secreto_reina', hit and down and sealed and not pa.dying,
+        ('por la pared falsa y el pozo=%s · a la izquierda, la salida secreta=%s · desde abajo, cerrado=%s'):format(tostring(down), tostring(hit), tostring(sealed)))
 end
 
 -- LA SALIDA SECRETA DE TIFÓN (taller_trampas): una chimenea de piedra contra la pared izquierda, junto al inicio. La base

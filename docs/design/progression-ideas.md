@@ -31,7 +31,7 @@ for the doors that remain.
 | 6 | **The way closes behind** | everything starts open and collapses / freezes / fills as you pass: choose a branch, no return | `bajo_el_hielo` | level work + maybe a collapsing tile (§ 9: built 0.5.328, reverted by the user; `freezehole` kept) |
 | 7 | **Any two of three** | a central room shows three wings; two are enough, in any order, each changes the room | `cavernas_cristal` | BUILT 0.5.330 (§ 10) |
 | 8 | **The toll** | the way is open, but you must give something up: leave the helmet, or go light over a weak bridge | `caldera_roja` | BUILT 0.5.333 (§ 11), the user's own design |
-| 9 | **The level is the machine** | the player redirects the belts, and the factory itself carries them to the next room | `fabrica_morteros` | level work + reversible belt |
+| 9 | **The level is the machine** | the player redirects the belts, and the factory itself carries them to the next room | `fabrica_morteros` | NOT DONE: the user likes the level as it is (2026-12-21) |
 
 Levels with the user's hand edits (`cavernas_cristal`, `caldera_roja`) are changed only with small patches, never rebuilt.
 
@@ -224,7 +224,7 @@ Now (patch `tools/levelgen/geoda_tres_alas.py`, refuses to run twice; the user's
   add return paths by habit.
 - Tests: `mechanics` `geoda` (any order; shafts not climbable; both trampolines reach their goal, real physics).
 
-## 11. Idea 8, the toll: `caldera_roja` (BUILT 0.5.333, room moved 0.5.334, to be judged by the user)
+## 11. Idea 8, the toll: `caldera_roja` (BUILT 0.5.333, room moved 0.5.334; played and passed by the user)
 
 Before (Volcano 8-2, 140 × 42, the user's hand edits: small patches only): gate shut → down the shaft → across the lower lake →
 Activator (18,30) → back up → gate. The exact formula of § 1. My draft charged one heart or the helmet; its weak point was that
@@ -247,3 +247,22 @@ hearts come back at the next checkpoint. **The user's version replaced it (2026-
 - Patches: `tools/levelgen/caldera_peaje.py`, then `caldera_sala_derecha.py` (one shot each). The sign `tut.caldera` was rewritten, `tut.caldera_fuego` is new.
 - Rejected while building: a long tunnel to the far side of the room (lava swims at 1.3 tiles/s: it took all 20 s), and a shelf in
   the corridor (the player is 1.3 tiles tall and got trapped under the ceiling).
+
+## 12. What is left after the nine ideas (2026-12-21)
+
+The rule of approach B is at most ONE classic door per island. Levels that still have one: `playa_rebotes` (key) and `arrecife_globo`
+(bomb → deck → Activator → gate), both on the Coast; `cumbres_escarcha` (key, Snow); `via_estelar` (Star Island);
+`fabrica_morteros` (Fortress, kept by the user). Only the Coast breaks the rule, so the next one is `arrecife_globo`.
+
+### Idea 10, the balloon: `arrecife_globo` (DRAFT, waiting for the user's approval)
+
+Today (142 × 28): reef pools → sea wall (108-110), too high to jump → the gate under it (108,21) is shut → take a bomb back to the
+wreck, break its deck, dive to the Activator (66,21) → return.
+
+- **A giant friendly pufferfish** sleeps in the water before the wall. Stand on its back and ground-pound: each pound inflates it one
+  step; at the third it is a balloon and floats up out of the water with you on it. It drifts to the side you stand on, so you
+  steer it over the wall. Then it loses its air and comes down in the sea on the other side. It returns to its place by itself.
+- **The gate goes away:** the passage under the wall is always open, the long way, holding your breath. Two routes, none blocked.
+- The wreck, its deck and the bomb stay as an optional treasure instead of the opener.
+- Falling off: into the water before or after the wall, never stuck.
+- Cost: a new ridable entity (code, art, sounds), protocol bump, a small level patch.

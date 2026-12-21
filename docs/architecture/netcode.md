@@ -234,6 +234,7 @@ v141: the loose spike is smaller (10x11 art px) and its hurt zone fits the spike
 v142: packed snow hides things (`buries`, like suspicious sand).
 v143-144: the Mirror's Mind bosses (`mirror_mind`, then `mirror_hero`).
 v148: two new Starway levels (`nubes_de_cristal`, `observatorio_estelar`) in the online race list.
+v176: Templo de los Pesos, the user's edits (another entity list) (0.5.335).
 v175: Caldera Roja's hidden room moved to the right end, with its geyser shaft (wider level, another entity list) (0.5.334).
 v174: Caldera Roja's toll (another entity list, door `source = 'toll'`), the helmet and the power-up are hand items: a used one waits
 in `gone` until its effect ends; the pickup event `kind = 'power'` is gone (0.5.333).
