@@ -1158,6 +1158,7 @@ function AdventureState:_drawActors(camX, camY)
     if self.ghost and self.ghost.draw then self.ghost.draw(self.levelTime, camX, camY) end   -- (el fantasma, detrás)
     if self.winFx then self.winFx:draw(camX, camY) end            -- (la bandera de la meta, yéndose)
     if not RhythmDuel.hides(self.level, self.player.x, self.player.y) then self.player:render(camX, camY) end
+    if self.level.mud then require('src/world/systems/FlightMud').render(self.level, camX, camY) end   -- (el lodo, delante)
     require('src/fx/Edge').over(PointAreas.drawProgress, self.level, self.player, self.player.x - camX, self.player.y - camY)   -- (sin borde)
 end
 

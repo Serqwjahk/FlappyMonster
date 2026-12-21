@@ -15,7 +15,10 @@
 --     bote (EDGE_HOP).
 --   · Posarse en algo SÓLIDO (el soporte de un lanzarredes, el suelo de un túnel) también quita 1 y bota; el techo y
 --     las paredes solo paran.
+--   · Con LODO (nivel con `"mud": true`), el fondo no quita vida: atrapa (src/world/systems/FlightMud.lua).
+--   · Dentro de una BURBUJA DE GAS (`gasBubble`, traps/gasbubble.lua) sube solo, sin control, hasta que aletea.
 -- Es simulación compartida (golden rule 1): lee el Input del paso como el resto del jugador y nada de dibujo.
+local Mud = require 'src/world/systems/FlightMud'
 return function(PlayerAdventure, P)
 local PUFF_SCALE, PUFF_SPD, OUTER_W = P.PUFF_SCALE, P.PUFF_SPD, P.OUTER_W
 
@@ -136,8 +139,27 @@ function PlayerAdventure:updateFlight(dt, level, pJump, inX)
         self.hoverY = nil
     end
 
-    -- Aleteo: siempre se puede (no gasta saltos)
+    -- LODO: atrapado, solo los aleteos lo sacan (el ataque especial también se puede usar)
+    local a = level and level.autoScroll
+    local minX = a and a.state == 'run' and a.x + OUTER_W / 2 or nil
+    if (self.gasT or 0) > 0 then self.gasT = self.gasT - dt end
+    if self.inMud then
+        if self.frozen then self.inMud = nil else
+            local flap = pJump and not stunned
+            if flap then self.puff = PUFF_SCALE end
+            if Input.pressed('special') and not stunned then self:fireSpecial() end
+            self:updateBursts(dt, level)
+            Mud.step(self, level, dt, flap, minX)
+            if inX ~= 0 then self.facing = inX end
+            self.frame = flap and 2 or 1
+            self.puff = self.puff + (1 - self.puff) * PUFF_SPD * dt
+            return
+        end
+    end
+
+    -- Aleteo: siempre se puede (no gasta saltos); dentro de una burbuja, la revienta
     if pJump and not stunned then
+        if self.gasBubble then self.gasBubble:pop() end
         self.vy = FLY_FLAP
         self.puff = PUFF_SCALE
         Sound.play('jump')
@@ -146,9 +168,11 @@ function PlayerAdventure:updateFlight(dt, level, pJump, inX)
     self:updateBursts(dt, level)
     -- A los lados: con la ventana, más lo que pida el jugador (hacia atrás, además, lo que avanza la ventana)
     local ws = windowSpeed(level)
+    if self.gasBubble then inX = 0 end
     local want = ws + (inX > 0 and FLY_SPD or (inX < 0 and -(FLY_SPD + ws) or 0))
     self.vx = self.vx + (want - self.vx) * math.min(1, FLY_ACC * dt)
     self.vy = math.min(MAX_FALL, self.vy + FLY_GRAVITY * dt)
+    if self.gasBubble then self.vy = -self.gasBubble.T.LIFT end
 
     self:moveSteps(level, self.vx * dt, self.vy * dt)
     if self.dying then return end
@@ -156,9 +180,7 @@ function PlayerAdventure:updateFlight(dt, level, pJump, inX)
     -- No se queda atrás: el borde izquierdo de la ventana lo lleva (si no hay un bloque ni un CUERPO sólido en medio
     -- — un muro agrietado intacto —: entonces, la regla de siempre de AutoScroll — quedarse atrás mata —; antes el borde
     -- lo metía dentro del muro y salía por el otro lado sin romperlo: revisión del Plan 4)
-    local a = level and level.autoScroll
-    if a and a.state == 'run' then
-        local minX = a.x + OUTER_W / 2
+    if minX then
         local px = minX + OUTER_W / 2
         if self.x < minX and not level:collisionAt(px, self.y) and not level:bodyAt(px, self.y, self) then self.x = minX end
     end
@@ -166,7 +188,8 @@ function PlayerAdventure:updateFlight(dt, level, pJump, inX)
     -- Algo sólido debajo o el borde de abajo del nivel (sin suelo: se cae fuera): daño y bote hacia arriba, de vuelta
     -- al nivel (invulnerable, solo el bote)
     -- (se hunde hasta que solo se ve la coronilla — ver edgeDepth —; ahí se queda hasta que el bote lo sube)
-    local depth = level and level.openBottom and edgeDepth(level)
+    if level and level.mud and not self.frozen and not self.gasBubble then Mud.catch(self, level) end
+    local depth = level and level.openBottom and not level.mud and edgeDepth(level)
     local out = depth and self.y >= depth
     if out then self.y = depth end
     if self.onGround or out then

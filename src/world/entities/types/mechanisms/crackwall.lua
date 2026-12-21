@@ -1,7 +1,8 @@
 -- MURO AGRIETADO (docs/design/flappy-plan-4-attack-and-cages.md; en Aventura desde 0.5.323, docs/design/progression-ideas.md § 6):
 -- un obstáculo ESPECIAL. Lo que lo rompe, prop `breakBy`: 'special' (los niveles Flappy) o 'ram' (Aventura: SOLO algo que
 -- EMBISTE contra él — el Escarabajo, un `ram` de los datos: Entity:ramInto —; saltos, pisotones, ground pounds y bombas no
--- le hacen nada; el Templo de los Pesos). Sólido
+-- le hacen nada; el Templo de los Pesos) o 'blast' (Flappy, el Pantano: un TRONCO PODRIDO; SOLO una explosión — la de una
+-- burbuja de gas —: Explosions → onBlastOpen; la ráfaga se para en él). Sólido
 -- (como la Puerta: solidFull + isSolidBody) de `rows` casillas de alto hacia arriba desde su casilla; el ATAQUE ESPECIAL
 -- con al menos `minCharge` de potencia lo rompe (si no llega, aguanta y para la ráfaga). Tapa atajos y premios: la ruta
 -- principal de una etapa nunca depende de romperlo (el piloto de flappy_flight pasa las etapas sin carga).
@@ -13,11 +14,13 @@ local Wall = Entity.extend(Entity, { debugColor = { 0.7, 0.6, 0.5 },
 Wall.solidFull = true
 
 local T = TILE_PX
-local img, stone, stoneQ = nil, nil, {}
+local img, stone, stoneQ, rotten = nil, nil, {}, nil
 function Wall.loadAssets()
     if img then return end
     img = love.graphics.newImage('assets/images/world/flappy/crackwall.png')
     img:setFilter('nearest', 'nearest')
+    rotten = love.graphics.newImage('assets/images/world/flappy/rottentrunk.png')
+    rotten:setFilter('nearest', 'nearest')
     stone = love.graphics.newImage('assets/images/world/crackwall_temple.png')      -- (16x48: arriba, medio, abajo)
     stone:setFilter('nearest', 'nearest')
     for i = 1, 3 do stoneQ[i] = love.graphics.newQuad(0, (i - 1) * 16, 16, 16, 16, 48) end
@@ -63,9 +66,15 @@ function Wall:onRam(by)
     return true
 end
 
+-- Una explosión cerca (Explosions.blast)
+function Wall:onBlastOpen()
+    if self.state == 'intact' and self.props.breakBy == 'blast' then self:shatter() end
+end
+
 function Wall:onSpecialHit(power)
     if self.props.breakBy == 'ram' then return false end
     if self.state ~= 'intact' then return false end
+    if self.props.breakBy == 'blast' then Sound.play('headBump') return true end
     if power >= (self.props.minCharge or 2) then
         self:shatter()
     else
@@ -86,9 +95,11 @@ function Wall:render(camX, camY)
         end
         return
     end
+    local blast = self.props.breakBy == 'blast'
     for y = self.y0, self.y1 - 1, T do
-        love.graphics.draw(img, math.floor(self.x0 - camX), math.floor(y - camY), 0, T / 16, T / 16)
+        love.graphics.draw(blast and rotten or img, math.floor(self.x0 - camX), math.floor(y - camY), 0, T / 16, T / 16)
     end
+    if blast then return end
     -- la carga que pide (puntitos)
     local n = self.props.minCharge or 2
     for i = 1, n do
@@ -106,11 +117,12 @@ return {
     defaults = { movement = 'static' }, hide = 'all',
     props = {
         { key = 'breakBy', kind = 'enum', label = 'Se rompe con', group = 'Muro', default = 'special',
-          options = { { value = 'special', label = 'Ataque especial (Flappy)' }, { value = 'ram', label = 'Embestida (Escarabajo)' } },
-          help = 'Embestida: nada del jugador lo rompe, solo un enemigo que embiste contra él' },
+          options = { { value = 'special', label = 'Ataque especial (Flappy)' }, { value = 'ram', label = 'Embestida (Escarabajo)' },
+                      { value = 'blast', label = 'Explosión (tronco podrido)' } },
+          help = 'Embestida: nada del jugador lo rompe, solo un enemigo que embiste contra él. Explosión: solo una explosión cerca (las burbujas de gas del Pantano)' },
         { key = 'minCharge', kind = 'int', label = 'Carga mínima', group = 'Muro', default = 2, min = 1, max = 5, step = 1,
           help = 'Potencia del ataque especial que hace falta para romperlo (1..5)',
-          showIf = function(p) return p.breakBy ~= 'ram' end },
+          showIf = function(p) return p.breakBy == nil or p.breakBy == 'special' end },
         { key = 'rows', kind = 'int', label = 'Alto (casillas)', group = 'Muro', default = 3, min = 1, max = 9, step = 1,
           help = 'Desde la casilla de la entidad hacia arriba' },
     },

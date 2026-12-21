@@ -34,6 +34,7 @@ that exists: [reference/levels](../reference/levels.md).
 | `modes`, `matchTime` | whitelist of online modes (`[]` = none, since 0.5.319); seconds for timed modes |
 | `parTime` | target time in seconds for the story results (0 / absent = automatic by width) |
 | `peaceful` | harmless enemies (test galleries); never listed online |
+| `mud` | Flappy levels only: MUD instead of the open bottom edge ([flappy-campaign](../gameplay/flappy-campaign.md#the-swamp-mud-and-gas-05338)). Editor: Nivel → "Lodo en el fondo" |
 | `flappy` | a FLAPPY level: the player flies ([player](../gameplay/player.md#flight-flappy-levels)), Flappy-only tiles allowed; no online mode lists it (yet). Editor: Nivel → "Nivel Flappy (se vuela)" |
 | `coldWater` | seconds: the level's TILE water freezes whoever stays in it that long ([water-and-floods](../gameplay/water-and-floods.md#freezing-water-flood-prop-cold-level-key-coldwater); floods have their own prop `cold`) |
 | `openTop` | nothing solid ABOVE the level (outside the map is solid everywhere else) and its boss zones may start above row 1 (the credits' live stages: no ceiling a few cells over the ground) |

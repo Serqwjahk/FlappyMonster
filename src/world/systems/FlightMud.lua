@@ -1,0 +1,87 @@
+-- src/world/systems/FlightMud.lua
+-- El LODO de los niveles Flappy (nivel con `"mud": true`; docs/design/flappy-zone-2-swamp.md): ocupa el sitio del borde
+-- de abajo. Caer en él NO quita vida: ATRAPA. Dentro no se avanza (la ventana de la cámara sí, así que se va quedando
+-- atrás) y se hunde despacio; cada aleteo tira hacia arriba PULL px y al sacar los pies sale de un bote. Si el borde
+-- izquierdo de la ventana llega con el jugador dentro, lo escupe hacia arriba y le quita 1 (por la vía de siempre: nunca
+-- una cadena). Una burbuja de gas (traps/gasbubble.lua) también lo saca. Lo usa PlayerFlight.lua (la misma simulación
+-- en todas partes); aquí, las medidas, el paso dentro del lodo y el dibujo (delante del jugador).
+-- Arte: assets/images/world/flappy/mud.png (tools/art/world/make_flappy_swamp.py), 2 cuadros de 16x16, ×4.
+local Mud = {
+    SURFACE = 48,      -- px de la superficie por encima del borde de abajo del nivel
+    FEET = 12,         -- px que se meten los pies antes de quedarse atrapado
+    DEPTH = 56,        -- px que se hunde como mucho desde ahí (la cabeza siempre se ve)
+    SINK = 26,         -- px/s que se hunde solo
+    PULL = 17,         -- px que sube cada aleteo
+    ENTRY = 0.05,      -- px de más que se hunde al entrar por cada px/s de caída
+    OUT_VY = -520,     -- px/s del bote al salir
+}
+local HALF = 48        -- del centro del monstruo a sus pies (px)
+
+function Mud.surfaceY(level) return level.heightPx - Mud.SURFACE end
+-- La y del centro del jugador a la que el lodo lo atrapa
+function Mud.catchY(level) return Mud.surfaceY(level) - HALF + Mud.FEET end
+
+-- Tras mover al jugador: ¿acaba de caer dentro? (cayendo: al salir de un bote no lo vuelve a coger)
+function Mud.catch(pa, level)
+    local top = Mud.catchY(level)
+    if pa.inMud or pa.vy < 0 or pa.y < top then return end
+    pa.inMud = true
+    pa.y = top + math.min(Mud.DEPTH, 4 + pa.vy * Mud.ENTRY)
+    pa.vx, pa.vy = 0, 0
+    Sound.play('mudSplat')
+    require('src/world/entities/base/Entity').emitFx('mud_splash', pa.x, Mud.surfaceY(level))
+end
+
+local function free(pa, level)
+    pa.inMud = nil
+    pa.y, pa.vy = math.min(pa.y, Mud.catchY(level)), Mud.OUT_VY
+    Sound.play('mudFree')
+    require('src/world/entities/base/Entity').emitFx('mud_splash', pa.x, Mud.surfaceY(level))
+end
+
+-- Un paso atrapado. `flap` = ha aleteado; `minX` = el borde izquierdo de la ventana (nil: la cámara no corre)
+function Mud.step(pa, level, dt, flap, minX)
+    local top = Mud.catchY(level)
+    pa.vx, pa.vy = 0, 0
+    if flap then
+        pa.y = pa.y - Mud.PULL
+        if pa.y > top then Sound.play('mudPull') end
+    else
+        pa.y = math.min(top + Mud.DEPTH, pa.y + Mud.SINK * dt)
+    end
+    if pa.y <= top then return free(pa, level) end
+    if minX and pa.x <= minX then
+        pa.x = minX
+        free(pa, level)
+        if not pa:isInvulnerable() then pa:hurt(1, require('src/player/DamageSource').make('fall')) end
+    end
+end
+
+-- ── Dibujo ────────────────────────────────────────────────────────────────────
+local img, quads
+function Mud.render(level, camX, camY)
+    if not level.mud then return end
+    if not img then
+        img = love.graphics.newImage('assets/images/world/flappy/mud.png')
+        img:setFilter('nearest', 'nearest')
+        quads = {}
+        for i = 1, 2 do quads[i] = love.graphics.newQuad((i - 1) * 16, 0, 16, 16, img:getDimensions()) end
+    end
+    local T = TILE_PX
+    local y = math.floor(Mud.surfaceY(level) - camY)
+    if y >= WINDOW_H then return end
+    local q = quads[math.floor(love.timer.getTime() * 1.5) % 2 + 1]
+    love.graphics.setColor(1, 1, 1, 1)
+    for c = math.floor(camX / T), math.floor((camX + WINDOW_W) / T) do
+        love.graphics.draw(img, q, math.floor(c * T - camX), y, 0, 4, 4)
+    end
+    -- (por debajo de la imagen, si la pantalla ve más abajo: el mismo color del fondo)
+    local below = y + T
+    if below < WINDOW_H then
+        love.graphics.setColor(44 / 255, 36 / 255, 30 / 255, 1)
+        love.graphics.rectangle('fill', 0, below, WINDOW_W, WINDOW_H - below)
+        love.graphics.setColor(1, 1, 1, 1)
+    end
+end
+
+return Mud

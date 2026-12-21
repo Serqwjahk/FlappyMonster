@@ -291,6 +291,21 @@ EMIT['air_puff'] = function(kind, x, y, opts)
           size = math.random(2, 4) * 4, col = {1, 1, 1}, drag = 3, dust = true })
 end
 
+EMIT['gas_puff'] = function(kind, x, y, opts)
+    -- Una burbuja de gas del Pantano que revienta: gotas verdosas hacia todos lados
+    local a = rnd(0, math.pi * 2)
+    add({ x = x + math.cos(a) * 36, y = y + math.sin(a) * 36, vx = math.cos(a) * rnd(60, 150), vy = math.sin(a) * rnd(60, 150),
+          g = 200, life = rnd(0.25, 0.5), size = math.random(2, 3) * 4, col = {0.72, 0.88, 0.42}, drag = 3 })
+end
+
+EMIT['mud_splash'] = function(kind, x, y, opts)
+    -- Salpicón de lodo al caer dentro o al salir (Flappy)
+    for _ = 1, 12 do
+        add({ x = x + rnd(-34, 34), y = y, vx = rnd(-170, 170), vy = -rnd(120, 380), g = 1100, life = rnd(0.35, 0.65),
+              size = math.random(2, 4) * 4, col = ({ {0.35, 0.27, 0.2}, {0.47, 0.37, 0.26} })[math.random(2)] })
+    end
+end
+
 EMIT['smoke'] = function(kind, x, y, opts)
     -- Humo negro de algo dañado
     add({ x = x + rnd(-10, 10), y = y, vx = rnd(-25, 25), vy = -rnd(40, 90), g = -20, life = rnd(0.6, 1.1),

@@ -25,6 +25,12 @@
 --               y se pasa
 --   powerups    escudo (para un golpe; no una muerte forzada), corazón, fuerza (×2 a jefes, no abre jaulas de más), imanes,
 --               pequeño, fantasma (atraviesa pilares; acabarse dentro = invulnerable), lo que no se puede usar
+--   lodo        el lodo del Pantano: caer no quita vida y atrapa (no avanza, se hunde solo hasta su tope); 3-7 aleteos lo
+--               sacan de un bote; sin aletear, el borde de la ventana lo escupe con −1 una vez, sin morir
+--   burbuja     el respiradero suelta burbujas; una envuelve al jugador y lo sube sin control; aletear la revienta y aletea;
+--               arriba se deshace sola; saca del lodo; reaparecer con una no deja nada puesto
+--   explosion   la ráfaga hace explotar la burbuja: enciende la de al lado, abre el tronco podrido (que la ráfaga sola no),
+--               no toca un muro agrietado normal, quita 1 a quien va dentro y nada a quien está lejos
 --   normal      en un nivel normal el jugador NO vuela (salto de plataformas de siempre)
 --   etapa       la etapa de prueba (assets/levels/_flappy_vuelo.json) y las del Valle (src/flappy/Zones.lua, con sus
 --               lanzarredes) se pueden pasar: un piloto sencillo (aletea cuando está por debajo del centro del hueco
@@ -85,6 +91,7 @@ local function stage(W, pillars, scroll, flappy, ents)
     return level
 end
 
+local function muddy(level) level.mud = true; return level end
 local function clearInput() for k in pairs(stub.state) do stub.state[k] = false end end
 local function player(level, x, y)
     clearInput()
@@ -100,7 +107,7 @@ local function step(level, secs, each)
         level.solidBodies = Entities.solidBodies(level.liveEntities)
         for _, pa in ipairs(level.players) do pa:update(DT, level) end
         level:update(DT)
-        for _, e in ipairs(level.liveEntities) do if e.alive then e:update(DT, level) end end
+        for _, e in ipairs(level.liveEntities) do e:update(DT, level) end       -- (también las de reserva, como Sim)
         AutoScroll.update(level, DT)
         for _, pa in ipairs(level.players) do Interactions.run(pa, level.liveEntities, {}) end
         if each and each() then return true end
@@ -465,7 +472,9 @@ local function runStage(path, upper)
                 if pa.y + OUT_DN <= (L.row - 1) * T then L.above = L.above + 1 end
             end
         end
-        if pa.y > target and pa.vy > -60 then stub.state.jump_pressed = true end
+        -- (dentro de una burbuja de gas: la revienta al llegar a la altura del hueco)
+        if pa.gasBubble then stub.state.jump_pressed = pa.y <= target + 10
+        elseif pa.y > target and pa.vy > -60 then stub.state.jump_pressed = true end
         local danger = netDanger(level, pa)
         stub.state.left = danger == 'wait'
         stub.state.right = danger == 'go' or level.autoScroll.state == 'stop'      -- (la cámara se para al final: a la meta volando)
@@ -489,6 +498,7 @@ end
 -- principal nunca depende de romper un muro)
 function cases.etapa()
     runStage('assets/levels/_flappy_vuelo.json')
+    runStage('assets/levels/_flappy_pantano.json')
     for _, id in ipairs(require('src/flappy/Zones').get(1).stages) do runStage('assets/levels/' .. id .. '.json') end
 end
 
@@ -854,6 +864,124 @@ function cases.muro()
            pa.x, tostring(blocked), tostring(held), tostring(broken), pa.x))
 end
 
+function cases.lodo()
+    local Mud = require 'src/world/systems/FlightMud'
+    local lv = muddy(stage(80, nil, 200))
+    local pa = player(lv, 9 * T, 7 * T)
+    local hp0 = pa.hp
+    step(lv, 3, function() return pa.inMud end)
+    local caught, x0 = pa.inMud == true, pa.x
+    step(lv, 0.5)
+    local held = pa.inMud and pa.x == x0 and pa.hp == hp0
+    local n = 0
+    step(lv, 2, function()
+        if not pa.inMud then return true end
+        n = n + 1
+        if n % 10 == 0 then stub.state.jump_pressed = true end        -- (6 aleteos por segundo)
+    end)
+    local flaps = math.floor(n / 10)
+    local out = not pa.inMud and pa.vy < -300 and pa.hp == hp0
+    check('lodo', caught and held and out and flaps >= 3 and flaps <= 7,
+          ('atrapa=%s sin avanzar ni quitar vida=%s; sale de un bote tras %d aleteos=%s'):format(tostring(caught), tostring(held), flaps, tostring(out)))
+    -- sin aletear: el borde de la ventana lo escupe con -1
+    local lv2 = muddy(stage(120, nil, 200))
+    local pb = player(lv2, 9 * T, 7 * T)
+    local deep, spat = 0, false
+    step(lv2, 6, function()
+        if pb.inMud then deep = math.max(deep, pb.y) end
+        if pb.hp < hp0 then spat = true; return true end
+    end)
+    local a = lv2.autoScroll
+    local ok = spat and pb.hp == hp0 - 1 and not pb.inMud and pb.vy < 0 and pb.x >= a.x and not pb.dying
+    local shallow = deep <= Mud.catchY(lv2) + Mud.DEPTH + 0.01
+    check('lodo', ok and shallow, ('sin aletear: el borde lo escupe con -1 y sigue vivo=%s; hundido como mucho a %.0f (tope %.0f)'):format(
+          tostring(ok), deep, Mud.catchY(lv2) + Mud.DEPTH))
+end
+
+local function gasStage(ents, W)
+    local lv = muddy(stage(W or 40, nil, nil, true, ents))
+    local bs = {}
+    for _, e in ipairs(lv.liveEntities) do if e.def.name == 'gasbubble' then bs[#bs + 1] = e end end
+    return lv, bs
+end
+local function live(bs, st) for _, b in ipairs(bs) do if b.alive and (not st or b.state == st) then return b end end end
+
+function cases.burbuja()
+    local lv, bs = gasStage({ { type = 'gasvent', col = 12, row = 11, props = {} } })
+    local reserve = #bs == 4 and not live(bs)
+    local pa = player(lv, 11.5 * T, 5 * T)
+    local hp0 = pa.hp
+    step(lv, 8, function() hover(pa, 5 * T); return pa.gasBubble ~= nil end)
+    local wrapped = pa.gasBubble ~= nil
+    local b, y0, x0 = pa.gasBubble, pa.y, pa.x
+    clearInput()
+    stub.state.right = true
+    step(lv, 0.4)
+    local lifted = wrapped and pa.gasBubble == b and pa.y < y0 - 60 and math.abs(pa.x - x0) < 40
+    clearInput()
+    stub.state.jump_pressed = true
+    step(lv, DT)
+    local popped = not pa.gasBubble and not b.alive and pa.vy < -400
+    -- arriba del todo, sola
+    local lv2, bs2 = gasStage({ { type = 'gasvent', col = 12, row = 11, props = {} } })
+    local pb = player(lv2, 11.5 * T, 5 * T)
+    local was, top = false, false
+    step(lv2, 12, function()
+        if not was then hover(pb, 5 * T) end
+        if pb.gasBubble then was = true; clearInput() elseif was then top = pb.y < 1.5 * T; return true end
+    end)
+    -- saca del lodo
+    local lv3, bs3 = gasStage({ { type = 'gasvent', col = 12, row = 11, props = {} } })
+    local pc = player(lv3, 11.5 * T, 9 * T)
+    local mud, saved = false, false
+    step(lv3, 8, function() if pc.inMud then mud = true end; if mud and pc.gasBubble and not pc.inMud then saved = true; return true end end)
+    pc:die(nil, true); step(lv3, 0.2)
+    local held = live(bs3, 'carry')
+    pc:respawn()
+    check('burbuja', reserve and lifted and popped and top and saved and not held and not pc.gasBubble and not pc.inMud and pa.hp == hp0,
+          ('reserva de 4=%s; envuelve y sube sin control=%s; aletear la revienta y aletea=%s; arriba se deshace=%s; saca del lodo=%s; morir la suelta=%s'):format(
+          tostring(reserve), tostring(lifted), tostring(popped), tostring(top), tostring(saved), tostring(not held)))
+end
+
+function cases.explosion()
+    local function mk(px, inside)
+        local lv, bs = gasStage({ { type = 'gasvent', col = 12, row = 11, props = {} }, { type = 'gasvent', col = 13, row = 11, props = {} },
+            { type = 'crackwall', col = 15, row = 8, props = { breakBy = 'blast', rows = 7 } },
+            { type = 'crackwall', col = 14, row = 3, props = { minCharge = 1, rows = 1 } } })
+        local w, plain
+        for _, e in ipairs(lv.liveEntities) do
+            if e.def.name == 'crackwall' then if e.props.breakBy == 'blast' then w = e else plain = e end end
+        end
+        return lv, bs, w, plain, player(lv, px, 4.5 * T)
+    end
+    -- 1. la ráfaga sola no abre el tronco
+    local lv, bs, w, plain, pa = mk(8 * T)
+    w:onSpecialHit(5, pa, 1)
+    local held = w.state == 'intact'
+    -- 2. desde lejos, cuando las burbujas pasan a su altura
+    step(lv, 8, function() hover(pa, 4.5 * T); local b = live(bs, 'rise'); return b and math.abs(b.y - pa.y) < 20 end)
+    local hp0 = pa.hp
+    local flying = 0
+    for _, b in ipairs(bs) do if b.alive and b.state == 'rise' then flying = flying + 1 end end
+    shoot(lv, pa, 1, 4.5 * T)
+    local after = 0
+    for _, b in ipairs(bs) do if b.alive and b.state == 'rise' and b.y < 5 * T then after = after + 1 end end
+    local far = pa.hp == hp0
+    local opened = w.state == 'broken' and plain.state == 'intact'
+    -- 3. dentro de una: la propia ráfaga le quita 1
+    local lv2, bs2, _, _, pb = mk(11.5 * T)
+    step(lv2, 8, function() hover(pb, 4.5 * T); return pb.gasBubble ~= nil end)
+    clearInput()
+    pb.charge = 1
+    local hpB = pb.hp
+    stub.state.special_pressed = true
+    step(lv2, 0.2)
+    local self1 = pb.hp == hpB - 1 and not pb.gasBubble
+    check('explosion', held and opened and far and flying >= 2 and after == 0 and self1,
+          ('la ráfaga sola no abre el tronco=%s; la explosión lo abre y no toca el muro normal=%s; en cadena (%d burbujas → %d)=%s; de lejos no quita vida=%s; dentro quita 1=%s'):format(
+          tostring(held), tostring(opened), flying, after, tostring(after == 0), tostring(far), tostring(self1)))
+end
+
 function cases.powerups()
     local out = {}
     local function ok(name, v) out[#out + 1] = name .. '=' .. tostring(v); return v end
@@ -941,7 +1069,7 @@ function cases.powerups()
     check('powerups', a1 and a2 and a3 and a4 and a5 and a6 and a7 and a8 and a9 and a10 and a11, table.concat(out, '; '))
 end
 
-local ORDER = { 'aleteo', 'ventana', 'pilar', 'fondo', 'soporte', 'reaparece', 'exclusivo', 'normal', 'carga', 'ataque', 'jaula', 'lanzarredes', 'lanzarredes_techo', 'muro', 'powerups', 'etapa', 'etapa_arriba', 'cargas' }
+local ORDER = { 'aleteo', 'ventana', 'pilar', 'fondo', 'soporte', 'reaparece', 'exclusivo', 'normal', 'carga', 'ataque', 'jaula', 'lanzarredes', 'lanzarredes_techo', 'muro', 'lodo', 'burbuja', 'explosion', 'powerups', 'etapa', 'etapa_arriba', 'cargas' }
 function love.load()
     local only = os.getenv('CASE')
     for _, name in ipairs(ORDER) do

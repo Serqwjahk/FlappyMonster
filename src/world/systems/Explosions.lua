@@ -68,6 +68,8 @@ function Explosions.blast(level, x, y, radii, source)
 
     -- Entidades: bombas (se encienden), enemigos (fuera / aturdidos)
     for _, e in ipairs(level.liveEntities or {}) do
+        -- (lo que una explosión ABRE aunque no se toque como un enemigo: el tronco podrido — crackwall, breakBy = 'blast' —)
+        if e.alive and e.onBlastOpen and boxDist(x, y, e:getOuterBounds()) <= hurtR then e:onBlastOpen() end
         if e ~= source and e.alive and not (e.isGhost and e:isGhost()) then
             local d = boxDist(x, y, e:getOuterBounds())
             local dir = (e.x >= x) and 1 or -1

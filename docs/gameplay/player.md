@@ -345,6 +345,8 @@ ground pound):
   half a sprite = `heightPx` + 46 px in the standard view (it stays inside a boss zone that reaches the bottom). Tests:
   `flappy_flight fondo`, `netcopter_rules fondo_pelea`. Landing on anything SOLID (a
   net-launcher's `mount`, a tunnel's floor) does the same. Ceiling and walls only stop it.
+- MUD and GAS BUBBLES (0.5.338, the Swamp): with `level.mud` the bottom traps instead of hurting (`pa.inMud`), and a gas bubble carries the
+  player up without control (`pa.gasBubble`): [flappy-campaign](flappy-campaign.md#the-swamp-mud-and-gas-05338).
 - NO CONTROL (Plan 5d): while `frozen` (a boss intro, a finished game) a flying player AUTO-HOVERS: it keeps the height it
   had (clamped to one tile above the bottom edge) with small automatic flaps (`HOVER_FLAP` -170, the sprite keeps
   flapping), so it neither falls to the bottom edge nor takes damage. Generic in `updateFlight`, not the Net-Copter's.

@@ -287,3 +287,23 @@ the air inside the zone with full HP), `touch_layout` (`especial`), `menu_flow` 
   walls, food and HUD stand as built.
 - Plan 3 rulings: finishing the placeholder zone does not unlock Adventure (`Campaign.finished` only counts with
   `READY`); the slot screen is shared with the story through descriptors instead of a copy.
+
+## The Swamp: mud and gas (0.5.338)
+
+Test stage only so far ([flappy-zone-2-swamp](../design/flappy-zone-2-swamp.md)). Flappy only, single player: no protocol change.
+
+- **Mud** (level key `"mud": true`; `src/world/systems/FlightMud.lua`, called from `PlayerFlight.lua`; editor: Nivel → "Lodo en el fondo"):
+  replaces the bottom-edge rule. Falling in costs no health: it traps (`pa.inMud`), you stop advancing while the window goes on, and
+  sink at `SINK` px/s down to `DEPTH`. Each flap pulls you up `PULL` px (about 4 flaps) and you leave with a hop. If the window's left edge
+  arrives first, it spits you out for 1 HP through the normal `hurt` (never a chain). Drawn in front of the player.
+- **Gas** (`types/traps/gasbubble.lua`): `gasvent` (props `every`, `first`; `pace = trapPace`) releases bubbles from its reserve of 4 while a player is
+  within 20 tiles. `gasbubble`: rises at 110 px/s; touching it wraps you (`pa.gasBubble`) and lifts you at 190 px/s, no steering, with the
+  window. Flapping pops it and the flap counts; it also pops at the top, against a solid or a pillar, and when you are hurt. It takes
+  you out of the mud.
+- **Fire:** the burst or any `Explosions.blast` makes a bubble explode (1.8 tiles): 1 HP to whoever is near, the one inside included (also with their
+  own burst), and it lights the bubbles around after 0.12 s (a chain you can see).
+- **Rotten trunk:** `crackwall` with `breakBy = blast` (hook `onBlastOpen` in `Explosions`): only an explosion opens it; the burst stops at it.
+- Reserve entities also get their `update` in the real game (`Sim.stepEntities`): a pooled type must return at once when it is not `alive`. The
+  reserve bubbles were catching the player while invisible; the `flappy_flight` harness did not update them and hid it (now it does).
+- Art `tools/art/world/make_flappy_swamp.py`, sounds `tools/sounds/swamp.py` (not listened to). Tests: `flappy_flight` `lodo`, `burbuja`, `explosion`,
+  `etapa`; `menu_flow` `pantano`.

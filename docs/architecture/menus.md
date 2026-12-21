@@ -111,7 +111,7 @@ mockup: centre the switch knob vertically, and leave a gap between the title and
 opened from the TITLE with ↑ ↑ ↓ ↓ ← → ← → (arrows or d-pad) or 7 quick taps on the version number (bottom LEFT since 0.5.197; the gear took the bottom right) —
 the combination that used to open the sound test. Buttons: ENDLESS CLASSIC (the old Flappy, `difficulty` with
 `from = 'debug_menu'`), UNLOCKED ADVENTURE (`Campaign.debugOpen = true`, then `adv_mode_select`: Adventure stays open
-for the rest of the SESSION, not saved), FLAPPY FLIGHT (TEST) (0.5.164: the flight test stage `assets/levels/_flappy_vuelo.json`, back here), FREE PLAY (also
+for the rest of the SESSION, not saved), FLAPPY FLIGHT (TEST) (0.5.164: the flight test stage `assets/levels/_flappy_vuelo.json`, back here), FLAPPY SWAMP (TEST) (0.5.338: `_flappy_pantano.json`, the mud and the gas), FREE PLAY (also
 opens the session), SOUND TEST, FILM TEST (each its own
 entry now; BACK in them returns here). BACK → main menu. Texts `dbg.*`.
 

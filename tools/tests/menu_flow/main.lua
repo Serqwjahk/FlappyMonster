@@ -220,6 +220,29 @@ local function run()
         local up = flies and adv.player.y < y0
         if flies then adv.player.charge = 3; wait(1.0); adv.player.shield = true; adv.player.invT = 0; shot('flight') end      -- (con carga y escudo: el HUD de Flappy y la burbuja)
         toAdv = toAdv and flies and up
+        -- PANTANO FLAPPY (prueba): entra, cae en el lodo (captura) y, junto a un respiradero, una burbuja lo envuelve (captura)
+        gStateMachine:change('debug_menu'); wait(0.6)
+        pickDbg('swamp')
+        for _ = 1, 80 do if name(top()) == 'AdventureState' and top().level.mud and not top().startCd then break end; wait(0.1) end
+        local sw = top()
+        local mud = name(sw) == 'AdventureState' and sw.level.mud == true
+        local stuck, wrapped = false, false
+        if mud then
+            for _ = 1, 40 do if sw.player.inMud then stuck = true; break end; wait(0.1) end
+            wait(0.3); shot('swamp_mud')
+            local a = sw.level.autoScroll
+            a.x = 51 * TILE_PX
+            sw.player.inMud, sw.player.x, sw.player.y, sw.player.vy = nil, 54.5 * TILE_PX, 5 * TILE_PX, 0
+            for _ = 1, 60 do
+                if sw.player.gasBubble then wrapped = sw.player.gasBubble.alive; break end
+                sw.player.x, sw.player.vy = 54.5 * TILE_PX, 0        -- (quieto encima del respiradero)
+                sw.player.y = 6 * TILE_PX
+                a.x = 51 * TILE_PX
+                wait(0.1)
+            end
+            wait(0.2); shot('swamp_gas')
+        end
+        check('pantano', stuck and wrapped, ('depuración → %s; cae en el lodo=%s; una burbuja lo envuelve=%s'):format(name(sw), tostring(stuck), tostring(wrapped)))
         check('vuelo', flies and up, ('depuración → %s; nivel Flappy y jugador volando=%s; aletear sube=%s'):format(name(adv), tostring(flies), tostring(up)))
         check('depuracion', toDiff and backDbg and toAdv,
             ('clásico infinito → dificultad=%s, atrás → depuración=%s; aventura sin candado → %s (sesión abierta=%s)'):format(

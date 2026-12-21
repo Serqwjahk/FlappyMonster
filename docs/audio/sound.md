@@ -191,6 +191,9 @@ listened to by anyone yet.
 
 ## Door sounds (2026-10-29)
 
+`tools/sounds/swamp.py` (`--apply`; 0.5.338, not listened to): `mudSplat`, `mudPull`, `mudFree`, `gasWrap`, `gasPop` (`flappy/*.wav`, 0.17-0.4 s,
+−12 dBFS): the mud and the gas bubbles of the Flappy Swamp.
+
 `tools/sounds/door.py` (previews in `FlappyMonster_pruebas/puertas/sonidos/`, `--apply` writes the game's):
 `doorClick` (`mechanics/door_click.wav`, 0.3 s: a dry metal latch clack and a dull thunk; played at the door AND at
 each linked Activator), `doorOpen` (`mechanics/door_open.wav`, 1.0 s: rough grinding with a low rumble; pitch 0.85 when

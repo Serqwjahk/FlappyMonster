@@ -211,6 +211,8 @@ time-trial ghost) does everything again from there while the player plays on.
 
 ## Cracked wall in Adventure (`crackwall`, `breakBy = ram`, 0.5.323)
 
+(`breakBy = blast`, the rotten trunk that only an explosion opens: [flappy-campaign](../gameplay/flappy-campaign.md#the-swamp-mud-and-gas-05338).)
+
 The Flappy cracked wall ([flappy-campaign](../gameplay/flappy-campaign.md)) also works in Adventure (category Mecanismos).
 Prop `breakBy`: `special` (Flappy: the special attack with `minCharge`) or `ram`: **only something charging into it breaks
 it** (base rule `Entity:ramInto(level, dir, ahead)`, called by the Beetle's charge and by the data `ram` behaviour: whatever

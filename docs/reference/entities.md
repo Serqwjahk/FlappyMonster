@@ -153,6 +153,8 @@ and the network use; **Label** is the (Spanish) name in the editor. Own props = 
 |---|---|---|---|---|
 | `cage` | Flappy enjaulado | `types/items/cage.lua` |  | `minCharge`: int = 1 · `gift`: enum = shield · `look`: int = 0 |
 | `flapcharge` | Carga de aleteo | `types/items/flapcharge.lua` | pickup |  |
+| `gasbubble` | Burbuja de gas | `types/traps/gasbubble.lua` |  |  |
+| `gasvent` | Respiradero de gas | `types/traps/gasbubble.lua` |  | `every`: number = 2.4 · `first`: number = 0 |
 | `glowbomb` | Bomba luminosa | `types/traps/glowbomb.lua` |  | `fuse`: number = 4 |
 | `netcopter` | Redcóptero | `types/bosses/netcopter.lua` | boss | `zone`: int = 0 · `hp`: int = 12 · `hpPerPlayer`: int = 4 · `title`: text =  · `title_en`: text =  · `event`: bool = false · `mashupRole`: enum = none · `fixedHp`: bool = false · `rageMode`: enum = auto |
 | `netlauncher` | Lanzarredes | `types/traps/netlauncher.lua` |  |  |

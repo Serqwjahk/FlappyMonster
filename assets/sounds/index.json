@@ -275,6 +275,11 @@
     {"id": "bombLob", "file": "assets/sounds/bosses/netcopter/bomb_lob.wav", "note": "Redcóptero: la bomba lanzada en arco · no escuchado aún"},
     {"id": "leakHiss", "file": "assets/sounds/bosses/netcopter/leak_hiss.wav", "note": "Redcóptero: fuga de aire del globo · no escuchado aún"},
     {"id": "clawOpen", "file": "assets/sounds/bosses/netcopter/claw_open.wav", "note": "Redcóptero: la garra se abre (aviso) · no escuchado aún"},
-    {"id": "clawSnap", "file": "assets/sounds/bosses/netcopter/claw_snap.wav", "note": "Redcóptero: la garra se cierra de golpe · no escuchado aún"}
+    {"id": "clawSnap", "file": "assets/sounds/bosses/netcopter/claw_snap.wav", "note": "Redcóptero: la garra se cierra de golpe · no escuchado aún"},
+    {"id": "mudSplat", "file": "assets/sounds/flappy/mud_splat.wav", "note": "Flappy: caer en el lodo del Pantano · no escuchado aún"},
+    {"id": "mudPull", "file": "assets/sounds/flappy/mud_pull.wav", "note": "Flappy: cada tirón para salir del lodo · no escuchado aún"},
+    {"id": "mudFree", "file": "assets/sounds/flappy/mud_free.wav", "note": "Flappy: salir del lodo · no escuchado aún"},
+    {"id": "gasWrap", "file": "assets/sounds/flappy/gas_wrap.wav", "note": "Flappy: una burbuja de gas te envuelve · no escuchado aún"},
+    {"id": "gasPop", "file": "assets/sounds/flappy/gas_pop.wav", "note": "Flappy: la burbuja de gas revienta sin fuego · no escuchado aún"}
   ]
 }

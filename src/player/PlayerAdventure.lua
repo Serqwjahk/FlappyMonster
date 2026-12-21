@@ -455,6 +455,7 @@ function PlayerAdventure:respawn()
     self.mm=nil; self.mmCd=0; self.mmChain=0                      -- (los ataques del Espejo: PlayerMirror.lua)
     self.gulped=false; self.gulpMash=0; self.gulpBiteT=0
     self.lightOn=false; self.lightBat=1; self.lightCd=0
+    self.inMud=nil; self.gasBubble=nil; self.gasT=0               -- (el lodo y las burbujas de gas de los niveles Flappy)
     self.bursts=nil          -- (las ráfagas del ataque especial en vuelo no siguen tras reaparecer)
     if self.effects then self.effects.fire_resist=nil end         -- (la RESISTENCIA AL FUEGO tampoco)
     self.helmet=false; self.wearHoldT=nil                         -- (el CASCO no sigue en otra vida: PlayerHelmet.lua)

@@ -586,6 +586,12 @@ local function drawLevelTab(x, y, w)
         y = y + 28
         if fch then pushUndo(); m.flappy = fv or nil; markDirty() end
         y = y + ui.hint('El monstruo VUELA (aletea y se mueve a los lados) y la paleta ofrece lo exclusivo de Flappy (pilares). Lo exclusivo de Flappy no puede ir en un nivel normal. Pon también la cámara automática.', x, y, w, th.border) + 8
+        if m.flappy then
+            local lv, lch = ui.toggle('Lodo en el fondo', m.mud == true, x, y, w)
+            y = y + 28
+            if lch then pushUndo(); m.mud = lv or nil; markDirty() end
+            y = y + ui.hint('Caer abajo no quita vida: atrapa, y hay que aletear varias veces para salir antes de que llegue el borde de la pantalla. Los respiraderos de gas salen de él.', x, y, w, th.border) + 8
+        end
     end
     y = y + 2
     y, open = ui.section('lvl:summary', 'Resumen', x, y, w)

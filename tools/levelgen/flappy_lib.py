@@ -46,9 +46,10 @@ def build(width, gaps, solids=None, air=None, mounts=None):
 
 
 def write(out, name, name_en, width, gaps, speed=200, music='flappy', entities=None, solids=None, arena=None,
-          air=None, mounts=None, background=None):
+          air=None, mounts=None, background=None, mud=False):
     """arena = lo que devuelve boss_arena(): la cámara automática se para en ella y el nivel lleva su zona de jefe;
-    solids, air, mounts = los de build(); background = el fondo del nivel (un bioma de src/fx/Sky.lua, p. ej. 'valley')"""
+    solids, air, mounts = los de build(); background = el fondo del nivel (un bioma de src/fx/Sky.lua, p. ej. 'valley');
+    mud = LODO en el borde de abajo (src/world/systems/FlightMud.lua)"""
     lvl = {
         "name": name,
         "name_en": name_en,
@@ -66,6 +67,8 @@ def write(out, name, name_en, width, gaps, speed=200, music='flappy', entities=N
         lvl["entities"] = lvl["entities"] + arena["entities"]
         gaps = gaps + arena["gaps"]
         lvl["tiles"] = build(width, gaps, solids, air, mounts)
+    if mud:
+        lvl["mud"] = True
     if background:
         lvl["background"] = background
     with open(out, 'w') as f:

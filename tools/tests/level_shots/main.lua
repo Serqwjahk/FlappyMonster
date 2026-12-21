@@ -126,6 +126,7 @@ local function shot(path)
             local MM = mm and require('src/fx/MirrorMarks')
             local SL = require('src/world/level/SceneLayers')
             for _, e in ipairs(es) do if e.alive and not e:drawsInFront() then SL.drawEntity(e, cx, cy); if MM then MM.face(e, cx, cy) end end end
+            if level.mud then require('src/world/systems/FlightMud').render(level, cx, cy) end     -- (el lodo de los Flappy)
             for _, e in ipairs(es) do if e.alive and e:drawsInFront() then SL.drawEntity(e, cx, cy); if MM then MM.face(e, cx, cy) end end end
             level:renderFoliage(cx, cy)
             -- el AGUA (tinte, olas, distorsión): se dibuja la escena ya hecha en OTRO lienzo con el agua encima (antes
