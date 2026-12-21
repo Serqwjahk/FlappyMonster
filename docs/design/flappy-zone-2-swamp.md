@@ -42,5 +42,7 @@ floor is the mud. New: `vine`, `sparklamp`, trunk look for the pillars of a leve
 flappy is much easier than going below; fix it wherever needed, now and in the future" → slalom stubs in the upper galleries and the ledge, lamps
 and vines in the lower gallery, the same in the Valley's ledges and tunnels, and the `flappy_campaign premios` rule.
 
+**2026-12-21, the user played 0.5.341: "todo ok, sigue con el boss".** The boss design: [flappy-plan-6-swamp-sucker](flappy-plan-6-swamp-sucker.md).
+
 Still needed: the boss, map art, a map node set, food skin, music (fresh-context
 composer). Order: bubble + mud in one test stage → the user judges the feel → stages → boss → look and music.
