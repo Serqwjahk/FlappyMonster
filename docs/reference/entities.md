@@ -87,6 +87,7 @@ and the network use; **Label** is the (Spanish) name in the editor. Own props = 
 
 | Id | Label | File | Flags | Own props |
 |---|---|---|---|---|
+| `balloonfish` | Pez globo que se monta | `types/mechanisms/balloonfish.lua` |  | `pumps`: int = 3 · `rise`: number = 6 · `air`: number = 10 · `speed`: number = 2 |
 | `beatspring` | Trampolín de compás | `types/mechanisms/beatspring.lua` |  | `high`: number = 2.1 · `low`: number = 1.1 · `window`: number = 0.15 · `cooldown`: number = 0.3 |
 | `blizzard` | Ventisca | `types/mechanisms/blizzard.lua` |  | `corner`: point = … · `dir_right`: bool = true · `dir_left`: bool = true · `dir_up`: bool = true · `dir_down`: bool = true · `warn`: number = 1 · `blowMin`: number = 2 · `blowMax`: number = 3 · `gapMin`: number = 3 · `gapMax`: number = 7 · `firstDelay`: number = 2 · `power`: number = 1 |
 | `bossglass` | Cristal roto de jefe | `types/mechanisms/bossglass.lua` |  | `corner`: point = … · `zone`: int = 0 · `first`: number = 15 · `every`: number = 25 · `phase1`: number = 0.66 · `phase2`: number = 0.33 · `warnTime`: number = 2.2 · `activeTime`: number = 7 · `damage`: int = 1 · `launchSpeed`: number = 900 |
@@ -130,6 +131,7 @@ and the network use; **Label** is the (Spanish) name in the editor. Own props = 
 | `hint` | Cartel de ayuda | `types/items/hint.lua` |  | `text`: text = tut.missing · `radius`: int = 3 · `solo`: bool = false · `important`: bool = false · `look`: points = … · `lookTime`: number = 1.8 |
 | `key` | Llave | `types/items/key.lua` |  | `respawn`: number = 2 |
 | `powerup` | Power-up | `types/items/powerup.lua` |  | `power`: enum = fire_resist · `respawn`: number = 5 |
+| `pump` | Inflador | `types/items/pump.lua` |  | `reach`: number = 4 · `lostTime`: number = 30 · `respawn`: number = 2 |
 | `seed` | Semilla | `types/items/seed.lua` |  | `height`: int = 6 · `life`: number = 20 |
 | `smallbox` | Caja pequeña | `types/items/box.lua` |  | `respawn`: number = 5 |
 | `snowball_ball` | Bola de nieve (cargable) | `types/items/snowball_ball.lua` |  |  |

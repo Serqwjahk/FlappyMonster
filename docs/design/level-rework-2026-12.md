@@ -668,6 +668,8 @@ star; 2 checkpoints (it has 1); decoration 1.8 → ≥ 4 (canyon walls and palms
 
 ### 2-4 `arrecife_globo` (rework, target 4)
 
+**Changed in 0.5.336:** no door; a pump and a balloon fish ([progression-ideas](progression-ideas.md) § 12).
+
 **BUILT 2026-12-16 (not played yet)**, `tools/levelgen/levels_rework_arrecife_globo.py`: rebuilt left of col 126 (the
 finish, the secret exit and its pocket copied tile for tile from the previous version). A chain of islets and sandbars on
 the surface; four different dives (pufferfish garden among coral pillars; the sunken wreck — the down column of its hatch

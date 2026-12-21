@@ -114,6 +114,22 @@ not break from a hit and is not solid; in the hands, holding crouch (`WEAR_HOLD`
   lagoon floor, with decoys; a sign explains it), `canon_trampolines` (the end wall's switch under a key lid; the key in
   one of four sand blocks in the second half; no sign). Test: `mechanics llave`.
 
+## The pump and the balloon fish (2026-12-21, the user)
+
+- **Pump** (`pump`, "Inflador", Objetos; `types/items/pump.lua`): a basketball pump (the user's reference). A subclass of the small box
+  that never breaks. Standing on the ground, each ground pound on it gives one stroke to the nearest thing within `reach` tiles
+  that takes air (`wantsAir`, `pumpUp`, `mouth`, `faceTo`: any entity can offer them); with nothing to fill it only squeaks. The
+  hose is drawn when something is in reach. The stroke happens in the pump's own step, so online everybody hears it. Lost: lava
+  or out of the level → home; left for `lostTime` s far from its fish and from every player → home too, so nobody is left without it.
+- **Balloon fish** (`balloonfish`, "Pez globo que se monta", Mecanismos; `types/mechanisms/balloonfish.lua`): friendly, floats
+  flat on the water. After `pumps` strokes it is a balloon and waits. With a rider it rises `rise` tiles over the water and drifts to the
+  side the riders stand on (their average; the centre = still), at `speed`. After `air` s it shakes, comes down and flies home, empty.
+  Alone in the air for 1.2 s it leaves too. Its back is a one-way body part (`bodyParts`, like the cable car's deck): you swim up through it.
+  States `idle, ready, fly, leak, zoom, away`; `netPack` = strokes given and the low-air warning.
+- `systems/Riders.lua`: moving the entities that stand on a platform, shared with the cable car.
+- Art `tools/art/world/make_balloon_fish.py`; sounds `pumpStroke`, `pumpEmpty`, `balloonZoom` (`tools/sounds/door.py`).
+- First use: `arrecife_globo`. Tests: `mechanics` `inflador`, `arrecife_globo` (`LOOK=1` → captures of the flight).
+
 ## The factory: loose spike and dispenser pipe (2026-12-16, the user)
 
 - **Loose spike** (`spikebox`, "Pincho suelto", Objetos; `entities/types/items/spikebox.lua`): ONE spike like the floor

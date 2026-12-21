@@ -74,7 +74,7 @@ normal. The ones that talk about something OUT OF SIGHT, and the switches that a
 
 | Level | Sign | What the camera would show | Not shown |
 |---|---|---|---|
-| 2-4 `arrecife_globo` | `tut.reef_gate` (104,10): "the door below opens from the wreck…" | the closed reef door (108,21), then the wreck's cracked deck | the bomb |
+| 2-4 `arrecife_globo` | `tut.reef_gate` (102,10): "this puffer is out of air, there is a pump in the wreck" (0.5.336; before, the reef door) | the fish (106,11), then the wreck's cracked deck | the pump |
 | 2-1 `playa_rebotes` | `tut.dig` (126,17): "the sluice is in the hut, locked; the key is buried" | the locked hut with the sluice | which sand block hides the key |
 | 5-1 `cumbres_escarcha` | `tut.snowkey` (132,11): "the key is buried in a snow pile" | the grotto with the three piles (from the crevasse) | which pile |
 | 1-3 `bosque_interruptores` | `tut.seals` (115,21): "three locks: treetops, hollow tree, thorns" | the three seals on the gate (the switches are named in the text; showing them would spoil the search) | the switches |
@@ -83,7 +83,7 @@ normal. The ones that talk about something OUT OF SIGHT, and the switches that a
 
 | Level | Switch | Moves | Proposal |
 |---|---|---|---|
-| 2-4 `arrecife_globo` | (66,21) in the wreck | the reef door (108,21) | reveal the door opening |
+| 2-4 `arrecife_globo` | none since 0.5.336 (pump and balloon fish) | | |
 | 2-1 `playa_rebotes` | (114,14) in the hut | the flood of the dry lagoon | reveal the lagoon filling |
 | 4-1 `fabrica_morteros` | (74,4) the control booth | the shutter (114,16) — the booth is reached BEFORE the shutter: the early-press case | reveal the shutter opening |
 | 4-1 `fabrica_morteros` | (110,4) | the door (79,7) behind the player | reveal |

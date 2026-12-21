@@ -117,7 +117,7 @@ function love.load(a)
 
     -- ── 3 · los carteles importantes de la revisión (docs/design/signs-and-switch-order.md § 5): cada uno se abre con
     --        ARRIBA y la cámara llega a cada uno de sus puntos; captura showcase_<nivel>.png en el primero ───────────
-    for _, c in ipairs({ { 'arrecife_globo', 104, 10 }, { 'playa_rebotes', 126, 17 }, { 'cumbres_escarcha', 132, 11 },
+    for _, c in ipairs({ { 'arrecife_globo', 102, 10 }, { 'playa_rebotes', 126, 17 }, { 'cumbres_escarcha', 132, 11 },
                          { 'bosque_interruptores', 115, 21 } }) do
         local st = scene(c[1])
         place(st, c[2], c[3])

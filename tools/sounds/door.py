@@ -6,6 +6,8 @@
 #              suena en la puerta Y en el Activador (quien lo pulsa, lejos, sabe que algo se abrió)
 #   doorOpen   (mechanics/door_open.wav, 1,0 s) se abre: piedra / madera que roza al subir, con un retumbo grave
 #   doorThud   (mechanics/door_thud.wav, 0,4 s) acaba de cerrarse: golpe pesado
+#   pumpStroke / pumpEmpty / balloonZoom (mechanics/pump_*.wav, balloon_zoom.wav) el inflador y el pez globo que se
+#              suelta (types/items/pump.lua, types/mechanisms/balloonfish.lua)
 #   tollEat    (mechanics/toll_eat.wav, 0,9 s) la Boca de piedra se come lo valioso: cuatro mordiscos de roca y traga
 #   python3 tools/sounds/door.py            → vistas previas en FlappyMonster_pruebas/puertas/sonidos/
 #   python3 tools/sounds/door.py --apply    → además assets/sounds/…
@@ -99,8 +101,35 @@ def toll_eat():
     return fades(mix(*parts), 0.001, 0.05)
 
 
+def pump_stroke():
+    """El inflador (0,35 s): el roce del émbolo que baja y el soplido corto que entra en el pez"""
+    push = band(noise(0.14), 500, 2600) * np.sin(np.pi * t_(0.14) / 0.14) * 0.9
+    knock = sweep(230, 120, 0.08) * env(n_(0.08), 0.001, 0.025) * 0.9
+    puff = band(noise(0.2), 900, 5200) * env(n_(0.2), 0.012, 0.06) * 0.7
+    return fades(mix(push, at(knock, 0.1), at(puff, 0.13), np.zeros(n_(0.35))), 0.004, 0.05)
+
+
+def pump_empty():
+    """El inflador sin nada que inflar (0,3 s): un chirrido tristón que baja"""
+    d = 0.24
+    f = np.linspace(980, 560, n_(d))
+    squeak = np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) * env(n_(d), 0.01, 0.12) * 0.4
+    return fades(mix(squeak, band(noise(d), 700, 2400) * env(n_(d), 0.01, 0.06) * 0.4, np.zeros(n_(0.3))), 0.004, 0.05)
+
+
+def balloon_zoom():
+    """El globo que se suelta (1,1 s): pedorreta aguda que tiembla, da bandazos de tono y se queda sin aire"""
+    d = 1.1
+    t = t_(d)
+    f = 420 + 170 * np.sin(2 * np.pi * 3.1 * t) + 210 * t - 520 * np.clip(t - 0.75, 0, None)
+    flap = np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) * (0.55 + 0.45 * np.sign(np.sin(2 * np.pi * 38 * t)))
+    x = low(flap, 3600) * 0.6 + band(noise(d), 1200, 6000) * 0.25
+    return fades(x * np.clip((d - t) / 0.5, 0, 1), 0.01, 0.1)
+
+
 SOUNDS = {'mechanics/door_click': door_click, 'mechanics/door_open': door_open, 'mechanics/door_thud': door_thud,
-          'mechanics/toll_eat': toll_eat}
+          'mechanics/toll_eat': toll_eat,
+          'mechanics/pump_stroke': pump_stroke, 'mechanics/pump_empty': pump_empty, 'mechanics/balloon_zoom': balloon_zoom}
 
 if __name__ == '__main__':
     apply = '--apply' in sys.argv

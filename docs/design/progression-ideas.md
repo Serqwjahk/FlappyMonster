@@ -252,17 +252,18 @@ hearts come back at the next checkpoint. **The user's version replaced it (2026-
 
 The rule of approach B is at most ONE classic door per island. Levels that still have one: `playa_rebotes` (key) and `arrecife_globo`
 (bomb → deck → Activator → gate), both on the Coast; `cumbres_escarcha` (key, Snow); `via_estelar` (Star Island);
-`fabrica_morteros` (Fortress, kept by the user). Only the Coast breaks the rule, so the next one is `arrecife_globo`.
+`fabrica_morteros` (Fortress, kept by the user). Only the Coast broke the rule; `arrecife_globo` no longer has a door (0.5.336).
 
-### Idea 10, the balloon: `arrecife_globo` (DRAFT, waiting for the user's approval)
+### Idea 10, the balloon: `arrecife_globo` (BUILT 0.5.336, not played yet)
 
-Today (142 × 28): reef pools → sea wall (108-110), too high to jump → the gate under it (108,21) is shut → take a bomb back to the
-wreck, break its deck, dive to the Activator (66,21) → return.
+My draft was: pound the pufferfish itself to inflate it, passage under the wall always open, wreck optional. **The user's version
+(2026-12-21), better:** in the wreck, instead of the switch, there is a basketball pump; bomb the deck, find the pump, carry it to
+the fish and ground-pound the pump. "The original intention of the level is kept, in a more original and fun way."
 
-- **A giant friendly pufferfish** sleeps in the water before the wall. Stand on its back and ground-pound: each pound inflates it one
-  step; at the third it is a balloon and floats up out of the water with you on it. It drifts to the side you stand on, so you
-  steer it over the wall. Then it loses its air and comes down in the sea on the other side. It returns to its place by itself.
-- **The gate goes away:** the passage under the wall is always open, the long way, holding your breath. Two routes, none blocked.
-- The wreck, its deck and the bomb stay as an optional treasure instead of the opener.
-- Falling off: into the water before or after the wall, never stuck.
-- Cost: a new ridable entity (code, art, sounds), protocol bump, a small level patch.
+- Hold of the wreck: pump at (66,21) (was the Activator). The fish floats at (106,12), before the sea wall. No door left.
+- The wall is 2 rows lower (top at row 6) so that balloon + rider fit under the ceiling; from the balloon's back it is still over 4 tiles, not jumpable.
+- **My call, to check with the user:** with the door gone, the passage under the wall was a 10-tile dive and nobody would visit the wreck.
+  It is sealed. The low route is a flooded tunnel from the hold (67-70, 22) to the sea beyond (112-113, 22): about 20 s, with an air
+  pocket half way and bubbles at the exit. So both routes need the bomb and the wreck, and there the player chooses.
+- The islet (104-106) joined the shore: checkpoint, bomb, sign and apple moved to 99-103 (bomb and sign two tiles apart: UP reads the sign, it must not grab the bomb); the water at 105-107 is the fish's, with bubbles up.
+- Patch: `tools/levelgen/arrecife_inflador.py` (one shot; the level keeps the user's edits and is never rebuilt).

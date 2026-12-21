@@ -42,7 +42,9 @@ local TYPES = { 'enemies/gummy', 'enemies/crabby', 'traps/spikefall', 'traps/glo
                 'mechanisms/metronome', 'traps/clapspikes', 'mechanisms/beatspring', 'traps/orbitstars', 'bosses/metrogolem', 'bosses/orrery',
                 'enemies/gummy_star', 'enemies/crabby_star', 'items/helmet', 'mechanisms/bubbles', 'mechanisms/timerswitch', 'mechanisms/gravityzone', 'items/thundercrate', 'mechanisms/conveyor',
                 'items/key', 'items/spikebox', 'mechanisms/dispenser', 'items/powerup', 'items/flagthief',
-                'mechanisms/mirror_shadow', 'mechanisms/void', 'mechanisms/echobell', 'mechanisms/freezehole' }   -- (el agujero que se congela y la Campana del Eco: 2026-12-20) (el vacío: 2026-12-19) (la sombra del monstruo, la Mente del Espejo: 2026-12-18)   -- (la llave, el bloque de pinchos y la tubería: 2026-12-16)
+                'mechanisms/mirror_shadow', 'mechanisms/void', 'mechanisms/echobell', 'mechanisms/freezehole',
+                'mechanisms/balloonfish', 'items/pump' }   -- (el pez globo que se monta y su inflador: 2026-12-21)
+                  -- (el agujero que se congela y la Campana del Eco: 2026-12-20) (el vacío: 2026-12-19) (la sombra del monstruo, la Mente del Espejo: 2026-12-18)   -- (la llave, el bloque de pinchos y la tubería: 2026-12-16)
 
 -- Un archivo puede definir varios tipos (p. ej. el trampolín en sus 4 direcciones)
 for _, name in ipairs(TYPES) do

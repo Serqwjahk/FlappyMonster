@@ -30,7 +30,7 @@ Safe to re-run (verified on 2026-10-07 to reproduce the committed pixels exactly
 `make_ice_spikes`, `make_cryo_chain`, `make_sprites`. The 0.5.68 props (none hand-edited yet; previews without
 `--apply`): `tools/art/world/make_scale_box.py` (Box, small box, Scale), `tools/art/enemies/make_gust_sprites.py`
 (Gust), `tools/art/world/make_seed_plants.py` (Seed), `tools/art/world/make_wind_geyser.py` (Blizzard, Geyser),
-`tools/sounds/props.py` (their sounds), `tools/art/world/make_iceberg.py` (the Iceberg, every size × 2 variants,
+`tools/sounds/props.py` (their sounds), `tools/art/world/make_balloon_fish.py` (the balloon fish, the pump and its hose), `tools/art/world/make_iceberg.py` (the Iceberg, every size × 2 variants,
 and the frost-meter icon `ui/icons/frost.png`, 2026-10-29; preview `FlappyMonster_pruebas/mecanicas_heladas/iceberg/vista_previa.png`) +
 `tools/sounds/iceberg.py`, `tools/art/world/make_avalanche_cablecar.py` (Avalanche and Cable car,
 2026-10-29; preview `FlappyMonster_pruebas/mecanicas_heladas/vista_previa.png`) + `tools/sounds/avalanche_cablecar.py`, `tools/art/world/make_toll_mouth.py` (the Toll Mouth's face, 0.5.333), `tools/art/world/make_door_crystals.py` (the crystals of the door that counts), `tools/art/world/make_doors.py` (the Door, one sheet per island, 2026-10-29; preview `FlappyMonster_pruebas/puertas/vista_previa.png`) + `tools/sounds/door.py`, `tools/art/story/make_cannon.py` (the world map's cannon, 2026-10-29; sheet `FlappyMonster_pruebas/canones/hoja.png`) + `tools/sounds/map_cannon.py`, `tools/art/ui/make_prompts.py` (the "grab" and "mash" tooltips; does not overwrite, `--force`). The others were moved and had their paths updated but were

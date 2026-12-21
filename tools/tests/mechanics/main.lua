@@ -3996,6 +3996,198 @@ function cases.de_mano()
     check('de_mano', ok, table.concat(parts, '; '))
 end
 
+-- EL INFLADOR Y EL PEZ GLOBO QUE SE MONTA (items/pump.lua, mechanisms/balloonfish.lua): cada ground pound en el inflador, un
+-- paso; lejos, solo chirría; lleno espera a alguien; va hacia donde se pisa; solo en el aire se suelta y vuelve vacío a su
+-- sitio; el inflador no se rompe y, perdido lejos, vuelve
+function cases.inflador()
+    local parts, ok = {}, true
+    local function want(c, msg) parts[#parts + 1] = (c and '' or 'NO ') .. msg; ok = ok and c end
+    local function pool(pumpCol)
+        local put = {}
+        for c = 14, 26 do for r = 11, 13 do put[#put + 1] = { c, r, 'water' } end end
+        for c = 2, 13 do for r = 11, 13 do put[#put + 1] = { c, r, 'solid' } end end
+        local level, es = room(40, 14, put, { { type = 'balloonfish', col = 16, row = 11, props = { rise = 4, air = 5 } },
+                                              { type = 'pump', col = pumpCol or 12, row = 10, props = { lostTime = 5 } } })
+        settle(level, es)
+        return level, es, es[1], es[2]
+    end
+    local function pound(level, es, pa, pump)
+        pa.x, pa.y, pa.vx, pa.vy = pump.x, pump.y - 2.6 * T, 0, 0; clear()
+        sim(level, { pa }, es, 1 / 60); stub.state.crouch_pressed, stub.state.crouch = true, true; sim(level, { pa }, es, 1 / 60)
+        clear(); sim(level, { pa }, es, 1.1)
+    end
+    do
+        local level, es, fish, pump = pool()
+        local pa = playerAt(level, 4, 10)
+        want(pump.hoseX ~= nil and fish.facing == -1, 'manguera puesta y el pez lo mira')
+        local t0 = fish:topY()
+        for i = 1, 3 do pound(level, es, pa, pump); want(fish.n == i, i .. ' golpes: ' .. fish.n) end
+        want(fish.state == 'ready' and fish:topY() < t0 - 40 and pump.state == 'rest', 'lleno, más alto, el inflador entero')
+        sim(level, { pa }, es, 3); want(fish.state == 'ready', 'espera a alguien')
+        pound(level, es, pa, pump); want(fish.n == 3, 'un golpe de más no hace nada')
+        pa.x, pa.y = fish.x, fish:topY() - T; sim(level, { pa }, es, 2.5)
+        want(fish.state == 'fly' and pa.standBody == fish.deck and math.abs(fish.x - fish.home.x) < 0.4 * T, 'en el centro sube sin irse')
+        pa.x = fish.x + 50; local x0 = fish.x
+        sim(level, { pa }, es, 1.5)
+        want(fish.x > x0 + 1.5 * T and pa.standBody == fish.deck, ('va a la derecha (%.1f) con su jinete'):format((fish.x - x0) / T))
+        pa.x = fish.x - 50; x0 = fish.x; sim(level, { pa }, es, 0.9); want(fish.x < x0, 'y a la izquierda')
+        -- lo que viaja basta: el cliente pone el mismo lomo y la misma manguera
+        local function client(e, placement)
+            local c = Entities.create(placement); c.x, c.y, c.state, c.facing, c.deadTimer = e.x, e.y, e.state, e.facing, e.deadTimer
+            local k = e:netPack(); c:netApply(k, k, 1); return c
+        end
+        local cf = client(fish, level.entities[1])
+        local a, b = fish.deck:getOuterBounds({}), cf:bodyParts()[1]:getOuterBounds({})
+        want(a.x == b.x and a.y == b.y and a.w == b.w and cf.warned == fish.warned, 'el cliente ve el mismo lomo')
+        sim(level, { pa }, es, 8)
+        want(fish.state == 'idle' and fish.n == 0 and math.abs(fish.x - fish.home.x) < 1 and math.abs(fish:topY() - t0) < 4, 'sin aire: vuelve desinflado a su sitio (' .. fish.state .. ')')
+        -- se queda solo volando
+        fish.n = 2; fish:pumpUp(); clear()
+        pa.x, pa.y, pa.vx, pa.vy = fish.x, fish:topY() - T, 0, 0; sim(level, { pa }, es, 1.6)
+        local flew = fish.state == 'fly'; pa.x, pa.y = 4 * T, 9 * T
+        sim(level, { pa }, es, 1.5); want(flew and fish.state == 'zoom', 'solo en el aire: se suelta')
+    end
+    do  -- lejos; y perdido
+        local level, es, fish, pump = pool(5)
+        local pa = playerAt(level, 4, 10)
+        pound(level, es, pa, pump); want(fish.n == 0 and pump.strokes == 1 and not pump.hoseX, 'lejos no infla')
+        pump.x, pump.y, pa.x = 33 * T, 12 * T, 10 * T
+        sim(level, { pa }, es, 9); want(math.abs(pump.x - pump.home.x) < 4 and pump.state == 'rest', ('perdido: vuelve (%s, %.1f, %.1f)'):format(pump.state, pump.x / T, pump.lostT))
+    end
+    check('inflador', ok, table.concat(parts, '; '))
+end
+
+-- El ARRECIFE GLOBO de verdad: el inflador se saca de la bodega con el agujero hecho; tres golpes junto al pez y se pasa el
+-- muro montado (con la cabeza libre bajo el techo); sin él el muro no se salta; y el túnel del barco se pasa con aliento
+function cases.arrecife_globo()
+    local parts, ok = {}, true
+    local function want(c, msg) parts[#parts + 1] = (c and '' or 'NO ') .. msg; ok = ok and c end
+    local skip = { pufferfish = true, hopper = true, crabby = true, gust = true, star = true }
+    local function load_()
+        local level = Level.new('assets/levels/arrecife_globo.json')
+        local es, by = {}, {}
+        for _, pl in ipairs(level.entities) do
+            if not skip[pl.type] then local e = Entities.create(pl); e.levelRef = level; es[#es + 1] = e; by[pl.type] = e end
+        end
+        return level, es, by.balloonfish, by.pump
+    end
+    -- a brazadas hacia (col, fila); devuelve los segundos o nil
+    local function to(level, es, pa, col, row, maxT)
+        local x, y, t, cool = (col - 0.5) * T, (row - 0.5) * T, 0, 0
+        while t < maxT and not pa.dying do
+            local dx, dy = x - pa.x, y - pa.y
+            if math.abs(dx) < 24 and math.abs(dy) < 48 then clear(); return t end
+            clear(); stub.state.right, stub.state.left = dx > 12, dx < -12
+            cool = cool - 1 / 60
+            if dy < -20 and cool <= 0 and (pa.onGround or pa.vy > -60) then stub.state.jump_pressed = true; cool = 0.25 end
+            stub.state.jump = dy < -20
+            sim(level, { pa }, es, 1 / 60); t = t + 1 / 60
+        end
+        clear(); return nil
+    end
+    local level, es, fish, pump = load_()
+    local pa = PlayerAdventure:new(64 * T, 20 * T); pa.hpMax, pa.hp = 3, 3
+    clear(); sim(level, { pa }, es, 1)
+    want(pump.state == 'rest' and pump.x > 64 * T and pump.x < 67 * T, 'el inflador, en la bodega')
+    want(math.abs(fish:bottom() - (11 * T + 13 * GUMMY_SCALE * 0.3)) < 6, 'el pez, en el agua')
+    pa.x = pump.x - 50; stub.state.grab_pressed = true; sim(level, { pa }, es, 0.1); clear()
+    want(pa.carrying == pump, 'se coge bajo el agua')
+    -- (la cubierta, abierta como la deja la bomba)
+    for _, c in ipairs({ { 60, 16 }, { 61, 16 }, { 62, 16 }, { 60, 17 }, { 61, 17 } }) do level.tiles[c[2]][c[1]] = 9 end
+    local up = to(level, es, pa, 62, 20, 6); sim(level, { pa }, es, 3)
+    want(up and pa.y < 13 * T and pa.carrying == pump, ('las burbujas lo sacan con el inflador (fila %.1f)'):format(pa.y / T + 1))
+    -- junto al pez
+    pa.x, pa.y = 104 * T - 60, 10 * T - 50; pa.facing = 1; sim(level, { pa }, es, 0.3)
+    stub.state.crouch, stub.state.grab_pressed = true, true; sim(level, { pa }, es, 1 / 60); clear(); sim(level, { pa }, es, 0.5)
+    want(not pa.carrying and pump.hoseX ~= nil, ('dejado en la orilla, con la manguera puesta (col %.1f)'):format(pump.x / T + 1))
+    for _ = 1, 3 do
+        pa.x, pa.y, pa.vx, pa.vy = pump.x, pump.y - 2.6 * T, 0, 0; sim(level, { pa }, es, 1 / 60)
+        stub.state.crouch_pressed, stub.state.crouch = true, true; sim(level, { pa }, es, 1 / 60); clear(); sim(level, { pa }, es, 1.1)
+    end
+    want(fish.state == 'ready', 'tres golpes: globo')
+    -- montarse de un salto y pisar la derecha
+    pa.x, pa.y = 104 * T - 40, 10 * T - 50; sim(level, { pa }, es, 0.3)
+    stub.state.right, stub.state.jump, stub.state.jump_pressed = true, true, true; sim(level, { pa }, es, 1 / 60)
+    stub.state.jump_pressed = false
+    local t = 0
+    while t < 2 and pa.x < fish.x do sim(level, { pa }, es, 1 / 60); t = t + 1 / 60 end
+    clear(); sim(level, { pa }, es, 0.5)
+    want(pa.standBody == fish.deck, 'se sube de un salto')
+    local minHead, over, tf = 1e9, nil, 0
+    local shots, nextShot = {}, 0                          -- (LOOK=1: tira de fotos del vuelo)
+    sim(level, { pa }, es, 15, function()
+        tf = tf + 1 / 60
+        if os.getenv('LOOK') and tf >= nextShot and #shots < 10 then
+            nextShot = nextShot + 1.25
+            local cv = love.graphics.newCanvas(17 * T, 14 * T)
+            love.graphics.setCanvas(cv); love.graphics.clear(0.55, 0.75, 0.92, 1); love.graphics.setColor(1, 1, 1, 1)
+            level:render(99 * T, 0)
+            for _, e in ipairs(es) do if e.alive then e:render(99 * T, 0) end end
+            pa:render(99 * T, 0); love.graphics.setCanvas(); love.graphics.setColor(1, 1, 1, 1)
+            shots[#shots + 1] = cv
+        end
+        if pa.standBody == fish.deck then stub.state.right = pa.x < fish.x + 40 and fish.state == 'fly' else stub.state.right = false end
+        minHead = math.min(minHead, pa:getOuterBounds().y)
+        if not over and pa.x > 111 * T then over = tf end
+    end)
+    clear()
+    if #shots > 0 then
+        local out = love.graphics.newCanvas(5 * 17 * T * 0.3, 2 * 14 * T * 0.3)
+        love.graphics.setCanvas(out)
+        for i, cv in ipairs(shots) do love.graphics.draw(cv, ((i - 1) % 5) * 17 * T * 0.3, math.floor((i - 1) / 5) * 14 * T * 0.3, 0, 0.3, 0.3) end
+        love.graphics.setCanvas(); out:newImageData():encode('png', 'mechanics_globo.png')
+        print('captura: ' .. love.filesystem.getSaveDirectory() .. '/mechanics_globo.png')
+    end
+    want(over ~= nil and pa.hp == 3 and not pa.dying, ('pasa el muro en %.1f s'):format(over or -1))
+    want(minHead > T, ('la cabeza a %.0f px del techo'):format(minHead - T))
+    want(fish.state == 'idle' and math.abs(fish.x - fish.home.x) < 1, 'el pez vuelve a su sitio')
+    -- el muro no se salta, ni desde el lomo del pez lleno
+    local h = 0
+    local l2, e2, f2 = load_()
+    local p2 = PlayerAdventure:new(107 * T, 9 * T); f2.n = 2; sim(l2, { p2 }, e2, 0.3); f2:pumpUp()
+    want((f2:topY() - 5 * T) / T > 3.4, ('del lomo a lo alto del muro: %.1f casillas'):format((f2:topY() - 5 * T) / T))
+    -- con TODO el nivel vivo (Soplón, Saltarín) y nadie cerca: ni la bomba ni un inflador dejado en la orilla se mueven de allí
+    do
+        local l5 = Level.new('assets/levels/arrecife_globo.json')
+        local e5, bomb, pmp, booms = {}, nil, nil, 0
+        for _, pl in ipairs(l5.entities) do
+            local e = Entities.create(pl); e.levelRef = l5; e5[#e5 + 1] = e
+            if pl.type == 'bombobject' then bomb = e elseif pl.type == 'pump' then pmp = e end
+        end
+        pmp.x, pmp.y = 103.7 * T, 9.4 * T
+        local far = PlayerAdventure:new(107 * T, 9 * T); far.immortal = true
+        local worst, wp = 0, 0
+        sim(l5, { far }, e5, 40, function()
+            far.x, far.y, far.vx, far.vy = 109 * T, 4 * T, 0, 0        -- (mirando desde lo alto del muro)
+            worst = math.max(worst, math.abs(bomb.x - bomb.home.x)); wp = math.max(wp, math.abs(pmp.x - 103.7 * T))
+            if bomb.state ~= 'rest' and bomb.state ~= 'idle' then booms = booms + 1 end
+        end)
+        want(worst < T and wp < 1.2 * T, ('40 s con el Soplón: la bomba se mueve %.2f casillas (%d pasos fuera de reposo, %s), el inflador %.2f'):format(worst / T, booms, bomb.state, wp / T))
+    end
+    -- el túnel
+    local l3, e3 = load_()
+    local p3 = PlayerAdventure:new(63.5 * T, 20 * T); p3.hpMax, p3.hp = 3, 3
+    sim(l3, { p3 }, e3, 2)
+    local tot, low = 2, 1e9
+    for i, w in ipairs({ { 69.5, 21 }, { 70.4, 24.8 }, { 76, 25.4 }, { 80, 26.4 }, { 86, 25.2 }, { 92.5, 24 }, { 98, 25.3 }, { 110.8, 25.3 } }) do
+        local s = to(l3, e3, p3, w[1], w[2], 14)
+        if not s then want(false, ('tramo %d del túnel (%.1f,%.1f)'):format(i, p3.x / T + 1, p3.y / T + 1)); break end
+        tot = tot + s
+        if i == 6 then
+            low = p3.drownPhase == 'none' and 0 or p3.drownTimer
+            sim(l3, { p3 }, e3, 0.6); tot = tot + 0.6
+            want(low < 18 and p3.drownPhase == 'none', ('en la bolsa de aire respira (llegó con %.0f s sin aire)'):format(tot))
+        end
+    end
+    local topY = 1e9
+    p3.x = 112.5 * T; sim(l3, { p3 }, e3, 4, function() topY = math.min(topY, p3.y) end)
+    want(p3.hp == 3 and not p3.dying and topY < 12 * T, ('el túnel se pasa en %.0f s y sale a flote (fila %.1f)'):format(tot, p3.y / T + 1))
+    local l4, e4 = load_()                                -- (arrepentirse: del túnel se vuelve a la bodega)
+    local p4 = PlayerAdventure:new(72 * T, 24.5 * T); sim(l4, { p4 }, e4, 0.5)
+    want(to(l4, e4, p4, 69.4, 23.4, 6) and to(l4, e4, p4, 67.2, 21, 6), ('y de él se vuelve al barco (%.1f,%.1f)'):format(p4.x / T + 1, p4.y / T + 1))
+    check('arrecife_globo', ok, table.concat(parts, '; '))
+end
+
 -- LA BOCA DE PIEDRA (door.lua, `source = 'toll'`): se abre con lo valioso en las manos, lanzado o puesto en la cabeza; una
 -- caja o nada, no. Lo comido vuelve a su sitio; el casco puesto se queda si le das otra cosa
 function cases.peaje()
@@ -8358,7 +8550,7 @@ function love.load()
                          'puffer_through', 'puffer_concave', 'puffer_cycle', 'puffer_dry', 'flyer_anim', 'vuelo_libre', 'boxed_in',
                          'bloque_roto', 'activador', 'tramp_avanza', 'tramp_pinchos', 'tramp_enfriado', 'ping_icono',
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto',
-                         'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'de_mano', 'peaje', 'caldera_sala', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'espejo', 'espejo_escala', 'espejo_fondo', 'islas_escenas', 'roca_bomba', 'cartel_viento', 'tramp_saltos', 'llave', 'nieve_esconde', 'deco_soporte', 'fabrica', 'editor_pinchos', 'tapa_base', 'manzana', 'meta', 'ladron', 'ladron_canon', 'giro_centro', 'muro_embestida', 'templo_muros', 'eco', 'dosel_semilla', 'vacio_entidades', 'hielo_cierra', 'geoda',
+                         'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'de_mano', 'peaje', 'caldera_sala', 'inflador', 'arrecife_globo', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'espejo', 'espejo_escala', 'espejo_fondo', 'islas_escenas', 'roca_bomba', 'cartel_viento', 'tramp_saltos', 'llave', 'nieve_esconde', 'deco_soporte', 'fabrica', 'editor_pinchos', 'tapa_base', 'manzana', 'meta', 'ladron', 'ladron_canon', 'giro_centro', 'muro_embestida', 'templo_muros', 'eco', 'dosel_semilla', 'vacio_entidades', 'hielo_cierra', 'geoda',
                          'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'cryo_hielo', 'hielo_empuje', 'cryo_power', 'minicinematica', 'lava', 'lava_nadar', 'resistencia_fuego', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
                          'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_inercia', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'cinta_subirse', 'cinta_despegarse', 'cinta_red', 'cinta_colgado', 'cinta_banda', 'cinta_editor', 'cinta_jefe_cuerpo', 'cinta_cliente', 'cinta_banda_firme', 'cinta_cliente_base', 'cinta_enemigos_bajan', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'soplon_cobijo', 'cargar_encendida', 'bomba_en_manos', 'vacio', 'proyectil_huerfano', 'impulso', 'apretado', 'traspasable_espejo', 'aire_tiempo_real', 'nave_techo', 'jefes_equilibrio', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
                          'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_paso', 'planta_come', 'planta_bomba',

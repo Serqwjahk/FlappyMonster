@@ -19,6 +19,7 @@
 local Entity = require 'src/world/entities/base/Entity'
 local Isles  = require 'src/world/level/Isles'
 local Weight = require 'src/world/systems/Weight'
+local Riders = require 'src/world/systems/Riders'
 local TileTypes = require 'src/world/tiles/TileTypes'
 local Clip   = require 'src/ui/Clip'
 
@@ -157,19 +158,7 @@ local function carryRiders(self, level, before)
         if ents and ents[1] then
             local b1 = part:getOuterBounds(B1)
             local dx, dy = b1.x - before.bx[i], b1.y - before.by[i]
-            for _, e in ipairs(ents) do
-                -- (de lado: si hay un bloque delante no pasa — la plataforma sale de debajo y se cae —; lo que ya va solo
-                -- con el cuerpo que pisa — `ridesMoving`: la Caja — no)
-                if dx ~= 0 and not e.ridesMoving then
-                    local hw, hh = (e.outerW or T) / 2, (e.outerH or T) / 2
-                    local edge = e.x + (dx > 0 and hw or -hw) + dx
-                    if not (level:collisionAt(edge, e.y - hh + 4) or level:collisionAt(edge, e.y + hh - 4)) then e.x = e.x + dx end
-                end
-                if dy ~= 0 then
-                    local hh = (e.outerH or T) / 2
-                    if dy > 0 or not level:collisionAt(e.x, e.y - hh + dy) then e.y = e.y + dy end
-                end
-            end
+            Riders.carry(level, ents, dx, dy)
         end
     end
 end
