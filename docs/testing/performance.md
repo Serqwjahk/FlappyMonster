@@ -62,7 +62,7 @@ cannot be spread over cores without rewriting the simulation. What hurts is the 
 JIT: `love-nx` (Switch) is built with no JIT at all (no trace or assembler symbols in `resources/switch/love.elf`) and
 LÖVE's `jitsetup` runs `jit.off()` on ARM. Never turn it on: `perf JIT=1` on an ARM Mac was much worse (`caldera_roja`:
 update 0.71 → 4.70 ms, garbage 38 → 377 KB per frame). Work that can leave the main thread does:
-`CatalogWorker`, see [free-play](../gameplay/free-play.md). Budget per frame with this in mind: every Lua call counts.
+`CatalogWorker`, see [free-play](../gameplay/free-play.md). Switch 2 specifics (Zink, the CPU boost that halves the GPU clock, kaiHEN's JIT API): [switch2](../architecture/switch2.md). Budget per frame with this in mind: every Lua call counts.
 
 Fixes of that round (this Mac, JIT off, before → after; device numbers are still to be read from the meter):
 

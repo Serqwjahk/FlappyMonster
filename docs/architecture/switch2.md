@@ -1,0 +1,72 @@
+# Switch 2: runtime, clocks, JIT, graphics
+
+What we know about running the game on Switch 2 homebrew (kaiHEN), why it runs worse than on Switch 1, and what was
+measured or left open. General platform rules: [platforms](platforms.md). How to measure: [performance](../testing/performance.md).
+
+## Files
+
+- `resources/switch2/love.elf`: love-nx 11.5-nx1 rebuilt with libounce + OunceVK. How to rebuild it:
+  `resources/switch2/dependencies.txt`.
+- `resources/switch/love.elf`: the Switch 1 build (libnx).
+
+## Runtime facts (answers from a Switch 2 homebrew porter, 2026-12-21; measured on a console with probe apps, not with this game)
+
+**Graphics path.** There is no native OpenGL on Switch 2. LÖVE's only backend is OpenGL, so every frame goes
+OpenGL → Zink → Mesa NVK (Vulkan 1.4). Zink costs CPU on each draw call; `mesa_glthread=true` moves part of that cost to
+another core. The cost per draw call was not measured in isolation. Mesa keeps a shader cache in
+`sdmc:/config/ouncevk/shader-cache/`, so the first run stutters while shaders compile. Faster paths exist:
+- native Vulkan (`-lvulkan`);
+- **drako3d**, the Switch 2 counterpart of deko3d, which the 3ds-nx project uses.
+
+Either one would mean writing a new graphics backend for LÖVE.
+
+**Clocks** (handheld, application mode):
+
+| Profile | CPU | GPU | RAM |
+|---|---|---|---|
+| default `0x00030000` | 1100 MHz | 561 MHz | 2133 MHz |
+| `appletSetCpuBoostMode(ApmCpuBoostMode_FastLoad)` → `0x00030002` | 1523 MHz (+38 %) | **306 MHz (−45 %)** | 2133 MHz |
+
+- Switch 1 profile ids (`0x0001xxxx`, `0x0002xxxx`, `0x9222xxxx`) return rc 0 but change nothing.
+- Not tried: `clkrstSetClockRate` / pcv, other `0x0003xxxx` profiles, docked mode.
+- Our Switch 2 love-nx already turns on `mesa_glthread=true` and FastLoad at start-up (`love.cpp`) and turns the boost
+  off on exit. In NSMBW, a CPU-bound port, boost + glthread took render time from 17.7 to 13.5 ms per frame. **Its
+  effect on this game is unmeasured.**
+
+**Executable memory / JIT.** A plain `PROT_EXEC` mapping is refused. kaiHEN's `libkaihen` (through `ldr:ro`) offers:
+- `kaihenMapJitImage`: tested; 16, 128 and 512 MB mapped in 0–4 ms and ran fine;
+- `kaihenMapJitAlias` / `kaihenPublishJitAlias` / `kaihenJitPublishRanges`: untested locally. dolphin-nx (`dolphin-nx2.nro`)
+  runs its PowerPC → ARM64 dynarec with them, so a JIT is possible.
+
+love-nx is built with `-DLUAJIT_DISABLE_JIT` on both Switches.
+
+**Memory.** Homebrew always runs in application mode, launched over a donor title by holding R; applet mode is not
+used. The process gets about 6.9–9.2 GB. NVK's GPU memory comes from libounce's malloc heap, so shrinking the heap also
+shrinks what Vulkan can use.
+
+**Switch 1 `.nro` on Switch 2:** never run or compared.
+
+**Profiling:**
+- CPU: timers and our F3 meter. Low FPS with low CPU ms = GPU-bound.
+- GPU: Vulkan exposes `VK_EXT_calibrated_timestamps`. Hardware GPU counters: untested.
+
+## Decisions and open items
+
+- **Prime suspect for "Switch 2 worse than Switch 1": the FastLoad boost halves the GPU clock.** If this game is
+  GPU-bound there (full-screen shaders, draw calls), the boost hurts it. Next step (needs the user and the console): an
+  A/B build of love-nx with and without FastLoad, the same slow level, F3 numbers (FPS, update / draw ms, draw calls).
+  If the build without the boost wins, either turn the boost off or make it a toggle: on in menus and loading, off
+  in gameplay.
+- **JIT: low priority.** Possible through kaiHEN, but `perf JIT=1` on an ARM Mac was much worse (`caldera_roja`
+  update 0.71 → 4.70 ms, see [performance](../testing/performance.md)). Writing our own JIT: rejected.
+- **Native Vulkan / drako3d backend for LÖVE: only if the measurements show Zink's per-draw-call cost dominates after
+  the boost fix.** It is a huge project (a new graphics module in love-nx). Moving every platform to Vulkan was
+  rejected, since only the Switch 2 gains.
+- **Porting the game to C++: rejected (2026-12-21).** It means rewriting everything for no proven gain; the bottlenecks
+  are the Switch 2 runtime (Zink, clocks) and Lua without a JIT, which have targeted fixes.
+- Game-side fix that helps every device: fewer draw calls (SpriteBatch for tiles) if F3 shows many.
+
+## History
+
+- 2026-12-21: the user asked about porting to C++, writing a JIT and moving to Vulkan; we asked a Switch 2 porter
+  the questions above and recorded the answers. Nothing measured on the console with this game yet.
