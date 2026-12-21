@@ -13,7 +13,7 @@ Every file in `assets/levels/` (77). **Story** = world number, world id and posi
 | `bosque_interruptores` | Bosque de los Interruptores / Switch Woods | 132x26 | 1 pradera · 3 | race, hunt, hide | `pradera_1` |  | forest dusk |
 | `cala_de_los_muelles` | Cala de los Muelles / Spring Cove | 92x24 | 2 costa · bonus | koth, hide | `costa_bonus` |  | coast · 2 point zones, match 100 s |
 | `cala_resaca` | Cala de la Resaca / Undertow Cove | 119x15 | 2 costa · boss |  | `costa_1` | `giantpuffer` | coast · floods |
-| `caldera_roja` | Caldera Roja / Red Caldera | 140x42 | 9 final · 2 | race, hunt, hide | `volcan_1` |  | volcano dusk · depth magma |
+| `caldera_roja` | Caldera Roja / Red Caldera | 150x42 | 9 final · 2 | race, hunt, hide | `volcan_1` |  | volcano dusk · depth magma |
 | `canon_trampolines` | Cañón de Trampolines / Trampoline Canyon | 224x20 | 2 costa · 3 | race | `costa_1` |  | coast |
 | `cantera_dinamita` | Cantera Dinamita / Dynamite Quarry | 140x30 | 4 fortaleza · 2 | race, hunt, hide | `fortaleza_2` |  | fortress dusk |
 | `cantera_real` | Cantera Real / Royal Quarry | 76x34 | 9 final · bonus | koth, hide | `volcan_bonus` |  | volcano dusk · 2 point zones, match 100 s, depth magma |

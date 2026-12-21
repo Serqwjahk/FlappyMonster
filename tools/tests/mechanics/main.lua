@@ -4047,20 +4047,21 @@ function cases.caldera_sala()
     local function want(c, msg) parts[#parts + 1] = (c and '' or 'NO ') .. msg; ok = ok and c end
     local function go(resist, hat)
         local level = Level.new('assets/levels/caldera_roja.json')
-        local es, helmet, life, power = {}, nil, nil, nil
+        local es, helmet, life, power, door = {}, nil, nil, nil, nil
         for _, pl in ipairs(level.entities) do
-            if (pl.col < 20 and pl.row > 28 and pl.type ~= 'gummy_magma') then
+            if (pl.type == 'powerup' or pl.type == 'door' or pl.col >= 60 and pl.col < 80) and pl.type ~= 'gummy_magma' then
                 local e = Entities.create(pl)
                 e.levelRef = level; es[#es + 1] = e
                 if pl.type == 'helmet' then helmet = e elseif pl.type == 'powerup' then power = e
-                elseif pl.type == 'extralife' and pl.col < 10 then life = e end
+                elseif pl.type == 'extralife' then life = e elseif pl.type == 'door' then door = e end
             end
         end
-        local pa = PlayerAdventure:new(18.5 * T, 33 * T - 40); pa.hpMax, pa.hp = 3, 3
+        local pa = PlayerAdventure:new(60 * T, 33 * T - 40); pa.hpMax, pa.hp = 3, 3
         pa.helmet = hat or false
         clear(); sim(level, { pa }, es, 0.5)
         if resist then
-            pa.x = power.x - 10
+            pa.x, pa.y = 60 * T, 33 * T - 40               -- (ya la llevó al otro lado del lago)
+            power.x, power.y = pa.x + 10, pa.y; sim(level, { pa }, es, 0.3)
             stub.state.grab_pressed = true; sim(level, { pa }, es, 0.1); clear()
             stub.state.crouch = true; sim(level, { pa }, es, 0.4); clear()
         end
@@ -4081,28 +4082,47 @@ function cases.caldera_sala()
             end
             clear(); return false
         end
-        local path = { { 21, 32 }, { 22.5, 37.5 }, { 18, 37.6 }, { 17.5, 36.5 }, { 15.5, 35.4 }, { 8, 36 } }
+        local path = { { 57.5, 32.8 }, { 55.5, 37.5 }, { 61.5, 37.6 }, { 62, 36.5 }, { 64.2, 35.4 }, { 70, 36 } }
         local at
         for i, w in ipairs(path) do if not to(w[1], w[2], 9) then at = i; break end; if os.getenv('TRACE_SALA') then print(('  tramo %d: %.1f s'):format(i, t)) end end
-        return level, es, pa, at, t, helmet, life, to
+        return level, es, pa, at, t, helmet, life, to, power, door
     end
     local _, _, pb, stop = go(false)
     want(stop ~= nil and pb.dying, 'sin la resistencia no se llega')
     local _, _, pc, stop2 = go(false, true)
     want(stop2 ~= nil and pc.dying, 'ni con casco')
-    local level, es, pa, at, t, helmet, life, to = go(true)
+    local level, es, pa, at, t, helmet, life, to, power, door = go(true)
     want(at == nil and pa.hp == 3, ('se llega en %.1f s, entero (tramo %s, %.1f,%.1f, vida %d)'):format(t, tostring(at), pa.x / T + 1, pa.y / T + 1, pa.hp))
     want((pa.effects.fire_resist or 0) > 8, ('sobran %.1f s'):format(pa.effects.fire_resist or 0))
     want(helmet ~= nil and life ~= nil, 'hay casco y vida')
     pa.x = helmet.x - 30; sim(level, { pa }, es, 0.2)
     stub.state.grab_pressed = true; sim(level, { pa }, es, 0.1); clear()
     want(pa.carrying == helmet, 'coge el casco')
-    want(to(13.5, 36, 5) and to(13.5, 33.4, 4) and to(15.5, 32.7, 4), ('sale a la cueva (%.1f,%.1f)'):format(pa.x / T + 1, pa.y / T + 1))
-    sim(level, { pa }, es, 1)
-    want(pa.carrying == helmet and pa.y < 33 * T, 'con el casco en las manos')
-    pa.x = 13 * T; sim(level, { pa }, es, 0.5)
-    stub.state.crouch = true; sim(level, { pa }, es, 1.5); clear()
-    want(pa.y < 34 * T, 'agachado encima no se baja')
+    -- arriba por su propio pozo: tres géiseres; esperar en la boca, subir y saltar en lo alto del chorro
+    want(power.home.x < 20 * T and door.x0 > 78 * T, 'la resistencia vuelve lejos')
+    local function climb(col, goalRow)
+        for _ = 1, 14 * 60 do
+            clear()
+            local x = (col - 0.5) * T
+            stub.state.right, stub.state.left = x - pa.x > 8, x - pa.x < -8
+            local feet = pa.y + 40
+            if not pa.onGround and pa.vy > -40 and feet < (goalRow + 3) * T and feet > (goalRow - 1) * T + 4 and (pa.jumpsLeft or 0) > 0 then stub.state.jump_pressed = true end
+            stub.state.jump = true
+            sim(level, { pa }, es, 1 / 60)
+            if os.getenv('TRACE_SALA') and _ % 20 == 0 then print(('  sube a %d: %.1f,%.1f vy %.0f saltos %d'):format(goalRow, pa.x / T + 1, pa.y / T + 1, pa.vy, pa.jumpsLeft or 0)) end
+            if pa.onGround and pa.y < (goalRow - 1) * T then clear(); return true end
+        end
+        clear(); return false
+    end
+    local function entry() return to(74.5, 36, 4) and to(76, 34.6, 4) end
+    want(entry(), 'llega al pozo')
+    local c1 = climb(76, 28); local c2 = c1 and climb(77, 20); local c3 = c2 and climb(76, 12)
+    want(c1 and c2 and c3, ('sube por los géiseres %s %s %s (%.1f,%.1f)'):format(tostring(c1), tostring(c2), tostring(c3), pa.x / T + 1, pa.y / T + 1))
+    want(pa.carrying == helmet, 'con el casco en las manos')
+    pa.x = 76 * T; stub.state.crouch = true; sim(level, { pa }, es, 1.5); clear()
+    want(pa.y < 12 * T, 'desde arriba no se baja a la sala')
+    stub.state.right = true; sim(level, { pa }, es, 5); clear()
+    want(door.state == 'open' and pa.x > door.x1, 'paga con el casco y pasa')
     want(#level.links == 0, 'ningún Activador')
     check('caldera_sala', ok, table.concat(parts, '; '))
 end

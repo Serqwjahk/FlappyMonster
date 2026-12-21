@@ -224,7 +224,7 @@ Now (patch `tools/levelgen/geoda_tres_alas.py`, refuses to run twice; the user's
   add return paths by habit.
 - Tests: `mechanics` `geoda` (any order; shafts not climbable; both trampolines reach their goal, real physics).
 
-## 11. Idea 8, the toll: `caldera_roja` (BUILT 0.5.333, to be judged by the user)
+## 11. Idea 8, the toll: `caldera_roja` (BUILT 0.5.333, room moved 0.5.334, to be judged by the user)
 
 Before (Volcano 8-2, 140 × 42, the user's hand edits: small patches only): gate shut → down the shaft → across the lower lake →
 Activator (18,30) → back up → gate. The exact formula of § 1. My draft charged one heart or the helmet; its weak point was that
@@ -233,12 +233,17 @@ hearts come back at the next checkpoint. **The user's version replaced it (2026-
 - **The gate is a stone mouth that only takes valuable objects:** a helmet or a power-up. No hearts, no Activator.
 - **The power-up** (fire resistance, (19,33)) is where the Activator was, now carried and used like the helmet. Two uses:
   1. feed it to the mouth and go on;
-  2. use it: dive from the lower lake under the shore (stars in the lava lead the way) into the **hidden room** (cols 3-18, rows
-     30-38): helmet, extra life, apple, stars. Walk out through the one-way platform (13-14,35) and pay with the helmet.
-- The room is optional but gives more. Measured by the test: 10 s from the power-up to the room, of the 20 s; without the
+  2. carry it across the lower lake and use it on the RIGHT: dive under that shore into the **hidden room** (cols 61-77, rows
+     30-38): helmet, extra life, apple, stars. The room has its own way up: a shaft (cols 76-77) with three geysers that comes out
+     right before the mouth through a one-way platform (nobody gets down into the room that way).
+- The room is optional but gives more. Measured by the test: 11 s from using it to the room, of the 20 s; without the
   resistance you die on the way, even with a helmet.
 - **Never stuck, no cheese:** each item exists once and returns only when destroyed, eaten or used up.
+- **The user's verdict on the first version (0.5.333):** the room was right under the power-up, so you could come out with the helmet,
+  wait for the resistance to return, pay with it and keep the helmet for free. Their fix (0.5.334): DISTANCE, plus the room's own exit
+  (the right shaft (62-66) only works going down, so without it everybody had to go back left past the power-up). Having both is
+  still possible, but it costs crossing the lake twice; no special rule forbids it. The level grew 10 columns after col 69 (width 150).
 - The helmet that lay in (59,33) moved into the room: dropping straight down from the mouth's ledge reached it for free.
-- Patch: `tools/levelgen/caldera_peaje.py` (one shot). The sign `tut.caldera` was rewritten, `tut.caldera_fuego` is new.
+- Patches: `tools/levelgen/caldera_peaje.py`, then `caldera_sala_derecha.py` (one shot each). The sign `tut.caldera` was rewritten, `tut.caldera_fuego` is new.
 - Rejected while building: a long tunnel to the far side of the room (lava swims at 1.3 tiles/s: it took all 20 s), and a shelf in
   the corridor (the player is 1.3 tiles tall and got trapped under the ceiling).
