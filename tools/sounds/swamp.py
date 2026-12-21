@@ -6,6 +6,7 @@
 #   mudFree  (flappy/mud_free.wav)   salir: el chupetón largo que acaba en «plop»
 #   gasWrap  (flappy/gas_wrap.wav)   una burbuja te envuelve: «blup» que sube
 #   gasPop   (flappy/gas_pop.wav)    revienta sin fuego
+#   vineCut / lampSpark (flappy/vine_cut.wav, lamp_spark.wav)  la liana cortada; el farol de chispas
 #   python3 tools/sounds/swamp.py            → comprueba (escribe las vistas previas en FlappyMonster_pruebas)
 #   python3 tools/sounds/swamp.py --apply    → además assets/sounds/…
 # Se comprueban con números: NO se han escuchado.
@@ -42,7 +43,22 @@ def gas_pop():
                      np.zeros(n_(0.2))), 0.001, 0.04)
 
 
-SOUNDS = {'mud_splat': mud_splat, 'mud_pull': mud_pull, 'mud_free': mud_free, 'gas_wrap': gas_wrap, 'gas_pop': gas_pop}
+def vine_cut():
+    """Un chasquido de fibra y el tronco que se suelta"""
+    return fades(mix(band(noise(0.07), 1500, 6000) * env(n_(0.07), 0.001, 0.02) * 1.2, at(band(noise(0.22), 400, 1600) * env(n_(0.22), 0.01, 0.07), 0.04),
+                     np.zeros(n_(0.3))), 0.001, 0.05)
+
+
+def lamp_spark():
+    """Chisporroteo eléctrico (0,5 s): zumbido cuadrado roto a ráfagas y siseo"""
+    d = 0.5
+    t = t_(d)
+    gate = (np.sin(2 * np.pi * 17 * t) + np.sin(2 * np.pi * 41 * t) > -0.2) * 1.0
+    return fades((np.sign(np.sin(2 * np.pi * 118 * t)) * 0.5 + band(noise(d), 2200, 8000)) * gate * np.exp(-t / 0.35), 0.002, 0.08)
+
+
+SOUNDS = {'mud_splat': mud_splat, 'mud_pull': mud_pull, 'mud_free': mud_free, 'gas_wrap': gas_wrap, 'gas_pop': gas_pop,
+          'vine_cut': vine_cut, 'lamp_spark': lamp_spark}      # (los nuevos, al final: el azar es una sola serie)
 
 if __name__ == '__main__':
     for name, fn in SOUNDS.items():

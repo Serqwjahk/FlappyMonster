@@ -280,6 +280,8 @@
     {"id": "mudPull", "file": "assets/sounds/flappy/mud_pull.wav", "note": "Flappy: cada tirón para salir del lodo · no escuchado aún"},
     {"id": "mudFree", "file": "assets/sounds/flappy/mud_free.wav", "note": "Flappy: salir del lodo · no escuchado aún"},
     {"id": "gasWrap", "file": "assets/sounds/flappy/gas_wrap.wav", "note": "Flappy: una burbuja de gas te envuelve · no escuchado aún"},
-    {"id": "gasPop", "file": "assets/sounds/flappy/gas_pop.wav", "note": "Flappy: la burbuja de gas revienta sin fuego · no escuchado aún"}
+    {"id": "gasPop", "file": "assets/sounds/flappy/gas_pop.wav", "note": "Flappy: la burbuja de gas revienta sin fuego · no escuchado aún"},
+    {"id": "vineCut", "file": "assets/sounds/flappy/vine_cut.wav", "note": "Flappy: la ráfaga corta una liana · no escuchado aún"},
+    {"id": "lampSpark", "file": "assets/sounds/flappy/lamp_spark.wav", "note": "Flappy: el farol suelta chispas · no escuchado aún"}
   ]
 }

@@ -16,7 +16,7 @@
 --   · Posarse en algo SÓLIDO (el soporte de un lanzarredes, el suelo de un túnel) también quita 1 y bota; el techo y
 --     las paredes solo paran.
 --   · Con LODO (nivel con `"mud": true`), el fondo no quita vida: atrapa (src/world/systems/FlightMud.lua).
---   · Dentro de una BURBUJA DE GAS (`gasBubble`, traps/gasbubble.lua) sube solo, sin control, hasta que aletea.
+--   · Dentro de una BURBUJA DE GAS (`gasBubble`, traps/gasbubble.lua) sube solo, sin control; se sale MACHACANDO.
 -- Es simulación compartida (golden rule 1): lee el Input del paso como el resto del jugador y nada de dibujo.
 local Mud = require 'src/world/systems/FlightMud'
 return function(PlayerAdventure, P)
@@ -91,7 +91,7 @@ function PlayerAdventure:updateBursts(dt, level)
         if not done and level then
             for _, e in ipairs(level.liveEntities or {}) do
                 if e.alive and not b.hit[e] and e.onSpecialHit then
-                    local o = e:getOuterBounds()
+                    local o = (e.burstBounds or e.getOuterBounds)(e)          -- (burstBounds: lo que toca la ráfaga, si es más que su cuerpo)
                     if b.x + BURST_R > o.x and b.x - BURST_R < o.x + o.w and b.y + BURST_R > o.y and b.y - BURST_R < o.y + o.h then
                         b.hit[e] = true
                         if e:onSpecialHit(b.power, self, dir) then done = true; break end
@@ -157,9 +157,19 @@ function PlayerAdventure:updateFlight(dt, level, pJump, inX)
         end
     end
 
-    -- Aleteo: siempre se puede (no gasta saltos); dentro de una burbuja, la revienta
+    -- BURBUJA DE GAS: machacar para salir (la última pulsación la revienta y es un aleteo)
+    if self.gasBubble and not stunned and not self.frozen then
+        local b, n = self.gasBubble, self:mashPresses(pJump and true or false)
+        if n > 0 then
+            self.gasMash, b.shakeT = (self.gasMash or 0) + n, 0.12
+            self.puff = PUFF_SCALE
+        end
+        pJump = self.gasMash >= b.T.HOLD
+        if pJump then b:pop() elseif n > 0 then Sound.play('mudPull', 1.5, 0.6) end
+    end
+
+    -- Aleteo: siempre se puede (no gasta saltos)
     if pJump and not stunned then
-        if self.gasBubble then self.gasBubble:pop() end
         self.vy = FLY_FLAP
         self.puff = PUFF_SCALE
         Sound.play('jump')

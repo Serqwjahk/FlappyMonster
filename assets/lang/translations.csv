@@ -63,6 +63,8 @@ enemy.scorpion,Escorpión,Scorpion,
 enemy.mortar,Mortero,Mortar,
 enemy.bomb,Bomba,Bomb,
 enemy.carnivoreplant,Planta carnívora,Carnivorous Plant,
+enemy.vine,Liana con tronco,Swinging log,
+enemy.sparklamp,Farol de chispas,Spark lamp,
 enemy.gust,Soplón,Gust,
 loading.text,Cargando,Loading,La pantalla de carga (los puntitos se añaden solos)
 intro.waiting,Esperando jugadores,Waiting for players,La tarjeta de presentación online mientras el servidor espera a los que cargan (los puntitos se añaden solos)

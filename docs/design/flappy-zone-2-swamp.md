@@ -1,4 +1,4 @@
-# Flappy zone 2: the Swamp (test stage built, 2026-12-21: waiting for the user to judge the feel)
+# Flappy zone 2: the Swamp (the three stages built, 2026-12-21: waiting for the user to play them; next, the boss)
 
 Zone 1 (the Valley) is finished: its three stages were redesigned on 2026-11-11 ("quite good", the user) and the Net-Copter is approved.
 Next in the [campaign](flappy-prequel.md): the Swamp (twisted trunks, rising gas, vines; food: mushroom).
@@ -28,5 +28,15 @@ How each piece works: [flappy-campaign](../gameplay/flappy-campaign.md#the-swamp
 provisional art. To judge: how hard the mud holds, the speed of the bubbles, losing the controls inside one, the size of the
 explosion, and that firing from inside a bubble costs you 1.
 
-Needs: Swamp sky, trunk tiles, mud, `gasbubble`, `vine`, spark lamp, the boss, map art, a map node set, food skin, music (fresh-context
+**Verdict (the user, 2026-12-21): all OK**, with one change: leaving a bubble with a single flap made it "casi ignorable" → you have to MASH, as with
+the ice and the Carnivorous Plant (`T.HOLD` = 8 presses, same prompt above the monster; 0.5.339).
+
+## The three stages (0.5.339)
+
+`pantano_1`, `pantano_2`, `pantano_3` (`tools/levelgen/levels_flappy_pantano.py`), listed in `Zones.PENDING`: not in the campaign yet (it needs its boss,
+map, food and background first), playable from Free Play. Sections and rules: [flappy-campaign](../gameplay/flappy-campaign.md#the-swamps-stages-05339).
+Changed from the plan: a leaning trunk is three or more trunks side by side whose gap is a diagonal (tiles stay on the grid), and the hollow trunk is a corridor whose
+floor is the mud. New: `vine`, `sparklamp`, trunk look for the pillars of a level with mud. Valley background and music for now.
+
+Still needed: Swamp sky, the boss, map art, a map node set, food skin, music (fresh-context
 composer). Order: bubble + mud in one test stage → the user judges the feel → stages → boss → look and music.

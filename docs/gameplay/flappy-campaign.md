@@ -290,7 +290,7 @@ the air inside the zone with full HP), `touch_layout` (`especial`), `menu_flow` 
 
 ## The Swamp: mud and gas (0.5.338)
 
-Test stage only so far ([flappy-zone-2-swamp](../design/flappy-zone-2-swamp.md)). Flappy only, single player: no protocol change.
+Test stage `_flappy_pantano.json` and [three stages](#the-swamps-stages-05339) ([flappy-zone-2-swamp](../design/flappy-zone-2-swamp.md)). Flappy only, single player: no protocol change.
 
 - **Mud** (level key `"mud": true`; `src/world/systems/FlightMud.lua`, called from `PlayerFlight.lua`; editor: Nivel → "Lodo en el fondo"):
   replaces the bottom-edge rule. Falling in costs no health: it traps (`pa.inMud`), you stop advancing while the window goes on, and
@@ -298,7 +298,8 @@ Test stage only so far ([flappy-zone-2-swamp](../design/flappy-zone-2-swamp.md))
   arrives first, it spits you out for 1 HP through the normal `hurt` (never a chain). Drawn in front of the player.
 - **Gas** (`types/traps/gasbubble.lua`): `gasvent` (props `every`, `first`; `pace = trapPace`) releases bubbles from its reserve of 4 while a player is
   within 20 tiles. `gasbubble`: rises at 110 px/s; touching it wraps you (`pa.gasBubble`) and lifts you at 190 px/s, no steering, with the
-  window. Flapping pops it and the flap counts; it also pops at the top, against a solid or a pillar, and when you are hurt. It takes
+  window. You have to MASH `T.HOLD` (8) presses to pop it (`mashPresses`, `pa.gasMash`: any button and direction, the prompt of the ice and the
+  Plant; until 0.5.338 one flap was enough and the user found it "almost ignorable"), and the last one is a flap. It also pops at the top, against a solid or a pillar, and when you are hurt. It takes
   you out of the mud.
 - **Fire:** the burst or any `Explosions.blast` makes a bubble explode (1.8 tiles): 1 HP to whoever is near, the one inside included (also with their
   own burst), and it lights the bubbles around after 0.12 s (a chain you can see).
@@ -307,3 +308,23 @@ Test stage only so far ([flappy-zone-2-swamp](../design/flappy-zone-2-swamp.md))
   reserve bubbles were catching the player while invisible; the `flappy_flight` harness did not update them and hid it (now it does).
 - Art `tools/art/world/make_flappy_swamp.py`, sounds `tools/sounds/swamp.py` (not listened to). Tests: `flappy_flight` `lodo`, `burbuja`, `explosion`,
   `etapa`; `menu_flow` `pantano`.
+
+## The Swamp's stages (0.5.339)
+
+Generator `tools/levelgen/levels_flappy_pantano.py` (the `Course` builder now lives in `flappy_lib.py`, shared with the Valley's). The same rules as the
+Valley's, plus one: at least 5 columns from a vent to the next trunk (mashing out takes about 1 s, some 3 columns). In `Zones.PENDING`: the
+tests check them (`flappy_flight etapa`, `etapa_arriba`, `cargas`; `flappy_campaign zonas`) but the campaign does not show them yet.
+
+| Stage | Width · speed · time | Sections |
+|---|---|---|
+| `pantano_1` "The mud" | 271 cols · 200 px/s · ~80 s | A gaps that go down to the mud · B leaning trunks · C the hollow trunk (its floor is the mud) · D first bubbles, prizes at the top · E a cage at row 10 · F a field of bubbles · G a long diagonal · H a cage hung on a trunk · I zigzag. 3 cages |
+| `pantano_2` "The gas" | 276 cols · 210 px/s · ~78 s | A warm-up · B upper gallery behind a rotten trunk · C lifts: from a gap at the mud to one at the top · D LOWER gallery (stone at row 7) behind another rotten trunk · E thick field, three vents in a row (chain) · F canyon · G doubles · H final. 3 cages |
+| `pantano_3` "The vines" | 257 cols · 220 px/s · ~69 s | A vines alone · B in pairs · C spark lamps over vents · D leaning trunk with a vine at its exit · E ledge: prizes above, short vines below · F battery of three vines · G a lamp whose sparks open the gallery by themselves · H final. 3 cages |
+
+- **`vine`** (`types/traps/vine.lua`; props `rows`, `swing`, `period`, `phase`): a log on a pendulum. The log costs 1 HP, the vine nothing. The burst cuts it
+  anywhere along the vine (`burstBounds`: what the burst can hit when it is more than the body) and the log sinks.
+- **`sparklamp`** (`types/traps/sparklamp.lua`; props `every`, `first`): hangs from a chain; blinks 0.7 s, sparks 0.5 s: 1 HP within 0.9 tiles, and it lights any
+  gas bubble within 1.7. The burst destroys it.
+- **Trunks:** the `pillar` tile draws a trunk in a level with mud.
+- The pilot of `flappy_flight` looks 1.4 s ahead for vines, lamps and gas and mashes 7-8 presses per second. It ends the three stages with 2, 2 and 3 HP, no healing.
+  `TRACE=1` prints every hit. Difficulty and fun: only a person can judge them.

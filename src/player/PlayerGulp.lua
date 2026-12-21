@@ -94,10 +94,11 @@ end
 -- menos el de la linterna"): saltar, agacharse y ARRIBA recién pulsados + izquierda y derecha al PULSARLAS (lo que
 -- viaja por red de ellas es si están pulsadas: se cuenta el cambio de suelta a pulsada — igual en un jugador, el
 -- servidor y la predicción del cliente). La linterna, no.
-function PlayerAdventure:mashPresses()
-    local n = 0
+-- `jumped` (true / false) = quien llama ya leyó SALTAR en este paso (el vuelo): se cuenta lo que diga, sin volver a leerlo.
+function PlayerAdventure:mashPresses(jumped)
+    local n = jumped and 1 or 0
     for _, a in ipairs({ 'jump', 'crouch', 'grab' }) do
-        if Input.pressed(a) then n = n + 1 end
+        if not (a == 'jump' and jumped ~= nil) and Input.pressed(a) then n = n + 1 end
     end
     local l, r = Input.down('move_left') and true or false, Input.down('move_right') and true or false
     if l and not self.mashL then n = n + 1 end
@@ -133,12 +134,12 @@ function PlayerAdventure:updateGulped(dt, level, frozenInput)
 end
 
 -- ── La ayuda de MACHACAR (solo dibujo, el jugador local) ─────────────────────
--- Encima del jugador tragado (o congelado en hielo: el mismo machacar): un botón que se pulsa y se suelta deprisa,
+-- Encima del jugador tragado (o congelado en hielo, o en una burbuja de gas: el mismo machacar): un botón que se pulsa y se suelta deprisa,
 -- el de su aparato. assets/images/ui/prompts/mash-Sheet.png (tools/art/ui/make_prompts.py): 6 cuadros de 16x16 —
 -- 1-2 teclado (suelta / pulsada), 3-4 mando, 5-6 táctil —.
 local sheet
 function PlayerAdventure.drawMashPrompt(pa, camX, camY)
-    if not pa or pa.dying or not (pa.gulped or (pa.iceT or 0) > 0) then return end
+    if not pa or pa.dying or not (pa.gulped or pa.gasBubble or (pa.iceT or 0) > 0) then return end
     sheet = sheet or require('src/fx/SpriteStrip').load('assets/images/ui/prompts/mash-Sheet.png', 16)
     local dev = Input.isMobile and 2 or ((Input.usingPad and Input.usingPad()) and 1 or 0)
     local t = love.timer.getTime()

@@ -5,8 +5,9 @@
 # arriba abajo con su hueco (los de abajo llegan al borde de abajo del nivel), la meta al final y la cámara automática. Caer por
 # el borde de abajo quita 1 y bota (src/player/PlayerFlight.lua). Lo que antes se apoyaba en el suelo va en un SOPORTE
 # (tile 60 `mount`, hasta el borde: launcher()). Solo escribe el archivo que se le pide.
-import json
+import json, os
 
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 H = 11
 
 
@@ -170,3 +171,97 @@ def boss_arena(col, boss, w=20, music='tuffi', boss_at=(15, 5), stubs=()):
         "entities": [ent(boss, col + boss_at[0], boss_at[1])],
         "gaps": [(col + c, top, h) for c, top, h in stubs],
     }
+
+
+class Course:
+    """Una etapa por TRAMOS: un cursor de columna que avanza; cada tramo añade sus huecos, entidades y bloques"""
+
+    def __init__(self, start=22, background='valley', mud=False):
+        self.c = start
+        self.background, self.mud = background, mud
+        self.gaps, self.ents, self.solids, self.air, self.mounts = [], [], [], [], []
+        self.cages = []                       # (entidad, índice heredado o None)
+
+    def skip(self, n):
+        self.c += n
+
+    def pillars(self, step, spec):
+        """spec = [(fila de arriba del hueco, alto), ...]: un pilar cada `step` columnas desde el cursor → los huecos"""
+        g = []
+        for top, h in spec:
+            g.append((self.c, top, h))
+            self.c += step
+        self.gaps += g
+        return g
+
+    def at(self, cols_spec):
+        """pilares sueltos en columnas dadas: [(columna, fila de arriba, alto), ...] (el cursor queda en la última)"""
+        self.gaps += cols_spec
+        self.c = max(self.c, cols_spec[-1][0])
+        return cols_spec
+
+    def corridor(self, tops, h, after=6):
+        g = corridor(self.c, tops, h)
+        self.gaps += g
+        self.c += len(tops) - 1 + after
+        return g
+
+    def put(self, kind, col, row, **props):
+        self.ents.append(ent(kind, col, row, **props))
+
+    def mid(self, kind, gap, dy=0, **props):
+        """una entidad en el centro del hueco `gap` (dy filas más abajo)"""
+        c, top, h = gap
+        self.put(kind, c, top + (h - 1) // 2 + dy, **props)
+
+    def cage(self, col, row, min_charge, gift, legacy=None):
+        self.cages.append((ent('cage', col, row, minCharge=min_charge, gift=gift), legacy))
+
+    def launcher(self, col, row=9):
+        e, m = launcher(col, row)
+        self.ents.append(e)
+        self.mounts.append(m)
+
+    # ── El Pantano (docs/design/flappy-zone-2-swamp.md) ──
+    def vent(self, col, **props):
+        self.put('gasvent', col, H, **props)
+
+    def vine(self, col, rows, **props):
+        self.put('vine', col, 1, rows=rows, **props)
+
+    def lamp(self, col, row, **props):
+        self.put('sparklamp', col, row, **props)
+
+    def rotten(self, col, row, rows):
+        """un TRONCO PODRIDO (solo lo abre una explosión), de `rows` filas hacia arriba desde `row`"""
+        self.put('crackwall', col, row, breakBy='blast', rows=rows)
+
+    def entities(self):
+        """la lista final: las jaulas heredadas en su índice de siempre (1 = el primero), lo demás en orden"""
+        rest = list(self.ents)
+        fixed = {idx: e for e, idx in self.cages if idx}
+        new = [e for e, idx in self.cages if not idx]
+        out = []
+        n = len(rest) + len(fixed)
+        for i in range(1, n + 1):
+            if i in fixed:
+                out.append(fixed[i])
+            else:
+                assert rest, ('no hay entidades bastantes para poner la jaula heredada en su índice', i)
+                out.append(rest.pop(0))
+        return out + new
+
+    def write(self, name, title, title_en, speed):
+        cols = [g[0] for g in self.gaps]
+        assert len(cols) == len(set(cols)), ('dos huecos en la misma columna', sorted(c for c in cols if cols.count(c) > 1))
+        width = max(cols) + 14
+        ents = self.entities()
+        write(os.path.join(ROOT, 'assets', 'levels', name + '.json'), title, title_en, width, self.gaps, speed=speed, entities=ents,
+                         solids=self.solids, air=self.air, mounts=self.mounts, background=self.background, mud=self.mud)
+        kinds = {}
+        for e in ents:
+            kinds[e['type']] = kinds.get(e['type'], 0) + 1
+        hs = [h for _, top, h in self.gaps if top != 2 or h < 10]
+        print('  %s: %d columnas, ~%.0f s a %d px/s, huecos de %d-%d, %s' % (
+            name, width, (width - 20) * 64 / speed, speed, min(hs), max(hs),
+            ', '.join('%s %d' % kv for kv in sorted(kinds.items()))))

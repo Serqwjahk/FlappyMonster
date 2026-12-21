@@ -4,8 +4,9 @@
 --   gasbubble  sube a T.RISE px/s meneándose. Estados:
 --     'grow'      hinchándose sobre el lodo (T.GROW_T s: aviso; aún no coge a nadie, pero el fuego sí la enciende)
 --     'rise'      sube sola; tocarla ENVUELVE al jugador
---     'carry'     lo lleva hacia arriba a T.LIFT px/s, sin control a los lados (va con la ventana); ALETEAR la revienta
---                 (PlayerFlight llama a pop) y ese aleteo cuenta. También se deshace arriba del todo, contra un sólido o un
+--     'carry'     lo lleva hacia arriba a T.LIFT px/s, sin control a los lados (va con la ventana); hay que
+--                 MACHACAR T.HOLD pulsaciones para reventarla (como el hielo o la Planta: PlayerAdventure:mashPresses, con la
+--                 misma ayuda encima; el usuario, 2026-12-21: con un solo botón era "casi ignorable"). También se deshace arriba del todo, contra un sólido o un
 --                 pilar y si le hacen daño a quien lleva
 --     'fuse'      le ha llegado el fuego de otra: explota T.FUSE_T s después (la cadena se ve)
 --     'exploding' fogonazo
@@ -23,6 +24,7 @@ local T = {
     WOBBLE = 10,                  -- px a cada lado
     R = 40,                       -- px del radio (tocar, techo, sólidos)
     GROW_T = 0.6, FUSE_T = 0.12, BLAST_T = 0.35,
+    HOLD = 8,                     -- pulsaciones para salir
     BLAST = 1.8,                  -- casillas de la explosión
     AGAIN = 0.45,                 -- s que quien acaba de salir de una no entra en otra
     EVERY = 2.4, RANGE = 20, POOL = 4,
@@ -100,6 +102,7 @@ function Bubble:updateCustom(dt, level)
     if not level or not self.alive then return true end       -- (Sim también da el paso a las de la reserva)
     local st = self.state
     self.deadTimer = self.deadTimer + dt
+    if (self.shakeT or 0) > 0 then self.shakeT = self.shakeT - dt end
     if st == 'exploding' then
         if self.deadTimer >= T.BLAST_T then self.alive = false end
         return true
@@ -125,7 +128,8 @@ function Bubble:updateCustom(dt, level)
             if pa.flight and not pa.dying and pa.alive ~= false and not pa.frozen and not pa.gasBubble and (pa.gasT or 0) <= 0 then
                 local dx, dy = pa.x - self.x, pa.y + 10 - self.y
                 if dx * dx + dy * dy <= (T.R + 24) ^ 2 then
-                    pa.gasBubble, pa.inMud = self, nil
+                    pa.gasBubble, pa.inMud, pa.gasMash = self, nil, 0
+                    pa:mashPresses(false)                   -- (lo que ya estaba pulsado no cuenta)
                     self.rider, self.hurt0 = pa, pa.hurtT or 0
                     self.state, self.deadTimer = 'carry', 0
                     Sound.play('gasWrap')
@@ -143,6 +147,7 @@ function Bubble:_draw(camX, camY)
     local x, y = math.floor(self.x - camX), math.floor(self.y - camY)
     local f = math.floor(love.timer.getTime() * 5) % 2 + 1
     local s = SCALE
+    if self.state == 'carry' and (self.shakeT or 0) > 0 then x = x + (math.floor(self.shakeT * 40) % 2 == 0 and 4 or -4) end   -- (cada tirón la sacude)
     if self.state == 'grow' then s = math.max(1, math.ceil(SCALE * self.deadTimer / T.GROW_T)) end
     if self.state == 'fuse' then f = 3 end
     love.graphics.setColor(1, 1, 1, 1)
@@ -205,8 +210,8 @@ end
 return {
     {
         name = 'gasvent', label = 'Respiradero de gas', category = 'Flappy', flappyOnly = true, pace = 'trapPace',
-        description = 'Solo niveles Flappy con lodo: suelta burbujas de gas que suben. Meterse en una te lleva hacia arriba (aletea para '
-                   .. 'reventarla); la ráfaga o una explosión la hacen explotar, y eso abre los troncos podridos.',
+        description = 'Solo niveles Flappy con lodo: suelta burbujas de gas que suben. Meterse en una te lleva hacia arriba (machaca los botones '
+                   .. 'para reventarla); la ráfaga o una explosión la hacen explotar, y eso abre los troncos podridos.',
         class = Vent,
         defaults = { movement = 'static' }, hide = 'all',
         props = {

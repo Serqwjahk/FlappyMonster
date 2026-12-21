@@ -93,8 +93,16 @@ function cases.zonas()
     local Level = require 'src/world/level/Level'
     local Model = require 'src/editor/EditorModel'
     local n, bad, zoneBg = 0, {}, {}
-    for z = 1, Zones.count() do
-        for _, node in ipairs(Zones.nodes(z)) do
+    -- (la zona EN OBRAS — Zones.PENDING — pasa las mismas reglas, menos la comida, que aún no tiene)
+    local lists = {}
+    for z = 1, Zones.count() do lists[z] = Zones.nodes(z) end
+    if Zones.PENDING then
+        local l = {}
+        for _, id in ipairs(Zones.PENDING.stages) do l[#l + 1] = { id = id } end
+        lists[#lists + 1] = l
+    end
+    for z = 1, #lists do
+        for _, node in ipairs(lists[z]) do
             n = n + 1
             local path = Zones.path(node.id)
             if not love.filesystem.getInfo(path) then bad[#bad + 1] = node.id .. ' (no existe)'
@@ -113,7 +121,7 @@ function cases.zonas()
                     if e.type == 'apple' then
                         food = food + 1
                         local skin = require('src/world/entities/types/items/apple').class.skinFor(e.props, lv)
-                        if skin ~= Zones.get(z).food then bad[#bad + 1] = node.id .. ' (comida ' .. tostring(skin) .. ')' end
+                        if Zones.get(z) and skin ~= Zones.get(z).food then bad[#bad + 1] = node.id .. ' (comida ' .. tostring(skin) .. ')' end
                     end
                 end
                 -- (el muro TAPA algo: la casilla de detrás de su fila de arriba no se alcanza desde delante del muro
