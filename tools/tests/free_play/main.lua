@@ -147,9 +147,23 @@ function love.update(dt)
         TAB.boss = fp.files[1] == '*bossrush' and #fp.files > 1
         for k = 2, #fp.files do if not require('src/world/level/LevelCatalog').hasBossZone(fp.files[k]) then TAB.boss = false end end
         shot('tab_boss')
+        pressNext('nav_right'); step, T = 'dif1f', t
+    elseif step == 'dif1f' and t - T > 0.1 then
+        -- (▶ otra vez: FLAPPY, solo niveles Flappy — también el de jefe — y las etapas del Pantano, en obras; ▶ más no pasa de ahí)
+        local LC, has = require 'src/world/level/LevelCatalog', {}
+        TAB.flappy = #fp.files > 0
+        for _, f in ipairs(fp.files) do has[f] = true; if not LC.isFlappy(f) then TAB.flappy = false end end
+        TAB.flappy = TAB.flappy and has['pantano_1.json'] and has['valle_redcoptero.json'] and not has['_flappy_vuelo.json']
+        shot('tab_flappy')
+        pressNext('nav_right'); step, T = 'dif1g', t
+    elseif step == 'dif1g' and t - T > 0.1 then
+        TAB.stays = fp.files[1] and require('src/world/level/LevelCatalog').isFlappy(fp.files[1])
+        pressNext('nav_left'); step, T = 'dif1h', t
+    elseif step == 'dif1h' and t - T > 0.1 then
         pressNext('nav_left'); step, T = 'dif1d', t
     elseif step == 'dif1d' and t - T > 0.1 then
         TAB.race = fp.files[1] ~= '*bossrush'
+        for _, f in ipairs(fp.files) do if require('src/world/level/LevelCatalog').isFlappy(f) then TAB.race = false end end
         pressNext('nav_up'); step, T = 'dif2', t
     elseif step == 'dif2' and t - T > 0.1 then
         DIF = { focus = fp.diffFocus }
@@ -165,8 +179,8 @@ function love.update(dt)
     elseif step == 'dif5b' and t - T > 0.1 then
         pressNext('nav_down'); step, T = 'dif6', t
     elseif step == 'dif6' and t - T > 0.1 then
-        check('pestanas', TAB.focus and TAB.boss and TAB.race, ('arriba → pestañas %s · ▶ JEFES: Boss Rush y solo niveles de jefe %s · ◀ CARRERAS %s'):format(
-            tostring(TAB.focus), tostring(TAB.boss), tostring(TAB.race)))
+        check('pestanas', TAB.focus and TAB.boss and TAB.flappy and TAB.stays and TAB.race, ('arriba → pestañas %s · ▶ JEFES: Boss Rush y solo niveles de jefe %s · ▶ FLAPPY: solo Flappy, con el Pantano y el Redcóptero %s; ▶ no pasa de ahí %s · ◀ ◀ CARRERAS sin Flappy %s'):format(
+            tostring(TAB.focus), tostring(TAB.boss), tostring(TAB.flappy), tostring(TAB.stays), tostring(TAB.race)))
         check('dificultad', DIF.focus and DIF.right and DIF.left and not fp.diffFocus and not fp.tabFocus and fp.sel == 1,
             ('arriba → foco %s, ▶ cambia %s, ◀ cambia %s, abajo → lista %s'):format(tostring(DIF.focus),
                 tostring(DIF.right), tostring(DIF.left), tostring(not fp.diffFocus)))

@@ -22,7 +22,7 @@ instead of sucking, spitting mud and logs. Glowing shots can be returned as with
 ## The test stage (0.5.338)
 
 The user approved the zone's direction with "Sí, construye la etapa de prueba con burbujas y lodo". Built: ONLY the mud and the gas, in
-`assets/levels/_flappy_pantano.json` (`tools/levelgen/levels_flappy_swamp_test.py`; debug menu → FLAPPY SWAMP (TEST)): 1 low gaps over the
+`assets/levels/_flappy_pantano.json` (`tools/levelgen/levels_flappy_swamp_test.py`; in the debug menu until 0.5.340, now a test fixture): 1 low gaps over the
 mud, 2 vents before high gaps, 3 a rotten trunk that closes an upper tunnel with food, 4 all together with vents side by side (chain).
 How each piece works: [flappy-campaign](../gameplay/flappy-campaign.md#the-swamp-mud-and-gas-05338). Valley background, Valley music and
 provisional art. To judge: how hard the mud holds, the speed of the bubbles, losing the controls inside one, the size of the

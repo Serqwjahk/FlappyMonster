@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # tools/levelgen/levels_flappy_swamp_test.py
 # La ETAPA DE PRUEBA del Pantano (docs/design/flappy-zone-2-swamp.md): assets/levels/_flappy_pantano.json, para que el usuario
-# juzgue cómo se sienten el LODO y las BURBUJAS DE GAS; no es un nivel de la campaña. Oculto (empieza por '_'): se entra desde
-# el menú de depuración. Tramos: 1 el lodo (huecos bajos, a ras de él); 2 burbujas como ascensor (huecos altos justo detrás);
+# juzgue cómo se sienten el LODO y las BURBUJAS DE GAS; no es un nivel de la campaña. Oculto (empieza por '_'): es un caso de prueba
+# de tools/tests/flappy_flight y menu_flow (estuvo en el menú de depuración hasta 0.5.340). Tramos: 1 el lodo (huecos bajos, a ras de él); 2 burbujas como ascensor (huecos altos justo detrás);
 # 3 un tronco podrido cierra un túnel de arriba: se abre haciendo explotar la burbuja que pasa por delante; 4 todo junto, con
 # respiraderos seguidos (la cadena). Escribe SOLO ese archivo.
 #   python3 tools/levelgen/levels_flappy_swamp_test.py

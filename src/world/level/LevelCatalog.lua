@@ -62,7 +62,7 @@ function LevelCatalog.hasBossZone(file)
 end
 
 -- Miniatura: un carácter por celda ('.' vacío, '#' sólido, 'B' borde, 'D'
--- tierra, 'G' césped, '=' plataforma, '~' agua, 'X' peligro, 'F' meta, '^'
+-- tierra, 'G' césped, 'L' pilar Flappy, '=' plataforma, '~' agua, 'X' peligro, 'F' meta, '^'
 -- pinchos, 'm' mini bloques, 'P' zona de puntos) + entidades y punto de inicio. La dibuja ModeSelectMenu.drawPreview.
 LevelCatalog.PREVIEW_MAX_CELLS = 20000
 function LevelCatalog.buildPreview(lv)
@@ -87,6 +87,7 @@ function LevelCatalog.buildPreview(lv)
             elseif t.name == 'mud' then ch = 'M'                    -- (jungla)
             elseif t.name == 'jungle_grass' then ch = 'J'
             elseif t.name == 'temple_brick' then ch = 'T'
+            elseif t.name == 'pillar' then ch = 'L'                 -- (los pilares de los niveles Flappy: no son sólidos, pero son el nivel)
             elseif t.mat.name == 'ice' then ch = 'I'
             elseif t.collision == 'solid' then ch = '#'
             elseif t.collision == 'oneway' then ch = '='

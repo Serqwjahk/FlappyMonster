@@ -208,9 +208,12 @@ local function run()
         local advName = name(top())
         local toAdv = advName == 'AdventureModeSelectState' and Campaign.debugOpen == true
         Campaign.debugOpen = false
-        -- VUELO FLAPPY (prueba): entra a la etapa de prueba con el jugador volando y la cámara automática; aletear sube
-        gStateMachine:change('debug_menu'); wait(0.6)
-        pickDbg('flight')                            -- (tras el inicio del nivel — StartCountdown: lo que dure —)
+        -- VUELO: la etapa de prueba del vuelo (se entra por su ruta: ya no está en el menú de depuración, el usuario 2026-12-21: los niveles
+        -- Flappy, en la pestaña FLAPPY del Juego Libre — free_play `pestanas` —) con el jugador volando y la cámara automática; aletear sube
+        local ids = {}
+        for _, it in ipairs((function() gStateMachine:change('debug_menu'); wait(0.6); return top().list.items end)()) do ids[#ids + 1] = it.id end
+        local noTests = table.concat(ids, ',') == 'classic,adventure,free,sound,film'
+        gStateMachine:change('adventure', { level = 'assets/levels/_flappy_vuelo.json', returnTo = 'debug_menu' })
         for _ = 1, 80 do if name(top()) == 'AdventureState' and not top().startCd then break end; wait(0.1) end
         wait(0.3)
         local adv = top()
@@ -220,9 +223,8 @@ local function run()
         local up = flies and adv.player.y < y0
         if flies then adv.player.charge = 3; wait(1.0); adv.player.shield = true; adv.player.invT = 0; shot('flight') end      -- (con carga y escudo: el HUD de Flappy y la burbuja)
         toAdv = toAdv and flies and up
-        -- PANTANO FLAPPY (prueba): entra, cae en el lodo (captura) y, junto a un respiradero, una burbuja lo envuelve (captura)
-        gStateMachine:change('debug_menu'); wait(0.6)
-        pickDbg('swamp')
+        -- EL PANTANO: la etapa de prueba del lodo y el gas; cae en el lodo (captura) y, junto a un respiradero, una burbuja lo envuelve (captura)
+        gStateMachine:change('adventure', { level = 'assets/levels/_flappy_pantano.json', returnTo = 'debug_menu' })
         for _ = 1, 80 do if name(top()) == 'AdventureState' and top().level.mud and not top().startCd then break end; wait(0.1) end
         local sw = top()
         local mud = name(sw) == 'AdventureState' and sw.level.mud == true
@@ -243,7 +245,7 @@ local function run()
             wait(0.2); shot('swamp_gas')
         end
         check('pantano', stuck and wrapped, ('depuración → %s; cae en el lodo=%s; una burbuja lo envuelve=%s'):format(name(sw), tostring(stuck), tostring(wrapped)))
-        check('vuelo', flies and up, ('depuración → %s; nivel Flappy y jugador volando=%s; aletear sube=%s'):format(name(adv), tostring(flies), tostring(up)))
+        check('vuelo', flies and up and noTests, ('menú de depuración sin las etapas de prueba (%s)=%s; → %s; nivel Flappy y jugador volando=%s; aletear sube=%s'):format(table.concat(ids, ','), tostring(noTests), name(adv), tostring(flies), tostring(up)))
         check('depuracion', toDiff and backDbg and toAdv,
             ('clásico infinito → dificultad=%s, atrás → depuración=%s; aventura sin candado → %s (sesión abierta=%s)'):format(
              tostring(toDiff), tostring(backDbg), advName, tostring(toAdv)))

@@ -2,8 +2,8 @@
 # tools/levelgen/levels_flappy_test.py
 # La ETAPA DE PRUEBA del vuelo (paso 2 de docs/design/flappy-prequel.md): assets/levels/_flappy_vuelo.json, un nivel
 # Flappy con cámara automática y PILARES cada pocas columnas: primero huecos de 4 casillas, luego de 3. Sirve para que
-# el usuario juzgue cómo se siente volar; no es un nivel de la campaña. Oculto (empieza por '_'): se entra desde el
-# menú de depuración. Escribe SOLO ese archivo (lo común: flappy_lib.py).
+# el usuario juzgue cómo se siente volar; no es un nivel de la campaña. Oculto (empieza por '_'): es un caso de prueba de
+# tools/tests/flappy_flight y menu_flow (estuvo en el menú de depuración hasta 0.5.340). Escribe SOLO ese archivo (lo común: flappy_lib.py).
 #   python3 tools/levelgen/levels_flappy_test.py
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

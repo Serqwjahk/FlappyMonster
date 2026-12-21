@@ -367,7 +367,7 @@ ground pound):
 - POWER-UPS (0.5.172): `PlayerPowerups.lua` — the shield in the hurt / die path, `effects` timers, `sizeK`, ghost,
   magnets ([powerups](powerups.md)).
 
-**Feel: not judged yet** — waiting for the user (debug menu → FLAPPY FLIGHT (TEST)). Harness `flappy_flight`.
+**Feel: not judged yet** — waiting for the user (Free Play → FLAPPY tab). Harness `flappy_flight`.
 
 History: 0.5.164 used the old Flappy's `GRAVITY` 1800 / `FLAP_VELOCITY` -480 and 330 px/s both ways on screen. The
 user: the gravity "is stronger than it should be", and going left "everything feels heavier and slower". 0.5.165:

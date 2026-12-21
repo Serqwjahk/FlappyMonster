@@ -47,7 +47,12 @@ local POLL_BUDGET = 0.002          -- s por fotograma recogiendo las del hilo
 
 -- Fichas ya cargadas (entre visitas) y selección recordada
 local cache = {}                   -- [archivo] = ficha | { broken = error }
-local last = { sel = 1, scroll = 0, tab = 'race' }   -- (tab: 'race' | 'boss')
+local last = { sel = 1, scroll = 0, tab = 'race' }   -- (tab: 'race' | 'boss' | 'flappy')
+-- Las PESTAÑAS, en orden: carreras, jefes y los niveles FLAPPY (se vuela; el usuario, 2026-12-21: mejor que las etapas de prueba del
+-- menú de depuración); un nivel Flappy solo sale en la suya, también el de jefe
+local TABS = { 'race', 'boss', 'flappy' }
+local TAB_TEXT = { race = 'free.tab_race', boss = 'free.tab_boss', flappy = 'free.tab_flappy' }
+local TAB_COLOR = { race = 'teal', boss = 'red', flappy = 'yellow' }
 local RUSH = '*bossrush'           -- (la tarjeta del BOSS RUSH, la primera de la pestaña JEFES: src/story/BossRush.lua)
 local BossRush = require 'src/story/BossRush'
 local Ghost    = require 'src/story/Ghost'
@@ -108,11 +113,12 @@ function FreePlayState:_filter()
     local out = {}
     -- (los de la pestaña — y en JEFES, primero el Boss Rush —; buscando, también DENTRO de la pestaña: antes buscaba en
     --  todos y en CARRERAS salían niveles de jefe — el usuario, 2026-12-17 —)
-    local boss = last.tab == 'boss'
+    local boss, flappy = last.tab == 'boss', last.tab == 'flappy'
     local q = self.query ~= ''
     if boss and (not q or TextUtil.matches(self.query, searchText(RUSH))) then out[1] = RUSH end
     for _, f in ipairs(self.all) do
-        if LevelCatalog.hasBossZone(f) == boss and (not q or TextUtil.matches(self.query, searchText(f))) then
+        local isF = LevelCatalog.isFlappy(f)
+        if (flappy and isF or (not flappy and not isF and LevelCatalog.hasBossZone(f) == boss)) and (not q or TextUtil.matches(self.query, searchText(f))) then
             out[#out + 1] = f
         end
     end
@@ -249,10 +255,12 @@ end
 
 -- Las pestañas CARRERAS / JEFES: encima de las tarjetas, centradas
 function FreePlayState:_tabRects()
-    local w, h, gap = 260, 48, 20
-    local x = math.floor((WINDOW_W - 2 * w - gap) / 2)
+    local w, h, gap = 240, 48, 16
+    local x = math.floor((WINDOW_W - #TABS * w - (#TABS - 1) * gap) / 2)
     local y = TOP - h - 14
-    return { race = { x = x, y = y, w = w, h = h }, boss = { x = x + w + gap, y = y, w = w, h = h } }
+    local out = {}
+    for i, tab in ipairs(TABS) do out[tab] = { x = x + (i - 1) * (w + gap), y = y, w = w, h = h } end
+    return out
 end
 function FreePlayState:_setTab(tab)
     if tab == last.tab then return end
@@ -260,7 +268,7 @@ function FreePlayState:_setTab(tab)
     self.scroll, self.scrollTarget = 0, 0
     self:_filter()
     self.sel = 1
-    Sound.play('select', tab == 'boss' and 1.08 or 0.94)
+    Sound.play('select', tab == 'boss' and 1.08 or (tab == 'flappy' and 1.2 or 0.94))
 end
 
 function FreePlayState:_back()
@@ -339,7 +347,12 @@ function FreePlayState:update(dt)
             self.diffFocus, self.tabFocus = false, true; Sound.play('select')
         end
     elseif self.tabFocus then                     -- foco en las pestañas: ◀ ▶ cambian; arriba, la dificultad; abajo, las tarjetas
-        if Input.pressed('nav_left') or Input.pressed('nav_right') then self:_setTab(last.tab == 'race' and 'boss' or 'race') end
+        local d = (Input.pressed('nav_left') and -1 or 0) + (Input.pressed('nav_right') and 1 or 0)
+        if d ~= 0 then
+            local i = 1
+            for k, tab in ipairs(TABS) do if tab == last.tab then i = k end end
+            self:_setTab(TABS[math.max(1, math.min(#TABS, i + d))])
+        end
         if Input.pressed('nav_up') then self.tabFocus, self.diffFocus = false, true; Sound.play('select') end
         if Input.pressed('nav_down') or Input.pressed('confirm') or Input.pressed('flap') then self.tabFocus = false; Sound.play('select') end
     else
@@ -609,14 +622,14 @@ function FreePlayState:render()
         if self.diffFocus then MenuKit.marker(dx, dy + doy + push, dw, dh, self.t, da) end
     end
 
-    -- Las pestañas CARRERAS / JEFES
+    -- Las pestañas CARRERAS / JEFES / FLAPPY
     do
         local _, toy, ta = A:slide(2, 0, -200, 0, -200)
-        for _, tab in ipairs({ 'race', 'boss' }) do
+        for _, tab in ipairs(TABS) do
             local r = self:_tabRects()[tab]
             local on = last.tab == tab
-            MenuButton.draw(L(tab == 'race' and 'free.tab_race' or 'free.tab_boss'), r.x, r.y + toy, r.w, r.h,
-                            on and (tab == 'race' and 'teal' or 'red') or 'grey', on and self.tabFocus, { alpha = ta, scale = 3 })
+            MenuButton.draw(L(TAB_TEXT[tab]), r.x, r.y + toy, r.w, r.h,
+                            on and TAB_COLOR[tab] or 'grey', on and self.tabFocus, { alpha = ta, scale = 3 })
             if on and self.tabFocus then MenuKit.marker(r.x, r.y + toy, r.w, r.h, self.t, ta) end
         end
     end
