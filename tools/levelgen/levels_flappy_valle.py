@@ -79,6 +79,7 @@ G1 = G0 + 12
 under = s.at([(G0 + 4, 7, 3), (G0 + 10, 8, 3)])
 ge, gs, ga = tunnel(G0, G1, under, min_charge=2, floor=5)
 s.ents += ge; s.solids += gs; s.air += ga
+s.slalom(G0 + 3, G1 - 1)                             # (tocones alternos: la ruta de la jaula no es más fácil que la de abajo)
 s.put('flapcharge', G0 + 2, 3)
 s.cage(G0 + 8, 2, 1, 'magnet_points', legacy=10)
 s.put('flapcharge', G1 - 1, 3)
@@ -95,13 +96,14 @@ d = s.at([(s.c, 3, 3), (s.c + 3, 4, 3), (s.c + 10, 6, 3), (s.c + 13, 5, 3),
 s.mid('flapcharge', d[5])
 s.skip(7)
 # E la cornisa: un suelo de piedra en la fila 5 parte la pantalla. Abajo, la ruta segura (huecos de 3); arriba, una ruta
-#   de 4 filas libres (sin estalactitas: tocar la piedra quita 1) que lleva dos cargas y una jaula
+#   de 4 filas libres con tocones alternos (flappy_lib.slalom; tocar la piedra quita 1) que lleva dos cargas y una jaula
 L0 = s.c + 2
 low = [(L0 + 2, 7, 3), (L0 + 8, 8, 3), (L0 + 14, 7, 3), (L0 + 20, 8, 3), (L0 + 26, 7, 3)]
 s.at(low)
 L1 = L0 + 26
 ls, la = ledge(L0, L1, low, 5)
 s.solids += ls; s.air += la
+s.slalom(L0 + 2, L1 - 2)
 s.put('flapcharge', L0 + 7, 2); s.put('flapcharge', L0 + 19, 2)
 s.cage(L0 + 25, 2, 2, 'ghost')
 s.mid('flapcharge', low[2])
@@ -134,12 +136,13 @@ s.launcher(b[0][0] + 3)
 s.mid('flapcharge', b[1])
 s.put('apple', b[2][0] + 3, 5)
 # C el atajo: un túnel arriba tras un muro (carga 2) por encima de DOS lanzarredes (sus redes se quedan en su suelo);
-#   por debajo, la ruta de los huecos
+#   por debajo, la ruta de los huecos; dentro, tocones alternos (no más fácil que la de abajo)
 s.skip(2)
 c = s.pillars(7, [(3, 3), (7, 3), (8, 3), (7, 3), (5, 3)])     # (el 1º, alto: desde su hueco se entra en el túnel)
 T0, T1 = c[0][0] + 3, c[4][0] - 3
 te, ts, ta = tunnel(T0, T1, c, min_charge=2, floor=5)       # (4 filas libres: se vuela; con 2, imposible)
 s.ents += te; s.solids += ts; s.air += ta
+s.slalom(T0 + 2, T1 - 1)
 s.launcher(c[1][0] + 3, 10); s.launcher(c[3][0] + 3, 10)
 s.put('flapcharge', T0 + 6, 2); s.put('flapcharge', T0 + 15, 3)
 s.mid('flapcharge', c[2])
@@ -156,7 +159,7 @@ s.mid('flapcharge', e[0]); s.mid('flapcharge', e[1])
 s.cage(e[3][0], 10, 1, 'shield')
 # F la cornisa del Malvado: piedra en la fila 5. Abajo, huecos de 3 con dos lanzarredes (fila 10; las redes paran en
 #   la piedra); arriba, sin redes pero con estalactitas de una fila (filas 2-4 libres: 130 px para el centro del
-#   monstruo, un aleteo sube 75) y una carga
+#   monstruo, un aleteo sube 75) alternas con tocones sobre la piedra (las dos cosas obligan a subir y bajar) y una carga
 s.skip(2)
 L0 = s.c
 low = [(L0 + 2, 7, 3), (L0 + 8, 7, 3), (L0 + 14, 8, 3), (L0 + 20, 7, 3), (L0 + 26, 7, 3)]
@@ -164,6 +167,7 @@ stal = [(L0 + 5, 2, 10), (L0 + 11, 2, 10), (L0 + 17, 2, 10), (L0 + 23, 2, 10)]
 s.at(low + stal)
 ls, la = ledge(L0, L0 + 26, low + stal, 5)
 s.solids += ls; s.air += la
+s.stubs += [(L0 + k, 4) for k in (2, 8, 14, 20)]
 s.launcher(L0 + 5, 10); s.launcher(L0 + 17, 10)
 s.put('flapcharge', L0 + 14, 2)
 s.mid('apple', low[3])

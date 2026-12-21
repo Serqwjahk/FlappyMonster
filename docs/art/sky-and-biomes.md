@@ -110,6 +110,19 @@ frames to `gradients.png`: 18-20 `valley_day/dusk/night` — after `make_sky.py`
 - Capture: a copy of a Valley stage with `"background": "valley"` through `run.sh level_shots` (Flappy stages adopt
   it in Plan 5b task 3). Applied provisionally: the user judges it in play.
 
+## Swamp biome (0.5.341)
+
+The SWAMP (zone 2 of the Flappy campaign, [design](../design/flappy-zone-2-swamp.md)) gets its own surface sky, **`swamp`** ("Pantano" in the
+editor): a misty bog. Art from `tools/art/world/make_swamp_sky.py` (imports `make_jungle_sky` / `make_frozen_coast_sky` like the Valley's; preview by
+default in `FlappyMonster_pruebas/pantano/`: `vista_previa.png` = the three times with real swamp trunks — `pillar_swamp*` — and the monster in front;
+`--apply` never overwrites and APPENDS 3 frames to `gradients.png`: 24-26 `swamp_day/dusk/night`, after `make_starway_sky.py --apply`).
+Own gradients: grey-green day with a yellowish haze, ochre dusk, dark green night.
+- `swamp_far` (0.08): pale cypresses (flared trunks, flat canopies, hanging moss, arched roots) over a strip of still water.
+- `swamp_mid` (0.2): bigger, twisted cypresses and one dead tree with bare branches and moss.
+- `swamp_near` (0.38): low mud banks with reeds and cattails sinking into a green dithered mist.
+- Light and muted, so the near-black trunks of the playfield read in front. Island for island-dependent art: none listed (`pradera`).
+- Used by `pantano_1-3` and the `_flappy_pantano` fixture. Not judged by a person yet.
+
 ## Starway sky (2026-11-14)
 
 The sky of the special level Starway / Vía Estelar (the [beep blocks](../design/beep-blocks.md) level): surface biome

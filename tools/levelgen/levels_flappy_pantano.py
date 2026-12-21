@@ -3,7 +3,7 @@
 # Las TRES etapas del Pantano (zona 2 de la campaña Flappy; docs/design/flappy-zone-2-swamp.md), con las reglas de las del
 # Valle (levels_flappy_valle.py: tramos que no se repiten, la ruta principal nunca necesita carga, cada jaula y muro se abre
 # con las cargas de antes, 4 filas libres sobre la piedra). Los ids se guardan en las partidas: nunca se renombran. Escribe
-# SOLO pantano_1/2/3.json. Fondo y música, los del Valle hasta que el Pantano tenga los suyos.
+# SOLO pantano_1/2/3.json.
 #   1 «El lodo» (200 px/s): huecos de 4 a ras del lodo, troncos inclinados (el hueco es una diagonal), un tronco hueco cuyo
 #     suelo es el lodo y las primeras burbujas, sueltas, con premio arriba para quien se deje llevar
 #   2 «El gas» (210 px/s): huecos de 3; una galería arriba y otra abajo tras troncos podridos (hay que hacer explotar la burbuja
@@ -11,6 +11,9 @@
 #   3 «Las lianas» (220 px/s): lianas solas, en pareja y en batería, faroles que encienden el gas, y una cornisa: arriba el
 #     premio, abajo lianas cortas
 # Regla de las burbujas: del respiradero al tronco siguiente, 5 columnas o más (salir machacando cuesta alrededor de 1 s, unas 3).
+# Regla de los premios (el usuario, 2026-12-21): la ruta opcional de una jaula nunca es más fácil que la principal — arriba,
+#   tocones alternos (flappy_lib.slalom); en la galería de abajo, faroles y lianas (flappy_campaign `premios` lo cuenta).
+# Fondo: el del Pantano (`swamp`, tools/art/world/make_swamp_sky.py); música, la del Valle hasta que tenga la suya.
 #   python3 tools/levelgen/levels_flappy_pantano.py
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -19,7 +22,7 @@ from flappy_lib import Course, ledge, tunnel
 
 def gallery(s, floor, inside):
     """GALERÍA de arriba tras un TRONCO PODRIDO: túnel de 4 filas (piedra en `floor`) con su respiradero dos columnas antes;
-    por debajo, los huecos. `inside(c0)` pone lo de dentro"""
+    por debajo, los huecos; dentro, tocones alternos (slalom). `inside(c0)` pone lo de dentro (filas 2-3)"""
     c0 = s.c
     under = s.at([(c0 + 4, 7, 4), (c0 + 10, 7, 4)])
     _, solids, air = tunnel(c0, c0 + 13, under, floor=floor)
@@ -27,13 +30,14 @@ def gallery(s, floor, inside):
     s.solids += solids
     s.air += air
     s.vent(c0 - 2, every=1.8)
+    s.slalom(c0 + 2, c0 + 12)
     inside(c0)
     s.c = c0 + 18
 
 
 # ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 # 1 «EL LODO»
-s = Course(mud=True)
+s = Course(background='swamp', mud=True)
 # A bienvenida: cada 8, los huecos van bajando hasta el lodo; una jaula fácil a la vista
 a = s.pillars(8, [(4, 4), (6, 4), (7, 4), (7, 4), (5, 4)])
 s.mid('flapcharge', a[1]); s.mid('flapcharge', a[3])
@@ -76,7 +80,7 @@ s.write('pantano_1', "El Pantano 1", "The Swamp 1", 200)
 
 # ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 # 2 «EL GAS»
-s = Course(mud=True)
+s = Course(background='swamp', mud=True)
 # A calentamiento, ya con una burbuja
 a = s.pillars(7, [(4, 4), (6, 3), (3, 3), (5, 3)])
 s.vent(a[1][0] + 2); s.mid('flapcharge', a[0]); s.mid('flapcharge', a[2])
@@ -92,7 +96,7 @@ s.vent(c[0][0] + 2); s.vent(c[2][0] + 2)
 s.mid('flapcharge', c[1]); s.mid('apple', c[3])
 s.skip(9)
 # D la galería de ABAJO: la piedra en la fila 7 parte la pantalla. Arriba, los huecos; abajo, tras el tronco podrido y a ras del
-#   lodo, carga y jaula
+#   lodo, carga y jaula entre dos faroles y dos lianas colgados de la piedra (pasar cuando no chispean / entre vaivenes)
 s.mid('flapcharge', s.pillars(8, [(6, 4)])[0])
 D0 = s.c
 D1 = D0 + 18
@@ -101,7 +105,10 @@ s.solids += [(k, 7) for k in range(D0, D1 + 1)]
 s.air += [(k, r) for k, _, _ in up for r in range(8, 12)]
 s.rotten(D0, 11, 4)
 s.vent(D0 - 2, every=1.8)
-s.put('flapcharge', D0 + 5, 9); s.cage(D0 + 13, 9, 1, 'ghost'); s.put('apple', D0 + 16, 9)
+s.lamp(D0 + 3, 9); s.put('flapcharge', D0 + 6, 10)
+s.put('vine', D0 + 8, 8, rows=2, swing=40, period=2.6)
+s.lamp(D0 + 11, 9, first=1.2); s.cage(D0 + 13, 9, 1, 'ghost')
+s.put('vine', D0 + 15, 8, rows=2, swing=40, period=2.6, phase=0.5); s.put('apple', D0 + 17, 10)
 s.mid('flapcharge', up[1])
 s.c = D1 + 7
 # E el campo espeso: tres respiraderos seguidos entre troncos (una ráfaga los encadena todos)
@@ -129,7 +136,7 @@ s.write('pantano_2', "El Pantano 2", "The Swamp 2", 210)
 
 # ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 # 3 «LAS LIANAS»
-s = Course(mud=True)
+s = Course(background='swamp', mud=True)
 # A la primera liana, sola y lenta, en un claro; luego otra más larga
 a = s.pillars(12, [(4, 4), (4, 4), (5, 4)])
 s.vine(a[0][0] + 6, 5, swing=35, period=3.4); s.vine(a[1][0] + 6, 6, swing=35, period=3)
@@ -149,12 +156,14 @@ s.cage(c[1][0] + 4, 2, 2, 'strength')
 d = s.corridor([4, 5, 6, 6, 5, 4], 4, after=11)
 s.vine(s.c - 5, 6, swing=30, period=3)
 s.mid('flapcharge', d[3])
-# E la cornisa: piedra en la fila 5. Abajo, huecos de 4 con lianas cortas que cuelgan de la piedra; arriba, dos cargas y una jaula
+# E la cornisa: piedra en la fila 5. Abajo, huecos de 4 con lianas cortas que cuelgan de la piedra; arriba, tocones alternos, dos
+#   cargas y una jaula
 e0 = s.pillars(7, [(4, 4)])
 E0 = s.c
 low = s.at([(E0 + 3, 7, 4), (E0 + 13, 7, 4), (E0 + 23, 7, 4)])
 ls, la = ledge(E0, E0 + 24, low, 5)
 s.solids += ls; s.air += la
+s.slalom(E0 + 2, E0 + 22)
 s.put('vine', E0 + 8, 6, rows=3, swing=45, period=2.6); s.put('vine', E0 + 18, 6, rows=3, swing=45, period=2.6, phase=0.4)
 s.put('flapcharge', E0 + 6, 2); s.put('flapcharge', E0 + 14, 2)
 s.cage(E0 + 21, 2, 2, 'magnet_all')

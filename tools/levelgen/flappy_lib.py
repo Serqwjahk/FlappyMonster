@@ -22,11 +22,12 @@ AIR, FINISH, PILLAR, MOUNT = raw(0), raw(11), raw(59), raw(60)
 SOLID = raw(1)
 
 
-def build(width, gaps, solids=None, air=None, mounts=None):
+def build(width, gaps, solids=None, air=None, mounts=None, stubs=None):
     """gaps = [(columna, fila de arriba del hueco, alto del hueco), ...] (el pilar ocupa el resto de la columna, de la
     fila 1 a la H); solids = [(columna, fila), ...] bloques sólidos sueltos (el escondite de detrás de un muro agrietado,
     el suelo de un túnel); air = [(columna, fila), ...] casillas que quedan VACÍAS aunque sean de un pilar (un túnel);
-    mounts = [(columna, fila de arriba), ...] SOPORTES (de esa fila al borde de abajo) → filas de tiles"""
+    mounts = [(columna, fila de arriba), ...] SOPORTES (de esa fila al borde de abajo); stubs = [(columna, fila), ...]
+    casillas de PILAR sueltas (los tocones de slalom()) → filas de tiles"""
     tiles = [[AIR] * width for _ in range(H)]
     for c, top, h in gaps:
         assert 1 <= c <= width - 6, c
@@ -35,6 +36,8 @@ def build(width, gaps, solids=None, air=None, mounts=None):
                 tiles[r - 1][c - 1] = PILLAR
     for c, r in air or []:
         tiles[r - 1][c - 1] = AIR
+    for c, r in stubs or []:
+        tiles[r - 1][c - 1] = PILLAR
     for r in range(1, H + 1):
         tiles[r - 1][width - 3] = FINISH
     for c, r in solids or []:
@@ -47,7 +50,7 @@ def build(width, gaps, solids=None, air=None, mounts=None):
 
 
 def write(out, name, name_en, width, gaps, speed=200, music='flappy', entities=None, solids=None, arena=None,
-          air=None, mounts=None, background=None, mud=False):
+          air=None, mounts=None, background=None, mud=False, stubs=None):
     """arena = lo que devuelve boss_arena(): la cámara automática se para en ella y el nivel lleva su zona de jefe;
     solids, air, mounts = los de build(); background = el fondo del nivel (un bioma de src/fx/Sky.lua, p. ej. 'valley');
     mud = LODO en el borde de abajo (src/world/systems/FlightMud.lua)"""
@@ -56,7 +59,7 @@ def write(out, name, name_en, width, gaps, speed=200, music='flappy', entities=N
         "name_en": name_en,
         "width": width, "height": H,
         "playerStart": [4, 5],
-        "tiles": build(width, gaps, solids, air, mounts),
+        "tiles": build(width, gaps, solids, air, mounts, stubs),
         "entities": entities or [],
         "autoScroll": {"startCol": 1, "endCol": 0, "speed": speed, "width": 20, "margin": 0.6, "countdown": 0},
         "music": music,
@@ -67,7 +70,7 @@ def write(out, name, name_en, width, gaps, speed=200, music='flappy', entities=N
         lvl["bossZones"] = [arena["zone"]]
         lvl["entities"] = lvl["entities"] + arena["entities"]
         gaps = gaps + arena["gaps"]
-        lvl["tiles"] = build(width, gaps, solids, air, mounts)
+        lvl["tiles"] = build(width, gaps, solids, air, mounts, stubs)
     if mud:
         lvl["mud"] = True
     if background:
@@ -159,6 +162,21 @@ def tunnel(c0, c1, gaps, min_charge=2, floor=3):
     return ents, solids, air
 
 
+def slalom(c0, c1, floor, step=4, first='floor'):
+    """Los OBSTÁCULOS de una ruta opcional de 4 filas sobre la piedra (una cornisa o un túnel con la piedra en `floor`):
+    TOCONES de pilar de UNA fila, cada `step` columnas de c0 a c1, alternos: uno de abajo (fila floor - 1, sobre la
+    piedra) y uno de arriba (fila 1, colgado del techo). Con uno de abajo, el centro del monstruo tiene de 27 a 157 px; con
+    uno de arriba, de 78 a 208: lo común (79 px) es justo un aleteo (75), así que hay que subir y bajar en cada tocón.
+    Regla (el usuario, 2026-12-21: en el Pantano 2 la galería de la jaula era mucho más fácil que la ruta de abajo): la
+    ruta del PREMIO nunca es más fácil que la principal — flappy_campaign `premios` cuenta los obstáculos de las dos.
+    Lo que se ponga dentro, en las filas 2 y 3 (siempre libres). → casillas de pilar para build(stubs=...)"""
+    out, low = [], first == 'floor'
+    for c in range(c0, c1 + 1, step):
+        out.append((c, floor - 1 if low else 1))
+        low = not low
+    return out
+
+
 def boss_arena(col, boss, w=20, music='tuffi', boss_at=(15, 5), stubs=()):
     """La ARENA del jefe de una etapa Flappy: una zona de jefe de `w` columnas (una pantalla, toda la altura) que empieza en
     la columna `col`, con el jefe `boss` en (col + boss_at[0], boss_at[1]); la cámara automática se PARA justo en ella
@@ -179,7 +197,7 @@ class Course:
     def __init__(self, start=22, background='valley', mud=False):
         self.c = start
         self.background, self.mud = background, mud
-        self.gaps, self.ents, self.solids, self.air, self.mounts = [], [], [], [], []
+        self.gaps, self.ents, self.solids, self.air, self.mounts, self.stubs = [], [], [], [], [], []
         self.cages = []                       # (entidad, índice heredado o None)
 
     def skip(self, n):
@@ -222,6 +240,9 @@ class Course:
         self.ents.append(e)
         self.mounts.append(m)
 
+    def slalom(self, c0, c1, floor=5, **kw):
+        self.stubs += slalom(c0, c1, floor, **kw)
+
     # ── El Pantano (docs/design/flappy-zone-2-swamp.md) ──
     def vent(self, col, **props):
         self.put('gasvent', col, H, **props)
@@ -257,7 +278,7 @@ class Course:
         width = max(cols) + 14
         ents = self.entities()
         write(os.path.join(ROOT, 'assets', 'levels', name + '.json'), title, title_en, width, self.gaps, speed=speed, entities=ents,
-                         solids=self.solids, air=self.air, mounts=self.mounts, background=self.background, mud=self.mud)
+                         solids=self.solids, air=self.air, mounts=self.mounts, background=self.background, mud=self.mud, stubs=self.stubs)
         kinds = {}
         for e in ents:
             kinds[e['type']] = kinds.get(e['type'], 0) + 1

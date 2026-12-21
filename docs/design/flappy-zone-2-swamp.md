@@ -1,4 +1,4 @@
-# Flappy zone 2: the Swamp (the three stages built, 2026-12-21: waiting for the user to play them; next, the boss)
+# Flappy zone 2: the Swamp (the three stages built and played; background and harder prize routes 0.5.341; next, the boss)
 
 Zone 1 (the Valley) is finished: its three stages were redesigned on 2026-11-11 ("quite good", the user) and the Net-Copter is approved.
 Next in the [campaign](flappy-prequel.md): the Swamp (twisted trunks, rising gas, vines; food: mushroom).
@@ -36,7 +36,11 @@ the ice and the Carnivorous Plant (`T.HOLD` = 8 presses, same prompt above the m
 `pantano_1`, `pantano_2`, `pantano_3` (`tools/levelgen/levels_flappy_pantano.py`), listed in `Zones.PENDING`: not in the campaign yet (it needs its boss,
 map, food and background first), playable from Free Play. Sections and rules: [flappy-campaign](../gameplay/flappy-campaign.md#the-swamps-stages-05339).
 Changed from the plan: a leaning trunk is three or more trunks side by side whose gap is a diagonal (tiles stay on the grid), and the hollow trunk is a corridor whose
-floor is the mud. New: `vine`, `sparklamp`, trunk look for the pillars of a level with mud. Valley background and music for now.
+floor is the mud. New: `vine`, `sparklamp`, trunk look for the pillars of a level with mud. Valley music for now.
 
-Still needed: Swamp sky, the boss, map art, a map node set, food skin, music (fresh-context
+**After the user played them (2026-12-21):** "make the Swamp background" → the `swamp` sky (0.5.341); "in Swamp 2 the way to free the caged
+flappy is much easier than going below; fix it wherever needed, now and in the future" → slalom stubs in the upper galleries and the ledge, lamps
+and vines in the lower gallery, the same in the Valley's ledges and tunnels, and the `flappy_campaign premios` rule.
+
+Still needed: the boss, map art, a map node set, food skin, music (fresh-context
 composer). Order: bubble + mud in one test stage → the user judges the feel → stages → boss → look and music.

@@ -59,9 +59,9 @@ Every file in `assets/levels/` (80). **Story** = world number, world id and posi
 | `nivel01` | Laberinto Abisal / Abyssal Labyrinth | 60x28 | 7 cuevas · 2 |  | `cuevas_1` |  | cave · depth abyss |
 | `nubes_de_cristal` | Las Nubes de Cristal / The Crystal Clouds | 184x34 | 8 estelar · 1 | race | `via_estelar` |  | starway night |
 | `observatorio_estelar` | El Observatorio / The Observatory | 204x44 | 8 estelar · 3 | race | `estelar_bonus` |  | starway night |
-| `pantano_1` | El Pantano 1 / The Swamp 1 | 271x11 |  |  | `flappy` |  | valley · auto-scroll |
-| `pantano_2` | El Pantano 2 / The Swamp 2 | 276x11 |  |  | `flappy` |  | valley · auto-scroll |
-| `pantano_3` | El Pantano 3 / The Swamp 3 | 257x11 |  |  | `flappy` |  | valley · auto-scroll |
+| `pantano_1` | El Pantano 1 / The Swamp 1 | 271x11 |  |  | `flappy` |  | swamp · auto-scroll |
+| `pantano_2` | El Pantano 2 / The Swamp 2 | 276x11 |  |  | `flappy` |  | swamp · auto-scroll |
+| `pantano_3` | El Pantano 3 / The Swamp 3 | 257x11 |  |  | `flappy` |  | swamp · auto-scroll |
 | `playa_rebotes` | Playa de los Rebotes / Bounce Beach | 150x24 | 2 costa · 1 | race, hunt, hide | `costa_1` |  | coast · floods |
 | `pradera_explosiva` | Pradera Explosiva / Boom Meadow | 140x28 | 1 pradera · 2 | race, hunt, hide | `pradera_2` |  | meadow |
 | `prueba_duelo_ritmo` | Prueba: duelo de ritmo / Test: rhythm duel | 48x15 |  |  |  | `groovecrab` | coast |

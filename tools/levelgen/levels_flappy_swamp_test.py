@@ -25,4 +25,4 @@ ents = [ent('gasvent', c, V, **p) for c, p in [
 ents += [ent('flapcharge', c, r) for c, r in [(41, 8), (60, 2), (69, 8), (78, 2), (84, 5), (88, 5), (113, 5), (116, 5)]]
 ents += [ent('apple', c, r) for c, r in [(34, 8), (100, 3), (103, 3), (106, 3), (124, 5)]]
 write('assets/levels/_flappy_pantano.json', "Pantano de prueba", "Test swamp", 160, GAPS, entities=ents + wall, solids=solids,
-      air=air, background='valley', mud=True)
+      air=air, background='swamp', mud=True)

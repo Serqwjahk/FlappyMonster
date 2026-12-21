@@ -31,7 +31,8 @@ local GRAD = { day = 1, dusk = 2, night = 3, cave = 4, water = 5, abyss = 6, ice
                jungle_day = 11, jungle_dusk = 12, jungle_night = 13, temple = 14,
                frozen_coast_day = 15, frozen_coast_dusk = 16, frozen_coast_night = 17,
                valley_day = 18, valley_dusk = 19, valley_night = 20,
-               starway_day = 21, starway_dusk = 22, starway_night = 23 }
+               starway_day = 21, starway_dusk = 22, starway_night = 23,
+               swamp_day = 24, swamp_dusk = 25, swamp_night = 26 }
 
 Sky.TIMES = {
     { id = 'day',   label = 'Día',       tint = { 1, 1, 1 } },
@@ -72,6 +73,10 @@ Sky.BIOMES = {
     { id = 'starway',  label = 'Cielo estelar', sky = true, grads = { day = 'starway_day', dusk = 'starway_dusk', night = 'starway_night' },
       layers = { { 'starway_milky', 0.02, add = true }, { 'starway_const', 0.04, add = true },
                  { 'starway_far', 0.08 }, { 'starway_near', 0.3 } } },
+    -- Pantano (zona 2 de Flappy: cipreses con musgo colgando, árbol seco, juncos y bruma verde —
+    -- tools/art/world/make_swamp_sky.py —; claro y apagado: los troncos del nivel se leen delante)
+    { id = 'swamp',    label = 'Pantano',   sky = true, grads = { day = 'swamp_day', dusk = 'swamp_dusk', night = 'swamp_night' },
+      layers = { { 'swamp_far', 0.08 }, { 'swamp_mid', 0.2 }, { 'swamp_near', 0.38 } } },
     { id = 'cave',     label = 'Cueva',     grad = 'cave', depth = true,
       wall = 'cave_wall', layers = { { 'cave_far', 0.12 }, { 'cave_mid', 0.28 }, { 'cave_top', 0.2, top = true } } },
     { id = 'underwater', label = 'Submarino', grad = 'water', depth = true, wall = 'underwater_wall',

@@ -8,6 +8,10 @@
 --              SIN SUELO (Plan 5d): ni césped ni tierra, ningún pilar flota (cuelga del techo o sube desde el borde de
 --              abajo), cada lanzarredes sobre su soporte hasta el borde y todas las etapas de la zona con su fondo;
 --              el MAPA de cada zona: su arte existe, cada nodo (y la tienda, si vende algo) tiene su sitio y no se pisan
+--   premios    las RUTAS OPCIONALES con premio no son más fáciles que la principal (el usuario, 2026-12-21): en cada tramo
+--              de piedra (cornisa, túnel, galería de arriba o de abajo) la banda SIN los huecos de los pilares, si guarda
+--              una jaula, una carga o comida, tiene al menos tantos obstáculos como la de los huecos (columnas con pilar
+--              —tocón, estalactita— y faroles, lianas, respiraderos, lanzarredes) y alguno
 --   premio     el premio de la nota (S: +1 vida; A: +500 puntos) se DA y se guarda, no solo sale en los resultados
 --   partida    FlappyRun: abrir un hueco escribe flappy<n>.sav (no story<n>.sav), las etapas se abren en orden, vidas de
 --              Fácil al empezar, gameOver vuelve al principio de la zona
@@ -257,6 +261,96 @@ function cases.zonas()
           ('%d etapas en %d zonas; problemas: %s'):format(n, Zones.count(), #bad > 0 and table.concat(bad, ', ') or 'ninguno'))
 end
 
+-- Los obstáculos de las dos bandas de cada tramo de piedra de una etapa → { {c0, c1, row, opt = {n, prize}, main = {n}} }
+local HAZARD = { sparklamp = true, vine = true, gasvent = true, netlauncher = true, gasbubble = true }
+local PRIZE = { cage = true, flapcharge = true, apple = true }
+local function routeBands(lv)
+    local H = lv.tileH
+    local function solid(c, r) return r >= 1 and r <= H and lv:getDef(c, r).collision == 'solid' end
+    local function pillar(c, r) return lv:getDef(c, r).name == 'pillar' end
+    -- (la fila de la piedra en la columna c: un bloque sólido de la fila 4 a la H-2 sin nada sólido encima, como el piloto)
+    local function stoneRow(c)
+        for r = 4, H - 2 do
+            if solid(c, r) then
+                for rr = 1, r - 1 do if solid(c, rr) then return nil end end
+                return r
+            end
+        end
+    end
+    local runs, cur = {}, nil
+    for c = 1, lv.tileW do
+        local R = stoneRow(c)
+        if R and cur and cur.row == R and cur.c1 == c - 1 then cur.c1 = c
+        elseif R then cur = { c0 = c, c1 = c, row = R }; runs[#runs + 1] = cur
+        else cur = nil end
+    end
+    local out = {}
+    for _, L in ipairs(runs) do
+        if L.c1 - L.c0 >= 5 then
+            -- (la banda principal: la del hueco de los pilares —tramo libre que no toca nada sólido—)
+            local mainUp
+            for c = L.c0, L.c1 do
+                if pillar(c, 1) or pillar(c, H) then
+                    local r = 1
+                    while r <= H do
+                        if not pillar(c, r) and not solid(c, r) then
+                            local top = r
+                            while r + 1 <= H and not pillar(c, r + 1) and not solid(c, r + 1) do r = r + 1 end
+                            if not solid(c, top - 1) and not solid(c, r + 1) then mainUp = top < L.row end
+                        end
+                        r = r + 1
+                    end
+                end
+            end
+            if mainUp ~= nil then
+                local bands = { up = { r0 = 1, r1 = L.row - 1, n = 0, prize = 0 }, down = { r0 = L.row + 1, r1 = H, n = 0, prize = 0 } }
+                local main, opt = bands[mainUp and 'up' or 'down'], bands[mainUp and 'down' or 'up']
+                for c = L.c0, L.c1 do
+                    for _, b in pairs(bands) do
+                        for r = b.r0, b.r1 do if pillar(c, r) then b.n = b.n + 1; break end end
+                    end
+                end
+                for _, e in ipairs(lv.entities) do
+                    if e.col >= L.c0 and e.col <= L.c1 then
+                        for _, b in pairs(bands) do
+                            if e.row >= b.r0 and e.row <= b.r1 then
+                                if HAZARD[e.type] then b.n = b.n + 1 end
+                                if PRIZE[e.type] then b.prize = b.prize + 1 end
+                            end
+                        end
+                    end
+                end
+                out[#out + 1] = { c0 = L.c0, c1 = L.c1, row = L.row, main = main, opt = opt }
+            end
+        end
+    end
+    return out
+end
+
+function cases.premios()
+    local Zones = require 'src/flappy/Zones'
+    local Level = require 'src/world/level/Level'
+    local ids = {}
+    for z = 1, Zones.count() do for _, node in ipairs(Zones.nodes(z)) do ids[#ids + 1] = node.id end end
+    if Zones.PENDING then for _, id in ipairs(Zones.PENDING.stages) do ids[#ids + 1] = id end end
+    local bad, seen, msgs = {}, 0, {}
+    for _, id in ipairs(ids) do
+        local lv = Level.new(Zones.path(id))
+        for _, B in ipairs(routeBands(lv)) do
+            if B.opt.prize > 0 then
+                seen = seen + 1
+                local ok = B.opt.n >= B.main.n and B.opt.n > 0
+                local m = ('%s %d-%d (piedra fila %d): opcional %d obstáculos / principal %d'):format(id, B.c0, B.c1, B.row, B.opt.n, B.main.n)
+                msgs[#msgs + 1] = m
+                if not ok then bad[#bad + 1] = m end
+            end
+        end
+    end
+    check('premios', seen >= 6 and #bad == 0,
+          ('%d rutas opcionales con premio; más fáciles que la principal: %s%s'):format(seen, #bad > 0 and table.concat(bad, ' · ') or 'ninguna',
+           os.getenv('VERBOSE') and ('\n  ' .. table.concat(msgs, '\n  ')) or ''))
+end
+
 function cases.partida()
     local FlappyRun = require 'src/flappy/FlappyRun'
     local FlappySave = require 'src/flappy/FlappySave'
@@ -468,7 +562,7 @@ function cases.migrar()
            tostring(d and d.wallet), tostring(d and d.version), tostring(kept), tostring(d4 and d4.wallet), tostring(fresh)))
 end
 
-local ORDER = { 'archivo', 'progreso', 'zonas', 'partida', 'premio', 'jaulas', 'inventario', 'regalos', 'monedero', 'tienda', 'migrar' }
+local ORDER = { 'archivo', 'progreso', 'zonas', 'premios', 'partida', 'premio', 'jaulas', 'inventario', 'regalos', 'monedero', 'tienda', 'migrar' }
 function love.load()
     local only = os.getenv('CASE')
     for _, name in ipairs(ORDER) do

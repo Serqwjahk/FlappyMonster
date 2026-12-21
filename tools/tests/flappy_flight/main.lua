@@ -316,6 +316,28 @@ function cases.normal()
           ('vuela=%s; salta %.0f (ADV_JUMP_VEL %d)'):format(tostring(pa.flight), v1, ADV_JUMP_VEL))
 end
 
+-- El hueco de una columna de pilar: el tramo libre (ni pilar ni sólido) que no toca un bloque sólido; si hay varios, el que
+-- tiene pilar arriba y abajo (un tocón sobre la piedra de una cornisa —flappy_lib.slalom— deja encima un tramo pegado al
+-- techo que no es el hueco) → arriba, abajo (px) o nil
+local function columnGap(level, c)
+    local H = level.tileH
+    local function solid(cc, r) return r >= 1 and r <= H and level:getDef(cc, r).collision == 'solid' end
+    local first
+    local r = 1
+    while r <= H do
+        if level:getTile(c, r) ~= PILLAR_ID and not solid(c, r) then
+            local top = r
+            while r + 1 <= H and level:getTile(c, r + 1) ~= PILLAR_ID and not solid(c, r + 1) do r = r + 1 end
+            if not solid(c, top - 1) and not solid(c, r + 1) then
+                if top > 1 and r < H then return (top - 1) * T, r * T end
+                first = first or { (top - 1) * T, r * T }
+            end
+        end
+        r = r + 1
+    end
+    if first then return first[1], first[2] end
+end
+
 -- El hueco del siguiente pilar por delante de x: arriba y abajo en px (nil = no hay más). El hueco es el tramo de filas
 -- libres (ni pilar ni sólido) que no toca un bloque sólido: un túnel de arriba (suelo de bloques: las etapas del Valle)
 -- no cuenta como hueco. Sin suelo: los pilares van de la fila 1 a la última (level.tileH)
@@ -324,15 +346,8 @@ local function nextGap(level, x)
     local function solid(c, r) return r >= 1 and r <= H and level:getDef(c, r).collision == 'solid' end
     for c = c0, level.tileW do
         if level:getTile(c, 1) == PILLAR_ID or level:getTile(c, H) == PILLAR_ID then
-            local r = 1
-            while r <= H do
-                if level:getTile(c, r) ~= PILLAR_ID and not solid(c, r) then
-                    local top = r
-                    while r + 1 <= H and level:getTile(c, r + 1) ~= PILLAR_ID and not solid(c, r + 1) do r = r + 1 end
-                    if not solid(c, top - 1) and not solid(c, r + 1) then return (top - 1) * T, r * T, c end
-                end
-                r = r + 1
-            end
+            local a, b = columnGap(level, c)
+            if a then return a, b, c end
         end
     end
 end
@@ -341,16 +356,7 @@ end
 local function gapAt(level, c)
     local H = level.tileH
     if c < 1 or c > level.tileW or not (level:getTile(c, 1) == PILLAR_ID or level:getTile(c, H) == PILLAR_ID) then return nil end
-    local function solid(cc, r) return r >= 1 and r <= H and level:getDef(cc, r).collision == 'solid' end
-    local r = 1
-    while r <= H do
-        if level:getTile(c, r) ~= PILLAR_ID and not solid(c, r) then
-            local top = r
-            while r + 1 <= H and level:getTile(c, r + 1) ~= PILLAR_ID and not solid(c, r + 1) do r = r + 1 end
-            if not solid(c, top - 1) and not solid(c, r + 1) then return (top - 1) * T, r * T end
-        end
-        r = r + 1
-    end
+    return columnGap(level, c)
 end
 
 -- La altura a la que apunta el piloto: el hueco que viene y, si hay varias columnas de pilar seguidas (un PASILLO) en lo
@@ -390,7 +396,7 @@ end
 
 -- Medidas del monstruo en vuelo (px desde su centro pa.y): la caja de fuera (la que se posa en lo sólido) de -27 a +48; la
 -- de dentro (la que toca los pilares) de -14 a +35. Un aleteo sube FLY_FLAP² / (2·FLY_GRAVITY) = 75 px
-local OUT_UP, OUT_DN, IN_UP = 26.9, 48, 13.8
+local OUT_UP, OUT_DN, IN_UP, IN_DN = 26.9, 48, 13.8, 35
 local ARC = PlayerAdventure.FLY_FLAP ^ 2 / (2 * PlayerAdventure.FLY_GRAVITY)
 
 -- La fila de la PIEDRA de una cornisa / un túnel en la columna c (un bloque sólido en la fila 4 o más abajo, sin nada
@@ -404,8 +410,10 @@ local function ledgeRow(level, c)
     end
 end
 
--- Los tramos de cornisa / túnel de un nivel: { c0, c1, row, band } — band = el sitio (px) que le queda al CENTRO del
--- monstruo encima de la piedra sin posarse en ella ni tocar un pilar de arriba (el techo del nivel solo para)
+-- Los tramos de cornisa / túnel de un nivel: { c0, c1, row, band, cols } — cols[c] = { top, bot }: el sitio (px) que le
+-- queda al CENTRO del monstruo en la columna c encima de la piedra sin posarse en ella ni tocar un pilar (las estalactitas
+-- y los tocones de arriba bajan `top`; los tocones de abajo, sobre la piedra —flappy_lib.slalom—, suben `bot`; el techo
+-- del nivel solo para); band = el más estrecho de todos
 local function ledges(level)
     local out, cur = {}, nil
     for c = 1, level.tileW do
@@ -415,14 +423,17 @@ local function ledges(level)
         else cur = nil end
     end
     for _, L in ipairs(out) do
-        local top = OUT_UP
+        L.cols, L.band, L.bot = {}, math.huge, (L.row - 1) * T - OUT_DN
         for c = L.c0, L.c1 do
             local r = 1
             while r < L.row and level:getTile(c, r) == PILLAR_ID do r = r + 1 end
-            if r > 1 then top = math.max(top, (r - 1) * T + IN_UP) end
+            local b = L.row - 1
+            while b > r and level:getTile(c, b) == PILLAR_ID do b = b - 1 end
+            local top = r > 1 and (r - 1) * T + IN_UP or OUT_UP
+            local bot = b < L.row - 1 and math.min(L.bot, b * T - IN_DN) or L.bot
+            L.cols[c] = { top = top, bot = bot }
+            L.band = math.min(L.band, bot - top)
         end
-        L.top, L.bot = top, (L.row - 1) * T - OUT_DN
-        L.band = L.bot - L.top
     end
     return out
 end
@@ -545,7 +556,14 @@ local function runStage(path, upper)
             if pillarNear then target = pilotTarget(level, pa.x, function(cc) return ledgeRow(level, cc) ~= nil end) end
         end
         for _, L in ipairs(Ls) do
-            if not pillarNear and c + 6 >= L.c0 and c <= L.c1 then target = L.bot - 8 end
+            if not pillarNear and c + 6 >= L.c0 and c <= L.c1 then
+                -- (a ras de la piedra; con un tocón de abajo en lo que toca recorrer enseguida, a ras de él)
+                local bot = L.bot
+                for cc = math.floor((pa.x - 40) / T) + 1, math.floor((pa.x + 110) / T) + 1 do
+                    if L.cols[cc] then bot = math.min(bot, L.cols[cc].bot) end
+                end
+                target = bot - 8
+            end
             if c >= L.c0 and c <= L.c1 then
                 L.inside = L.inside + 1
                 if pa.y + OUT_DN <= (L.row - 1) * T then L.above = L.above + 1 end
