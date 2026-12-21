@@ -42,18 +42,18 @@ nothing chosen, `Esc` or the pause to cancel; keys `1`–`6` use the type at tha
 (right of the hearts) → tap a cell (or hold and slide). Greyed cells (`not pa:canUse`) are never spent. Settings: "wheel:
 hold / press" (`Settings.wheelToggle`). Not openable while dying, after the finish, in the start countdown or a scene.
 
-**SP / server / client:** the inventory is single player only for now (`fire_resist`, a pickup, also works online); every effect is plain player state so
+**SP / server / client:** the inventory is single player only for now (`fire_resist`, found in levels, also works online); every effect is plain player state so
 it can go online later (the shield and size would travel in the own state; `Protocol.VERSION` + 1 then).
 
 **Fire resistance (0.5.317, the user) — the first one for ADVENTURE, also online.** Adventure has no inventory yet, so it is
-a PICKUP placed in the level (editor: Objetos → "Power-up", `items/powerup.lua`, prop `power`): it works at once
-(`Interactions.run` → `pa:grantEffect`) and comes back after `respawn` s (10; 0 = never), so a lava passage that needs it
-can always be tried again. Any catalog entry with `pickup = true` can be placed; only this one travels online (own state
+an object placed in the level (editor: Objetos → "Power-up", `items/powerup.lua`, prop `power`). Since 0.5.333 (the user) it is a
+HAND ITEM like the helmet: UP picks it up, holding crouch uses it, and it comes back only when its effect ends or it is destroyed
+([hand items](carry-and-push.md#hand-items-one-at-a-time-2026-12-21-the-user)). Any catalog entry with `pickup = true` can be placed; only this one travels online (own state
 index 51; `PF_FIREPROOF` = the ember halo others see), so another one needs its own field and a protocol bump first.
 What counts as fire: `DamageSource.isFire(src)` = lava (tile `danger`) or any damage with `part = 'fire'` (mortar fireballs,
 the Planetarium's ember planets). Every way of hurting asks `pa:fireProof(src)`. **Not** fire (Claude's call, for the user to
 judge): explosions, and the bodies of the magma Gummy and the lava Crabby. Lost on death. HUD: its icon and seconds
-(`FlappyHud.drawEffects`, name `effects` in `HudRects`); the halo blinks in the last 3 s. No level has one yet.
+(`FlappyHud.drawEffects`, name `effects` in `HudRects`); the halo blinks in the last 3 s. First level: `caldera_roja` (0.5.333).
 
 **How to add a power-up:** a file in `src/world/powerups/` + its name in `Powerups.lua`'s list, an icon in
 `make_powerups.py` (same order), lang keys `powerup.<id>` / `.desc`, and its effect in `PlayerPowerups.lua`

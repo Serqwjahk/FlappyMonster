@@ -199,7 +199,7 @@ Files: `src/world/entities/types/items/helmet.lua` (the item), `src/player/Playe
   drop theirs (they only die by a ground pound, which breaks it — the user).
 - **Putting it on:** carry it (UP, [carry-and-push](carry-and-push.md)) and **hold crouch `WEAR_HOLD` (0.25 s)** without
   pressing UP; CROUCH + UP still puts it down. A crouch already held when picking it up does not count (a fresh press is
-  needed; detected from the previous step's crouch, not `Input.pressed`). The item is used up. Already wearing one:
+  needed; detected from the previous step's crouch, not `Input.pressed`). Already wearing one:
   nothing happens, the second stays in the hands.
 - **Worn (`pa.helmet`):** absorbs ONE hit of anything, right AFTER the shield (shield first): `takeDamage`, `hurt`
   (with the shield's short push), `die` without `force` (spikes, lava, drowning: the same hop and drown reset as the
@@ -219,9 +219,8 @@ Files: `src/world/entities/types/items/helmet.lua` (the item), `src/player/Playe
   the frame with ≥ 5 pixels: above it only the antennae), starting 6 px above it; the ANTENNAE are redrawn over the helmet
   so they stick out (the user: "it gives it identity"). Follows every pose, squash and flip. Preview:
   `mechanics SHOT_CASCO=1`. Online: own state `F_HELMET`; others see `PF_HELMET` (`OnlinePlayer` draws it the same way).
-  Online the bonk squish is not seen (`helmetBonkT` does not travel; the sound does). The worn item goes to state
-  `worn`, outside the entity death cycle: with `dead` the server (which does not prune dead entities) brought it back
-  after `respawn` s (found by the final review, fixed before release). Not `solidFull` (unlike the Box it inherits).
+  Online the bonk squish is not seen (`helmetBonkT` does not travel; the sound does). The worn item waits in
+  `gone` and comes back once the helmet is broken or lost (0.5.333, [hand items](carry-and-push.md#hand-items-one-at-a-time-2026-12-21-the-user)). Not `solidFull` (unlike the Box it inherits).
 - **Tests:** `mechanics casco_poner`, `casco_golpes`, `casco_cabeza`; `online_helmet` phases D-E.
 - **History:** 2026-12-07 the user designed it and approved the design; asked for the blocked falling spike to fly off
   like a dead enemy instead of vanishing, and for ceiling Crabbies to bounce off. Claude's calls: the 0.25 s hold (so

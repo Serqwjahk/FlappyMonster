@@ -546,10 +546,6 @@ function AdventureState:checkEnemyCollisions()
             if pk.lives and not e.taken and e.placeIdx then self.takenNow[e.placeIdx] = true end
             pk = Entities.interactions.pickupEffect(player, pk, e)
             self.stats.items = self.stats.items + 1
-            if pk.power then                                               -- (items/powerup: el efecto ya lo tiene)
-                self:spawnPopup(L('powerup.' .. e.props.power), e.x, e.y - e.outerH / 2)
-                Sound.play('checkpoint', 1.2); Particles.emit('collect', e.x, e.y)
-            end
             if pk.heal then
                 player.hp = player.hp + pk.heal
                 self.prevHp = player.hp

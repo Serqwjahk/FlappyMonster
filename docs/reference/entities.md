@@ -129,7 +129,7 @@ and the network use; **Label** is the (Spanish) name in the editor. Own props = 
 | `helmet` | Casco | `types/items/helmet.lua` |  | `respawn`: number = 5 |
 | `hint` | Cartel de ayuda | `types/items/hint.lua` |  | `text`: text = tut.missing · `radius`: int = 3 · `solo`: bool = false · `important`: bool = false · `look`: points = … · `lookTime`: number = 1.8 |
 | `key` | Llave | `types/items/key.lua` |  | `respawn`: number = 2 |
-| `powerup` | Power-up | `types/items/powerup.lua` | pickup | `power`: enum = fire_resist |
+| `powerup` | Power-up | `types/items/powerup.lua` |  | `power`: enum = fire_resist · `respawn`: number = 5 |
 | `seed` | Semilla | `types/items/seed.lua` |  | `height`: int = 6 · `life`: number = 20 |
 | `smallbox` | Caja pequeña | `types/items/box.lua` |  | `respawn`: number = 5 |
 | `snowball_ball` | Bola de nieve (cargable) | `types/items/snowball_ball.lua` |  |  |

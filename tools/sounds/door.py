@@ -6,6 +6,7 @@
 #              suena en la puerta Y en el Activador (quien lo pulsa, lejos, sabe que algo se abrió)
 #   doorOpen   (mechanics/door_open.wav, 1,0 s) se abre: piedra / madera que roza al subir, con un retumbo grave
 #   doorThud   (mechanics/door_thud.wav, 0,4 s) acaba de cerrarse: golpe pesado
+#   tollEat    (mechanics/toll_eat.wav, 0,9 s) la Boca de piedra se come lo valioso: cuatro mordiscos de roca y traga
 #   python3 tools/sounds/door.py            → vistas previas en FlappyMonster_pruebas/puertas/sonidos/
 #   python3 tools/sounds/door.py --apply    → además assets/sounds/…
 # Se comprueban con números: NO se han escuchado.
@@ -87,11 +88,25 @@ def door_thud():
     return fades(mix(boom, dust, np.zeros(n_(d))), 0.001, 0.08)
 
 
-SOUNDS = {'mechanics/door_click': door_click, 'mechanics/door_open': door_open, 'mechanics/door_thud': door_thud}
+def toll_eat():
+    """La Boca de piedra mastica (0,9 s): cuatro crujidos de roca, cada uno más grave, y un trago hondo"""
+    parts = [np.zeros(n_(0.9))]
+    for i, at_ in enumerate((0.0, 0.17, 0.34, 0.51)):
+        crunch = band(noise(0.12), 350 - 40 * i, 2600 - 300 * i) * env(n_(0.12), 0.001, 0.03)
+        knock = sweep(170 - 15 * i, 70, 0.12) * env(n_(0.12), 0.001, 0.04) * 1.1
+        parts.append(at(mix(crunch, knock), at_))
+    parts.append(at(sweep(210, 60, 0.2) * env(n_(0.2), 0.02, 0.08), 0.69))
+    return fades(mix(*parts), 0.001, 0.05)
+
+
+SOUNDS = {'mechanics/door_click': door_click, 'mechanics/door_open': door_open, 'mechanics/door_thud': door_thud,
+          'mechanics/toll_eat': toll_eat}
 
 if __name__ == '__main__':
     apply = '--apply' in sys.argv
+    only = [a for a in sys.argv[1:] if not a.startswith('--')]           # (`tollEat`… por su archivo: solo ese)
     for name, fn in SOUNDS.items():
+        if only and os.path.basename(name) not in only: continue
         x = fn()
         save(os.path.join(PRUEBAS, os.path.basename(name) + '.wav'), x.copy())
         if apply: save(os.path.join(ROOT, 'assets', 'sounds', name + '.wav'), x.copy())

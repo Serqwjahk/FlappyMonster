@@ -30,7 +30,7 @@ for the doors that remain.
 | 5 | **One seed, three places** | carry one seed; each planting spot opens a different route, all reach the end | `senda_del_dosel` (no door today) | level work (§ 8: BUILT 0.5.326) |
 | 6 | **The way closes behind** | everything starts open and collapses / freezes / fills as you pass: choose a branch, no return | `bajo_el_hielo` | level work + maybe a collapsing tile (§ 9: built 0.5.328, reverted by the user; `freezehole` kept) |
 | 7 | **Any two of three** | a central room shows three wings; two are enough, in any order, each changes the room | `cavernas_cristal` | BUILT 0.5.330 (§ 10) |
-| 8 | **The toll** | the way is open, but you must give something up: leave the helmet, or go light over a weak bridge | `caldera_roja` | DRAFT (§ 11) |
+| 8 | **The toll** | the way is open, but you must give something up: leave the helmet, or go light over a weak bridge | `caldera_roja` | BUILT 0.5.333 (§ 11), the user's own design |
 | 9 | **The level is the machine** | the player redirects the belts, and the factory itself carries them to the next room | `fabrica_morteros` | level work + reversible belt |
 
 Levels with the user's hand edits (`cavernas_cristal`, `caldera_roja`) are changed only with small patches, never rebuilt.
@@ -224,26 +224,21 @@ Now (patch `tools/levelgen/geoda_tres_alas.py`, refuses to run twice; the user's
   add return paths by habit.
 - Tests: `mechanics` `geoda` (any order; shafts not climbable; both trampolines reach their goal, real physics).
 
-## 11. Idea 8, the toll: `caldera_roja` (DRAFT, waiting for the user's approval)
+## 11. Idea 8, the toll: `caldera_roja` (BUILT 0.5.333, to be judged by the user)
 
-Today (Volcano 8-2, 140 × 42, the user's hand edits: small patches only): lake 1 (scales over lava, cols 21-56) → the
-gate (71,11) on the pillar, shut → down the geyser shaft (cols 11-12) → the lower lake with the belts → Activator (18,30)
-→ back up → the gate → heavy gravity lake → way out. The exact formula of § 1.
+Before (Volcano 8-2, 140 × 42, the user's hand edits: small patches only): gate shut → down the shaft → across the lower lake →
+Activator (18,30) → back up → gate. The exact formula of § 1. My draft charged one heart or the helmet; its weak point was that
+hearts come back at the next checkpoint. **The user's version replaced it (2026-12-21):**
 
-Draft:
-- **The gate becomes a stone mouth that charges a toll.** No Activator. It is never "closed until you find it": it opens
-  at once for anybody who pays. New generic mechanism (the "Toll Mouth"), same place and size as the gate.
-- **What it takes** (one of the two, the player's choice at the mouth):
-  1. **One heart** of the three. It never takes the last one.
-  2. **The helmet**, if you wear it. It already waits in the lower lake (59,33).
-- **So the lower lake becomes a choice:** skip it and go on with one heart less, or go down for the helmet, the extra
-  life and the stars, and then decide: pay with the helmet and keep the hearts, or pay a heart and keep the helmet for
-  the mortars and falling spikes ahead.
-- **Never stuck:** with one heart left the helmet still pays, and dying gives the hearts back at the checkpoint (60,11).
-- **Way back:** not needed (the gate opens once and for good).
-- Online race: the first to pay opens it for everybody (to be judged: paying first is a cost, but also the lead).
-- Out: the Activator (18,30). The sign `tut.caldera` is rewritten. Terrain untouched.
-- Cost: the mouth (code, art, sounds), protocol bump.
-- Risk: the checkpoint (100,19) gives the hearts back to whoever dies after it, so the price is only felt until there.
-- Alternative, the original idea: a weak bridge that breaks if you cross it with the helmet on. Cheaper, but the player
-  finds out by falling, and without the helmet there is no decision at all.
+- **The gate is a stone mouth that only takes valuable objects:** a helmet or a power-up. No hearts, no Activator.
+- **The power-up** (fire resistance, (19,33)) is where the Activator was, now carried and used like the helmet. Two uses:
+  1. feed it to the mouth and go on;
+  2. use it: dive from the lower lake under the shore (stars in the lava lead the way) into the **hidden room** (cols 3-18, rows
+     30-38): helmet, extra life, apple, stars. Walk out through the one-way platform (13-14,35) and pay with the helmet.
+- The room is optional but gives more. Measured by the test: 10 s from the power-up to the room, of the 20 s; without the
+  resistance you die on the way, even with a helmet.
+- **Never stuck, no cheese:** each item exists once and returns only when destroyed, eaten or used up.
+- The helmet that lay in (59,33) moved into the room: dropping straight down from the mouth's ledge reached it for free.
+- Patch: `tools/levelgen/caldera_peaje.py` (one shot). The sign `tut.caldera` was rewritten, `tut.caldera_fuego` is new.
+- Rejected while building: a long tunnel to the far side of the room (lava swims at 1.3 tiles/s: it took all 20 s), and a shelf in
+  the corridor (the player is 1.3 tiles tall and got trapped under the ceiling).

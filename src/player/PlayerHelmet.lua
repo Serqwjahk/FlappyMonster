@@ -31,6 +31,14 @@ function PlayerAdventure:updateWear(dt, holdCrouch, grab)
     if self.wearHoldT >= WEAR_HOLD - 1e-6 then self.wearReq, self.wearHoldT = true, nil end
 end
 
+-- Se lo quita la Boca de piedra (door.lua, `source = 'toll'`): sin golpe ni invulnerabilidad
+function PlayerAdventure:payHelmet()
+    if not self.helmet or self.dying then return false end
+    self.helmet = false
+    Entity.emitFx('helmet_break', self.x, self:getOuterBounds().y + 8)
+    return true
+end
+
 function PlayerAdventure:wearHelmet()
     self.helmet = true
     self.puff = P.PUFF_SCALE

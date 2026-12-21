@@ -82,6 +82,20 @@ Carried it shows the charged frame and crackles (`thunderCrackle`, render only).
 (`Protocol.SHARED_SOUNDS`): the server decides the blast, so the player who caused it must hear it too.
 Art and sounds: `tools/art/world/make_thunder_crate.py`, `tools/sounds/props.py` (not listened to).
 
+## Hand items: one at a time (2026-12-21, the user)
+
+`src/world/entities/base/HandItem.lua`: the base of what is carried and then USED (`helmet`, `powerup`). A small box that does
+not break from a hit and is not solid; in the hands, holding crouch (`WEAR_HOLD`) uses it (`wearable` → `Carry` → `onWear`).
+
+- **A type gives** `applyTo(pa)`, `activeOn(pa)` (does it still last?) and, if it wants, `canUse(pa)`.
+- **Only one copy exists at a time** (the user: nobody may get stuck, but nobody may use one and pay with its replacement
+  either). It returns home, `respawn` s later (5), only when the previous one is gone: destroyed (spikes, lava, out of the
+  level), eaten by the toll, or used and finished (the effect ran out, the helmet broke, its user died or left). While somebody
+  uses it the entity waits in `gone` with its clock stopped (`user`).
+- **`valuable`**: the Toll Mouth accepts it ([doors](../entities/traps-and-mechanisms.md)).
+- Tests: `mechanics` `de_mano`, `casco_*`, `resistencia_fuego`; `online_helmet` (`casco_vuelve`).
+- History: before 0.5.333 a worn helmet never came back, and a power-up worked on touch and returned after 10 s.
+
 ## The key, suspicious sand and the key door (2026-12-16, the user)
 
 - **Key** (`key`, "Llave", Objetos; `entities/types/items/key.lua`, art `tools/art/items/make_key.py`): a subclass of

@@ -425,10 +425,6 @@ function OnlineAdventureState:_processEvent(ev)
         if ev.kind == 'life' then
             Sound.play('oneUp'); Particles.emit('oneup', x, y)
             if ev.playerId == NC.myId then self:_spawnPopup(L('hud.plus_life'), x, y - 30) end
-        elseif ev.kind == 'power' then                              -- (items/powerup: el efecto va en el estado propio)
-            Sound.play('checkpoint', 1.2); Particles.emit('collect', x, y)
-            local key = 'powerup.' .. tostring(ev.power)
-            if ev.playerId == NC.myId and L.has(key) then self:_spawnPopup(L(key), x, y - 30) end
         elseif ev.kind == 'heal' then
             Sound.play('appleHeal'); Particles.emit('collect', x, y)
             if ev.playerId == NC.myId then self:_spawnPopup(L('hud.plus_hp'), x, y - 30) end

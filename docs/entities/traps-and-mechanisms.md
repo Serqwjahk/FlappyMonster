@@ -103,6 +103,12 @@ through.)
   (`activatable`, prop `id`); it "fires" when the signal CHANGES (`trigger`: `any` / `on` / `off`, like the Freezer).
   `boss` = the fight of its boss zone (`zone`, 0 = nearest: `BossZones.find`, now shared with the boss wall and the
   boss glass) ends won (`fight` → `cleared`).
+  `toll` = the **Toll Mouth** (0.5.333, the user: it takes only "valuable" objects): anything with the `valuable` trait
+  ([hand items](../gameplay/carry-and-push.md#hand-items-one-at-a-time-2026-12-21-the-user)) that touches it, carried or thrown, or
+  the helmet on your head if your hands hold nothing valuable (`Door:takeToll`, `pa:payHelmet`). It chews (`CHEW_T` 0.9 s, sound
+  `tollEat`) and opens. 3 × 3 draws the stone face (`door/toll-Sheet.png`, 4 frames of 48×48: waiting, blink, chewing, happy;
+  `tools/art/world/make_toll_mouth.py`); another size draws the island's leaves. Online the first to pay opens it for all.
+  Used in `caldera_roja`; tests `mechanics` `peaje`, `caldera_sala`.
 - **States** (authoritative: SP and server): `closed` → `unlock` (`UNLOCK_T` 0.35 s: the latch, the leaf shakes 2 px)
   → `opening` (`openTime`, default 0.8 s) → `open`. `k` = 0..1 open; the solid box is the part still visible (`dir`
   `up` = it slides into the ceiling, `down` = into the floor; drawn clipped to its own rect with `Clip`). `stay`

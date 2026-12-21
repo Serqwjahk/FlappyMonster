@@ -174,6 +174,10 @@ sprite's pixel grid.
 
 ## Hopper (Saltarín)
 
+0.5.333: `arcDanger` treats a jump whose fall never finds a floor as dangerous, and a ledge corner cleared by < 10 px as a hit. Before, a
+Hopper thrown by a spring to the lower platform of `observatorio_estelar` jumped back, clipped the ledge and fell into the spike pit
+(20 tiles deep, deeper than the check looked): 6 of 30 seeds of `spike_walls`, 0 of 60 after.
+
 0.5.199 (the user): snowball charges, Beetles and the player's shove did nothing to Hoppers — `Entity:canBeKnocked` required `isObstacle()`, and the Hopper was never an obstacle. Now any enemy can be knocked (base rule), and the Hopper is an obstacle while on the ground (walkers turn in front of it; not in mid-hop, when it passes over them). Outside its ROUTE it no longer chases anyone (it used to keep hopping against its invisible edge): `Hopper:target`. Harness `mechanics` `empujables` (every enemy type, 30), `saltarin_ruta`.
 
 0.5.194 (the user: more Hoppers in every level): `tools/levelgen/add_hoppers.py <levels>` placed 202 across the levels (about one every 30 columns, on flat ground, away from the start, the goal, boss zones and other enemies). Left out: Flappy levels, test levels, `tutorial`, and `marea_alta` (no flat ground with room to hop).

@@ -9,6 +9,11 @@
 --                  Con `need` = N > 0 es una PUERTA QUE CUENTA (las Cavernas Cristalinas: «dos de tres»): lleva un
 --                  cristal por Activador conectado, cada uno pulsado enciende uno, y salta al llegar a N. Un Activador
 --                  suyo solo se pulsa UNA vez (se queda en ON: `Level.fixedSwitches`), así que la cuenta nunca baja.
+--       'key'    = una llave que la toca (llevada o lanzada); se gasta.
+--       'toll'   = la BOCA DE PIEDRA (el peaje, el usuario, 2026-12-21: «que tome solo objetos valiosos»): se come lo
+--                  VALIOSO que la toque (rasgo `valuable`, base/HandItem: el Casco, un Power-up), en las manos, lanzado o
+--                  puesto en la cabeza, lo mastica (CHEW_T) y se abre. Con 3 × 3 lleva la cara entera; con otro tamaño,
+--                  la hoja normal de la isla. Cara: door/toll-Sheet.png (tools/art/world/make_toll_mouth.py).
 --       'boss'   = la pelea de su zona de jefe (`zone`, 0 = la más cercana) acaba ganada.
 --   * Al saltar: el cerrojo (doorClick, en la puerta y en sus Activadores: quien lo pulsa lejos lo oye), un momento de
 --     temblor (`unlock`), y se ABRE deslizándose (`dir`: sube al techo o baja al suelo; se recorta en su hueco) en
@@ -35,7 +40,8 @@ Door.wantsLevel = true
 local T, S      = TILE_PX, GUMMY_SCALE
 local INSET     = 2 * S          -- (la hoja empieza 2 px de arte dentro de su casilla, por cada lado)
 local UNLOCK_T  = 0.35           -- s de temblor entre el cerrojo y empezar a moverse
-Door.UNLOCK_T, Door.INSET = UNLOCK_T, INSET
+local CHEW_T    = 0.9            -- s que la Boca de piedra mastica antes de abrirse
+Door.UNLOCK_T, Door.INSET, Door.CHEW_T = UNLOCK_T, INSET, CHEW_T
 
 function Door.sizePx() return T, T end
 
@@ -132,6 +138,7 @@ function Door:fired(level)
         end
         return false
     end
+    if p.source == 'toll' then return self.state == 'closed' and self:takeToll(level) end
     if (p.need or 0) > 0 then                                -- (la que cuenta: no mira el cambio, mira cuántos hay)
         return self.state == 'closed' and self:lit(level) >= p.need
     end
@@ -141,6 +148,25 @@ function Door:fired(level)
     if was == nil or sig == was then return false end
     local tr = p.trigger or 'any'
     return tr == 'any' or (tr == 'on' and sig) or (tr == 'off' and not sig)
+end
+
+-- La Boca de piedra: lo valioso que la toca (media casilla a cada lado). Primero lo que hay en las manos o en el suelo;
+-- el casco PUESTO solo si quien la toca no lleva otra cosa valiosa que darle.
+function Door:takeToll(level)
+    local b = self:boxAt(0)
+    local box = { x = b.x - T * 0.5, y = b.y, w = b.w + T, h = b.h }
+    for _, e in ipairs(level.liveEntities or {}) do
+        if e.alive and e.valuable and (e.state == 'rest' or e.state == 'carried') and overlap(e:getOuterBounds(BB), box) then
+            e:eaten()
+            return true
+        end
+    end
+    for _, pa in ipairs(level.players or {}) do
+        if pa.helmet and not (pa.carrying and pa.carrying.valuable) and overlap(pa:getOuterBounds(), box) and pa:payHelmet() then
+            return true
+        end
+    end
+    return false
 end
 
 -- La que cuenta: cuántos de sus Activadores están en ON, y cuántos tiene. Sale de las CASILLAS (que ya viajan como
@@ -194,10 +220,10 @@ function Door:updateCustom(dt, level)
     if st == 'closed' then
         if fire then
             self.state, self.deadTimer = 'unlock', 0
-            self:clickSound(level)
+            if p.source == 'toll' then Sound.play('tollEat') else self:clickSound(level) end
         end
     elseif st == 'unlock' then
-        if self.deadTimer >= UNLOCK_T then
+        if self.deadTimer >= (p.source == 'toll' and CHEW_T or UNLOCK_T) then
             self.state, self.deadTimer = 'opening', 0
             Sound.play('doorOpen')
             self:dust()
@@ -248,6 +274,18 @@ end
 Door.art = art
 
 local keyhole, gems, gemQuads
+-- La cara de la Boca de piedra (toll-Sheet.png: 4 cuadros de 48x48: esperando, parpadeo, cerrada masticando, contenta)
+local face
+function Door:hasFace() return self.props.source == 'toll' and self.c1 - self.c0 == 2 and self.r1 - self.r0 == 2 end
+function Door:renderFace(x, y)
+    face = face or require('src/fx/SpriteStrip').load('assets/images/mechanisms/door/toll-Sheet.png', 48)
+    local fr = 1
+    if self.state == 'closed' then fr = (love.timer.getTime() % 3.4 < 0.14) and 2 or 1
+    elseif self.state == 'unlock' then fr = (math.floor(self.deadTimer * 9) % 2 == 0) and 3 or 1
+    else fr = 4 end
+    love.graphics.setColor(1, 1, 1, (EDITOR_VIEW and (self.k or 0) >= 1) and 0.35 or 1)
+    face:draw(fr, math.floor(x), math.floor(y), 0, S, S)
+end
 -- Los cristales de la que cuenta, repartidos a lo alto y encendidos de abajo arriba (door/crystals-Sheet.png, 2 cuadros
 -- de 8x10: apagado, encendido)
 local GEM_W, GEM_H = 8, 10
@@ -279,13 +317,14 @@ function Door:render(camX, camY)
     love.graphics.setColor(1, 1, 1, (EDITOR_VIEW and k >= 1) and 0.35 or 1)
     local gemmed = (self.props.need or 0) > 0 and self.levelRef and self.levelRef.linkedCells
     Clip.push(x0, y0, self.x1 - self.x0, H)
-    for c = 0, self.c1 - self.c0 do
+    if self:hasFace() then self:renderFace(x0 + (self.x1 - self.x0) / 2 + shake, y0 + H / 2 + off)
+    else for c = 0, self.c1 - self.c0 do
         for i = 1, h do
             -- (la que cuenta va lisa: sus cristales son los únicos que brillan)
             local fr = gemmed and h > 1 and (i == h and 4 or 3) or h == 1 and 1 or (i == 1 and 2 or (i == h and 4 or 3))
             a:draw(fr, x0 + c * T + T / 2 + shake, y0 + (i - 1) * T + T / 2 + off, 0, S, S)
         end
-    end
+    end end
     if self.props.source == 'key' then                       -- (la cerradura, en medio de la puerta)
         keyhole = keyhole or love.graphics.newImage('assets/images/mechanisms/door/keyhole.png')
         keyhole:setFilter('nearest', 'nearest')
@@ -303,6 +342,7 @@ function Door.drawEditorOverlay(props, cx, cy, zoom, ctx)
     local h = math.max(1, num(props.height, 3))
     local txt = (props.source == 'boss') and (((props.zone or 0) > 0) and ('Puerta: zona de jefe ' .. props.zone) or 'Puerta: la zona de jefe más cercana')
                 or (props.source == 'key') and 'Puerta: con LLAVE'
+                or (props.source == 'toll') and 'Boca de piedra: pide algo valioso'
                 or ('Puerta #' .. (props.id or 1) .. ((props.need or 0) > 0 and (' con ' .. props.need .. ' de sus Activadores') or '') .. (props.stay == false and '' or ' (se queda abierta)'))
     love.graphics.push()
     love.graphics.translate(cx - TILE_PX / 2, cy - TILE_PX / 2 - (h - 1) * TILE_PX - 18 / zoom); love.graphics.scale(1 / zoom)
@@ -339,7 +379,8 @@ return {
           options = { { value = 'up', label = 'Sube al techo' }, { value = 'down', label = 'Baja al suelo' } } },
         { key = 'source', kind = 'enum', label = 'La abre', group = 'Puerta', default = 'switch',
           options = { { value = 'switch', label = 'Su Activador ON/OFF' }, { value = 'boss', label = 'Vencer al jefe de su zona' },
-                      { value = 'key', label = 'Una llave (tocarla con ella o lanzársela)' } },
+                      { value = 'key', label = 'Una llave (tocarla con ella o lanzársela)' },
+                      { value = 'toll', label = 'PEAJE: algo valioso (casco o power-up); 3×3 lleva la cara' } },
           help = 'Activador: conéctalo en la capa Bloques → Conectar (elige el Activador y, en su panel, esta puerta)' },
         { key = 'need', kind = 'int', label = 'Cuántos Activadores hacen falta', group = 'Puerta', default = 0, min = 0, max = 6,
           showIf = function(p) return (p.source or 'switch') == 'switch' end,

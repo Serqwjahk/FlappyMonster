@@ -152,11 +152,13 @@ function Hopper:arcDanger(level, d, top)
     local hw, hh = self.outerW / 2, self.outerH / 2
     local function solid(x, y) return level:isEnemySolidAt(x - hw, y) or level:isEnemySolidAt(x + hw, y) end
     local x, y = self.x, self.y
-    for i = 1, 40 do
-        local k = i / 20
+    local N, NEAR = 40, 10                       -- (puntos del arco; px: pasar una esquina por menos cuenta como darle)
+    for i = 1, 2 * N do
+        local k = i / N
         local ny = self.y - (self.y - top) * 4 * k * (1 - k)
-        local nx = x + d / 20
+        local nx = x + d / N
         if d ~= 0 and (solid(nx, y) or solid(nx, y + hh - 6)) then nx, d = x, 0 end      -- (una pared)
+        if d ~= 0 and ny > y and solid(nx, ny + hh + NEAR) and not solid(x, ny + hh + NEAR) then nx, d = x, 0 end   -- (la esquina, por los pelos)
         if ny > y then                                                                    -- (bajando: ¿suelo por el camino?)
             for fy = y, ny, 12 do
                 if solid(nx, fy + hh + 4) then
@@ -169,7 +171,7 @@ function Hopper:arcDanger(level, d, top)
         x, y = nx, ny
         if self:dangerAt(level, x - hw, y - hh, 2 * hw, 2 * hh) then return true end
     end
-    return false
+    return true                    -- (siguió cayendo sin encontrar suelo: un foso más hondo de lo que se mira — pinchos o vacío —)
 end
 
 -- No se tira al vacío: acorta el salto hasta donde haya suelo (o salta en el sitio)

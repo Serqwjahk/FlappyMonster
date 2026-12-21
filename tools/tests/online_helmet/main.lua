@@ -9,7 +9,7 @@
 --      del servidor, -1 de vida), sin morir;
 --   D. vuelve al CASCO del jugador (objeto `helmet`), lo coge (ARRIBA) y se lo pone (agachado): el estado propio
 --      del servidor lo trae puesto y el objeto desaparece;
---   E. otra vez al pez globo: el pinchazo rompe el casco (helmetBreak) sin quitar vida;
+--   E. otra vez al pez globo: el pinchazo rompe el casco (helmetBreak) sin quitar vida; y, roto, el objeto vuelve a su sitio;
 --   F. salta sobre el BOTÓN TEMPORIZADOR: el cliente ve los rompibles convertidos en estrellas, el tiempo (`ts`) y la
 --      música timer_switch; a los 3 s vuelven a ser bloques.
 --   G. ZONA DE GRAVEDAD baja (columnas 2-3, a la izquierda: a la derecha está la meta de la carrera): salta dentro — sube como en la baja (≥ 150 px), la
@@ -86,6 +86,7 @@ end
 local function gummy() return ofType('gummy') end
 
 local function finish()
+    check('casco_vuelve', T.helmBack, ('roto el puesto, el objeto vuelve a su sitio=%s'):format(tostring(T.helmBack or false)))
     print(fails == 0 and 'TODO OK' or (fails .. ' FALLOS'))
     love.event.quit(fails == 0 and 0 or 1)
 end
@@ -113,6 +114,7 @@ function love.update(dt)
         local g = gummy()
         T.minHp = math.min(T.minHp or 99, pa.hp)
         T.died = T.died or pa.dying
+        do local h = ofType('helmet'); if T.brokeAt and h and h.state == 'rest' then T.helmBack = true end end
         if T.phase == 'wait' then
             -- (tras el inicio entero — tarjeta y cuenta atrás, StartCountdown —: antes todo está quieto)
             if (st:_startRemaining() or 0) <= 0 then T.phase, T.t0, T.hp0 = 'A', t, pa.hp end
@@ -159,8 +161,8 @@ function love.update(dt)
                 s.crouch = false
                 T.wornAt = T.wornAt or t
                 if t - T.wornAt > 0.6 then
-                    check('casco_puesto', pa.helmet == true and ofType('helmet') == nil,
-                        ('casco puesto (estado propio)=%s, objeto=%s'):format(tostring(pa.helmet), ofType('helmet') and 'SIGUE' or 'gastado'))
+                    check('casco_puesto', pa.helmet == true and h and h.state == 'gone',
+                        ('casco puesto (estado propio)=%s, objeto=%s'):format(tostring(pa.helmet), tostring(h and h.state)))
                     T.phase, T.t3, T.hpE, T.breaks = 'E', t, pa.hp, heard.helmetBreak or 0
                 end
             end

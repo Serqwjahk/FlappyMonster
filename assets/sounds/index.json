@@ -118,6 +118,7 @@
     {"id": "doorClick", "file": "assets/sounds/mechanics/door_click.wav", "note": "su Activador la suelta (en la puerta y en él)"},
     {"id": "doorOpen", "file": "assets/sounds/mechanics/door_open.wav", "note": "se abre"},
     {"id": "doorThud", "file": "assets/sounds/mechanics/door_thud.wav", "note": "se cierra"},
+    {"id": "tollEat", "file": "assets/sounds/mechanics/toll_eat.wav", "note": "la Boca de piedra mastica el pago"},
     {"id": "fwLaunch", "file": "assets/sounds/fireworks/launch.ogg"},
     {"id": "fwBlast1", "file": "assets/sounds/fireworks/blast1.ogg"},
     {"id": "fwBlast2", "file": "assets/sounds/fireworks/blast2.ogg"},

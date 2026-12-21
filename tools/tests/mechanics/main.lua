@@ -1096,18 +1096,13 @@ function cases.resistencia_fuego()
     local put = {}
     for r = 6, 9 do for c = 6, 10 do put[#put + 1] = { c, r, 'danger' } end end
     local level, es = room(16, 10, put, { { type = 'powerup', col = 3, row = 4, props = {} } })
-    local e, got = es[1], nil
+    local e = es[1]
     local pa = PlayerAdventure:new(e.x, e.y); pa.hpMax, pa.hp = 3, 3
     level.players = { pa }
-    Interactions.run(pa, es, { pickup = function(x, pk) got = pk.power and x.props.power end })
-    local okGet = got == 'fire_resist' and pa:fireResist() and math.abs(pa.effects.fire_resist - 20) < 0.01 and e.state == 'dead'
     Interactions.run(pa, es, {})
-    local away, back = false, nil
-    for i = 1, 12 * 60 do
-        e:update(1 / 60, level)
-        if e.state == 'gone' then away = true end
-        if away and e.alive and e.state == 'idle' then back = back or i / 60 end
-    end
+    local okGet = not pa:fireResist() and e.state == 'rest'          -- (tocarlo no lo gasta: es de mano — caso `de_mano` —)
+    e:onWear(pa)
+    okGet = okGet and pa:fireResist() and math.abs(pa.effects.fire_resist - 20) < 0.01 and e.state == 'gone'
     -- en la lava: nada; y al acabarse, quema
     pa.x, pa.y, pa.vx, pa.vy = 7.5 * T, 7.5 * T, 0, 0
     clear()
@@ -1138,10 +1133,10 @@ function cases.resistencia_fuego()
     for _ = 1, 30 do pa:update(1 / 60, level) end
     local after = pa.hp
     local qd = PlayerAdventure:new(0, 0); qd:grantEffect('fire_resist'); qd:respawn()
-    check('resistencia_fuego', okGet and back and back > 9 and hp5 == 3 and wet == 'lava' and okNet and #bad == 0 and thorn == 1
+    check('resistencia_fuego', okGet and hp5 == 3 and wet == 'lava' and okNet and #bad == 0 and thorn == 1
         and boom == 1 and spike > 0 and dmg == 0 and not qx.dying and after < 3 and not qd:fireResist(),
-        ('cogido=%s, vuelve a los %s s · 5 s en la lava: vida %d · red=%s · fuego que hiere: %s · pincho -%d, explosión -%d, pinchos del suelo -%d · Xtra extremo (daño %s): vivo=%s · al acabarse: vida %d · otra vida sin él=%s'):format(
-            tostring(okGet), tostring(back), hp5, tostring(okNet), #bad == 0 and 'nada' or table.concat(bad, ','), thorn, boom, spike,
+        ('de mano y usado=%s · 5 s en la lava: vida %d · red=%s · fuego que hiere: %s · pincho -%d, explosión -%d, pinchos del suelo -%d · Xtra extremo (daño %s): vivo=%s · al acabarse: vida %d · otra vida sin él=%s'):format(
+            tostring(okGet), hp5, tostring(okNet), #bad == 0 and 'nada' or table.concat(bad, ','), thorn, boom, spike,
             tostring(dmg), tostring(not qx.dying), after, tostring(not qd:fireResist())))
 end
 
@@ -3952,17 +3947,176 @@ local function helmetRoom(grab, ents)
     return level, es, pa
 end
 
+-- OBJETOS DE MANO (base/HandItem.lua; el usuario, 2026-12-21): el Casco y el Power-up se cogen y se usan igual, y solo hay
+-- UNO a la vez: usado, no vuelve hasta que se acaba su efecto / se rompe el casco / muere o se va quien lo lleva;
+-- destruido (lava) o comido, vuelve a los `respawn` s
+function cases.de_mano()
+    local parts, ok = {}, true
+    local function want(c, msg) parts[#parts + 1] = (c and '' or 'NO ') .. msg; ok = ok and c end
+    local function use(ty)
+        local level, es = room(24, 9, {}, { { type = ty, col = 8, row = 8, props = { respawn = 2 } } })
+        settle(level, es)
+        local pa = playerAt(level, 7, 8); pa.x = es[1].x - T * 0.9
+        clear(); stub.state.grab_pressed = true; sim(level, { pa }, es, 0.1); clear()
+        local held = es[1].carriedBy == pa
+        stub.state.crouch = true; sim(level, { pa }, es, 0.4); clear()
+        return level, es, pa, es[1], held
+    end
+    for _, ty in ipairs({ 'helmet', 'powerup' }) do
+        local on = function(pa) if ty == 'helmet' then return pa.helmet == true end return pa:fireResist() end
+        local level, es, pa, e, held = use(ty)
+        want(held and on(pa) and e.state == 'gone' and not pa.carrying, ty .. ' cogido y usado')
+        sim(level, { pa }, es, 10)
+        want(e.state == 'gone' and on(pa), 'a los 10 s aún lo lleva: no ha vuelto')
+        if ty == 'helmet' then pa:breakHelmet() else sim(level, { pa }, es, 9.7) end
+        sim(level, { pa }, es, 1.5)
+        want(e.state == 'gone' and not on(pa), 'gastado: espera su `respawn`')
+        sim(level, { pa }, es, 2)
+        want(e.state == 'rest' and e:canBeCarried(), 'y vuelve')
+        -- muere quien lo lleva; se va de la partida
+        local l2, e2, p2, h2 = use(ty)
+        p2:die('test', true); sim(l2, { p2 }, e2, 4)
+        want(h2.state == 'rest', 'muerto: vuelve')
+        local l3, e3, _, h3 = use(ty)
+        sim(l3, {}, e3, 4)
+        want(h3.state == 'rest', 'se fue: vuelve')
+        -- con alguien de pie en su sitio vuelve igual (no es sólido)
+        local l5, e5 = room(24, 9, {}, { { type = ty, col = 8, row = 8, props = { respawn = 2 } } })
+        settle(l5, e5)
+        local p5 = playerAt(l5, 8, 8); e5[1]:eaten(); clear(); sim(l5, { p5 }, e5, 4)
+        want(e5[1].state == 'rest', 'vuelve aunque haya alguien en su sitio')
+        -- a la lava: se destruye y vuelve; nunca se queda en el fondo
+        local put = {}; for c = 12, 16 do for r = 7, 8 do put[#put + 1] = { c, r, 'danger' } end end
+        local l4, e4 = room(24, 9, put, { { type = ty, col = 8, row = 8, props = { respawn = 2 } } })
+        settle(l4, e4)
+        e4[1].x, e4[1].y = 13.5 * T, 4 * T
+        local lost; sim(l4, {}, e4, 6, function() lost = lost or e4[1].state == 'gone' end)
+        want(lost and e4[1].state == 'rest' and math.abs(e4[1].x - e4[1].home.x) < 2, 'en la lava: se destruye y vuelve')
+    end
+    check('de_mano', ok, table.concat(parts, '; '))
+end
+
+-- LA BOCA DE PIEDRA (door.lua, `source = 'toll'`): se abre con lo valioso en las manos, lanzado o puesto en la cabeza; una
+-- caja o nada, no. Lo comido vuelve a su sitio; el casco puesto se queda si le das otra cosa
+function cases.peaje()
+    local parts, ok = {}, true
+    local function want(c, msg) parts[#parts + 1] = (c and '' or 'NO ') .. msg; ok = ok and c end
+    local function hall(ty)
+        local level, es = room(24, 9, {}, { { type = 'door', col = 14, row = 8, props = { source = 'toll', width = 3, height = 3 } },
+            ty and { type = ty, col = 5, row = 8, props = { respawn = 2 } } or nil })
+        settle(level, es)
+        local pa = playerAt(level, 4, 8); clear()
+        return level, es, pa, es[1], es[2]
+    end
+    local function grab(level, es, pa)
+        pa.x = es[2].x - T * 0.9
+        stub.state.grab_pressed = true; sim(level, { pa }, es, 0.1); clear()
+        return pa.carrying == es[2]
+    end
+    local function walk(level, es, pa, secs) stub.state.right = true; sim(level, { pa }, es, secs); clear() end
+    do  -- sin nada, y con una caja: cerrada
+        local level, es, pa, door = hall(); walk(level, es, pa, 4)
+        want(door.state == 'closed' and pa.x < door.x0 + 8, 'sin nada no abre')
+        local l2, e2, p2, d2 = hall('smallbox'); want(grab(l2, e2, p2), 'coge la caja'); walk(l2, e2, p2, 4)
+        want(d2.state == 'closed', 'una caja no vale')
+    end
+    for _, ty in ipairs({ 'helmet', 'powerup' }) do
+        local level, es, pa, door, it = hall(ty)
+        want(grab(level, es, pa), 'coge ' .. ty)
+        walk(level, es, pa, 8)
+        want(door.state == 'open' and not pa.carrying and pa.x > door.x1, ty .. ' en las manos: paga y pasa')
+        want(it.state == 'rest' and math.abs(it.x - it.home.x) < 2, 'lo comido vuelve a su sitio')
+        local l2, e2, p2, d2, i2 = hall(ty)
+        grab(l2, e2, p2); p2.x = d2.x0 - 3 * T; sim(l2, { p2 }, e2, 0.2)
+        stub.state.grab_pressed = true; sim(l2, { p2 }, e2, 0.1); clear(); sim(l2, { p2 }, e2, 3)
+        want(d2.state == 'open', ty .. ' lanzado: paga')
+    end
+    do  -- puesto en la cabeza; y con un power-up en las manos se come el power-up
+        local level, es, pa, door = hall(); pa.helmet = true; local hp = pa.hp; walk(level, es, pa, 8)
+        want(door.state == 'open' and not pa.helmet and pa.hp == hp and pa.x > door.x1, 'el casco puesto paga')
+        local l2, e2, p2, d2 = hall('powerup'); p2.helmet = true; grab(l2, e2, p2); walk(l2, e2, p2, 4)
+        want(d2.state ~= 'closed' and p2.helmet == true, 'con otra cosa en las manos, el casco se queda')
+    end
+    check('peaje', ok, table.concat(parts, '; '))
+end
+
+-- CALDERA ROJA, la sala escondida (progression-ideas § 11): con la resistencia se bucea del lago a la sala y sobra tiempo,
+-- sin ella se muere; se sale a pie con el casco y desde la cueva no se puede bajar a ella
+function cases.caldera_sala()
+    local parts, ok = {}, true
+    local function want(c, msg) parts[#parts + 1] = (c and '' or 'NO ') .. msg; ok = ok and c end
+    local function go(resist, hat)
+        local level = Level.new('assets/levels/caldera_roja.json')
+        local es, helmet, life, power = {}, nil, nil, nil
+        for _, pl in ipairs(level.entities) do
+            if (pl.col < 20 and pl.row > 28 and pl.type ~= 'gummy_magma') then
+                local e = Entities.create(pl)
+                e.levelRef = level; es[#es + 1] = e
+                if pl.type == 'helmet' then helmet = e elseif pl.type == 'powerup' then power = e
+                elseif pl.type == 'extralife' and pl.col < 10 then life = e end
+            end
+        end
+        local pa = PlayerAdventure:new(18.5 * T, 33 * T - 40); pa.hpMax, pa.hp = 3, 3
+        pa.helmet = hat or false
+        clear(); sim(level, { pa }, es, 0.5)
+        if resist then
+            pa.x = power.x - 10
+            stub.state.grab_pressed = true; sim(level, { pa }, es, 0.1); clear()
+            stub.state.crouch = true; sim(level, { pa }, es, 0.4); clear()
+        end
+        local t = 0
+        -- hacia (col, fila) andando / a brazadas; `air`: saltos de verdad (uno en el suelo, otro en lo alto)
+        local function to(col, row, maxT)
+            local x, y, t0, cool = (col - 0.5) * T, (row - 0.5) * T, t, 0
+            while t - t0 < maxT and not pa.dying do
+                local dx, dy = x - pa.x, y - pa.y
+                if math.abs(dx) < 20 and math.abs(dy) < 44 then clear(); return true end
+                clear()
+                stub.state.right, stub.state.left = dx > 10, dx < -10
+                cool = cool - 1 / 60
+                if dy < -20 and cool <= 0 and (pa.liquid or pa.onGround or pa.vy > -60) then stub.state.jump_pressed = true; cool = 0.22 end
+                stub.state.jump = dy < -20
+                stub.state.crouch = dy > 60 and pa.liquid ~= nil
+                sim(level, { pa }, es, 1 / 60); t = t + 1 / 60
+            end
+            clear(); return false
+        end
+        local path = { { 21, 32 }, { 22.5, 37.5 }, { 18, 37.6 }, { 17.5, 36.5 }, { 15.5, 35.4 }, { 8, 36 } }
+        local at
+        for i, w in ipairs(path) do if not to(w[1], w[2], 9) then at = i; break end; if os.getenv('TRACE_SALA') then print(('  tramo %d: %.1f s'):format(i, t)) end end
+        return level, es, pa, at, t, helmet, life, to
+    end
+    local _, _, pb, stop = go(false)
+    want(stop ~= nil and pb.dying, 'sin la resistencia no se llega')
+    local _, _, pc, stop2 = go(false, true)
+    want(stop2 ~= nil and pc.dying, 'ni con casco')
+    local level, es, pa, at, t, helmet, life, to = go(true)
+    want(at == nil and pa.hp == 3, ('se llega en %.1f s, entero (tramo %s, %.1f,%.1f, vida %d)'):format(t, tostring(at), pa.x / T + 1, pa.y / T + 1, pa.hp))
+    want((pa.effects.fire_resist or 0) > 8, ('sobran %.1f s'):format(pa.effects.fire_resist or 0))
+    want(helmet ~= nil and life ~= nil, 'hay casco y vida')
+    pa.x = helmet.x - 30; sim(level, { pa }, es, 0.2)
+    stub.state.grab_pressed = true; sim(level, { pa }, es, 0.1); clear()
+    want(pa.carrying == helmet, 'coge el casco')
+    want(to(13.5, 36, 5) and to(13.5, 33.4, 4) and to(15.5, 32.7, 4), ('sale a la cueva (%.1f,%.1f)'):format(pa.x / T + 1, pa.y / T + 1))
+    sim(level, { pa }, es, 1)
+    want(pa.carrying == helmet and pa.y < 33 * T, 'con el casco en las manos')
+    pa.x = 13 * T; sim(level, { pa }, es, 0.5)
+    stub.state.crouch = true; sim(level, { pa }, es, 1.5); clear()
+    want(pa.y < 34 * T, 'agachado encima no se baja')
+    want(#level.links == 0, 'ningún Activador')
+    check('caldera_sala', ok, table.concat(parts, '; '))
+end
+
 function cases.casco_poner()
     -- cogido + agachado 0,4 s: puesto y el objeto gastado
     local level, es, pa = helmetRoom(true)
     local h = es[1]
     local carried = h.carriedBy == pa
     stub.state.crouch = true; sim(level, { pa }, es, 0.4); clear(); sim(level, { pa }, es, 0.1)
-    local worn, gone = pa.helmet == true, h.alive == false
-    -- puesto NO vuelve (el servidor no poda las entidades muertas: sigue llamando a su update — antes, a los 6,4 s,
-    -- volvía a su sitio vivo —), y quieto en el suelo no ocupa sitio (no es sólido: una caja reaparece encima)
+    local worn, gone = pa.helmet == true, h.state == 'gone'
+    -- puesto NO vuelve mientras lo lleva (roto, sí: caso `de_mano`), y quieto en el suelo no ocupa sitio (no es sólido: una caja reaparece encima)
     for _ = 1, 60 * 8 do h:update(1 / 60, level) end
-    gone = gone and h.alive == false and h.state ~= 'rest'
+    gone = gone and h.state == 'gone'
     local lv5, es5 = room(24, 9, {}, { { type = 'helmet', col = 8, row = 8 } })
     settle(lv5, es5)
     gone = gone and not lv5:boxTaken(es5[1].x - T / 2, es5[1].y - T / 2, T, T)
@@ -8220,7 +8374,7 @@ function love.load()
                          'puffer_through', 'puffer_concave', 'puffer_cycle', 'puffer_dry', 'flyer_anim', 'vuelo_libre', 'boxed_in',
                          'bloque_roto', 'activador', 'tramp_avanza', 'tramp_pinchos', 'tramp_enfriado', 'ping_icono',
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto',
-                         'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'espejo', 'espejo_escala', 'espejo_fondo', 'islas_escenas', 'roca_bomba', 'cartel_viento', 'tramp_saltos', 'llave', 'nieve_esconde', 'deco_soporte', 'fabrica', 'editor_pinchos', 'tapa_base', 'manzana', 'meta', 'ladron', 'ladron_canon', 'giro_centro', 'muro_embestida', 'templo_muros', 'eco', 'dosel_semilla', 'vacio_entidades', 'hielo_cierra', 'geoda',
+                         'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'de_mano', 'peaje', 'caldera_sala', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'espejo', 'espejo_escala', 'espejo_fondo', 'islas_escenas', 'roca_bomba', 'cartel_viento', 'tramp_saltos', 'llave', 'nieve_esconde', 'deco_soporte', 'fabrica', 'editor_pinchos', 'tapa_base', 'manzana', 'meta', 'ladron', 'ladron_canon', 'giro_centro', 'muro_embestida', 'templo_muros', 'eco', 'dosel_semilla', 'vacio_entidades', 'hielo_cierra', 'geoda',
                          'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'cryo_hielo', 'hielo_empuje', 'cryo_power', 'minicinematica', 'lava', 'lava_nadar', 'resistencia_fuego', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
                          'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_inercia', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'cinta_subirse', 'cinta_despegarse', 'cinta_red', 'cinta_colgado', 'cinta_banda', 'cinta_editor', 'cinta_jefe_cuerpo', 'cinta_cliente', 'cinta_banda_firme', 'cinta_cliente_base', 'cinta_enemigos_bajan', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'soplon_cobijo', 'cargar_encendida', 'bomba_en_manos', 'vacio', 'proyectil_huerfano', 'impulso', 'apretado', 'traspasable_espejo', 'aire_tiempo_real', 'nave_techo', 'jefes_equilibrio', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
                          'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_paso', 'planta_come', 'planta_bomba',
