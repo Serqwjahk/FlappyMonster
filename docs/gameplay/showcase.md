@@ -13,7 +13,8 @@ players lost ("the player does not even know what just happened"). Design and th
   wherever the camera is. JUMP / confirm skips it. It can be replayed. Normal signs are unchanged (text when near).
 - **A switch shows what it does** (`reveal` on anything connected to an Activator): when a player hits the Activator
   and the connected thing is OFF screen, the camera goes to show it the first time (per level attempt), with the
-  world RUNNING (you see the Freezer fire, the door open). A door that counts (`need`) is shown once per Activator.
+  world RUNNING (you see the Freezer fire, the door open). A door that counts (`need`) is shown once per Activator,
+  even when it is already on screen (0.5.332: from the geode's right switch it was at the very edge, behind rock).
 - **ON/OFF blocks:** an Activator listed in the level key `revealBlocks` ({col,row}; editor: Conectar → select the
   Activator → «Enseñar sus bloques al pulsarlo») shows the centre of its blocks the same way. A type with an area can
   say where the camera looks (`revealPoint()`: the flood, the middle of its area).

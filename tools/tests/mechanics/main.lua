@@ -7975,6 +7975,19 @@ function cases.geoda()
         hit(ord[3]); wait()
         want(door.state == 'open' and on(ord[3]), 'con el tercero, abierta y su camino encendido')
     end
+    -- cada Activador enseña la puerta (con el jugador debajo, la cámara centrada en él) y luego sus bloques
+    do
+        local Showcase = require 'src/ui/Showcase'
+        local lv, door, list = load()
+        local seen = {}
+        for i, a in ipairs(A) do
+            local px, py = (a[1] - 0.5) * T, (a[2] + 1.5) * T
+            local pts = Showcase.revealPoints(lv, list, a[1], a[2], px - WINDOW_W / 2, py - WINDOW_H / 2, seen)
+            local found = false
+            for _, q in ipairs(pts) do if q.x == door.x and q.y == door.y then found = true end end
+            want(found, ('el Activador %d enseña la puerta (%d sitios)'):format(i, #pts))
+        end
+    end
     -- de los pozos no se sube: saltando sin parar hacia un lado, el apoyo más alto (en filas)
     local level, _, es = load()
     level.solidBodies = Entities.solidBodies(es)

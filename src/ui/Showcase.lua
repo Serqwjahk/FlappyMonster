@@ -111,7 +111,9 @@ function Showcase.revealPoints(level, list, col, row, camX, camY, seen)
             if e.revealPoint then x, y = e:revealPoint() end        -- (un tipo con zona — la inundación — dice dónde mirar)
             local onScreen = x > camX and x < camX + WINDOW_W and y > camY and y < camY + WINDOW_H
             seen[sk] = true
-            if not onScreen then pts[#pts + 1] = { x = x, y = y } end
+            -- (la puerta que CUENTA, siempre: aunque asome por el borde — detrás de la roca —, lo que se enseña es el cristal
+            --  que se enciende; el usuario, 2026-12-21: el Activador de la derecha de la geoda no la enfocaba)
+            if not onScreen or (p.need or 0) > 0 then pts[#pts + 1] = { x = x, y = y } end
         end
     end
     -- sus BLOQUES ON/OFF (el Activador está en `level.revealBlocks`): el centro de los conectados a él, si ninguno se ve

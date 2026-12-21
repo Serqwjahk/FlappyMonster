@@ -30,7 +30,7 @@ for the doors that remain.
 | 5 | **One seed, three places** | carry one seed; each planting spot opens a different route, all reach the end | `senda_del_dosel` (no door today) | level work (§ 8: BUILT 0.5.326) |
 | 6 | **The way closes behind** | everything starts open and collapses / freezes / fills as you pass: choose a branch, no return | `bajo_el_hielo` | level work + maybe a collapsing tile (§ 9: built 0.5.328, reverted by the user; `freezehole` kept) |
 | 7 | **Any two of three** | a central room shows three wings; two are enough, in any order, each changes the room | `cavernas_cristal` | BUILT 0.5.330 (§ 10) |
-| 8 | **The toll** | the way is open, but you must give something up: leave the helmet, or go light over a weak bridge | `caldera_roja` | level work + weak bridge |
+| 8 | **The toll** | the way is open, but you must give something up: leave the helmet, or go light over a weak bridge | `caldera_roja` | DRAFT (§ 11) |
 | 9 | **The level is the machine** | the player redirects the belts, and the factory itself carries them to the next room | `fabrica_morteros` | level work + reversible belt |
 
 Levels with the user's hand edits (`cavernas_cristal`, `caldera_roja`) are changed only with small patches, never rebuilt.
@@ -223,3 +223,27 @@ Now (patch `tools/levelgen/geoda_tres_alas.py`, refuses to run twice; the user's
   a fall would leave the player unable to go on (the Bahía); in low gravity the player jumps far and falls slowly. Do not
   add return paths by habit.
 - Tests: `mechanics` `geoda` (any order; shafts not climbable; both trampolines reach their goal, real physics).
+
+## 11. Idea 8, the toll: `caldera_roja` (DRAFT, waiting for the user's approval)
+
+Today (Volcano 8-2, 140 × 42, the user's hand edits: small patches only): lake 1 (scales over lava, cols 21-56) → the
+gate (71,11) on the pillar, shut → down the geyser shaft (cols 11-12) → the lower lake with the belts → Activator (18,30)
+→ back up → the gate → heavy gravity lake → way out. The exact formula of § 1.
+
+Draft:
+- **The gate becomes a stone mouth that charges a toll.** No Activator. It is never "closed until you find it": it opens
+  at once for anybody who pays. New generic mechanism (the "Toll Mouth"), same place and size as the gate.
+- **What it takes** (one of the two, the player's choice at the mouth):
+  1. **One heart** of the three. It never takes the last one.
+  2. **The helmet**, if you wear it. It already waits in the lower lake (59,33).
+- **So the lower lake becomes a choice:** skip it and go on with one heart less, or go down for the helmet, the extra
+  life and the stars, and then decide: pay with the helmet and keep the hearts, or pay a heart and keep the helmet for
+  the mortars and falling spikes ahead.
+- **Never stuck:** with one heart left the helmet still pays, and dying gives the hearts back at the checkpoint (60,11).
+- **Way back:** not needed (the gate opens once and for good).
+- Online race: the first to pay opens it for everybody (to be judged: paying first is a cost, but also the lead).
+- Out: the Activator (18,30). The sign `tut.caldera` is rewritten. Terrain untouched.
+- Cost: the mouth (code, art, sounds), protocol bump.
+- Risk: the checkpoint (100,19) gives the hearts back to whoever dies after it, so the price is only felt until there.
+- Alternative, the original idea: a weak bridge that breaks if you cross it with the helmet on. Cheaper, but the player
+  finds out by falling, and without the helmet there is no decision at all.
