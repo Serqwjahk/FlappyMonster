@@ -274,8 +274,7 @@ function DataEnemy:crawlWalk(dt, level)
         self.idleCountdown = self.idleCountdown - dt
         if self.idleCountdown <= 0 then self:startIdle(); return true end
     end
-    if Crawler.entityAhead(self, level) then self.cdir = -self.cdir end
-    if not Crawler.move(self, level, self.speed * dt) then return true end
+    if not Crawler.patrol(self, level, self.speed * dt) then return true end
     self.flipped = (self.cny == 1)
     if self.cnx ~= 0 then self.facing = self.cdir
     else self.facing = ((-self.cny * self.cdir) >= 0) and 1 or -1 end

@@ -162,8 +162,14 @@ function FF.update(e, dt, level)
     if e.ffGhost then
         e.x, e.y = e.x + mx, e.y + my
     else
+        local hw, hh = e.outerW / 2, e.outerH / 2
+        local out = not e.spikesAt or not e:spikesAt(level, e.x - hw, e.y - hh, 2 * hw, 2 * hh)
         e:moveAndCollide(level, mx, my)
         e.vy = 0
+        -- (la inercia de la curva no lo mete en un pincho: se queda donde estaba y busca otro destino)
+        if out and e.spikesAt and e:spikesAt(level, e.x - hw, e.y - hh, 2 * hw, 2 * hh) then
+            e.x, e.y, e.fvx, e.fvy, e.ffLeft = ox, oy, 0, 0, 0
+        end
     end
     -- Frenado (chocó con algo que no estaba al elegir): cuenta y, si sigue, otro destino
     local moved = math.sqrt((e.x - ox) ^ 2 + (e.y - oy) ^ 2)

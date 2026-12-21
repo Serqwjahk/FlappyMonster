@@ -499,9 +499,24 @@ end
 -- pasen por ella), el Saltarín (no salta a ella) y el Topo (no avanza hacia ella). EMPUJADOS (un ground pound,
 -- lanzados por un trampolín o por el jugador, el aire, una explosión, aturdidos...) sí pueden acabar dentro: ahí se
 -- los come. `fearless = true` (rasgo) = no la evita.
+--
+-- LOS PINCHOS SON UNA PARED para toda entidad (el usuario, 2026-12-21: «vi varios crabbies metidos dentro de pinchos…
+-- que NO pase nunca»): los de casilla (su media casilla entera) y los que cuelgan o están clavados (`spikeWall()`: el
+-- Pincho que cae). También para las `fearless`. Los jefes van por sus propias reglas. Harness: spike_walls.
 local function boxHit(b, x, y, w, h) return x < b.x + b.w and x + w > b.x and y < b.y + b.h and y + h > b.y end
+local WALL_B = {}
+function Entity:spikesAt(level, x, y, w, h)
+    if not level or (self.def and self.def.boss) then return false end
+    if level.hasSpikeCellInBox and level:hasSpikeCellInBox(x, y, w, h) then return true end
+    for _, o in ipairs(level.liveEntities or {}) do
+        if o.spikeWall and o:spikeWall() and boxHit(o:getOuterBounds(WALL_B), x, y, w, h) then return true end
+    end
+    return false
+end
 function Entity:dangerAt(level, x, y, w, h)
-    if self.fearless or not level then return false end
+    if not level then return false end
+    if self:spikesAt(level, x, y, w, h) then return true end
+    if self.fearless then return false end
     for _, o in ipairs(level.liveEntities or {}) do
         if o ~= self and o.dangerBox and o.alive then
             local b = o:dangerBox()

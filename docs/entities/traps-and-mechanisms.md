@@ -141,7 +141,7 @@ Prop `need` = N (0 = off): the door carries one crystal per linked Activator, ea
 count and the ON blocks they light never go back. The count comes from the TILES (`Door:lit`), which already travel as
 events: no new network state. With `reveal` the camera shows it once per Activator, not once per door
 (`Showcase.revealPoints`). Art: `door/crystals-Sheet.png` (2 frames of 8×10, unlit / lit, `tools/art/world/make_door_crystals.py`);
-the leaf uses the plain middle frame so only the crystals shine. Used by `cavernas_cristal` (two of three:
+the leaf uses the plain middle frame so only the crystals shine. Used by `cavernas_cristal` (all three since 0.5.331:
 [progression-ideas](../design/progression-ideas.md) § 10). Harness `mechanics`: `geoda`.
 
 ### The Temple of Weights exit (2026-10-29)

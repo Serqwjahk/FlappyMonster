@@ -33,6 +33,11 @@ each on its island's ground (10 rows of air: the big trees fit), hanging ones at
 ceiling. The list comes from `docs/reference/decorations-and-modes.md` (written by the game), so after adding a type:
 `run.sh docs_reference` → `make_decoraciones.py` → `run.sh level_shots SCALE=0.35 -- tools/levelgen/arenas/decoraciones.json`.
 
+**Small ones stand on the floor.** A `sub` decoration needs `sub` 3 or 4 (lower half) to touch the ground, 1 or 2 only
+to hang. A script that writes `foliage` must set it: without `sub` it used to float in the upper half (the user,
+2026-12-21: "mushrooms floating, almost every time"). Now the default is the floor (`DecorationTypes.normalize`),
+`project_check` fails on a floating one and `tools/levelgen/fix_floating_deco.py --apply` grounds them.
+
 ## Big trees and the jungle set (0.5.83)
 
 - **`tools/art/world/make_big_trees.py --apply`**: big trees (5-8 tiles tall) and extras for every island, added to the

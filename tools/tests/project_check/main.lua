@@ -205,6 +205,27 @@ function love.load()
     check('jefes', #beyond == 0 and nB >= 7, ('%d niveles con zona de jefe; con algo más allá de la zona: %s'):format(
         nB, #beyond > 0 and list(beyond, 8) or 'ninguno'))
 
+    -- decoraciones: las pequeñas (de subcelda) no flotan sobre un suelo que tienen justo debajo (el usuario, 2026-12-21;
+    -- las que cuelgan, las que no se apoyan en nada y las antorchas de pared, aparte). Arreglo: tools/levelgen/fix_floating_deco.py
+    local TC, DT = require 'src/world/tiles/TileCodec', require('src/world/decorations/Decorations').types
+    local float, nDeco = {}, 0
+    for _, p in ipairs(files) do
+        local ok, d = pcall(json.decode, love.filesystem.read(p))
+        for _, f in ipairs(ok and type(d) == 'table' and type(d.tiles) == 'table' and d.foliage or {}) do
+            local t = DT.byName[f.type]
+            if t and t.placement == 'sub' and not (t.hang or t.floats or f.type == 'torch' or f.plane == 'bg' or t.plane == 'bg') then
+                nDeco = nDeco + 1
+                local function id(r) return TC.id((d.tiles[r] or {})[f.col] or 0) end
+                local below, own = id(f.row + 1), id(f.row)
+                if (f.sub or 1) <= 2 and (own == 0 or own == 9) and d.tiles[f.row + 1] and below ~= 0 and below ~= 9 then
+                    float[#float + 1] = ('%s %s (%d,%d)'):format(p:match('([^/]+)%.json$'), f.type, f.col, f.row)
+                end
+            end
+        end
+    end
+    check('decoraciones', #float == 0 and nDeco > 50, ('%d pequeñas; flotando sobre su suelo: %s'):format(
+        nDeco, #float > 0 and list(float, 8) or 'ninguna'))
+
     -- docs: rutas y enlaces
     local ROOT = love.filesystem.getSource() .. '/../../../'
     local function exists(p)

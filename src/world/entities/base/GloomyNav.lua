@@ -77,6 +77,8 @@ local function landings(e, level, s, gx, gy, hNow, memo)
                         elseif level:collisionAt(cx - T, cy) then cand = { c * T + hh, cy, 1, 0 }                  -- pared a la izquierda
                         elseif level:collisionAt(cx, cy - T) then cand = { cx, r * T + hh, 0, 1 } end              -- techo
                     end
+                    -- (ni a un apoyo con pinchos)
+                    if cand and level:hasSpikeCellInBox(cand[1] - hh + 2, cand[2] - hh + 2, 2 * hh - 4, 2 * hh - 4) then cand = false end
                     memo[key] = cand
                 end
                 if cand then
@@ -104,6 +106,7 @@ local function dropTo(e, level, s)
         if level:collisionAt(s.x, y) then
             local top = math.floor(y / 8) * 8
             while top > s.y and level:collisionAt(s.x, top - 1) do top = top - 1 end
+            if level:hasSpikeCellInBox(s.x - hh + 2, top - 2 * hh + 2, 2 * hh - 4, 2 * hh - 4) then return nil end
             return { x = s.x, y = top - hh, nx = 0, ny = -1, d = top - hh - s.y }
         end
     end
@@ -142,7 +145,8 @@ function Nav.path(e, level, gx, gy)
         if s.h <= Nav.ARRIVE then found = s; break end
         for _, dir in ipairs({ 1, -1 }) do
             local gh = ghost(e, s, dir)
-            if Crawler.move(gh, level, Nav.STEP) then
+            local ok, spikes = Crawler.move(gh, level, Nav.STEP)
+            if ok and not spikes then
                 -- (al doblar una esquina el sentido cambia de signo: el tramo guarda con el que EMPEZÓ)
                 push(s, gh.x, gh.y, gh.cnx, gh.cny, Nav.STEP, { kind = 'crawl', dir = dir })
             end

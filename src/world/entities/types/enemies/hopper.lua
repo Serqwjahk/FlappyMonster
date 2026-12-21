@@ -146,20 +146,40 @@ function Hopper:groundAt(level, x, top)
     return col(x - hw) and col(x + hw)
 end
 
+-- ¿El arco del salto toca una zona de peligro (una planta, un pincho)? Hasta su misma altura (k = 1) y, si allí no hay
+-- suelo, lo que sigue cayendo hasta tocarlo. Contra una pared cae recto, como en el salto de verdad.
+function Hopper:arcDanger(level, d, top)
+    local hw, hh = self.outerW / 2, self.outerH / 2
+    local function solid(x, y) return level:isEnemySolidAt(x - hw, y) or level:isEnemySolidAt(x + hw, y) end
+    local x, y = self.x, self.y
+    for i = 1, 40 do
+        local k = i / 20
+        local ny = self.y - (self.y - top) * 4 * k * (1 - k)
+        local nx = x + d / 20
+        if d ~= 0 and (solid(nx, y) or solid(nx, y + hh - 6)) then nx, d = x, 0 end      -- (una pared)
+        if ny > y then                                                                    -- (bajando: ¿suelo por el camino?)
+            for fy = y, ny, 12 do
+                if solid(nx, fy + hh + 4) then
+                    -- (apoyado solo con un canto resbala: entonces cuenta también lo que hay debajo)
+                    local slip = not level:isEnemySolidAt(nx, fy + hh + 4) and TILE_PX * 2 or 0
+                    return self:dangerAt(level, nx - hw, fy - hh, 2 * hw, 2 * hh + slip)
+                end
+            end
+        end
+        x, y = nx, ny
+        if self:dangerAt(level, x - hw, y - hh, 2 * hw, 2 * hh) then return true end
+    end
+    return false
+end
+
 -- No se tira al vacío: acorta el salto hasta donde haya suelo (o salta en el sitio)
 function Hopper:safeDx(level, dx, top)
     if self.props.careful == false then return dx end
     local step = (dx >= 0) and -TILE_PX / 2 or TILE_PX / 2
     -- (ni a una zona de peligro — la Planta carnívora: Entity:dangerAt —: por instinto no salta a ella ni por encima de
     -- ella a poca altura: se mira el arco del salto, una parábola que sube hasta `top`)
-    local hw, hh = self.outerW / 2, self.outerH / 2
     local function bad(d)
-        if not self:groundAt(level, self.x + d, top) then return true end
-        for _, k in ipairs({ 0.15, 0.3, 0.5, 0.7, 0.85, 1 }) do
-            local y = self.y - (self.y - top) * 4 * k * (1 - k)
-            if self:dangerAt(level, self.x + d * k - hw, y - hh, 2 * hw, 2 * hh) then return true end
-        end
-        return false
+        return not self:groundAt(level, self.x + d, top) or self:arcDanger(level, d, top)
     end
     while math.abs(dx) > 1 and bad(dx) do
         dx = dx + step
@@ -193,6 +213,8 @@ function Hopper:startHop(level)
         end
         if dx == 0 then h = IDLE_HOP end                            -- (no tiene adónde: un saltito en el sitio)
     end
+    -- (con pinchos encima: salta más bajo; el que no mira dónde salta — `careful` = false —, no: ahí revienta)
+    while h > 0.3 and self.props.careful ~= false and self:arcDanger(level, dx, self.y - h * T) do h = h - 0.3 end
     if math.abs(dx) > 4 then self.facing = (dx > 0) and 1 or -1 end
     self.vy = -math.sqrt(2 * g * h * T)
     self.vx = dx / (2 * -self.vy / g)                               -- (cae a su misma altura al cabo de 2·vy/g)

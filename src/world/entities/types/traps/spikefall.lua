@@ -124,6 +124,11 @@ function SpikeFall:netRest()
 end
 
 function SpikeFall:isBodyDisabled() return true end
+-- Una pared para las demás entidades (Entity:spikesAt) mientras cuelga o está clavado; cayendo o desvaneciéndose, no
+function SpikeFall:spikeWall()
+    local st = self.state
+    return self.alive and (st == 'armed' or st == 'shake' or st == 'stuck' or st == 'regrow')
+end
 
 -- La púa de los pinchos hacia abajo, con el aspecto de pinchos del nivel (SpikeSkins)
 local SpikeSkins = require 'src/world/level/SpikeSkins'

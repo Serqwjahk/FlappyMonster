@@ -218,9 +218,41 @@ function Crawler.detach(e)
     e.cnx, e.cny = 0, -1
 end
 
+-- ¿El cuerpo, en su superficie actual, se mete en un PINCHO? (Entity:spikesAt; vale también para las copias de papel
+-- con que planea el lúgubre, que no son entidades: `e.spikesAt` nil = solo los de casilla)
+local GRAZE = 2                       -- px de roce que no cuentan
+function Crawler.inSpikes(e, level)
+    if e.def and e.def.boss then return false end
+    local w, h = (e.outerW or e.sprW * 0.9) - 2 * GRAZE, e.outerH - 2 * GRAZE
+    if e.cnx ~= 0 then w, h = h, w end
+    local x, y = e.x - w / 2, e.y - h / 2
+    if e.spikesAt then return e:spikesAt(level, x, y, w, h) end
+    return level.hasSpikeCellInBox ~= nil and level:hasSpikeCellInBox(x, y, w, h)
+end
+
 -- Avanza `dist` px a lo largo de la superficie, girando en las esquinas.
--- Devuelve false si se ha soltado (no hay superficie).
+-- Devuelve false si se ha soltado (no hay superficie). LOS PINCHOS SON UNA PARED: si el paso — también al doblar una
+-- esquina — lo metería en uno, se queda donde estaba y devuelve true, 'spikes' (quien llama da media vuelta).
+local STATE = { 'x', 'y', 'cnx', 'cny', 'cdir', 'cattached', 'turnT', 'turnDur', 'tsx', 'tsy', 'tsang', 'tonx', 'tony' }
+local step
 function Crawler.move(e, level, dist)
+    local free = not Crawler.inSpikes(e, level)          -- (ya dentro — lo empujaron, colocado así —: puede salir)
+    local was, left = {}, math.abs(dist)
+    while left > 0 do
+        for i, k in ipairs(STATE) do was[i] = e[k] end
+        local s = math.min(left, 4)
+        left = left - s
+        local ok = step(e, level, s)
+        if free and Crawler.inSpikes(e, level) then
+            for i, k in ipairs(STATE) do e[k] = was[i] end
+            return true, 'spikes'
+        end
+        if not ok then return false end
+    end
+    return true
+end
+
+function step(e, level, dist)
     local solid = solidFor(e)
     local hh, hw = halfH(e), halfW(e)
     local left = math.abs(dist)
@@ -300,9 +332,27 @@ function Crawler.entityAhead(e, level)
             if px > b.x and px < b.x + b.w and py > b.y and py < b.y + b.h then return o end
         end
     end
-    -- (una zona de peligro — la Planta carnívora: Entity:dangerAt —: tampoco se mete en ella, da media vuelta)
+    -- (una zona de peligro — la Planta carnívora, un pincho: Entity:dangerAt —: tampoco se mete en ella, da media vuelta)
     if e.dangerAt and e:dangerAt(level, px - 2, py - 2, 4, 4) then return e end
     return nil
+end
+
+-- Un paso de RONDA (Crabby, enemigos de datos): anda y da media vuelta ante otra entidad o un pincho. Encerrado (acaba de
+-- girarse y lo de delante sigue ahí por los dos lados) espera quieto, sin girarse cada paso. → false = se soltó o espera
+local BOXED_WAIT = 0.6
+function Crawler.patrol(e, level, dist)
+    local now = e.crawlT or 0
+    e.crawlT = now + 1 / 60
+    if (e.crawlHold or 0) > now then return false end
+    local ok, hit = true, Crawler.entityAhead(e, level)
+    if not hit then ok, hit = Crawler.move(e, level, dist) end
+    if hit then
+        e.cdir = -e.cdir
+        if e.crawlFlip and now - e.crawlFlip < 0.1 then e.crawlHold = now + BOXED_WAIT end
+        e.crawlFlip = now
+        return not ((e.crawlHold or 0) > now)
+    end
+    return ok
 end
 
 -- TREPADOR "de serie": una clase que solo quiere andar por superficies llama a Crawler.mixin(Clase)

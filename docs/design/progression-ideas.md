@@ -196,13 +196,13 @@ The user chose, on the draft: **a hole stays frozen for good** (not reopening af
 - The level has the user's edits: PATCHED (`tools/levelgen/hielo_se_cierra.py`), never rebuilt. The user plays it and
   decides.
 
-## 10. Idea 7, any two of three: `cavernas_cristal` (BUILT 0.5.330, waiting for the user to play it)
+## 10. Idea 7, three crystals in any order: `cavernas_cristal` (BUILT 0.5.330, all three needed since 0.5.331)
 
 The user (2026-12-21) chose the full version ("La versión completa con las tres alas"). Before, the geode (a big
 low-gravity room, 93-124 × 6-39) had two doors in a row, one Activator each, both compulsory and both in the same room.
 
 Now (patch `tools/levelgen/geoda_tres_alas.py`, refuses to run twice; the user's level is never rebuilt):
-- **One door that counts** at (123,28): prop `need` = 2, three linked Activators, three crystals on it. See
+- **One door that counts** at (123,28): prop `need` = 3 (it was 2), three linked Activators, three crystals on it. See
   [traps-and-mechanisms](../entities/traps-and-mechanisms.md) § The door that counts.
 - **Three wings in the solid rock**, each with its mouth in the geode and its Activator in the return gallery:
   1. **Wind**, upper left (64-94 × 4-16): ledges over spikes, two Gusts, the climb, a gallery with two holes. Activator
@@ -214,8 +214,12 @@ Now (patch `tools/levelgen/geoda_tres_alas.py`, refuses to run twice; the user's
 - **Loops:** the shafts are 4-5 tiles deep and outside the low gravity, so nobody climbs them (double jump: 3 tiles).
 - **Each Activator lights its crystal path** (ON blocks, `blockLinks`, `revealBlocks`): 1 the bridge between entrance
   and exit, 2 the porch of the wind wing's mouth, 3 a staircase up the right side. Paths never go away.
-- **The third wing is optional** (three or four stars in each). The checkpoint at the geode's entrance serves all three.
+- **All three wings are needed**, in any order (three or four stars in each). The checkpoint at the geode's entrance serves all three.
 - Out: the two Activators inside the geode and the second door (a star took its place in the entity list: extra lives
   are saved by position).
 - Online race: the same, crystals shared.
+- **The user's verdict (2026-12-21):** two of three felt odd ("I would rather all 3 switches were needed"): the choice
+  is the ORDER, not what to skip. On the crystal paths: they do no harm and may stay, but a way back is only NEEDED where
+  a fall would leave the player unable to go on (the Bahía); in low gravity the player jumps far and falls slowly. Do not
+  add return paths by habit.
 - Tests: `mechanics` `geoda` (any order; shafts not climbable; both trampolines reach their goal, real physics).

@@ -167,7 +167,8 @@ local function probe(self, level, dir, gx, gy, away)
     local function score() local d = math.sqrt((gx - g.x) ^ 2 + (gy - g.y) ^ 2); return away and -d or d end
     local best, bestAt, walked = score(), 0, 0
     while walked < PLAN_MAX do
-        if not Crawler.move(g, level, PLAN_STEP) then break end
+        local ok, spikes = Crawler.move(g, level, PLAN_STEP)
+        if not ok or spikes then break end
         walked = walked + PLAN_STEP
         local d = score()
         if d < best - 1 then best, bestAt = d, walked end
@@ -201,7 +202,14 @@ function Gloomy:crawl_(level, dt, speed, hold)
         self.planLeft = 0
         return false
     end
-    if not Crawler.move(self, level, speed * dt) then return false end
+    local ok, spikes = Crawler.move(self, level, speed * dt)
+    if spikes then                                              -- (un pincho es una pared: igual que otro enemigo)
+        if hold then return false, 'blocked' end
+        self.cdir = -self.cdir
+        self.planLeft = 0
+        return false
+    end
+    if not ok then return false end
     self.flipped = (self.cny == 1)
     if self.cnx ~= 0 then self.facing = self.cdir
     else self.facing = ((-self.cny * self.cdir) >= 0) and 1 or -1 end

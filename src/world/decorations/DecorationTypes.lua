@@ -75,8 +75,11 @@ function DecorationTypes.normalize(data)
     if not t or not col or not row then return nil end
     local n = { type = t.name, col = math.floor(col), row = math.floor(row) }
     if t.placement == 'sub' then
-        local sub = math.floor(tonumber(data.sub) or 1)
-        n.sub = (sub >= 1 and sub <= 4) and sub or 1
+        -- (sin `sub`: en el SUELO de su casilla, o en el techo si cuelga — era la de arriba a la izquierda, y las setas
+        --  colocadas por un script quedaban flotando: el usuario, 2026-12-21 —)
+        local home = t.hang and 1 or 3
+        local sub = math.floor(tonumber(data.sub) or home)
+        n.sub = (sub >= 1 and sub <= 4) and sub or home
     end
     n.props = Props.resolve(t.schema, data.props, n)
     -- (`plane = 'bg'`: en el PLANO DE FONDO — src/world/level/BackPlane.lua —; el tipo con `plane = 'bg'` va siempre)

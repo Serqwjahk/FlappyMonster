@@ -58,16 +58,24 @@ local function bodyWet(e, level, x, y)
        and wet(e, level, x, y - hh) and wet(e, level, x, y + hh)
 end
 
+-- LOS PINCHOS SON UNA PARED también para el que atraviesa bloques (Entity:spikesAt)
+local function inSpikes(e, level, x, y)
+    local hw, hh = halfBody(e)
+    return e.spikesAt ~= nil and e:spikesAt(level, x - hw, y - hh, 2 * hw, 2 * hh)
+end
+
 -- ¿El tramo recto de (x0,y0) a (x1,y1) queda dentro del área (y, si no atraviesa bloques, con TODO el cuerpo en agua
 -- libre)? (cada 12 px). `outside` = sale de fuera del área (vuelve a ella): solo cuenta el agua
 local function segOk(e, level, x0, y0, x1, y1, outside)
     local d = math.sqrt((x1 - x0) ^ 2 + (y1 - y0) ^ 2)
     local n = math.max(1, math.ceil(d / 12))
+    local spikes = level and not inSpikes(e, level, x0, y0)            -- (si ya está dentro, puede salir)
     for i = 1, n do
         local k = i / n
         local x, y = x0 + (x1 - x0) * k, y0 + (y1 - y0) * k
         if not outside and not inside(e.poly, x, y) then return false end
         if not e.swimPass and level and not bodyWet(e, level, x, y) then return false end
+        if spikes and inSpikes(e, level, x, y) then return false end
     end
     return true
 end
@@ -117,7 +125,7 @@ function Swimmer.pickTarget(e)
     end
     if not best then
         local hx, hy = e.home.x, e.home.y
-        best = (inside(poly, hx, hy) and (e.swimPass or not level or segOk(e, level, e.px, e.py, hx, hy, not here))) and { hx, hy }
+        best = (inside(poly, hx, hy) and (not level or segOk(e, level, e.px, e.py, hx, hy, not here))) and { hx, hy }
                or { e.px, e.py }
     end
     e.tx, e.ty = best[1], best[2]
@@ -188,6 +196,9 @@ function Swimmer.move(e, dt, level, swimming)
         if e.vx ~= 0 and not wet(e, level, nx + (e.vx > 0 and hw or -hw), e.py) then nx, e.vx, e.goT = e.px, 0, 0 end
         if e.vy > 0 and not wet(e, level, nx, ny + hh) then ny, e.vy, e.goT = e.py, 0, 0
         elseif e.vy < 0 and not sinking and not wet(e, level, nx, ny - hh) then ny, e.vy, e.goT = e.py, 0, 0 end
+    end
+    if (nx ~= e.px or ny ~= e.py) and inSpikes(e, level, nx, ny) and not inSpikes(e, level, e.px, e.py) then
+        nx, ny, e.vx, e.vy, e.goT = e.px, e.py, 0, 0, 0
     end
     e.px, e.py = nx, ny
     if swimming and math.abs(e.vx) > 6 then e.facing = e.vx > 0 and 1 or -1 end

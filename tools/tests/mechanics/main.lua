@@ -7933,8 +7933,8 @@ function cases.dosel_semilla()
     check('dosel_semilla', ok, table.concat(parts, '; '))
 end
 
--- LA GEODA, DOS DE TRES (progression-ideas § 10): la puerta cuenta — cerrada con un Activador, abierta con dos, en
--- cualquier orden —; un Activador suyo no se apaga; cada uno enciende su camino; de los pozos de salida no se sube y los
+-- LA GEODA, LOS TRES CRISTALES (progression-ideas § 10): la puerta cuenta — cerrada con uno y con dos Activadores, abierta
+-- con los tres, en cualquier orden —; un Activador suyo no se apaga; cada uno enciende su camino; de los pozos de salida no se sube y los
 -- trampolines del ala de los saltos llegan a la galería (física real)
 function cases.geoda()
     local parts, ok = {}, true
@@ -7971,9 +7971,9 @@ function cases.geoda()
         want(door.state == 'closed' and door:lit(level) == 1 and again == 'held' and on(a) and select(2, on(b)) == 0,
              ('%d: cerrada con uno, repetir no lo apaga, su camino encendido'):format(a))
         hit(b); wait()
-        want(door.state == 'open' and on(a) and on(b), ('%d+%d: abierta'):format(a, b))
+        want(door.state == 'closed' and door:lit(level) == 2 and on(a) and on(b), ('%d+%d: aún cerrada'):format(a, b))
         hit(ord[3]); wait()
-        want(door.state == 'open' and on(ord[3]), 'el tercero: sigue abierta y enciende el suyo')
+        want(door.state == 'open' and on(ord[3]), 'con el tercero, abierta y su camino encendido')
     end
     -- de los pozos no se sube: saltando sin parar hacia un lado, el apoyo más alto (en filas)
     local level, _, es = load()

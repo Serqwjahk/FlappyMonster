@@ -310,6 +310,14 @@ its centre; a type whose body is not at the centre of its box overrides it (the 
   `dangerBox()` marks an area the enemies avoid by themselves — `Entity:dangerAt(level, x, y, w, h)` /
   `dangerAhead(level, dir)` asked by `blockedAhead`, `canGo`, `Crawler.entityAhead`, `FreeFlight.fits`, the `melee`
   behaviour, the Hopper's jump and the Mole; pushed, they can still end up inside. Trait `fearless = true` = ignores them.
+- SPIKES ARE A WALL for every non-boss entity (0.5.331, the user: "several crabbies inside spikes, moving as if nothing;
+  make sure this NEVER happens"): `Entity:spikesAt(level, x, y, w, h)` = tile spikes (their whole half cell) + anything
+  with `spikeWall()` (the falling spike while it hangs or is stuck). `dangerAt` asks it first, so everything above obeys
+  it, `fearless` included. Crawlers: `Crawler.move` undoes a step that would put the body in a spike, also round a corner,
+  and returns `true, 'spikes'`; `Crawler.patrol` (Crabby, data enemies) turns round, or waits still when boxed in. The
+  Hopper checks its whole arc and jumps lower under spikes; free flyers and swimmers (the pufferfish too, although it
+  crosses blocks) never pick a path through them. Launched by a trampoline or pushed they can still land there: they
+  burst. Before: only walkers looked; 26 enemies in 7 levels got in. Harness `spike_walls` (every level, in the battery).
 - Base additions of 0.5.96 (the Mole, the Piranha, the Carnivorous Plant): `Entity:dieEaten()` (eaten: counts as a
   kill and ends at once — `finishDeath` — with no body to draw) and the class field `edible` (what the Carnivorous Plant
   eats); material field `diggable` (soft soil, [tiles-and-blocks](../gameplay/tiles-and-blocks.md)); `BossFx.sleepZ`

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Cavernas Cristalinas (7-1): DOS DE TRES (docs/design/progression-ideas.md § 10; el usuario, 2026-12-21: «la versión
+"""Cavernas Cristalinas (7-1): TRES CRISTALES (docs/design/progression-ideas.md § 10; el usuario, 2026-12-21: «la versión
 completa con las tres alas»). Parche de una vez sobre el JSON (el nivel lleva las manos del usuario: no se reconstruye);
 se niega a pasar dos veces.
-  · UNA puerta (123,28) que cuenta (`need` = 2 de 3 cristales). Fuera los dos Activadores de dentro de la geoda y la
+  · UNA puerta (123,28) que cuenta (`need` = 3 cristales; hasta la 0.5.330, dos de tres). Fuera los dos Activadores de dentro de la geoda y la
     segunda puerta (su sitio en la lista lo ocupa una estrella: las vidas extra se guardan por posición).
   · Tres alas en la roca, cada una un lazo: se entra por una boca de la geoda, el Activador está al final y se vuelve
     cayendo por un pozo de ≥ 4 casillas con gravedad normal (no se sube):
@@ -66,7 +66,7 @@ def patch(d):
     assert get(98, 9) == SW_OFF and get(113, 35) == SW_OFF
     put(98, 9, 0); put(113, 35, 0)
     door = next(e for e in ents if e['type'] == 'door' and e['col'] == 123)
-    door['props'] = {'need': 2, 'reveal': True}
+    door['props'] = {'need': 3, 'reveal': True}
     old = next(e for e in ents if e['type'] == 'door' and e['col'] == 125)
     old.clear(); old.update({'col': 81, 'row': 10, 'type': 'star'})
     hint = next(e for e in ents if e['type'] == 'hint' and (e['col'], e['row']) == (95, 28))

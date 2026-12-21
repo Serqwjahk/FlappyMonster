@@ -19,6 +19,10 @@ flappy_campaign
 powerup_wheel
 flyers
 flyers SEED=3
+spike_walls SHARD=1/4
+spike_walls SHARD=2/4
+spike_walls SHARD=3/4
+spike_walls SHARD=4/4
 crawler_drop
 crawler_drop SUMMON=1
 mechanics

@@ -204,8 +204,7 @@ function Crabby:crawlWalk(dt, level)
         if self.idleCountdown <= 0 then self:startIdle(); return true end
     end
     -- Otra entidad delante: media vuelta
-    if Crawler.entityAhead(self, level) then self.cdir = -self.cdir end
-    if not Crawler.move(self, level, self.speed * dt) then return true end
+    if not Crawler.patrol(self, level, self.speed * dt) then return true end
     -- Encima de la cara que lanza de un trampolín: ¡BOOM!
     local body, face = Crawler.supportBody(self, level)
     if body and self:touchBody(body, face) then return true end
