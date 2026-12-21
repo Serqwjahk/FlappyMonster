@@ -1,0 +1,89 @@
+diff --git a/repo/love/src/love.cpp b/repo/love/src/love.cpp
+index 2dbd877..a9ee843 100644
+--- a/repo/love/src/love.cpp
++++ b/repo/love/src/love.cpp
+@@ -145,6 +145,49 @@ static int love_preload(lua_State *L, lua_CFunction f, const char *name)
+ 	return 0;
+ }
+ 
++#if defined(__SWITCH2__)
++#include <switch.h>
++// Switch 2 (kaiHEN): require('switch2') da al juego el modo boost de CPU y los relojes, para medir y decidir desde Lua.
++// FastLoad sube la CPU (1100 -> 1523 MHz) pero baja la GPU a la mitad (561 -> 306 MHz).
++static bool s2_boost = false;
++static int s2_setCpuBoost(lua_State *L)
++{
++	bool on = lua_toboolean(L, 1) != 0;
++	Result rc = appletSetCpuBoostMode(on ? ApmCpuBoostMode_FastLoad : ApmCpuBoostMode_Normal);
++	if (R_SUCCEEDED(rc)) s2_boost = on;
++	lua_pushboolean(L, R_SUCCEEDED(rc));
++	return 1;
++}
++static int s2_getCpuBoost(lua_State *L) { lua_pushboolean(L, s2_boost); return 1; }
++static double s2_rate(PcvModuleId id)
++{
++	ClkrstSession s; u32 hz = 0;
++	if (R_FAILED(clkrstOpenSession(&s, id, 3))) return 0;
++	if (R_FAILED(clkrstGetClockRate(&s, &hz))) hz = 0;
++	clkrstCloseSession(&s);
++	return hz / 1e6;
++}
++// MHz de CPU, GPU y RAM (0 si no se pudo leer)
++static int s2_getClocks(lua_State *L)
++{
++	static bool init = false, ok = false;
++	if (!init) { init = true; ok = R_SUCCEEDED(clkrstInitialize()); }
++	if (!ok) return 0;
++	lua_pushnumber(L, s2_rate(PcvModuleId_CpuBus));
++	lua_pushnumber(L, s2_rate(PcvModuleId_GPU));
++	lua_pushnumber(L, s2_rate(PcvModuleId_EMC));
++	return 3;
++}
++static int luaopen_switch2(lua_State *L)
++{
++	lua_newtable(L);
++	lua_pushcfunction(L, s2_setCpuBoost); lua_setfield(L, -2, "setCpuBoost");
++	lua_pushcfunction(L, s2_getCpuBoost); lua_setfield(L, -2, "getCpuBoost");
++	lua_pushcfunction(L, s2_getClocks); lua_setfield(L, -2, "getClocks");
++	return 1;
++}
++#endif
++
+ enum DoneAction
+ {
+ 	DONE_QUIT,
+@@ -187,6 +230,9 @@ static DoneAction runlove(int argc, char **argv, int &retval)
+ 
+ 	// Add love to package.preload for easy requiring.
+ 	love_preload(L, luaopen_love, "love");
++#if defined(__SWITCH2__)
++	love_preload(L, luaopen_switch2, "switch2");
++#endif
+ 
+ 	// Add command line arguments to global arg (like stand-alone Lua).
+ 	{
+@@ -269,6 +315,14 @@ static DoneAction runlove(int argc, char **argv, int &retval)
+ 
+ int main(int argc, char **argv)
+ {
++#if defined(__SWITCH2__)
++	// Switch 2 (kaiHEN): OpenGL runs through Zink on top of Vulkan, which costs CPU on every call. Measured with
++	// NSMBW on the console (2026-12-11): Mesa's glthread (that work on another core) plus the CPU boost mode
++	// (1523 MHz instead of 1100; the GPU goes down to 306 MHz, plenty for 2D at 720p) took it from 31-45 to 60 FPS.
++	setenv("mesa_glthread", "true", 0);
++	appletSetCpuBoostMode(ApmCpuBoostMode_FastLoad);
++	s2_boost = true;
++#endif
+ 	if (strcmp(LOVE_VERSION_STRING, love_version()) != 0)
+ 	{
+ 		printf("Version mismatch detected!\nLOVE binary is version %s\n"
+@@ -294,6 +348,9 @@ int main(int argc, char **argv)
+ #ifdef LOVE_ANDROID
+ 	SDL_Quit();
+ #endif
++#if defined(__SWITCH2__)
++	appletSetCpuBoostMode(ApmCpuBoostMode_Normal);
++#endif
+ 
+ 	return retval;
+ }

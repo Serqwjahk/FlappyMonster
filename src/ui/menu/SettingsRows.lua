@@ -82,4 +82,9 @@ R.TABS = {
     { id = 'other',    label = 'settings.tab_other',    rows = { credits } },
 }
 
+-- (SWITCH 2: el boost de CPU, solo si el love.elf trae el módulo nativo — src/core/Switch2.lua —)
+if require('src/core/Switch2').available() then
+    table.insert(R.TABS[3].rows, switch('cpuBoost'))
+end
+
 return R

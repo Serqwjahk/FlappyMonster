@@ -4,6 +4,7 @@
 -- Lua y de texturas, llamadas de dibujo. Si los FPS caen y los ms de CPU son bajos, lo que falta es GPU.
 -- Ver docs/testing/performance.md.
 local Settings = require 'src/core/Settings'
+local Switch2  = require 'src/core/Switch2'
 
 local PerfOverlay = {}
 
@@ -38,6 +39,8 @@ function PerfOverlay.endDraw()
         lines[3] = string.format('dibujo %.1f ms (peor %.1f)', dr / frames, drMax)
         lines[4] = string.format('Lua %.1f MB  texturas %.0f MB', collectgarbage('count') / 1024, s.texturememory / 1048576)
         lines[5] = string.format('llamadas %d', s.drawcalls)
+        local cpu, gpu, ram, boost = Switch2.clocks()     -- (Switch 2: los relojes, para comparar con y sin boost)
+        if cpu then lines[6] = string.format('CPU %d GPU %d RAM %d MHz%s', cpu + 0.5, gpu + 0.5, ram + 0.5, boost and ' boost' or '') end
         acc, frames, upd, updMax, dr, drMax = 0, 0, 0, 0, 0, 0
     end
     if lines then
@@ -47,7 +50,7 @@ function PerfOverlay.endDraw()
         love.graphics.setShader()
         love.graphics.setFont(FONT_SMALL)
         love.graphics.setColor(0, 0, 0, 0.7)
-        love.graphics.rectangle('fill', 4, 4, 300, #lines * LINE_H + 8)
+        love.graphics.rectangle('fill', 4, 4, 360, #lines * LINE_H + 8)
         love.graphics.setColor(0.6, 1, 0.6, 1)
         for i, line in ipairs(lines) do love.graphics.print(line, 10, 8 + (i - 1) * LINE_H) end
         love.graphics.pop()

@@ -29,6 +29,7 @@ In game, **F1** shows hitboxes.
 make lovefile     # the portable .love (exactly the tracked game files)
 make win64        # Windows 64-bit executable
 make switch       # Nintendo Switch homebrew (.nro; needs devkitPro)
+make switch2      # Nintendo Switch 2 homebrew for kaiHEN (.nro; separate from switch, see docs/architecture/switch2.md)
 make android      # Android APK (needs ANDROID_HOME and a JDK; uses the love-android submodule)
 ```
 

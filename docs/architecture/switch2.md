@@ -3,11 +3,54 @@
 What we know about running the game on Switch 2 homebrew (kaiHEN), why it runs worse than on Switch 1, and what was
 measured or left open. General platform rules: [platforms](platforms.md). How to measure: [performance](../testing/performance.md).
 
-## Files
+## Build and install
 
-- `resources/switch2/love.elf`: love-nx 11.5-nx1 rebuilt with libounce + OunceVK. How to rebuild it:
-  `resources/switch2/dependencies.txt`.
-- `resources/switch/love.elf`: the Switch 1 build (libnx).
+`make switch` (Switch 1) is unchanged. `make switch2` is a separate target for a Switch 2 running kaiHEN (firmware
+23.0.1 only); it is not part of the published releases.
+
+```bash
+make switch2      # -> build/switch2/nro/FlappyMonster.nro and build/release/flappymonster-switch2.zip
+```
+
+It packs the same `game.love` as every other target into an NRO with the committed Switch 2 runtime
+`resources/switch2/love.elf`, so `make switch2` only needs devkitPro's `elf2nro` and `nacptool`. On the SD card it goes
+where it goes on Switch 1: `sdmc:/switch/flappymonster/FlappyMonster.nro`. To start it, launch kaiHEN, then open a native
+game while holding **R** (from the second launch it opens hbmenu) and pick the game.
+
+## The runtime (`resources/switch2/`)
+
+- `love.elf`: love-nx 11.5-nx1 (https://github.com/retronx-team/love-nx) rebuilt with libounce + OunceVK from
+  [ounce-devkit](https://github.com/ouncebrew/ounce-devkit).
+- `build_switch2.sh`: love-nx's `build.sh` with libounce's `switch2vars.sh` and CMake toolchain; LuaJIT built with
+  `-DLUAJIT_DISABLE_JIT`.
+- `love-switch2.patch`: changes to love-nx's `love.cpp`:
+  - at start-up, `mesa_glthread=true` and the FastLoad CPU boost; on exit, the boost goes back to normal;
+  - the native Lua module `switch2`: `setCpuBoost(on)`, `getCpuBoost()`, `getClocks()` → CPU, GPU, RAM MHz.
+- `dependencies.txt`: versions and steps.
+
+The game reaches the native module through `src/core/Switch2.lua`. On every other platform the module does not exist
+and that file does nothing. The game uses it in two places:
+- **Settings → Game → CPU BOOST** (`cpuBoost` in options.cfg, default on). The row only exists on Switch 2.
+- **The performance meter's clock line**: `CPU … GPU … RAM … MHz [boost]`.
+
+Rebuilding the runtime (only when love-nx, the patch or ounce-devkit change):
+
+```bash
+git clone --recursive --branch 11.5-nx1 https://github.com/retronx-team/love-nx.git && cd love-nx
+cp <repo>/resources/switch2/build_switch2.sh . && git apply <repo>/resources/switch2/love-switch2.patch
+podman run --rm -v "$PWD:/w:Z" -w /w ounce-devkit ./build_switch2.sh        # add --platform linux/amd64 on an ARM Mac
+aarch64-none-elf-strip --strip-debug -o <repo>/resources/switch2/love.elf dist-switch2/love.elf   # inside the image too
+```
+
+The `ounce-devkit` image is built from its repository: `podman build [--platform linux/amd64] -t ounce-devkit .`.
+On a Mac, podman runs in a VM (`podman machine init && podman machine start`), and devkitPro's image is x86-only, so
+it runs emulated and slowly.
+
+After rebuilding, check the NRO: it must contain `zink` and no `nvc0_` (that would be Switch 1's Mesa):
+`grep -aci zink build/switch2/nro/FlappyMonster.nro; grep -ac nvc0_ build/switch2/nro/FlappyMonster.nro`.
+
+Do not install ounce-devkit's `[ounce]` pacman repository on the host: OunceVK replaces devkitPro's `switch-mesa` and
+breaks Switch 1 builds. Use the image.
 
 ## Runtime facts (answers from a Switch 2 homebrew porter, 2026-12-21; measured on a console with probe apps, not with this game)
 
@@ -52,11 +95,11 @@ shrinks what Vulkan can use.
 
 ## Decisions and open items
 
-- **Prime suspect for "Switch 2 worse than Switch 1": the FastLoad boost halves the GPU clock.** If this game is
-  GPU-bound there (full-screen shaders, draw calls), the boost hurts it. Next step (needs the user and the console): an
-  A/B build of love-nx with and without FastLoad, the same slow level, F3 numbers (FPS, update / draw ms, draw calls).
-  If the build without the boost wins, either turn the boost off or make it a toggle: on in menus and loading, off
-  in gameplay.
+- **Prime suspect for "Switch 2 worse than Switch 1": the FastLoad boost halves the GPU clock.** The runtime's
+  comment says 306 MHz is "plenty for 2D at 720p", but that was measured with NSMBW, not with this game. If this game
+  is GPU-bound there (full-screen shaders, draw calls), the boost hurts it. To test it, without rebuilding: in the same
+  slow level, read the meter with Settings → Game → CPU BOOST on and off. If off wins, change the default. If each
+  setting wins somewhere, make it automatic: on in menus and loading, off in gameplay.
 - **JIT: low priority.** Possible through kaiHEN, but `perf JIT=1` on an ARM Mac was much worse (`caldera_roja`
   update 0.71 → 4.70 ms, see [performance](../testing/performance.md)). Writing our own JIT: rejected.
 - **Native Vulkan / drako3d backend for LÖVE: only if the measurements show Zink's per-draw-call cost dominates after
@@ -68,5 +111,8 @@ shrinks what Vulkan can use.
 
 ## History
 
+- 2026-12-21: the user's `switch2-runtime` branch (build script, glthread + boost patch, a SWITCH2 page now
+  folded into this page) merged; the runtime rebuilt on the Mac with the `switch2` Lua module, and the CPU BOOST
+  setting added.
 - 2026-12-21: the user asked about porting to C++, writing a JIT and moving to Vulkan; we asked a Switch 2 porter
   the questions above and recorded the answers. Nothing measured on the console with this game yet.

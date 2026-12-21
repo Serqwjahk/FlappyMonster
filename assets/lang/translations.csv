@@ -418,6 +418,7 @@ settings.row_signText,LETRA DE LOS CARTELES,SIGN TEXT,
 settings.row_cbSymbols,SÍMBOLOS PARA DALTÓNICOS,COLOUR-BLIND SYMBOLS,
 settings.row_edge,BORDE,EDGE,Borde de los personajes (src/fx/Edge.lua)
 settings.row_showPerf,MEDIDOR DE RENDIMIENTO,PERFORMANCE METER,
+settings.row_cpuBoost,BOOST DE CPU,CPU BOOST,Solo en Switch 2 (src/core/Switch2.lua)
 settings.row_credits,VER LOS CRÉDITOS,WATCH THE CREDITS,
 settings.desc_musicVol,El volumen de la música,How loud the music is,Filas: la línea de abajo
 settings.desc_sfxVol,El volumen de los efectos de sonido,How loud the sound effects are,
@@ -440,6 +441,7 @@ settings.val_edge_simple,SIMPLE,SIMPLE,
 settings.val_normal,NORMAL,NORMAL,
 settings.val_large,GRANDE,LARGE,
 settings.desc_showPerf,Muestra los fotogramas por segundo,Shows the frames per second,
+settings.desc_cpuBoost,CPU más rápida pero GPU a la mitad. Compara los FPS con el medidor,Faster CPU but half-speed GPU. Compare the FPS with the meter,
 settings.desc_credits,Quién hizo el juego,Who made the game,
 settings.val_hold,MANTENER,HOLD,
 settings.val_press,PULSAR,PRESS,
