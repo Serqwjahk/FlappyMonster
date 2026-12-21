@@ -61,7 +61,7 @@ the diff before committing anything they write.
   (`fx/flapburst-Sheet.png`) and the cracked wall (`world/flappy/crackwall.png`) (until 0.5.195 also the old 16x16 cage,
   now `make_cage.py`).
   `tools/art/ui/make_flappy_hud.py`: the Flappy HUD (`ui/flappy/hud-Sheet.png`) and the touch special button
-  (`ui/touch/special-Sheet.png`). `make_food_sprites.py --apply --only valle` writes only the Valley peach. Safe to
+  (`ui/touch/special-Sheet.png`). `make_food_sprites.py --apply --only valle` writes only the Valley peach (`--only pantano`: the Swamp mushroom, 0.5.344). Safe to
   re-run (nothing hand-edited yet).
 - `tools/art/ui/make_flappy_map.py` (Plan 5b): the Flappy ZONE MAP art in `assets/images/flappy/map/` (`valle_bg`,
 - `tools/art/ui/make_flappy_map_swamp.py` (0.5.343): the Swamp's zone map in `assets/images/flappy/map/` (`pantano_bg`, `pantano_pillar` — a mossy trunk —, `pantano_nest-Sheet`, `pantano_boss-Sheet` — the Swamp-Sucker small —, `pantano_shop-Sheet`, `pantano_sign`); imports `make_flappy_map.py`, `make_swamp_sky.py` and `make_swampsucker.py`. Preview `FlappyMonster_pruebas/pantano/mapa_vista_previa.png`; `--apply` writes what does not exist, `--force` overwrites. Not hand-edited.

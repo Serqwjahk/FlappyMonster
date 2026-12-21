@@ -47,6 +47,7 @@ local function shot(path)
     -- (TIME: la hora del nivel, para ver un fondo a las tres horas sin tocar el nivel)
     if os.getenv('TIME') and os.getenv('TIME') ~= '' then data.time = os.getenv('TIME') end
     local level = Level.fromData(data)
+    level.id = level.id or path:match('([^/]+)%.json$')     -- (como Level.new: la comida de su zona Flappy, p. ej.)
     local es = {}
     for _, pl in ipairs(level.entities) do es[#es + 1] = Entities.create(pl) end
     level.liveEntities, level.players = es, {}

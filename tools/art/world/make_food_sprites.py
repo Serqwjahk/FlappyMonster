@@ -5,6 +5,7 @@
 #   costa      piña              fortaleza  muslo asado        nieve   polo de hielo
 #   cueva      bayas luminosas   volcan     guindilla
 #   valle      melocotón (la zona 1 de la campaña Flappy, el Valle de los Pilares: src/flappy/Zones.lua `food`)
+#   pantano    seta (la zona 2 de la campaña Flappy, el Pantano), con un poco de musgo en el pie
 #   python3 tools/art/world/make_food_sprites.py [--apply] [--only <id>]   (sin --apply: solo la vista previa en
 #   FlappyMonster_pruebas/comida/; --only: escribe solo esa comida y no toca las demás)
 import os, sys
@@ -39,6 +40,10 @@ FOODS = {
         "................", "................", "................", ".......gG.......", ".......g........", "......oooo......",
         ".....oPPppo.....", "....oPpppdpo....", "....oppppdpo....", "....oppppddo....", "....opppppdo....", ".....oppddo.....",
         "......oooo......", "................", "................", "................"]),
+    'pantano': (dict(o=O, C='e0a86a', c='b46e3c', d='7a4224', w='f8ecd0', S='f4e8cc', s='c8b08a', G='99e550', g='37946e'), [
+        "................", "................", "......oooo......", "....ooCCccoo....", "...oCCwCcccdo...", "..oCcCccccwcdo..",
+        "..occcwcccccdo..", "..oddccccccddo..", "...ooddddddoo...", ".....oSSsso.....", ".....oSSsso.....", ".....oSSsso.....",
+        "....oGgSsgGo....", ".....oooooo.....", "................", "................"]),
 }
 
 

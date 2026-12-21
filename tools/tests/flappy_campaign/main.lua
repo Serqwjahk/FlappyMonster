@@ -97,7 +97,7 @@ function cases.zonas()
     local Level = require 'src/world/level/Level'
     local Model = require 'src/editor/EditorModel'
     local n, bad, zoneBg = 0, {}, {}
-    -- (la zona EN OBRAS — Zones.PENDING — pasa las mismas reglas, menos la comida, que aún no tiene)
+    -- (la zona EN OBRAS — Zones.PENDING — pasa las mismas reglas, también la comida de su zona: Zones.zoneOf)
     local lists = {}
     for z = 1, Zones.count() do lists[z] = Zones.nodes(z) end
     if Zones.PENDING then
@@ -126,7 +126,8 @@ function cases.zonas()
                     if e.type == 'apple' then
                         food = food + 1
                         local skin = require('src/world/entities/types/items/apple').class.skinFor(e.props, lv)
-                        if Zones.get(z) and skin ~= Zones.get(z).food then bad[#bad + 1] = node.id .. ' (comida ' .. tostring(skin) .. ')' end
+                        local ZZ = Zones.zoneOf(node.id)
+                        if ZZ and skin ~= ZZ.food then bad[#bad + 1] = node.id .. ' (comida ' .. tostring(skin) .. ')' end
                     end
                 end
                 -- (el muro TAPA algo: la casilla de detrás de su fila de arriba no se alcanza desde delante del muro

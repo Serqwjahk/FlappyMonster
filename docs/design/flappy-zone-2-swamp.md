@@ -46,5 +46,6 @@ and vines in the lower gallery, the same in the Valley's ledges and tunnels, and
 
 Boss: built in 0.5.342 (`pantano_chupacienagas`, [swampsucker](../bosses/swampsucker.md)); the user played it: "todo ok".
 Map: built in 0.5.343 ([flappy-campaign § The zone map](../gameplay/flappy-campaign.md#the-zone-map-plan-5b)), with a shop (`strength`, `small`, `magnet_items`).
-Still needed: food skin, music (fresh-context
+Food: a mushroom (`food_pantano.png`, 0.5.344).
+Still needed: music (fresh-context
 composer). Order: bubble + mud in one test stage → the user judges the feel → stages → boss → look and music.

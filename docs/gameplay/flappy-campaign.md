@@ -140,7 +140,9 @@ while Adventure is locked, its saves do not count.
   shortcut or a gallery with a cage (`flappy_lib`, below). Since the burst spends ALL the charge and a wall absorbs it,
   the charge for a cage behind a wall must be inside, after the wall (`flappy_flight cargas`).
 - **Food:** a Flappy level's `apple` with skin `auto` takes its zone's `food` (`Zones.LIST`, via `level.id`, the level's
-  file name set by `Level.new`); the Valley's is a peach (`food_valle.png`).
+  file name set by `Level.new`; `Zones.zoneOf` also finds the zone in progress, `Zones.PENDING`); the Valley's is a peach
+  (`food_valle.png`), the Swamp's a mushroom (`food_pantano.png`, 0.5.344). A new food image also needs its frame and
+  anim in `assets/anim/items.json` (`food_<id>`), or `Apple.loadAssets` fails.
 - **HUD:** `src/ui/FlappyHud.lua` — hearts (always visible) and the charge meter under score / time; lives stay top
   right.
 - Stage objects come from `tools/levelgen/flappy_lib.py`: `at_gaps` (charges / food at the centre of chosen pillar

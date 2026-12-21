@@ -17,6 +17,7 @@ local FILES = {
     jungla = 'assets/images/items/food_jungla.png',
     estelar = 'assets/images/items/food_estelar.png',     -- (la Vía Estelar: una carambola, la fruta estrella)
     valle = 'assets/images/items/food_valle.png',          -- (la campaña Flappy: el Valle de los Pilares, un melocotón)
+    pantano = 'assets/images/items/food_pantano.png',      -- (la campaña Flappy: el Pantano, una seta)
 }
 local GLOW = { cueva = { 0.4, 1, 0.9 } }             -- (las que brillan: color de su luz)
 local imgs
@@ -36,8 +37,8 @@ function Apple.skinFor(props, level)
     local skin = props and props.skin
     if level and level.flappy and (skin == nil or skin == 'auto') then
         local Zones = require 'src/flappy/Zones'
-        local z = level.id and Zones.find(level.id) or 1
-        local food = (Zones.get(z) or Zones.get(1)).food
+        local Z = level.id and Zones.zoneOf(level.id)
+        local food = (Z or Zones.get(1)).food
         if FILES[food] then return food end
     end
     local id = require('src/world/level/Isles').of(level, skin)
@@ -80,11 +81,11 @@ end
 
 local skinOpts = { { value = 'auto', label = 'Auto' }, { value = 'pradera', label = 'Manzana' }, { value = 'costa', label = 'Piña' },
                    { value = 'fortaleza', label = 'Muslo' }, { value = 'nieve', label = 'Polo' }, { value = 'cueva', label = 'Bayas' },
-                   { value = 'volcan', label = 'Guindilla' }, { value = 'jungla', label = 'Plátanos' }, { value = 'estelar', label = 'Carambola' }, { value = 'valle', label = 'Melocotón (Flappy)' } }
+                   { value = 'volcan', label = 'Guindilla' }, { value = 'jungla', label = 'Plátanos' }, { value = 'estelar', label = 'Carambola' }, { value = 'valle', label = 'Melocotón (Flappy)' }, { value = 'pantano', label = 'Seta (Flappy)' } }
 return {
     name = 'apple', label = 'Comida', category = 'Objetos',
     description = 'Coleccionable: devuelve 1 de vida (PS); con la vida llena, +20 puntos. Su aspecto sale de la isla del nivel '
-               .. '(manzana, piña, muslo, polo, bayas, guindilla) o se elige a mano.',
+               .. '(manzana, piña, muslo, polo, bayas, guindilla; en Flappy, la de su zona: melocotón, seta) o se elige a mano.',
     class = Apple,
     pickup = { heal = 1, score = 20 },
     traits = { wantsLevel = true },
