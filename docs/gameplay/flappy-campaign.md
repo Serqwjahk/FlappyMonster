@@ -339,3 +339,9 @@ on the ledge, lamps and vines in the lower gallery (see the rule in [The Valley'
 - **Trunks:** the `pillar` tile draws a trunk in a level with mud.
 - The pilot of `flappy_flight` looks 1.4 s ahead for vines, lamps and gas and mashes 7-8 presses per second. It ends the three stages with 2, 2 and 3 HP, no healing.
   `TRACE=1` prints every hit. Difficulty and fun: only a person can judge them.
+
+### The Swamp's boss stage (0.5.342)
+
+`pantano_chupacienagas` (`Zones.PENDING.boss`; generator `tools/levelgen/levels_flappy_pantano_boss.py`): a run-up of 7 trunk gaps with 3 charges, an
+apple and 2 vents, then the `swampsucker` arena (music `tuffi`) with 2 more vents feeding it gas. `flappy_campaign zonas` checks it as a boss node of the
+pending zone (zone, boss inside, no cage needed). The fight: [swampsucker](../bosses/swampsucker.md).

@@ -10,6 +10,7 @@
 --                 pilar y si le hacen daño a quien lleva
 --     'fuse'      le ha llegado el fuego de otra: explota T.FUSE_T s después (la cadena se ve)
 --     'exploding' fogonazo
+--   Lo que ASPIRA (src/world/systems/Pull.lua, el Chupaciénagas) también la lleva mientras sube; `swallow()` se la traga.
 --   La RÁFAGA del ataque especial (onSpecialHit) o cualquier explosión (onBlast) la hacen EXPLOTAR: Explosions.blast a
 --   T.BLAST casillas: quita 1 al que esté cerca (quien va DENTRO también), enciende las burbujas vecinas y abre los
 --   troncos podridos (crackwall con breakBy = 'blast').
@@ -72,6 +73,13 @@ function Bubble:pop()
     for _ = 1, 5 do Entity.emitFx('gas_puff', self.x, self.y) end
 end
 
+-- Se la traga algo (la boquilla del Chupaciénagas): desaparece sin fuego; si llevaba a alguien, lo suelta
+function Bubble:swallow()
+    self:release()
+    self.alive = false
+    for _ = 1, 3 do Entity.emitFx('gas_puff', self.x, self.y) end
+end
+
 function Bubble:explode(level)
     if self.state == 'exploding' then return end
     self:release()
@@ -122,7 +130,10 @@ function Bubble:updateCustom(dt, level)
         self.x, self.y = pa.x, pa.y + 10                        -- (el centro de lo que se ve del monstruo)
     else
         self.lifeT = self.lifeT + dt
-        self.y = self.y - T.RISE * dt
+        -- (lo que aspira también se la lleva: src/world/systems/Pull.lua)
+        local pvx, pvy = require('src/world/systems/Pull').at(level, self.x, self.y, self)
+        self.baseX = self.baseX + pvx * dt
+        self.y = self.y - T.RISE * dt + pvy * dt
         self.x = self.baseX + math.sin(self.lifeT * 2.4) * T.WOBBLE
         for _, pa in ipairs(level.players or {}) do
             if pa.flight and not pa.dying and pa.alive ~= false and not pa.frozen and not pa.gasBubble and (pa.gasT or 0) <= 0 then

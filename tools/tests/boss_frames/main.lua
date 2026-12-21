@@ -174,6 +174,11 @@ function love.load()
             hitDone.nc = t
             boss:onSpecialHit(2, pa)
         end
+        -- Chupaciénagas: con gas dentro (se tragó una burbuja) una ráfaga lo enciende; ahogado, otra de 3 al segundo (para
+        -- ver el ahogo y la huida; NOBOMB=1: sin ráfagas, para ver la fase 2 soplando con RAGE=1)
+        if boss.def.name == 'swampsucker' and boss:isActive() and boss.inv <= 0 and not os.getenv('NOBOMB') then
+            if (boss.gas or 0) > 0 or (boss.state == 'choke' and boss.deadTimer > 1.1) then boss:onSpecialHit(3, pa) end
+        end
         -- (FROM=s: no captura antes de esos s — p. ej. El Groove, su pista de baile a los 77 s —)
         local shotState = (os.getenv('FOCUS') == 'small' and boss.focusSmall) and boss.focusSmall.state or boss.state
         -- (ENTSTATE=tipo:estado: captura cuando una entidad de ese tipo está en ese estado, centrada en ella)

@@ -235,6 +235,7 @@ v142: packed snow hides things (`buries`, like suspicious sand).
 v143-144: the Mirror's Mind bosses (`mirror_mind`, then `mirror_hero`).
 v148: two new Starway levels (`nubes_de_cristal`, `observatorio_estelar`) in the online race list.
 v178: the balloon fish is 3 tiles wide and flies off (state `back`, `outDir` packed); Arrecife Globo, the user's edits (0.5.337).
+v180: new types `swampsucker`, `swampspit` (the Swamp's boss; Flappy only) (0.5.342).
 v179: new types `gasvent`, `gasbubble`, `vine`, `sparklamp` (Flappy only, but the damage-source index lists every type) (0.5.339).
 v177: the pump and the ridable balloon fish (`pump`, `balloonfish`), Arrecife Globo changed (0.5.336).
 v176: Templo de los Pesos, the user's edits (another entity list) (0.5.335).

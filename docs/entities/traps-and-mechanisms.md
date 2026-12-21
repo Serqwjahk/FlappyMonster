@@ -302,6 +302,11 @@ generic moving platform on a cable"). Both generic: any island can use them. Har
 ### Net-launcher (`traps/netlauncher.lua`, Flappy campaign only)
 Ground turret of the Evil Monster: glows 0.6 s, then fires a straight net upward (`netshot.launch` vertical mode) every 3.5 s (`trapPace`); `diesToSpecial` lets the special blast destroy it. Full description: [flappy-campaign](../gameplay/flappy-campaign.md#evil-monster-machines-plan-5b).
 
+### Swamp-Sucker spit (`traps/swampspit.lua`, Flappy campaign only)
+Reserve minion of the Swamp-Sucker, spat from its nozzle while it blows: a mud blob (arc; −1 and `pa.heavyT`) or a log (straight; −1; the burst breaks
+it and stops). Splats on pillars, solids, the mud and the zone's sides. Same section of the boss page: [swampsucker](../bosses/swampsucker.md). The
+generic PULL (`src/world/systems/Pull.lua`, an entity's `pullAt`) is described there and in [player § Flight](../gameplay/player.md#flight-flappy-levels).
+
 ### Avalanche (`traps/avalanche.lua`, "Alud", Trampas)
 
 - A SNOW CHUTE: a band of `width` columns from the entity cell to the right, up to `length` tiles down. Placed on the

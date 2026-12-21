@@ -282,6 +282,17 @@
     {"id": "gasWrap", "file": "assets/sounds/flappy/gas_wrap.wav", "note": "Flappy: una burbuja de gas te envuelve · no escuchado aún"},
     {"id": "gasPop", "file": "assets/sounds/flappy/gas_pop.wav", "note": "Flappy: la burbuja de gas revienta sin fuego · no escuchado aún"},
     {"id": "vineCut", "file": "assets/sounds/flappy/vine_cut.wav", "note": "Flappy: la ráfaga corta una liana · no escuchado aún"},
-    {"id": "lampSpark", "file": "assets/sounds/flappy/lamp_spark.wav", "note": "Flappy: el farol suelta chispas · no escuchado aún"}
+    {"id": "lampSpark", "file": "assets/sounds/flappy/lamp_spark.wav", "note": "Flappy: el farol suelta chispas · no escuchado aún"},
+    {"id": "suckRev", "file": "assets/sounds/bosses/swampsucker/suck_rev.wav", "note": "Chupaciénagas: aviso de aspirar: el motor se revoluciona · no escuchado aún"},
+    {"id": "suckAir", "file": "assets/sounds/bosses/swampsucker/suck_air.wav", "note": "Chupaciénagas: aspirando: aire que entra (limitado) · no escuchado aún"},
+    {"id": "gasGulp", "file": "assets/sounds/bosses/swampsucker/gas_gulp.wav", "note": "Chupaciénagas: se traga una burbuja de gas · no escuchado aún"},
+    {"id": "chokeBang", "file": "assets/sounds/bosses/swampsucker/choke_bang.wav", "note": "Chupaciénagas: el gas se enciende dentro: estampido sordo · no escuchado aún"},
+    {"id": "cough", "file": "assets/sounds/bosses/swampsucker/cough.wav", "note": "Chupaciénagas: tose humo negro (ahogado) · no escuchado aún"},
+    {"id": "clang", "file": "assets/sounds/bosses/swampsucker/clang.wav", "note": "Chupaciénagas: un golpe sin gas dentro no le hace nada: chapa · no escuchado aún"},
+    {"id": "blowRev", "file": "assets/sounds/bosses/swampsucker/blow_rev.wav", "note": "Chupaciénagas: aviso de soplar (fase 2) · no escuchado aún"},
+    {"id": "spitMud", "file": "assets/sounds/bosses/swampsucker/spit_mud.wav", "note": "Chupaciénagas: escupe una plasta de barro · no escuchado aún"},
+    {"id": "spitLog", "file": "assets/sounds/bosses/swampsucker/spit_log.wav", "note": "Chupaciénagas: escupe un tronco · no escuchado aún"},
+    {"id": "bagRip", "file": "assets/sounds/bosses/swampsucker/bag_rip.wav", "note": "Chupaciénagas: la bolsa se rasga (fase 2) · no escuchado aún"},
+    {"id": "motorPutt", "file": "assets/sounds/bosses/swampsucker/motor_putt.wav", "note": "Chupaciénagas: el motor al ralentí (limitado) · no escuchado aún"}
   ]
 }

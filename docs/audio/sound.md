@@ -171,6 +171,11 @@ stay byte-identical. Noise and sines only; ≈ −12 dBFS (squeak and leak −15
 `bombIgnite`, `gustPop` and `megaWindup` on this boss. Never listened to by a person. Previews:
 `FlappyMonster_pruebas/netcopter/sonidos/`. The hit shake is the fx `shake_tick` (0.15 s).
 
+`tools/sounds/swampsucker.py --apply` → `assets/sounds/bosses/swampsucker/`, the Swamp-Sucker (0.5.342): `suckRev` (the motor revs before
+sucking), `suckAir` (the suck, every 0.5 s), `gasGulp` (a bubble swallowed), `chokeBang` (the gas lit), `cough` (choking, twice), `clang` (a hit
+without gas, rate-limited 0.25 s), `blowRev`, `spitMud`, `spitLog`, `bagRip` (phase 2) and `motorPutt` (idle motor, every 0.45 s). Noise and
+sines (reuses netcopter.py's helpers); ≈ −12 dBFS (putt −16, suck air −15, cough −13). Never listened to by a person.
+
 ## The 0.5.96 enemies' sounds
 
 `tools/sounds/jungle_enemies.py` → `assets/sounds/enemies/{mole,piranha,carnivoreplant}/`: `moleDig` (the mound moving:

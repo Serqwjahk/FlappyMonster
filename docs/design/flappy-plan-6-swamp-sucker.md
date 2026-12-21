@@ -1,4 +1,4 @@
-# Flappy campaign — Plan 6: the Swamp-Sucker, the Swamp's boss (design, waiting for the user's approval)
+# Flappy campaign — Plan 6: the Swamp-Sucker, the Swamp's boss (approved; built in 0.5.342, waiting for the user to play it)
 
 <!-- project_check: future-paths (this plan names files that do not exist yet) -->
 
@@ -67,3 +67,15 @@ stage `pantano_chupacienagas` (the zone's `boss`). All Flappy-only (`flappyOnly`
    release. The user plays it.
 
 **Not judged by a person until the user plays:** feel of the pull, timings, art, sounds.
+
+## As built (0.5.342)
+
+All four tasks done; the page is [swampsucker](../bosses/swampsucker.md). Differences from the text above:
+- The minion is `swampspit` (one type: the mud blob AND the log), not `mudblob`.
+- The pull hook is `pullAt(x, y, who)` → a SPEED added to that step's movement (`src/world/systems/Pull.lua`), not an
+  acceleration: it ends the moment the sucking stops.
+- No `onFire` hook: the boss's own `damage(n, kind)` sorts fire kinds (`special`, `reflect`, `blast`) — the one place.
+  Fire reaches the nozzle too through the new generic `targetBoxes()` (burst and `Explosions`).
+- The ignite bang (−2) is a normal hit taken before the choke, so the choke still allows ONE more hit (the base rule
+  «one hit per opening»): "the burst deals its charge, returned bombs 2" holds for one hit per choke.
+- Pull tests live in `swampsucker_rules` (`tiron`), not `flappy_flight`.

@@ -15,6 +15,7 @@ startup_intro
 menu_flow
 flappy_flight
 netcopter_rules
+swampsucker_rules
 flappy_campaign
 powerup_wheel
 flyers
@@ -116,3 +117,4 @@ online_boss LEVEL=assets/levels/mashup_cangrejos.json NOSHOTS=1 SECS=115 MASHUP=
 
 solo: gloomy_rules
 solo: perf N=240 PROFILE=0
+boss_intro LEVEL=assets/levels/pantano_chupacienagas.json SECS=40

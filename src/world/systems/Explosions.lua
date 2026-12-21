@@ -33,6 +33,17 @@ local function boxDist(x, y, b)
     return math.sqrt(dx * dx + dy * dy)
 end
 Explosions.boxDist = boxDist
+-- Lo cerca que está una entidad: de su caja o, si tiene `targetBoxes` (varias cajas que el fuego puede tocar — el
+-- Chupaciénagas: la máquina y la boquilla —), de la más cercana (lo mismo que mira la ráfaga de PlayerFlight)
+local function entDist(x, y, e)
+    if e.targetBoxes then
+        local d = math.huge
+        for _, b in ipairs(e:targetBoxes()) do d = math.min(d, boxDist(x, y, b)) end
+        return d
+    end
+    return boxDist(x, y, e:getOuterBounds())
+end
+Explosions.entDist = entDist
 
 -- Empuja al jugador lejos de la explosión (k = 0 lejos .. 1 cerca)
 local function pushPlayer(pa, x, y, k)
@@ -69,9 +80,9 @@ function Explosions.blast(level, x, y, radii, source)
     -- Entidades: bombas (se encienden), enemigos (fuera / aturdidos)
     for _, e in ipairs(level.liveEntities or {}) do
         -- (lo que una explosión ABRE aunque no se toque como un enemigo: el tronco podrido — crackwall, breakBy = 'blast' —)
-        if e.alive and e.onBlastOpen and boxDist(x, y, e:getOuterBounds()) <= hurtR then e:onBlastOpen() end
+        if e.alive and e.onBlastOpen and entDist(x, y, e) <= hurtR then e:onBlastOpen() end
         if e ~= source and e.alive and not (e.isGhost and e:isGhost()) then
-            local d = boxDist(x, y, e:getOuterBounds())
+            local d = entDist(x, y, e)
             local dir = (e.x >= x) and 1 or -1
             if radii.bossHit and e.def and e.def.boss and e.damage then
                 if d <= hurtR then e:damage(1, 'blast') end

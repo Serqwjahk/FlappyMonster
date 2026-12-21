@@ -27,6 +27,7 @@ local FLY_GRAVITY = 1350    -- px/s² (el Flappy de siempre: 1800)
 local FLY_FLAP    = -450    -- px/s del aleteo (el Flappy de siempre: -480)
 local FLY_ACC    = 12       -- lo rápido que llega a esa velocidad (1/s)
 local MAX_FALL   = 900      -- px/s cayendo como mucho
+local HEAVY_G, HEAVY_FLAP = 1.35, 0.8   -- pesado (pa.heavyT, una plasta de barro): ×gravedad, ×aleteo
 local EDGE_HOP   = -560     -- px/s del bote al caer por el borde de abajo o posarse en algo sólido
 local GLIDE_FPS  = 6
 local HOVER_FLAP = -170     -- px/s del aleteo pequeño con que se queda en su sitio sin control (entrada de un jefe)
@@ -91,8 +92,14 @@ function PlayerAdventure:updateBursts(dt, level)
         if not done and level then
             for _, e in ipairs(level.liveEntities or {}) do
                 if e.alive and not b.hit[e] and e.onSpecialHit then
-                    local o = (e.burstBounds or e.getOuterBounds)(e)          -- (burstBounds: lo que toca la ráfaga, si es más que su cuerpo)
-                    if b.x + BURST_R > o.x and b.x - BURST_R < o.x + o.w and b.y + BURST_R > o.y and b.y - BURST_R < o.y + o.h then
+                    -- (burstBounds: lo que toca la ráfaga, si es más que su cuerpo; targetBoxes: varias cajas — el Chupaciénagas: la
+                    --  máquina y la boquilla —, lo mismo que mira Explosions)
+                    local function inside(o) return b.x + BURST_R > o.x and b.x - BURST_R < o.x + o.w and b.y + BURST_R > o.y and b.y - BURST_R < o.y + o.h end
+                    local touch = false
+                    if e.targetBoxes then
+                        for _, o in ipairs(e:targetBoxes()) do if inside(o) then touch = true; break end end
+                    else touch = inside((e.burstBounds or e.getOuterBounds)(e)) end
+                    if touch then
                         b.hit[e] = true
                         if e:onSpecialHit(b.power, self, dir) then done = true; break end
                     end
@@ -124,6 +131,9 @@ end
 function PlayerAdventure:updateFlight(dt, level, pJump, inX)
     self.crouching, self.gpPhase, self.dropping, self.jumpBufT = false, nil, false, 0
     if self.hurtT > 0 then self.hurtT = math.max(0, self.hurtT - dt) end
+    -- PESADO (una plasta de barro del Chupaciénagas, traps/swampspit.lua): más gravedad y aleteos más cortos un momento
+    local heavy = (self.heavyT or 0) > 0
+    if heavy then self.heavyT = self.heavyT - dt end
     local stunned = (self.stunT or 0) > 0 or (self.ctrlLockT or 0) > 0
     if stunned then inX = 0 end
 
@@ -170,7 +180,7 @@ function PlayerAdventure:updateFlight(dt, level, pJump, inX)
 
     -- Aleteo: siempre se puede (no gasta saltos)
     if pJump and not stunned then
-        self.vy = FLY_FLAP
+        self.vy = FLY_FLAP * (heavy and HEAVY_FLAP or 1)
         self.puff = PUFF_SCALE
         Sound.play('jump')
     end
@@ -181,10 +191,13 @@ function PlayerAdventure:updateFlight(dt, level, pJump, inX)
     if self.gasBubble then inX = 0 end
     local want = ws + (inX > 0 and FLY_SPD or (inX < 0 and -(FLY_SPD + ws) or 0))
     self.vx = self.vx + (want - self.vx) * math.min(1, FLY_ACC * dt)
-    self.vy = math.min(MAX_FALL, self.vy + FLY_GRAVITY * dt)
+    self.vy = math.min(MAX_FALL, self.vy + FLY_GRAVITY * (heavy and HEAVY_G or 1) * dt)
     if self.gasBubble then self.vy = -self.gasBubble.T.LIFT end
 
-    self:moveSteps(level, self.vx * dt, self.vy * dt)
+    -- TIRÓN de lo que aspira o sopla (src/world/systems/Pull.lua): se suma a lo que se mueve este paso, sin quedarse en vx/vy
+    local pvx, pvy = 0, 0
+    if level and not self.frozen and not self.gasBubble then pvx, pvy = require('src/world/systems/Pull').at(level, self.x, self.y, self) end
+    self:moveSteps(level, (self.vx + pvx) * dt, (self.vy + pvy) * dt)
     if self.dying then return end
 
     -- No se queda atrás: el borde izquierdo de la ventana lo lleva (si no hay un bloque ni un CUERPO sólido en medio

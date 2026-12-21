@@ -103,6 +103,7 @@ function cases.zonas()
     if Zones.PENDING then
         local l = {}
         for _, id in ipairs(Zones.PENDING.stages) do l[#l + 1] = { id = id } end
+        if Zones.PENDING.boss then l[#l + 1] = { id = Zones.PENDING.boss, boss = true } end
         lists[#lists + 1] = l
     end
     for z = 1, #lists do
@@ -332,7 +333,10 @@ function cases.premios()
     local Level = require 'src/world/level/Level'
     local ids = {}
     for z = 1, Zones.count() do for _, node in ipairs(Zones.nodes(z)) do ids[#ids + 1] = node.id end end
-    if Zones.PENDING then for _, id in ipairs(Zones.PENDING.stages) do ids[#ids + 1] = id end end
+    if Zones.PENDING then
+        for _, id in ipairs(Zones.PENDING.stages) do ids[#ids + 1] = id end
+        if Zones.PENDING.boss then ids[#ids + 1] = Zones.PENDING.boss end
+    end
     local bad, seen, msgs = {}, 0, {}
     for _, id in ipairs(ids) do
         local lv = Level.new(Zones.path(id))
