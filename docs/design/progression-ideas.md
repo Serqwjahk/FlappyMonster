@@ -28,7 +28,7 @@ for the doors that remain.
 | 3 | **Your echo** | a bell records your next seconds; then a ghost repeats them and weighs, presses and holds like you: you cooperate with yourself | `templo_del_eco` | new system, the most expensive online (§ 7: BUILT 0.5.324) |
 | 4 | **The enemy is the tool** (BUILT 0.5.323, § 6) | no switch: bait a Beetle into charging the cracked wall | `templo_de_los_pesos` | new reaction of the Beetle + a wall for Adventure |
 | 5 | **One seed, three places** | carry one seed; each planting spot opens a different route, all reach the end | `senda_del_dosel` (no door today) | level work (§ 8: BUILT 0.5.326) |
-| 6 | **The way closes behind** | everything starts open and collapses / freezes / fills as you pass: choose a branch, no return | `bajo_el_hielo` | level work + maybe a collapsing tile (§ 9: BUILT 0.5.328) |
+| 6 | **The way closes behind** | everything starts open and collapses / freezes / fills as you pass: choose a branch, no return | `bajo_el_hielo` | level work + maybe a collapsing tile (§ 9: built 0.5.328, reverted by the user; `freezehole` kept) |
 | 7 | **Any two of three** | a central room shows three wings; two are enough, in any order, each changes the room | `cavernas_cristal` | level work + a counter |
 | 8 | **The toll** | the way is open, but you must give something up: leave the helmet, or go light over a weak bridge | `caldera_roja` | level work + weak bridge |
 | 9 | **The level is the machine** | the player redirects the belts, and the factory itself carries them to the next room | `fabrica_morteros` | level work + reversible belt |
@@ -171,7 +171,12 @@ The user chose, on the draft: **the three spots spread along the level** (not si
 - PATCHED (`tools/levelgen/dosel_semilla.py`, then `dosel_sin_puente.py`), never rebuilt: `levels_jungle_1.py` would erase it. The user plays it and
   decides; the solver does not plant seeds.
 
-## 9. Idea 6, the way closes behind: `bajo_el_hielo` (BUILT 0.5.328, the user's direction 2026-12-20)
+## 9. Idea 6, the way closes behind: `bajo_el_hielo` (BUILT 0.5.328, REVERTED 0.5.329 by the user)
+
+**The user's verdict after playing it (2026-12-20):** "better leave it as it was before, the new mechanic did not quite
+convince me in practice", BUT keep the freezing mechanic (`freezehole`), it may be useful later. 0.5.329 restored the
+level exactly as before 0.5.328 (door and Activator included); `freezehole`, its test and `tut.freezehole` stay.
+What follows is what was built and rejected.
 
 The user chose, on the draft: **a hole stays frozen for good** (not reopening after a while).
 

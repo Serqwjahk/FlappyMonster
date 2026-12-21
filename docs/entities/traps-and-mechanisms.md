@@ -165,7 +165,8 @@ water (a fill of the connected water cells finds no other cell with air above), 
 Decided by whoever runs the level (single player, server); the new cells reach clients as `tile` events of kind `set`;
 its state (`open` → `crust` → `sealed`) travels when sealed. (Not `frozen`: that name is the base's iced-enemy state.)
 Sound `iceFreeze`, particles `ice_crack` / `ice_freeze`; no image of its own (what is left is the level's ice).
-Used in Bajo el Hielo ([progression-ideas § 9](../design/progression-ideas.md)). Harness `mechanics`: `hielo_cierra`.
+Built for Bajo el Hielo ([progression-ideas § 9](../design/progression-ideas.md)); the user played it and preferred the
+level as it was, but asked to KEEP the mechanic for later (0.5.329): it is in no level now. Harness `mechanics`: `hielo_cierra`.
 
 ## Echo Bell (`echobell`, 0.5.324)
 

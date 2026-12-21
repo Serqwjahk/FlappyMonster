@@ -7934,7 +7934,7 @@ function cases.dosel_semilla()
 end
 
 -- EL AGUJERO QUE SE CONGELA (progression-ideas § 9): tirarse por uno lo cierra para siempre a los 1,5 s (hielo); el que
--- es la última salida de su agua no se cierra; en Bajo el Hielo cada agujero tiene otra salida al empezar
+-- es la última salida de su agua no se cierra (no está en ningún nivel: Bajo el Hielo volvió a como estaba, 0.5.329)
 function cases.hielo_cierra()
     local parts, ok = {}, true
     local function want(c, msg) parts[#parts + 1] = (c and '' or 'NO ') .. msg; ok = ok and c end
@@ -7958,17 +7958,6 @@ function cases.hielo_cierra()
     want(h2.state == 'open', 'el otro sigue abierto')
     dive(14)
     want(h2.state == 'open' and name(level, 14, 7) ~= 'ice', 'la última salida no se cierra (' .. h2.state .. ')')
-    -- el nivel
-    local lv = Level.new('assets/levels/bajo_el_hielo.json')
-    local n, bad = 0, {}
-    for _, pl in ipairs(lv.entities) do
-        if pl.type == 'freezehole' then
-            n = n + 1
-            local e = Entities.create(pl)
-            if not e:otherExit(lv) then bad[#bad + 1] = tostring(pl.col) end
-        end
-    end
-    want(n == 6 and #bad == 0, ('Bajo el Hielo: %d agujeros, sin otra salida: %s'):format(n, #bad == 0 and 'ninguno' or table.concat(bad, ' ')))
     check('hielo_cierra', ok, table.concat(parts, '; '))
 end
 
