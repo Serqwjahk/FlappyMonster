@@ -8,6 +8,8 @@ local Shops = {}
 Shops.LIST = {
     -- 1 El Valle de los Pilares (Plan 5b): lo básico
     valle = { { id = 'shield', price = 300 }, { id = 'heart', price = 400 }, { id = 'magnet_points', price = 250 } },
+    -- 2 El Pantano (0.5.343): los siguientes, algo más caros
+    pantano = { { id = 'strength', price = 450 }, { id = 'small', price = 350 }, { id = 'magnet_items', price = 300 } },
 }
 
 -- Lo que vende la tienda de la zona z (su índice en Zones) → { { id, price }, ... } (vacía si no tiene)

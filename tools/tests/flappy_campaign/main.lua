@@ -231,8 +231,18 @@ function cases.zonas()
     end
     -- (el MAPA de cada zona: su arte existe, cada nodo tiene su sitio dentro de la pantalla y, si la zona vende algo,
     --  el nido del mercader también; ningún par de sitios se pisa —a 1280 de ancho, cajas de 96 px—)
-    for z = 1, Zones.count() do
-        local M, Z = Zones.get(z).map, Zones.get(z)
+    --  (también la zona EN OBRAS, si ya tiene mapa)
+    local maps = {}
+    for z = 1, Zones.count() do maps[#maps + 1] = { Z = Zones.get(z), nodes = Zones.nodes(z), sells = #require('src/flappy/Shops').forZone(z) > 0 } end
+    local PZ = Zones.PENDING
+    if PZ and PZ.map then
+        local nodes = {}
+        for _, id in ipairs(PZ.stages) do nodes[#nodes + 1] = { id = id } end
+        if PZ.boss then nodes[#nodes + 1] = { id = PZ.boss, boss = true } end
+        maps[#maps + 1] = { Z = PZ, nodes = nodes, sells = #(require('src/flappy/Shops').LIST[PZ.id] or {}) > 0 }
+    end
+    for _, mz in ipairs(maps) do
+        local M, Z = mz.Z.map, mz.Z
         if not M then bad[#bad + 1] = Z.id .. ' (sin mapa)'
         else
             local files = { '_bg', '_pillar', '_nest-Sheet', '_boss-Sheet', '_shop-Sheet' }
@@ -247,8 +257,8 @@ function cases.zonas()
                     bad[#bad + 1] = ('%s: el sitio de %s (%s)'):format(Z.id, name, p and (p[1] .. ',' .. p[2]) or 'falta')
                 else pts[#pts + 1] = { name, p } end
             end
-            for _, node in ipairs(Zones.nodes(z)) do at(node.id, M.at and M.at[node.id]) end
-            if #require('src/flappy/Shops').forZone(z) > 0 then at('la tienda', M.shop) end
+            for _, node in ipairs(mz.nodes) do at(node.id, M.at and M.at[node.id]) end
+            if mz.sells then at('la tienda', M.shop) end
             for i = 1, #pts do
                 for j = i + 1, #pts do
                     if math.abs(pts[i][2][1] - pts[j][2][1]) * 1280 < 96 then

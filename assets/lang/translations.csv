@@ -304,6 +304,7 @@ menu.desc_classic,"La precuela: cómo llegó el monstruo a las islas","The prequ
 menu.desc_settings,Idioma y opciones,Language and options,
 menu.hint,{move} elegir      {ok} aceptar      {back} volver,{move} choose      {ok} select      {back} back,
 flappy.zone.valle,Valle de los Pilares,Valley of the Pillars,"Zona 1 de la campaña Flappy (src/flappy/Zones.lua)"
+flappy.zone.pantano,El Pantano,The Swamp,"Zona 2 de la campaña Flappy (src/flappy/Zones.lua; aún en obras)"
 flappy.go_zone,Te quedaste sin vidas: vuelves al inicio de esta zona,Out of lives: you'll go back to the start of this zone,"Campaña Flappy (src/states/flappy/FlappyMapState.lua)"
 flappy.go_notice,GAME OVER: DE VUELTA AL INICIO DE LA ZONA,GAME OVER: BACK TO THE START OF THE ZONE,
 flappy.map_hint,{lr} elegir    {ok} jugar    {back} partidas,{lr} choose    {ok} play    {back} saves,

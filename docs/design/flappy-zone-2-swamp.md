@@ -1,4 +1,4 @@
-# Flappy zone 2: the Swamp (the three stages built and played; background and harder prize routes 0.5.341; the boss built in 0.5.342, to play)
+# Flappy zone 2: the Swamp (the three stages built and played; background and harder prize routes 0.5.341; the boss played OK; the map 0.5.343)
 
 Zone 1 (the Valley) is finished: its three stages were redesigned on 2026-11-11 ("quite good", the user) and the Net-Copter is approved.
 Next in the [campaign](flappy-prequel.md): the Swamp (twisted trunks, rising gas, vines; food: mushroom).
@@ -44,6 +44,7 @@ and vines in the lower gallery, the same in the Valley's ledges and tunnels, and
 
 **2026-12-21, the user played 0.5.341: "todo ok, sigue con el boss".** The boss design: [flappy-plan-6-swamp-sucker](flappy-plan-6-swamp-sucker.md).
 
-Boss: built in 0.5.342 (`pantano_chupacienagas`, [swampsucker](../bosses/swampsucker.md)), waiting for the user to play it.
-Still needed: map art, a map node set, food skin, music (fresh-context
+Boss: built in 0.5.342 (`pantano_chupacienagas`, [swampsucker](../bosses/swampsucker.md)); the user played it: "todo ok".
+Map: built in 0.5.343 ([flappy-campaign § The zone map](../gameplay/flappy-campaign.md#the-zone-map-plan-5b)), with a shop (`strength`, `small`, `magnet_items`).
+Still needed: food skin, music (fresh-context
 composer). Order: bubble + mud in one test stage → the user judges the feel → stages → boss → look and music.

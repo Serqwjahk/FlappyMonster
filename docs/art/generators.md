@@ -64,6 +64,7 @@ the diff before committing anything they write.
   (`ui/touch/special-Sheet.png`). `make_food_sprites.py --apply --only valle` writes only the Valley peach. Safe to
   re-run (nothing hand-edited yet).
 - `tools/art/ui/make_flappy_map.py` (Plan 5b): the Flappy ZONE MAP art in `assets/images/flappy/map/` (`valle_bg`,
+- `tools/art/ui/make_flappy_map_swamp.py` (0.5.343): the Swamp's zone map in `assets/images/flappy/map/` (`pantano_bg`, `pantano_pillar` — a mossy trunk —, `pantano_nest-Sheet`, `pantano_boss-Sheet` — the Swamp-Sucker small —, `pantano_shop-Sheet`, `pantano_sign`); imports `make_flappy_map.py`, `make_swamp_sky.py` and `make_swampsucker.py`. Preview `FlappyMonster_pruebas/pantano/mapa_vista_previa.png`; `--apply` writes what does not exist, `--force` overwrites. Not hand-edited.
   `valle_pillar`, `valle_nest-Sheet`, `valle_boss-Sheet`, `valle_shop-Sheet`; it imports `make_valley_sky.py` for the
   background). Preview in `FlappyMonster_pruebas/valle/mapa_*.png`; `--apply` skips existing files, `--apply --force`
   rewrites them. Safe to re-run (nothing hand-edited yet: if the user retouches one, drop `--force`).

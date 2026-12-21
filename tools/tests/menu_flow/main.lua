@@ -359,6 +359,19 @@ local function run()
         local inMap = name(m) == 'FlappyMapState'
         local nodesOk = inMap and #m.nodes == #require('src/flappy/Zones').nodes(1) and FlappyRun.state(1, 1) == 'open' and FlappyRun.state(1, 2) == 'locked'
         for _, w in ipairs({ 960, 1600, 1280 }) do resize(w, 720); wait(0.3); shot('flappy_map_' .. w) end
+        -- (la zona EN OBRAS, si ya tiene mapa: se pone un momento en la lista para ver su mapa — flappy_map_obras —)
+        local Zs = require 'src/flappy/Zones'
+        if Zs.PENDING and Zs.PENDING.map then
+            Zs.LIST[#Zs.LIST + 1] = Zs.PENDING
+            gStateMachine:change('flappy_map', { world = #Zs.LIST, node = 1 }); wait(0.6)
+            local pm = top()
+            local pOk = name(pm) == 'FlappyMapState' and #pm.nodes == #Zs.nodes(#Zs.LIST)
+            shot('flappy_map_obras')
+            Zs.LIST[#Zs.LIST] = nil
+            check('flappy_map_obras', pOk, ('el mapa de la zona en obras (%s): %s, %d nodos'):format(Zs.PENDING.id, name(pm), pm.nodes and #pm.nodes or 0))
+            gStateMachine:change('flappy_map', { world = 1, node = 1 }); wait(0.6)
+            m = top()
+        end
         -- la TIENDA en el mapa (el nido del mercader): un sitio más, no un nodo; ← desde la etapa 1 la elige y → vuelve;
         -- con el dedo, tocarla la elige y tocar la etapa 1 vuelve a ella
         local shopOk = false

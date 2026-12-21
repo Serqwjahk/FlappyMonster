@@ -28,7 +28,11 @@ Zones.LIST = {
 
 -- EN OBRAS: la zona siguiente, etapa a etapa (el Pantano; docs/design/flappy-zone-2-swamp.md). Aún no sale en la campaña: pasa a
 -- LIST cuando tenga su jefe, su mapa, su comida y su fondo. Las pruebas (flappy_flight, flappy_campaign) ya la miran.
-Zones.PENDING = { id = 'pantano', stages = { 'pantano_1', 'pantano_2', 'pantano_3' }, boss = 'pantano_chupacienagas' }
+Zones.PENDING = { id = 'pantano', stages = { 'pantano_1', 'pantano_2', 'pantano_3' }, boss = 'pantano_chupacienagas',
+    -- (el mapa: tools/art/ui/make_flappy_map_swamp.py; la música, la del Valle hasta que tenga la suya)
+    map = { art = 'pantano', music = 'map_flappy', shop = { 0.08, 0.58 },
+            at = { pantano_1 = { 0.27, 0.48 }, pantano_2 = { 0.47, 0.56 }, pantano_3 = { 0.66, 0.40 },
+                   pantano_chupacienagas = { 0.87, 0.50 } } } }
 
 function Zones.count() return #Zones.LIST end
 function Zones.get(z) return Zones.LIST[z] end

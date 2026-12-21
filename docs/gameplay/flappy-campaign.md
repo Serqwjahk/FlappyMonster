@@ -38,7 +38,7 @@ playTime, points, gameOvers, rescued, inventory, wallet }` (version 4; [save-dat
 **Wallet and shops (Plan 5b):** `wallet` is a points purse separate from the `points` record. `FlappyRun.complete` adds
 the finished stage's points (`summary.points`, with the difficulty's `scoreMult`) plus the grade reward's points to it;
 leaving halfway and Game Over never touch it (rule 7); buying lowers only the wallet, never `points` or `best`. Each
-zone's shop (`Shops.LIST`, keyed by zone id: the Valley sells `shield` 300, `heart` 400, `magnet_points` 250) is the
+zone's shop (`Shops.LIST`, keyed by zone id: the Valley sells `shield` 300, `heart` 400, `magnet_points` 250; the Swamp, since 0.5.343, `strength` 450, `small` 350, `magnet_items` 300 — Claude's call, not judged by the user) is the
 `flappy_shop` screen: one card per item (icon, name, price, owned of 3), unaffordable ones greyed; ENTER / a tap on the
 selected card asks BUY / CANCEL; `FlappyRun.buy(id, price)` → `'ok'` (spends and saves at once) | `'poor'` | `'full'` |
 `'type_full'` (nothing spent, a notice). Refusals are noticed before the confirmation. The map's merchant nest opens it
@@ -80,6 +80,14 @@ tap the selected one to play / enter. The state keeps `sel` (stage index) and `o
 `make_flappy_map.py`; the files with that prefix: `_bg`, `_pillar`, `_nest-Sheet`, `_boss-Sheet`, `_shop-Sheet`, plus `_sign` when the map has a `shop`). `flappy_campaign CASE=zonas` checks the art exists and every
 node (and the shop, if the zone sells something) has a position on screen that does not overlap another.
 Not judged by the user yet: the look of the map, the merchant and the machine icon (art applied provisionally).
+
+**The Swamp's map (0.5.343):** `Zones.PENDING.map` (art `pantano`, music `map_flappy` until the zone has its own), by
+`tools/art/ui/make_flappy_map_swamp.py` (imports `make_flappy_map.py` for the nest, the merchant and the sign): the `swamp`
+sky's day with its three layers and a MUD strip from the ground row down; the pillar is a cut mossy TRUNK whose roots
+sink into the mud; nests and the merchant's nest with moss; the boss icon is the Swamp-Sucker small (raft, tank, bag,
+hose and brass nozzle; beaten: torn bag, nozzle down in the mud). While the zone is pending the campaign never shows it:
+`flappy_campaign zonas` checks its map like the others' and `menu_flow` captures it (`menu_flappy_map_obras.png`, the
+zone put in the list for a moment).
 
 **Playing a stage:** the map calls `AdventureState` with the same contract as the story map: `lives`, `onLeave` (lives
 LOST are saved however the stage ends), `onGameOver` (`FlappyRun.gameOver()`: the zone starts again, lives back to the

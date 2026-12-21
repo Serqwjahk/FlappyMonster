@@ -118,4 +118,4 @@ Numbers live in `T`. A new fire source only needs to call `damage(n, kind)` with
 
 ## History
 
-- 0.5.342: first version (art approved by the user from the preview; the fight not yet played by the user).
+- 0.5.342: first version (art approved by the user from the preview). The user played it: "todo ok".
