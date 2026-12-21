@@ -1,0 +1,28 @@
+diff --git a/repo/love/src/love.cpp b/repo/love/src/love.cpp
+index 2dbd877..20e429c 100644
+--- a/repo/love/src/love.cpp
++++ b/repo/love/src/love.cpp
+@@ -269,6 +269,13 @@ static DoneAction runlove(int argc, char **argv, int &retval)
+ 
+ int main(int argc, char **argv)
+ {
++#if defined(__SWITCH2__)
++	// Switch 2 (kaiHEN): OpenGL runs through Zink on top of Vulkan, which costs CPU on every call. Measured with
++	// NSMBW on the console (2026-12-11): Mesa's glthread (that work on another core) plus the CPU boost mode
++	// (1523 MHz instead of 1100; the GPU goes down to 306 MHz, plenty for 2D at 720p) took it from 31-45 to 60 FPS.
++	setenv("mesa_glthread", "true", 0);
++	appletSetCpuBoostMode(ApmCpuBoostMode_FastLoad);
++#endif
+ 	if (strcmp(LOVE_VERSION_STRING, love_version()) != 0)
+ 	{
+ 		printf("Version mismatch detected!\nLOVE binary is version %s\n"
+@@ -294,6 +301,9 @@ int main(int argc, char **argv)
+ #ifdef LOVE_ANDROID
+ 	SDL_Quit();
+ #endif
++#if defined(__SWITCH2__)
++	appletSetCpuBoostMode(ApmCpuBoostMode_Normal);
++#endif
+ 
+ 	return retval;
+ }
