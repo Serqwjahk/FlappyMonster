@@ -254,7 +254,7 @@ The rule of approach B is at most ONE classic door per island. Levels that still
 (bomb → deck → Activator → gate), both on the Coast; `cumbres_escarcha` (key, Snow); `via_estelar` (Star Island);
 `fabrica_morteros` (Fortress, kept by the user). Only the Coast broke the rule; `arrecife_globo` no longer has a door (0.5.336).
 
-### Idea 10, the balloon: `arrecife_globo` (BUILT 0.5.336; 0.5.337 with the user's feedback)
+### Idea 10, the balloon: `arrecife_globo` (BUILT 0.5.336-337, passed by the user: all OK, 2026-12-21)
 
 My draft was: pound the pufferfish itself to inflate it, passage under the wall always open, wreck optional. **The user's version
 (2026-12-21), better:** in the wreck, instead of the switch, there is a basketball pump; bomb the deck, find the pump, carry it to
