@@ -64,6 +64,7 @@ sp_boss SECS=40 DIFF=xtra PAIR=1
 sp_boss LEVEL=assets/levels/fortaleza_malvada.json SECS=40
 boss_intro LEVEL=assets/levels/ruta_del_espejo.json SECS=40
 subtiles
+tile_cache
 touch_layout
 flood_control
 iceberg_rules

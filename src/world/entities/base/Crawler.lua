@@ -331,8 +331,9 @@ function Crawler.entityAhead(e, level)
     if e.outerW and e.outerW < e.sprW then                -- (caja más estrecha que el dibujo: desde la caja)
         px, py = e.x + tx * (e.outerW * 0.5 + 4), e.y + ty * (e.outerW * 0.5 + 4)
     end
-    for _, o in ipairs(level.liveEntities or {}) do
-        if o ~= e and not o.solidFull and o:isObstacle() then
+    -- (las que pueden cortar el paso: ni sólidas ni recogibles — Entity.liveWith —)
+    for _, o in ipairs(require('src/world/entities/base/Entity').liveWith(level, 'obstacle')) do
+        if o ~= e and o:isObstacle() then
             local b = o:getOuterBounds(AHEAD_B)
             if px > b.x and px < b.x + b.w and py > b.y and py < b.y + b.h then return o end
         end

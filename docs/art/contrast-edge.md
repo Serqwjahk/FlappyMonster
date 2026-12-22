@@ -111,6 +111,11 @@ returns the last measure (outline pixels, lost share, dark-background share) for
 
 ## Decisions and history
 
+- 0.5.348: in simple mode, with the atlas, the character is drawn ONCE recording (quiet, like the copies) and the 8 copies
+  are replayed from the record (`Atlas.replayFlat`), instead of running its draw code 8 more times
+  (docs/testing/performance.md § Outline copies recorded once). All 8 copies are now the same picture; before, a draw
+  that used the random generator could jitter between copies (each copy had its own quiet random).
+
 - 0.5.346: in simple mode the 8 copies no longer set the `silhouette_flat` shader when the scene has the draw atlas: they
   draw each image's flat copy with the tint as the color (`Atlas.flatBegin`, docs/testing/performance.md § Atlas). Same
   picture (alpha within 1/255), and the copies batch with everything else instead of 2 draw calls per character.

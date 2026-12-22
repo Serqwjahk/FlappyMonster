@@ -59,6 +59,9 @@
 --   color       {r,g,b[,a]} relleno plano
 --   editorColor color de respaldo para la paleta si no hay otro aspecto
 --
+--   live        su dibujo depende de un ESTADO del nivel que no está en la casilla (el bloque invisible: quién lo
+--               toca): la caché de bloques no lo graba, se dibuja en cada fotograma (src/world/level/TileCache.lua; lo
+--               animado por el reloj ya lo detecta sola)
 --   debris      { {r,g,b}, ... } colores de sus partículas de impacto (si no,
 --               los del material; ver TileTypes.debris)
 --

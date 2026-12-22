@@ -118,7 +118,7 @@ function AdventureState:enter(args)
     if args.shards and #(self.level.bossZones or {}) > 0 and not self.level.event then
         for r = 1, self.level.tileH do
             for c = 1, self.level.tileW do
-                if self.level:getDef(c, r).trigger == 'finish' then self.level.tiles[r][c] = 0 end
+                if self.level:getDef(c, r).trigger == 'finish' then self.level.tiles[r][c] = 0; self.level.tileVersion = (self.level.tileVersion or 0) + 1 end
             end
         end
     end

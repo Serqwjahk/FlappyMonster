@@ -504,12 +504,56 @@ end
 -- que NO pase nunca»): los de casilla (su media casilla entera) y los que cuelgan o están clavados (`spikeWall()`: el
 -- Pincho que cae). También para las `fearless`. Los jefes van por sus propias reglas. Harness: spike_walls.
 local function boxHit(b, x, y, w, h) return x < b.x + b.w and x + w > b.x and y < b.y + b.h and y + h > b.y end
+
+-- LAS LISTAS POR CAPACIDAD (0.5.348, rendimiento): cada entidad que anda mira varias veces por paso qué tiene delante
+-- (pinchos que cuelgan, zonas de peligro, otras entidades) recorriendo TODAS las vivas; casi nunca hay un Pincho que cae
+-- o una Planta, y los recogibles nunca cortan el paso. Entity.liveWith(level, cap) da las vivas que PUEDEN contar, en
+-- su orden — 'spikeWall' / 'dangerBox' (su clase lo tiene), 'obstacle' (ni sólida como un bloque ni recogible) —: lo
+-- de cada una (vida, estado, caja) se sigue mirando igual. Se rehace al empezar cada paso de entidades
+-- (Sim.stepEntities: Entity.newStep) y cuando la lista de vivas cambia (otra tabla, otro largo, otra primera o última).
+local capOf = {
+    spikeWall = function(o) return o.spikeWall ~= nil end,
+    dangerBox = function(o) return o.dangerBox ~= nil end,
+    obstacle  = function(o)
+        local d = o.def
+        return not o.solidFull and not (d and (d.pickup or d.checkpoint))
+    end,
+}
+local capLists = setmetatable({}, { __mode = 'k' })     -- tabla de vivas → { n, first, last, ok = {[cap]}, [cap] = lista }
+local NONE = {}
+function Entity.liveWith(level, cap)
+    local live = level.liveEntities
+    if not live then return NONE end
+    local c = capLists[live]
+    local n = #live
+    if not c then c = { ok = {} }; capLists[live] = c end
+    if c.n ~= n or c.first ~= live[1] or c.last ~= live[n] then
+        c.n, c.first, c.last = n, live[1], live[n]
+        for k in pairs(c.ok) do c.ok[k] = false end
+    end
+    local l = c[cap]
+    if not c.ok[cap] then
+        -- (la misma tabla, vaciada y llenada: sin basura)
+        l = l or {}
+        for i = #l, 1, -1 do l[i] = nil end
+        local has, m = capOf[cap], 0
+        for i = 1, n do local o = live[i]; if has(o) then m = m + 1; l[m] = o end end
+        c[cap], c.ok[cap] = l, true
+    end
+    return l
+end
+-- (al empezar un paso de entidades: las listas se rehacen al pedirlas)
+function Entity.newStep(live)
+    local c = live and capLists[live]
+    if c then c.n = -1 end
+end
+
 local WALL_B = {}
 function Entity:spikesAt(level, x, y, w, h)
     if not level or (self.def and self.def.boss) then return false end
     if level.hasSpikeCellInBox and level:hasSpikeCellInBox(x, y, w, h) then return true end
-    for _, o in ipairs(level.liveEntities or {}) do
-        if o.spikeWall and o:spikeWall() and boxHit(o:getOuterBounds(WALL_B), x, y, w, h) then return true end
+    for _, o in ipairs(Entity.liveWith(level, 'spikeWall')) do
+        if o:spikeWall() and boxHit(o:getOuterBounds(WALL_B), x, y, w, h) then return true end
     end
     return false
 end
@@ -517,8 +561,8 @@ function Entity:dangerAt(level, x, y, w, h)
     if not level then return false end
     if self:spikesAt(level, x, y, w, h) then return true end
     if self.fearless then return false end
-    for _, o in ipairs(level.liveEntities or {}) do
-        if o ~= self and o.dangerBox and o.alive then
+    for _, o in ipairs(Entity.liveWith(level, 'dangerBox')) do
+        if o ~= self and o.alive then
             local b = o:dangerBox()
             if b and boxHit(b, x, y, w, h) then return true end
         end
@@ -882,10 +926,10 @@ function Entity:blockedAhead(level, dir)
     local by, bh = self.y - hh + 2, self.outerH - 4
     if level.hasSpikeCellInBox and level:hasSpikeCellInBox(bx, by, probe, bh) then return true end
     if self:dangerAhead(level, dir) then return true end               -- (una zona de peligro: una planta carnívora)
-    local live = level.liveEntities
-    if not live then return false end
-    for _, o in ipairs(live) do
-        if o ~= self and not o.solidFull and (o.x - self.x) * dir > 0 and o:isObstacle() then   -- (los sólidos los choca moveAndCollide)
+    if not level.liveEntities then return false end
+    -- (las que pueden cortar el paso: ni sólidas — las choca moveAndCollide — ni recogibles; Entity.liveWith)
+    for _, o in ipairs(Entity.liveWith(level, 'obstacle')) do
+        if o ~= self and (o.x - self.x) * dir > 0 and o:isObstacle() then
             local ob = o:getOuterBounds(AHEAD_B)
             if bx < ob.x + ob.w and bx + probe > ob.x and by < ob.y + ob.h and by + bh > ob.y then
                 return true

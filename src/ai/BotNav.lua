@@ -284,6 +284,7 @@ local function setSwitches(level, cells, active)
         local want = (def.switchBlock.active == active) and def or TileTypes.byName[def.switchBlock.other]
         local _, wet, spikes = TileCodec.decode(raw)
         level.tiles[r][c] = TileCodec.encode(want.id, wet, spikes)
+        level.tileVersion = (level.tileVersion or 0) + 1
     end
 end
 

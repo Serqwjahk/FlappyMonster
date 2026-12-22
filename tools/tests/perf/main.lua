@@ -13,8 +13,12 @@
 --   SCENES=menu,level:assets/levels/x.json,boss,map,credits,flappy,fugas   las que se digan
 --   N=600 WARM=120 TOP=25                           fotogramas medidos, de calentamiento, funciones del perfil
 --   PROFILE=0                                       sin perfil
+--   PROF=fl / PROF=l                                el modo del perfil: por función (por defecto, cada 1 ms) o por línea
+--   PROF_DEPTH=2                                    con N llamadores (función ← quien la llama…)
+--   PROF_PART=update                                el perfil solo del update (mientras se mide, no se dibuja)
 --   SHOTS=1                                         captura al final de cada escena: <save>/perf_<escena>.png
 --   CALLERS=src/player/PlayerAdventure:getOuterBounds   quién llama a esa función y cuántas veces por fotograma
+--   CALLERS_NIL=2                                   (con CALLERS) solo las llamadas con ese argumento vacío (sin `into`)
 --   GARB=1                                          BASURA POR FUNCIÓN: envuelve las funciones de los módulos de src/ y
 --                                                   cuenta los KB que crea cada una (sin contar las que llama)
 --   BATCH=1                                         QUIÉN CORTA LOS LOTES: las líneas del juego donde sube el contador de
@@ -72,6 +76,7 @@ local callers
 
 -- ── Pasos ─────────────────────────────────────────────────────────────────
 local function top() return gStateMachine:_top() end
+local PROF_PART = os.getenv('PROF_PART')
 local stats = nil
 local function tick()
     Input = setmetatable({ pressed = function(x) return held[x] == 'press' end,
@@ -105,8 +110,11 @@ local function measure(name, lazyOk)
     measuring = true
     samples = {}
     if profiler then
-        profiler.start('fl', function(th, n, vm)
-            local k = profiler.dumpstack(th, 'pF|', 1):gsub('|$', '')
+        local mode = (os.getenv('PROF') == 'l') and 'li1' or 'fi1'
+        local depth = tonumber(os.getenv('PROF_DEPTH')) or 1
+        local fmt = (os.getenv('PROF') == 'l') and 'pl|' or 'pF|'
+        profiler.start(mode, function(th, n, vm)
+            local k = profiler.dumpstack(th, fmt, depth):gsub('|$', ''):gsub('|', ' ← ')
             samples[k] = (samples[k] or 0) + n
         end)
     end
@@ -153,6 +161,36 @@ local function measure(name, lazyOk)
     do  -- (el atlas de dibujo: cuántas imágenes y cuánto alto lleva usado — src/fx/Atlas.lua —)
         local n, used, size, full = require('src/fx/Atlas').stats()
         print(('   atlas: %d imágenes, %d de %d px de alto%s'):format(n, used, size, full and ' (LLENO)' or ''))
+    end
+    do  -- (la caché de bloques — src/world/level/TileCache.lua —: trozos con SpriteBatch, trozos en la rejilla, trozos
+        --  grabados, sprites grabados y casillas VIVAS — las que se dibujan cada fotograma —)
+        local stt = gStateMachine and gStateMachine.stack and gStateMachine.stack[1]
+        local lv = stt and stt.level
+        local TC = require 'src/world/level/TileCache'
+        local function line(label, c)
+            if not c then return end
+            local made, sprites, live, total, rec = TC.stats(c)
+            print(('   caché de bloques (%s): %d trozos con algo de %d, %d grabados, %d sprites, %d casillas vivas'):format(
+                label, made, total, rec, sprites, live))
+        end
+        if lv then line('nivel', lv._tileCache); line('fondo', lv.bg and lv.bg._tileCache); line('sombras', lv._shadowCache) end
+        -- (las entidades vivas: los bucles de "¿qué hay delante?" de cada una las recorren todas)
+        if lv and lv.liveEntities then
+            local n, pick, solid, moving = 0, 0, 0, 0
+            for _, e in ipairs(lv.liveEntities) do
+                n = n + 1
+                local d = e.def or {}
+                if d.pickup or d.checkpoint then pick = pick + 1 end
+                if e.solidFull then solid = solid + 1 end
+                if e.moving then moving = moving + 1 end
+            end
+            print(('   entidades vivas: %d (recogibles %d, sólidas %d, andando %d)'):format(n, pick, solid, moving))
+        end
+        local why = {}
+        for k, v in pairs(TC.why) do why[#why + 1] = ('%s ×%d'):format(k, v) end
+        table.sort(why)
+        if why[1] then print('   casillas vivas, por qué: ' .. table.concat(why, ', ')) end
+        for k in pairs(TC.why) do TC.why[k] = nil end
     end
     local list, total = {}, 0
     for k, v in pairs(created) do list[#list + 1] = { k, v }; total = total + v end
@@ -394,8 +432,11 @@ function love.load(a)
         local T = (sep == ':' and getmetatable(M) and type(getmetatable(M).__index) == 'table' and not rawget(M, fn)) and getmetatable(M).__index or M
         local f = T[fn]
         callers = {}
+        -- (CALLERS_NIL=n: solo las llamadas con el argumento n — contando `self` — vacío: p. ej. CALLERS_NIL=2 con
+        --  getOuterBounds = quién pide una caja SIN `into`, las que crean una tabla)
+        local nilArg = tonumber(os.getenv('CALLERS_NIL'))
         T[fn] = function(...)
-            if measuring then
+            if measuring and (not nilArg or select(nilArg, ...) == nil) then
                 local i = debug.getinfo(2, 'Sln')
                 local k = i and (i.short_src .. ':' .. (i.currentline or 0) .. ' ' .. (i.name or '?')) or '?'
                 callers[k] = (callers[k] or 0) + 1
@@ -419,6 +460,9 @@ function love.update()
 end
 
 function love.draw()
+    -- (PROF_PART=update: mientras se mide no se dibuja — el perfil, todo del update; el perfil de LuaJIT entrega sus
+    --  muestras más tarde, así que separarlas por la parte del fotograma no funciona —)
+    if PROF_PART == 'update' and measuring then return end
     local t0 = love.timer.getTime()
     gameDraw()
     if stats then

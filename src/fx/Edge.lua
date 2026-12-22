@@ -137,6 +137,44 @@ local function quietDraw(owner, shader, dirs, px, keepBlendMode, fn, ...)
     if not ok then error(err, 0) end
 end
 
+-- LAS 8 COPIAS GRABADAS (0.5.348): en una escena con atlas, el dibujo del personaje se GRABA una vez (sin efectos, como
+-- las copias: src/fx/Atlas.lua, Atlas.recordBegin) y las 8 copias se ponen desde lo grabado, desde las copias planas
+-- (Atlas.replayFlat): el Lua del dibujo corre 2 veces (la grabación y la de verdad) en vez de 9. Lo que no se puede
+-- grabar (un shader, una transformación — la animación de morir —, texto, una imagen sin copia plana aún) vuelve al
+-- camino de siempre y no se intenta grabar en un rato
+local recBuf = { n = 0, flat = true }
+local noRec = setmetatable({}, { __mode = 'k' })    -- dueño → dibujos que faltan para volver a intentar grabarlo
+local REC_BACKOFF = 30
+local function recordedCopies(owner, c, alpha, px, fn, ...)
+    local wait = noRec[owner]
+    if wait then
+        if wait > 1 then noRec[owner] = wait - 1 else noRec[owner] = nil end
+        return false
+    end
+    Particles = Particles or require 'src/fx/Particles'
+    local realEmit, realRandom = Particles.emit, math.random
+    Particles.emit, math.random = noEmit, passRandom
+    local _, _, _, sa = love.graphics.getColor()
+    snapshot(owner)
+    passDepth = passDepth + 1
+    love.graphics.setColor(1, 1, 1, sa)
+    Atlas.recordBegin(recBuf)
+    local ok, err = pcall(fn, 0, 0, ...)
+    Atlas.recordEnd()
+    passDepth = passDepth - 1
+    restore(owner)
+    Particles.emit, math.random = realEmit, realRandom
+    if not ok then error(err, 0) end
+    if recBuf.fail or recBuf.noflat then noRec[owner] = REC_BACKOFF; return false end
+    for i = 1, #DIRS do
+        local d = DIRS[i]
+        Atlas.replayFlat(recBuf, d[1] * px, d[2] * px, c, alpha)
+    end
+    return true
+end
+-- (EDGE_REC=0 lo apaga: para comparar fotos con y sin)
+local recOn = os.getenv('EDGE_REC') ~= '0'
+
 local busy = setmetatable({}, { __mode = 'k' })     -- dueños que se están dibujando ahora (Edge.draw dentro de otro)
 local function simpleDraw(owner, x, y, fn, ...)
     -- (dentro de las copias de otro, o el mismo dueño otra vez — una subclase que llama al dibujo de su base —: sin copias)
@@ -157,7 +195,9 @@ local function simpleDraw(owner, x, y, fn, ...)
         tintBuf[1], tintBuf[2], tintBuf[3], tintBuf[4] = c[1], c[2], c[3], f.a * Edge.MAX_A
         flat:send('tint', tintBuf)
         -- (en una escena con atlas, las copias van SIN shader desde las copias planas: no cortan el lote — src/fx/Atlas.lua —)
-        if Atlas.flatBegin(c, tintBuf[4], flat) then
+        if recOn and Atlas.canRecord() and recordedCopies(owner, c, tintBuf[4], px, fn, ...) then
+            -- (grabadas una vez y puestas 8: ver arriba)
+        elseif Atlas.flatBegin(c, tintBuf[4], flat) then
             local ok, err = pcall(quietDraw, owner, nil, DIRS, px, false, fn, ...)
             Atlas.flatEnd()
             if not ok then error(err, 0) end

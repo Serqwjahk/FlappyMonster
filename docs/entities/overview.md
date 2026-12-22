@@ -318,6 +318,12 @@ its centre; a type whose body is not at the centre of its box overrides it (the 
   Hopper checks its whole arc and jumps lower under spikes; free flyers and swimmers (the pufferfish too, although it
   crosses blocks) never pick a path through them. Launched by a trampoline or pushed they can still land there: they
   burst. Before: only walkers looked; 26 enemies in 7 levels got in. Harness `spike_walls` (every level, in the battery).
+- CAPABILITY LISTS (0.5.348, performance): these "what is ahead" checks run several times per walker per step and used
+  to walk EVERY live entity each time. `Entity.liveWith(level, cap)` gives the live entities that can count, in their
+  order: `'spikeWall'` / `'dangerBox'` (the class has the method) and `'obstacle'` (not `solidFull`, not a pickup or
+  checkpoint); the per-entity checks (alive, state, box) are unchanged. Rebuilt at each `Sim.stepEntities`
+  (`Entity.newStep`) and whenever the live list changes (another table, length, first or last). A new capability that
+  such a loop looks for = a line in `capOf` (Entity.lua) and `Entity.liveWith(level, '<cap>')` in the loop.
 - Base additions of 0.5.96 (the Mole, the Piranha, the Carnivorous Plant): `Entity:dieEaten()` (eaten: counts as a
   kill and ends at once — `finishDeath` — with no body to draw) and the class field `edible` (what the Carnivorous Plant
   eats); material field `diggable` (soft soil, [tiles-and-blocks](../gameplay/tiles-and-blocks.md)); `BossFx.sleepZ`

@@ -8,6 +8,7 @@ local SubTiles   = require 'src/world/level/SubTiles'
 local SpikeSkins = require 'src/world/level/SpikeSkins'
 local WaterSurface = require 'src/fx/WaterSurface'
 local BackPlane    = require 'src/world/level/BackPlane'
+local TileCache    = require 'src/world/level/TileCache'
 
 return function(Level, P)
 local TileTypes, DIR_UP, DIR_DOWN, DIR_LEFT, DIR_RIGHT, decTile = P.TileTypes, P.DIR_UP, P.DIR_DOWN, P.DIR_LEFT, P.DIR_RIGHT, P.decTile
@@ -45,6 +46,96 @@ end
 
 local SUB_OFF = { { 0, 0 }, { TILE_PX / 2, 0 }, { 0, TILE_PX / 2 }, { TILE_PX / 2, TILE_PX / 2 } }
 local RENDER_CTX = {}
+local REC_CTX = TileCache.recCtx()        -- (el de GRABAR: leer `time` marca la casilla como animada)
+local curBlink = nil                       -- (el aviso de los Bloques Beep, este fotograma)
+
+-- UNA casilla (bloque, mini bloques y pinchos) con su esquina en (px, py): la usan el bucle de siempre y la caché de
+-- bloques (src/world/level/TileCache.lua: graba lo que no cambia y lo dibuja en una llamada por trozo)
+local function drawCell(self, ctx, col, row, raw, px, py)
+    -- (aire, la mayoría de las celdas: no dibuja nada)
+    if raw == 0 then
+        if self.subCells then
+            ctx.x, ctx.y, ctx.col, ctx.row, ctx.raw = px, py, col, row, raw
+            SubTiles.renderCell(self, col, row, px, py, ctx)
+        end
+        return
+    end
+    -- Aspecto del tipo (el agua se pinta en renderWaterEffect). Los
+    -- bloques cuyo trigger no usa el modo en juego (hiddenTriggers, p. ej.
+    -- la meta en Cacería) no se dibujan: no tienen colisión.
+    ctx.x, ctx.y, ctx.col, ctx.row, ctx.raw = px, py, col, row, raw
+    local def = defOfRaw(raw)                  -- (cacheado por valor: Level.lua)
+    if def.fake and self.fakeLook then def = self.fakeLook[row * 65536 + col] or def end   -- (pared falsa: su aspecto, FakeLooks)
+    if def.warnLook then                                                -- (Bloque Beep: el aviso del beep)
+        TileCache.markLive()
+        if curBlink then def = def.warnLook end
+    end
+    if def.live then TileCache.markLive() end      -- (su dibujo depende de un estado del nivel: no se graba)
+    local anim = self.tileAnim and self.tileAnim[row * 65536 + col]
+    if anim then
+        -- Golpeado: el mismo saltito, hacia arriba con un cabezazo y
+        -- hacia abajo con un ground pound (se hunde un poco y vuelve)
+        local k = anim.t / anim.dur
+        love.graphics.push()
+        if anim.kind == 'crack' then
+            -- Hielo fino que se agrieta: tiembla de lado y se hunde un pelín
+            love.graphics.translate(math.floor(math.sin(anim.t * 70) * 3 * (1 - k) + 0.5),
+                                    math.floor(math.sin(k * math.pi) * 3))
+        else
+            local dir = (anim.kind == 'pound') and 1 or -1
+            love.graphics.translate(0, dir * math.floor(math.sin(k * math.pi) * TILE_PX * 0.22))
+        end
+    end
+    if not (def.trigger and self.hiddenTriggers and self.hiddenTriggers[def.trigger]) then
+        TileTypes.drawTile(def, ctx)
+    end
+    if anim then love.graphics.pop() end
+    -- Subtiles (bloques de un cuarto de casilla)
+    if self.subCells then SubTiles.renderCell(self, col, row, px, py, ctx) end
+
+    -- Pinchos (subceldas)
+    -- (la mayoría no tiene: se mira el bit antes de descodificar)
+    if hasSpikes(raw) then
+        local _, _, spikes = decTile(raw)
+        local subOff = SUB_OFF
+        for i = 1, 4 do
+            if spikes[i].present then
+                local ox,oy = subOff[i][1], subOff[i][2]
+                drawMiniSpike(spikes[i].dir, px+ox, py+oy, HALF_PX, self.spikeSkin)
+            end
+        end
+    end
+end
+local function subAt(self, col, row) return self.subCells ~= nil and self.subCells[row * 65536 + col] ~= nil end
+
+-- La FIRMA de lo que vale para todo el nivel y cambia el dibujo (si cambia, la caché graba todo de nuevo)
+local SIG = {}
+local function signature(self)
+    local S = package.loaded['src/core/Settings']
+    local cb = (S and S.cbSymbols) and true or false
+    local s = SIG[self]
+    if not s or s.ht ~= self.hiddenTriggers or s.fl ~= self.fakeLook or s.sk ~= self.spikeSkin or s.cb ~= cb
+       or s.sc ~= self.subCells then
+        s = { ht = self.hiddenTriggers, fl = self.fakeLook, sk = self.spikeSkin, cb = cb, sc = self.subCells }
+        SIG[self] = s
+    end
+    return s
+end
+setmetatable(SIG, { __mode = 'k' })
+
+-- Los trozos con una casilla dando su saltito (este fotograma, como siempre)
+local ANIM_CHUNKS = {}
+local function animChunks(self)
+    local ta = self.tileAnim
+    if not ta or next(ta) == nil then return nil end
+    for k in pairs(ANIM_CHUNKS) do ANIM_CHUNKS[k] = nil end
+    for key in pairs(ta) do
+        local row, col = math.floor(key / 65536), key % 65536
+        ANIM_CHUNKS[math.floor((row - 1) / TileCache.CH) * 4096 + math.floor((col - 1) / TileCache.CW)] = true
+    end
+    return ANIM_CHUNKS
+end
+
 -- (`noPlane`: el plano de fondo ya se dibujó antes — los estados de nivel lo dibujan detrás de todo: Level:renderBackPlane)
 function Level:render(camX, camY, noPlane)
     if not noPlane then self:renderBackPlane(camX, camY) end
@@ -56,69 +147,28 @@ function Level:render(camX, camY, noPlane)
     local sr2 = math.max(1,          math.floor(camY/TILE_PX)+1)
     local er2 = math.min(self.tileH, math.ceil((camY+WINDOW_H)/TILE_PX)+1)
 
-    local subOff = SUB_OFF
     local ctx = RENDER_CTX                 -- (una tabla para todo el fotograma y todos los fotogramas: sin basura)
     ctx.size, ctx.level, ctx.time = TILE_PX, self, t
+    REC_CTX.size, REC_CTX.level = TILE_PX, self
 
-    local subCells = self.subCells
     -- (Bloques Beep: en cada beep de aviso se dibujan un momento con su AVISO — una mezcla de los dos estados —; la
     --  colisión no cambia —
     --  src/world/systems/BeatClock.lua —)
-    local beepBlink = self.beat and require('src/world/systems/BeatClock').blink(self)
-    for row = sr2, er2 do
-        local tilesRow = self.tiles[row]
-        for col = sc2, ec2 do
-            local raw = tilesRow[col] or 0
-            local px  = (col-1)*TILE_PX - camX
-            local py  = (row-1)*TILE_PX - camY
-
-            -- (aire, la mayoría de las celdas: no dibuja nada)
-            if raw == 0 then
-                if subCells then
-                    ctx.x, ctx.y, ctx.col, ctx.row, ctx.raw = px, py, col, row, raw
-                    SubTiles.renderCell(self, col, row, px, py, ctx)
-                end
-            else
-            -- Aspecto del tipo (el agua se pinta en renderWaterEffect). Los
-            -- bloques cuyo trigger no usa el modo en juego (hiddenTriggers, p. ej.
-            -- la meta en Cacería) no se dibujan: no tienen colisión.
-            ctx.x, ctx.y, ctx.col, ctx.row, ctx.raw = px, py, col, row, raw
-            local def = defOfRaw(raw)                  -- (cacheado por valor: Level.lua)
-            if def.fake and self.fakeLook then def = self.fakeLook[row * 65536 + col] or def end   -- (pared falsa: su aspecto, FakeLooks)
-            if beepBlink and def.warnLook then def = def.warnLook end           -- (Bloque Beep: el aviso del beep)
-            local anim = self.tileAnim and self.tileAnim[row * 65536 + col]
-            if anim then
-                -- Golpeado: el mismo saltito, hacia arriba con un cabezazo y
-                -- hacia abajo con un ground pound (se hunde un poco y vuelve)
-                local k = anim.t / anim.dur
-                love.graphics.push()
-                if anim.kind == 'crack' then
-                    -- Hielo fino que se agrieta: tiembla de lado y se hunde un pelín
-                    love.graphics.translate(math.floor(math.sin(anim.t * 70) * 3 * (1 - k) + 0.5),
-                                            math.floor(math.sin(k * math.pi) * 3))
-                else
-                    local dir = (anim.kind == 'pound') and 1 or -1
-                    love.graphics.translate(0, dir * math.floor(math.sin(k * math.pi) * TILE_PX * 0.22))
-                end
-            end
-            if not (def.trigger and self.hiddenTriggers and self.hiddenTriggers[def.trigger]) then
-                TileTypes.drawTile(def, ctx)
-            end
-            if anim then love.graphics.pop() end
-            -- Subtiles (bloques de un cuarto de casilla)
-            if self.subCells then SubTiles.renderCell(self, col, row, px, py, ctx) end
-
-            -- Pinchos (subceldas)
-            -- (la mayoría no tiene: se mira el bit antes de descodificar)
-            if hasSpikes(raw) then
-                local _, _, spikes = decTile(raw)
-                for i = 1, 4 do
-                    if spikes[i].present then
-                        local ox,oy = subOff[i][1], subOff[i][2]
-                        drawMiniSpike(spikes[i].dir, px+ox, py+oy, HALF_PX, self.spikeSkin)
-                    end
-                end
-            end
+    curBlink = self.beat and require('src/world/systems/BeatClock').blink(self)
+    -- (los bloques de jefe que se unen a los de delante se mueven: con ellos, sin caché)
+    if TileCache.usable() and not (self.joinOverlay and next(self.joinOverlay)) then
+        local tc = self._tileCache
+        if not tc or tc.tiles ~= self.tiles then
+            tc = TileCache.new(self.tiles, self.tileW, self.tileH, drawCell, subAt)
+            self._tileCache = tc
+        end
+        TileCache.draw(tc, self, sc2, ec2, sr2, er2, camX, camY, ctx, REC_CTX, signature(self), animChunks(self),
+                       self.tileVersion)
+    else
+        for row = sr2, er2 do
+            local tilesRow = self.tiles[row]
+            for col = sc2, ec2 do
+                drawCell(self, ctx, col, row, tilesRow[col] or 0, (col-1)*TILE_PX - camX, (row-1)*TILE_PX - camY)
             end
         end
     end

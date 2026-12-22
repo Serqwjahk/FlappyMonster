@@ -42,6 +42,7 @@ end
 return {
     id = 15, name = 'hidden_block', label = 'Bloque invisible', category = 'Plataformas',
     collision = 'oneway', dropThrough = false, material = 'stone', hidden = true,
+    live = true,                -- (se ve según quién lo toca: Level.hiddenVis — la caché de bloques no lo graba —)
     editorColor = { 0.27, 0.33, 0.48 },
     draw = function(t, ctx)
         local x, y, s = ctx.x, ctx.y, ctx.size

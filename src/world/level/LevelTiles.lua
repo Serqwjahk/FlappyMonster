@@ -19,6 +19,7 @@ function Level:breakTile(col, row)
     local new = TileCodec.isWaterlogged(raw) and TILE_WATER or TILE_EMPTY
     self:rememberTile(col, row, raw)
     self.tiles[row][col] = new
+    self.tileVersion = (self.tileVersion or 0) + 1      -- (la caché de bloques lo mira: TileCache)
     self.brokenQueue = self.brokenQueue or {}
     table.insert(self.brokenQueue, { col, row, new })
     self:unbury(col, row)                                   -- (lo que estaba enterrado en ella sale: Sim.buryPlaced)
@@ -113,6 +114,7 @@ function Level:hitTile(col, row, from)
     local _, water, spikes = decTile(self:getRaw(col, row))
     local new = TileCodec.encode(to.id, water, spikes)
     self.tiles[row][col] = new
+    self.tileVersion = (self.tileVersion or 0) + 1      -- (la caché de bloques lo mira: TileCache)
     self.brokenQueue = self.brokenQueue or {}
     table.insert(self.brokenQueue, { col, row, new, 'toggle', from })
     -- (un jugador lo pide — AdventureState —: los Activadores pulsados, para enseñar lo que cambian: src/ui/Showcase.lua)
@@ -247,6 +249,7 @@ function Level:updateSwitchBlocks(silent)
                 local _, water, spikes = decTile(self:getRaw(b.c, b.r))
                 local new = TileCodec.encode(to.id, water, spikes)
                 self.tiles[b.r][b.c] = new
+                self.tileVersion = (self.tileVersion or 0) + 1      -- (la caché de bloques lo mira: TileCache)
                 if not silent then
                     self.brokenQueue = self.brokenQueue or {}
                     table.insert(self.brokenQueue, { b.c, b.r, new, 'set' })
@@ -296,6 +299,7 @@ function Level:crackIce(col, row, n, from)
         kind = 'crack'
     end
     self.tiles[row][col] = new
+    self.tileVersion = (self.tileVersion or 0) + 1      -- (la caché de bloques lo mira: TileCache)
     if self.iceWear then self.iceWear[row * 65536 + col] = nil end
     self.brokenQueue = self.brokenQueue or {}
     table.insert(self.brokenQueue, { col, row, new, kind, from })
@@ -533,6 +537,7 @@ function Level:setTileRaw(col, row, raw)
     if self.tiles[row] and self.tiles[row][col] ~= nil then
         if self.tiles[row][col] ~= raw then self:rememberTile(col, row, self.tiles[row][col]) end
         self.tiles[row][col] = raw
+        self.tileVersion = (self.tileVersion or 0) + 1      -- (la caché de bloques lo mira: TileCache)
     end
 end
 

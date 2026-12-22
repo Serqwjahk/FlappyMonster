@@ -23,6 +23,12 @@ if it should exist as a mini block, add it to `SubTiles.KINDS`. Then
 `tools/tests/run.sh docs_reference`. **Harnesses:** `mechanics` (ice, thin ice, switches, helmet…), `subtiles`,
 `flood_control switchblocks`.
 
+**Drawing is cached (0.5.348):** tiles are recorded once per chunk and replayed (`src/world/level/TileCache.lua`,
+[performance](../testing/performance.md) § Tile cache). A tile's `draw` may look at its cell, its neighbours, `ctx.time`
+and the clock (animated tiles are detected and stay live by themselves); if its look depends on any OTHER level state
+(who touches it, a timer, a mode), give the type `live = true` (the invisible block does). Check a new tile with
+`level_shots FIXED=1 SCALE=1` and `FM_TILECACHE=0` / `1`: the two pictures must match.
+
 ## Terrain and how blocks join
 
 - Terrain tiles: `solid` (label **Piedra**, grey), `dirt` (**Tierra** 16, brown with

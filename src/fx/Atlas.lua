@@ -299,6 +299,111 @@ function Atlas.flatEnd()
     flatPrev = nil
 end
 
+-- ── GRABAR (la caché de bloques: src/world/level/TileCache.lua) ───────────────
+-- Entre recordBegin y recordEnd NADA se dibuja: cada dibujo que saldría del atlas se APUNTA en `buf` (19 números por
+-- trozo: el trozo del atlas x, y, w, h; x, y, r, sx, sy, ox, oy, kx, ky; el color r, g, b, a; y con `buf.flat`, dónde
+-- empieza el mismo trozo en su COPIA PLANA — el borde simple: Atlas.replayFlat —) para ponerlo luego en un
+-- SpriteBatch del atlas, que dibuja lo mismo en UNA llamada y sin Lua por trozo. Lo que no se puede apuntar (una imagen
+-- fuera del atlas, un shader, otra figura, una transformación, otro modo de mezcla…) marca `buf.fail` (esa casilla se
+-- dibuja como siempre, cada fotograma); mirar el reloj marca `buf.time` (algo animado: también). Una imagen que aún no
+-- estaba en el atlas marca además `buf.retry` (entra al empezar la escena siguiente: se vuelve a grabar).
+Atlas.REC = 19
+local recBuf
+local recSaved = {}
+local REC_FAIL = { 'line', 'polygon', 'circle', 'ellipse', 'arc', 'points', 'print', 'printf', 'drawInstanced',
+                   'drawLayer', 'clear', 'stencil', 'setStencilTest', 'setScissor', 'intersectScissor', 'translate',
+                   'rotate', 'scale', 'shear', 'origin', 'applyTransform', 'replaceTransform', 'setCanvas' }
+local recFailFns = {}
+for _, n in ipairs(REC_FAIL) do recFailFns[n] = function() recBuf.fail = true; recBuf.why = recBuf.why or n end end
+local whiteX, whiteY
+local function recPut(fx, fy, vx, vy, vw, vh, x, y, ro, sx, sy, ox, oy, kx, ky)
+    if x ~= nil and type(x) ~= 'number' then recBuf.fail = true; recBuf.why = recBuf.why or 'transform'; return end      -- (con un Transform: no)
+    local b, n = recBuf, recBuf.n
+    local cr, cg, cb, ca = origGetColor()
+    sx = sx or 1
+    b[n + 1], b[n + 2], b[n + 3], b[n + 4] = vx, vy, vw, vh
+    b[n + 5], b[n + 6], b[n + 7], b[n + 8], b[n + 9] = x or 0, y or 0, ro or 0, sx, sy or sx
+    b[n + 10], b[n + 11], b[n + 12], b[n + 13] = ox or 0, oy or 0, kx or 0, ky or 0
+    b[n + 14], b[n + 15], b[n + 16], b[n + 17] = cr, cg, cb, ca
+    b[n + 18], b[n + 19] = fx, fy
+    b.n = n + 19
+end
+local function recDraw(d, a, ...)
+    local r = region[d]
+    if r == nil then consider(d) end
+    if not r then
+        -- (en la cola: entra al empezar la escena siguiente — se vuelve a grabar —; si no, no entra)
+        recBuf.fail = true
+        if pending[d] then recBuf.retry = true; recBuf.why = recBuf.why or 'en cola'
+        else recBuf.why = recBuf.why or ('fuera: ' .. tostring(srcOf[d])) end
+        return
+    end
+    local v = piece(r, a)
+    if not v then recBuf.fail = true; recBuf.why = recBuf.why or ('trozo: ' .. tostring(srcOf[d])); return end
+    -- (la copia plana, si se pide: la misma posición dentro de ella; sin copia aún, se pide — entra en la escena siguiente —)
+    local fx, fy = 0, 0
+    if recBuf.flat then
+        local fr = flatRegion[d]
+        if fr == nil then
+            flatRegion[d] = false
+            pendingFlat[#pendingFlat + 1] = d
+        end
+        if not fr then recBuf.noflat = true
+        else
+            local px, py = (v == FULL) and r.x or v[1], (v == FULL) and r.y or v[2]
+            fx, fy = fr.x + px - r.x, fr.y + py - r.y
+        end
+    end
+    if v == FULL then return recPut(fx, fy, r.x, r.y, r.w, r.h, a, ...) end
+    return recPut(fx, fy, v[1], v[2], v[3], v[4], ...)
+end
+local function recRect(mode, x, y, w, h, rx)
+    if mode ~= 'fill' or rx then recBuf.fail = true; recBuf.why = recBuf.why or 'rect'; return end
+    return recPut(whiteX, whiteY, whiteX, whiteY, 1, 1, x, y, 0, w, h)
+end
+local function recSetShader(s) if s ~= nil then recBuf.fail = true; recBuf.why = recBuf.why or 'shader' end end
+local function recBlend(mode, am)
+    if mode ~= 'alpha' or (am ~= nil and am ~= 'alphamultiply') then recBuf.fail = true; recBuf.why = recBuf.why or 'mezcla' end
+end
+local function recGetTime() recBuf.time = true; recBuf.why = recBuf.why or 'reloj'; return recSaved.getTime() end
+-- (el AZAR también: lo que sale distinto cada vez no se puede grabar)
+local function recRandom(...) recBuf.time = true; recBuf.why = recBuf.why or 'azar'; return recSaved.random(...) end
+local function recLRandom(...) recBuf.time = true; recBuf.why = recBuf.why or 'azar'; return recSaved.lrandom(...) end
+
+-- ¿Se puede grabar ahora? (dentro de una escena con atlas y sin shader puesto)
+function Atlas.canRecord() return enabled and depth > 0 and white ~= nil and not shaderOn and not flatOn end
+function Atlas.texture() return image, SIZE end
+function Atlas.recordBegin(buf)
+    recBuf = buf
+    buf.n, buf.fail, buf.retry, buf.time, buf.why, buf.noflat = 0, false, false, false, nil, false
+    if not whiteX then whiteX, whiteY = white:getViewport() end
+    recSaved.draw, recSaved.rectangle, recSaved.setShader, recSaved.setBlendMode = lg.draw, lg.rectangle, lg.setShader, lg.setBlendMode
+    lg.draw, lg.rectangle, lg.setShader, lg.setBlendMode = recDraw, recRect, recSetShader, recBlend
+    for _, n in ipairs(REC_FAIL) do recSaved[n] = lg[n]; lg[n] = recFailFns[n] end
+    recSaved.getTime, recSaved.random, recSaved.lrandom = love.timer.getTime, math.random, love.math.random
+    love.timer.getTime, math.random, love.math.random = recGetTime, recRandom, recLRandom
+end
+-- Dibuja lo grabado en `buf` (con buf.flat y sin buf.noflat) desde las COPIAS PLANAS, corrido (dx, dy), con el color
+-- (tinte, alfa de cada trozo × `alpha`): lo mismo que flatBegin + el dibujo + flatEnd, sin volver a llamar al dibujo
+-- (el borde simple: las 8 copias de un personaje — src/fx/Edge.lua —)
+function Atlas.replayFlat(buf, dx, dy, tint, alpha)
+    local cr, cg, cb, ca = origGetColor()
+    local tr, tg, tb = tint[1], tint[2], tint[3]
+    for i = 0, buf.n - 1, 19 do
+        origSetColor(tr, tg, tb, buf[i + 17] * alpha)
+        scratch:setViewport(buf[i + 18], buf[i + 19], buf[i + 3], buf[i + 4], SIZE, SIZE)
+        origDraw(image, scratch, buf[i + 5] + dx, buf[i + 6] + dy, buf[i + 7], buf[i + 8], buf[i + 9], buf[i + 10],
+                 buf[i + 11], buf[i + 12], buf[i + 13])
+    end
+    origSetColor(cr, cg, cb, ca)
+end
+function Atlas.recordEnd()
+    lg.draw, lg.rectangle, lg.setShader, lg.setBlendMode = recSaved.draw, recSaved.rectangle, recSaved.setShader, recSaved.setBlendMode
+    for _, n in ipairs(REC_FAIL) do lg[n] = recSaved[n] end
+    love.timer.getTime, math.random, love.math.random = recSaved.getTime, recSaved.random, recSaved.lrandom
+    recBuf = nil
+end
+
 function Atlas.enabled() return enabled end
 function Atlas.setEnabled(v) Atlas.finish(); depth = 0; enabled = v and true or false end
 -- (para los arneses: cuántas imágenes hay dentro y cuánto ocupa)

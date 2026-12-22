@@ -46,7 +46,7 @@ function PhaseBlocks.build(level, entities, editor)
                 for c = b.c0, b.c1 do
                     if level.tiles[r] and level.tiles[r][c] then
                         b.cells[#b.cells + 1] = { c = c, r = r, raw = level.tiles[r][c], done = false }
-                        if not editor then level.tiles[r][c] = TileCodec.encode(hid.id) end
+                        if not editor then level.tiles[r][c] = TileCodec.encode(hid.id); level.tileVersion = (level.tileVersion or 0) + 1 end
                     end
                 end
             end

@@ -10,7 +10,8 @@ GPU memory is only freed when Lua's collector runs, and OpenAL voices are few.
 |---|---|
 | `tools/tests/perf/main.lua` | the harness (`run.sh perf`): real scenes at fixed 1/60 s steps — menu, levels, boss, Flappy, reloads |
 | `src/core/Prof.lua` | the meter's BREAKDOWN (§ Breakdown): ms per frame of each part of update and draw; off unless the meter is shown (always off on the server) |
-| `src/fx/Atlas.lua` | the DRAW ATLAS (§ Atlas below): while a scene draws, small images and filled rectangles are drawn from one texture, so they batch |
+| `src/fx/Atlas.lua` | the DRAW ATLAS (§ Atlas below): while a scene draws, small images and filled rectangles are drawn from one texture, so they batch; it also RECORDS draws for the tile cache |
+| `src/world/level/TileCache.lua` | the TILE CACHE (§ Tile cache): static tiles are recorded once per chunk into a SpriteBatch and replayed in one call, with no Lua per cell |
 | `tools/tests/lib/batch_profile.lua` | WHO BREAKS THE BATCHES (`perf BATCH=1`): wraps `love.graphics` and lists the game lines where the draw-call counter goes up, with two callers |
 | `tools/tests/lib/garbage_profile.lua` | garbage BY FUNCTION: wraps every function of the loaded `src/` modules and counts the KB each one creates, without its callees (allocation-free wrapper) |
 | `src/ui/PerfOverlay.lua` | the on-screen meter for real devices (Settings → Performance, or F3; saved as `showPerf`): FPS, update / draw CPU ms (average, worst), Lua and texture memory, draw calls. Low FPS with low CPU ms means the GPU |
@@ -153,6 +154,65 @@ caldera_roja 13.8 → 7.6, menu 11.1 → 9.1. Why it matters on Switch: love-nx 
 - the geyser built its sprite paths and one closure per particle every frame (same drawing: screenshots identical at
   five moments of an eruption);
 - the scale's pulleys and ropes built small lists every frame; `DecoFx.sheet` / `wave` created an empty options table.
+
+## Tile cache (0.5.348)
+
+**Why:** after the atlas, the profile with the JIT off (as on Switch / Android) put tile drawing first: every visible
+cell, every frame, asked its neighbours for its borders, blend strips and seams (`TileTypes.edges`, `drawBlend` →
+`SubTiles.kindAt` → `getDef` → `TileCodec.id`…), dozens of calls per sand cell, to draw exactly what it drew the frame
+before. In ciudadela_cangrejos that was ~25 % of all samples.
+
+**How (`src/world/level/TileCache.lua`):** the grid is cut into CHUNKS of 32 × 8 cells. The first time a chunk is seen,
+its cells are drawn once while RECORDING (`Atlas.recordBegin` / `recordEnd`: nothing reaches the screen, every draw
+that would come from the atlas is written down: atlas piece, position, rotation, scale, origin, color) into a
+SpriteBatch of the atlas texture. After that the chunk is ONE draw call and no Lua per cell. Three caches use it: the
+level's tiles (`Level:render`, through `drawCell`, which is also the old loop's body), the back plane's tiles and the
+back plane's shadows (`BackPlane`).
+
+Rules that keep it the same picture:
+- A cell is NOT recorded (it is drawn live every frame, as before) when anything in it cannot be recorded: an image
+  outside the atlas, a shader, another primitive, a transform, another blend mode, reading the clock (`love.timer.getTime`
+  or `ctx.time`: animated) or the random generator. The owner can also mark one live: `TileCache.markLive()` (Beep
+  blocks: their warning blink) and the tile-type field `live = true` (the hidden block: it shows by who touches it).
+- An image still in the atlas queue (loaded this frame) makes the chunk record again next frame (up to 3 times).
+- A chunk is recorded again when any raw value inside it OR in its 1-cell border changes (borders, blends and seams look
+  at neighbours): it is compared with a copy (≈ 340 numbers) when the grid's VERSION changed (`level.tileVersion`: every
+  place that writes a cell bumps it — `LevelTiles`, `PhaseBlocks`, `BotNav`, `AdventureState`), plus ONE visible chunk
+  per frame in turn as a safety net for a write that forgets the bump (comparing every visible chunk of the three caches
+  every frame cost ~2.5 % of the samples). Level-wide things that change
+  the drawing are a SIGNATURE (`hiddenTriggers`, `fakeLook`, `spikeSkin`, `subCells`, the color-blind symbols setting):
+  if it changes, every chunk records again.
+- A chunk with a cell doing its bump animation (`level.tileAnim`) is drawn the old way that frame. With boss blocks that
+  join the front tiles (`joinOverlay`, they move) the whole level is drawn the old way. Not in the editor.
+- ORDER: live cells are drawn after their chunk. Where something recorded LATER in the old loop overlaps a live cell
+  (± 16 px: grass blades poke up 16 px), the chunk is cut with `setDrawRange` and all visible live cells of that chunk go
+  in their exact place. Chunks themselves go in row-major order: only a diagonal overhang across a vertical chunk border
+  could change order (none seen).
+- The incoming color is kept: the back-plane shadows draw every cell with the color set before (the first version set
+  white before each chunk and the next chunk recorded white shadows: they vanished — caught by the screenshot check).
+- Nothing is created while playing: every non-empty chunk gets its SpriteBatch at the level's first frame.
+- `FM_TILECACHE=0` turns it off. **Test:** `run.sh tile_cache` (same picture with and without it after every kind of change; it fails if change detection or the safety net is removed).
+
+**Results** (this Mac, JIT off, `EDGE=simple`, draw ms per frame, off → on): ciudadela_cangrejos 1.48 → 0.54,
+caldera_roja 1.17 → 0.85, laberinto_submarino 1.72 → 1.44 (there the water pass dominates). Draw calls go up by the
+visible chunks (ciudadela 31 → 42): on Switch 2 that is ~0.2 ms against several ms of Lua. `perf` prints, per scene,
+chunks / sprites / live cells per cache and why the live ones were not recorded.
+
+**Same picture:** `level_shots FIXED=1 SCALE=1 EDGE=simple`, `FM_TILECACHE=0` vs `1`, 11 levels: templo_de_los_pesos,
+bosque_interruptores, santuario_del_compas identical; ciudadela_cangrejos, nubes_de_cristal, jungla_colgante 1 pixel;
+caldera_roja ≤ 13/255 in the heat shimmer; laberinto_submarino and lago_helado differ as much as two runs WITHOUT the
+cache do (their shots are not fully repeatable).
+
+## Outline copies recorded once (0.5.348)
+
+The simple contrast edge (`src/fx/Edge.lua`, Switch / Android) drew every outlined character 9 times: 8 shifted flat
+copies plus itself, each copy running the character's whole draw code (with a snapshot and restore of all its fields).
+Now, in a scene with the atlas, the draw is RECORDED once in quiet mode (no particles, own random, fields restored:
+`Atlas.recordBegin` with `buf.flat`, which also notes where each piece sits in its FLAT copy) and the 8 copies are
+replayed from the record (`Atlas.replayFlat`: color = tint, piece alpha × tint alpha — what `flatBegin` gave). The
+character's Lua runs twice instead of 9 times. What cannot be recorded (a shader, a transform — death animations —,
+text, an image without its flat copy yet) goes the old way and is not tried again for 30 draws. `EDGE_REC=0` turns it
+off. laberinto_submarino draw: 2.40 → 1.82 ms (JIT off, machine under load).
 
 **How to extend:** a new scene = a function in `SC` of the harness (+ its name in the default `SCENES`). A new
 per-frame system: run `perf GARB=1` before committing it.

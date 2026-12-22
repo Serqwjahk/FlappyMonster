@@ -67,37 +67,59 @@ function BackPlane.isBg(d) return d.plane == 'bg' or d.def.plane == 'bg' end
 
 local canvas, cw, ch, quad
 local CTX = {}
+local TileCache = require 'src/world/level/TileCache'
+local REC_CTX = TileCache.recCtx()
+
+-- (una casilla del plano; la usa también la caché de bloques — src/world/level/TileCache.lua —)
+local function drawCell(bg, ctx, c, r, raw, px, py)
+    if raw == 0 then return end
+    ctx.x, ctx.y, ctx.col, ctx.row, ctx.raw = px, py, c, r, raw
+    TileTypes.drawTile(TileTypes.get(TileCodec.id(raw)), ctx)
+end
 
 local function drawTiles(bg, camX, camY)
     local T = TILE_PX
     local c0, c1 = math.max(1, math.floor(camX / T) + 1), math.min(bg.tileW, math.ceil((camX + WINDOW_W) / T) + 1)
     local r0, r1 = math.max(1, math.floor(camY / T) + 1), math.min(bg.tileH, math.ceil((camY + WINDOW_H) / T) + 1)
     CTX.size, CTX.level, CTX.time = T, bg, love.timer.getTime()
+    if TileCache.usable() then
+        REC_CTX.size, REC_CTX.level = T, bg
+        bg._tileCache = bg._tileCache or TileCache.new(bg.tiles, bg.tileW, bg.tileH, drawCell)
+        return TileCache.draw(bg._tileCache, bg, c0, c1, r0, r1, camX, camY, CTX, REC_CTX)
+    end
     for r = r0, r1 do
         local row = bg.tiles[r]
         for c = c0, c1 do
-            local raw = row[c]
-            if raw ~= 0 then
-                CTX.x, CTX.y, CTX.col, CTX.row, CTX.raw = (c - 1) * T - camX, (r - 1) * T - camY, c, r, raw
-                TileTypes.drawTile(TileTypes.get(TileCodec.id(raw)), CTX)
-            end
+            drawCell(bg, CTX, c, r, row[c], (c - 1) * T - camX, (r - 1) * T - camY)
         end
     end
 end
 
 -- La sombra de los bloques de delante sobre el plano (su hitbox, corrida OFF abajo a la derecha)
+local function shadowCell(level, _, c, r, _, px, py)
+    local def = level:getDef(c, r)
+    if def.collision ~= 'none' and not def.mat.liquid then
+        local T, o = TILE_PX, BackPlane.OFF
+        local hx, hy, hw, hh = TileTypes.worldHitbox(def, c, r)
+        -- (px, py: la esquina de la casilla en pantalla — en la caché, en el mundo —)
+        love.graphics.rectangle('fill', hx - (c - 1) * T + px + o, hy - (r - 1) * T + py + o, hw, hh)
+    end
+end
 local function drawShadows(level, camX, camY)
     local T, o = TILE_PX, BackPlane.OFF
     local c0, c1 = math.max(1, math.floor((camX - o) / T) + 1), math.min(level.tileW, math.ceil((camX + WINDOW_W) / T) + 1)
     local r0, r1 = math.max(1, math.floor((camY - o) / T) + 1), math.min(level.tileH, math.ceil((camY + WINDOW_H) / T) + 1)
-    local rect = love.graphics.rectangle
+    if TileCache.usable() then
+        local sc = level._shadowCache
+        if not sc or sc.tiles ~= level.tiles then
+            sc = TileCache.new(level.tiles, level.tileW, level.tileH, shadowCell)
+            level._shadowCache = sc
+        end
+        return TileCache.draw(sc, level, c0, c1, r0, r1, camX, camY, CTX, REC_CTX, nil, nil, level.tileVersion)
+    end
     for r = r0, r1 do
         for c = c0, c1 do
-            local def = level:getDef(c, r)
-            if def.collision ~= 'none' and not def.mat.liquid then
-                local hx, hy, hw, hh = TileTypes.worldHitbox(def, c, r)
-                rect('fill', hx - camX + o, hy - camY + o, hw, hh)
-            end
+            shadowCell(level, nil, c, r, nil, (c - 1) * T - camX, (r - 1) * T - camY)
         end
     end
 end

@@ -70,6 +70,7 @@ end
 
 function Sim.stepEntities(level, entities, dt, emit, prune)
     level.liveEntities = entities                    -- (obstáculos entre entidades)
+    require('src/world/entities/base/Entity').newStep(entities)   -- (las listas por capacidad, de nuevo: Entity.liveWith)
     if not level.buryReady then Sim.buryPlaced(level, entities) end
     local players = level.players
     local active = players and #players > 0
