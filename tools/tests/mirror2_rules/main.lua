@@ -573,7 +573,7 @@ function cases.recall_siempre()
         ('sin golpes vuelven solos a los %.1f s (RECALL_AFTER %s)'):format(m.clock - t0, tostring(m.P2.RECALL_AFTER)))
 end
 
--- LOOK=1: cinco momentos, cada uno una pantalla de la arena (de izquierda a derecha)
+-- LOOK=1: los momentos de la fase 2, cada uno una pantalla de la arena (de izquierda a derecha)
 function cases.aspecto()
     if not os.getenv('LOOK') then print('aspecto         (sin LOOK=1: no se dibuja)'); return end
     for _, d in pairs(require('src/world/entities/base/EntityTypes').byName) do
@@ -588,8 +588,10 @@ function cases.aspecto()
         love.graphics.setCanvas(cv)
         love.graphics.clear(0.05, 0.06, 0.12, 1)
         level:render(cx, cy)
+        if level.renderFoliageBack then level:renderFoliageBack(cx, cy) end
         for _, e in ipairs(es) do if e.alive and e.render then e:render(cx, cy) end end
         pa:render(cx, cy)
+        if level.renderFoliage then level:renderFoliage(cx, cy) end           -- (la capa Delante: el fuego de la arena de cristal)
         love.graphics.setColor(1, 1, 1, 1)
         love.graphics.print(label, 10, 10)
         love.graphics.setCanvas()
@@ -622,6 +624,15 @@ function cases.aspecto()
         return false end)
     for _ = 1, 6 do stepC(level, es, pa, ctl, evs) end
     shot(level, es, m, pa, 'rafaga')
+    m:recallShards()
+    runUntil(level, es, pa, ctl, evs, 3, function()
+        for _, sh in ipairs(m.shards) do if sh.st ~= 'orbit' then return false end end
+        return true end)
+    m.hallT, m.volleyT = 999, -99
+    runUntil(level, es, pa, ctl, evs, 2, function() return m.hall ~= nil and m.hall.t > 0.4 end)
+    shot(level, es, m, pa, 'sala de los espejos: se encienden')
+    runUntil(level, es, pa, ctl, evs, 3, function() return m.hall ~= nil and #m.hall.refl == 3 and m.hall.t > 2 end)
+    shot(level, es, m, pa, 'sala de los espejos: reflejos')
     kill(m)
     runUntil(level, es, pa, ctl, evs, 6, function() return m.state == 'dying_fall' and m.deadTimer > 0.3 end)
     shot(level, es, m, pa, 'derrota')
@@ -831,8 +842,105 @@ function cases.aviso()
             tostring(sh.st == 'fly'), spd, tostring(dirOk)))
 end
 
+-- LA SALA DE LOS ESPEJOS (el ataque B): se encienden los espejos de la pared y salen 3 reflejos, uno de cada espejo,
+-- dentro de la arena; cada uno copia al jugador con su propio retraso
+local function hallOn(level, es, pa, ctl, evs, m)
+    m.hallT = 999
+    local lit = runUntil(level, es, pa, ctl, evs, 1, function() return m.hall ~= nil end)
+    local out = runUntil(level, es, pa, ctl, evs, 2, function() return m.hall and #(m.hall.refl or {}) == 3 end)
+    return lit and out
+end
+function cases.espejos()
+    local level, es, m, pa, ctl, evs = fight2()
+    local z2 = zoneById(level, 2)
+    local on = hallOn(level, es, pa, ctl, evs, m)
+    if not on then check('espejos', false, 'no empieza la sala de los espejos'); return end
+    still(m)
+    local refl, panels, inside = m.hall.refl, {}, true
+    runUntil(level, es, pa, ctl, evs, 1, function() return false end)          -- (bajan de su espejo)
+    for _, r in ipairs(refl) do panels[r.panel] = true; if not inZone(z2, r.x, r.y) then inside = false end end
+    local np = 0
+    for _ in pairs(panels) do np = np + 1 end
+    local x0, startF = {}, {}
+    for i, r in ipairs(refl) do x0[i] = r.x end
+    stub.state.right = true
+    for f = 1, 150 do
+        if f == 40 then stub.state.right = false end
+        stepC(level, es, pa, ctl, evs)
+        for i, r in ipairs(refl) do if not startF[i] and math.abs(r.x - x0[i]) > 4 then startF[i] = f end end
+    end
+    clearInput()
+    local moved, distinct = true, {}
+    for i = 1, 3 do if not startF[i] then moved = false else distinct[startF[i]] = true end end
+    local nd = 0
+    for _ in pairs(distinct) do nd = nd + 1 end
+    check('espejos', np == 3 and inside, ('reflejos de %d espejos distintos · dentro de la arena=%s'):format(np, tostring(inside)))
+    check('espejos', moved and nd == 3, ('copian al jugador=%s · cada uno con su retraso (empiezan en los fotogramas %s, %s, %s)'):format(
+        tostring(moved), tostring(startF[1]), tostring(startF[2]), tostring(startF[3])))
+end
+
+-- Pisar un reflejo falso: se rompe y quien lo pisó pierde 1; el de verdad no pierde nada
+function cases.espejo_falso()
+    local level, es, m, pa, ctl, evs = fight2()
+    if not hallOn(level, es, pa, ctl, evs, m) then check('espejo_falso', false, 'no empieza'); return end
+    still(m)
+    runUntil(level, es, pa, ctl, evs, 1, function() return false end)
+    local r = m.hall.refl[1]
+    local hp0, php0 = m.hp, pa.hp
+    for _, sh in ipairs(m.shards) do sh.st = 'stuck'; sh.x, sh.y = m.zone.x0 + 40, m.zone.y1 - 40 end   -- (sin escudo: como el de verdad, se le pisa por un hueco)
+    pa.invT = 0
+    pa.x, pa.y, pa.vx, pa.vy = r.x, r.y - 90, 0, 300
+    local broke = runUntil(level, es, pa, ctl, evs, 1, function() return r.st == 'burst' end)
+    check('espejo_falso', broke and pa.hp == php0 - 1 and m.hp == hp0,
+        ('se rompe=%s · jugador %d → %d · el de verdad %d → %d'):format(tostring(broke), php0, pa.hp, hp0, m.hp))
+end
+
+-- Se van al golpear al de verdad, o solos a los HALL_DUR s
+function cases.espejos_fin()
+    local level, es, m, pa, ctl, evs = fight2()
+    if not hallOn(level, es, pa, ctl, evs, m) then check('espejos_fin', false, 'no empieza'); return end
+    local refl = m.hall.refl
+    m.inv = 0; m:damage(1, 'stomp')
+    local all = true
+    for _, r in ipairs(refl) do if r.st ~= 'burst' then all = false end end
+    check('espejos_fin', m.hall == nil and all, ('golpeado el de verdad: sala acabada=%s · reflejos rotos=%s'):format(
+        tostring(m.hall == nil), tostring(all)))
+    local level2, es2, m2, pa2, ctl2, evs2 = fight2()
+    hallOn(level2, es2, pa2, ctl2, evs2, m2)
+    still(m2)
+    local gone = runUntil(level2, es2, pa2, ctl2, evs2, m2.P2.HALL_DUR + 1, function() return m2.hall == nil end)
+    check('espejos_fin', gone, ('solos a los %d s: %s'):format(m2.P2.HALL_DUR, tostring(gone)))
+end
+
+-- Si el golpe que lo mata llega con la sala abierta, los reflejos se rompen (no desaparecen sin más)
+function cases.espejos_muerte()
+    local level, es, m, pa, ctl, evs = fight2()
+    if not hallOn(level, es, pa, ctl, evs, m) then check('espejos_muerte', false, 'no empieza'); return end
+    local refl = m.hall.refl
+    m.hp, m.inv = 1, 0
+    m:damage(1, 'stomp')
+    local all = true
+    for _, r in ipairs(refl) do if r.st ~= 'burst' then all = false end end
+    check('espejos_muerte', m.hall == nil and all, ('muere: sala acabada=%s · reflejos rotos=%s'):format(
+        tostring(m.hall == nil), tostring(all)))
+end
+
+-- Solo los fragmentos del de verdad dan luz; los reflejos llevan los mismos huecos en su órbita
+function cases.luz()
+    local level, es, m, pa, ctl, evs = fight2()
+    if not hallOn(level, es, pa, ctl, evs, m) then check('luz', false, 'no empieza'); return end
+    still(m)
+    m.shards[2].st = 'stuck'
+    local real, fake = m:orbitNow(), m:reflProxy(m.hall.refl[1]):orbitNow()
+    local litR, litF, nR, nF = true, false, 0, 0
+    for _, o in ipairs(real) do if o.st == 'orbit' then nR = nR + 1; if not o.lit then litR = false end end end
+    for _, o in ipairs(fake) do if o.st == 'orbit' then nF = nF + 1; if o.lit then litF = true end end end
+    check('luz', litR and not litF and nR == nF and nF == 7, ('luz: el de verdad=%s · un reflejo=%s · en órbita %d / %d'):format(
+        tostring(litR), tostring(litF), nR, nF))
+end
+
 local ORDER = { 'ganchos_hp', 'ganchos_falsa', 'ganchos_evento', 'ganchos_zona2', 'ganchos_lluvia', 'arena2', 'plataformas', 'falsa', 'falsa_pound', 'falsa_inmune', 'giro', 'suelo',
-                'vuelve', 'sincro', 'caida', 'caida_plataforma', 'caida_muerte', 'derrota', 'orbita', 'escudo', 'vuela_duele', 'hueco', 'disparo', 'recall', 'recall_siempre', 'sin_plataformas', 'recompensas', 'plataformas2', 'disparo_fuera', 'aviso', 'reintento', 'muros', 'salida', 'aspecto' }
+                'vuelve', 'sincro', 'caida', 'caida_plataforma', 'caida_muerte', 'derrota', 'orbita', 'escudo', 'vuela_duele', 'hueco', 'disparo', 'recall', 'recall_siempre', 'sin_plataformas', 'recompensas', 'plataformas2', 'disparo_fuera', 'aviso', 'espejos', 'espejo_falso', 'espejos_fin', 'espejos_muerte', 'luz', 'reintento', 'muros', 'salida', 'aspecto' }
 function love.load()
     local only = os.getenv('CASE')
     for _, name in ipairs(ORDER) do

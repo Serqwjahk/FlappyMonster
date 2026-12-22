@@ -55,6 +55,14 @@ local P2 = {
     RECALL_AFTER = 6,        -- s tras la última ráfaga sin que nadie le dé: los llama solo
     GAP_ANGLE = 0.5,         -- rad: un golpe solo llega al cuerpo sin fragmento en órbita a menos de esto de su ángulo
     BOX = 28,                -- px: lo que toca un fragmento
+    -- LA SALA DE LOS ESPEJOS (el ataque B): se encienden los 3 espejos de la pared y de cada uno sale un reflejo que copia
+    -- al jugador con su propio retraso (su retraso × HALL_K); solo los fragmentos del de verdad dan luz
+    HALL_FIRST = 6,          -- s de fase 2 hasta la primera
+    HALL_EVERY = 14,         -- s desde que acaba una hasta la siguiente
+    HALL_LIGHT = 0.8,        -- s con los espejos encendidos antes de que salgan
+    HALL_DUR = 8,            -- s que duran los reflejos (o hasta que se golpea al de verdad)
+    HALL_K = { 0.5, 1.5, 2.0 },
+    HALL_KMAX = 2.0,
     DELAY_K = 0.6,           -- su copia, más rápida
     ATTACK_K = 0.8,          -- sus ataques de arena, más a menudo
 }
@@ -301,9 +309,10 @@ function Mirror:initShards()
     self:updateShards(0, self.levelRef)
 end
 
-function Mirror:slotPos(i)
+function Mirror:slotPos(i) return self:slotPosAt(i, self.x, self.y) end
+function Mirror:slotPosAt(i, cx, cy)
     local a = (self.orbitA or 0) + (i - 1) * TAU / P2.N
-    return self.x + math.cos(a) * P2.ORBIT_R, self.y + math.sin(a) * P2.ORBIT_R
+    return cx + math.cos(a) * P2.ORBIT_R, cy + math.sin(a) * P2.ORBIT_R
 end
 
 local function shielding(sh) return sh.st == 'orbit' or sh.st == 'aim' end
@@ -334,6 +343,7 @@ end
 
 -- Golpeado en la fase 2: los llama y todo va más deprisa
 function Mirror:onHitP2()
+    if self.hall then self:endHall() end              -- (golpeado el de verdad, los reflejos se rompen)
     self.orbitSpd = (self.orbitSpd or P2.ORBIT_SPD) + P2.SPD_HIT
     self.volleyEvery = math.max(P2.VOLLEY_MIN, (self.volleyEvery or P2.VOLLEY_EVERY) - P2.VOLLEY_HIT)
     self.volleyT = 0
@@ -419,6 +429,7 @@ function Mirror:updateShards(dt, level)
         for _, sh in ipairs(self.shards) do if sh.st == 'stuck' or sh.st == 'fly' then out = true end end
         if out then self:recallShards() end
     end
+    self:updateHall(dt, level)
     self:shardHits(level)
 end
 
@@ -430,6 +441,19 @@ function Mirror:shardHits(level)
     for _, pa in ipairs(level.players or {}) do
         if not pa.dying and pa.alive ~= false then
             local o = pa:getOuterBounds()
+            -- (las órbitas de los reflejos: también hacen rebotar)
+            for _, r in ipairs(self.hall and self.hall.refl or {}) do
+                if r.st == 'live' then
+                    for i, sh in ipairs(self.shards) do
+                        if shielding(sh) then
+                            local x, y = self:slotPosAt(i, r.x, r.y)
+                            if x + h > o.x and x - h < o.x + o.w and y + h > o.y and y - h < o.y + o.h then
+                                pa:recoil((pa.x >= r.x) and 1 or -1); break
+                            end
+                        end
+                    end
+                end
+            end
             for _, sh in ipairs(self.shards) do
                 if hurts(sh) and sh.x + h > o.x and sh.x - h < o.x + o.w and sh.y + h > o.y and sh.y - h < o.y + o.h then
                     local dir = (pa.x >= self.x) and 1 or -1
@@ -448,10 +472,97 @@ function Mirror:shardHits(level)
     end
 end
 
+-- ── La sala de los espejos ─────────────────────────────────────────────────────────
+-- Los 3 espejos de la pared de la arena de cristal: a los lados (a 1,5 casillas de cada pared) y arriba en el centro
+function Mirror:panelPos(i)
+    local z, T = self.zone, TILE_PX
+    if i == 1 then return z.x0 + 1.5 * T, z.y0 + 4.5 * T end
+    if i == 2 then return z.x1 - 1.5 * T, z.y0 + 4.5 * T end
+    return (z.x0 + z.x1) / 2, z.y0 + 2.5 * T
+end
+
+function Mirror:startHall()
+    self.hall = { t = 0, refl = {} }
+    Sound.play('mirrorAppear')
+    Sound.play('glassWarn', 0.8)
+end
+
+function Mirror:spawnReflections()
+    for i = 1, 3 do
+        local x, y = self:panelPos(i)
+        local b = self:newBody(x, y, false)
+        b.facing = self.facing or 1
+        local d = self:delay() * P2.HALL_K[i]
+        self.hall.refl[i] = { b = b, k = P2.HALL_K[i], panel = i, st = 'live', x = x, y = y, frame = 3, facing = b.facing,
+                              puff = 1, crouching = false,
+                              replayT = self.clock - d, memoryFrom = 0, lastMx = 0, lastCr = false }
+        D.Entity.emitFx('mirror_glint', x, y)
+    end
+    Sound.play('mirrorWarp', 0.8)
+end
+
+function Mirror:burstReflection(r)
+    if r.st ~= 'live' then return end
+    r.st = 'burst'
+    D.Entity.emitFx('mirror_shards', r.x, r.y)
+    Sound.play('glassHit', 1.1)
+end
+
+function Mirror:endHall()
+    for _, r in ipairs(self.hall and self.hall.refl or {}) do self:burstReflection(r) end
+    self.hall, self.hallT, self.hallDone = nil, 0, true
+end
+
+function Mirror:updateHall(dt, level)
+    local h = self.hall
+    if not h then
+        self.hallT = (self.hallT or 0) + dt
+        if self.hallT >= (self.hallDone and P2.HALL_EVERY or P2.HALL_FIRST) and VOLLEY_STATES[self.state] then self:startHall() end
+        return
+    end
+    h.t = h.t + dt
+    if h.t >= P2.HALL_LIGHT and #h.refl == 0 then self:spawnReflections() end
+    local DS = require 'src/player/DamageSource'
+    for _, r in ipairs(h.refl) do
+        if r.st == 'live' then
+            local mx, jp, cr, cp = self:replayFrom(r, self:delay() * r.k)
+            local b = r.b
+            self:stepBody(b, dt, level, mx, jp, cr, cp)
+            r.x, r.y, r.frame, r.facing, r.puff, r.crouching = b.x, b.y, b.frame, b.facing, b.puff, b.crouching
+            if b.dying or b.y > level.heightPx then self:burstReflection(r) end
+        end
+        -- Pisarlo (o caerle en ground pound): se rompe y quien lo pisó pierde 1
+        if r.st == 'live' then
+            local ob = r.b:getOuterBounds()
+            for _, pa in ipairs(level.players or {}) do
+                if r.st == 'live' and not pa.dying and pa.alive ~= false and (pa.vy or 0) > 0 then
+                    local o = pa:getOuterBounds()
+                    if Boss.overlap(o, ob) and o.y + o.h <= ob.y + ob.h * 0.55 then
+                        self:burstReflection(r)
+                        if not pa:isInvulnerable() then Boss.withPlayer(pa, function() pa:hurt(1, DS.of(self, 'shard')) end) end
+                        pa.vy, pa.onGround, pa.gpPhase = ADV_JUMP_VEL * 0.7, false, nil
+                    end
+                end
+            end
+        end
+    end
+    if #h.refl > 0 and h.t >= P2.HALL_LIGHT + P2.HALL_DUR then self:endHall() end
+end
+
+-- Un reflejo, para dibujarlo con su mismo dibujo: un Espejo de mentira en su sitio, en pelea (Mirror.render)
+function Mirror:reflProxy(r)
+    local px = r.proxy
+    if not px then px = setmetatable({}, { __index = self }); r.proxy = px end
+    px.x, px.y, px.frame, px.facing, px.puff, px.crouching = r.x, r.y, r.frame, r.facing, r.puff, r.crouching
+    px.state, px.deadTimer, px.inv, px.ghost, px.markX, px.markY = 'fight', 0, 0, false, false, false
+    px.reflOf, px.hall, px.body = self, false, r.b
+    return px
+end
+
 -- ── Dibujo (solo cliente: sale de state, deadTimer, shards y orbitA) ─────────────────
 -- Los 8 fragmentos (assets/images/bosses/mirror/orbit_shard-Sheet.png: 8 cuadros de 8x12, abajo los de parpadeo) y el
 -- halo (p2_aura.png, teñido), de tools/art/bosses/make_mirror_phase2.py. Sin girar: pixel art (docs/art/style-rules.md)
-local SHARD_S, AURA_S = 4, 4
+local SHARD_S, AURA_S, GLOW_S = 4, 4, 6
 local GLINT = { { 1, 0.84, 0.29 }, { 1, 0.48, 0.42 }, { 0.44, 0.88, 0.48 }, { 1, 0.69, 0.23 },
                 { 0.66, 0.91, 1 }, { 0.75, 0.55, 1 }, { 1, 0.35, 0.23 }, { 0.35, 0.88, 0.88 } }
 local art
@@ -465,12 +576,23 @@ local function loadArt()
     for row = 0, 1 do
         for i = 1, 8 do q[row * 8 + i] = love.graphics.newQuad((i - 1) * 8, row * 12, 8, 12, img:getDimensions()) end
     end
-    art = { img = img, aura = aura, q = q }
+    local function im(n) local i2 = love.graphics.newImage('assets/images/bosses/mirror/' .. n); i2:setFilter('nearest', 'nearest'); return i2 end
+    local panel = im('hall_panel-Sheet.png')
+    art = { img = img, aura = aura, q = q, glow = im('shard_glow.png'), floor = im('floor_light.png'), panel = panel,
+            pq = { love.graphics.newQuad(0, 0, 16, 24, panel:getDimensions()), love.graphics.newQuad(16, 0, 16, 24, panel:getDimensions()) } }
     return art
 end
 
-local function drawShard(i, x, y, flash, a)
+local function drawShard(i, x, y, flash, a, lit)
     local A = loadArt()
+    if lit then
+        -- (la luz: solo los del de verdad — la sala de los espejos —; sumada, del color de su brillo)
+        local c = GLINT[((i - 1) % 8) + 1]
+        love.graphics.setBlendMode('add')
+        love.graphics.setColor(c[1], c[2], c[3], 0.9 * (a or 1))
+        love.graphics.draw(A.glow, math.floor(x - 6 * GLOW_S + 0.5), math.floor(y - 6 * GLOW_S + 0.5), 0, GLOW_S, GLOW_S)
+        love.graphics.setBlendMode('alpha')
+    end
     love.graphics.setColor(1, 1, 1, a or 1)
     love.graphics.draw(A.img, A.q[(flash and 8 or 0) + ((i - 1) % 8) + 1],
         math.floor(x - 4 * SHARD_S + 0.5), math.floor(y - 6 * SHARD_S + 0.5), 0, SHARD_S, SHARD_S)
@@ -494,10 +616,21 @@ end
 -- La órbita de ahora: { {i, x, y, st, flash}, … } (en la fase 2 la de verdad; en el giro y la caída, una que se forma)
 function Mirror:orbitNow()
     local out = {}
+    local real = self.reflOf
+    if real then
+        -- (un reflejo: los mismos huecos que el de verdad, en su sitio, sin luz)
+        for i, sh in ipairs(real.shards or {}) do
+            if sh.st == 'orbit' or sh.st == 'aim' then
+                local x, y = real:slotPosAt(i, self.x, self.y)
+                out[#out + 1] = { i = i, x = x, y = y, st = sh.st, flash = sh.st == 'aim' and math.floor((sh.t or 0) * 16) % 2 == 0, lit = false }
+            end
+        end
+        return out
+    end
     if self.shards then
         for i, sh in ipairs(self.shards) do
             out[#out + 1] = { i = i, x = sh.x, y = sh.y, st = sh.st, flash = sh.st == 'aim' and math.floor((sh.t or 0) * 16) % 2 == 0,
-                              tx = sh.tx, ty = sh.ty, t = sh.t }
+                              tx = sh.tx, ty = sh.ty, t = sh.t, lit = true }
         end
         return out
     end
@@ -523,8 +656,30 @@ function Mirror:renderP2Back(camX, camY)
     love.graphics.draw(A.aura, math.floor(self.x - camX - w / 2), math.floor(self.y - camY - w / 2), 0, AURA_S, AURA_S)
     if self:isDying() then return end
     for _, o in ipairs(self:orbitNow()) do
-        if (o.st == 'orbit' or o.st == 'aim') and o.y < self.y then drawShard(o.i, o.x - camX, o.y - camY, o.flash) end
+        if (o.st == 'orbit' or o.st == 'aim') and o.y < self.y then drawShard(o.i, o.x - camX, o.y - camY, o.flash, 1, o.lit) end
     end
+    love.graphics.setColor(1, 1, 1, 1)
+end
+
+-- Los espejos de la pared (fase 2; encendidos mientras sale la sala) y la luz del de verdad en el suelo, debajo de él
+function Mirror:renderP2Wall(camX, camY)
+    if not self.p2 or self.reflOf or not self.zone then return end
+    local A = loadArt()
+    local h = self.hall
+    local lit = h ~= nil and (h.t < P2.HALL_LIGHT + 0.6 or math.floor(h.t * 4) % 2 == 0 and h.t < P2.HALL_LIGHT + 1.2)
+    love.graphics.setColor(1, 1, 1, 1)
+    for i = 1, 3 do
+        local x, y = self:panelPos(i)
+        love.graphics.draw(A.panel, A.pq[lit and 2 or 1], math.floor(x - 32 - camX), math.floor(y - 48 - camY), 0, 4, 4)
+    end
+    if self:isDying() then return end
+    local lv = self.levelRef
+    local fy = lv and self:groundBelow(lv, self.x, self.y) or self.y + 48
+    local c = self:p2Glow(love.timer.getTime())
+    love.graphics.setBlendMode('add')
+    love.graphics.setColor(c[1], c[2], c[3], 1)
+    love.graphics.draw(A.floor, math.floor(self.x - 80 - camX), math.floor(fy - 12 - camY), 0, 4, 4)
+    love.graphics.setBlendMode('alpha')
     love.graphics.setColor(1, 1, 1, 1)
 end
 
@@ -581,10 +736,16 @@ function Mirror:renderP2Front(camX, camY)
     end
     for _, o in ipairs(self:orbitNow()) do
         if not ((o.st == 'orbit' or o.st == 'aim') and o.y < self.y) then
-            drawShard(o.i, o.x - camX, o.y - camY, o.flash, o.st == 'stuck' and 0.85 or 1)
+            drawShard(o.i, o.x - camX, o.y - camY, o.flash, o.st == 'stuck' and 0.85 or 1, o.lit and (o.st == 'orbit' or o.st == 'aim' or o.st == 'fly'))
         end
     end
     love.graphics.setColor(1, 1, 1, 1)
+    -- (los reflejos de la sala de los espejos, con el mismo dibujo que él)
+    if self.hall and not self.reflOf then
+        for _, r in ipairs(self.hall.refl) do
+            if r.st == 'live' then Mirror.render(self:reflProxy(r), camX, camY) end
+        end
+    end
 end
 
 -- Lo que dura la risa del giro (para el dibujo: la misma animación que su risa de siempre)

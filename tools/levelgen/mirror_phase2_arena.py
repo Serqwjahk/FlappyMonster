@@ -20,6 +20,11 @@
 #
 # --plataformas (una sola vez, en un nivel hecho antes del cambio): las dos plataformas de cristal macizo pasan a ser
 # traspasables de cristal (tile 83). Un nivel hecho desde cero ya las trae así.
+#
+# --fuego (una sola vez): lo de "lava atrás y delante" (el usuario, 2026-12-22): fuego en primer plano abajo del todo
+# (capa Delante) y cascadas de lava por las paredes de la arena de cristal (capa Detrás). Un nivel hecho desde cero ya
+# lo trae.
+#   Desde la raíz:  python3 tools/levelgen/mirror_phase2_arena.py --fuego
 import json, sys
 
 PATH = 'assets/levels/ruta_del_espejo.json'
@@ -35,6 +40,11 @@ GLASS_PLATFORM = (83 % 16) | ((83 // 16) << 17)
 PLATFORM_DROP = 10             # tile `platform_drop` (id 10: la misma codificación, < 16)
 CORRIDOR = (range(110, 113), range(24, 26))
 SHAFT = (range(113, 118), range(14, 26))
+# --fuego: el fuego en primer plano (decoración fore_fire, capa Delante) en la fila de arriba del suelo, cada 3 casillas de lado a lado
+# de lo que se ve de la arena, y cuatro cascadas de lava (lava_fall, capa Detrás)
+FIRE_ROW = 26                   # (la última fila que enseña la cámara de la zona 2: tapa el suelo de cristal y lame los pies)
+FIRE_COLS = range(85, 126, 3)
+LAVA_FALL_COLS = (C0, 99, 102, C1)   # (las paredes y a los lados del espejo del centro)
 LEDGES = [(24, range(116, 118)), (22, range(113, 115)), (20, range(116, 118)), (18, range(113, 115)),
           (16, range(116, 118))]
 
@@ -82,6 +92,7 @@ def main():
     for e in d['entities']:
         if e['type'] == 'mirror':
             e.setdefault('props', {}).update({'zone2': 2, 'hp2': 10, 'hp2PerPlayer': 2})
+    put_fire(d)
     save(PATH, d)
     print('ruta_del_espejo: %d filas, zona 2 y arena de cristal' % H)
 
@@ -120,6 +131,26 @@ def plataformas():
     print('ruta_del_espejo: plataformas de cristal traspasables')
 
 
+def put_fire(d):
+    d.setdefault('foliage', [])
+    for c in FIRE_COLS:
+        d['foliage'].append({'type': 'fore_fire', 'col': c, 'row': FIRE_ROW, 'props': {'layer': 'front'}})
+    for c in LAVA_FALL_COLS:
+        d['foliage'].append({'type': 'lava_fall', 'col': c, 'row': AIR[0], 'props': {'layer': 'back'}})
+
+
+def fuego():
+    d = json.load(open(PATH))
+    if any(f.get('type') == 'fore_fire' for f in d.get('foliage', [])):
+        sys.exit('ruta_del_espejo ya tiene el fuego de la arena de cristal: no se vuelve a escribir')
+    put_fire(d)
+    save(PATH, d)
+    print('ruta_del_espejo: fuego delante y cascadas de lava detrás en la arena de cristal')
+
+
 if __name__ == '__main__':
     args = sys.argv[1:]
-    salida() if '--salida' in args else plataformas() if '--plataformas' in args else main()
+    if '--salida' in args: salida()
+    elif '--plataformas' in args: plataformas()
+    elif '--fuego' in args: fuego()
+    else: main()

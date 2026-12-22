@@ -103,6 +103,13 @@ again (the user likes how they look; before, the decorations stayed floating). T
 `deco_soporte`. A new hanging type must set `hang = true`; a type that FLOATS (`floats = true`, the Mirror's static
 tears) has no support and never falls.
 
+## Foreground fire (2026-12-22)
+
+`fore_fire` (volcano set, layer Delante, `floats`; `tools/art/world/make_fore_fire.py`): a row of flames over basalt
+rubble, 48x32 art px, 6 frames. Put them every 3 columns on one row: they tile without a seam and all run on the same
+clock, so the row reads as one fire. Heat haze, glow, embers rising in front of everything. Made for the Mirror's
+glass arena (the fight seen through the fire), usable anywhere.
+
 ## Mirror set (2026-12-17)
 
 `mirror_set` (category Espejo; `tools/art/fx/make_mirror_mind.py` → `assets/images/fx/mirror/tear_*-Sheet.png`): the

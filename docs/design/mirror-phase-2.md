@@ -37,6 +37,18 @@ fight built on the same boss, not a harder copy of phase 1.
 | "Al morir el boss se queda ahí en lugar de caer como antes": keep its normal death animation and sequence, then out of nowhere it comes back out of the floor; the rest as it is | `fake_down` / `fake_fall` = its usual death, `fake_gone`, `rise` (its intro jump) |
 | The phase-2 track's intro starts when it comes out again, timed so the loop starts exactly with the "¡JEFE!" banner | `P2.INTRO` = the intro file's length; zone 2 waits for it (`holdsStart`); harness `sincro` |
 
+### Round 2 (the user, 2026-12-22)
+
+| Verdict | Done |
+|---|---|
+| 1, 4: zone 1's platforms do not disappear: you can stay up there, and respawn there | The break empties ALL of zone 1 (floor and platforms); harness `sin_plataformas` |
+| 2: it should come back only after the player picks up ALL its rewards | `fake_gone` waits for `level.helpRainItems`; harness `recompensas` |
+| 3: remove the shard over where it died | Removed |
+| 5, 6: it sometimes attacks from way up (zone 1, out of sight); its shards stick at the basalt / glass line | Its platforms and glass are recomputed for zone 2 (`plataformas2`); a shard from outside sticks only after entering (`disparo_fuera`) |
+| 7: "nunca vi el ataque de B" | The hall of mirrors (`docs/bosses/mirror.md`): 3 reflections with their own delays; only the real one's shards give light |
+| 8: shards nearly impossible to dodge (too fast, no warning) | 0.9 s still, with a blinking warning line, then 560 px/s (was 900); harness `aviso` |
+| 9: lava behind and in front, fire in the foreground, heat haze | `fore_fire` in front along the floor, 4 lava falls behind (`--fuego`) |
+
 ## Goals · non-goals · anti-goals
 
 - **Goals:** the fake victory + twist; a phase 2 with its own arena, look, music and core mechanic (the shard shield);
@@ -146,7 +158,7 @@ lives in the fake victory are real pickups for everyone. Incompatible change →
 
 1. The Mirror in single player: fake victory, twist, floor break, glass arena, shard shield, the look (first art),
    retry from phase 2. **→ the user plays it.**
-2. Changes from the user's play; the hall of mirrors.
+2. Changes from the user's play; the hall of mirrors. **(built: round 2 above; → the user plays it again.)**
 3. Online (server + client, protocol), harnesses (`boss_sim`, `online_boss`).
 4. El Monstruo.
 5. Music (in parallel from step 1).

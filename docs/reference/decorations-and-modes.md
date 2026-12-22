@@ -79,6 +79,7 @@ Registered in `src/world/decorations/Decorations.lua` (level JSON key `foliage`)
 | `charred_tree` | Árbol calcinado | Volcán | cell |  |
 | `dead_bush` | Matorral seco | Volcán | sub |  |
 | `dead_tree` | Árbol muerto | Volcán | cell | yes |
+| `fore_fire` | Fuego en primer plano | Volcán | cell | yes |
 | `glow_rock` | Obsidiana ardiente | Volcán | sub | yes |
 | `lava_fall` | Cascada de lava | Volcán | cell | yes |
 | `lava_vent` | Respiradero | Volcán | sub | yes |

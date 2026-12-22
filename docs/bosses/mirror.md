@@ -8,7 +8,7 @@ copies you; on top of that it has arena attacks (floating mirror portal, platfor
 **Music:** `mirror_boss`. **Harnesses:** `boss_sim LEVEL=assets/levels/ruta_del_espejo.json`,
 `online_boss LEVEL=tools/tests/online_boss/espejo.json`. Its shard is the last one: picking it up starts the ending.
 
-## Phase 2 (2026-12-22, milestone 1 built: single player)
+## Phase 2 (2026-12-22, milestones 1 and 2 built: single player)
 
 Design [mirror-phase-2](../design/mirror-phase-2.md), plan [mirror-phase-2-plan](../design/mirror-phase-2-plan.md).
 - **The glass arena:** `ruta_del_espejo` grew from 15 to 28 rows (`tools/levelgen/mirror_phase2_arena.py`, run once;
@@ -49,11 +49,31 @@ Design [mirror-phase-2](../design/mirror-phase-2.md), plan [mirror-phase-2-plan]
   nearly impossible to dodge; harness `aviso`) and STICKS where it hits (harmless), each leaving a gap. A shard that
   starts outside the zone only sticks on leaving it after having been inside (harness `disparo_fuera`). In phase 2 its
   platforms and broken glass are recomputed for zone 2 (`_plats`, `_glass`: it used to perch on zone 1's platforms,
-  out of sight; harness `plataformas2`).
+  out of sight, and shot from up there; harness `plataformas2`).
   A stomp / ground pound reaches the body only through a gap (`Mirror:interact`: no orbiting shard within 0.5 rad of
   the player's angle). A hit recalls them (`back`, 1100 px/s, harmless); with no hit for 6 s after its last volley it
   recalls them by itself. In phase 2 it copies with ×0.6 delay and its arena attacks come ×0.8 as often. Harness
   `mirror2_rules` (`orbita`, `escudo`, `vuela_duele`, `hueco`, `disparo`, `recall`, `recall_siempre`).
+- **The hall of mirrors** (attack B; the user, round 2: "nunca vi el ataque de B"): three mirrors hang on zone 2's
+  back wall (`Mirror:panelPos`: 1.5 tiles in from each side wall, 4.5 tiles down; and centred, 2.5 down; art
+  `hall_panel-Sheet.png`, dim / lit). `HALL_FIRST` 6 s into phase 2 and then `HALL_EVERY` 14 s after the last one
+  ended, when it could fire a volley, they light up (`mirrorAppear`); after `HALL_LIGHT` 0.8 s a REFLECTION steps out
+  of each: a full body of the Mirror (`Mirror:newBody`, not solid to players) that copies the target with ITS OWN
+  delay — its delay × `HALL_K` 0.5 / 1.5 / 2.0 (`Mirror:replayFrom` with the reflection's own replay cursor; the
+  recording keeps delay × `HALL_KMAX` + 1 s) —, drawn exactly like it (`Mirror:reflProxy` → `Mirror.render`) with the
+  same orbit and the same gaps. Its orbit only bounces. Landing on a reflection (stomp or ground pound) BREAKS it and
+  costs 1 HP (damage part `shard`) with a bounce: they are traps; the real one is the target. THE TELL: only the real
+  one's shards give light (a coloured additive `shard_glow.png` behind each of its orbiting / aiming / flying shards,
+  `orbitNow` `lit`) and it has a pool of light on the floor under it (`floor_light.png`). A hit on the real one, or
+  `HALL_DUR` 8 s, or its death, breaks them all (`endHall`). A reflection that falls out of the level or dies on a hazard breaks.
+  Harness `espejos` (3 distinct mirrors, inside the zone, each moving with its own delay), `espejo_falso`, `espejos_fin`, `espejos_muerte`,
+  `luz`; capture `aspecto` has two hall shots.
+- **The arena's fire** (the user, round 2: "lava atrás y delante, en primer plano, frente a la batalla"):
+  `mirror_phase2_arena.py --fuego` (run once) puts the decoration `fore_fire` (volcano set; flames over basalt rubble,
+  `tools/art/world/make_fore_fire.py`) every 3 columns along row 26 — the lowest row the zone-2 camera shows — in the
+  FRONT layer, so the fight is seen through the fire (it covers the glass floor and licks the players' feet; heat
+  haze, glow, embers rising in front of everything), and four `lava_fall` in the BACK layer from the arena's ceiling
+  (cols 92, 99, 102, 109) to the floor, also with heat haze.
 - **The look** (same size, no growing — the user): from the moment the shards reach it in the twist, a light outline
   that cycles through the 8 shards' colours (`Mirror:p2Glow`, the outline also used by El Monstruo), a tinted halo
   behind it and the orbit (shards above its centre drawn behind the body, the rest in front); the fake victory's shard
@@ -75,7 +95,8 @@ Design [mirror-phase-2](../design/mirror-phase-2.md), plan [mirror-phase-2-plan]
   is the mirror's power made flesh) but changes look; shards orbit it as attack and defence, fired shards stick where
   they hit and leave gaps, a hit through a gap recalls them, harmless on the way back (like the Sonic CD bubble-shield
   boss); **rejected:** taking the shards back by ground-pounding them on the floor; the glass arena below and retry
-  from phase 2 are approved pending a look in the game; the hall of mirrors comes as a phase-2 attack (milestone 2).
+  from phase 2 are approved pending a look in the game; the hall of mirrors comes as a phase-2 attack (built in round 2,
+  pending a look in the game).
 
 ## Behaviour
 

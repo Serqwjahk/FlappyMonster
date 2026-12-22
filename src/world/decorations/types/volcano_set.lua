@@ -12,6 +12,15 @@ local DIR = 'assets/images/world/decorations/volcano/'
 -- (sus animaciones, por nombre: assets/anim/world/decorations/volcano.json)
 local function A(n) return DecoFx.anim('world/decorations/volcano', n) end
 local CAT = 'Volcán'
+local FORE_FIRE = 'assets/images/world/decorations/volcano/fore_fire-Sheet.png'
+local foreStrip
+local function foreFire()
+    if foreStrip == nil then
+        local ok, st = pcall(require('src/fx/SpriteStrip').load, FORE_FIRE, 48)
+        foreStrip = ok and st or false
+    end
+    return foreStrip or nil
+end
 local FIRE = { 1, 0.5, 0.18 }
 
 
@@ -181,6 +190,34 @@ return {
             else
                 DecoFx.sheet(d, sx, sy, s, nil, { hang = true })
             end
+            DecoFx.draw(d, sx, sy)
+        end,
+    },
+    -- EL FUEGO EN PRIMER PLANO (tools/art/world/make_fore_fire.py; la arena de cristal de la fase 2 del Espejo): llamas
+    -- sobre escombro en la capa Delante, abajo del todo, para que la pelea se vea detrás del fuego. Varias seguidas, cada
+    -- 3 casillas, casan sin corte (van a la par: todas con el mismo reloj). Calor (HeatHaze), brillo y brasas que suben
+    -- por delante de todo. Flota: no se apoya en nada
+    base {
+        name = 'fore_fire', label = 'Fuego en primer plano', placement = 'cell', layer = 'front', floats = true,
+        cullMargin = 3,
+        description = 'Llamas sobre escombro, en la capa Delante: ponlas cada 3 casillas en una fila (casan sin corte). Solo se ven: no hacen daño.',
+        light = { r = 160, color = FIRE, a = 0.22, dy = -60, pulse = 2 },
+        heat = { r = 72, a = 0.85, dy = -96 },
+        editor = { previewScale = 0.5 },
+        loadAssets = function() foreFire() end,
+        update = function(d, dt)
+            if DecoFx.every(d, 'ember', dt, 0.12, 0.35) then
+                DecoFx.emit(d, { x = (math.random() - 0.5) * 180, y = -70, vx = (math.random() - 0.5) * 40, vy = -90 - math.random() * 110,
+                                 drag = 0.25, life = 1.4 + math.random() * 1.2, sheet = DecoFx.fx('ember'), variant = true,
+                                 scale = 4, fade = 0.5, wob = 10, add = true })
+            end
+            DecoFx.update(d, dt)
+        end,
+        draw = function(d, sx, sy)
+            DecoFx.seen(d)
+            local s = foreFire()
+            DecoFx.glow(sx, sy - 70, 110, FIRE, 0.2 + 0.05 * math.sin(d.animT * 2.3))
+            if s then DecoFx.sheet(d, sx, sy, s, math.floor(love.timer.getTime() * 10) % s.count + 1) end
             DecoFx.draw(d, sx, sy)
         end,
     },

@@ -6,6 +6,10 @@
 #                          en la de abajo (el parpadeo al apuntar). A 1x: el juego los dibuja a x4.
 #   p2_aura.png            el halo detrás de su cuerpo (40x40, blanco con alfa en escalones y un tramado: se tiñe al
 #                          dibujar con el color del fragmento que toque)
+#   hall_panel-Sheet.png   LA SALA DE LOS ESPEJOS: el espejo de la pared de la arena de cristal (16x24, marco de plata y
+#                          cristal oscuro), apagado y encendido (2 cuadros); de él sale un reflejo
+#   shard_glow.png         la luz de un fragmento del de VERDAD (12x12, blanco con alfa en escalones: se tiñe y se suma)
+#   floor_light.png        su luz en el suelo, debajo de él (40x6, igual)
 # Sin --apply: la hoja en ~/FlappyMonster_pruebas/espejo_fase2/vista_previa.png. --apply escribe los PNG en
 # assets/images/bosses/mirror/ (ninguno está retocado a mano: se pueden regenerar).
 #   Desde la raíz:  python3 tools/art/bosses/make_mirror_phase2.py [--apply]
@@ -73,8 +77,44 @@ def aura():
     return im
 
 
+def panel(lit):
+    """el espejo de pared: marco de plata (claro arriba-izquierda, oscuro abajo-derecha), cristal oscuro con dos reflejos en
+    diagonal; encendido: el cristal claro y el marco con luz"""
+    im = Image.new('RGBA', (16, 24), CLEAR)
+    fr_l, fr_d = (rgb('f0f8ff'), rgb('8aa4c8')) if lit else (rgb('b8c8dc'), rgb('4a5a78'))
+    gl = [rgb(c) for c in (('8cd8ff', 'c8f0ff', 'ffffff') if lit else ('16223e', '22335e', '3a5a8a'))]
+    for y in range(24):
+        for x in range(16):
+            if x in (0, 15) or y in (0, 23):
+                c = fr_l if (x == 0 or y == 0) else fr_d
+            elif x in (1, 14) or y in (1, 22):
+                c = fr_d if (x == 1 or y == 1) else fr_l
+            else:
+                d = (x + y) % 14
+                c = gl[2] if d in (3,) else gl[1] if d in (2, 4, 9) else gl[0]
+            im.putpixel((x, y), c)
+    return im
+
+
+def soft(w, h, steps):
+    """un óvalo blanco con alfa en escalones (pixel art: sin degradado suave)"""
+    im = Image.new('RGBA', (w, h), CLEAR)
+    cx, cy = (w - 1) / 2, (h - 1) / 2
+    for y in range(h):
+        for x in range(w):
+            d = math.sqrt(((x - cx) / (w / 2)) ** 2 + ((y - cy) / (h / 2)) ** 2)
+            for lim, a in steps:
+                if d < lim:
+                    im.putpixel((x, y), (255, 255, 255, a)); break
+    return im
+
+
 def main():
     sh, au = sheet(), aura()
+    pn = Image.new('RGBA', (32, 24), CLEAR)
+    pn.alpha_composite(panel(False), (0, 0)); pn.alpha_composite(panel(True), (16, 0))
+    glow = soft(12, 12, ((0.45, 150), (0.75, 90), (1.0, 40)))
+    floor = soft(40, 6, ((0.5, 120), (0.8, 70), (1.0, 30)))
     os.makedirs(PREV, exist_ok=True)
     # la hoja: los ocho a x4 en un anillo alrededor del halo teñido, sobre la noche
     cv = Image.new('RGBA', (420, 300), rgb('0c1226'))
@@ -89,12 +129,21 @@ def main():
     for i in range(8):
         cv.alpha_composite(shard(i).resize((24, 36), Image.NEAREST), (8 + i * 30, 256))
         cv.alpha_composite(shard(i, True).resize((24, 36), Image.NEAREST), (260 + (i % 4) * 30, 8 + (i // 4) * 40))
+    # (la sala de los espejos: el espejo apagado y encendido, la luz de un fragmento y la del suelo)
+    cv.alpha_composite(pn.resize((128, 96), Image.NEAREST), (284, 96))
+    t = Image.new('RGBA', (48, 48), (255, 213, 74, 0)); t.putalpha(glow.resize((48, 48), Image.NEAREST).getchannel('A'))
+    cv.alpha_composite(t, (300, 200))
+    t = Image.new('RGBA', (160, 24), (160, 220, 255, 0)); t.putalpha(floor.resize((160, 24), Image.NEAREST).getchannel('A'))
+    cv.alpha_composite(t, (250, 270))
     cv.convert('RGB').save(os.path.join(PREV, 'vista_previa.png'))
     print('vista previa:', os.path.join(PREV, 'vista_previa.png'))
     if '--apply' in sys.argv:
         os.makedirs(OUT, exist_ok=True)
         sh.save(os.path.join(OUT, 'orbit_shard-Sheet.png')); print('  escrito orbit_shard-Sheet.png')
         au.save(os.path.join(OUT, 'p2_aura.png')); print('  escrito p2_aura.png')
+        pn.save(os.path.join(OUT, 'hall_panel-Sheet.png')); print('  escrito hall_panel-Sheet.png')
+        glow.save(os.path.join(OUT, 'shard_glow.png')); print('  escrito shard_glow.png')
+        floor.save(os.path.join(OUT, 'floor_light.png')); print('  escrito floor_light.png')
 
 
 if __name__ == '__main__':

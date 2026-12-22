@@ -151,20 +151,22 @@ local BodySound = {
     isPlaying = function() return false end,
 }
 
-function Mirror:initBoss()
-    local b = PlayerAdventure:new(self.x, self.y)
+-- Un cuerpo de jugador que se mueve con input de mentira (el suyo y los de sus reflejos de la fase 2). `solidPlayers`:
+-- los jugadores son sólidos para él (y él para ellos), salvo mientras él o ellos son invulnerables
+function Mirror:newBody(x, y, solidPlayers)
+    local b = PlayerAdventure:new(x, y)
     b.updateDrowning = noop            -- no se ahoga (ni toca la música)
     b.lives = 99
     b.speedMult, b.jumpMult = SPEED_MULT, JUMP_MULT
     b.moveK = 1                        -- (su velocidad de siempre: no anda más lento ni corre — PlayerAdventure.WALK_K —)
     b.bossBody = true                  -- (es un jefe: ni las cintas lo llevan ni las zonas de gravedad le cambian nada)
-    -- Los jugadores son sólidos para él (y él para ellos: level.solidBodies),
-    -- salvo mientras él o ellos son invulnerables: entonces se atraviesan
     local me = self
     b.solidAgainst = function(level)
         local out = {}
-        for _, pa in ipairs(level.players or {}) do
-            if me.inv <= 0 and not pa:isInvulnerable() then out[#out+1] = pa end
+        if solidPlayers then
+            for _, pa in ipairs(level.players or {}) do
+                if me.inv <= 0 and not pa:isInvulnerable() then out[#out+1] = pa end
+            end
         end
         -- y los objetos sólidos (morteros...)
         for _, o in ipairs(level.solidBodies or {}) do
@@ -172,6 +174,11 @@ function Mirror:initBoss()
         end
         return out
     end
+    return b
+end
+
+function Mirror:initBoss()
+    local b = self:newBody(self.x, self.y, true)
     self.body = b
     self.w, self.h, self.crouching = b.w, b.h, false
     self.frame, self.puff, self.facing = 3, 1, self.facing or 1
@@ -202,9 +209,8 @@ end
 function Mirror:delay() return (self.props.delay or 1) * self:phase().delay * (self.p2 and Mirror.P2.DELAY_K or 1) end
 
 -- Un paso del cuerpo con el input dado
-function Mirror:runBody(dt, level, mx, jumpP, crouch, crouchP)
-    local b = self.body
-    if self.state ~= 'leap' and self.state ~= 'dive' then b.passAbove = nil end   -- (solo su salto atraviesa plataformas)
+-- Un paso de un cuerpo (newBody) con ese input
+function Mirror:stepBody(b, dt, level, mx, jumpP, crouch, crouchP)
     stub.left, stub.right = mx < 0, mx > 0
     stub.crouch, stub.jumpP, stub.crouchP = crouch or false, jumpP or false, crouchP or false
     local rI, rS = Input, Sound
@@ -213,6 +219,12 @@ function Mirror:runBody(dt, level, mx, jumpP, crouch, crouchP)
     local ok, err = pcall(b.update, b, dt, level)
     Input, Sound = rI, rS
     if not ok then error(err, 0) end
+end
+
+function Mirror:runBody(dt, level, mx, jumpP, crouch, crouchP)
+    local b = self.body
+    if self.state ~= 'leap' and self.state ~= 'dive' then b.passAbove = nil end   -- (solo su salto atraviesa plataformas)
+    self:stepBody(b, dt, level, mx, jumpP, crouch, crouchP)
 
     -- Pinchos / peligros: en vez de morir, se lleva un golpe y sale despedido
     if b.dying then
@@ -237,7 +249,7 @@ end
 
 -- ── Grabación de los jugadores ────────────────────────────────────────────────
 function Mirror:record(level)
-    local keep = self:delay() + 1
+    local keep = self:delay() * (self.p2 and (Mirror.P2.HALL_KMAX or 1) or 1) + 1   -- (sus reflejos copian con más retraso)
     for _, pa in ipairs(level.players or {}) do
         local h, s = self.hist[pa], self.seen[pa]
         if not h then
@@ -254,11 +266,13 @@ function Mirror:record(level)
     end
 end
 
--- Input del objetivo de hace `delay` s (lo que Unity sacaba de sus colas)
-function Mirror:replay()
-    local rt = self.clock - self:delay()
-    local from = math.max(self.replayT, self.memoryFrom)
-    self.replayT = rt
+-- Input del objetivo de hace `delay` s (lo que Unity sacaba de sus colas). replayFrom(r, delay): lo mismo para quien
+-- lleve su propia cuenta (`r`: replayT, memoryFrom, lastMx, lastCr — sus reflejos de la fase 2 —)
+function Mirror:replay() return self:replayFrom(self, self:delay()) end
+function Mirror:replayFrom(r, delay)
+    local rt = self.clock - delay
+    local from = math.max(r.replayT, r.memoryFrom)
+    r.replayT = rt
     local h = self.target and self.hist[self.target]
     local mx, jp, cr, cp, got = 0, false, false, false, false
     if h then
@@ -271,9 +285,9 @@ function Mirror:replay()
             end
         end
     end
-    if not got then mx, cr = self.lastMx, self.lastCr end
-    if self.memoryFrom > rt then mx, cr = 0, false end        -- aún sin memoria
-    self.lastMx, self.lastCr = mx, cr
+    if not got then mx, cr = r.lastMx, r.lastCr end
+    if r.memoryFrom > rt then mx, cr = 0, false end           -- aún sin memoria
+    r.lastMx, r.lastCr = mx, cr
     return mx, jp, cr, cp
 end
 
@@ -998,6 +1012,7 @@ end
 -- jugador y su muerte normal (salta y cae con los ojos en X).
 function Mirror:onDefeat()
     self.body.vx, self.body.vy, self.body.gpPhase = 0, 0, nil
+    if self.hall then self:endHall() end          -- (fase 2: muerto con la sala de los espejos abierta, sus reflejos se rompen)
 end
 function Mirror:onDeathFall() Sound.play('dies2', PITCH) end
 
@@ -1073,7 +1088,7 @@ function Mirror:render(camX, camY)
     if st == 'portal' and not EDITOR_VIEW then
         drawPortal(x, y, math.min(1, (self.deadTimer or 0) / PORTAL_IN_T), now0)
     end
-    if not EDITOR_VIEW then self:renderP2Back(camX, camY) end     -- (fase 2: el halo y la órbita de detrás)
+    if not EDITOR_VIEW then self:renderP2Wall(camX, camY); self:renderP2Back(camX, camY) end   -- (fase 2: los espejos de la pared, el halo y la órbita de detrás)
     local glow = not EDITOR_VIEW and self:p2Look() and self:p2Glow(now0) or nil   -- (fase 2: un filo de luz que cambia de color)
     local s    = PLAYER_SCALE * (self.puff or 1)
     local f    = self.facing or 1
