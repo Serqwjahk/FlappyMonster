@@ -151,14 +151,11 @@ end
 -- Compensación del retardo: a más de REWIND_FAR px del jugador (ahora y en lo que veía) no se rebobina
 local REWIND_FAR = 640
 local REWIND_NOW = {}         -- (el estado actual de la entidad mientras se rebobina: una tabla para todas)
-local function checkPlayerEnemyCollisions(sim, pid, ps, seq)
-    local pa = ps.pa
-    if ps.isSpectator or pa.dying or not pa.alive then return end
-
-    -- Evaluar contra el estado de cada enemigo que el jugador veía
-    local hist = viewedHistory(sim, ps)
-    local rewind = hist and function(i, g, check)
-        local old = hist.states[i]
+-- Rebobinado de lo que veía el jugador (ps._hist, el estado de los enemigos en el tick que veía): uno por jugador
+function S.makeRewind(ps)
+    return function(i, g, check)
+        local pa, hist = ps.pa, ps._hist
+        local old = hist and hist.states[i]
         if not (old and g.alive and g.state ~= 'dead') then return check(pa, g) end
         -- (lejos del jugador ahora y en lo que veía: nada que compensar; se comprueba tal cual, sin copiar nada)
         local ox, oy = old.x or g.x, old.y or g.y
@@ -174,16 +171,15 @@ local function checkPlayerEnemyCollisions(sim, pid, ps, seq)
         for k in pairs(old) do if now[k] == nil then g[k] = nil end end
         return r, a, b, c                       -- (4º valor: los saltos que deja un 'launch', el lado de un pisotón)
     end
-
-    -- Reglas compartidas con el modo un jugador (entities/Interactions.lua).
-    -- Los sonidos se etiquetan con quien los causa: su cliente ya los predijo.
-    S.soundOwner = pid
-    S.emitX, S.emitY = pa.x, pa.y
-    S.Entities.interactions.run(pa, sim.enemies, {
+end
+-- Lo que pasa al chocar con algo (pisotón, recoger, punto de control): uno por jugador; ps._seq = el input de este paso
+function S.makeHitHandlers(sim, pid, ps)
+    return {
         stomp = function(g, pts)
+            local pa = ps.pa
             -- (la RACHA de pisotones, como en un jugador: src/world/systems/StompChain.lua)
             local got, mult, up = S.StompChain.award(pa, g, pts or 0)
-            ps.bounceSeq = seq
+            ps.bounceSeq = ps._seq
             sim.mode.onStomp(sim.match, ps, g)
             if up then
                 pa.lives = math.min(99, (pa.lives or 0) + 1)
@@ -195,6 +191,7 @@ local function checkPlayerEnemyCollisions(sim, pid, ps, seq)
             end
         end,
         pickup = function(e, pk)
+            local pa = ps.pa
             pk = S.Entities.interactions.pickupEffect(pa, pk)
             if pk.heal then pa.hp = pa.hp + pk.heal end                 -- (manzana: la vida va en el estado propio)
             if pk.score then
@@ -209,10 +206,26 @@ local function checkPlayerEnemyCollisions(sim, pid, ps, seq)
         checkpoint = function(e, i)
             if ps.checkpointIdx == i then return end
             ps.checkpointIdx = i
-            pa.spawnX, pa.spawnY = e:respawnPoint()
+            ps.pa.spawnX, ps.pa.spawnY = e:respawnPoint()
             pushEvent(sim, { type='checkpoint', playerId=pid, idx=i, x=round(e.x), y=round(e.y) })
         end,
-    }, rewind)
+    }
+end
+local function checkPlayerEnemyCollisions(sim, pid, ps, seq)
+    local pa = ps.pa
+    if ps.isSpectator or pa.dying or not pa.alive then return end
+
+    -- Evaluar contra el estado de cada enemigo que el jugador veía
+    -- (los manejadores y el rebobinado, UNA vez por jugador — antes, una tabla y cuatro cierres en cada paso de cada
+    --  jugador: 2026-12-22, la auditoría —; lo que cambia en cada paso va en ps: _seq, _hist)
+    ps._seq, ps._hist = seq, viewedHistory(sim, ps)
+    if ps._hitSim ~= sim then ps._hitSim, ps._hitH, ps._rewind = sim, S.makeHitHandlers(sim, pid, ps), S.makeRewind(ps) end
+
+    -- Reglas compartidas con el modo un jugador (entities/Interactions.lua).
+    -- Los sonidos se etiquetan con quien los causa: su cliente ya los predijo.
+    S.soundOwner = pid
+    S.emitX, S.emitY = pa.x, pa.y
+    S.Entities.interactions.run(pa, sim.enemies, ps._hitH, ps._hist and ps._rewind or nil)
     S.soundOwner = nil
 
     -- Ground pound: empuja y aturde a los jugadores cercanos

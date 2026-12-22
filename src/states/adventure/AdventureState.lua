@@ -893,6 +893,10 @@ function AdventureState:update(dt)
     -- ── EL PASO de la simulación: el mismo orden que el servidor (src/world/systems/Sim.lua, Sim.step) ──
     self._simHooks = self._simHooks or self:_makeSimHooks()
     self._simDt = dt
+    -- (la cola de casillas cambiadas es para el servidor — la manda a los clientes y la vacía —; aquí nadie la lee y
+    --  crecía todo el nivel: cada Bloque Beep en cada cambio de frase, cada ON/OFF, cada bloque roto. 2026-12-22)
+    local bq = self.level.brokenQueue
+    if bq then for i = #bq, 1, -1 do bq[i] = nil end end
     if not Sim.step(self.level, self.enemies, dt, self._simHooks) then return end      -- (el bonus terminó)
 
     -- (Boss Rush: vencidos todos sus jefes, el nivel termina — sin ir a la meta —)

@@ -3,14 +3,15 @@
 -- crea nada (las devoluciones pasan por varargs). Hay que medir con el recolector PARADO (si no, sus pasadas
 -- restan). Lo usan el arnés perf (GARB=1) y el servidor (FM_PERF=2).
 --   local G = require 'tools/tests/lib/garbage_profile'
---   G.wrap()                 envuelve (una vez)
+--   G.wrap([extra])          envuelve (una vez); extra = { {tabla, 'prefijo.'}, ... } otras tablas de funciones (el
+--                            servidor pasa la suya, S: server/srv/*.lua no son módulos de src/)
 --   G.reset()                pone a cero
 --   G.top(n, per)            → { {nombre, KB / per}, ... } las n que más crean
 local G = {}
 local garb, stack = {}, {}
 local wrapped = false
 
-function G.wrap()
+function G.wrap(extra)
     if wrapped then return end
     wrapped = true
     local seen = {}
@@ -43,6 +44,7 @@ function G.wrap()
             if mt and type(mt.__index) == 'table' then wrapTable(mt.__index, short .. ':') end
         end
     end
+    for _, x in ipairs(extra or {}) do wrapTable(x[1], x[2]) end
     -- Las CLASES de las entidades no son módulos (cada tipo devuelve su definición y la clase va en `def.class`):
     -- sin esto su basura (render, update...) se cargaba a quien las llama (p. ej. AdventureState._renderScene).
     -- Se envuelve la clase de cada tipo y su cadena de padres (Entity, Crawler, Boss...), con el nombre del tipo.

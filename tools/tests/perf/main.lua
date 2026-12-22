@@ -23,6 +23,8 @@
 --                                                   cuenta los KB que crea cada una (sin contar las que llama)
 --   BATCH=1                                         QUIÉN CORTA LOS LOTES: las líneas del juego donde sube el contador de
 --                                                   llamadas de dibujo (tools/tests/lib/batch_profile.lua)
+--   AWAKE=1                                         todo el nivel despierto (como al final del nivel: lo despertado no
+--                                                   vuelve a dormirse)
 --   JIT=0 / JIT=1                                   fuerza el compilador de LuaJIT (en la Switch no existe y en ARM LÖVE lo apaga)
 -- Límites (FALLA si se pasan, con margen para máquinas lentas): basura por fotograma, recursos creados en régimen y
 -- crecimiento de memoria entre recargas. Los ms solo se informan (dependen de la máquina).
@@ -103,6 +105,15 @@ local function mem() collectgarbage('collect'); collectgarbage('collect'); retur
 -- Mide la escena que ya está en pantalla
 local function measure(name, lazyOk)
     wait(WARM)
+    -- (AWAKE=1: todo el nivel DESPIERTO — como al final, cuando el jugador ya pasó por todas partes: lo que se despierta
+    --  no vuelve a dormirse —; para ver cuánto cuesta lo que queda atrás)
+    if os.getenv('AWAKE') then
+        local st = top()
+        local n = 0
+        for _, e in ipairs(st and st.enemies or {}) do if e.dormant then e.dormant = nil; n = n + 1 end end
+        print(('AWAKE: %d entidades despertadas de %d'):format(n, st and st.enemies and #st.enemies or 0))
+        wait(30)
+    end
     stats = { upd = {}, draw = {}, calls = {}, switches = {} }
     created = {}
     if GP then GP.reset() end

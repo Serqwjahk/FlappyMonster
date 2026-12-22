@@ -546,9 +546,44 @@ end
 -- contiene el punto, o nil. level.solidBodies lo rellena el juego cada paso.
 local EntityOuterBounds = require('src/world/entities/base/Entity').getOuterBounds
 local BODY_B = {}          -- (la caja de cada cuerpo, rellenada al probarlo: se llama muchas veces por paso)
+-- ÍNDICE POR FRANJAS de los cuerpos sólidos (2026-12-22, la auditoría: con muchos cuerpos con caja propia — trampolines,
+-- metrónomos, palmadas, puertas de la Vía Estelar — cada consulta los recorría TODOS: bodyAt era el 38 % del update con
+-- el nivel despierto). Cada cuerpo va en las franjas de BODY_COL px que toca su caja, con BODY_MARGIN de holgura (lo que
+-- se mueve dentro de un paso, o una caja que crece: el trampolín al saltar); se rehace en cada paso (Sim.bodies sube
+-- level.bodiesGen) o si la lista cambia. Dentro de una franja, en el orden de la lista: el mismo resultado que recorrerla.
+local BODY_COL, BODY_MARGIN = 256, 96
+local function bodyIndex(self, bodies)
+    local ix = self._bodyIx
+    local n = #bodies
+    if ix and ix.list == bodies and ix.n == n and ix.gen == self.bodiesGen then return ix end
+    ix = ix or { cols = {} }
+    local cols = ix.cols
+    for k, c in pairs(cols) do for i = #c, 1, -1 do c[i] = nil end end
+    for i = 1, n do
+        local o = bodies[i]
+        local b = o:getOuterBounds(BODY_B)
+        local c0 = math.floor((b.x - BODY_MARGIN) / BODY_COL)
+        local c1 = math.floor((b.x + b.w + BODY_MARGIN) / BODY_COL)
+        for c = c0, c1 do
+            local list = cols[c]
+            if not list then list = {}; cols[c] = list end
+            list[#list + 1] = o
+        end
+    end
+    ix.list, ix.n, ix.gen = bodies, n, self.bodiesGen
+    self._bodyIx = ix
+    return ix
+end
+-- (pocos cuerpos: recorrerlos es más barato que el índice)
+local BODY_INDEX_MIN = 12
+
 function Level:bodyAt(wx, wy, except)
     local bodies = self.solidBodies
     if not bodies then return nil end
+    if #bodies >= BODY_INDEX_MIN then
+        bodies = bodyIndex(self, bodies).cols[math.floor(wx / BODY_COL)]
+        if not bodies then return nil end
+    end
     for _, o in ipairs(bodies) do
         -- (las piezas de una entidad no la paran a ella misma: `owner`, p. ej. el trineo del Pingüino)
         if o.solidFull and o ~= except and o.alive ~= false and (except == nil or o.owner ~= except) then

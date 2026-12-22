@@ -503,7 +503,7 @@ function love.update(dt)
     if ticks >= MAX_FRAME_TICKS then simAccum = 0 end
     if PERF and os.getenv('FM_PERF') == '2' and not GPROF then
         GPROF = require('tools/tests/lib/garbage_profile')
-        GPROF.wrap()
+        GPROF.wrap({ { S, 'S.' } })              -- (y las funciones del servidor: server/srv/*.lua)
     end
     if GPROF then collectgarbage('restart'); collectgarbage('step', 200) end
     if PERF then

@@ -161,24 +161,66 @@ local function broadcastSnapshot(room)
         end
     end
 
-    local elist, ebig, ebox = {}, {}, {}
+    -- DESDE DÓNDE MIRA cada jugador (antes de armar nada: 2026-12-22, la auditoría — se armaba la entrada de TODAS las
+    -- entidades en movimiento del nivel y luego cada jugador se quedaba con las cercanas: 9 KB de basura por paso en la
+    -- Vía Estelar —). Una entidad que nadie tiene cerca ni se arma; con un espectador (lo ve todo), todas.
+    local views, allViews = sim._views or {}, false
+    sim._views = views
+    for k = #views, 1, -2 do views[k], views[k - 1] = nil, nil end
+    for _, pid in ipairs(room.playerIds) do
+        local ps = sim.playerSims[pid]
+        if ps and not ps.isSpectator and ps.pa then
+            -- (desde donde MIRA: muriendo, el cuerpo salta y cae fuera de la pantalla —hasta 500 px por debajo del
+            -- nivel— mientras su cámara se queda quieta; medido desde el cuerpo, lo de arriba —los bloques de jefe—
+            -- dejaba de venir, el cliente lo daba por "en reposo" y los muros PARPADEABAN: el usuario, 0.5.62)
+            if not ps.pa.dying then ps.viewX, ps.viewY = ps.pa.x, ps.pa.y end
+            views[#views + 1] = ps.viewX or ps.pa.x
+            views[#views + 1] = ps.viewY or ps.pa.y
+        elseif S.findClientById(pid) then allViews = true end
+    end
+    local function nearAny(x, y, nb)
+        if allViews then return true end
+        for k = 1, #views, 2 do
+            local px, py = views[k], views[k + 1]
+            if (nb and px > nb[1] - NEAR_X and px < nb[3] + NEAR_X and py > nb[2] - NEAR_Y and py < nb[4] + NEAR_Y)
+               or (not nb and math.abs(x - px) < NEAR_X and math.abs(y - py) < NEAR_Y) then return true end
+        end
+        return false
+    end
+
+    -- (las tablas de la foto se REUTILIZAN de una a otra: sock las serializa al mandar, nadie las guarda)
+    local elist, ebig, ebox = sim._elist or {}, sim._ebig or {}, sim._ebox or {}
+    sim._elist, sim._ebig, sim._ebox = elist, ebig, ebox
+    for k in pairs(elist) do elist[k] = nil end
+    for k in pairs(ebig) do ebig[k] = nil end
+    for k in pairs(ebox) do ebox[k] = nil end
     for i, e in ipairs(sim.enemies) do
       -- En reposo (p. ej. pinchos colgando): no se envía, el cliente lo sabe
       if not e:netAtRest() then
-        local entry = {
-            round(e.x), round(e.y), e.facing, e.state, e.frame, e.alive,
-            round((e.deadTimer or 0) * 100), round((e.breatheT or 0) * 100),
-            e.flipped and 1 or 0,
-        }
-        -- (lo que se puede cargar: quién lo lleva — índice del jugador, 0 = nadie —, en el 10: systems/Carry)
-        local base = 9
-        if e.carryable then base = 10; entry[10] = e.carrierIdx or 0 end
-        -- Datos propios del tipo (p. ej. pincho y sprite del Crabby)
-        local extra = e:netPack()
-        if extra then for k, v in ipairs(extra) do entry[base + k] = v end end
-        elist[i] = entry
-        if (e.def and e.def.boss) or e.netAlways then ebig[i] = true end     -- (`netAlways`: un director, lejos de todos)
-        if e.netBounds then ebox[i] = { e:netBounds() } end
+        local big = (e.def and e.def.boss) or e.netAlways                -- (`netAlways`: un director, lejos de todos)
+        local nb
+        if e.netBounds then
+            nb = e._netBox or {}
+            e._netBox = nb
+            nb[1], nb[2], nb[3], nb[4] = e:netBounds()
+        end
+        if big or nearAny(e.x, e.y, nb) then
+            local entry = e._netEntry or {}
+            e._netEntry = entry
+            entry[1], entry[2], entry[3], entry[4], entry[5], entry[6] = round(e.x), round(e.y), e.facing, e.state, e.frame, e.alive
+            entry[7], entry[8], entry[9] = round((e.deadTimer or 0) * 100), round((e.breatheT or 0) * 100), e.flipped and 1 or 0
+            -- (lo que se puede cargar: quién lo lleva — índice del jugador, 0 = nadie —, en el 10: systems/Carry)
+            local base = 9
+            if e.carryable then base = 10; entry[10] = e.carrierIdx or 0 end
+            -- Datos propios del tipo (p. ej. pincho y sprite del Crabby)
+            local extra = e:netPack()
+            local n = base
+            if extra then for k, v in ipairs(extra) do entry[base + k] = v; n = base + k end end
+            for k = #entry, n + 1, -1 do entry[k] = nil end                -- (lo que sobra de la foto anterior)
+            elist[i] = entry
+            if big then ebig[i] = true end
+            if nb then ebox[i] = nb end
+        end
       end
     end
 
@@ -216,11 +258,7 @@ local function broadcastSnapshot(room)
                 el = ps.elist or {}
                 ps.elist = el
                 for k in pairs(el) do el[k] = nil end
-                -- (desde donde MIRA: muriendo, el cuerpo salta y cae fuera de la pantalla —hasta 500 px por debajo del
-                -- nivel— mientras su cámara se queda quieta; medido desde el cuerpo, lo de arriba —los bloques de jefe—
-                -- dejaba de venir, el cliente lo daba por "en reposo" y los muros PARPADEABAN: el usuario, 0.5.62)
-                if not ps.pa.dying then ps.viewX, ps.viewY = ps.pa.x, ps.pa.y end
-                local px, py = ps.viewX or ps.pa.x, ps.viewY or ps.pa.y
+                local px, py = ps.viewX or ps.pa.x, ps.viewY or ps.pa.y      -- (puesto arriba: desde donde mira)
                 for i, entry in pairs(elist) do
                     -- (lo que ocupa mucho — el cable de un Teleférico —: `netBounds()` = su caja; cerca de ella, se manda)
                     local nb = ebox[i]

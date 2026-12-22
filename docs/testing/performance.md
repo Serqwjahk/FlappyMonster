@@ -230,6 +230,30 @@ column in 8 px steps, asking `liquidAt` + `collisionAt` each step: ~970 tile que
 Inside a whole liquid tile without collision every step is wet, so it jumps to the last step inside that tile (same
 result; not with solid subtiles). Update, JIT off: arrecife_globo 0.47 → 0.26 ms, jungla_colgante 0.49 → 0.31.
 
+**Engine audit (0.5.354, 2026-12-22; the user: "look hard for what is rotten"):**
+- **Solid bodies index.** `Level:bodyAt` (every collision probe of every walker against solid entities) walked the whole
+  `level.solidBodies` list; types with their own box (trampolines, metronomes, clap spikes, doors) skipped the cheap x
+  reject. With Vía Estelar fully awake it was 38 % of the update. Now, from 12 bodies up, an index by 256 px columns
+  (each body in every column its box ± 96 px touches; rebuilt each step — `Sim.bodies` bumps `level.bodiesGen` — or
+  when the list changes; inside a column the list's order, so the same answer). Update, JIT off, everything awake
+  (`perf AWAKE=1`): via_estelar 8.0 → 1.25 ms.
+- **`pushOutOfCell`** (a block that turns solid pushes out whoever is inside): every Beep block on every phrase change
+  walked ALL entities building a box and four move tables each — thousands of tables in one step every 4 s in Vía
+  Estelar (a hitch, single player and server). Far entities are now rejected by x before asking their box; one scratch
+  box; fixed move table.
+- **`level.brokenQueue` leaked in single player**: the changed-cells queue is for the server (it sends and clears it);
+  in single player nobody cleared it, so every broken block, ON/OFF and Beep switch stayed in memory for the whole
+  level. `AdventureState` now empties it before each step.
+- **Server garbage per room step** (`FM_PERF=2`, two players, Vía Estelar): 27.2 → 8.4 KB. The snapshot built an entry
+  for EVERY moving entity and then each player kept the near ones: now the viewpoints come first and an entity nobody
+  is near is not built (spectators still get all); entry tables and boxes are reused per entity (sock serializes on
+  send). The hit handlers and the lag-compensation rewind were a table and four closures per player per step: now one
+  set per player (`S.makeHitHandlers`, `S.makeRewind`; what changes per step in `ps._seq`, `ps._hist`). The garbage
+  profile can wrap extra tables (`G.wrap({ {S, 'S.'} })`): the server's own functions now show up.
+- Found and left (see known-debt § Audit 2026-12-22): woken entities never sleep again (`perf AWAKE=1` shows the
+  cost late in a level); entities draw off-screen too (cheap with the simple edge: ~1.3 ms all in); the desktop shader
+  edge costs ~450 draw calls in big levels (desktop only).
+
 **Outline recording with transforms, flat copies, boss poses (0.5.350):**
 - Recording (`Atlas.recordBegin`) now accepts `translate` / `scale` / `rotate` / `shear` / `origin` / `applyTransform`:
   they run for real and each recorded piece carries the transform folded into its own numbers (x, y, angle, scale,

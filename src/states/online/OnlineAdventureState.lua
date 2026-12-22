@@ -724,6 +724,7 @@ function OnlineAdventureState:update(dt)
     self.level._solidBuf = Entities.solidBodies(self.enemyRenderers, self.level._solidBuf)
     self.level._pushBuf = Push.collect(self.enemyRenderers, self.level._pushBuf)
     self.level.solidBodies, self.level.pushers = self.level._solidBuf, self.level._pushBuf        -- (lo que sopla, de las instantáneas: systems/Push)
+    self.level.bodiesGen = (self.level.bodiesGen or 0) + 1         -- (el índice por franjas de Level:bodyAt se rehace)
     if self.predictor and not self.ownData.isSpectator then
         self.simAccum = self.simAccum + dt
         local ticks = 0

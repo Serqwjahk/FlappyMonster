@@ -27,6 +27,7 @@ function Sim.bodies(level, entities)
     level._solidBuf = Entities.solidBodies(entities, level._solidBuf)
     level._pushBuf = Push.collect(entities, level._pushBuf)
     level.solidBodies, level.pushers = level._solidBuf, level._pushBuf
+    level.bodiesGen = (level.bodiesGen or 0) + 1                  -- (el índice por franjas de Level:bodyAt se rehace)
 end
 
 -- Dónde reaparece quien murió: con cámara automática, en el centro de lo que se ve; en una zona de jefe con el suelo

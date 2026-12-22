@@ -200,31 +200,44 @@ local function boxFree(level, x, y, w, h)
     return y + h <= level.tileH * TILE_PX and y >= -TILE_PX and x >= 0 and x + w <= level.tileW * TILE_PX
 end
 -- `players` = a quién mirar (por defecto level.players; el cliente pasa su jugador predicho)
+-- (2026-12-22, la auditoría: cada Bloque Beep que se volvía sólido recorría TODAS las entidades creando su caja y cuatro
+--  tablas de movimientos — miles de tablas en un solo paso con cada cambio de frase en la Vía Estelar: un tirón —; ahora
+--  las lejanas se descartan por la x antes de pedir su caja, la caja es una de trabajo y los movimientos, fijos)
+local PUSH_MOVES = { { 0, -1, 0.8 }, { 0, 1, 1 }, { -1, 0, 1 }, { 1, 0, 1 } }     -- (arriba, abajo, izquierda, derecha)
+local PUSH_B = {}
+local function pushOut(self, o, b, x0, y0)
+    local T = TILE_PX
+    if not (b.x < x0 + T and b.x + b.w > x0 and b.y < y0 + T and b.y + b.h > y0) then return end
+    local best, bdx, bdy
+    for i = 1, 4 do
+        local mv = PUSH_MOVES[i]
+        local dx, dy = 0, 0
+        if mv[2] < 0 then dy = y0 - (b.y + b.h) - PUSH_PAD
+        elseif mv[2] > 0 then dy = y0 + T - b.y + PUSH_PAD
+        elseif mv[1] < 0 then dx = x0 - (b.x + b.w) - PUSH_PAD
+        else dx = x0 + T - b.x + PUSH_PAD end
+        local cost = (math.abs(dx) + math.abs(dy)) * mv[3]
+        if (not best or cost < best) and boxFree(self, b.x + dx, b.y + dy, b.w, b.h) then best, bdx, bdy = cost, dx, dy end
+    end
+    if not best then bdx, bdy = 0, y0 - (b.y + b.h) - PUSH_PAD end      -- (sin sitio: arriba, encima del bloque)
+    o.x, o.y = o.x + bdx, o.y + bdy
+    if bdy < 0 and (o.vy or 0) > 0 then o.vy = 0 end
+    if bdy > 0 and (o.vy or 0) < 0 then o.vy = 0 end
+    if bdx ~= 0 then o.vx = 0 end
+end
 function Level:pushOutOfCell(c, r, players)
     local T = TILE_PX
     local x0, y0 = (c - 1) * T, (r - 1) * T
-    local function push(o, b)
-        if not (b.x < x0 + T and b.x + b.w > x0 and b.y < y0 + T and b.y + b.h > y0) then return end
-        local best, bdx, bdy
-        for _, mv in ipairs({ { 0, y0 - (b.y + b.h) - PUSH_PAD, 0.8 }, { 0, y0 + T - b.y + PUSH_PAD, 1 },
-                              { x0 - (b.x + b.w) - PUSH_PAD, 0, 1 }, { x0 + T - b.x + PUSH_PAD, 0, 1 } }) do
-            local dx, dy = mv[1], mv[2]
-            local cost = (math.abs(dx) + math.abs(dy)) * mv[3]
-            if (not best or cost < best) and boxFree(self, b.x + dx, b.y + dy, b.w, b.h) then best, bdx, bdy = cost, dx, dy end
-        end
-        if not best then bdx, bdy = 0, y0 - (b.y + b.h) - PUSH_PAD end      -- (sin sitio: arriba, encima del bloque)
-        o.x, o.y = o.x + bdx, o.y + bdy
-        if bdy < 0 and (o.vy or 0) > 0 then o.vy = 0 end
-        if bdy > 0 and (o.vy or 0) < 0 then o.vy = 0 end
-        if bdx ~= 0 then o.vx = 0 end
-    end
     for _, pa in ipairs(players or self.players or {}) do
-        if pa.alive ~= false and not pa.dying then push(pa, pa:getOuterBounds()) end
+        if pa.alive ~= false and not pa.dying then pushOut(self, pa, pa:getOuterBounds(PUSH_B), x0, y0) end
     end
     if players then return end                                     -- (el cliente: solo su jugador)
+    local cx = x0 + T / 2
     for _, e in ipairs(self.liveEntities or {}) do
-        if e.alive and not e.solidFull and not (e.isGhost and e:isGhost()) and e.state ~= 'reserve' then
-            push(e, e:getOuterBounds())
+        -- (lejos en x — con holgura: una caja propia puede pasar de su outerW —: ni se mira)
+        if e.alive and math.abs(e.x - cx) <= (e.outerW or T) / 2 + 2 * T
+           and not e.solidFull and not (e.isGhost and e:isGhost()) and e.state ~= 'reserve' then
+            pushOut(self, e, e:getOuterBounds(PUSH_B), x0, y0)
         end
     end
 end

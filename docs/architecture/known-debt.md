@@ -32,6 +32,27 @@ from `FlappyMonster_originals`.
   carry their own retired `main`; extracting the shared helpers into a module was avoided because it could alter
   approved tracks and cannot be verified by ear here.
 
+## Audit 2026-12-22 (engine and architecture) — found and left
+
+Fixed in 0.5.354: see docs/testing/performance.md § Engine audit. Left, with a way forward:
+
+1. **Woken entities never go back to sleep** (`Sim.stepEntities`: `dormant` until a player comes near, then awake for
+   the rest of the level). Late in a level everything already passed keeps updating: `perf AWAKE=1` (update, JIT off)
+   lluvia_pinchos 0.53 → 1.95 ms, via_estelar 0.50 → 1.25 ms (8 ms before the bodies index). Way forward: put back to
+   sleep what is far (> 2 screens) from every player AND at rest in its own place; NOT what keeps time by itself
+   (moving platforms, timed traps: their phases would drift apart — the beat ones read BeatClock and could sleep), nor
+   what a player is carrying, nor bosses / directors (`alwaysAwake`). A gameplay change: needs the user's playtest.
+2. **Entities draw even off-screen** (`SceneLayers.drawEntities` calls every alive entity's render). With the simple
+   edge the whole draw is ~1.3 ms, so not worth the risk (cables, floods, directors and bosses draw far from x).
+3. **The desktop shader edge** (`Edge` mode 'shader', default on PC) costs ~450 draw calls and ~6 ms of draw on the
+   Mac in laberinto_submarino against 37 calls / 1.3 ms with 'simple'. Desktop only (Switch / Android use 'simple').
+4. **The server is one thread**: every room is stepped in turn at 60 Hz (`server/main.lua`, up to 64 peers). A heavy
+   room slows all the others; MAX_FRAME_TICKS drops time instead of catching up. Watch `FM_PERF=1` on the real server
+   with several rooms before adding more players per room.
+5. Interactions check every entity against every player every step (`Interactions.run`), with each type's `interact`
+   even when far; about 3 % of the update in the worst level measured. A distance pre-filter would need care with big
+   entities.
+
 ## Fixed (history)
 
 - 0.5.185 (the user: "unify them, it is the right thing"): ONE step order, `Sim.step` in `src/world/systems/Sim.lua`,
