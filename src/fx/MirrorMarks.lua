@@ -148,11 +148,15 @@ function MirrorMarks.cluster(cx, cy, fw, fh, seed, S)
         local oy = big and (r01(h1, 4) - 0.5) * 0.3 * fh or (r01(h1, 4) - 0.5) * 1.25 * fh
         local x0 = math.floor((cx + ox - cw * cell / 2) / S + 0.5) * S   -- (en la rejilla de píxel de arte)
         local y0 = math.floor((cy + oy - ch * cell / 2) / S + 0.5) * S
+        -- (el trozo del CENTRO es liso: todo el interior va en un solo dibujo estirado — mismos píxeles —; el borde
+        --  tramado, casilla a casilla)
+        if cw > 2 and ch > 2 then draw(img, quads[5], x0 + cell, y0 + cell, 0, S * (cw - 2), S * (ch - 2)) end
         for r = 0, ch - 1 do
             local qr = r == 0 and 0 or (r == ch - 1 and 2 or 1)
+            local edge = qr ~= 1
             for c = 0, cw - 1 do
                 local qc = c == 0 and 0 or (c == cw - 1 and 2 or 1)
-                draw(img, quads[qr * 3 + qc + 1], x0 + c * cell, y0 + r * cell, 0, S, S)
+                if edge or qc ~= 1 then draw(img, quads[qr * 3 + qc + 1], x0 + c * cell, y0 + r * cell, 0, S, S) end
             end
         end
     end

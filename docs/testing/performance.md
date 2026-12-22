@@ -121,8 +121,27 @@ Rules that keep it safe:
 | ciudadela_cangrejos | 461 | 29 |
 | via_estelar | 331 | 20 |
 
-Memory: +16 MB of texture (the atlas). Every small image in the game fills about 53 % of it; reloading a level 8 times
-does not grow it (`fugas`). If it ever fills, the rest draws as before.
+Memory: +16 MB of texture (the atlas). Reloading a level 8 times does not grow it (`fugas`).
+
+**Emptied on level change (0.5.350).** The atlas never gave space back. Playing every level one after another (`perf`
+with the 83 levels in one run) filled it by the ~60th level: after that, nothing new fit, the tile cache left those
+tiles live ("fuera") and draw calls went back up (laberinto_submarino 40 → 768, mashup_cangrejos 591). Now
+`Atlas.begin(level)` (SceneLayers passes the level) empties it with `Atlas.compact()` when the scene is of ANOTHER level
+and the atlas is above `Atlas.COMPACT_AT` (80 %; `FM_ATLAS_COMPACT=0` = on every level change, to test) or full:
+- what was drawn most recently goes straight back in the queue: everything drawn in the previous level, then older
+  images by recency up to `KEEP_AREA` (45 %) of the atlas (every region stamps `u` = the level count when drawn);
+- the first `START_SCENES` (30) scenes of a level upload all that is queued; after that, `UPLOADS_PER_SCENE` (4) per
+  scene, so an image that shows up mid-level (one not drawn lately) costs one small PNG decode, not a pile at once;
+- an image not in yet draws from its own image (same picture, one more call) until it goes in;
+- `Atlas.gen` goes up, and every tile cache records again (it keeps atlas coordinates). A chunk with cells waiting in
+  the queue records again whenever the atlas has uploaded something since (`Atlas.uploads`), not 3 times blindly: with
+  the per-scene cap, 3 tries gave up and left those tiles live (laberinto at 766 calls).
+83 levels in a row, draw calls summed: 5129 → 3220. In that run 3–4 images per level still come back mid-level (the
+harness flags it as resources created in steady state); a fresh start does not. Harness `tile_cache` case
+`atlas_vacio` (fails without the generation check: 16 584 px wrong).
+
+Quads: each quad's TEXTURE SIZE is cached (it was one more C call per draw); when it does not match the image, it is
+read again (DecoFx's `band` quad moves between sheets). The VIEWPORT is still read on every draw.
 
 **Same picture:** compared at full resolution with `level_shots FIXED=1 SCALE=1 EDGE=simple` with `FM_ATLAS=0` and `=1`
 on 12 levels. Nothing is missing or added. Two kinds of differences remain, both invisible:
@@ -202,6 +221,22 @@ chunks / sprites / live cells per cache and why the live ones were not recorded.
 bosque_interruptores, santuario_del_compas identical; ciudadela_cangrejos, nubes_de_cristal, jungla_colgante 1 pixel;
 caldera_roja ≤ 13/255 in the heat shimmer; laberinto_submarino and lago_helado differ as much as two runs WITHOUT the
 cache do (their shots are not fully repeatable).
+
+**Mirror marks (0.5.350):** the censor squares' 9-slice drew every cell; its centre piece is plain, so the inside of
+each square is now one stretched draw (same pixels) and only the dithered border goes cell by cell.
+
+**Outline recording with transforms, flat copies, boss poses (0.5.350):**
+- Recording (`Atlas.recordBegin`) now accepts `translate` / `scale` / `rotate` / `shear` / `origin` / `applyTransform`:
+  they run for real and each recorded piece carries the transform folded into its own numbers (x, y, angle, scale,
+  shear: any 2D affine can be written that way), relative to the one at recordBegin. Axis-aligned cases (mirrors,
+  upside-down crawlers) are folded exactly, without sines. Bosses that draw with push/translate (the Mega Crabbies)
+  now record their outline once instead of drawing 9 times. Screenshots with `EDGE_REC=0` / `1`: mashup and the temple
+  identical; on two crab levels a few hundred pixels of the outline move by 1 px (half-pixel ties).
+- Bug: a flat (silhouette) copy asked for before its image was in the atlas was marked "never" and that character drew
+  its 8 copies through the shader, one call each, for good. Now it is asked for again later.
+- `Mega:pose2d` (no tables or closures per call; the claws table lives in a weak table, because Edge undoes fields
+  created while recording), the ice Mega's overlays (no closure per claw), `GC:pose` (the Groove crab's pose table).
+mashup_cangrejos: draw calls 229 → 49, garbage 43 → 6.7 KB per frame, draw 1.11 → 0.95 ms.
 
 **Garbage round 2 (0.5.349)**, `perf EDGE=simple JIT=0`, KB per frame before → after: ciudadela_cangrejos 8.9 → 2.3,
 caldera_roja 7.6 → 3.3; laberinto_submarino 2.9, mente_espejo 2.6. Rule used everywhere: a table that the caller only

@@ -15,7 +15,8 @@
 --   · un rectángulo relleno = el píxel blanco del atlas estirado: los mismos dos triángulos, el mismo color
 -- Las imágenes entran en la cola al CARGARSE (casi siempre con el nivel) y se suben al empezar la escena siguiente
 -- (Image:replacePixels del trozo nuevo: ni texturas nuevas ni subir el atlas entero); dentro del juego no se crea nada
--- (un solo quad al que se le cambia el trozo antes de cada dibujo). Lleno el atlas, lo que no cabe sigue con su imagen.
+-- (un solo quad al que se le cambia el trozo antes de cada dibujo). Lleno el atlas, lo que no cabe sigue con su imagen;
+-- al cambiar de nivel con él casi lleno se vacía y se vuelve a llenar con lo que se dibuje (Atlas.compact).
 -- FM_ATLAS=0 lo apaga (para comparar).
 local Atlas = {}
 
@@ -34,6 +35,7 @@ local image, white, scratch                            -- el atlas, el quad de s
 local shelfX, shelfY, shelfH = 0, 0, 0                 -- el empaquetado por estantes
 local full = false
 local depth = 0
+local useSeq = 0                                       -- (cuántos cambios de nivel van: cada sitio apunta en `u` el último en que se dibujó)
 local shaderOn = false
 
 -- (todas las imágenes de archivo: así se sabe de dónde sacar sus píxeles, y entran en la cola AL CARGARSE — casi siempre
@@ -124,6 +126,7 @@ local function upload(img, flat)
     if w == iw and h == ih then x, y = place(w, h) end
     if x and flat then src:mapPixel(function(_, _, _, _, _, a) return 1, 1, 1, a end) end
     if x then blit(src, x, y) end
+    Atlas.uploads = Atlas.uploads + 1               -- (la caché de bloques vuelve a grabar lo que esperaba en la cola)
     src:release()
     return x and { x = x + PAD, y = y + PAD, w = w, h = h } or false
 end
@@ -139,21 +142,26 @@ function Atlas.wantsFlat(path)
 end
 local pendingFlat = {}
 
--- Sube las imágenes de la cola (las cargadas desde la escena anterior) y las copias planas pedidas
-local function flushPending()
+-- Sube las imágenes de la cola (las cargadas desde la escena anterior) y las copias planas pedidas; `limit` = cuántas
+-- como mucho en esta escena (en mitad de un nivel: lo que va apareciendo, poco a poco; lo demás sigue en la cola)
+local function flushPending(limit)
     if next(pending) == nil and #pendingFlat == 0 then return end
     ensureAtlas()
+    local n = 0
     for img in pairs(pending) do
+        if limit and n >= limit then break end
         region[img] = upload(img, false)
         -- (los PERSONAJES llevan ya su copia plana: así el borde no la crea en mitad de la partida la primera vez que
         --  uno entra en lo oscuro; las carpetas de personajes ocupan ~17 % del atlas)
         if region[img] and flatRegion[img] == nil and Atlas.wantsFlat(srcOf[img]) then flatRegion[img] = upload(img, true) end
+        pending[img] = nil
+        n = n + 1
     end
-    for img in pairs(pending) do pending[img] = nil end
-    for i = 1, #pendingFlat do
-        local img = pendingFlat[i]
-        pendingFlat[i] = nil
-        flatRegion[img] = upload(img, true)
+    while #pendingFlat > 0 and not (limit and n >= limit) do
+        local img = pendingFlat[#pendingFlat]
+        pendingFlat[#pendingFlat] = nil
+        if not flatRegion[img] then flatRegion[img] = upload(img, true) end      -- (no dos veces: Atlas.compact)
+        n = n + 1
     end
 end
 
@@ -164,14 +172,29 @@ end
 -- se puede (el quad se sale de la imagen, o no es un quad). El trozo del quad se lee EN CADA DIBUJO: hay quien reutiliza
 -- un quad cambiándole el trozo (DecoFx.wave: una franja que se mueve fila a fila); lo que se apunta es solo si es un quad
 local FULL, PIECE = {}, { 0, 0, 0, 0 }
+-- (por quad: false si no lo es, o el ancho de su textura apuntado — se vuelve a leer si no coincide con la imagen: hay
+--  quads que cambian de textura con setViewport —; el alto, en quadH)
 local isQuad = setmetatable({}, { __mode = 'k' })
+local quadH = setmetatable({}, { __mode = 'k' })
 local function piece(r, a)
     if a == nil or type(a) == 'number' then return FULL end
-    local q = isQuad[a]
-    if q == nil then q = (a.typeOf and a:typeOf('Quad')) and true or false; isQuad[a] = q end
-    if not q then return false end
+    local tw = isQuad[a]
+    if tw == nil then
+        if a.typeOf and a:typeOf('Quad') then
+            local qw, qh = a:getTextureDimensions()
+            tw, quadH[a] = qw, qh
+        else
+            tw = false
+        end
+        isQuad[a] = tw
+    end
+    if not tw then return false end
     local x, y, w, h = a:getViewport()
-    local tw, th = a:getTextureDimensions()
+    local th = quadH[a]
+    if tw ~= r.w or th ~= r.h then                  -- (un quad compartido entre hojas — DecoFx.wave —: se vuelve a leer)
+        tw, th = a:getTextureDimensions()
+        isQuad[a], quadH[a] = tw, th
+    end
     if tw ~= r.w or th ~= r.h or x < 0 or y < 0 or x + w > r.w or y + h > r.h then return false end
     PIECE[1], PIECE[2], PIECE[3], PIECE[4] = r.x + x, r.y + y, w, h
     return PIECE
@@ -181,6 +204,7 @@ local function draw(d, a, ...)
     local r = region[d]
     if r == nil then consider(d); return origDraw(d, a, ...) end
     if not r or shaderOn then return origDraw(d, a, ...) end
+    r.u = useSeq
     local v = piece(r, a)
     if v == FULL then
         scratch:setViewport(r.x, r.y, r.w, r.h, SIZE, SIZE)
@@ -209,11 +233,83 @@ local function reset(...)
     shaderOn = false
 end
 
-function Atlas.begin()
+-- VACIAR EL ATLAS al cambiar de nivel (0.5.350): las imágenes de los niveles anteriores se quedaban dentro para siempre
+-- y, tras unos cuantos niveles, se llenaba — lo de los niveles siguientes ya no entraba y las llamadas de dibujo volvían
+-- a cientos (perf con los 83 niveles seguidos: laberinto_submarino 40 → 768) —. Lleno más del COMPACT_AT al empezar la
+-- escena de OTRO nivel, se vacía: lo que se dibuje vuelve a la cola en su primer dibujo (consider) y se sube en la
+-- escena siguiente. Atlas.gen sube: quien guardó coordenadas del atlas (la caché de bloques) las vuelve a grabar.
+Atlas.gen = 0
+Atlas.uploads = 0                 -- (cuántas imágenes han entrado: sube con cada una)
+local startScenes = 0             -- (escenas del principio del nivel en las que todo entra sin límite)
+Atlas.COMPACT_AT = tonumber(os.getenv("FM_ATLAS_COMPACT")) or 0.8   -- (FM_ATLAS_COMPACT=0: en cada cambio de nivel — pruebas —)
+Atlas.UPLOADS_PER_SCENE = 4      -- (en mitad de un nivel, lo que entra por escena: el resto, en las siguientes)
+Atlas.START_SCENES = 30           -- (las primeras escenas de un nivel, sin ese límite)
+Atlas.KEEP_AREA = 0.45            -- (lo que se vuelve a meter al vaciarlo: lo usado más hace poco, hasta este trozo del área)
+local curLevel = setmetatable({}, { __mode = 'v' })
+-- keepFrom: lo dibujado desde ese cambio de nivel (el nivel anterior) vuelve a la cola enseguida — se sube todo junto al
+-- empezar el nivel, no a ratos en mitad de la partida al ir apareciendo —
+function Atlas.compact(keepFrom)
+    local keep, keepFlat = {}, {}
+    if keepFrom then
+        -- (lo del nivel anterior, siempre; luego lo de los anteriores, de lo más reciente a lo más viejo, mientras quepa en
+        --  KEEP_AREA del atlas: lo de siempre — el jugador, el HUD, los enemigos comunes, los bloques — no sale nunca)
+        local all = {}
+        for img, r in pairs(region) do if r and r.u then all[#all + 1] = img end end
+        for img, r in pairs(flatRegion) do if r and r.u then all[#all + 1] = img end end
+        local stamp = {}
+        for _, img in ipairs(all) do
+            local r, fr = region[img], flatRegion[img]
+            stamp[img] = math.max(r and r.u or -1, fr and fr.u or -1)
+        end
+        table.sort(all, function(a, b) return stamp[a] > stamp[b] end)
+        local area, budget, seen = 0, SIZE * SIZE * Atlas.KEEP_AREA, {}
+        for _, img in ipairs(all) do
+            if not seen[img] then
+                seen[img] = true
+                local r, fr = region[img], flatRegion[img]
+                local a = 0
+                if r then a = a + (r.w + 2 * PAD) * (r.h + 2 * PAD) end
+                if fr then a = a + (fr.w + 2 * PAD) * (fr.h + 2 * PAD) end
+                if stamp[img] < keepFrom and area + a > budget then break end
+                area = area + a
+                if r then keep[#keep + 1] = img end
+                if fr then keepFlat[#keepFlat + 1] = img end
+            end
+        end
+    end
+    for k in pairs(region) do region[k] = nil end
+    for k in pairs(flatRegion) do flatRegion[k] = nil end
+    for i = #pendingFlat, 1, -1 do pendingFlat[i] = nil end
+    for _, img in ipairs(keep) do pending[img] = true end
+    for _, img in ipairs(keepFlat) do pendingFlat[#pendingFlat + 1] = img end
+    shelfX, shelfY, shelfH, full = 0, 0, 0, false
+    if image then                                     -- (el píxel blanco, el primero otra vez)
+        local px = love.image.newImageData(1, 1)
+        px:setPixel(0, 0, 1, 1, 1, 1)
+        local x, y = place(1, 1)
+        blit(px, x, y)
+        px:release()
+        white:setViewport(x + PAD, y + PAD, 1, 1, SIZE, SIZE)
+    end
+    Atlas.gen = Atlas.gen + 1
+end
+
+-- level: el nivel que se dibuja (cambiar de nivel puede vaciar el atlas: Atlas.compact)
+function Atlas.begin(level)
     if not enabled then return end
     depth = depth + 1
     if depth > 1 then return end
-    flushPending()
+    local limit
+    if level and curLevel[1] ~= level then
+        curLevel[1] = level
+        useSeq = useSeq + 1
+        startScenes = Atlas.START_SCENES
+        if full or shelfY + shelfH > SIZE * Atlas.COMPACT_AT then Atlas.compact(useSeq - 1) end
+    elseif level then
+        -- (al empezar el nivel entra todo lo que se dibuja; luego, unas pocas por fotograma — lo que va apareciendo —)
+        if startScenes > 0 then startScenes = startScenes - 1 else limit = Atlas.UPLOADS_PER_SCENE end
+    end
+    flushPending(limit)
     ensureAtlas()
     shaderOn = lg.getShader() ~= nil
     -- (lo que haya puesto ahora — el de LÖVE o el de un arnés que lo envuelve —: se llama a eso y se devuelve al acabar)
@@ -248,10 +344,13 @@ end
 local function flatDraw(d, a, ...)
     local r = flatRegion[d]
     if r == nil then
-        flatRegion[d] = false
-        if region[d] then pendingFlat[#pendingFlat + 1] = d end
+        -- (se pide solo si la imagen ya está dentro; si no, se queda sin marcar — antes se marcaba `false` para siempre y
+        --  ese personaje dibujaba sus 8 copias con el shader, una llamada cada una: los Mega Crabby del Mashup —; al
+        --  subirse la imagen, su copia va con ella: flushPending)
+        if region[d] then flatRegion[d] = false; pendingFlat[#pendingFlat + 1] = d end
         r = false
     end
+    if r then r.u = useSeq end
     local v = r and piece(r, a)
     if not v then return viaShader(origDraw, d, a, ...) end
     local cr, cg, cb, ca = origGetColor()
@@ -304,23 +403,85 @@ end
 -- trozo: el trozo del atlas x, y, w, h; x, y, r, sx, sy, ox, oy, kx, ky; el color r, g, b, a; y con `buf.flat`, dónde
 -- empieza el mismo trozo en su COPIA PLANA — el borde simple: Atlas.replayFlat —) para ponerlo luego en un
 -- SpriteBatch del atlas, que dibuja lo mismo en UNA llamada y sin Lua por trozo. Lo que no se puede apuntar (una imagen
--- fuera del atlas, un shader, otra figura, una transformación, otro modo de mezcla…) marca `buf.fail` (esa casilla se
+-- fuera del atlas, un shader, otra figura, otro modo de mezcla…) marca `buf.fail` (esa casilla se
 -- dibuja como siempre, cada fotograma); mirar el reloj marca `buf.time` (algo animado: también). Una imagen que aún no
 -- estaba en el atlas marca además `buf.retry` (entra al empezar la escena siguiente: se vuelve a grabar).
 Atlas.REC = 19
 local recBuf
 local recSaved = {}
 local REC_FAIL = { 'line', 'polygon', 'circle', 'ellipse', 'arc', 'points', 'print', 'printf', 'drawInstanced',
-                   'drawLayer', 'clear', 'stencil', 'setStencilTest', 'setScissor', 'intersectScissor', 'translate',
-                   'rotate', 'scale', 'shear', 'origin', 'applyTransform', 'replaceTransform', 'setCanvas' }
+                   'drawLayer', 'clear', 'stencil', 'setStencilTest', 'setScissor', 'intersectScissor', 'setCanvas' }
 local recFailFns = {}
 for _, n in ipairs(REC_FAIL) do recFailFns[n] = function() recBuf.fail = true; recBuf.why = recBuf.why or n end end
+
+-- LAS TRANSFORMACIONES (0.5.350) sí se graban: se hacen de verdad y cada trozo dibujado con una puesta lleva la
+-- transformación METIDA en sus propios números (x, y, giro, escala y sesgo: una transformación afín cualquiera se puede
+-- escribir así), relativa a la que había al empezar a grabar. Así lo grabado se pone luego sin ellas — en el
+-- SpriteBatch, o las copias del borde — y los jefes que se dibujan con push/translate/scale graban sus copias una vez
+-- en vez de dibujarse 9 veces. La de partida (B) se lee la primera vez que algo la cambia; sin cambios, nada que hacer.
+local REC_XF = { 'translate', 'rotate', 'scale', 'shear', 'origin', 'applyTransform', 'replaceTransform' }
+local recXf = false
+local B11, B12, B21, B22, BX, BY            -- (la de partida: x' = B11 x + B12 y + BX…)
+local recXfFns = {}
+for _, n in ipairs(REC_XF) do
+    recXfFns[n] = function(...)
+        if not recXf then
+            recXf = true
+            local tp = lg.transformPoint
+            BX, BY = tp(0, 0)
+            local ax, ay = tp(1, 0)
+            local bx, by = tp(0, 1)
+            B11, B21, B12, B22 = ax - BX, ay - BY, bx - BX, by - BY
+        end
+        return recSaved[n](...)
+    end
+end
+-- Mete la transformación actual (relativa a B) en los números de un dibujo → x, y, r, sx, sy, kx (sin origen ni ky)
+local function folded(x, y, ro, sx, sy, ox, oy, kx, ky)
+    local tp = lg.transformPoint
+    local cx, cy = tp(0, 0)
+    local ax, ay = tp(1, 0)
+    local bx, by = tp(0, 1)
+    local c11, c21, c12, c22 = ax - cx, ay - cy, bx - cx, by - cy
+    -- M = B⁻¹ · C
+    local det = B11 * B22 - B12 * B21
+    local i11, i12, i21, i22 = B22 / det, -B12 / det, -B21 / det, B11 / det
+    local m11, m12 = i11 * c11 + i12 * c21, i11 * c12 + i12 * c22
+    local m21, m22 = i21 * c11 + i22 * c21, i21 * c12 + i22 * c22
+    local dx, dy = cx - BX, cy - BY
+    local mx, my = i11 * dx + i12 * dy, i21 * dx + i22 * dy
+    -- L = el dibujo: translate(x, y) · rotate(ro) · scale(sx, sy) · shear(kx, ky) · translate(-ox, -oy)
+    local c, s = math.cos(ro), math.sin(ro)
+    local l11, l12 = c * sx - s * sy * ky, c * sx * kx - s * sy
+    local l21, l22 = s * sx + c * sy * ky, s * sx * kx + c * sy
+    local lx, ly = x - (l11 * ox + l12 * oy), y - (l21 * ox + l22 * oy)
+    -- A = M · L
+    local a11, a12 = m11 * l11 + m12 * l21, m11 * l12 + m12 * l22
+    local a21, a22 = m21 * l11 + m22 * l21, m21 * l12 + m22 * l22
+    local tx, ty = m11 * lx + m12 * ly + mx, m21 * lx + m22 * ly + my
+    -- (sin giro ni sesgo — lo más común: espejos, escalas, el Crabby boca abajo —: exacto, sin pasar por senos)
+    local E = 1e-9
+    if math.abs(a21) < E and math.abs(a12) < E then return tx, ty, 0, a11, a22, 0 end
+    -- A = rotate(r) · scale(qx, qy) · shear(k, 0)
+    local qx = math.sqrt(a11 * a11 + a21 * a21)
+    if qx < 1e-9 then return nil end
+    local r = math.atan2(a21, a11)
+    local cr, sr = a11 / qx, a21 / qx
+    local m = cr * a12 + sr * a22
+    local qy = -sr * a12 + cr * a22
+    return tx, ty, r, qx, qy, m / qx
+end
 local whiteX, whiteY
 local function recPut(fx, fy, vx, vy, vw, vh, x, y, ro, sx, sy, ox, oy, kx, ky)
     if x ~= nil and type(x) ~= 'number' then recBuf.fail = true; recBuf.why = recBuf.why or 'transform'; return end      -- (con un Transform: no)
     local b, n = recBuf, recBuf.n
     local cr, cg, cb, ca = origGetColor()
     sx = sx or 1
+    if recXf then
+        local fx_, fy_, fr, fsx, fsy, fkx = folded(x or 0, y or 0, ro or 0, sx, sy or sx, ox or 0, oy or 0, kx or 0, ky or 0)
+        if not fx_ then return end                     -- (escala 0: no se ve)
+        x, y, ro, sx, sy, ox, oy, kx, ky = fx_, fy_, fr, fsx, fsy, 0, 0, fkx, 0
+    end
     b[n + 1], b[n + 2], b[n + 3], b[n + 4] = vx, vy, vw, vh
     b[n + 5], b[n + 6], b[n + 7], b[n + 8], b[n + 9] = x or 0, y or 0, ro or 0, sx, sy or sx
     b[n + 10], b[n + 11], b[n + 12], b[n + 13] = ox or 0, oy or 0, kx or 0, ky or 0
@@ -338,6 +499,7 @@ local function recDraw(d, a, ...)
         else recBuf.why = recBuf.why or ('fuera: ' .. tostring(srcOf[d])) end
         return
     end
+    r.u = useSeq
     local v = piece(r, a)
     if not v then recBuf.fail = true; recBuf.why = recBuf.why or ('trozo: ' .. tostring(srcOf[d])); return end
     -- (la copia plana, si se pide: la misma posición dentro de ella; sin copia aún, se pide — entra en la escena siguiente —)
@@ -350,6 +512,7 @@ local function recDraw(d, a, ...)
         end
         if not fr then recBuf.noflat = true
         else
+            fr.u = useSeq
             local px, py = (v == FULL) and r.x or v[1], (v == FULL) and r.y or v[2]
             fx, fy = fr.x + px - r.x, fr.y + py - r.y
         end
@@ -380,6 +543,8 @@ function Atlas.recordBegin(buf)
     recSaved.draw, recSaved.rectangle, recSaved.setShader, recSaved.setBlendMode = lg.draw, lg.rectangle, lg.setShader, lg.setBlendMode
     lg.draw, lg.rectangle, lg.setShader, lg.setBlendMode = recDraw, recRect, recSetShader, recBlend
     for _, n in ipairs(REC_FAIL) do recSaved[n] = lg[n]; lg[n] = recFailFns[n] end
+    recXf = false
+    for _, n in ipairs(REC_XF) do recSaved[n] = lg[n]; lg[n] = recXfFns[n] end
     recSaved.getTime, recSaved.random, recSaved.lrandom = love.timer.getTime, math.random, love.math.random
     love.timer.getTime, math.random, love.math.random = recGetTime, recRandom, recLRandom
 end
@@ -400,6 +565,7 @@ end
 function Atlas.recordEnd()
     lg.draw, lg.rectangle, lg.setShader, lg.setBlendMode = recSaved.draw, recSaved.rectangle, recSaved.setShader, recSaved.setBlendMode
     for _, n in ipairs(REC_FAIL) do lg[n] = recSaved[n] end
+    for _, n in ipairs(REC_XF) do lg[n] = recSaved[n] end
     love.timer.getTime, math.random, love.math.random = recSaved.getTime, recSaved.random, recSaved.lrandom
     recBuf = nil
 end

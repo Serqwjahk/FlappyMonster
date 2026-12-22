@@ -103,7 +103,7 @@ function SceneLayers.draw(level, camX, camY, canvas, ents, actors, noSky, reuse)
     love.graphics.setScissor()
     local outCanvas = love.graphics.getCanvas()          -- (a dónde va luego: la pantalla, o el lienzo de quien la dibuja)
     love.graphics.setCanvas(canvas)
-    Atlas.begin()                                         -- (todo lo de la escena, en lotes grandes: src/fx/Atlas.lua)
+    Atlas.begin(level)                                    -- (todo lo de la escena, en lotes grandes: src/fx/Atlas.lua)
     if noSky then
         love.graphics.clear(0, 0, 0, 0)                    -- (sin cielo: se ve lo que haya detrás; los créditos)
         -- (o un fondo propio — noSky es una función —: los créditos ponen el suyo, y el borde lo compara con él)

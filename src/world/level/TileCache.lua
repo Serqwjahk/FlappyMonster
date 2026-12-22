@@ -66,7 +66,7 @@ local function makeAll(c, owner)
     for cy = 0, math.floor((c.H - 1) / CH) do
         for cx = 0, math.floor((c.W - 1) / CW) do
             local ch = { c0 = cx * CW + 1, r0 = cy * CH + 1, c1 = math.min(c.W, (cx + 1) * CW), r1 = math.min(c.H, (cy + 1) * CH),
-                         ok = false, retry = 0, count = 0, live = {}, liveN = 0, shadow = {} }
+                         ok = false, count = 0, live = {}, liveN = 0, shadow = {} }
             if hasAny(c, owner, ch) then ch.batch = love.graphics.newSpriteBatch(img, 256, 'static') end
             c.chunks[chunkKey(cx, cy)] = ch
         end
@@ -181,8 +181,9 @@ local function record(c, owner, ch, rctx)
             end
         end
     end
-    -- (una imagen que aún no estaba en el atlas: entra al empezar la escena siguiente; se vuelve a grabar, pocas veces)
-    if retry and ch.retry < 3 then ch.retry = ch.retry + 1; ch.ok = false end
+    -- (una imagen que aún no estaba en el atlas: entra en una escena siguiente; el trozo se vuelve a grabar cuando el atlas
+    --  haya subido algo desde ahora — Atlas.uploads —, no a ciegas: al vaciarse el atlas puede tardar unos fotogramas)
+    ch.waitUp = retry and Atlas.uploads or nil
 end
 
 -- ¿Se puede usar ahora? (dentro de una escena con atlas; ni en el editor)
@@ -204,6 +205,7 @@ end
 function TileCache.draw(c, owner, c0, c1, r0, r1, camX, camY, ctx, rctx, sig, skip, ver)
     if not c.made then makeAll(c, owner) end
     if sig ~= c.sig then c.sig = sig; TileCache.invalidate(c) end
+    if c.gen ~= Atlas.gen then c.gen = Atlas.gen; TileCache.invalidate(c) end      -- (el atlas se vació: Atlas.compact)
     local T, drawCell, tiles = TILE_PX, c.drawCell, c.tiles
     local lg = love.graphics
     -- (el color con el que se llamó: las casillas lo heredan — la sombra del plano de fondo no pone el suyo — al grabar y
@@ -230,6 +232,7 @@ function TileCache.draw(c, owner, c0, c1, r0, r1, camX, camY, ctx, rctx, sig, sk
                         end
                     end
                 else
+                    if ch.waitUp and ch.waitUp ~= Atlas.uploads then ch.ok = false end
                     if not ch.ok or ((ch.ver ~= ver or vis == c.rr) and changed(c, ch)) then record(c, owner, ch, rctx) end
                     ch.ver = ver
                     local live, batch, start = ch.live, ch.batch, 1

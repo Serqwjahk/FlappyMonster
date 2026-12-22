@@ -12,6 +12,9 @@
 --   invisible    el bloque invisible (`live`): aparece cuando alguien lo toca
 --   saltito      una casilla dando su saltito (level.tileAnim): ese trozo, como siempre
 --   recursos     dentro del juego no se crea nada: moviendo la cámara por toda la sala, ningún newSpriteBatch más
+--   atlas_vacio  el atlas se VACÍA (Atlas.compact, al cambiar de nivel con él lleno): el primer fotograma sale igual (lo
+--                que ya no está dentro, desde su imagen), luego todo vuelve a entrar y la caché se graba de nuevo, igual;
+--                y cambiar de nivel con el atlas por encima de COMPACT_AT lo vacía (Atlas.gen sube), con el mismo nivel no
 -- SHOT=1 guarda <save>/tile_cache_<caso>_{con,sin}.png.
 --
 --   tools/tests/run.sh tile_cache
@@ -177,12 +180,40 @@ function cases.recursos()
     same('recursos', level, 60 * T - W, 40, 'al otro lado de la sala')
 end
 
+function cases.atlas_vacio()
+    local level = room()
+    warm(level, CAM, 0)
+    local before = shot(level, CAM, 0, false)
+    local gen = Atlas.gen
+    Atlas.compact()
+    check('atlas_vacio', Atlas.gen == gen + 1 and select(1, Atlas.stats()) == 0, 'vacío y con otra generación')
+    local n = diff(shot(level, CAM, 0, true), before)
+    check('atlas_vacio', n == 0, ('%d píxeles distintos en el primer fotograma tras vaciarlo'):format(n))
+    warm(level, CAM, 0)
+    local inside = Atlas.stats()
+    local _, sprites = TileCache.stats(level._tileCache)
+    check('atlas_vacio', inside > 5 and sprites > 100, ('vuelven a entrar %d imágenes; %d sprites grabados de nuevo'):format(inside, sprites))
+    same('atlas_vacio', level, CAM, 0, 'tras volver a llenarse')
+    -- (el disparo: al empezar la escena de OTRO nivel con el atlas por encima del límite)
+    local keep = Atlas.COMPACT_AT
+    Atlas.COMPACT_AT = 0
+    local other = room()
+    Atlas.begin(level); Atlas.finish()
+    local g1 = Atlas.gen
+    Atlas.begin(level); Atlas.finish()
+    local g2 = Atlas.gen
+    Atlas.begin(other); Atlas.finish()
+    local g3 = Atlas.gen
+    Atlas.COMPACT_AT = keep
+    check('atlas_vacio', g2 == g1 and g3 == g1 + 1, ('el mismo nivel no lo vacía (%d → %d), otro sí (→ %d)'):format(g1, g2, g3))
+end
+
 function love.load()
     WINDOW_W, WINDOW_H = W, H
     canvas = love.graphics.newCanvas(W, H)
     canvas:setFilter('nearest', 'nearest')
     if not Atlas.enabled() then print('el atlas está apagado (FM_ATLAS=0): sin caché que probar'); love.event.quit(1); return end
-    for _, n in ipairs({ 'igual', 'romper', 'borde', 'en_linea', 'sin_version', 'lava', 'invisible', 'saltito', 'recursos' }) do
+    for _, n in ipairs({ 'igual', 'romper', 'borde', 'en_linea', 'sin_version', 'lava', 'invisible', 'saltito', 'recursos', 'atlas_vacio' }) do
         local ok, err = pcall(cases[n])
         if not ok then check(n, false, 'ERROR: ' .. tostring(err)) end
     end

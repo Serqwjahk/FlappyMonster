@@ -40,56 +40,64 @@ local function clawFrame(self, i, now, nervous)
     return (c.closedUntil and now < c.closedUntil) and 2 or 1
 end
 local CLAW_ANIM = { 'claw_open', 'claw_closed' }
+local NO_SIDES, BOTH_SIDES, ZERO_OFF = {}, { -1, 1 }, { 0, 0 }
+local POSE_CLAWS = setmetatable({}, { __mode = 'k' })
 
 -- Deformación del cuerpo (sx, sy desde los pies), temblor y balanceo de las
 -- pinzas (en píxeles de pinza) según lo que esté haciendo
+-- (sin cierres ni tablas por llamada: se llama 2 veces por fotograma — el borde graba una — y por cada Mega)
+local function swing(claws, now, amp, speed, spread)
+    for i, side in ipairs(SIDES) do
+        local ph = (i == 1) and 0 or 1.9
+        claws[i][2] = math.sin(now * speed + ph) * amp
+        claws[i][1] = side * (spread or 0)
+    end
+end
+-- Rugido: se echa atrás, se estira hacia arriba temblando con las pinzas en alto y abiertas, y vuelve a su sitio
+local function roarPose(self, claws, now, rt, sx, sy, shx, spikeK)
+    if rt < 0.25 then
+        local k = rt / 0.25
+        sx, sy = 1 + 0.08 * k, 1 - 0.1 * k
+        for i = 1, 2 do claws[i][2] = 1.0 * k end
+    elseif rt < 1.15 then
+        local k = math.min(1, (rt - 0.25) / 0.12)
+        local tr = math.sin(now * 48) * 0.025
+        sx, sy = 1 - 0.07 * k - tr, 1 + 0.16 * k + tr
+        shx = math.floor(math.sin(now * 61) * 2 * self.MS / 4)
+        spikeK = 1 + 0.1 * k + math.sin(now * 40) * 0.04
+        for i, side in ipairs(SIDES) do
+            claws[i][1] = side * 1.4 * k
+            claws[i][2] = -3.4 * k + math.sin(now * 34 + i * 2) * 0.6
+        end
+    else
+        local q = spring(rt - 1.15, 0.12, 16, 6)
+        sx, sy = 1 + q, 1 - q
+    end
+    return sx, sy, shx, spikeK
+end
+
 function Mega:pose2d(now, moving, walkPhase)
     local st, t = self.state, self.deadTimer or 0
     local sx, sy, shx = 1, 1, 0
-    local claws = { { 0, 0 }, { 0, 0 } }                 -- izquierda, derecha: dx, dy
-    local function swing(amp, speed, spread)
-        for i, side in ipairs(SIDES) do
-            local ph = (i == 1) and 0 or 1.9
-            claws[i][2] = math.sin(now * speed + ph) * amp
-            claws[i][1] = side * (spread or 0)
-        end
-    end
+    -- (izquierda, derecha: dx, dy — una tabla por Mega, a cero en cada llamada: quien la recibe la usa enseguida;
+    --  fuera de la instancia: el borde deshace los campos que se crean al grabar sus copias)
+    local claws = POSE_CLAWS[self]
+    if not claws then claws = { { 0, 0 }, { 0, 0 } }; POSE_CLAWS[self] = claws
+    else claws[1][1], claws[1][2], claws[2][1], claws[2][2] = 0, 0, 0, 0 end
     local breath = math.sin(now * 3)
     local spikeK = 1
-    -- Rugido: se echa atrás, se estira hacia arriba temblando con las pinzas
-    -- en alto y abiertas, y vuelve a su sitio
-    local function roarPose(rt)
-        if rt < 0.25 then
-            local k = rt / 0.25
-            sx, sy = 1 + 0.08 * k, 1 - 0.1 * k
-            for i = 1, 2 do claws[i][2] = 1.0 * k end
-        elseif rt < 1.15 then
-            local k = math.min(1, (rt - 0.25) / 0.12)
-            local tr = math.sin(now * 48) * 0.025
-            sx, sy = 1 - 0.07 * k - tr, 1 + 0.16 * k + tr
-            shx = math.floor(math.sin(now * 61) * 2 * self.MS / 4)
-            spikeK = 1 + 0.1 * k + math.sin(now * 40) * 0.04
-            for i, side in ipairs(SIDES) do
-                claws[i][1] = side * 1.4 * k
-                claws[i][2] = -3.4 * k + math.sin(now * 34 + i * 2) * 0.6
-            end
-        else
-            local q = spring(rt - 1.15, 0.12, 16, 6)
-            sx, sy = 1 + q, 1 - q
-        end
-    end
     if st == 'dormant' or st == 'recover' or st == 'ready' or ((st == 'chase' or st == 'intro') and not moving) then
         sy, sx = 1 + 0.025 * breath, 1 - 0.015 * breath
-        swing(0.8, 2.1)
+        swing(claws, now, 0.8, 2.1)
     elseif st == 'rest' then
         -- Descansando: respira hondo y despacio, pinzas caídas meciéndose...
         local deep = math.sin(now * 1.9)
         sy, sx = 1 + 0.04 * deep, 1 - 0.025 * deep
-        swing(1.1, 1.3, 0.3)
+        swing(claws, now, 1.1, 1.3, 0.3)
         -- ...tras su emote
         local kind = self.restKind or 0
         if kind == 1 and t < 1.4 then
-            roarPose(t)
+            sx, sy, shx, spikeK = roarPose(self, claws, now, t, sx, sy, shx, spikeK)
         elseif kind == 2 and t < 1.15 then
             -- Amenaza: puñetazos al aire alternando las pinzas, botando
             local k = math.min(1, t / 0.12) * math.min(1, (1.15 - t) / 0.15)
@@ -114,7 +122,7 @@ function Mega:pose2d(now, moving, walkPhase)
             end
         end
     elseif st == 'roar_in' then
-        roarPose(t)
+        sx, sy, shx, spikeK = roarPose(self, claws, now, t, sx, sy, shx, spikeK)
     elseif st == 'land_in' then
         -- Aterriza del cielo: aplastado y rebotando
         local q = spring(t, 0.32, 17, 5)
@@ -265,8 +273,8 @@ function Mega:drawLocal(px, py, ang, s, img, withSpike, alpha, nervous, sx, sy, 
     self:drawWear('head', 0, -(ih - A.spikeDy) * s, s, nil, self.facing < 0)    -- (su corona: Boss:drawWear)
     if self.drawBodyOverlay then self:drawBodyOverlay(s, now) end      -- (capas de otras variantes)
     -- Pinzas delante del cuerpo, saliendo del costado junto a las patas
-    for i, side in ipairs(noClaws and {} or { -1, 1 }) do
-        local off = claws and claws[i] or { 0, 0 }
+    for i, side in ipairs(noClaws and NO_SIDES or BOTH_SIDES) do
+        local off = claws and claws[i] or ZERO_OFF
         local cx = side * (A.clawX * s + A.clawW * cs / 2 - A.clawIn * cs) + math.floor(off[1] * cs + 0.5)
         local cy = A.clawY * s - A.clawH * cs / 2 + math.floor(off[2] * cs + 0.5)
         A.clip(CLAW_ANIM[clawFrame(self, i, now, nervous)]):play(now, cx, cy, 0, -side * cs, cs)

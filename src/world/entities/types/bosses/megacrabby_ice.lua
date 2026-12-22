@@ -449,28 +449,29 @@ end
 
 -- Esquirlas de la rabia: capas encima del cuerpo y de cada pinza (misma transformación, así
 -- siguen el squash, el andar y los chasquidos); al salir, un destello blanco
-function IM:rageFlash(now, draw)
+-- (draw(...) con los argumentos que siguen: sin cierres por dibujo)
+function IM:rageFlash(now, draw, ...)
     local t = now - (self._rageAt or now)
     if t >= RAGE_GROW then return end
     local r, g, b, a = love.graphics.getColor()
     love.graphics.setBlendMode('add')
     love.graphics.setColor(1, 1, 1, 1 - t / RAGE_GROW)
-    draw()
+    draw(...)
     love.graphics.setBlendMode('alpha')
     love.graphics.setColor(r, g, b, a)
 end
+local function playClip(clip, t, x, y, sx, sy) clip:play(t, x, y, 0, sx, sy) end
 function IM:drawBodyOverlay(s, now)
     if not self._rageOn then return end
     local rb = C('rage_body')
-    local function draw() rb:play(now, 0, -rb.h * s / 2, 0, s * self.facing, s) end
-    draw()
-    self:rageFlash(now, draw)
+    playClip(rb, now, 0, -rb.h * s / 2, s * self.facing, s)
+    self:rageFlash(now, playClip, rb, now, 0, -rb.h * s / 2, s * self.facing, s)
 end
 function IM:drawClawOverlay(i, side, cx, cy, cs, now)
     if not self._rageOn then return end
-    local function draw() C('rage_claw'):play(now + i * 0.7, cx, cy, 0, -side * cs, cs) end
-    draw()
-    self:rageFlash(now, draw)
+    local rc = C('rage_claw')
+    playClip(rc, now + i * 0.7, cx, cy, -side * cs, cs)
+    self:rageFlash(now, playClip, rc, now + i * 0.7, cx, cy, -side * cs, cs)
 end
 
 -- (sin el rojizo del Mega al enfadarse: aquí son las esquirlas)

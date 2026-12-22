@@ -146,12 +146,19 @@ end
 
 -- ── La postura según el estado y el compás ──
 -- { pata (cuadro), sx, sy, trampolín (0..1.3), pinza grande (cuadro, dx, dy), pinza pequeña (cuadro, dy), temblor x }
+local POSES = setmetatable({}, { __mode = 'k' })
+local function swAt(now, amp, speed, ph) return math.sin(now * speed + (ph or 0)) * amp end
 function GC:pose()
     local st, t = self.state, self.deadTimer or 0
     local now = love.timer.getTime()
     local nb, beat = beatOf(self)
     local on = beat < 0.25
-    local p = { leg = 1, sx = 1, sy = 1, tk = 1, bf = 1, bdx = 0, bdy = 0, sf = 1, sdy = 0, jx = 0, flip = 1 }
+    -- (una tabla por cangrejo, puesta a cero en cada llamada: quien la recibe la usa enseguida; fuera de la instancia: el
+    --  borde deshace los campos que se crean al grabar sus copias)
+    local p = POSES[self]
+    if not p then p = {}; POSES[self] = p end
+    p.leg, p.sx, p.sy, p.tk, p.bf, p.bdx, p.bdy, p.sf, p.sdy, p.jx, p.flip = 1, 1, 1, 1, 1, 0, 0, 1, 0, 0, 1
+    p.face, p.ko, p.sing = nil, nil, nil
     -- (en un EVENTO, ya en el suelo y tras sus chasquidos, BAILA al compás de la música de su entrada: el usuario,
     -- 0.5.63, "solo mueve su trampolín y queda raro"; y al fondo del final, esperando, también)
     local introAt = (st == 'ready') and (self:introTime() + t) or t
@@ -256,21 +263,20 @@ function GC:pose()
     -- EL VAIVÉN de las pinzas (como los Mega Crabbies, nunca tiesas): desvío en px de arte que se suma a la postura
     -- (sin girarlas: el pixel art no se rota). Andando se mecen a contrapié; agachado, recogidas y temblando; en el
     -- aire, agitándose; con el trampolín creciendo, se estiran; aturdido, cuelgan
-    local sw = function(amp, speed, ph) return math.sin(now * speed + (ph or 0)) * amp end
     local it = (st == 'ready') and (self:introTime() + t) or t
     if st == 'groove' and self._walking then
-        p.bdy, p.bdx, p.sdy = p.bdy + sw(1.5, 12), p.bdx + sw(1, 12, 1.5), p.sdy + sw(1.5, 12, math.pi)
+        p.bdy, p.bdx, p.sdy = p.bdy + swAt(now, 1.5, 12), p.bdx + swAt(now, 1, 12, 1.5), p.sdy + swAt(now, 1.5, 12, math.pi)
     elseif st == 'groove' then
-        p.bdy, p.sdy = p.bdy + sw(0.5, 4), p.sdy + sw(0.5, 4, 2)
+        p.bdy, p.sdy = p.bdy + swAt(now, 0.5, 4), p.sdy + swAt(now, 0.5, 4, 2)
     elseif st == 'snap' then
         p.bdx = p.bdx + ((p.bf == 2) and -1.2 or 0)
-        p.sdy = p.sdy + sw(1, 10)
+        p.sdy = p.sdy + swAt(now, 1, 10)
     elseif st == 'crouch' then
-        p.bdx, p.bdy, p.sdy = p.bdx + 1.5 + sw(0.4, 40), p.bdy + 1, p.sdy + 1 + sw(0.4, 40, 1)
+        p.bdx, p.bdy, p.sdy = p.bdx + 1.5 + swAt(now, 0.4, 40), p.bdy + 1, p.sdy + 1 + swAt(now, 0.4, 40, 1)
     elseif st == 'hop' or ((st == 'intro' or st == 'ready') and it < P.LAND_AT) then
-        p.bdy, p.sdy, p.bdx = -3 + sw(1.5, 20), -2 + sw(1, 20, 1.3), p.bdx + sw(0.8, 20, 0.7)
+        p.bdy, p.sdy, p.bdx = -3 + swAt(now, 1.5, 20), -2 + swAt(now, 1, 20, 1.3), p.bdx + swAt(now, 0.8, 20, 0.7)
     elseif st == 'stunned' or st == 'dying_daze' then
-        p.bdx, p.sdy = p.bdx + sw(0.5, 6), p.sdy + sw(0.3, 6, 2)
+        p.bdx, p.sdy = p.bdx + swAt(now, 0.5, 6), p.sdy + swAt(now, 0.3, 6, 2)
     end
     if self.boingAt and now - self.boingAt < 0.5 and self:trampOut() then
         p.tk = p.tk + 0.3 * math.sin((now - self.boingAt) * 30) * (1 - (now - self.boingAt) / 0.5)

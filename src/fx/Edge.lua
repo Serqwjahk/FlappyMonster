@@ -139,9 +139,10 @@ end
 
 -- LAS 8 COPIAS GRABADAS (0.5.348): en una escena con atlas, el dibujo del personaje se GRABA una vez (sin efectos, como
 -- las copias: src/fx/Atlas.lua, Atlas.recordBegin) y las 8 copias se ponen desde lo grabado, desde las copias planas
--- (Atlas.replayFlat): el Lua del dibujo corre 2 veces (la grabación y la de verdad) en vez de 9. Lo que no se puede
--- grabar (un shader, una transformación — la animación de morir —, texto, una imagen sin copia plana aún) vuelve al
--- camino de siempre y no se intenta grabar en un rato
+-- (Atlas.replayFlat): el Lua del dibujo corre 2 veces (la grabación y la de verdad) en vez de 9. Las transformaciones
+-- (push/translate/scale/rotate: los jefes) se graban metidas en cada trozo (0.5.350). Lo que no se puede grabar (un
+-- shader, otro modo de mezcla, texto, una imagen sin copia plana aún) vuelve al camino de siempre y no se intenta grabar
+-- en un rato
 local recBuf = { n = 0, flat = true }
 local noRec = setmetatable({}, { __mode = 'k' })    -- dueño → dibujos que faltan para volver a intentar grabarlo
 local REC_BACKOFF = 30
