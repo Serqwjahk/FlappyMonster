@@ -57,9 +57,14 @@ code (`mirror_phase2.lua`: the Monster is the Mirror's class), switched on by th
   level with `--force` loses it): 13 rows below, zone 2 = cols 9-26, rows 16-26, glass floor 26-28, drop-through
   glass platforms on row 23 (cols 12-15, 20-23), a glass wall on the background plane. Dressed in the MIND's style
   (the user, 2026-12-22, instead of the Mirror's fire and lava): static tears in front along the floor and behind,
-  away from the hall's mirrors. No exit: the level ends with its defeat.
+  away from the hall's mirrors. The EXIT (the user, 2026-12-22: in Free Play they were stuck down there after
+  winning — the story ends the level with its defeat, Free Play at the finish flag, left of zone 1, cols 2-3, rows
+  10-13; `monstruo_phase2_arena.py --salida`, run once): a corridor left of zone 2 (rows 24-25, cols 6-8) shut by a
+  zone-2 boss wall during the fight, then a shaft (cols 2-5, rows 15-25) with drop-through ledges every 2 rows,
+  alternating sides, and a drop-through lid on row 14 right under the flag (harness `salida2` climbs it with the
+  normal body and touches the flag).
 - **Real defeat** in phase 2: it lets go, as always. **Retry** from phase 2 starts in the glass arena.
-- Harness `mirrorhero_rules` (`arena2`, `falsa2`, `escudo2`, `hueco2`, `muerte2`, `reintento2`, `sincro2`). Not watched
+- Harness `mirrorhero_rules` (`arena2`, `falsa2`, `escudo2`, `hueco2`, `muerte2`, `reintento2`, `salida2`, `sincro2`). Not watched
   or listened to: the calm that stops, the arena, the hall with copies of the monster, the music.
 
 ## The intro and the look (0.5.282)

@@ -162,7 +162,7 @@ lives in the fake victory are real pickups for everyone. Incompatible change →
 2. Changes from the user's play; the hall of mirrors. **(built: round 2 above; → the user plays it again.)**
 3. Online (server + client, protocol), harnesses (`boss_sim`, `online_boss`). **(built: 0.6.11, protocol 186.)**
 4. El Monstruo. **(built, single player: see `docs/bosses/mirror_hero.md` § Phase 2. The user, 2026-12-22: its music
-   as proposed below; its arena dressed in the mind's static instead of fire and lava.) Released 0.6.12, protocol 187.**
+   as proposed below; its arena dressed in the mind's static instead of fire and lava.) Released 0.6.12, protocol 187. The user, after trying it: stuck in the glass arena in Free Play → an exit shaft up to the finish flag, 0.6.13.**
 5. Music (in parallel from step 1). **(done: «Añicos» `mirror_boss_2`, «Esquirlas» `mente_espejo_jefe_2`; not listened to.)**
 6. Docs (`docs/bosses/mirror.md`, `mirror_hero.md`, history), release. **(done: 0.6.10-0.6.12.)**
 

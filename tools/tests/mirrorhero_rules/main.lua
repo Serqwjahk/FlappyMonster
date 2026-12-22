@@ -22,6 +22,8 @@
 --   hueco2      sin fragmentos en órbita la caída le da (−2)
 --   muerte2     la derrota de verdad en la fase 2: lo deja ir (mmLetGo, caras destapadas)
 --   reintento2  reintentar con el punto de control 2: ya en la arena de cristal, peleando
+--   salida2     la SALIDA de la arena de cristal (en el juego libre el nivel acaba en la meta, a la izquierda): un muro de
+--               la zona 2 cierra un pasillo a la izquierda; detrás, un pozo con repisas traspasables hasta la meta
 --   sincro2     la zona 2 empieza («¡JEFE!») justo al acabar la intro de SU música (la del .ogg, no la del Espejo)
 --   tools/tests/run.sh mirrorhero_rules   (CASE=nombre)
 io.stdout:setvbuf('no')
@@ -489,6 +491,76 @@ function cases.reintento2()
             tostring(pa.y > z2.y0), tostring(not level.mmLetGo)))
 end
 
+-- La salida (el usuario, 2026-12-22: "una vez derroto a la fase 2 me quedo atorado ahí… en freeplay"): el pasillo de
+-- la izquierda (columnas 6-8, filas 24-25) con su muro de la zona 2, el pozo (columnas 2-5, filas 14-25) con repisas
+-- traspasables cada 2 filas como mucho, la cámara que baja con quien está en él y la meta justo encima
+function cases.salida2()
+    local level, es, h, pa, ctl, ok = fight2()
+    if not ok then check('salida2', false, 'no llega a la fase 2'); return end
+    local z2 = zoneById(level, 2)
+    runUntil(level, es, pa, ctl, 0.5, function() return false end)
+    local w2 = {}
+    for _, e in ipairs(es) do if e.def.name == 'bosswall' and e.zoneRef == z2 then w2[#w2 + 1] = e end end
+    local closes = #w2 == 1 and w2[1].c0 == 8 and w2[1].r0 == 24 and w2[1].r1 == 25 and w2[1].state ~= 'hidden'
+    check('salida2', closes, ('muro de la zona 2: %d · cerrando=%s'):format(#w2, tostring(closes)))
+    local air = true
+    for c = 6, 8 do for r = 24, 25 do if level:getDef(c, r).collision ~= 'none' then air = false end end end
+    local ledges, rows = 0, {}
+    for r = 14, 25 do
+        for c = 2, 5 do
+            local col = level:getDef(c, r).collision
+            if col == 'oneway' then rows[r] = true end
+            if col == 'solid' then air = false end
+        end
+    end
+    local prev, maxRise = 26, 0
+    for r = 25, 14, -1 do if rows[r] then maxRise = math.max(maxRise, prev - r); prev = r; ledges = ledges + 1 end end
+    maxRise = math.max(maxRise, prev - 13)
+    local finish = level:getDef(2, 13).name == 'finish' or level:getDef(3, 13).name == 'finish'
+    check('salida2', air and ledges >= 5 and maxRise <= 2 and finish,
+        ('pasillo y pozo libres=%s · repisas %d · subida máxima %d filas · la meta encima=%s'):format(
+            tostring(air), ledges, maxRise, tostring(finish)))
+    local y = 25 * T - T / 2
+    local camY = math.min(level:viewMaxY(y), y - WINDOW_H / 2)
+    check('salida2', camY + WINDOW_H >= y + T, ('cámara en el fondo del pozo: ve al jugador=%s'):format(tostring(camY + WINDOW_H >= y + T)))
+    -- Subirlo de verdad (con el cuerpo normal, que salta menos que el del Espejo): desde el pasillo, repisa a repisa
+    -- (salto + doble salto hacia la siguiente), hasta tocar la meta
+    clearInput()
+    local lv = Level.fromData(json.decode(love.filesystem.read(LEVEL)))
+    local pb = PlayerAdventure:new(7.5 * T, 25 * T - 40)
+    lv.players = { pb }
+    for _ = 1, 40 do pb:update(DT, lv) end
+    local st, reached, at = stub.state, 0, 'pasillo'
+    local steps = { { 24, 4.5 * T }, { 22, 2.5 * T }, { 20, 4.5 * T }, { 18, 2.5 * T }, { 16, 4.5 * T }, { 14, 2.5 * T } }
+    for _, tg in ipairs(steps) do
+        local feet, tx, second, on = (tg[1] - 1) * T, tg[2] + T / 2, false, false
+        for _ = 1, 240 do
+            local o = pb:getOuterBounds()
+            local cx = o.x + o.w / 2
+            st.left, st.right = cx > tx + 8, cx < tx - 8
+            st.jump_pressed = false
+            if pb.onGround and math.abs(o.y + o.h - feet) > 6 then st.jump, st.jump_pressed, second = true, true, false
+            elseif not second and not pb.onGround and pb.vy >= 0 then st.jump_pressed, second = true, true end
+            pb:update(DT, lv)
+            o = pb:getOuterBounds()
+            if pb.onGround and math.abs(o.y + o.h - feet) < 6 then on = true; break end
+        end
+        clearInput()
+        if not on then break end
+        reached, at = reached + 1, 'fila ' .. tg[1]
+    end
+    local goal = false                              -- (de pie en la tapa, a la izquierda hasta la bandera)
+    for _ = 1, 60 do
+        local o = pb:getOuterBounds()
+        if lv:triggerInBox(o.x, o.y, o.w, o.h, 'finish') then goal = true; break end
+        st.left = true
+        pb:update(DT, lv)
+    end
+    clearInput()
+    check('salida2', reached == #steps and goal, ('subiendo: %d/%d repisas (hasta la %s) · toca la meta=%s'):format(
+        reached, #steps, at, tostring(goal)))
+end
+
 -- La zona 2 empieza (¡JEFE!) justo al acabar la intro de SU música (las muestras del .ogg): desde que vuelve a salir
 function cases.sincro2()
     local sd = love.sound.newSoundData('assets/music/bosses/mente_espejo_jefe_2_intro.ogg')
@@ -505,7 +577,7 @@ function cases.sincro2()
         ('¡JEFE! a %.3f s de salir · intro de su música %.3f s'):format(dt, intro))
 end
 
-local ORDER = { 'copia', 'portal', 'golpe', 'fallo', 'pisoton', 'plataforma', 'atraviesa', 'recarga', 'caza', 'cristal', 'muerte', 'entrada', 'dificultad', 'musica', 'arena2', 'falsa2', 'escudo2', 'hueco2', 'muerte2', 'reintento2', 'sincro2' }
+local ORDER = { 'copia', 'portal', 'golpe', 'fallo', 'pisoton', 'plataforma', 'atraviesa', 'recarga', 'caza', 'cristal', 'muerte', 'entrada', 'dificultad', 'musica', 'arena2', 'falsa2', 'escudo2', 'hueco2', 'muerte2', 'reintento2', 'salida2', 'sincro2' }
 function love.load()
     local only = os.getenv('CASE')
     for _, name in ipairs(ORDER) do
