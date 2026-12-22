@@ -149,6 +149,7 @@
 -- Soplón soplando; Balanza, Caja y caja pequeña; Géiser en erupción y el de la nieve congelado; Ventisca soplando).
 -- SHOT_GIRO=1: <save>/mechanics_giro.png (la despedida girando de varios tipos, con su centro medido).
 -- SHOT_JUNGLA=1: <save>/mechanics_jungla.png (las poses del Topo, la Piraña y la Planta carnívora).
+-- SHOT_GENERALES=1: <save>/mechanics_generales.png (el Rodillo y el Globo en sus poses, una fila por isla).
 -- SHOT_GEYSER=1: <save>/mechanics_geyser.png (una caja grande sobre un Géiser, una foto cada SHOT_EVERY s, 0,25).
 -- SHOT=1: además guarda <save>/mechanics.png (bloques, invisible visible,
 -- Gummies con y sin casco) a tamaño real.
@@ -6950,6 +6951,92 @@ function cases.balanza_salto()
             tostring(stood), up1, up2, tostring(through)))
 end
 
+-- ── Rodillo y Globo (enemigos generales, 0.6.1) ──────────────────────────────
+-- RODILLO: te ve delante → se enrosca → rueda (rápido) → te da de lado → contra la pared, mareado y luego anda; rodando
+-- un pisotón solo rebota (vivo), un ground pound lo mata; mareado, un pisotón lo mata
+function cases.rodillo()
+    local level, es = room(26, 9, {}, { { type = 'rollbug', col = 14, row = 8, props = { pauses = false, startDir = 'left', patrol = false } } })
+    local r = es[1]
+    settle(level, es)
+    local pa = playerAt(level, 9, 8)
+    clear()
+    local curled, rolled, maxV, dizzy, walksAgain = false, false, 0, false, false
+    sim(level, { pa }, es, 5, function()
+        if r.state == 'curl' then curled = true end
+        if r.state == 'roll' then rolled = true; maxV = math.max(maxV, math.abs(r.vx)) end
+        if r.state == 'dizzy' then dizzy = true end
+        if dizzy and r.state == 'walk' then walksAgain = true end
+    end)
+    local hurt = pa.hp < pa.hpMax
+    -- rodando: el pisotón rebota y no lo mata
+    local function rolling(gp)
+        local lv, e2 = room(40, 9, {}, { { type = 'rollbug', col = 6, row = 8, props = { pauses = false, patrol = false } } })
+        local b = e2[1]
+        settle(lv, e2)
+        b.state, b.deadTimer, b.swept, b.facing = 'roll', 0, {}, 1
+        local q = PlayerAdventure:new(b.x + 24, b.y - 1.1 * T); q.vy = 500      -- (justo encima: delante, la bola le da de lado)
+        if gp then q.gpPhase = 'fall' end
+        local up = false
+        sim(lv, { q }, e2, 0.4, function() if q.vy < -200 then up = true end end)
+        return b.alive and b.state ~= 'dead', up, q.hp == q.hpMax
+    end
+    local aliveRoll, upRoll, safeRoll = rolling(false)
+    local aliveGp = rolling(true)
+    -- mareado: el pisotón lo mata
+    local lv3, e3 = room(20, 9, {}, { { type = 'rollbug', col = 10, row = 8, props = { pauses = false, speed = 0, patrol = false } } })
+    local d = e3[1]
+    settle(lv3, e3)
+    d.state, d.deadTimer = 'dizzy', 0
+    local q3 = PlayerAdventure:new(d.x, d.y - 3 * T); q3.vy = 300
+    sim(lv3, { q3 }, e3, 0.5)
+    local killed = d.state == 'dead' or not d.alive
+    check('rodillo', curled and rolled and maxV > 300 and hurt and dizzy and walksAgain and aliveRoll and upRoll and safeRoll and not aliveGp and killed,
+        ('se enrosca=%s rueda=%s (%.0f px/s) daño=%s mareado=%s vuelve a andar=%s · rodando: pisado sigue vivo=%s, rebota=%s, sin daño=%s · ground pound lo mata=%s · mareado: pisado muere=%s'):format(
+            tostring(curled), tostring(rolled), maxV, tostring(hurt), tostring(dizzy), tostring(walksAgain), tostring(aliveRoll), tostring(upRoll),
+            tostring(safeRoll), tostring(not aliveGp), tostring(killed)))
+end
+
+-- GLOBO: dejado caer encima rebota MÁS alto que un salto, cada vez más pequeño, y al tercero revienta; de lado hace
+-- daño; su tamaño viaja en el netPack; con `lane` sube y baja por su carril
+function cases.globo()
+    local level, es = room(20, 30, {}, { { type = 'balloon', col = 10, row = 22, props = { lane = 0 } } })
+    local g = es[1]
+    settle(level, es)
+    local pa = PlayerAdventure:new(g.x, g.y - 3 * T); pa.vy = 200
+    local hitsSeen, widths, topY, firstTop = {}, {}, math.huge, nil
+    sim(level, { pa }, es, 8, function()
+        if g.alive and g.state ~= 'dead' and not hitsSeen[g.hits] then hitsSeen[g.hits] = true; widths[#widths + 1] = g.outerW end
+        if (g.hits or 0) == 1 and not firstTop then topY = math.min(topY, pa.y) end
+        if (g.hits or 0) == 2 and not firstTop then firstTop = topY end
+        if g.state == 'dead' or not g.alive then return true end
+    end)
+    local popped = g.state == 'dead' or not g.alive
+    local jumpH = ADV_JUMP_VEL ^ 2 / (2 * ADV_GRAVITY)
+    local rise = firstTop and (g.y - firstTop) or 0
+    local smaller = #widths == 3 and widths[1] > widths[2] and widths[2] > widths[3]
+    -- de lado: daño
+    local lv2, e2 = room(20, 12, {}, { { type = 'balloon', col = 10, row = 8, props = { lane = 0 } } })
+    local h = e2[1]
+    settle(lv2, e2)
+    local q = PlayerAdventure:new(h.x - 30, h.y)
+    q.vy = 0
+    sim(lv2, { q }, e2, 0.3)
+    local sideHurt = q.hp < q.hpMax
+    -- red: el tamaño viaja
+    local pack = { 2 }
+    h:netApply(pack, pack, 1)
+    local net = h.hits == 2 and h.outerW == widths[3]
+    -- carril: sube y baja
+    local lv3, e3 = room(20, 20, {}, { { type = 'balloon', col = 10, row = 10, props = { lane = 3, period = 4 } } })
+    local m = e3[1]
+    local y0, lo, hi = m.y, m.y, m.y
+    sim(lv3, {}, e3, 4.2, function() lo, hi = math.min(lo, m.y), math.max(hi, m.y) end)
+    local lane = (hi - lo) / T
+    check('globo', popped and smaller and rise > jumpH * 1.5 and sideHurt and net and lane > 2.6 and lane < 3.2,
+        ('revienta al 3º=%s · más pequeño cada vez=%s (%s) · rebote %.0f px (salto %.0f) · de lado daño=%s · red=%s · carril %.2f casillas'):format(
+            tostring(popped), tostring(smaller), table.concat(widths, ','), rise, jumpH, tostring(sideHurt), tostring(net), lane))
+end
+
 -- ── Escarabajo Rinoceronte (jungla, 0.5.76) ───────────────────────────────────
 -- Te ve delante → escarba → embiste → contra la pared, aturdido; pisado: patas arriba (no hace daño de lado);
 -- pisado otra vez: muere; patas arriba se da la vuelta solo
@@ -8051,6 +8138,54 @@ local function junglaShot()
     print('captura jungla: ' .. love.filesystem.getSaveDirectory() .. '/mechanics_jungla.png')
 end
 
+-- SHOT_GENERALES=1: <save>/mechanics_generales.png — el RODILLO y el GLOBO (0.6.1) en sus poses, una fila por isla:
+-- Rodillo andando ×2, enroscándose, rodando (4 giros), mareado, muerto; Globo grande, mediano, pequeño, aplastado
+local function generalesShot()
+    local Isles = require 'src/world/level/Isles'
+    local rod = { { 'walk', 0, 1 }, { 'walk', 0, 2 }, { 'curl', 0.1 }, { 'roll', 0, 0 }, { 'roll', 0, 1 }, { 'roll', 0, 2 }, { 'roll', 0, 3 },
+                  { 'dizzy', 0.3 }, { 'dead', 0.1 } }
+    local glo = { 0, 1, 2, 'squash' }
+    local W = 2 + (#rod + #glo) * 2
+    local H = #Isles.IDS * 3 + 1
+    local ents, put = {}, {}
+    for row, isle in ipairs(Isles.IDS) do
+        local fy = row * 3
+        for c = 2, W - 1 do put[#put + 1] = { c, fy, 'grass' } end
+        for i = 1, #rod do ents[#ents + 1] = { type = 'rollbug', col = i * 2, row = fy - 1, props = { skin = isle, patrol = false, speed = 0 } } end
+        for i = 1, #glo do ents[#ents + 1] = { type = 'balloon', col = (#rod + i) * 2, row = fy - 2, props = { skin = isle, lane = 0 } } end
+    end
+    local level, es = room(W, H, put, ents)
+    settle(level, es)
+    local k = 0
+    local Rollbug = require('src/world/entities/types/enemies/rollbug').class
+    for _ = 1, #Isles.IDS do
+        for _, st in ipairs(rod) do
+            k = k + 1
+            local e = es[k]
+            e.state, e.deadTimer, e.facing, e.levelRef = st[1], st[2], 1, level
+            if st[1] == 'walk' then e.frame = st[3] end
+            if st[1] == 'roll' then e.x = math.floor(e.x / (12 * 4 * math.pi)) * (12 * 4 * math.pi) + st[3] * (12 * 4 * math.pi / 4) + 1 end
+        end
+        for _, g in ipairs(glo) do
+            k = k + 1
+            local e = es[k]
+            e.levelRef = level
+            if g == 'squash' then e.state, e.deadTimer = 'squash', 0.1 else e:setSize(g) end
+        end
+    end
+    local canvas = love.graphics.newCanvas(W * T, H * T)
+    local ww = WINDOW_W
+    WINDOW_W = W * T
+    love.graphics.setCanvas(canvas)
+    love.graphics.clear(0.55, 0.75, 0.92, 1)
+    level:render(0, 0)
+    for _, e in ipairs(es) do e:render(0, 0) end
+    love.graphics.setCanvas()
+    WINDOW_W = ww
+    canvas:newImageData():encode('png', 'mechanics_generales.png')
+    print('captura generales: ' .. love.filesystem.getSaveDirectory() .. '/mechanics_generales.png')
+end
+
 -- SHOT_CASCO=1: <save>/mechanics_casco.png — el jugador con CASCO en sus poses (quieto, salto, planeo, agachado,
 -- aplastado, lanzar, mirar arriba, victoria, mirando a la izquierda) + el objeto Casco en el suelo, a ×2
 local function cascoShot()
@@ -8710,7 +8845,7 @@ function love.load()
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto', 'bomba_objeto_patada',
                          'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'de_mano', 'peaje', 'caldera_sala', 'inflador', 'arrecife_globo', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'espejo', 'espejo_escala', 'espejo_fondo', 'islas_escenas', 'roca_bomba', 'cartel_viento', 'tramp_saltos', 'llave', 'nieve_esconde', 'deco_soporte', 'fabrica', 'editor_pinchos', 'tapa_base', 'manzana', 'meta', 'ladron', 'ladron_canon', 'giro_centro', 'muro_embestida', 'templo_muros', 'eco', 'dosel_semilla', 'vacio_entidades', 'hielo_cierra', 'geoda',
                          'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'cryo_hielo', 'hielo_empuje', 'cryo_power', 'minicinematica', 'lava', 'lava_nadar', 'resistencia_fuego', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
-                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'techo_bump', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_inercia', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'cinta_subirse', 'cinta_despegarse', 'cinta_red', 'cinta_colgado', 'cinta_banda', 'cinta_editor', 'cinta_jefe_cuerpo', 'cinta_cliente', 'cinta_banda_firme', 'cinta_cliente_base', 'cinta_enemigos_bajan', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'soplon_cobijo', 'caja_contra', 'metronomo_salto', 'cargar_encendida', 'bomba_en_manos', 'vacio', 'proyectil_huerfano', 'impulso', 'apretado', 'traspasable_espejo', 'aire_tiempo_real', 'nave_techo', 'jefes_equilibrio', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
+                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'techo_bump', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_inercia', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'cinta_subirse', 'cinta_despegarse', 'cinta_red', 'cinta_colgado', 'cinta_banda', 'cinta_editor', 'cinta_jefe_cuerpo', 'cinta_cliente', 'cinta_banda_firme', 'cinta_cliente_base', 'cinta_enemigos_bajan', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'soplon_cobijo', 'caja_contra', 'metronomo_salto', 'cargar_encendida', 'bomba_en_manos', 'vacio', 'proyectil_huerfano', 'impulso', 'apretado', 'traspasable_espejo', 'aire_tiempo_real', 'nave_techo', 'jefes_equilibrio', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'rodillo', 'globo', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
                          'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_paso', 'planta_come', 'planta_bomba',
                          'accesibilidad' }) do   -- (accesibilidad al final: usa el azar y puffer_concave depende del que dejan los de antes)
         if not os.getenv('ONLY') or (',' .. os.getenv('ONLY') .. ','):find(',' .. n .. ',', 1, true) then cases[n]() end
@@ -8719,6 +8854,7 @@ function love.load()
     if os.getenv('SHOT_PROPS') then propsShot() end
     if os.getenv('SHOT_GEYSER') then geyserShot() end
     if os.getenv('SHOT_JUNGLA') then junglaShot() end
+    if os.getenv('SHOT_GENERALES') then generalesShot() end
     if os.getenv('SHOT_CASCO') then cascoShot() end
     if os.getenv('SHOT_BURBUJAS') then burbujasShot() end
     if os.getenv('SHOT_GRAVEDAD') then gravedadShot() end

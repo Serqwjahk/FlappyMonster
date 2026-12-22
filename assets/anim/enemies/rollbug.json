@@ -1,0 +1,107 @@
+{
+  "id": "enemies/rollbug",
+  "scale": 4,
+  "origin": [
+    0.5,
+    1
+  ],
+  "fallback": "walk",
+  "frames": [
+    {
+      "image": "assets/images/enemies/rollbug/pradera-Sheet.png",
+      "x": 0,
+      "y": 0,
+      "w": 16,
+      "h": 14
+    },
+    {
+      "image": "assets/images/enemies/rollbug/pradera-Sheet.png",
+      "x": 16,
+      "y": 0,
+      "w": 16,
+      "h": 14
+    },
+    {
+      "image": "assets/images/enemies/rollbug/pradera-Sheet.png",
+      "x": 32,
+      "y": 0,
+      "w": 16,
+      "h": 14
+    },
+    {
+      "image": "assets/images/enemies/rollbug/pradera-Sheet.png",
+      "x": 48,
+      "y": 0,
+      "w": 16,
+      "h": 14
+    },
+    {
+      "image": "assets/images/enemies/rollbug/pradera-Sheet.png",
+      "x": 64,
+      "y": 0,
+      "w": 16,
+      "h": 14
+    }
+  ],
+  "anims": {
+    "walk": {
+      "fps": 6,
+      "frames": [
+        1,
+        2
+      ],
+      "loop": true
+    },
+    "ball": {
+      "fps": 1,
+      "frames": [
+        3
+      ],
+      "loop": true
+    },
+    "dizzy": {
+      "fps": 1,
+      "frames": [
+        4
+      ],
+      "loop": true
+    },
+    "dead": {
+      "fps": 1,
+      "frames": [
+        5
+      ],
+      "loop": false
+    }
+  },
+  "variants": {
+    "costa": {
+      "from": "assets/images/enemies/rollbug/pradera-Sheet.png",
+      "to": "assets/images/enemies/rollbug/costa-Sheet.png"
+    },
+    "fortaleza": {
+      "from": "assets/images/enemies/rollbug/pradera-Sheet.png",
+      "to": "assets/images/enemies/rollbug/fortaleza-Sheet.png"
+    },
+    "nieve": {
+      "from": "assets/images/enemies/rollbug/pradera-Sheet.png",
+      "to": "assets/images/enemies/rollbug/nieve-Sheet.png"
+    },
+    "cueva": {
+      "from": "assets/images/enemies/rollbug/pradera-Sheet.png",
+      "to": "assets/images/enemies/rollbug/cueva-Sheet.png"
+    },
+    "volcan": {
+      "from": "assets/images/enemies/rollbug/pradera-Sheet.png",
+      "to": "assets/images/enemies/rollbug/volcan-Sheet.png"
+    },
+    "jungla": {
+      "from": "assets/images/enemies/rollbug/pradera-Sheet.png",
+      "to": "assets/images/enemies/rollbug/jungla-Sheet.png"
+    },
+    "estelar": {
+      "from": "assets/images/enemies/rollbug/pradera-Sheet.png",
+      "to": "assets/images/enemies/rollbug/estelar-Sheet.png"
+    }
+  }
+}

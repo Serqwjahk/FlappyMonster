@@ -9,6 +9,7 @@ and the network use; **Label** is the (Spanish) name in the editor. Own props = 
 
 | Id | Label | File | Flags | Own props |
 |---|---|---|---|---|
+| `balloon` | Globo | `types/enemies/balloon.lua` | wantsLevel | `skin`: enum = auto · `lane`: number = 3 · `period`: number = 4 |
 | `beetle` | Escarabajo Rinoceronte | `types/enemies/beetle.lua` |  | `wings`: bool = false |
 | `bomb` | Bomba | `types/enemies/bomb.lua` |  | `fuseTime`: number = 2 · `killRadius`: number = 1.2 · `hurtRadius`: number = 2.3 · `pushRadius`: number = 3.6 |
 | `carnivoreplant` | Planta carnívora | `types/enemies/carnivoreplant.lua` | wantsLevel | `mount`: enum = floor · `chewTime`: number = 2.4 · `sleepTime`: number = 6 |
@@ -46,6 +47,7 @@ and the network use; **Label** is the (Spanish) name in the editor. Own props = 
 | `penguin` | Pingüino | `types/enemies/penguin.lua` |  | `range`: int = 6 |
 | `piranha` | Piraña | `types/enemies/piranha.lua` | wantsLevel | `area`: points = … · `range`: number = 4.5 · `cooldown`: number = 1.4 · `dryTime`: number = 5 |
 | `pufferfish` | Pez globo | `types/enemies/pufferfish.lua` |  | `area`: points = … · `range`: number = 2.5 · `warnTime`: number = 0.6 · `inflateTime`: number = 2.5 · `cooldown`: number = 1.5 · `swimBob`: number = 6 · `dryTime`: number = 5 |
+| `rollbug` | Rodillo | `types/enemies/rollbug.lua` | wantsLevel | `skin`: enum = auto · `range`: number = 6 |
 | `scorpion` | Escorpión | `types/enemies/scorpion.lua` | no scale |  |
 | `snowball` | Bola de Nieve | `?` |  | `leaves`: enum = random |
 

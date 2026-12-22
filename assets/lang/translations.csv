@@ -68,6 +68,8 @@ enemy.sparklamp,Farol de chispas,Spark lamp,
 enemy.swampspit,Escupitajo del Chupaciénagas,Swamp-Sucker spit,
 enemy.swampsucker,Chupaciénagas,Swamp-Sucker,
 enemy.gust,Soplón,Gust,
+enemy.rollbug,Rodillo,Roly-poly,
+enemy.balloon,Globo,Balloon,
 loading.text,Cargando,Loading,La pantalla de carga (los puntitos se añaden solos)
 intro.waiting,Esperando jugadores,Waiting for players,La tarjeta de presentación online mientras el servidor espera a los que cargan (los puntitos se añaden solos)
 pause.retry_title,¿REINTENTAR?,RETRY?,La pausa: reintentar cuesta una vida (0.5.200)

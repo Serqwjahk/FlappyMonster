@@ -1,0 +1,222 @@
+{
+  "id": "enemies/balloon",
+  "scale": 4,
+  "origin": [
+    0.5,
+    0.7
+  ],
+  "fallback": "idle",
+  "frames": [
+    {
+      "image": "assets/images/enemies/balloon/pradera-Sheet.png",
+      "x": 0,
+      "y": 0,
+      "w": 24,
+      "h": 30
+    },
+    {
+      "image": "assets/images/enemies/balloon/pradera-Sheet.png",
+      "x": 24,
+      "y": 0,
+      "w": 24,
+      "h": 30
+    },
+    {
+      "image": "assets/images/enemies/balloon/pradera-Sheet.png",
+      "x": 48,
+      "y": 0,
+      "w": 24,
+      "h": 30
+    },
+    {
+      "image": "assets/images/enemies/balloon/pradera-Sheet.png",
+      "x": 72,
+      "y": 0,
+      "w": 24,
+      "h": 30
+    },
+    {
+      "image": "assets/images/enemies/balloon/pradera-Sheet.png",
+      "x": 96,
+      "y": 0,
+      "w": 24,
+      "h": 30
+    },
+    {
+      "image": "assets/images/enemies/balloon/pradera-Sheet.png",
+      "x": 120,
+      "y": 0,
+      "w": 24,
+      "h": 30
+    },
+    {
+      "image": "assets/images/enemies/balloon/pradera-Sheet.png",
+      "x": 144,
+      "y": 0,
+      "w": 24,
+      "h": 30
+    },
+    {
+      "image": "assets/images/enemies/balloon/pradera-Sheet.png",
+      "x": 168,
+      "y": 0,
+      "w": 24,
+      "h": 30
+    },
+    {
+      "image": "assets/images/enemies/balloon/pradera-Sheet.png",
+      "x": 192,
+      "y": 0,
+      "w": 24,
+      "h": 30
+    },
+    {
+      "image": "assets/images/enemies/balloon/pradera-Sheet.png",
+      "x": 216,
+      "y": 0,
+      "w": 24,
+      "h": 30
+    },
+    {
+      "image": "assets/images/enemies/balloon/pradera-Sheet.png",
+      "x": 240,
+      "y": 0,
+      "w": 24,
+      "h": 30
+    },
+    {
+      "image": "assets/images/enemies/balloon/pradera-Sheet.png",
+      "x": 264,
+      "y": 0,
+      "w": 24,
+      "h": 30
+    },
+    {
+      "image": "assets/images/enemies/balloon/pradera-Sheet.png",
+      "x": 288,
+      "y": 0,
+      "w": 24,
+      "h": 30
+    },
+    {
+      "image": "assets/images/enemies/balloon/pradera-Sheet.png",
+      "x": 312,
+      "y": 0,
+      "w": 24,
+      "h": 30
+    },
+    {
+      "image": "assets/images/enemies/balloon/pradera-Sheet.png",
+      "x": 336,
+      "y": 0,
+      "w": 24,
+      "h": 30
+    },
+    {
+      "image": "assets/images/enemies/balloon/pradera-Sheet.png",
+      "x": 360,
+      "y": 0,
+      "w": 24,
+      "h": 30
+    }
+  ],
+  "anims": {
+    "idle": {
+      "fps": 4.545,
+      "frames": [
+        1,
+        2,
+        3,
+        3,
+        4,
+        1,
+        1
+      ],
+      "loop": true
+    },
+    "idle_mid": {
+      "fps": 4.545,
+      "frames": [
+        5,
+        6,
+        7,
+        7,
+        8,
+        5,
+        5
+      ],
+      "loop": true
+    },
+    "idle_small": {
+      "fps": 4.545,
+      "frames": [
+        9,
+        10,
+        11,
+        11,
+        12,
+        9,
+        9
+      ],
+      "loop": true
+    },
+    "squash": {
+      "fps": 1,
+      "frames": [
+        13
+      ],
+      "loop": true
+    },
+    "squash_mid": {
+      "fps": 1,
+      "frames": [
+        14
+      ],
+      "loop": true
+    },
+    "squash_small": {
+      "fps": 1,
+      "frames": [
+        15
+      ],
+      "loop": true
+    },
+    "pop": {
+      "fps": 1,
+      "frames": [
+        16
+      ],
+      "loop": false
+    }
+  },
+  "variants": {
+    "costa": {
+      "from": "assets/images/enemies/balloon/pradera-Sheet.png",
+      "to": "assets/images/enemies/balloon/costa-Sheet.png"
+    },
+    "fortaleza": {
+      "from": "assets/images/enemies/balloon/pradera-Sheet.png",
+      "to": "assets/images/enemies/balloon/fortaleza-Sheet.png"
+    },
+    "nieve": {
+      "from": "assets/images/enemies/balloon/pradera-Sheet.png",
+      "to": "assets/images/enemies/balloon/nieve-Sheet.png"
+    },
+    "cueva": {
+      "from": "assets/images/enemies/balloon/pradera-Sheet.png",
+      "to": "assets/images/enemies/balloon/cueva-Sheet.png"
+    },
+    "volcan": {
+      "from": "assets/images/enemies/balloon/pradera-Sheet.png",
+      "to": "assets/images/enemies/balloon/volcan-Sheet.png"
+    },
+    "jungla": {
+      "from": "assets/images/enemies/balloon/pradera-Sheet.png",
+      "to": "assets/images/enemies/balloon/jungla-Sheet.png"
+    },
+    "estelar": {
+      "from": "assets/images/enemies/balloon/pradera-Sheet.png",
+      "to": "assets/images/enemies/balloon/estelar-Sheet.png"
+    }
+  }
+}

@@ -1,0 +1,132 @@
+# Two new general enemies and a redistribution (2026-12-22)
+
+Status: **both enemies BUILT in 0.6.1** (`rollbug`, `balloon`: [entities/enemies](../entities/enemies.md) § Rodillo and Globo). **Next: the redistribution**, world by world, each played by the user.
+
+## The request
+
+> "Actualmente el juego tiene pocas entidades hostiles generales [...] gummies, crabbies, hoppers y gusts, siento que
+> pueden llegar a ser muy repetitivos y saturantes [...] propongo añadir 2 nuevos enemigos al juego y hacer una
+> redistribución de enemigos para que siempre haya variedad."
+
+## What the levels hold today
+
+The 80 playable levels were counted on 2026-12-22, with island skins merged into their family:
+
+| Family | Levels | Placed |
+|---|---|---|
+| Hopper | 60 | 189 |
+| Crabby (all skins) | 60 | 186 |
+| Gummy (all skins) | 56 | 235 |
+| Gust | 35 | 69 |
+| Pufferfish | 14 | 129 |
+| Mortar | 13 | 37 |
+| Carnivorous Plant | 7 | 38 |
+| Bomb, Snowball, Crabby trampoline | 6 each | |
+| Beetle, Penguin | 5 each | |
+| Mole, Gloomy | 4 each | |
+| Piranha | 3 | |
+| Scorpion | 1 | |
+
+- 24 levels have all four general families, 22 have three of them, and 21 have no other enemy.
+- The Mole works on every island but is in only 4 levels.
+
+## Roles already covered
+
+| Role | Who |
+|---|---|
+| Walks and is stomped | Gummy |
+| Walks, hides, wears a spike, drops from the ceiling | Crabby |
+| Jumps at you | Hopper |
+| Flies and blows you away | Gust |
+| Underground ambush | Mole |
+| Shoots arcs from a spot | Mortar |
+
+**Missing:** a ROLLING charger, a VERTICAL patroller (something that guards a gap from above or a shaft), and an enemy
+you can USE (one that helps your movement if you beat it right).
+
+## Concepts (choose 2)
+
+Each one gets an island skin per island, like the Gummy and Crabby families (`Isles`): one type and one art set per
+island. None has wings.
+
+### A. Rodillo, a roly-poly bug
+
+It walks slowly. When it sees you, it curls into a ball and ROLLS fast at you, then bounces back off the first wall
+and uncurls, dizzy.
+- **Rolling:** a stomp only bounces you (it is armoured) and its side hurts.
+- **Dizzy (about 1.5 s):** a stomp kills it.
+- **Lesson:** jump over the charge, then punish.
+- **Reuses:** the `ram` behaviour (Snowball) and the dizzy state.
+- **Skins:** stone, ice crust, basalt, crystal, moss.
+
+### B. Péndulo, a dangling critter on a thread
+
+It hangs from a ceiling or a branch on a thread. It drops when you pass beneath, swings a little, then climbs back
+up. It guards shafts and low corridors.
+- **Kill it:** stomp it while it is down, or break its anchor.
+- **Lesson:** timing, wait for it to climb back.
+- **Different from the Crabby's ceiling drop:** that one falls and stays; the Péndulo comes back up. Its thread is
+  drawn from an image strip, not by code.
+
+### C. Globo, a puffed floater
+
+It drifts up and down in a vertical lane. Its sides hurt; a stomp on top BOUNCES you higher than a jump, and on the
+third stomp it pops.
+- **Lesson:** it is both an obstacle and a moving spring. Levels can make you ride it to reach places, but never as
+  a bypass of the level's main mechanic.
+- **Different from the Pufferfish:** that one lives in water and spikes; the Globo lives in the air.
+
+### D. Trompo, a spinning top
+
+It spins and travels in straight lines, rebounding off walls (and off other enemies).
+- **Spinning:** touching it hurts and a stomp only bounces you.
+- **Every few seconds:** it wobbles and stops for a moment; then a stomp kills it.
+- **Lesson:** reading a rhythm, not a direction.
+- **Skins:** wood, ice, obsidian, crystal.
+
+**Recommendation:** A and B. They fill the two biggest gaps, a ground threat that is not "walk and get stomped" and a
+vertical one. They also read clearly at a glance and work on every island. C is the strongest alternative to B, but
+it overlaps with springs and trampolines.
+
+## Redistribution (after the two enemies exist)
+
+Rules, per level:
+1. At most **two** of the four old general families in one level, never all four.
+2. Every level has at least one enemy from outside the old four: a new one, or an under-used one (Mole, Mortar,
+   Bomb).
+3. Two levels in a row on the map do not share the same main enemy (the most placed).
+4. Island specials stay where they are (Beetle, Penguin, Snowball, Piranha, Plant, Gloomy).
+
+**How:** each enemy keeps its position and only its type changes, so the layout and the user's hand edits survive.
+Where a new enemy needs a different spot (the Péndulo under a ceiling), it is placed by hand, level by level.
+`tools/levelgen/build.py` and `retheme.py` are not run. Every changed level goes to the user to play (their word beats
+the solver), and the boss and flappy levels are left alone.
+
+## Steps
+
+1. The user picks 2 concepts → art previews in `FlappyMonster_pruebas/enemigos_nuevos/`, then the user's OK.
+2. Build both (data enemy in the enemy editor if the behaviour catalog covers it; otherwise a type file plus a new
+   generic behaviour), plus the island skins, sounds and texts, and harness cases.
+3. Redistribution, world by world. Each world is a commit and a playtest by the user.
+
+## History
+
+- 2026-12-22: proposal written. The user chose **A (Rodillo) and C (Globo)** — not B, the recommendation — and for the redistribution **"rework placements too"**: enemies may be moved and added, not only retyped (still level by level, by hand, each world played by the user; no generator runs).
+- 2026-12-22: first art previews, all 8 island skins. RODILLO: a plated woodlouse seen from the side, with a head, an
+  eye and antennae; walk ×2, ball, rolling (the ball turned), dizzy on its back, dead (flat). Its island mark is on the
+  plates: flowers, turquoise specks, red rivets, frost, light specks, glowing cracks, moss, little stars. GLOBO: a
+  round face with blush and a knot below; float ×2, stomped (squashed), then SMALLER after each stomp (2nd, 3rd) so you
+  can see how many are left, then the burst. Its island mark is on its head: sprout, shell, plume, snow cap, crystal,
+  flame, flower, star.
+- 2026-12-22, the user: "Rodillo está bien" (approved). The Globo should be "más estilizado como un globo real y con
+  ojos más grandes". Redrawn from a shape instead of a fixed grid: an egg-shaped oval narrower at the bottom, a shine
+  top left, a knot and a string that sways, eyes 3×4 (3×2 squashed when stomped). After each stomp it is a smaller
+  balloon of the same shape.
+- 2026-12-22, the user: "ojos AÚN más grandes y que en su idle hagan como que se hinchan más y luego vuelvan a no tan
+  hinchados (como que la presión dentro es elevada)". Eyes 4×5. The idle BREATHES: 4 frames normal → swollen → very
+  swollen → swollen (rx 7 → 8.4, ry 8.5 → 9.9), held a little at the fullest and at rest; preview
+  `FlappyMonster_pruebas/enemigos_nuevos/globo_respira.gif`.
+- 2026-12-22, the user: "cuando se hinche, sus ojos también se tienen que agrandar más y quizá respirar un poco más
+  lento". The eyes grow with the swell (4×5 → 5×5 → 5×6) and the breath is slower: 0.22 s per frame instead of 0.15.
+- 2026-12-22, the user: "sí, impleméntalos los dos". Built in 0.6.1 as `rollbug` and `balloon` (Protocol 182). Not yet
+  placed in any level; their feel in play is unjudged.
