@@ -1,6 +1,6 @@
 # Two new general enemies and a redistribution (2026-12-22)
 
-Status: **both enemies BUILT in 0.6.1** (`rollbug`, `balloon`: [entities/enemies](../entities/enemies.md) § Rodillo and Globo). **Redistribution in progress:** world 1 done (0.6.2, waiting for the user to play it); the rest world by world.
+Status: **both enemies BUILT in 0.6.1** (`rollbug`, `balloon`: [entities/enemies](../entities/enemies.md) § Rodillo and Globo). **Redistribution changed by the user (2026-12-22):** the first islands keep the old enemies (players learn them first, and their signs teach them); the new ones appear only in later levels, placed where they can even HELP. World 1 reverted in 0.6.3. The Rodillo is too close to the jungle's Rhino Beetle: to be redesigned.
 
 ## The request
 
@@ -140,3 +140,11 @@ the solver), and the boss and flappy levels are left alone.
     trampoline (26,21) → a Gummy, the Hopper on the canopy (53,9) → a Globo two rows higher (53,7); keeps Gummy 5
     (main) and the 3 Gusts.
   - `isla_flotante` (bonus, a points arena) and the boss level are left as they were.
+- 2026-12-22, the user, after world 1: REVERT it. Valle Soleado was a small Gust tutorial (its sign teaches the Gust)
+  and a Globo there makes the sign meaningless; rather than rewriting signs and the game's flow, the first islands
+  and the first progression stay with the old enemies, so players get used to them, and the new creatures appear in
+  more advanced levels, "en lugares donde incluso puedan ser beneficiosos". Reverted in 0.6.3 (the three levels and
+  Valle Soleado's bot graph back to 0.6.1). Also: the Rodillo behaves almost like the Rhino Beetle (sees you,
+  winds up, charges, dazed at a wall) "e incluso más difícil de vencer". Lesson: check a new enemy against EVERY
+  existing one (also island specials), not only the four general ones; and check each level's signs before
+  changing its enemies.
