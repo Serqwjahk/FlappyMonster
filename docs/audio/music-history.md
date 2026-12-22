@@ -1184,3 +1184,23 @@ the Mirror in each choice:
 The house checks pass: long notes are chord tones, and passing notes arrive and leave by step. The loop is 1:26. The
 user approved the preview and it replaced the epic version (renamed "El Monstruo" in the index). NOT LISTENED by the
 assistant.
+
+### "Añicos", the Mirror's phase 2 (`tools/music/mirror_boss_2.py`, 2026-12-22, installed as `mirror_boss_2`, waiting for the user's verdict)
+
+The user's brief: like the current Mirror theme but much more EPIC and ENERGETIC, with the "hero" part (the old
+"level" part, `T_F` of `mirror_boss.py`) as the MAIN MOTIF. It plays in the glass arena after the fake victory.
+- Same instruments, key and 12/8 gallop as phase 1 (it is the same boss), at 166 instead of 158; double kick, timpani
+  every bar and a third octave on the melody in the climaxes and the fury.
+- The hero theme is 40 of the 72 loop bars (H1, H2, the breather, two climaxes) and the fury is built from it. Its
+  harmony changed in two bars so the long notes are chord tones (bar 3: the long G# now over E; bar 6: C#m, because
+  the melody sings E natural, which clashed with phase 1's C# major); bar 8 keeps the original's appoggiaturas.
+- The Mirror answers the hero where it holds (bar 4, reharmonised on C#: the falling motif ends on the hero's own C#),
+  has one section of its own theme (`T_A`, galloped), duels with the hero bar by bar in B, and its inversion sounds
+  under the first climax. La llamada sounds once, in the duel, over F#m.
+- The loop ends with the SAME bar that ends the intro (galloped hits, a roll, one beat of silence), so H1 enters the
+  same way both times; the closing comes down from the peak first (lesson of phase 1: never cut from the peak to the
+  opening).
+- Checks: no long or leaping non-chord notes; melody (hero voice) 85 % chord tones, 37 % by step, 27 % repeated (the
+  hammered climaxes and the fury), 12 % long; lead 10 % of the energy; sections vs H1: H2 +1.6, M +2.3, B +3.2,
+  breather −4.9, rise −2.2, H3 +4.6, fury +4.8, H4 +5.4, closing +1.2 dB. NOT LISTENED.
+
