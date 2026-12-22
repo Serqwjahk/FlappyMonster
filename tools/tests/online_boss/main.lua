@@ -105,6 +105,15 @@ function love.update(dt)
         for _, er in pairs(st.enemyRenderers) do if er.def and er.def.boss then boss = er end end
     end
     if boss and boss.zone and not STOP_X then STOP_X = boss.zone.x0 + 3 * TILE_PX end
+    -- P2=1 (la fase 2 del Espejo, tools/tests/online_boss/espejo2.json): la comida y las vidas de la falsa victoria
+    -- — el Espejo no vuelve hasta que se recogen — atraen al cliente y al bot
+    local reward
+    if os.getenv('P2') and st and st.enemyRenderers then
+        for _, er in pairs(st.enemyRenderers) do
+            local n = er.def and er.def.name
+            if (n == 'apple' or n == 'extralife') and er.alive and er.summonOf then reward = er; break end
+        end
+    end
     -- bot: anda a la derecha hasta entrar en la arena
     if bot.inGame then
         bot.acc = bot.acc + dt
@@ -119,6 +128,10 @@ function love.update(dt)
                 end
             end
             if STOP_X and bot.x and bot.x >= STOP_X then bot.inArena = true end
+            if reward and bot.x then
+                right, left = reward.x > bot.x + 6, reward.x < bot.x - 6
+                jump = reward.y < bot.y - 60 and bot.seq % 25 == 0
+            end
             -- Gran Bola de Nieve vulnerable: doble salto encima y ground pound
             local jumpHeld, gp = false, false
             local VUL = { dizzy = true, soaked = true, frozen = true }
@@ -151,6 +164,27 @@ function love.update(dt)
             s.jump_pressed = math.abs(d) < 2.5 * TILE_PX and math.floor(t * 3) ~= math.floor((t - dt) * 3)
             s.jump = s.jump_pressed
         end
+    end
+    if reward and pa then
+        s.right, s.left = reward.x > pa.x + 6, reward.x < pa.x - 6
+        s.jump_pressed = reward.y < pa.y - 60 and math.floor(t * 2) ~= math.floor((t - dt) * 2)
+        s.jump = s.jump_pressed
+    end
+    -- P2=1: lo que el cliente ve de la fase 2
+    if os.getenv('P2') and boss then
+        local p = log.p2 or { states = {}, orbit = 0, hall = 0, refl = 0, music = {}, zone2 = false }
+        log.p2 = p
+        p.states[boss.state] = true
+        if boss.p2 then
+            p.on = true
+            local n = 0
+            for _, o in ipairs(boss:orbitNow()) do if o.st == 'orbit' then n = n + 1 end end
+            p.orbit = math.max(p.orbit, n)
+            if boss.hall then p.hall = p.hall + 1; p.refl = math.max(p.refl, #boss.hall.refl) end
+            if boss.zone and boss.zone.id == 2 then p.zone2 = true end
+        end
+        local mu = require('src/world/systems/BossZones').music(st.level)
+        if mu then p.music[mu] = true end
     end
     -- HIT=1: va a por lo vulnerable y le cae encima
     if os.getenv('HIT') and pa and boss and boss.zone and boss.zone.state == 'fight' and not pa.dying then
@@ -350,6 +384,20 @@ function love.update(dt)
             print(('%s Mega Mashup en el cliente: fases %s · pieza %s · escena %s · en la arena del Tantrum %s'):format(
                 ok and 'OK   ' or 'FALLA', table.concat(c.phases, ', '), tostring(c.piece), tostring(c.scene), tostring(inArena)))
             print('    arenas alcanzadas con su escena: ' .. table.concat((function() local o = {}; for i = 1, 5 do o[i] = tostring((log.cmArenas or {})[i] == true) end; return o end)(), ', '))
+            if not ok then log.fail = true end
+        end
+        if os.getenv('P2') then
+            local p = log.p2 or { states = {}, music = {}, orbit = 0, hall = 0, refl = 0 }
+            local seq = { 'fake_down', 'fake_fall', 'fake_gone', 'rise', 'twist', 'break', 'fall2' }
+            local miss = {}
+            for _, k in ipairs(seq) do if not p.states[k] then miss[#miss + 1] = k end end
+            local mus = {}
+            for k in pairs(p.music) do mus[#mus + 1] = k end
+            table.sort(mus)
+            local ok = #miss == 0 and p.on and p.zone2 and p.orbit >= 6 and p.refl >= 1 and p.music.mirror_boss_2
+            print(('%s fase 2 del Espejo en el cliente: estados que faltan [%s] · fase 2 %s · zona 2 %s · en órbita hasta %d · sala vista %d fotogramas, hasta %d reflejos · música %s'):format(
+                ok and 'OK   ' or 'FALLA', table.concat(miss, ','), tostring(p.on), tostring(p.zone2), p.orbit, p.hall, p.refl,
+                table.concat(mus, ',')))
             if not ok then log.fail = true end
         end
         if log.roundOver then print(('Ronda terminada a los %.1f s'):format(log.roundOver)) end

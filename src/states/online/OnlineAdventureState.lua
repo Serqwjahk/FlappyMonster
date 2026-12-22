@@ -678,6 +678,17 @@ function OnlineAdventureState:update(dt)
         end
     end
     self.level:updateHiddenBlocks(dt, boxes)
+    -- (dónde se ve a cada jugador, para lo que se dibuja saliendo de ellos — el giro del Espejo —: el cliente no tiene
+    -- level.players)
+    local shown = self.level.shownPlayers or {}
+    for i = #shown, 1, -1 do shown[i] = nil end
+    if self.localPa and self.localPaInit and not self.localPa.dying and not self.ownData.isSpectator then
+        shown[1] = { x = self.localPa.x, y = self.localPa.y }
+    end
+    for _, rp in pairs(self.remotePlayers) do
+        if not rp.isSpectator and not rp.dying and not rp.firstSync then shown[#shown + 1] = { x = rp.x, y = rp.y } end
+    end
+    self.level.shownPlayers = shown
 
     -- Decrementar cooldowns de rebote local
     for idx, cd in pairs(self.localBounceCooldown) do

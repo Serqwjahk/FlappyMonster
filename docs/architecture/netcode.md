@@ -129,6 +129,10 @@ predicts the local player with `Predictor`, processes events at their render
 tick (own-player events immediately). Player colors: `PLAYER_COLORS` in server,
 delivered in roster → `self.roster[idx].color`.
 
+- The client has no `level.players`: drawing that leaves FROM the players reads `level.shownPlayers` (`{x, y}` of
+  the local and remote players on screen, filled every frame by `OnlineAdventureState`; the Mirror's twist).
+- A type's `netApply(a, b, f)` gets the previous snapshot CUT to the new one's length: a variable-length list must
+  stop reading at a cut (see `readP2` in `mirror_phase2.lua`).
 - Any NEW field that affects physics must be added to
   `Protocol.packOwnState/applyOwnState/isValidOwnState` (and VERSION bumped),
   otherwise reconciliation desyncs.
@@ -236,6 +240,7 @@ v142: packed snow hides things (`buries`, like suspicious sand).
 v143-144: the Mirror's Mind bosses (`mirror_mind`, then `mirror_hero`).
 v148: two new Starway levels (`nubes_de_cristal`, `observatorio_estelar`) in the online race list.
 v178: the balloon fish is 3 tiles wide and flies off (state `back`, `outDir` packed); Arrecife Globo, the user's edits (0.5.337).
+v186: the Mirror's netPack carries phase 2 (orbit, shards, the hall and its reflections) (0.6.11).
 v185: the Mirror's phase 2 — tile 83 `glass_platform`, the damage part `shard` (death-message encoding), `ruta_del_espejo` grew (the glass arena: another entity list) (0.6.10). The online client does not draw phase 2 yet.
 v184: the Rodillo's rules changed again (no kick from the stomp's rebound, dizzy when stomped rolling or after 4 s), shots of flung / burst enemies keep moving (0.6.6).
 v183: the Rodillo redesigned (a ball you kick; same packed fields, other predicted rules) (0.6.4).

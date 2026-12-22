@@ -976,8 +976,69 @@ function cases.sin_ataques()
         ('disparos %d · estados: %s'):format(shots, table.concat(states, ', ')))
 end
 
+-- RED: lo que dibuja el cliente online sale del netPack. Un Espejo "cliente" recién creado recibe cada fotograma lo
+-- que viaja (x, y, estado, deadTimer + netPack) de uno del servidor en la fase 2 — ráfagas, clavados, la sala de los
+-- espejos — y lo que se dibuja (orbitNow, la sala y sus reflejos, la zona) tiene que ser igual
+function cases.red_p2()
+    local level, es, m, pa, ctl, evs = fight2()
+    local cli = Entities.create({ type = 'mirror', col = 1, row = 1, props = m.props })
+    cli.levelRef, cli.zone = level, zoneById(level, 1)
+    local worst, samples, bad, prev = 0, 0, {}, nil
+    local function note(k) bad[k] = (bad[k] or 0) + 1 end
+    local function sync()
+        cli.x, cli.y, cli.state, cli.deadTimer, cli.facing, cli.frame = m.x, m.y, m.state, m.deadTimer, m.facing, m.frame
+        local pk = m:netPack()
+        cli:netApply(prev or pk, pk, 1)
+        prev = pk
+        samples = samples + 1
+        if cli.p2 ~= m.p2 then note('p2') end
+        if cli.zone ~= m.zone then note('zona') end
+        if cli:p2Look() ~= m:p2Look() then note('aspecto') end
+        local A, B = m:orbitNow(), cli:orbitNow()
+        if #A ~= #B then note('n órbita') else
+            for k = 1, #A do
+                local a, b = A[k], B[k]
+                if a.i ~= b.i or a.st ~= b.st then note('fragmento') else
+                    worst = math.max(worst, math.abs(a.x - b.x), math.abs(a.y - b.y))
+                    if a.st == 'aim' then
+                        if math.abs((a.tx or 0) - (b.tx or 0)) > 1 or math.abs((a.ty or 0) - (b.ty or 0)) > 1 then note('aviso') end
+                        if a.flash ~= b.flash then note('destello') end
+                    end
+                end
+            end
+        end
+        if (m.hall == nil) ~= (cli.hall == nil) then note('sala') elseif m.hall then
+            if math.abs(m.hall.t - cli.hall.t) > 0.02 then note('sala t') end
+            local live = {}
+            for _, r in ipairs(m.hall.refl) do if r.st == 'live' then live[#live + 1] = r end end
+            local cl = {}
+            for _, r in ipairs(cli.hall.refl) do if r.st == 'live' then cl[#cl + 1] = r end end
+            if #live ~= #cl then note('reflejos') else
+                for k = 1, #live do
+                    local a, b = live[k], cl[k]
+                    worst = math.max(worst, math.abs(a.x - b.x), math.abs(a.y - b.y))
+                    if a.panel ~= b.panel or a.frame ~= b.frame or a.facing ~= b.facing or a.crouching ~= b.crouching then note('reflejo') end
+                    local px = cli:reflProxy(b)
+                    if px:ghostAlpha() ~= m:reflProxy(a):ghostAlpha() then note('tenue') end
+                end
+            end
+        end
+    end
+    -- (peleando: ráfagas, clavados, vuelta)
+    m.volleyT = 999
+    runUntil(level, es, pa, ctl, evs, 4, function() sync(); return false end)
+    -- (la sala de los espejos)
+    m.hallT = 999
+    runUntil(level, es, pa, ctl, evs, 4, function() sync(); return false end)
+    local kinds = {}
+    for k, n in pairs(bad) do kinds[#kinds + 1] = k .. '×' .. n end
+    table.sort(kinds)
+    check('red_p2', #kinds == 0 and worst <= 1 and samples > 200, ('%d muestras · diferencias: %s · peor distancia %.1f px'):format(
+        samples, #kinds == 0 and 'ninguna' or table.concat(kinds, ', '), worst))
+end
+
 local ORDER = { 'ganchos_hp', 'ganchos_falsa', 'ganchos_evento', 'ganchos_zona2', 'ganchos_lluvia', 'arena2', 'plataformas', 'falsa', 'falsa_pound', 'falsa_inmune', 'giro', 'suelo',
-                'vuelve', 'sincro', 'caida', 'caida_plataforma', 'caida_muerte', 'derrota', 'orbita', 'escudo', 'vuela_duele', 'hueco', 'disparo', 'recall', 'recall_siempre', 'sin_plataformas', 'recompensas', 'plataformas2', 'disparo_fuera', 'aviso', 'espejos', 'espejo_falso', 'espejos_fin', 'espejos_muerte', 'sin_escudo', 'tenues', 'sin_ataques', 'reintento', 'muros', 'salida', 'aspecto' }
+                'vuelve', 'sincro', 'caida', 'caida_plataforma', 'caida_muerte', 'derrota', 'orbita', 'escudo', 'vuela_duele', 'hueco', 'disparo', 'recall', 'recall_siempre', 'sin_plataformas', 'recompensas', 'plataformas2', 'disparo_fuera', 'aviso', 'espejos', 'espejo_falso', 'espejos_fin', 'espejos_muerte', 'sin_escudo', 'tenues', 'sin_ataques', 'red_p2', 'reintento', 'muros', 'salida', 'aspecto' }
 function love.load()
     local only = os.getenv('CASE')
     for _, name in ipairs(ORDER) do

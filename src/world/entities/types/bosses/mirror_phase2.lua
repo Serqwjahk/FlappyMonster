@@ -558,6 +558,119 @@ function Mirror:reflProxy(r)
     return px
 end
 
+-- ── Red ─────────────────────────────────────────────────────────────────────────────
+-- Lo que el cliente online necesita para dibujar la fase 2 (después de los 4 campos de siempre del Espejo):
+--   p2 (0/1); con 1: orbitA ×1000 · n, n × { i, estado, x, y, t ×1000, tx, ty } de los fragmentos que NO están en
+--   órbita (los de la órbita salen del ángulo) · t de la sala ×100 (−1 sin sala) · m, m × { espejo, x, y, cuadro,
+--   facing, puff ×100, agachado } de sus reflejos vivos
+local SH_CODE = { orbit = 1, aim = 2, fly = 3, stuck = 4, back = 5 }
+local SH_NAME = { 'orbit', 'aim', 'fly', 'stuck', 'back' }
+local function r0(v) return math.floor((v or 0) + 0.5) end
+
+function Mirror:netPackP2(out)
+    if not (self.p2 and self.shards) then out[#out + 1] = 0; return end
+    out[#out + 1] = 1
+    out[#out + 1] = r0((self.orbitA or 0) * 1000)
+    local nAt = #out + 1
+    out[nAt] = 0
+    for i, sh in ipairs(self.shards) do
+        if sh.st ~= 'orbit' then
+            out[nAt] = out[nAt] + 1
+            local o = #out
+            out[o + 1], out[o + 2], out[o + 3], out[o + 4] = i, SH_CODE[sh.st] or 1, r0(sh.x), r0(sh.y)
+            out[o + 5], out[o + 6], out[o + 7] = math.floor((sh.t or 0) * 1000), r0(sh.tx), r0(sh.ty)
+        end
+    end
+    local h = self.hall
+    out[#out + 1] = h and r0(h.t * 100) or -1
+    local mAt = #out + 1
+    out[mAt] = 0
+    for _, r in ipairs(h and h.refl or {}) do
+        if r.st == 'live' then
+            out[mAt] = out[mAt] + 1
+            local o = #out
+            out[o + 1], out[o + 2], out[o + 3], out[o + 4] = r.panel, r0(r.x), r0(r.y), r.frame or 3
+            out[o + 5], out[o + 6], out[o + 7] = r.facing or 1, r0((r.puff or 1) * 100), r.crouching and 1 or 0
+        end
+    end
+end
+
+-- (lee lo de netPackP2 desde `k`: → p2, orbitA, { [i] = fragmento }, t de la sala o nil, { reflejos en orden }).
+-- La instantánea de ANTES llega recortada al largo de la nueva (OnlineAdventureNet): lo que falta, se deja de leer
+local function full(v, j, n) for q = j, j + n - 1 do if type(v[q]) ~= 'number' then return false end end; return true end
+local function readP2(v, k)
+    if v[k] ~= 1 then return nil end
+    local orbitA = (tonumber(v[k + 1]) or 0) / 1000
+    local n, j = tonumber(v[k + 2]) or 0, k + 3
+    local sh, refl = {}, {}
+    for _ = 1, n do
+        if not full(v, j, 7) then return true, orbitA, sh, nil, refl end
+        sh[v[j]] = { st = SH_NAME[v[j + 1]] or 'orbit', x = v[j + 2], y = v[j + 3], t = v[j + 4] / 1000, tx = v[j + 5], ty = v[j + 6] }
+        j = j + 7
+    end
+    local ht = tonumber(v[j])
+    local m = tonumber(v[j + 1]) or 0
+    j = j + 2
+    for _ = 1, m do
+        if not full(v, j, 7) then break end
+        refl[#refl + 1] = { panel = v[j], x = v[j + 1], y = v[j + 2], frame = v[j + 3], facing = v[j + 4],
+                            puff = v[j + 5] / 100, crouching = v[j + 6] == 1 }
+        j = j + 7
+    end
+    return true, orbitA, sh, (ht and ht >= 0) and ht / 100 or nil, refl
+end
+local function lerpA(a, b, f)                       -- (ángulo: por el camino corto)
+    local d = (b - a + math.pi) % TAU - math.pi
+    return (a + d * f) % TAU
+end
+local function lerp(a, b, f) return a + (b - a) * f end
+
+function Mirror:netApplyP2(a, b, f, k)
+    local on, oa, shB, ht, reflB = readP2(b, k)
+    if not on then self.p2, self.hall = false, nil; return end
+    local onA, oaA, shA, _, reflA = readP2(a or b, k)
+    if not onA then oaA, shA, reflA = oa, shB, reflB end
+    f = f or 1
+    if not self.p2 then
+        self.p2 = true
+        self.zone1 = self.zone1 or self.zone
+        local z2 = self.levelRef and zoneById(self.levelRef, self:zone2Id())
+        if z2 then self.zone = z2 end
+    end
+    self.orbitA = lerpA(oaA, oa, f)
+    self.shards = self.shards or {}
+    for i = 1, P2.N do
+        local sh = self.shards[i] or {}
+        self.shards[i] = sh
+        local nb, na = shB[i], shA[i]
+        if nb then
+            local x, y = nb.x, nb.y
+            if na and na.st == nb.st then x, y = lerp(na.x, nb.x, f), lerp(na.y, nb.y, f) end
+            sh.st, sh.x, sh.y, sh.t, sh.tx, sh.ty = nb.st, x, y, nb.t, nb.tx, nb.ty
+        else
+            sh.st, sh.t, sh.tx, sh.ty = 'orbit', 0, nil, nil
+            sh.x, sh.y = self:slotPos(i)
+        end
+    end
+    if not ht then self.hall = nil; return end
+    local h = self.hall or { refl = {} }
+    self.hall = h
+    h.t = ht
+    self._reflOf = self._reflOf or {}
+    local byA = {}
+    for _, r in ipairs(reflA) do byA[r.panel] = r end
+    for i = #h.refl, 1, -1 do h.refl[i] = nil end
+    for _, rb in ipairs(reflB) do
+        local r = self._reflOf[rb.panel] or { st = 'live' }
+        self._reflOf[rb.panel] = r
+        local ra = byA[rb.panel]
+        r.panel, r.st, r.frame, r.facing, r.puff, r.crouching = rb.panel, 'live', rb.frame, rb.facing, rb.puff, rb.crouching
+        r.x, r.y = rb.x, rb.y
+        if ra then r.x, r.y = lerp(ra.x, rb.x, f), lerp(ra.y, rb.y, f) end
+        h.refl[#h.refl + 1] = r
+    end
+end
+
 -- ── Dibujo (solo cliente: sale de state, deadTimer, shards y orbitA) ─────────────────
 -- Los 8 fragmentos (assets/images/bosses/mirror/orbit_shard-Sheet.png: 8 cuadros de 8x12, abajo los de parpadeo) y el
 -- halo (p2_aura.png, teñido), de tools/art/bosses/make_mirror_phase2.py. Sin girar: pixel art (docs/art/style-rules.md)
@@ -619,7 +732,10 @@ function Mirror:orbitNow()
     if self.shards then
         local hide = self.hall ~= nil                      -- (durante la sala de los espejos: sin escudo — marea —)
         for i, sh in ipairs(self.shards) do
-            if not (hide and shielding(sh)) then out[#out + 1] = { i = i, x = sh.x, y = sh.y, st = sh.st, flash = sh.st == 'aim' and math.floor((sh.t or 0) * 16) % 2 == 0,
+            -- (los de la órbita, en su sitio de AHORA: sh.x/sh.y son del paso de antes de moverse — se quedaban atrás —)
+            local x, y = sh.x, sh.y
+            if sh.st == 'orbit' then x, y = self:slotPos(i) end
+            if not (hide and shielding(sh)) then out[#out + 1] = { i = i, x = x, y = y, st = sh.st, flash = sh.st == 'aim' and math.floor((sh.t or 0) * 16) % 2 == 0,
                               tx = sh.tx, ty = sh.ty, t = sh.t, lit = true } end
         end
         return out
@@ -682,7 +798,7 @@ function Mirror:renderP2Front(camX, camY)
         if t >= P2.TWIST_SHOW and t < P2.TWIST_PULL then
             local k = (t - P2.TWIST_SHOW) / (P2.TWIST_PULL - P2.TWIST_SHOW)
             local lv = self.levelRef
-            for _, pa in ipairs(lv and lv.players or {}) do
+            for _, pa in ipairs(lv and (lv.players or lv.shownPlayers) or {}) do      -- (online: shownPlayers)
                 for j = 1, 7 do
                     local kk = math.max(0, math.min(1, k * 1.4 - (j - 1) * 0.06))
                     local sx, sy = pa.x - camX, pa.y - camY - 40

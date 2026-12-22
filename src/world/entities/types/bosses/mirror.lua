@@ -1019,14 +1019,17 @@ function Mirror:onDeathFall() Sound.play('dies2', PITCH) end
 
 -- ── Red ───────────────────────────────────────────────────────────────────────
 function Mirror:netPackExtra()
-    return { math.floor(self.puff * 100 + 0.5), self.crouching and 1 or 0,
-             self.markX and math.floor(self.markX + 0.5) or 0, self.markY and math.floor(self.markY + 0.5) or 0 }
+    local out = { math.floor(self.puff * 100 + 0.5), self.crouching and 1 or 0,
+                  self.markX and math.floor(self.markX + 0.5) or 0, self.markY and math.floor(self.markY + 0.5) or 0 }
+    self:netPackP2(out)                     -- (desde el 5: la fase 2 — mirror_phase2.lua —)
+    return out
 end
 function Mirror:netApplyExtra(a, b, f)
     if type(b[1]) == 'number' then self.puff = b[1] / 100 end
     self.crouching = b[2] == 1
     local mx, my = tonumber(b[3]) or 0, tonumber(b[4]) or 0
     if mx ~= 0 or my ~= 0 then self.markX, self.markY = mx, my else self.markX, self.markY = nil, nil end
+    self:netApplyP2(a, b, f, 5)
 end
 
 -- ── Dibujo ────────────────────────────────────────────────────────────────────

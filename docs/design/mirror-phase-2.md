@@ -160,7 +160,7 @@ lives in the fake victory are real pickups for everyone. Incompatible change →
 1. The Mirror in single player: fake victory, twist, floor break, glass arena, shard shield, the look (first art),
    retry from phase 2. **→ the user plays it.**
 2. Changes from the user's play; the hall of mirrors. **(built: round 2 above; → the user plays it again.)**
-3. Online (server + client, protocol), harnesses (`boss_sim`, `online_boss`).
+3. Online (server + client, protocol), harnesses (`boss_sim`, `online_boss`). **(built: 0.6.11, protocol 186.)**
 4. El Monstruo.
 5. Music (in parallel from step 1).
 6. Docs (`docs/bosses/mirror.md`, `mirror_hero.md`, history), release.

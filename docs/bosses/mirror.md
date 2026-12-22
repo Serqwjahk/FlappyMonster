@@ -91,10 +91,20 @@ Design [mirror-phase-2](../design/mirror-phase-2.md), plan [mirror-phase-2-plan]
   own column, the players at `BossZones.safeSpawn` of zone 2, `level.cameraCut` + 1 (the camera jumps); `p2State`
   `'ready2'` → zone 2 fights at once (no intro, no fake victory) and it opens with its laugh (`laughPending`).
   Harness `mirror2_rules` case `reintento`.
-- **SP / server / client:** all of it is simulation, so single player and the server run the same code. The online
-  client does NOT draw phase 2 yet: `p2`, `p2State`, the orbit angle and the shards do not travel in snapshots, and
-  milestone 3 adds them to the netPack. Released in 0.6.10 (protocol 185: tile 83, the damage part `shard`, the new
-  level layout), at the user's request, before milestone 3.
+- **SP / server / client:** all of it is simulation, so single player and the server run the same code; the online
+  client draws it from snapshots (milestone 3, 0.6.11, protocol 186). After the Mirror's 4 fields its netPack carries
+  (`Mirror:netPackP2` / `netApplyP2`): p2 0/1; with 1, the orbit angle ×1000, the shards NOT in orbit as
+  `n, {i, state, x, y, t ×1000, tx, ty}×n` (orbiting ones come from the angle; `orbitNow` places them at the current
+  position on both sides), the hall's t ×100 (−1 without one) and its live reflections as `m, {mirror, x, y, frame,
+  facing, puff ×100, crouching}×m`. On p2 the client also switches `zone` to zone 2 (panels). The previous snapshot
+  arrives cut to the new one's length: the reader stops at a cut. States travel as strings; the music
+  (`holdMusic`), the HUD (`hidesFight`), the walls (their own state), the floor break ('set' tile events), sounds and
+  fx, and the rewards (reserved `bossdrops` pickups) already did. The twist's shards leave from `level.shownPlayers` on
+  the client (it has no `level.players`; `OnlineAdventureState` fills it). Harness `mirror2_rules` case `red_p2`
+  (a server Mirror packs every frame into a fresh client one: same orbit, warnings, hall and reflections) and
+  `online_boss` with `tools/tests/online_boss/espejo2.json` `P2=1` (the arena with 1 HP in phase 1 and 30 in phase 2;
+  client and bot pick up the rewards; the client must see every step, zone 2, the orbit, the hall and the music).
+  Released first in 0.6.10 (protocol 185: tile 83, the damage part `shard`, the new level layout) without drawing.
 - **The user's decisions** (2026-12-22): a fake death and victory that feeds you and gives lives; it does not grow (it
   is the mirror's power made flesh) but changes look; shards orbit it as attack and defence, fired shards stick where
   they hit and leave gaps, a hit through a gap recalls them, harmless on the way back (like the Sonic CD bubble-shield
