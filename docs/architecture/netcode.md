@@ -235,6 +235,7 @@ v142: packed snow hides things (`buries`, like suspicious sand).
 v143-144: the Mirror's Mind bosses (`mirror_mind`, then `mirror_hero`).
 v148: two new Starway levels (`nubes_de_cristal`, `observatorio_estelar`) in the online race list.
 v178: the balloon fish is 3 tiles wide and flies off (state `back`, `outDir` packed); Arrecife Globo, the user's edits (0.5.337).
+v183: the Rodillo redesigned (a ball you kick; same packed fields, other predicted rules) (0.6.4).
 v182: new entity types `rollbug` and `balloon` (the Globo's stomps in its `netPack`) (0.6.1).
 v181: predicted physics changes: inherited ride speed capped, the metronome gives no momentum (`momentum = false`), `sepDir` forgotten when not overlapping (0.5.355).
 v180: new types `swampsucker`, `swampspit` (the Swamp's boss; Flappy only) (0.5.342).

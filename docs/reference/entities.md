@@ -47,7 +47,7 @@ and the network use; **Label** is the (Spanish) name in the editor. Own props = 
 | `penguin` | Pingüino | `types/enemies/penguin.lua` |  | `range`: int = 6 |
 | `piranha` | Piraña | `types/enemies/piranha.lua` | wantsLevel | `area`: points = … · `range`: number = 4.5 · `cooldown`: number = 1.4 · `dryTime`: number = 5 |
 | `pufferfish` | Pez globo | `types/enemies/pufferfish.lua` |  | `area`: points = … · `range`: number = 2.5 · `warnTime`: number = 0.6 · `inflateTime`: number = 2.5 · `cooldown`: number = 1.5 · `swimBob`: number = 6 · `dryTime`: number = 5 |
-| `rollbug` | Rodillo | `types/enemies/rollbug.lua` | wantsLevel | `skin`: enum = auto · `range`: number = 6 |
+| `rollbug` | Rodillo | `types/enemies/rollbug.lua` | wantsLevel | `skin`: enum = auto |
 | `scorpion` | Escorpión | `types/enemies/scorpion.lua` | no scale |  |
 | `snowball` | Bola de Nieve | `?` |  | `leaves`: enum = random |
 

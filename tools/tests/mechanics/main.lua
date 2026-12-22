@@ -6952,48 +6952,68 @@ function cases.balanza_salto()
 end
 
 -- ── Rodillo y Globo (enemigos generales, 0.6.1) ──────────────────────────────
--- RODILLO: te ve delante → se enrosca → rueda (rápido) → te da de lado → contra la pared, mareado y luego anda; rodando
--- un pisotón solo rebota (vivo), un ground pound lo mata; mareado, un pisotón lo mata
+-- RODILLO (la bola que se patea): andando, de lado quita 1; pisado se enrosca (vivo, sin daño); tocar la bola la patea:
+-- rueda deprisa, rebota en la pared y sigue, derriba a un Gummy, de lado le quita 1 a otro jugador y no a quien la
+-- pateó; pisarla rodando la para; quieta, se desenrosca sola; un ground pound la mata
 function cases.rodillo()
-    local level, es = room(26, 9, {}, { { type = 'rollbug', col = 14, row = 8, props = { pauses = false, startDir = 'left', patrol = false } } })
-    local r = es[1]
-    settle(level, es)
-    local pa = playerAt(level, 9, 8)
-    clear()
-    local curled, rolled, maxV, dizzy, walksAgain = false, false, 0, false, false
-    sim(level, { pa }, es, 5, function()
-        if r.state == 'curl' then curled = true end
-        if r.state == 'roll' then rolled = true; maxV = math.max(maxV, math.abs(r.vx)) end
-        if r.state == 'dizzy' then dizzy = true end
-        if dizzy and r.state == 'walk' then walksAgain = true end
-    end)
-    local hurt = pa.hp < pa.hpMax
-    -- rodando: el pisotón rebota y no lo mata
-    local function rolling(gp)
-        local lv, e2 = room(40, 9, {}, { { type = 'rollbug', col = 6, row = 8, props = { pauses = false, patrol = false } } })
-        local b = e2[1]
-        settle(lv, e2)
-        b.state, b.deadTimer, b.swept, b.facing = 'roll', 0, {}, 1
-        local q = PlayerAdventure:new(b.x + 24, b.y - 1.1 * T); q.vy = 500      -- (justo encima: delante, la bola le da de lado)
-        if gp then q.gpPhase = 'fall' end
-        local up = false
-        sim(lv, { q }, e2, 0.4, function() if q.vy < -200 then up = true end end)
-        return b.alive and b.state ~= 'dead', up, q.hp == q.hpMax
+    local function one(cols, ents)
+        local lv, es = room(cols, 9, {}, ents)
+        settle(lv, es)
+        return lv, es, es[1]
     end
-    local aliveRoll, upRoll, safeRoll = rolling(false)
-    local aliveGp = rolling(true)
-    -- mareado: el pisotón lo mata
-    local lv3, e3 = room(20, 9, {}, { { type = 'rollbug', col = 10, row = 8, props = { pauses = false, speed = 0, patrol = false } } })
-    local d = e3[1]
-    settle(lv3, e3)
-    d.state, d.deadTimer = 'dizzy', 0
-    local q3 = PlayerAdventure:new(d.x, d.y - 3 * T); q3.vy = 300
-    sim(lv3, { q3 }, e3, 0.5)
-    local killed = d.state == 'dead' or not d.alive
-    check('rodillo', curled and rolled and maxV > 300 and hurt and dizzy and walksAgain and aliveRoll and upRoll and safeRoll and not aliveGp and killed,
-        ('se enrosca=%s rueda=%s (%.0f px/s) daño=%s mareado=%s vuelve a andar=%s · rodando: pisado sigue vivo=%s, rebota=%s, sin daño=%s · ground pound lo mata=%s · mareado: pisado muere=%s'):format(
-            tostring(curled), tostring(rolled), maxV, tostring(hurt), tostring(dizzy), tostring(walksAgain), tostring(aliveRoll), tostring(upRoll),
-            tostring(safeRoll), tostring(not aliveGp), tostring(killed)))
+    -- andando: de lado quita 1
+    local lv, es, r = one(20, { { type = 'rollbug', col = 10, row = 8, props = { pauses = false, speed = 0, patrol = false } } })
+    local p1 = PlayerAdventure:new(r.x - 30, r.y); sim(lv, { p1 }, es, 0.2)
+    local sideHurts = p1.hp < p1.hpMax
+    -- pisado: bola
+    local lv2, es2, r2 = one(30, { { type = 'rollbug', col = 10, row = 8, props = { pauses = false, speed = 0, patrol = false } },
+                                    { type = 'gummy', col = 24, row = 8, props = { pauses = false, speed = 0, patrol = false } } })
+    local q = PlayerAdventure:new(r2.x, r2.y - 3 * T); q.vy = 300
+    local curled = false
+    sim(lv2, { q }, es2, 0.5, function() if r2.state == 'ball' and q.vy < 0 then curled = true; q.x = r2.x - 4 * T end end)
+    curled = curled and r2.alive and q.hp == q.hpMax
+    r2.state, r2.deadTimer, r2.vx = 'ball', 0, 0
+    -- patada: el jugador anda hacia la bola desde la izquierda
+    q.x, q.y, q.vy, q.vx = r2.x - 40, r2.y, 0, 0                   -- (pegado a ella por la izquierda: la toca)
+    local kicked, maxV, turned, gummyDown, kickerHurt = false, 0, false, false, false
+    local hp0 = q.hp
+    local f0
+    sim(lv2, { q }, es2, 3, function()
+        if r2.state == 'roll' then
+            kicked = true; maxV = math.max(maxV, math.abs(r2.vx))
+            f0 = f0 or r2.facing
+            if r2.facing ~= f0 then turned = true end
+        end
+        if es2[2].state == 'dead_fling' or not es2[2].alive then gummyDown = true end
+        if r2.thrownT and r2.thrownT > 0 and q.hp < hp0 then kickerHurt = true end
+        if kicked then q.x = math.min(q.x, r2.x - 200) end          -- (se queda atrás: no la vuelve a tocar)
+    end)
+    -- rodando, a otro jugador de lado le quita 1; pisada rodando se para
+    local lv3, es3, r3 = one(30, { { type = 'rollbug', col = 6, row = 8, props = { pauses = false, speed = 0, patrol = false } } })
+    r3:kick(1, nil)
+    local o = PlayerAdventure:new(r3.x + 5 * T, r3.y)
+    sim(lv3, { o }, es3, 0.8)
+    local otherHurt = o.hp < o.hpMax
+    local lv4, es4, r4 = one(40, { { type = 'rollbug', col = 6, row = 8, props = { pauses = false, speed = 0, patrol = false } } })
+    r4:kick(1, nil)
+    sim(lv4, {}, es4, 0.1)
+    local s = PlayerAdventure:new(r4.x + 30, r4.y - 1.1 * T); s.vy = 500
+    local stopped = false
+    sim(lv4, { s }, es4, 0.3, function() if r4.state == 'ball' and not stopped then stopped = true; s.x = r4.x - 6 * T end end)
+    stopped = stopped and s.hp == s.hpMax
+    -- quieta, se desenrosca sola
+    r4.state, r4.deadTimer, r4.vx = 'ball', 0, 0
+    sim(lv4, {}, es4, 7)
+    local uncurls = r4.state == 'walk' or r4.state == 'idle'
+    -- ground pound: muere
+    local lv5, es5, r5 = one(20, { { type = 'rollbug', col = 10, row = 8, props = { pauses = false, speed = 0, patrol = false } } })
+    local g = PlayerAdventure:new(r5.x, r5.y - 3 * T); g.vy = 600; g.gpPhase = 'fall'
+    sim(lv5, { g }, es5, 0.4)
+    local pounded = r5.state == 'dead' or not r5.alive
+    check('rodillo', sideHurts and curled and kicked and maxV > 300 and turned and gummyDown and not kickerHurt and otherHurt and stopped and uncurls and pounded,
+        ('andando de lado daño=%s · pisado: bola=%s · patada=%s (%.0f px/s) rebota en la pared=%s derriba al Gummy=%s daña a quien la pateó=%s · rodando daña a otro=%s · pisada rodando se para=%s · se desenrosca=%s · ground pound muere=%s'):format(
+            tostring(sideHurts), tostring(curled), tostring(kicked), maxV, tostring(turned), tostring(gummyDown), tostring(kickerHurt),
+            tostring(otherHurt), tostring(stopped), tostring(uncurls), tostring(pounded)))
 end
 
 -- GLOBO: dejado caer encima rebota MÁS alto que un salto, cada vez más pequeño, y al tercero revienta; de lado hace

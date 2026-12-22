@@ -677,13 +677,16 @@ user's verdicts: [design/general-enemies-2026-12](../design/general-enemies-2026
 sets `assets/anim/enemies/{rollbug,balloon}.json`, one variant per island); prop `skin` (`auto` = the level's island,
 like the Hopper). Sounds are reused (`hopWind`, `snowballLaunch`, `snowballBonk`, `trampoline`, `balloonPop`).
 
-**Rodillo** (`types/enemies/rollbug.lua`, «Rodillo» / "Roly-poly"): a plated woodlouse that walks slowly (base walk).
-When it sees a player IN FRONT at its height (`Entity:seesAhead`, prop `range`, 6 tiles) it CURLS for 0.35 s (the
-warning) and ROLLS at 380 px/s. Rolling it is a ball: it falls off edges, knocks enemies (`Entity:sweepAhead`) and
-breaks what ramming breaks (`Entity:ramInto`). Against the first wall it rebounds and lies DIZZY on its back for
-1.6 s, then turns and walks; after 2.5 s without a wall it brakes and uncurls. Curled or rolling a stomp only bounces
-you (armoured; a ground pound kills it) and its side hurts 1; walking or dizzy, the normal rules. Lava, spikes, the
-void: it bursts. The ball is drawn as the `ball` frame turned in 90° steps by its x (no off-grid rotation).
+**Rodillo** (`types/enemies/rollbug.lua`, «Rodillo» / "Roly-poly"; redesigned in 0.6.4, see History): a plated
+woodlouse that WALKS its route and never attacks; its side hurts 1. A stomp CURLS it into a harmless ball. Touching
+the ball from the side (`Entity:sideToucher`, the rule the bombs use too) or stomping it KICKS it: it ROLLS at 420 px/s
+and BOUNCES off walls. Rolling it is a tool: it knocks out the enemies it hits (flung, like the thrown Beetle), kicks
+bombs, sends light carryables flying and breaks what ramming breaks (`Entity:ramInto`: the cracked wall). It is also
+a danger: its side hurts 1, except the player who just kicked it (0.4 s, `thrownT`). A stomp on the rolling ball
+stops it; after 8 s it brakes. A still ball shakes for its last 1.2 s and uncurls after 6 s. A ground pound always
+kills it; the push of a nearby ground pound kicks it. Lava, spikes, the void: it bursts. The ball is drawn as the
+`ball` frame turned in 90° steps by its x (no off-grid rotation). Levels should place it where the ball HELPS (a
+cracked wall, a row of enemies, a corridor).
 
 **Globo** (`types/enemies/balloon.lua`, «Globo» / "Balloon"): a balloon with a face that drifts up and down its
 vertical lane (props `lane` tiles, 3, and `period` s, 4; it never goes through blocks). Its side hurts 1. A stomp
@@ -706,6 +709,11 @@ conflicts with the sections above, the sections above describe the current behav
   the Globo: a real balloon shape with bigger eyes, then even bigger eyes and a breathing idle ("la presión dentro es
   elevada"), then eyes that grow with the swell and a slower breath (0.22 s per frame). Their feel in play was not
   judged yet.
+- 0.6.4 (2026-12-22): the first Rodillo (it saw you, wound up and CHARGED rolling, dazed at a wall) was "casi lo mismo
+  pero incluso más difícil de vencer" than the jungle's Rhino Beetle. Redesigned, the user's pick among four options
+  (kickable ball, a ball you ride, only defensive, remove it): it no longer attacks; stomped it becomes a ball that
+  is KICKED. The user also decided that the new enemies only appear in more advanced levels, where they can help:
+  the first islands keep the old ones (world 1's redistribution was reverted in 0.6.3).
 - 0.5.97 (2026-10-29, the user's requests after trying the three new enemies): (1) the Piranha "moves in the water
   like the pufferfish" and, landing on dry ground, "flops until it dies dried out, like the pufferfish" — done by
   moving the pufferfish's code into the base `Swimmer` that both switch on (no copy); (2) the Mole flickered between

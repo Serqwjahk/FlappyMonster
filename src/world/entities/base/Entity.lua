@@ -425,6 +425,25 @@ function Entity:ramInto(level, dir, ahead)
     return broke
 end
 
+-- ¿Le TOCA un jugador DE LADO (sin caerle encima: eso es un pisotón)? → ese jugador y hacia dónde le empuja: hacia
+-- donde iba el jugador, o lejos de él si estaba quieto. Lo que se PATEA al tocarlo (las dos bombas: BombCore.touchKick;
+-- la bola del Rodillo) lo mira aquí, en su update (un jugador y el servidor; el cliente lo ve en la instantánea)
+function Entity:sideToucher(level)
+    local b = self:getOuterBounds()
+    for _, pa in ipairs(level.players or {}) do
+        if not pa.dying and pa.alive ~= false then
+            local o = pa:getOuterBounds()
+            if b.x < o.x + o.w and b.x + b.w > o.x and b.y < o.y + o.h and b.y + b.h > o.y
+               and not ((pa.vy or 0) >= 0 and o.y + o.h <= self.y + 4) then          -- (encima = pisotón)
+                local dir = (math.abs(pa.vx or 0) > 20) and ((pa.vx > 0) and 1 or -1)
+                            or ((self.x >= pa.x) and 1 or -1)
+                return pa, dir
+            end
+        end
+    end
+    return nil
+end
+
 -- Coleccionables: desaparece (con su animación de 'dead'). true si se recogió.
 -- Le cae en la cabeza a un jugador con CASCO (Interactions 'headbonk', src/player/PlayerHelmet.lua): rebota hacia
 -- arriba y hacia fuera; un rato no toca a ese jugador (no le da de lado al salir rebotado). Un tipo con su manera:

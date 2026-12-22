@@ -1,6 +1,6 @@
 # Two new general enemies and a redistribution (2026-12-22)
 
-Status: **both enemies BUILT in 0.6.1** (`rollbug`, `balloon`: [entities/enemies](../entities/enemies.md) § Rodillo and Globo). **Redistribution changed by the user (2026-12-22):** the first islands keep the old enemies (players learn them first, and their signs teach them); the new ones appear only in later levels, placed where they can even HELP. World 1 reverted in 0.6.3. The Rodillo is too close to the jungle's Rhino Beetle: to be redesigned.
+Status: **both enemies BUILT in 0.6.1** (`rollbug`, `balloon`: [entities/enemies](../entities/enemies.md) § Rodillo and Globo). **Redistribution changed by the user (2026-12-22):** the first islands keep the old enemies (players learn them first, and their signs teach them); the new ones appear only in later levels, placed where they can even HELP. World 1 reverted in 0.6.3. The Rodillo was too close to the jungle's Rhino Beetle: redesigned in 0.6.4 as a ball you kick.
 
 ## The request
 
@@ -148,3 +148,7 @@ the solver), and the boss and flappy levels are left alone.
   winds up, charges, dazed at a wall) "e incluso más difícil de vencer". Lesson: check a new enemy against EVERY
   existing one (also island specials), not only the four general ones; and check each level's signs before
   changing its enemies.
+- 2026-12-22, the user picked the Rodillo's redesign: **kickable ball** (the recommendation; the others were a ball
+  you ride, only defensive, or removing it). Built in 0.6.4: it walks and never attacks; stomped it curls into a
+  ball; touched or stomped, the ball is kicked, rolls, bounces off walls, knocks out enemies, kicks bombs, breaks
+  cracked walls, and its side hurts (not the kicker, for 0.4 s). Not placed in any level yet.
