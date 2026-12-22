@@ -176,10 +176,10 @@ to `mirror_boss` (catalog lookup by the builder: use `mirror_boss` if the track 
 ### Task 5: the phase-2 look and the shards' art
 
 **Files:**
-- Create: `tools/art/bosses/make_mirror_phase2.py` → `assets/images/bosses/mirror/p2_cracks.png` (crack overlay
-  in the body's frame size, glowing lines in the 8 shards' colours, drawn over the inverted body, frames matching
-  the player sprite's canvas so it fits every pose: if per-pose overlays are needed, one per `PS` record the Mirror
-  uses), `orbit_shard-Sheet.png` (8 small shard shapes, 2 frames: normal / flash) and `orbit_shard_glow.png`.
+- Create: `tools/art/bosses/make_mirror_phase2.py` → `assets/images/bosses/mirror/orbit_shard-Sheet.png` (8 small
+  shard shapes, 2 frames: normal / flash) and `p2_aura.png` (a halo, tinted when drawn). Built instead of a crack
+  overlay (ruling: cracks need one overlay per player pose; the first version is a light outline cycling through the
+  8 shards' colours + the halo + the orbit).
 - Modify: `mirror_phase2.lua` render functions (`Mirror:renderP2(camX, camY)` called from `Mirror:render`): body with
   outline + cracks, the orbit, flying / stuck / returning shards, the show shard and the 7 incoming shards during the
   twist (drawn from fields only).

@@ -19,6 +19,8 @@
 --   hueco           sin el fragmento de arriba (disparado), el pisotón entra: -1
 --   recall          tras el golpe vuelven todos a la órbita y al volver no hacen daño
 --   recall_siempre  clavados en una pared o fuera de la zona vuelven en ≤ 2 s; y solos a los RECALL_AFTER s sin golpe
+--   aspecto         (LOOK=1) <save>/mirror2_aspecto.png: tumbado con su fragmento de mentira, el giro (le llegan los
+--                   fragmentos), la fase 2 con la órbita y un hueco, una ráfaga clavada, su derrota (estallido)
 --   arena2          ruta_del_espejo: la zona 2 debajo (cols 92-109, filas 16-26), suelo de cristal (26-28), el Espejo con zone2 = 2, suelo de cámara
 --   tools/tests/run.sh mirror2_rules   (CASE=nombre)
 io.stdout:setvbuf('no')
@@ -484,8 +486,61 @@ function cases.recall_siempre()
         ('sin golpes vuelven solos a los %.1f s (RECALL_AFTER %s)'):format(m.clock - t0, tostring(m.P2.RECALL_AFTER)))
 end
 
+-- LOOK=1: cinco momentos, cada uno una pantalla de la arena (de izquierda a derecha)
+function cases.aspecto()
+    if not os.getenv('LOOK') then print('aspecto         (sin LOOK=1: no se dibuja)'); return end
+    for _, d in pairs(require('src/world/entities/base/EntityTypes').byName) do
+        if d.class and d.class.loadAssets then pcall(d.class.loadAssets) end
+    end
+    local shots = {}
+    local function shot(level, es, m, pa, label)
+        local z = m.zone
+        local cx = math.floor((z.x0 + z.x1) / 2 - WINDOW_W / 2)
+        local cy = math.floor(math.max(0, math.min(level.heightPx - WINDOW_H, (z.y0 + z.y1) / 2 - WINDOW_H / 2)))
+        local cv = love.graphics.newCanvas(WINDOW_W, WINDOW_H)
+        love.graphics.setCanvas(cv)
+        love.graphics.clear(0.05, 0.06, 0.12, 1)
+        level:render(cx, cy)
+        for _, e in ipairs(es) do if e.alive and e.render then e:render(cx, cy) end end
+        pa:render(cx, cy)
+        love.graphics.setColor(1, 1, 1, 1)
+        love.graphics.print(label, 10, 10)
+        love.graphics.setCanvas()
+        shots[#shots + 1] = cv
+    end
+    local level, es, m, pa, ctl = fight1(95)
+    kill(m)
+    local evs = {}
+    runUntil(level, es, pa, ctl, evs, 9, function() return m.state == 'fake_rest' and m.deadTimer > 1.2 end)
+    shot(level, es, m, pa, 'falsa victoria')
+    runUntil(level, es, pa, ctl, evs, 9, function() return m.state == 'twist' and m.deadTimer > 0.8 end)
+    shot(level, es, m, pa, 'giro')
+    local z2 = zoneById(level, 2)
+    runUntil(level, es, pa, ctl, evs, 16, function() return z2.state == 'fight' end)
+    still(m)
+    for _ = 1, 20 do stepC(level, es, pa, ctl, evs) end
+    m.shards[3].st, m.shards[3].x, m.shards[3].y = 'stuck', z2.x0 + 4 * T, z2.y1 - 20
+    shot(level, es, m, pa, 'fase 2: orbita con un hueco')
+    m.state, m.volleyT = 'fight', 999
+    runUntil(level, es, pa, ctl, evs, 3, function()
+        for _, sh in ipairs(m.shards) do if sh.st == 'fly' then return true end end
+        return false end)
+    for _ = 1, 6 do stepC(level, es, pa, ctl, evs) end
+    shot(level, es, m, pa, 'rafaga')
+    kill(m)
+    runUntil(level, es, pa, ctl, evs, 6, function() return m.state == 'dying_fall' and m.deadTimer > 0.3 end)
+    shot(level, es, m, pa, 'derrota')
+    local W, H = WINDOW_W / 2, WINDOW_H / 2
+    local out = love.graphics.newCanvas(W * #shots, H)
+    love.graphics.setCanvas(out)
+    for i, cv in ipairs(shots) do love.graphics.draw(cv, (i - 1) * W, 0, 0, 0.5, 0.5) end
+    love.graphics.setCanvas()
+    out:newImageData():encode('png', 'mirror2_aspecto.png')
+    print('guardado ' .. love.filesystem.getSaveDirectory() .. '/mirror2_aspecto.png')
+end
+
 local ORDER = { 'ganchos_hp', 'ganchos_falsa', 'ganchos_evento', 'ganchos_zona2', 'ganchos_lluvia', 'arena2', 'falsa', 'falsa_pound', 'falsa_inmune', 'giro', 'suelo',
-                'caida', 'caida_muerte', 'derrota', 'orbita', 'escudo', 'hueco', 'disparo', 'recall', 'recall_siempre' }
+                'caida', 'caida_muerte', 'derrota', 'orbita', 'escudo', 'hueco', 'disparo', 'recall', 'recall_siempre', 'aspecto' }
 function love.load()
     local only = os.getenv('CASE')
     for _, name in ipairs(ORDER) do

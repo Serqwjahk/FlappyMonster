@@ -1054,9 +1054,9 @@ end
 -- Con sus colores de verdad (El Monstruo, la pelea al revés) el monstruo es casi negro, y en la mente del Espejo — todo
 -- pálido y gris — se perdía en el fondo: un filo claro alrededor, siempre (src/fx/Silhouette.lua)
 local OUTLINE = { 0.92, 0.9, 0.85 }
-local function outline(img, x, y, sx, sy, a)
+local function outline(img, x, y, sx, sy, a, col)
     local prev = love.graphics.getShader()
-    require('src/fx/Silhouette').draw(img, x, y, 0, sx, sy, 0.9 * (a or 1), OUTLINE)
+    require('src/fx/Silhouette').draw(img, x, y, 0, sx, sy, 0.9 * (a or 1), col or OUTLINE)
     love.graphics.setShader(prev)
 end
 
@@ -1072,6 +1072,8 @@ function Mirror:render(camX, camY)
     if st == 'portal' and not EDITOR_VIEW then
         drawPortal(x, y, math.min(1, (self.deadTimer or 0) / PORTAL_IN_T), now0)
     end
+    if not EDITOR_VIEW then self:renderP2Back(camX, camY) end     -- (fase 2: el halo y la órbita de detrás)
+    local glow = not EDITOR_VIEW and self:p2Look() and self:p2Glow(now0) or nil   -- (fase 2: un filo de luz que cambia de color)
     local s    = PLAYER_SCALE * (self.puff or 1)
     local f    = self.facing or 1
     local r, g, bb = 1, 1, 1
@@ -1094,7 +1096,8 @@ function Mirror:render(camX, camY)
         local body, head = M('laugh_body', laughT), M('laugh_head', laughT)
         local bob = head.data.bob and math.floor(PLAYER_SCALE / 2) or 0
         local iw, ih = body.w, body.h
-        if self.plainColors then outline(body, x, y, s * f, s, ga); outline(head, x, y + bob, s * f, s, ga) end
+        if self.plainColors or glow then outline(body, x, y, s * f, s, ga, glow); outline(head, x, y + bob, s * f, s, ga, glow) end
+        if glow and not self.plainColors then useInvert() end
         PS.draw(body, x, y, 0, s * f, s, iw / 2, ih / 2)
         PS.draw(head, x, y + bob, 0, s * f, s, iw / 2, ih / 2)
         -- Ojos de alegría, donde van los ojos en X
@@ -1129,13 +1132,15 @@ function Mirror:render(camX, camY)
             local k = math.min(1, (self.deadTimer or 0) / PORTAL_IN_T)
             sx, s = sx * k, s * k
         end
-        if self.plainColors then outline(img, x, y, sx, s, ga) end
+        if self.plainColors or glow then outline(img, x, y, sx, s, ga, glow) end
+        if glow and not self.plainColors then useInvert(); love.graphics.setColor(r, g, bb, ga) end
         PS.draw(img, x, y, 0, sx, s, iw / 2, ih / 2)
         if st == 'dying_fall' or st == 'fake_rest' then DeadEyes.draw(x, y, s, f, r, g, bb, 1) end
     end
     love.graphics.setShader()
     love.graphics.setColor(1, 1, 1, 1)
     if st == 'ko' then PlayerAdventure.drawStunStars(self.x - camX, self.y - camY, nil, 'front') end  -- (delante)
+    if not EDITOR_VIEW then self:renderP2Front(camX, camY) end    -- (fase 2: lo demás de los fragmentos)
 end
 
 -- La fase 2 (prop zone2): la falsa victoria, el giro, la caída a la arena de cristal

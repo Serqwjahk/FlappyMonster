@@ -325,6 +325,129 @@ function Mirror:shardHits(level)
     end
 end
 
+-- ── Dibujo (solo cliente: sale de state, deadTimer, shards y orbitA) ─────────────────
+-- Los 8 fragmentos (assets/images/bosses/mirror/orbit_shard-Sheet.png: 8 cuadros de 8x12, abajo los de parpadeo) y el
+-- halo (p2_aura.png, teñido), de tools/art/bosses/make_mirror_phase2.py. Sin girar: pixel art (docs/art/style-rules.md)
+local SHARD_S, AURA_S = 4, 4
+local GLINT = { { 1, 0.84, 0.29 }, { 1, 0.48, 0.42 }, { 0.44, 0.88, 0.48 }, { 1, 0.69, 0.23 },
+                { 0.66, 0.91, 1 }, { 0.75, 0.55, 1 }, { 1, 0.35, 0.23 }, { 0.35, 0.88, 0.88 } }
+local art
+local function loadArt()
+    if art then return art end
+    local img = love.graphics.newImage('assets/images/bosses/mirror/orbit_shard-Sheet.png')
+    img:setFilter('nearest', 'nearest')
+    local aura = love.graphics.newImage('assets/images/bosses/mirror/p2_aura.png')
+    aura:setFilter('nearest', 'nearest')
+    local q = {}
+    for row = 0, 1 do
+        for i = 1, 8 do q[row * 8 + i] = love.graphics.newQuad((i - 1) * 8, row * 12, 8, 12, img:getDimensions()) end
+    end
+    art = { img = img, aura = aura, q = q }
+    return art
+end
+
+local function drawShard(i, x, y, flash, a)
+    local A = loadArt()
+    love.graphics.setColor(1, 1, 1, a or 1)
+    love.graphics.draw(A.img, A.q[(flash and 8 or 0) + ((i - 1) % 8) + 1],
+        math.floor(x - 4 * SHARD_S + 0.5), math.floor(y - 6 * SHARD_S + 0.5), 0, SHARD_S, SHARD_S)
+end
+
+-- El color del brillo de ahora (el halo y el filo pasan por los ocho)
+function Mirror:p2Glow(now)
+    local k = (now * 1.5) % 8
+    local i = math.floor(k) + 1
+    local c1, c2 = GLINT[i], GLINT[i % 8 + 1]
+    local f = k - math.floor(k)
+    return { c1[1] + (c2[1] - c1[1]) * f, c1[2] + (c2[2] - c1[2]) * f, c1[3] + (c2[3] - c1[3]) * f }
+end
+-- ¿Se ve ya su poder? (desde que los fragmentos le llegan en el giro)
+function Mirror:p2Look()
+    local st = self.state
+    if self.p2 then return true end
+    return (st == 'twist' and (self.deadTimer or 0) >= P2.TWIST_PULL) or st == 'break' or st == 'fall2'
+end
+
+-- La órbita de ahora: { {i, x, y, st, flash}, … } (en la fase 2 la de verdad; en el giro y la caída, una que se forma)
+function Mirror:orbitNow()
+    local out = {}
+    if self.shards then
+        for i, sh in ipairs(self.shards) do
+            out[#out + 1] = { i = i, x = sh.x, y = sh.y, st = sh.st, flash = sh.st == 'aim' and math.floor((sh.t or 0) * 16) % 2 == 0 }
+        end
+        return out
+    end
+    local st, t = self.state, self.deadTimer or 0
+    local r, a0 = P2.ORBIT_R, t * P2.ORBIT_SPD
+    if st == 'twist' then r = P2.ORBIT_R * math.min(1, (t - P2.TWIST_PULL) / 0.5) end
+    for i = 1, P2.N do
+        local a = a0 + (i - 1) * TAU / P2.N
+        out[#out + 1] = { i = i, x = self.x + math.cos(a) * r, y = self.y + math.sin(a) * r, st = 'orbit' }
+    end
+    return out
+end
+
+-- Detrás del cuerpo: el halo y los fragmentos de la órbita que pasan por detrás (la mitad de arriba)
+function Mirror:renderP2Back(camX, camY)
+    if not self:p2Look() then return end
+    local now = love.timer.getTime()
+    local A = loadArt()
+    local c = self:p2Glow(now)
+    local pulse = 0.55 + 0.15 * math.sin(now * 5)
+    love.graphics.setColor(c[1], c[2], c[3], pulse)
+    local w = 40 * AURA_S
+    love.graphics.draw(A.aura, math.floor(self.x - camX - w / 2), math.floor(self.y - camY - w / 2), 0, AURA_S, AURA_S)
+    if self:isDying() then return end
+    for _, o in ipairs(self:orbitNow()) do
+        if (o.st == 'orbit' or o.st == 'aim') and o.y < self.y then drawShard(o.i, o.x - camX, o.y - camY, o.flash) end
+    end
+    love.graphics.setColor(1, 1, 1, 1)
+end
+
+-- Delante: los de la mitad de abajo, los que vuelan / están clavados / vuelven, el fragmento de mentira de la falsa
+-- victoria, los que le llegan en el giro y, en su derrota de verdad, el estallido
+function Mirror:renderP2Front(camX, camY)
+    local st, t = self.state, self.deadTimer or 0
+    local bx, by = self.x - camX, self.y - camY
+    if st == 'fake_rest' then
+        local k = math.min(1, t / 0.8)
+        drawShard(8, bx, by - 30 - 70 * k + math.sin(t * 3) * 6 * k, false, k)
+    elseif st == 'twist' then
+        if t < P2.TWIST_SHOW then
+            local k = t / P2.TWIST_SHOW
+            drawShard(8, bx, by - 100 + 100 * k)
+        elseif t < P2.TWIST_PULL then
+            local k = (t - P2.TWIST_SHOW) / (P2.TWIST_PULL - P2.TWIST_SHOW)
+            local lv = self.levelRef
+            for _, pa in ipairs(lv and lv.players or {}) do
+                for j = 1, 7 do
+                    local kk = math.max(0, math.min(1, k * 1.4 - (j - 1) * 0.06))
+                    local sx, sy = pa.x - camX, pa.y - camY - 40
+                    local wob = math.sin(kk * math.pi) * 60 * ((j % 2 == 0) and 1 or -1)
+                    drawShard(j, sx + (bx - sx) * kk + wob, sy + (by - sy) * kk - math.sin(kk * math.pi) * 80)
+                end
+            end
+        end
+    end
+    if not self:p2Look() then love.graphics.setColor(1, 1, 1, 1); return end
+    if st == 'dying_fall' then
+        for _, o in ipairs(self:orbitNow()) do
+            local dx, dy = o.x - self.x, o.y - self.y
+            local d = math.max(1, math.sqrt(dx * dx + dy * dy))
+            drawShard(o.i, o.x - camX + dx / d * 700 * t, o.y - camY + dy / d * 700 * t - 200 * t + 400 * t * t, false,
+                math.max(0, 1 - t / 1.2))
+        end
+        love.graphics.setColor(1, 1, 1, 1)
+        return
+    end
+    for _, o in ipairs(self:orbitNow()) do
+        if not ((o.st == 'orbit' or o.st == 'aim') and o.y < self.y) then
+            drawShard(o.i, o.x - camX, o.y - camY, o.flash, o.st == 'stuck' and 0.85 or 1)
+        end
+    end
+    love.graphics.setColor(1, 1, 1, 1)
+end
+
 -- Lo que dura la risa del giro (para el dibujo: la misma animación que su risa de siempre)
 function Mirror:twistLaughTime()
     if self.state == 'twist' and (self.deadTimer or 0) >= P2.LAUGH_AT then return self.deadTimer - P2.LAUGH_AT end

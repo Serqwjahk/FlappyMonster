@@ -35,6 +35,13 @@ Design [mirror-phase-2](../design/mirror-phase-2.md), plan [mirror-phase-2-plan]
   the player's angle). A hit recalls them (`back`, 1100 px/s, harmless); with no hit for 6 s after its last volley it
   recalls them by itself. In phase 2 it copies with ×0.6 delay and its arena attacks come ×0.8 as often. Harness
   `mirror2_rules` (`orbita`, `escudo`, `hueco`, `disparo`, `recall`, `recall_siempre`).
+- **The look** (same size, no growing — the user): from the moment the shards reach it in the twist, a light outline
+  that cycles through the 8 shards' colours (`Mirror:p2Glow`, the outline also used by El Monstruo), a tinted halo
+  behind it and the orbit (shards above its centre drawn behind the body, the rest in front); the fake victory's shard
+  rising over the body, the 7 shards flying from each player in the twist, and on the real defeat the orbit bursting.
+  Art `assets/images/bosses/mirror/orbit_shard-Sheet.png` (8 shards 8x12 + their white flash row, drawn ×4, never
+  rotated) and `p2_aura.png`, from `tools/art/bosses/make_mirror_phase2.py --apply`. Capture: `mirror2_rules
+  CASE=aspecto LOOK=1` → `mirror2_aspecto.png`. Cracks over the body: not built (they need one overlay per pose).
 
 ## Behaviour
 
