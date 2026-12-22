@@ -47,6 +47,7 @@ fight built on the same boss, not a harder copy of phase 1.
 | 5, 6: it sometimes attacks from way up (zone 1, out of sight); its shards stick at the basalt / glass line | Its platforms and glass are recomputed for zone 2 (`plataformas2`); a shard from outside sticks only after entering (`disparo_fuera`) |
 | 7: "nunca vi el ataque de B" | The hall of mirrors (`docs/bosses/mirror.md`): 3 reflections with their own delays; only the real one's shards give light |
 | 8: shards nearly impossible to dodge (too fast, no warning) | 0.9 s still, with a blinking warning line, then 560 px/s (was 900); harness `aviso` |
+| After trying the hall: no shields on anyone during it ("marea muchísimo"), and the real one must not attack (the only one attacking gives it away) | Shields hidden and inert during the hall; no volleys / arena attacks; harness `sin_escudo`, `sin_ataques`. Without shields the tell is that the reflections are slightly see-through (`tenues`) |
 | 9: lava behind and in front, fire in the foreground, heat haze | `fore_fire` in front along the floor, 4 lava falls behind (`--fuego`) |
 
 ## Goals · non-goals · anti-goals

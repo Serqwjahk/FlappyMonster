@@ -57,17 +57,21 @@ Design [mirror-phase-2](../design/mirror-phase-2.md), plan [mirror-phase-2-plan]
 - **The hall of mirrors** (attack B; the user, round 2: "nunca vi el ataque de B"): three mirrors hang on zone 2's
   back wall (`Mirror:panelPos`: 1.5 tiles in from each side wall, 4.5 tiles down; and centred, 2.5 down; art
   `hall_panel-Sheet.png`, dim / lit). `HALL_FIRST` 6 s into phase 2 and then `HALL_EVERY` 14 s after the last one
-  ended, when it could fire a volley, they light up (`mirrorAppear`); after `HALL_LIGHT` 0.8 s a REFLECTION steps out
+  ended, when it is plainly fighting on the ground (any shard aiming is called back), they light up (`mirrorAppear`); after `HALL_LIGHT` 0.8 s a REFLECTION steps out
   of each: a full body of the Mirror (`Mirror:newBody`, not solid to players) that copies the target with ITS OWN
   delay — its delay × `HALL_K` 0.5 / 1.5 / 2.0 (`Mirror:replayFrom` with the reflection's own replay cursor; the
-  recording keeps delay × `HALL_KMAX` + 1 s) —, drawn exactly like it (`Mirror:reflProxy` → `Mirror.render`) with the
-  same orbit and the same gaps. Its orbit only bounces. Landing on a reflection (stomp or ground pound) BREAKS it and
-  costs 1 HP (damage part `shard`) with a bounce: they are traps; the real one is the target. THE TELL: only the real
-  one's shards give light (a coloured additive `shard_glow.png` behind each of its orbiting / aiming / flying shards,
-  `orbitNow` `lit`) and it has a pool of light on the floor under it (`floor_light.png`). A hit on the real one, or
+  recording keeps delay × `HALL_KMAX` + 1 s) —, drawn exactly like it (`Mirror:reflProxy` → `Mirror.render`).
+  DURING THE HALL NOBODY HAS THE SHIELD and THE REAL ONE DOES NOT ATTACK (the user, after trying it: with every one of
+  them spinning a shield "marea muchísimo", and the only one attacking was obviously the real one): orbiting / aiming
+  shards are hidden on all of them and neither bounce nor cover a stomp (`shieldCovers`), no volleys, no recall, no
+  arena attacks (`fight` → `startWarp`, `updateHunt`): it only copies, like its reflections. Landing on a reflection (stomp or ground pound) BREAKS it and
+  costs 1 HP (damage part `shard`) with a bounce: they are traps; the real one is the target. THE TELL: the reflections are
+  slightly see-through (`HALL_REFL_A` 0.72, like reflections in glass; harness `tenues`) and the real one has a pool
+  of light on the floor under it (`floor_light.png`; mostly hidden by the foreground fire); outside the hall its shards also glow (a coloured
+  additive `shard_glow.png` behind each, `orbitNow` `lit`). A hit on the real one, or
   `HALL_DUR` 8 s, or its death, breaks them all (`endHall`). A reflection that falls out of the level or dies on a hazard breaks.
   Harness `espejos` (3 distinct mirrors, inside the zone, each moving with its own delay), `espejo_falso`, `espejos_fin`, `espejos_muerte`,
-  `luz`; capture `aspecto` has two hall shots.
+  `sin_escudo`, `tenues`, `sin_ataques`; capture `aspecto` has two hall shots.
 - **The arena's fire** (the user, round 2: "lava atrás y delante, en primer plano, frente a la batalla"):
   `mirror_phase2_arena.py --fuego` (run once) puts the decoration `fore_fire` (volcano set; flames over basalt rubble,
   `tools/art/world/make_fore_fire.py`) every 3 columns along row 26 — the lowest row the zone-2 camera shows — in the

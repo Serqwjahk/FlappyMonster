@@ -926,21 +926,58 @@ function cases.espejos_muerte()
 end
 
 -- Solo los fragmentos del de verdad dan luz; los reflejos llevan los mismos huecos en su órbita
-function cases.luz()
+-- Durante la sala NADIE lleva escudo (el usuario, 2026-12-22: con todos girando "marea muchísimo"): ni el de verdad
+-- ni los reflejos dibujan su órbita, no rebota, y un pisotón llega al de verdad sin buscar hueco
+function cases.sin_escudo()
     local level, es, m, pa, ctl, evs = fight2()
-    if not hallOn(level, es, pa, ctl, evs, m) then check('luz', false, 'no empieza'); return end
+    if not hallOn(level, es, pa, ctl, evs, m) then check('sin_escudo', false, 'no empieza'); return end
     still(m)
-    m.shards[2].st = 'stuck'
+    for _, sh in ipairs(m.shards) do sh.st = 'orbit' end
     local real, fake = m:orbitNow(), m:reflProxy(m.hall.refl[1]):orbitNow()
-    local litR, litF, nR, nF = true, false, 0, 0
-    for _, o in ipairs(real) do if o.st == 'orbit' then nR = nR + 1; if not o.lit then litR = false end end end
-    for _, o in ipairs(fake) do if o.st == 'orbit' then nF = nF + 1; if o.lit then litF = true end end end
-    check('luz', litR and not litF and nR == nF and nF == 7, ('luz: el de verdad=%s · un reflejo=%s · en órbita %d / %d'):format(
-        tostring(litR), tostring(litF), nR, nF))
+    local nR, nF = 0, #fake
+    for _, o in ipairs(real) do if o.st == 'orbit' or o.st == 'aim' then nR = nR + 1 end end
+    pa.x, pa.y = m.x, m.y - 100
+    local covers = m:shieldCovers(pa)
+    -- (en el sitio de un fragmento: sin rebote)
+    local sx, sy = m:slotPos(1)
+    pa.x, pa.y, pa.vx, pa.vy, pa.invT = sx, sy, 0, 0, 0
+    local php = pa.hp
+    m:shardHits(level)
+    check('sin_escudo', nR == 0 and nF == 0 and not covers and pa.vx == 0 and pa.hp == php,
+        ('órbita dibujada: el de verdad %d · un reflejo %d · tapa el pisotón=%s · rebote=%s'):format(nR, nF, tostring(covers),
+        tostring(pa.vx ~= 0)))
+end
+
+-- Lo que delata al de verdad sin escudo: los reflejos se ven un poco transparentes (como en el cristal); él no
+function cases.tenues()
+    local level, es, m, pa, ctl, evs = fight2()
+    if not hallOn(level, es, pa, ctl, evs, m) then check('tenues', false, 'no empieza'); return end
+    m.inv = 0
+    local aR, aF = m:ghostAlpha(), m:reflProxy(m.hall.refl[1]):ghostAlpha()
+    check('tenues', aR == 1 and aF < 1 and aF >= 0.5, ('opacidad: el de verdad %.2f · un reflejo %.2f'):format(aR, aF))
+end
+
+-- Durante la sala el de verdad NO ataca (ni ráfagas ni ataques de arena): solo copia, como sus reflejos (si no, se
+-- sabía cuál era por ser el único que atacaba)
+function cases.sin_ataques()
+    local level, es, m, pa, ctl, evs = fight2()
+    if not hallOn(level, es, pa, ctl, evs, m) then check('sin_ataques', false, 'no empieza'); return end
+    local seen, shots = {}, 0
+    runUntil(level, es, pa, ctl, evs, 3, function()
+        m.volleyT, m.attackT = 999, 999
+        if m.hall then m.hall.t = math.min(m.hall.t, 2) end             -- (que la sala no se acabe en la prueba)
+        seen[m.state] = true
+        for _, sh in ipairs(m.shards) do if sh.st == 'aim' or sh.st == 'fly' then shots = shots + 1 end end
+        return false end)
+    local states = {}
+    for k in pairs(seen) do states[#states + 1] = k end
+    table.sort(states)
+    check('sin_ataques', shots == 0 and #states == 1 and states[1] == 'fight',
+        ('disparos %d · estados: %s'):format(shots, table.concat(states, ', ')))
 end
 
 local ORDER = { 'ganchos_hp', 'ganchos_falsa', 'ganchos_evento', 'ganchos_zona2', 'ganchos_lluvia', 'arena2', 'plataformas', 'falsa', 'falsa_pound', 'falsa_inmune', 'giro', 'suelo',
-                'vuelve', 'sincro', 'caida', 'caida_plataforma', 'caida_muerte', 'derrota', 'orbita', 'escudo', 'vuela_duele', 'hueco', 'disparo', 'recall', 'recall_siempre', 'sin_plataformas', 'recompensas', 'plataformas2', 'disparo_fuera', 'aviso', 'espejos', 'espejo_falso', 'espejos_fin', 'espejos_muerte', 'luz', 'reintento', 'muros', 'salida', 'aspecto' }
+                'vuelve', 'sincro', 'caida', 'caida_plataforma', 'caida_muerte', 'derrota', 'orbita', 'escudo', 'vuela_duele', 'hueco', 'disparo', 'recall', 'recall_siempre', 'sin_plataformas', 'recompensas', 'plataformas2', 'disparo_fuera', 'aviso', 'espejos', 'espejo_falso', 'espejos_fin', 'espejos_muerte', 'sin_escudo', 'tenues', 'sin_ataques', 'reintento', 'muros', 'salida', 'aspecto' }
 function love.load()
     local only = os.getenv('CASE')
     for _, name in ipairs(ORDER) do

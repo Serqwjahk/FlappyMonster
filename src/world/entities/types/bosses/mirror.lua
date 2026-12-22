@@ -500,7 +500,7 @@ function Mirror:updateBoss(dt, level)
     if self:updateHunt(dt, level) then return end
     -- Ataque de arena cada cierto tiempo (solo desde el suelo, sin nada raro)
     self.attackT = (self.attackT or 0) + dt
-    if self.props.arenaAttacks ~= false and self.zone and self.attackT >= self:phase().every * (self.props.attackEvery or 7) / 7 * (self.p2 and Mirror.P2.ATTACK_K or 1)
+    if self.props.arenaAttacks ~= false and self.zone and not self.hall and self.attackT >= self:phase().every * (self.props.attackEvery or 7) / 7 * (self.p2 and Mirror.P2.ATTACK_K or 1)
        and b.onGround and not b.gpPhase and self.target and self:mayAttack(level) then   -- (aliado: por turnos)
         self.attackT, self.chainLeft = 0, self:phase().chain
         return self:startWarp(level)
@@ -559,6 +559,7 @@ end
 local HUNT_HOLD, HUNT_K = 1.0, { 1, 0.8, 0.6 }
 function Mirror:updateHunt(dt, level)
     local b = self.body
+    if self.hall then return false end                -- (fase 2: durante la sala de los espejos no ataca)
     if not (self.props.platformHunt and self.zone and self.target and b.onGround and not b.gpPhase) then return false end
     if (self.huntLeft or 0) > 0 then
         local onPlat = self:platformUnder(level)

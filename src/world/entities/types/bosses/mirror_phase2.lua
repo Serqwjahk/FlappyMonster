@@ -56,13 +56,16 @@ local P2 = {
     GAP_ANGLE = 0.5,         -- rad: un golpe solo llega al cuerpo sin fragmento en órbita a menos de esto de su ángulo
     BOX = 28,                -- px: lo que toca un fragmento
     -- LA SALA DE LOS ESPEJOS (el ataque B): se encienden los 3 espejos de la pared y de cada uno sale un reflejo que copia
-    -- al jugador con su propio retraso (su retraso × HALL_K); solo los fragmentos del de verdad dan luz
+    -- al jugador con su propio retraso (su retraso × HALL_K). Mientras dura, NADIE lleva escudo y el de verdad NO ataca
+    -- (el usuario: con todos girando "marea muchísimo", y si solo ataca uno se sabe cuál es): solo copia, como ellos;
+    -- lo delatan que los reflejos se ven un poco transparentes (HALL_REFL_A) y la luz en el suelo debajo de él
     HALL_FIRST = 6,          -- s de fase 2 hasta la primera
     HALL_EVERY = 14,         -- s desde que acaba una hasta la siguiente
     HALL_LIGHT = 0.8,        -- s con los espejos encendidos antes de que salgan
     HALL_DUR = 8,            -- s que duran los reflejos (o hasta que se golpea al de verdad)
     HALL_K = { 0.5, 1.5, 2.0 },
     HALL_KMAX = 2.0,
+    HALL_REFL_A = 0.72,      -- opacidad de los reflejos (lo que delata al de verdad, que no lleva escudo en la sala)
     DELAY_K = 0.6,           -- su copia, más rápida
     ATTACK_K = 0.8,          -- sus ataques de arena, más a menudo
 }
@@ -320,7 +323,7 @@ local function hurts(sh) return sh.st == 'orbit' or sh.st == 'aim' or sh.st == '
 
 -- ¿Tapa el escudo el camino del jugador `pa` al cuerpo? (algún fragmento en órbita cerca de su ángulo)
 function Mirror:shieldCovers(pa)
-    if not self.shards then return false end
+    if not self.shards or self.hall then return false end           -- (durante la sala de los espejos no lleva escudo)
     local a = math.atan2(pa.y - self.y, pa.x - self.x)
     for _, sh in ipairs(self.shards) do
         if shielding(sh) and math.abs(wrap(math.atan2(sh.y - self.y, sh.x - self.x) - a)) < P2.GAP_ANGLE then return true end
@@ -420,11 +423,11 @@ function Mirror:updateShards(dt, level)
     if dt <= 0 or not level then return end
     -- La ráfaga
     self.volleyT = (self.volleyT or 0) + dt
-    if VOLLEY_STATES[self.state] and self.target and self.volleyT >= (self.volleyEvery or P2.VOLLEY_EVERY) then
+    if not self.hall and VOLLEY_STATES[self.state] and self.target and self.volleyT >= (self.volleyEvery or P2.VOLLEY_EVERY) then
         self:volley(level)
     end
     -- Nadie le da: los llama solo
-    if self.lastVolleyT and self.clock - self.lastVolleyT >= P2.RECALL_AFTER then
+    if not self.hall and self.lastVolleyT and self.clock - self.lastVolleyT >= P2.RECALL_AFTER then
         local out = false
         for _, sh in ipairs(self.shards) do if sh.st == 'stuck' or sh.st == 'fly' then out = true end end
         if out then self:recallShards() end
@@ -441,21 +444,8 @@ function Mirror:shardHits(level)
     for _, pa in ipairs(level.players or {}) do
         if not pa.dying and pa.alive ~= false then
             local o = pa:getOuterBounds()
-            -- (las órbitas de los reflejos: también hacen rebotar)
-            for _, r in ipairs(self.hall and self.hall.refl or {}) do
-                if r.st == 'live' then
-                    for i, sh in ipairs(self.shards) do
-                        if shielding(sh) then
-                            local x, y = self:slotPosAt(i, r.x, r.y)
-                            if x + h > o.x and x - h < o.x + o.w and y + h > o.y and y - h < o.y + o.h then
-                                pa:recoil((pa.x >= r.x) and 1 or -1); break
-                            end
-                        end
-                    end
-                end
-            end
             for _, sh in ipairs(self.shards) do
-                if hurts(sh) and sh.x + h > o.x and sh.x - h < o.x + o.w and sh.y + h > o.y and sh.y - h < o.y + o.h then
+                if hurts(sh) and not (self.hall and shielding(sh)) and sh.x + h > o.x and sh.x - h < o.x + o.w and sh.y + h > o.y and sh.y - h < o.y + o.h then
                     local dir = (pa.x >= self.x) and 1 or -1
                     if sh.st == 'fly' then
                         if not pa:isInvulnerable() then
@@ -483,6 +473,10 @@ end
 
 function Mirror:startHall()
     self.hall = { t = 0, refl = {} }
+    for _, sh in ipairs(self.shards or {}) do              -- (lo que apuntaba no sale: durante la sala no ataca)
+        if sh.st == 'aim' then sh.st, sh.t = 'orbit', 0 end
+    end
+    self.chainLeft, self.huntLeft = 0, 0
     Sound.play('mirrorAppear')
     Sound.play('glassWarn', 0.8)
 end
@@ -517,7 +511,9 @@ function Mirror:updateHall(dt, level)
     local h = self.hall
     if not h then
         self.hallT = (self.hallT or 0) + dt
-        if self.hallT >= (self.hallDone and P2.HALL_EVERY or P2.HALL_FIRST) and VOLLEY_STATES[self.state] then self:startHall() end
+        local b = self.body
+        if self.hallT >= (self.hallDone and P2.HALL_EVERY or P2.HALL_FIRST) and self.state == 'fight'
+           and b and b.onGround and not b.gpPhase then self:startHall() end
         return
     end
     h.t = h.t + dt
@@ -549,6 +545,8 @@ function Mirror:updateHall(dt, level)
     if #h.refl > 0 and h.t >= P2.HALL_LIGHT + P2.HALL_DUR then self:endHall() end
 end
 
+local function reflAlpha() return P2.HALL_REFL_A end   -- (un reflejo: un poco transparente, como en el cristal)
+
 -- Un reflejo, para dibujarlo con su mismo dibujo: un Espejo de mentira en su sitio, en pelea (Mirror.render)
 function Mirror:reflProxy(r)
     local px = r.proxy
@@ -556,6 +554,7 @@ function Mirror:reflProxy(r)
     px.x, px.y, px.frame, px.facing, px.puff, px.crouching = r.x, r.y, r.frame, r.facing, r.puff, r.crouching
     px.state, px.deadTimer, px.inv, px.ghost, px.markX, px.markY = 'fight', 0, 0, false, false, false
     px.reflOf, px.hall, px.body = self, false, r.b
+    px.ghostAlpha = reflAlpha
     return px
 end
 
@@ -616,21 +615,12 @@ end
 -- La órbita de ahora: { {i, x, y, st, flash}, … } (en la fase 2 la de verdad; en el giro y la caída, una que se forma)
 function Mirror:orbitNow()
     local out = {}
-    local real = self.reflOf
-    if real then
-        -- (un reflejo: los mismos huecos que el de verdad, en su sitio, sin luz)
-        for i, sh in ipairs(real.shards or {}) do
-            if sh.st == 'orbit' or sh.st == 'aim' then
-                local x, y = real:slotPosAt(i, self.x, self.y)
-                out[#out + 1] = { i = i, x = x, y = y, st = sh.st, flash = sh.st == 'aim' and math.floor((sh.t or 0) * 16) % 2 == 0, lit = false }
-            end
-        end
-        return out
-    end
+    if self.reflOf then return out end                     -- (los reflejos: sin escudo)
     if self.shards then
+        local hide = self.hall ~= nil                      -- (durante la sala de los espejos: sin escudo — marea —)
         for i, sh in ipairs(self.shards) do
-            out[#out + 1] = { i = i, x = sh.x, y = sh.y, st = sh.st, flash = sh.st == 'aim' and math.floor((sh.t or 0) * 16) % 2 == 0,
-                              tx = sh.tx, ty = sh.ty, t = sh.t, lit = true }
+            if not (hide and shielding(sh)) then out[#out + 1] = { i = i, x = sh.x, y = sh.y, st = sh.st, flash = sh.st == 'aim' and math.floor((sh.t or 0) * 16) % 2 == 0,
+                              tx = sh.tx, ty = sh.ty, t = sh.t, lit = true } end
         end
         return out
     end
