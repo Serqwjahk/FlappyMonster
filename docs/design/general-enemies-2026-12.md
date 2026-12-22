@@ -1,6 +1,6 @@
 # Two new general enemies and a redistribution (2026-12-22)
 
-Status: **both enemies BUILT in 0.6.1** (`rollbug`, `balloon`: [entities/enemies](../entities/enemies.md) § Rodillo and Globo). **Next: the redistribution**, world by world, each played by the user.
+Status: **both enemies BUILT in 0.6.1** (`rollbug`, `balloon`: [entities/enemies](../entities/enemies.md) § Rodillo and Globo). **Redistribution in progress:** world 1 done (0.6.2, waiting for the user to play it); the rest world by world.
 
 ## The request
 
@@ -130,3 +130,13 @@ the solver), and the boss and flappy levels are left alone.
   lento". The eyes grow with the swell (4×5 → 5×5 → 5×6) and the breath is slower: 0.22 s per frame instead of 0.15.
 - 2026-12-22, the user: "sí, impleméntalos los dos". Built in 0.6.1 as `rollbug` and `balloon` (Protocol 182). Not yet
   placed in any level; their feel in play is unjudged.
+- 2026-12-22, world 1 (Pradera) redistributed (0.6.2), positions kept, types changed; waiting for the user to play it:
+  - `valle_soleado`: the 4 Hoppers → Rodillos, the Gust → a Globo (lane 3) over the first lake gap; keeps Gummy 5 and
+    Crabby 4 (main: Gummy).
+  - `pradera_explosiva`: Gummies at (81,14) and (91,18) and the Hopper → Rodillos (the one at (81,14) rolls in the
+    low corridor); the Gust → a Globo one row lower (56,12); keeps Crabby 5 (main) and 3 Gummies (the helmet one
+    included).
+  - `bosque_interruptores`: Crabbies at (54,21) and (80,21) and the Hopper at (98,19) → Rodillos, the Crabby on the
+    trampoline (26,21) → a Gummy, the Hopper on the canopy (53,9) → a Globo two rows higher (53,7); keeps Gummy 5
+    (main) and the 3 Gusts.
+  - `isla_flotante` (bonus, a points arena) and the boss level are left as they were.
