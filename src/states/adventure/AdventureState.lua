@@ -368,7 +368,8 @@ end
 function AdventureState:checkVentOxyCollisions()
     local player = self.player
     if player.dying or not player.alive then return end
-    local ob  = player:getOuterBounds()
+    local ob  = player:getOuterBounds(self._obVent)
+    self._obVent = ob
     local hit = self.level:checkVentOxyCollision(ob.x, ob.y, ob.w, ob.h)
     if hit then
         if player.drownPhase == 'warning' or player.drownPhase == 'drowning' then
@@ -865,7 +866,12 @@ function AdventureState:update(dt)
 
     -- (solo dibujo / solo de este jugador: decoraciones, bloques escondidos que ve, la espuma de las inundaciones)
     self.level:updateFoliage(dt)
-    self.level:updateHiddenBlocks(dt, self.player.dying and {} or { self.player:getOuterBounds() })
+    -- (la lista y la caja se reutilizan: updateHiddenBlocks solo las mira)
+    self._obHidden = self.player:getOuterBounds(self._obHidden)
+    local hb = self._hiddenBoxes or {}
+    self._hiddenBoxes = hb
+    hb[1] = not self.player.dying and self._obHidden or nil
+    self.level:updateHiddenBlocks(dt, hb)
     Floods.updateFx(self.level, dt)
     -- (la escena final de una carrera en la historia: al acabar, el nivel termina sin meta y enlaza con el siguiente)
     if self.runOut and self.runOut:update(dt) then
@@ -1020,7 +1026,8 @@ end
 -- ── META: tocarla termina el nivel (al moverse el jugador, como en el servidor: Sim.step) ──
 function AdventureState:_checkGoals()
     if self.won or self.endingT or self.player.dying then return end
-    local ob = self.player:getOuterBounds()
+    local ob = self.player:getOuterBounds(self._obGoal)
+    self._obGoal = ob
     if self.level:triggerInBox(ob.x, ob.y, ob.w, ob.h, 'finish') then self:win('finish') end
     -- (la SALIDA SECRETA, tile `secret_exit`: termina el nivel como la meta y el resultado lo dice — `secretExit` —; en
     --  la historia abre además el camino secreto: Worlds `secrets`, StoryMapState. Fuera de la historia es una meta más)
@@ -1107,12 +1114,15 @@ function AdventureState:renderBossHud()
 end
 
 -- ── HUD: vidas ────────────────────────────────────────────────────────────────
+-- (los textos del HUD se rehacen solo cuando cambia su número: sin cadenas nuevas por fotograma)
+local hudLives, hudLivesStr, hudScore, hudScoreStr
 local function renderLivesHud(player, dark)
     local iconW = imgIcon:getWidth()  * ICON_SCALE
     local iconH = imgIcon:getHeight() * ICON_SCALE
 
     love.graphics.setFont(FONT_BIG)
-    local label  = 'x' .. player.lives
+    if hudLives ~= player.lives then hudLives, hudLivesStr = player.lives, 'x' .. player.lives end
+    local label  = hudLivesStr
     local labelW = FONT_BIG:getWidth(label)
     local gap    = 10
 
@@ -1286,8 +1296,9 @@ function AdventureState:_drawHud()
     local mins      = math.floor(totalSecs / 60)
     local secs      = totalSecs % 60
     local centis    = math.floor((shownT - math.floor(shownT)) * 100)
-    local timeStr   = mins .. string.format("'%02d''%02d", secs, centis)
-    local scoreStr  = string.format('%06d', self.score)
+    local timeStr   = string.format("%d'%02d''%02d", mins, secs, centis)
+    if hudScore ~= self.score then hudScore, hudScoreStr = self.score, string.format('%06d', self.score) end
+    local scoreStr  = hudScoreStr
 
     -- Columna de etiquetas y columna de valores alineados a la derecha
     local scoreLabelW = FONT_BIG:getWidth(L('hud.score'))

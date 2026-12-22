@@ -124,21 +124,26 @@ end
 
 -- Lo PRIMERO que encuentra el agua al subir hasta `top` (simulación): lo más bajo con los pies entre `top` y el suelo
 -- de la boca, dentro de la columna. Jugadores y todo lo que tiene física (no solo cajas)
+-- (sin cierres por llamada: lo mejor hasta ahora va en estas variables del módulo)
+local best, bestBot, isPl
+local function try(self, top, o, player)
+    local b = o:getOuterBounds(B)
+    local bot = b.y + b.h
+    if inColumn(self, b) and bot >= top - 2 and bot <= self.cellBottom + 2 and (not bestBot or bot > bestBot) then
+        best, bestBot, isPl = o, bot, player
+    end
+end
+local NO_LIST = {}
 function Gey:findLoad(level, top)
-    local best, bestBot, isPl
-    local function try(o, player)
-        local b = o:getOuterBounds(B)
-        local bot = b.y + b.h
-        if inColumn(self, b) and bot >= top - 2 and bot <= self.cellBottom + 2 and (not bestBot or bot > bestBot) then
-            best, bestBot, isPl = o, bot, player
-        end
+    best, bestBot, isPl = nil, nil, nil
+    for _, pa in ipairs(level.players or NO_LIST) do if not pa.dying and pa.alive ~= false then try(self, top, pa, true) end end
+    for _, e in ipairs(level.liveEntities or NO_LIST) do
+        if e ~= self and (Push.canPush(e) or e.solidFull) and Weight.counts(e, self) then try(self, top, e, false) end
     end
-    for _, pa in ipairs(level.players or {}) do if not pa.dying and pa.alive ~= false then try(pa, true) end end
-    for _, e in ipairs(level.liveEntities or {}) do
-        if e ~= self and (Push.canPush(e) or e.solidFull) and Weight.counts(e, self) then try(e, false) end
-    end
-    if not best then return nil end
-    return best, bestBot, Weight.total(best, level, isPl, self)
+    local o, bot, pl = best, bestBot, isPl
+    best = nil                                   -- (no se queda agarrado a nada)
+    if not o then return nil end
+    return o, bot, Weight.total(o, level, pl, self)
 end
 
 -- Un paso del agua: sube hacia su alto, se para en lo que toca
@@ -158,9 +163,15 @@ function Gey:stepJet(dt, level)
 end
 
 -- El pilar de hielo (nieve): su remate se pisa
-function Gey:bodyParts()
-    if self.state == 'iced' then return { self.part } end
-    return {}
+local NONE = {}
+function Gey:bodyParts()                -- (listas fijas: quien las recorre no las cambia)
+    if self.state == 'iced' then
+        local l = self._parts
+        if not l then l = {}; self._parts = l end
+        l[1] = self.part
+        return l
+    end
+    return NONE
 end
 
 function Gey:updateCustom(dt, level)

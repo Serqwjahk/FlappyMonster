@@ -721,8 +721,9 @@ function OnlineAdventureState:update(dt)
     -- (lo que el cliente calcula solo con el nivel — el sentido de una Cinta transportadora por sus bloques —: `clientStep`)
     for _, er in pairs(self.enemyRenderers) do if er.clientStep then er:clientStep(self.level) end end
     -- (los jefes son sólidos: se choca con su posición interpolada)
-    self.level.solidBodies = Entities.solidBodies(self.enemyRenderers)
-    self.level.pushers = Push.collect(self.enemyRenderers)        -- (lo que sopla, de las instantáneas: systems/Push)
+    self.level._solidBuf = Entities.solidBodies(self.enemyRenderers, self.level._solidBuf)
+    self.level._pushBuf = Push.collect(self.enemyRenderers, self.level._pushBuf)
+    self.level.solidBodies, self.level.pushers = self.level._solidBuf, self.level._pushBuf        -- (lo que sopla, de las instantáneas: systems/Push)
     if self.predictor and not self.ownData.isSpectator then
         self.simAccum = self.simAccum + dt
         local ticks = 0

@@ -240,9 +240,10 @@ end
 -- esquina — lo metería en uno, se queda donde estaba y devuelve true, 'spikes' (quien llama da media vuelta).
 local STATE = { 'x', 'y', 'cnx', 'cny', 'cdir', 'cattached', 'turnT', 'turnDur', 'tsx', 'tsy', 'tsang', 'tonx', 'tony' }
 local step
+local WAS = {}                                           -- (copia de trabajo: step no vuelve a llamar a move)
 function Crawler.move(e, level, dist)
     local free = not Crawler.inSpikes(e, level)          -- (ya dentro — lo empujaron, colocado así —: puede salir)
-    local was, left = {}, math.abs(dist)
+    local was, left = WAS, math.abs(dist)
     while left > 0 do
         for i, k in ipairs(STATE) do was[i] = e[k] end
         local s = math.min(left, 4)

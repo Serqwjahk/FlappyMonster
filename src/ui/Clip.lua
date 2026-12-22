@@ -8,11 +8,14 @@
 -- de stencil y el recorte no hace nada o deja la zona en blanco.)
 
 local Clip = {}
-local stack = {}
+local stack, depth = {}, 0     -- (las entradas de la pila se reutilizan: sin basura por fotograma)
 
 function Clip.push(x, y, w, h)
     local ox, oy, ow, oh = love.graphics.getScissor()
-    stack[#stack + 1] = { ox, oy, ow, oh }
+    depth = depth + 1
+    local s = stack[depth]
+    if not s then s = {}; stack[depth] = s end
+    s[1], s[2], s[3], s[4] = ox, oy, ow, oh
     local sx, sy = love.graphics.transformPoint(x, y)
     local ex, ey = love.graphics.transformPoint(x + w, y + h)
     local x0, y0 = math.floor(math.min(sx, ex)), math.floor(math.min(sy, ey))
@@ -21,7 +24,8 @@ function Clip.push(x, y, w, h)
 end
 
 function Clip.pop()
-    local s = table.remove(stack)
+    local s = depth > 0 and stack[depth]
+    if s then depth = depth - 1 end
     if s and s[1] then love.graphics.setScissor(s[1], s[2], s[3], s[4])
     else love.graphics.setScissor() end
 end

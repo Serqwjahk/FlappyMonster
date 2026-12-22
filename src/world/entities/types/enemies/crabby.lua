@@ -530,7 +530,8 @@ function Crabby:headH(img)
     return math.max(0, rows - (self.topperDy or 0)) * (self.artScale or GUMMY_SCALE)
 end
 
-function Crabby:getSpikeHitbox()
+-- (into: una caja que se reutiliza — getHazardBoxes pasa la suya, sin basura por fotograma —)
+function Crabby:getSpikeHitbox(into)
     if self.spikeProgress <= 0 then return nil end
     -- Clavado en el suelo / levantándose: el pincho no hace daño
     if self.state == 'drop_stuck' or self.state == 'drop_getup' then return nil end
@@ -542,21 +543,31 @@ function Crabby:getSpikeHitbox()
     if (Crawler.onWall(self) and self.cattached) or Crawler.turning(self) then
         -- En la pared (o girando): la misma caja "encima de la cabeza", girada
         local headLocal = self.sprH / 2 - spriteVisH
-        return Crawler.poseBox(self, -hitW / 2, headLocal - hitH, hitW, hitH)
+        return Crawler.poseBox(self, -hitW / 2, headLocal - hitH, hitW, hitH, into)
     end
     if self.flipped then
         local headY = (self.y - self.sprH / 2) + spriteVisH   -- cabeza abajo: crece hacia abajo
-        return { x = sx, y = headY, w = hitW, h = hitH }
+        return Entity.box(into, sx, headY, hitW, hitH)
     else
         local headY = (self.y + self.sprH / 2) - spriteVisH   -- cabeza arriba: crece hacia arriba
-        return { x = sx, y = headY - hitH, w = hitW, h = hitH }
+        return Entity.box(into, sx, headY - hitH, hitW, hitH)
     end
 end
 
+-- (la caja y la lista son de la instancia y se reutilizan: quien las mira lo hace en el momento, nadie las guarda)
+function Crabby:hazardList(s)
+    if not s then return nil end
+    self._hzBox = s
+    local l = self._hzList
+    if not l then l = {}; self._hzList = l end
+    l[1] = s
+    return l
+end
+
 function Crabby:getHazardBoxes()
-    local s = self:getSpikeHitbox()
+    local s = self:getSpikeHitbox(self._hzBox)
     if s then s.part = 'spike' end                    -- (la fuente del daño: src/player/DamageSource.lua)
-    return s and { s } or nil
+    return self:hazardList(s)
 end
 
 -- ── Red: pincho y sprite actual ──────────────────────────────────────────────

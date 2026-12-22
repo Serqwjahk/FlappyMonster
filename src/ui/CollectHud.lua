@@ -14,33 +14,42 @@ local function art()
     cageQ = love.graphics.newQuad(0, 0, 23, 24, cage:getDimensions())
 end
 
-local function piece(img, q, iw, ih, sc, text)
-    return { img = img, q = q, w = iw * sc, h = ih * sc, sc = sc, text = text }
+-- (sin tablas ni textos nuevos por fotograma: los textos se rehacen solo cuando cambia la cuenta)
+local sKey, sText, cKey, cText
+
+local function count(key, text, n, total)
+    local k = n * 65536 + total
+    if k ~= key then text = n .. '/' .. total end
+    return k, text
+end
+
+local function drawPart(img, q, sc, pw, ph, text, x, y, font)
+    local iy = y + math.floor((48 - ph) / 2)
+    love.graphics.setColor(0, 0, 0, 0.5)
+    if q then love.graphics.draw(img, q, x + 3, iy + 3, 0, sc, sc) else love.graphics.draw(img, x + 3, iy + 3, 0, sc, sc) end
+    love.graphics.setColor(1, 1, 1, 1)
+    if q then love.graphics.draw(img, q, x, iy, 0, sc, sc) else love.graphics.draw(img, x, iy, 0, sc, sc) end
+    x = x + pw + 8
+    local ty = y + math.floor((48 - font:getHeight()) / 2)
+    love.graphics.setColor(0, 0, 0, 0.7); love.graphics.print(text, x + 2, ty + 2)
+    love.graphics.setColor(1, 1, 1, 1); love.graphics.print(text, x, ty)
+    return x + font:getWidth(text)
 end
 
 function CollectHud.draw(stars, starsTotal, cages, cagesTotal)
-    local parts = {}
+    local hasS, hasC = (starsTotal or 0) > 0, (cagesTotal or 0) > 0
+    if not hasS and not hasC then return end
     art()
-    if (starsTotal or 0) > 0 then parts[#parts + 1] = piece(star, nil, 13, 13, S, stars .. '/' .. starsTotal) end
-    if (cagesTotal or 0) > 0 then parts[#parts + 1] = piece(cage, cageQ, 23, 24, 2, cages .. '/' .. cagesTotal) end
-    if #parts == 0 then return end
+    if hasS then sKey, sText = count(sKey, sText, stars, starsTotal) end
+    if hasC then cKey, cText = count(cKey, cText, cages, cagesTotal) end
     local font = FONT_MED
     love.graphics.setFont(font)
     local gap, w = 28, 0
-    for i, p in ipairs(parts) do w = w + p.w + 8 + font:getWidth(p.text) + (i > 1 and gap or 0) end
+    if hasS then w = w + 13 * S + 8 + font:getWidth(sText) end
+    if hasC then w = w + 23 * 2 + 8 + font:getWidth(cText) + (hasS and gap or 0) end
     local x, y = require('src/ui/HudRects').place('collect', math.floor((WINDOW_W - w) / 2), 18, w, 48)
-    for _, p in ipairs(parts) do
-        local iy = y + math.floor((48 - p.h) / 2)
-        love.graphics.setColor(0, 0, 0, 0.5)
-        if p.q then love.graphics.draw(p.img, p.q, x + 3, iy + 3, 0, p.sc, p.sc) else love.graphics.draw(p.img, x + 3, iy + 3, 0, p.sc, p.sc) end
-        love.graphics.setColor(1, 1, 1, 1)
-        if p.q then love.graphics.draw(p.img, p.q, x, iy, 0, p.sc, p.sc) else love.graphics.draw(p.img, x, iy, 0, p.sc, p.sc) end
-        x = x + p.w + 8
-        local ty = y + math.floor((48 - font:getHeight()) / 2)
-        love.graphics.setColor(0, 0, 0, 0.7); love.graphics.print(p.text, x + 2, ty + 2)
-        love.graphics.setColor(1, 1, 1, 1); love.graphics.print(p.text, x, ty)
-        x = x + font:getWidth(p.text) + gap
-    end
+    if hasS then x = drawPart(star, nil, S, 13 * S, 13 * S, sText, x, y, font) + gap end
+    if hasC then drawPart(cage, cageQ, 2, 23 * 2, 24 * 2, cText, x, y, font) end
 end
 
 return CollectHud

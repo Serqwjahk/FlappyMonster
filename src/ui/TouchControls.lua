@@ -31,7 +31,8 @@ local SpriteStrip = require 'src/fx/SpriteStrip'
 
 local TC = {}
 local dpad, jump, lightBtn
-local state = { l = false, r = false, d = false, j = false, f = false, u = false, x = false, rn = false }
+local OFF = { l = false, r = false, d = false, j = false, f = false, u = false, x = false, rn = false }
+local state = OFF
 -- El botón de CORRER (0.5.190, el usuario: «un botón especial en pantalla, para más control»): a la izquierda del de
 -- salto, se MANTIENE. No en los niveles Flappy (no se corre volando)
 local runOn = false
@@ -221,7 +222,7 @@ function TC.update(active, ex, run)
     extra = (ex == true) and 'light' or ((ex == 'light' or ex == 'special') and ex or nil)
     runOn = run == true
     if not (active and Input.isMobile) then
-        state = { l = false, r = false, d = false, j = false, f = false, u = false, x = false, rn = false }
+        state = OFF                                   -- (nada pulsado: la misma tabla, nadie la cambia)
         VP.down['run'] = false
         prev.d, prev.j, prev.f, prev.u, prev.x = false, false, false, false, false
         return

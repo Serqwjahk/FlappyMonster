@@ -107,12 +107,13 @@ local function overlap(a, b)
 end
 
 -- Sin efectos: el cliente online lo usa para predecir
+local PB, GB = {}, {}             -- (cajas de trabajo: se miran en el momento)
 function Gummy:interact(pa)
     if not self.helmet then return Interactions.defaultCheck(pa, self) end
     local gp = pa.gpPhase == 'fall'
     local bounceVy = -math.abs(ADV_JUMP_VEL) * Interactions.BOUNCE
     if not self.flipped and self.props.stompable ~= false and not self:isBodyDisabled() then
-        local pob, gob = pa:getOuterBounds(), self:getOuterBounds()
+        local pob, gob = pa:getOuterBounds(PB), self:getOuterBounds(GB)
         if overlap(pob, gob) and pob.y + pob.h <= self.y then
             if gp then return 'stomp', bounceVy, self.props.points end
             if (pa.vy or 0) >= 0 then return 'helmet', bounceVy end

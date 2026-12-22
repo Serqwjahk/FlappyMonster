@@ -505,7 +505,9 @@ function Level:updateHiddenBlocks(dt, boxes)
     local vis = self.hiddenVis or {}
     self.hiddenVis = vis
     local T = TILE_PX
-    local touched = {}
+    local touched = self._hiddenTouched or {}      -- (se reutiliza: sin basura por fotograma)
+    self._hiddenTouched = touched
+    for k in pairs(touched) do touched[k] = nil end
     for _, b in ipairs(boxes) do
         local c0, c1 = math.floor((b.x - 1) / T) + 1, math.floor((b.x + b.w + 1) / T) + 1
         local r0, r1 = math.floor((b.y - 1) / T) + 1, math.floor((b.y + b.h + 1) / T) + 1

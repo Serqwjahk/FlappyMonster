@@ -131,6 +131,7 @@ function BackPlane.shadeOf(level)
     return bright and BackPlane.SHADE_DAY or BackPlane.SHADE
 end
 
+local maxTex
 -- Dibuja el plano (si el nivel lo tiene): después del cielo, antes de todo lo demás
 function BackPlane.render(level, camX, camY)
     local bg, decos = level.bg, level.bgDecorations
@@ -138,7 +139,8 @@ function BackPlane.render(level, camX, camY)
     -- (el lienzo solo CRECE: en el editor WINDOW_W/H es la vista, que cambia con cada paso de zoom, y uno nuevo por paso
     -- llenaba la memoria de vídeo; se usa su trozo de W×H. Nunca mayor que lo que admite la tarjeta: alejado del todo
     -- en una ventana enorme, lo que no quepa no se ve)
-    local maxT = love.graphics.getSystemLimits().texturesize
+    maxTex = maxTex or love.graphics.getSystemLimits().texturesize   -- (getSystemLimits crea una tabla: una vez)
+    local maxT = maxTex
     local W, H = math.min(maxT, math.ceil(WINDOW_W)), math.min(maxT, math.ceil(WINDOW_H))
     if not canvas or W > cw or H > ch then
         if canvas then canvas:release() end

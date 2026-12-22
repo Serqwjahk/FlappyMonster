@@ -21,8 +21,9 @@ local DOWN_A = 2          -- × la velocidad del aire: aceleración hacia abajo 
 local ENTITY = 0.8        -- a las entidades el aire las mueve un poco menos (pesan más que el monstruo)
 
 -- Las que soplan, de una lista de entidades (vivas)
-function Push.collect(list)
-    local out = {}
+-- (out: una lista que se vacía y se reutiliza — Sim.bodies pasa la del nivel —)
+function Push.collect(list, out)
+    if out then for i = #out, 1, -1 do out[i] = nil end else out = {} end
     for _, e in pairs(list or {}) do
         if e.pushAt and e.alive then out[#out + 1] = e end
     end

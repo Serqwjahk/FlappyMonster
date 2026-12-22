@@ -96,8 +96,9 @@ local function track(o)
     if math.abs(dx) > 48 or math.abs(dy) > 48 then dx, dy = 0, 0 end      -- (un salto de sitio no arrastra a nadie)
     o.stepDx, o.stepDy, o.lastBX, o.lastBY = dx, dy, b.x, b.y
 end
-function Entities.solidBodies(list)
-    local out = {}
+-- (out: una lista que se vacía y se reutiliza — Sim.bodies y el cliente pasan la del nivel —)
+function Entities.solidBodies(list, out)
+    if out then for i = #out, 1, -1 do out[i] = nil end else out = {} end
     for _, e in pairs(list) do
         if e.isSolidBody and e:isSolidBody() then out[#out+1] = e end
         if e.bodyParts and e.alive then

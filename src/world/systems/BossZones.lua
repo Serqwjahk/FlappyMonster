@@ -173,13 +173,21 @@ local function bossAlive(b)
     return b.alive and b.state ~= 'dead'
 end
 
+local NONE = {}
+local function cleared(self, k)
+    local t = self[k]
+    if not t then t = {}; self[k] = t end
+    for i = #t, 1, -1 do t[i] = nil end
+    return t
+end
+-- (la lista de eventos devuelta se reutiliza en el paso siguiente: quien llama la recorre en el momento)
 function Controller:update(dt)
-    local events = {}
-    local players = {}
-    for _, pa in ipairs(self.level.players or {}) do
+    local events = cleared(self, '_events')
+    local players = cleared(self, '_players')
+    for _, pa in ipairs(self.level.players or NONE) do
         if pa.alive ~= false then players[#players+1] = pa end
     end
-    for _, z in ipairs(self.level.bossZones or {}) do
+    for _, z in ipairs(self.level.bossZones or NONE) do
         if z.event then
             -- (de evento: cuántos hay dentro, para el director; los estados los pone él)
             local inside = 0
@@ -198,7 +206,10 @@ function Controller:update(dt)
                 local inZ = contains(z, pa.x, pa.y)
                 if inZ and not pa.dying then
                     inside = inside + 1
-                    if pa.onGround then self.safe[pa] = { pa.x, pa.y } end
+                    if pa.onGround then
+                        local sp = self.safe[pa]
+                        if sp then sp[1], sp[2] = pa.x, pa.y else self.safe[pa] = { pa.x, pa.y } end
+                    end
                 end
                 -- Un jugador cae en plena pelea: el jefe se ríe
                 if z.state == 'fight' and pa.dying and not self.wasDying[pa] and inZ then

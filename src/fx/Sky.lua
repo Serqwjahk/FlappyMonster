@@ -282,6 +282,16 @@ local function gradBottom(frame)
     return { r, g, b }
 end
 
+-- Dónde se apoyan las capas (suelo / techo) según el caso: funciones fijas que leen LY, sin cierres por fotograma
+local LY = {}
+local SOIL_DEFAULT = { 0.3, 0.25, 0.2, 1 }
+local function pv(p) return 0.7 + 0.4 * p end
+local function groundFlat(p, h) return LY.H + (LY.groundY - LY.camY - LY.H) * p - h end
+local function topFlat(p) return (LY.levelTop - LY.camY) * p end
+local function groundRest(p, h) return LY.restY + (LY.surfY - LY.camY - LY.restY) * pv(p) - h end
+local function groundDeep(p, h) return math.max(LY.d0 + 40, LY.H + (LY.levelBottom - LY.camY - LY.H) * pv(p) - h) end
+local function topDeep(p) return LY.d0 + LY.BLEND * 0.5 end
+
 function Sky.render(level, camX, camY)
     Sky.punched = false
     local biome, time = Sky.biomeOf(level), Sky.timeOf(level)
@@ -335,11 +345,12 @@ function Sky.render(level, camX, camY)
     end
     local depth = Sky.depthOf(level)
     local manual = level.surfaceRow and level.surfaceRow > 0
+    LY.H, LY.camY, LY.levelTop, LY.levelBottom, LY.surfY = H, camY, levelTop, levelBottom, surfY
     if not depth and not manual then
         -- Sin profundidad: las capas de suelo se apoyan en el fondo del nivel (o la línea)
         local groundY = math.max(surfY, levelBottom)
-        drawLayers(biome, tint, camX, function(p, h) return H + (groundY - camY - H) * p - h end,
-                   function(p) return (levelTop - camY) * p end, now)
+        LY.groundY = groundY
+        drawLayers(biome, tint, camX, groundFlat, topFlat, now)
     else
         -- Con profundidad, TODO el fondo es un corte del mismo terreno, a la velocidad
         -- de la capa de superficie más cercana (pB): el paisaje se apoya en una línea
@@ -348,7 +359,6 @@ function Sky.render(level, camX, camY)
         local restY = math.floor(H * 0.78)                 -- (donde suele verse el suelo)
         -- En vertical el fondo va casi con el mundo (si no, bien hondo aún se vería el
         -- cielo); el paralaje se nota sobre todo en horizontal
-        local pv = function(p) return 0.7 + 0.4 * p end
         local pB, soil = 0, nil
         for k = #biome.layers, 1, -1 do
             local L = biome.layers[k]
@@ -358,10 +368,10 @@ function Sky.render(level, camX, camY)
                 if not soil and e and e.bottom[4] > 0 then soil = e.bottom end
             end
         end
-        soil = soil or { 0.3, 0.25, 0.2, 1 }
+        soil = soil or SOIL_DEFAULT
         local B = math.floor(restY + (surfY - camY - restY) * pv(pB))
-        drawLayers(biome, tint, camX, function(p, h) return restY + (surfY - camY - restY) * pv(p) - h end,
-                   function(p) return (levelTop - camY) * p end, now)
+        LY.restY = restY
+        drawLayers(biome, tint, camX, groundRest, topFlat, now)
         if B < H and depth then
             local SOIL, BLEND = 6 * S, 8 * S                -- franja de suelo y tramado (px)
             local top = math.max(0, B)
@@ -400,9 +410,8 @@ function Sky.render(level, camX, camY)
             end
             -- (techo de la profundidad colgando de la franja; sus capas de suelo, en el
             -- fondo del nivel, con el mismo paralaje de fondo)
-            drawLayers(depth, tint, camX,
-                       function(p, h) return math.max(d0 + 40, H + (levelBottom - camY - H) * pv(p) - h) end,
-                       function(p) return d0 + BLEND * 0.5 end, now)
+            LY.d0, LY.BLEND = d0, BLEND
+            drawLayers(depth, tint, camX, groundDeep, topDeep, now)
             -- Franja del suelo de la superficie + tramado hacia abajo
             love.graphics.setColor(soil[1] * tint[1], soil[2] * tint[2], soil[3] * tint[3], 1)
             love.graphics.rectangle('fill', 0, B, W, SOIL)

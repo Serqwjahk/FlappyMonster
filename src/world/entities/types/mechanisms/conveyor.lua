@@ -144,13 +144,17 @@ local function keepsMomentum(e)
     if e.beltMomentum ~= nil then return e.beltMomentum end
     return (e.def and e.def.category) ~= 'Enemigos'
 end
+local NO_RIDERS = {}
 local function leaving(self, now)
-    for e, v in pairs(self.riders or {}) do
+    for e, v in pairs(self.riders or NO_RIDERS) do
         if not (now and now[e]) and e.alive and e.state ~= 'carried' and not e.carriedBy and keepsMomentum(e) then
             if math.abs(e.vx or 0) < math.abs(v) or (e.vx or 0) * v < 0 then e.vx = v end
         end
     end
+    -- (dos tablas que se turnan: la de este paso y la del anterior; sin basura por paso)
+    local old = self.riders
     self.riders = now
+    if old and old ~= now then self._spareRiders = old end
 end
 
 -- Lleva a las entidades que están encima: de lado; subiendo la escalera, además, hacia arriba un peldaño a la vez
@@ -163,7 +167,7 @@ function Conv:carry(level, dt)
     local bb = self.bbox
     if not bb then bb = { self:netBounds() }; self.bbox = bb end
     local x0, y0, x1, y1 = bb[1] - 2 * T, bb[2] - 3 * T, bb[3] + 2 * T, bb[4] + T
-    for _, e in ipairs(level.liveEntities or {}) do
+    for _, e in ipairs(level.liveEntities or NO_RIDERS) do
         local ex, ey = e.x or 0, e.y or 0
         local p = ex > x0 and ex < x1 and ey > y0 and ey < y1 and e ~= self and e.def and self:rides(e)
         if p then
@@ -191,7 +195,11 @@ function Conv:carry(level, dt)
                 end
             end
             e.vx, e.facing, e.onGround = vx, f, g
-            now = now or {}
+            if not now then
+                now = self._spareRiders or {}
+                self._spareRiders = nil
+                for k in pairs(now) do now[k] = nil end
+            end
             now[e] = v
         end
     end

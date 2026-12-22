@@ -23,8 +23,10 @@ function Sim.limitOf(level) return (level and level.timeLimit) or Sim.TIME_LIMIT
 
 -- Antes de mover a los jugadores: los cuerpos sólidos (jefes, cajas, platillos) y lo que sopla
 function Sim.bodies(level, entities)
-    level.solidBodies = Entities.solidBodies(entities)
-    level.pushers = Push.collect(entities)
+    -- (listas propias del paso, reutilizadas: el bot pone las suyas en solidBodies / pushers y no se tocan)
+    level._solidBuf = Entities.solidBodies(entities, level._solidBuf)
+    level._pushBuf = Push.collect(entities, level._pushBuf)
+    level.solidBodies, level.pushers = level._solidBuf, level._pushBuf
 end
 
 -- Dónde reaparece quien murió: con cámara automática, en el centro de lo que se ve; en una zona de jefe con el suelo

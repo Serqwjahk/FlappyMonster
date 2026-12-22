@@ -169,10 +169,22 @@ function MenuKit.stepperSide(r, x) return x < r.x + r.w / 2 and -1 or 1 end
 local CUR_S, CUR_GAP = 4, 10            -- escala del dibujo; px entre el cursor y el botón
 local cursorImg
 local occupied, queued = {}, {}
+-- (las tablas de los rectángulos se reutilizan de un fotograma a otro: sin basura por fotograma)
+local pool = {}
+local function take()
+    local t = pool[#pool]
+    if t then pool[#pool] = nil; return t end
+    return {}
+end
+local function recycle(list)
+    for i = #list, 1, -1 do pool[#pool + 1] = list[i]; list[i] = nil end
+end
 
 function MenuKit.occupy(x, y, w, h)
-    if #occupied > 512 then occupied = {} end            -- (pantallas que no llaman a flush: arneses sueltos)
-    occupied[#occupied + 1] = { x = x, y = y, w = w, h = h }
+    if #occupied > 512 then recycle(occupied) end        -- (pantallas que no llaman a flush: arneses sueltos)
+    local r = take()
+    r.x, r.y, r.w, r.h = x, y, w, h
+    occupied[#occupied + 1] = r
 end
 
 local function overlaps(a, b) return a.x < b.x + b.w and b.x < a.x + a.w and a.y < b.y + b.h and b.y < a.y + a.h end
@@ -180,7 +192,9 @@ local function inside(a, b) return a.x >= b.x and a.y >= b.y and a.x + a.w <= b.
 
 -- Pide el cursor junto al botón (x, y, w, h); t = tiempo (anima), a = transparencia
 function MenuKit.marker(x, y, w, h, t, a)
-    queued[#queued + 1] = { x = math.floor(x), y = math.floor(y), w = math.floor(w), h = math.floor(h), t = t or 0, a = a or 1 }
+    local m = take()
+    m.x, m.y, m.w, m.h, m.t, m.a = math.floor(x), math.floor(y), math.floor(w), math.floor(h), t or 0, a or 1
+    queued[#queued + 1] = m
 end
 
 -- Dónde va el cursor de un botón: x, y (esquina del dibujo ya girado), lado ('left' = a su izquierda...) o nil
@@ -234,7 +248,7 @@ function MenuKit.flush()
         end
     end
     love.graphics.setColor(1, 1, 1, 1)
-    queued, occupied = {}, {}
+    recycle(queued); recycle(occupied)
 end
 
 -- El rótulo de arriba. Con letras que la fuente pixel no tiene (nombres de sala), el texto va en la fuente normal
@@ -312,8 +326,8 @@ function MenuKit.optionsWindow(title, labels, colors, sel, a, o)
 end
 
 function MenuKit.dim(a)
-    occupied = {}                 -- (lo de debajo queda tapado: ya no estorba al cursor; los cursores pedidos, tampoco salen)
-    queued = {}
+    recycle(occupied)             -- (lo de debajo queda tapado: ya no estorba al cursor; los cursores pedidos, tampoco salen)
+    recycle(queued)
     love.graphics.setColor(0.03, 0.04, 0.1, a or 0.6)
     love.graphics.rectangle('fill', 0, 0, WINDOW_W, WINDOW_H)
     love.graphics.setColor(1, 1, 1, 1)

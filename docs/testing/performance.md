@@ -203,6 +203,26 @@ bosque_interruptores, santuario_del_compas identical; ciudadela_cangrejos, nubes
 caldera_roja ≤ 13/255 in the heat shimmer; laberinto_submarino and lago_helado differ as much as two runs WITHOUT the
 cache do (their shots are not fully repeatable).
 
+**Garbage round 2 (0.5.349)**, `perf EDGE=simple JIT=0`, KB per frame before → after: ciudadela_cangrejos 8.9 → 2.3,
+caldera_roja 7.6 → 3.3; laberinto_submarino 2.9, mente_espejo 2.6. Rule used everywhere: a table that the caller only
+LOOKS AT right away (a box, a list of boxes, a list of events) is reused — per instance, per level or per module —;
+one that is kept (stored, compared next frame) is not. Fixed:
+- the player's box without `into` in the Gummy with a helmet, the oxygen vents, the goal check and the hidden blocks
+  (plus the hidden blocks' `touched` set), `Carry.reachable`, the iceberg's drawing;
+- the Crabby's (and the ice Crabby's) spike box and its list: per instance (`Crabby:hazardList`);
+- `Sim.bodies`: `level.solidBodies` / `level.pushers` refilled in place (`level._solidBuf` / `_pushBuf`; the bot still
+  sets its own lists there); the geyser's `bodyParts` and `findLoad` (no closure per call); the conveyor's riders
+  (two sets that take turns);
+- `BossZones` controller: its events and players lists and the safe-spot pairs;
+- `Sky.render`: the ground / top functions are fixed functions reading a parameter table (were 2–4 closures a frame);
+- HUD: `HudRects` and `MenuKit` (occupied / queued rects) reuse their tables; `Clip` reuses its stack entries;
+  `CollectHud` and the score / lives texts are rebuilt only when the number changes; `BackPlane` asked
+  `getSystemLimits()` (a new table) every frame; `TouchControls` built an empty state every frame off mobile;
+  `Crawler.move` built its undo copy per call.
+Screenshots (`level_shots FIXED=1 SCALE=1 EDGE=simple`) against 0.5.348: the same except torch glows, ≤ 9/255 on a few
+hundred pixels (the order flickering lights take random numbers follows memory addresses, which moved); `hud_layout`:
+the HUD strip identical.
+
 ## Outline copies recorded once (0.5.348)
 
 The simple contrast edge (`src/fx/Edge.lua`, Switch / Android) drew every outlined character 9 times: 8 shifted flat

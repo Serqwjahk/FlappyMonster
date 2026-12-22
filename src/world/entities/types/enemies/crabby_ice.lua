@@ -71,11 +71,11 @@ end
 
 function Ice:getHazardBoxes()
     if self.cover == 'snow' then return nil end
-    local b = self:getSpikeHitbox()
+    local b = self:getSpikeHitbox(self._hzBox)
     if not b then return nil end
-    b.part = 'spike'
+    b.part, b.effect, b.dmg = 'spike', nil, nil
     if self.cover == 'icicle' then b.effect, b.dmg, b.part = 'hurt', ICICLE_DMG, 'ice' end
-    return { b }
+    return self:hazardList(b)
 end
 
 -- (el carámbano: además del daño, empujón hacia fuera)

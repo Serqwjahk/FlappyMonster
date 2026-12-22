@@ -27,7 +27,7 @@ local THROW_VX = 430       -- px/s hacia delante al lanzar (+ la mitad de lo que
 local THROW_VY = -330
 local THROW_SAFE = 0.5     -- s en los que lo lanzado no golpea a quien lo lanzó
 
-local OB = {}
+local OB, EB = {}, {}
 local function overlap(a, b, m)
     return a.x - m < b.x + b.w and a.x + a.w + m > b.x and a.y - m < b.y + b.h and a.y + a.h + m > b.y
 end
@@ -44,7 +44,7 @@ function Carry.reachable(pa, entities)
     local pb = pa:getOuterBounds(OB)
     local best, bd
     for _, e in pairs(entities or {}) do
-        if Carry.canTake(e) and overlap(pb, e:getOuterBounds(), REACH) then
+        if Carry.canTake(e) and overlap(pb, e:getOuterBounds(EB), REACH) then
             local d = math.abs(e.x - pa.x) + math.abs(e.y - pa.y)
             if not bd or d < bd then best, bd = e, d end
         end

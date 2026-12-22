@@ -180,6 +180,7 @@ function DecoFx.update(d, dt)
     end
 end
 
+local WHITE = { 1, 1, 1 }
 function DecoFx.draw(d, sx, sy)
     local list = d.fx
     if not list then return end
@@ -193,7 +194,7 @@ function DecoFx.draw(d, sx, sy)
             local f = p.frame or s:at(p.t)                 -- (un paso fijo — variante al azar —, o el que diga su reloj)
             local x = p.x + (p.wob and math.sin(p.t * 3 + p.wph) * p.wob or 0)
             if p.add then love.graphics.setBlendMode('add') end
-            local c = p.color or { 1, 1, 1 }
+            local c = p.color or WHITE
             love.graphics.setColor(c[1], c[2], c[3], a)
             s:draw(f, math.floor(sx + x), math.floor(sy + p.y), 0, p.scale or 3)
             if p.add then love.graphics.setBlendMode(mode, am) end

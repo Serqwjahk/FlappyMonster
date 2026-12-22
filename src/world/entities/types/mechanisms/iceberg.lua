@@ -268,8 +268,9 @@ end
 function Iceberg:netRest() self:resetToHome(); self.state = 'ground' end
 
 -- ── Dibujo ────────────────────────────────────────────────────────────────────
+local RB = {}                    -- (caja de trabajo del dibujo)
 function Iceberg:render(camX, camY)
-    local b = self:getOuterBounds()
+    local b = self:getOuterBounds(RB)
     local dx = 0
     if self.state == 'warn' then dx = (math.floor(love.timer.getTime() * 22) % 2 == 0) and -S or S end   -- (tiembla)
     local img = art(self.hT or 1, self.wT or 1, self.variant or 1)

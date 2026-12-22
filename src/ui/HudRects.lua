@@ -15,11 +15,18 @@
 local HudRects = {}
 
 local list = {}
+local pool = {}             -- (las tablas de los fotogramas anteriores se reutilizan: sin basura por fotograma;
+                            --  quien lee list() lo hace en el momento)
 
-function HudRects.clear() for i = #list, 1, -1 do list[i] = nil end end
+function HudRects.clear()
+    for i = #list, 1, -1 do pool[#pool + 1] = list[i]; list[i] = nil end
+end
 
 function HudRects.add(name, x, y, w, h)
-    list[#list + 1] = { name = name, x = math.floor(x), y = math.floor(y), w = math.floor(w), h = math.floor(h) }
+    local r = pool[#pool]
+    if r then pool[#pool] = nil else r = {} end
+    r.name, r.x, r.y, r.w, r.h = name, math.floor(x), math.floor(y), math.floor(w), math.floor(h)
+    list[#list + 1] = r
     return y + h
 end
 
