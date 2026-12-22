@@ -115,6 +115,10 @@ and the clock (animated tiles are detected and stay live by themselves); if its 
   grey boulder with black cracks bursting from the centre, unlike the dark stone and the brown brick). First used in
   `pradera_explosiva`. Test: `mechanics roca_bomba`.
 
+- **Mirror glass** (`glass`, id 82, 2026-12-22): solid; night-blue glass panels with a light frame and diagonal
+  reflections, a light rim on top (skin: `glass.png` 2x2 + `glass_top.png`, `tools/art/world/make_mirror_glass.py
+  --apply`; sounds like `frost_stone`). The floor, platforms and back wall (background plane) of the Mirror's phase-2
+  glass arena under `ruta_del_espejo` ([mirror](../bosses/mirror.md)).
 - **Suspicious sand** (`sus_sand`, id 75, 2026-12-16): breakable sand with dug marks that hides what is placed in its
   cell (`buries = true`); breaking it pops the thing out. See [carry-and-push](carry-and-push.md#the-key-suspicious-sand-and-the-key-door-2026-12-16-the-user).
 - **Packed snow hides things too** (`packed_snow`, id 37, `buries = true`, 2026-12-16, world 5 of the rework): what is

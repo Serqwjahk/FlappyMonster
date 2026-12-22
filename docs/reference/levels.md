@@ -70,7 +70,7 @@ Every file in `assets/levels/` (81). **Story** = world number, world id and posi
 | `rebote_real` | Rebote Real / Royal Bounce | 34x12 |  | koth | `costa_bonus` |  | forest · 1 point zone |
 | `reino_gummy` | Reino Gummy / Gummy Kingdom | 122x15 | 1 pradera · boss |  | `pradera_2` | `megagummy` | meadow |
 | `rio_revuelto` | Río Revuelto / The Churning River | 160x28 | 3 jungla · 2 | race, hide | `jungla_2` |  | jungle dusk · floods |
-| `ruta_del_espejo` | Ruta del Espejo / Mirror Route | 134x15 | 9 final · boss |  | `volcan_2` | `mirror` | volcano night |
+| `ruta_del_espejo` | Ruta del Espejo / Mirror Route | 134x28 | 9 final · boss |  | `volcan_2` | `mirror` | volcano night |
 | `santuario_del_compas` | El Santuario del Compás / Sanctuary of the Beat | 130x32 | 8 estelar · boss | race | `estelar_pulsar` | `orrery` | starway night |
 | `senda_del_dosel` | Senda del Dosel / The Canopy Trail | 170x28 | 3 jungla · 1 | race | `jungla_1` |  | jungle day |
 | `taller_trampas` | Taller de Trampas / Trap Workshop | 60x17 | 4 fortaleza · 3 |  | `fortaleza_1` |  | fortress · depth cave |

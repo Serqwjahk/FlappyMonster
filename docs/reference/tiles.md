@@ -83,6 +83,7 @@ Every tile registered in `src/world/tiles/Tiles.lua`. **Id** is stored in the le
 | 79 | `cave_pillar_broken` | Columna rota | Terreno | solid | stone | joins `cave_pillar` |
 | 80 | `cave_window` | Hornacina gastada | Terreno | solid | stone | joins `ground` |
 | 81 | `cave_ledge` | Repisa gastada (traspasable) | Plataformas | oneway (drop-through) | stone | partial hitbox |
+| 82 | `glass` | Cristal de espejo | Terreno | solid | frost_stone | joins `ground` |
 
 ## Materials
 

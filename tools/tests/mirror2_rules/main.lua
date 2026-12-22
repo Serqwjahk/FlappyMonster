@@ -5,6 +5,7 @@
 --   ganchos_evento  fakeClear → UN evento boss_clear con fake = true; la zona sigue en pelea
 --   ganchos_zona2   un jefe con zone2 = 2 está en las dos zonas; la zona 2 espera (no se da por superada)
 --   ganchos_lluvia  level.helpRain = {zone, food 3, lives 2} → 3 manzanas y 2 vidas cayendo en esa zona en 1 s
+--   arena2          ruta_del_espejo: la zona 2 debajo (cols 92-109, filas 16-26), suelo de cristal (26-28), el Espejo con zone2 = 2, suelo de cámara
 --   tools/tests/run.sh mirror2_rules   (CASE=nombre)
 io.stdout:setvbuf('no')
 love.filesystem.setSymlinksEnabled(true)
@@ -146,7 +147,32 @@ function cases.ganchos_lluvia()
         ('manzanas %d · vidas %d · pedido consumido=%s'):format(food, lives, tostring(level.helpRain == nil)))
 end
 
-local ORDER = { 'ganchos_hp', 'ganchos_falsa', 'ganchos_evento', 'ganchos_zona2', 'ganchos_lluvia' }
+-- ── El nivel real ──────────────────────────────────────────────────────────────
+local json = require 'libs/json'
+local LEVEL = 'assets/levels/ruta_del_espejo.json'
+local function realLevel() return build(json.decode(love.filesystem.read(LEVEL))) end
+
+function cases.arena2()
+    local level, es, m = realLevel()
+    local z2
+    for _, z in ipairs(level.bossZones) do if z.id == 2 then z2 = z end end
+    check('arena2', z2 ~= nil and z2.col == 92 and z2.row == 16 and z2.w == 18 and z2.h == 11,
+        'zona 2: ' .. (z2 and ('col %d fila %d %dx%d'):format(z2.col, z2.row, z2.w, z2.h) or 'no hay'))
+    local glass = true
+    for c = 92, 109 do for r = 26, 28 do if level:getDef(c, r).name ~= 'glass' then glass = false end end end
+    check('arena2', glass, 'suelo de cristal en las filas 26-28')
+    local old = true
+    for c = 92, 109 do if level:getDef(c, 13).collision ~= 'solid' then old = false end end
+    check('arena2', old, 'el suelo de la zona 1 sigue entero (solo lo rompe el giro)')
+    check('arena2', m and tonumber(m.props.zone2) == 2, 'el Espejo: zone2 = ' .. tostring(m and m.props.zone2))
+    -- (el suelo de la cámara: fuera de las zonas no se ve por debajo de la fila 15, como antes; dentro de la 2, sí)
+    local maxY = level:viewMaxY()
+    local _, zy = BossZones.cameraTarget(level, 100 * T, 20 * T)
+    check('arena2', maxY == 15 * T - WINDOW_H and zy and zy > maxY,
+        ('cámara: tope fuera %s (fila 15 = %d) · en la zona 2 %s'):format(tostring(maxY), 15 * T - WINDOW_H, tostring(zy)))
+end
+
+local ORDER = { 'ganchos_hp', 'ganchos_falsa', 'ganchos_evento', 'ganchos_zona2', 'ganchos_lluvia', 'arena2' }
 function love.load()
     local only = os.getenv('CASE')
     for _, name in ipairs(ORDER) do

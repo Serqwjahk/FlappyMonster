@@ -512,7 +512,7 @@ function BossZones.viewOf(level, x, y)
     local zx, zy = BossZones.cameraTarget(level, x, y)
     if zx then return zx, zy end
     return math.max(0, math.min(level.widthPx - WINDOW_W, x - WINDOW_W / 2)),
-           math.max(0, math.min(level.heightPx - WINDOW_H, y - WINDOW_H / 2))
+           math.max(0, math.min(level:viewMaxY(), y - WINDOW_H / 2))
 end
 
 -- Suavidad de la cámara (CAM_LERP × esto): al pasar de la vista fija de una zona a seguir al jugador, o al revés,

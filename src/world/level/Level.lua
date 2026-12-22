@@ -303,6 +303,9 @@ function Level.fromData(lvl, difficulty)
     -- (lo de una familia de isla con isla 'auto' / otra: el tipo de esa isla — src/world/level/Isles.lua)
     require('src/world/level/Isles').resolveAll(self, EntityTypes.normalize, type(lvl.scenes) == 'table' and lvl.scenes or nil)
     self.depth, self.surfaceRow = lvl.depth, tonumber(lvl.surfaceRow)                    -- (fondo de profundidad y su línea)
+    -- (SUELO DE LA CÁMARA, fila: fuera de las zonas de jefe la cámara no enseña nada por debajo — ruta_del_espejo tiene
+    --  debajo la arena de cristal de la fase 2 del Espejo y el resto del nivel se ve como antes —; Level:viewMaxY)
+    self.cameraFloor = tonumber(lvl.cameraFloor)
     -- (OSCURIDAD que se funde: 0..1 sobre `dark` — la pone quien encienda / apague las luces, p. ej. un evento)
     self.darkness  = self.dark and 1 or 0
     self.followScenes = lvl.followScenes == true       -- (la escena la decide la columna del jugador: Scenes.follow)
@@ -719,5 +722,13 @@ require('src/world/level/LevelWater')(Level, P)
 require('src/world/level/LevelRender')(Level, P)
 loadWaterShader, loadBubbleImgs, loadVentImg, VENT_NORM_SPAWN_MIN, VENT_NORM_SPAWN_MAX = P.loadWaterShader, P.loadBubbleImgs, P.loadVentImg, P.VENT_NORM_SPAWN_MIN, P.VENT_NORM_SPAWN_MAX
 VENT_OXY_DELAY_MIN, VENT_OXY_DELAY_MAX, findWaterBodies = P.VENT_OXY_DELAY_MIN, P.VENT_OXY_DELAY_MAX, P.findWaterBodies
+
+-- Lo más abajo que puede estar la cámara (su borde de arriba) fuera de una zona de jefe: el final del nivel, o su suelo de
+-- cámara (`cameraFloor`) si lo tiene. Dentro de una zona manda la zona (BossZones.cameraTarget)
+function Level:viewMaxY()
+    local bottom = self.heightPx
+    if self.cameraFloor and self.cameraFloor > 0 then bottom = math.min(bottom, self.cameraFloor * TILE_PX) end
+    return bottom - WINDOW_H
+end
 
 return Level

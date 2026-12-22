@@ -8,6 +8,15 @@ copies you; on top of that it has arena attacks (floating mirror portal, platfor
 **Music:** `mirror_boss`. **Harnesses:** `boss_sim LEVEL=assets/levels/ruta_del_espejo.json`,
 `online_boss LEVEL=tools/tests/online_boss/espejo.json`. Its shard is the last one: picking it up starts the ending.
 
+## Phase 2 (2026-12-22, being built)
+
+Design [mirror-phase-2](../design/mirror-phase-2.md), plan [mirror-phase-2-plan](../design/mirror-phase-2-plan.md).
+- **The glass arena:** `ruta_del_espejo` grew from 15 to 28 rows (`tools/levelgen/mirror_phase2_arena.py`, run once;
+  it refuses a second run): zone 2 = cols 92-109, rows 16-26, glass floor (tile `glass`) rows 26-28, two glass
+  platforms on row 23 (cols 95-98, 103-106), a glass back wall on the background plane, basalt around. The old arena's
+  floor (rows 13-15) is what the twist breaks. `cameraFloor` 15 keeps the rest of the level framed as before. The
+  Mirror's props: `zone2` 2, `hp2` 10, `hp2PerPlayer` 2; zone 2 music `mirror_boss_2`.
+
 ## Behaviour
 
 - **0.5.307 — back to 0.5.300.** The 0.5.301 change (C4 of [boss-balance-2026-12-r2](../design/boss-balance-2026-12-r2.md): hittable only after a missed dive, never re-perching where it landed) and its 0.5.303 difficulty profile were REVERTED. The user: "practically NEVER can I hit it, that is not only unfair, it makes no sense; before they were even better: they baited the ground pound, teleported on top and crushed you". The crouch the user saw when landing on it was the copy of their own ↓ (it replays the player's inputs with a delay), not a counter; with the invulnerability it looked like one.

@@ -473,11 +473,11 @@ function AdventureState:updateCamera(dt)
     -- (una minicinemática manda en la cámara: src/ui/Showcase.lua)
     if self.showcase then
         local hx = math.max(0, math.min(self.level.widthPx - WINDOW_W, self.player.x - WINDOW_W / 2))
-        local hy = math.max(0, math.min(self.level.heightPx - WINDOW_H, self.player.y - WINDOW_H / 2))
+        local hy = math.max(0, math.min(self.level:viewMaxY(), self.player.y - WINDOW_H / 2))
         local cx, cy = self.showcase:update(dt, hx, hy)
         if cx then
             self.camX = math.max(0, math.min(self.level.widthPx - WINDOW_W, cx))
-            self.camY = math.max(0, math.min(self.level.heightPx - WINDOW_H, cy))
+            self.camY = math.max(0, math.min(self.level:viewMaxY(), cy))
             return
         end
         self.showcase, self.player.reading = nil, nil
@@ -509,7 +509,7 @@ function AdventureState:updateCamera(dt)
     targetX = targetX + self._pull * TILE_PX
 
     targetX = math.max(0, math.min(self.level.widthPx  - WINDOW_W, targetX))
-    targetY = math.max(0, math.min(self.level.heightPx - WINDOW_H, targetY))
+    targetY = math.max(0, math.min(self.level:viewMaxY(), targetY))
     -- Dentro de una zona de jefe la cámara se queda fija en ella
     local zx, zy = BossZones.cameraTarget(self.level, self.player.x, self.player.y)
     if zx then targetX, targetY = zx, zy end
