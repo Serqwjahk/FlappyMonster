@@ -204,7 +204,9 @@ local function fight1(col)
     m:startFight(1)
     return level, es, m, pa, ctl
 end
+local AUTO_RAIN = true                  -- (las recompensas de la falsa victoria se recogen solas: el Espejo las espera)
 local function stepC(level, es, pa, ctl, evs)
+    if AUTO_RAIN then for _, e in ipairs(level.helpRainItems or {}) do e.alive = false end end
     step(level, es, pa)
     for _, ev in ipairs(ctl:update(DT)) do evs[#evs + 1] = { type = ev.type, zone = ev.zone, fake = ev.fake } end
 end
@@ -612,6 +614,10 @@ function cases.aspecto()
     shot(level, es, m, pa, 'fase 2: orbita con un hueco')
     m.state, m.volleyT = 'fight', 999
     runUntil(level, es, pa, ctl, evs, 3, function()
+        for _, sh in ipairs(m.shards) do if sh.st == 'aim' and sh.t > 0.6 then return true end end
+        return false end)
+    shot(level, es, m, pa, 'apunta (aviso)')
+    runUntil(level, es, pa, ctl, evs, 3, function()
         for _, sh in ipairs(m.shards) do if sh.st == 'fly' then return true end end
         return false end)
     for _ = 1, 6 do stepC(level, es, pa, ctl, evs) end
@@ -737,8 +743,96 @@ function cases.plataformas()
     check('plataformas', okAll, table.concat(msg, ' · '))
 end
 
+-- La arena de la fase 1 se rompe ENTERA (suelo y plataformas): nadie se queda arriba ni reaparece ahí
+function cases.sin_plataformas()
+    local level, es, m, pa, ctl = fight1()
+    kill(m)
+    local evs = {}
+    runUntil(level, es, pa, ctl, evs, 22, function() return floorGone(level) end)
+    local z1, left = zoneById(level, 1), 0
+    for c = z1.col, z1.col + z1.w - 1 do
+        for r = z1.row, 15 do if level:getDef(c, r).collision ~= 'none' then left = left + 1 end end
+    end
+    check('sin_plataformas', floorGone(level) and left == 0, ('suelo roto=%s · casillas que quedan en la zona 1: %d'):format(
+        tostring(floorGone(level)), left))
+end
+
+-- Vuelve cuando se han recogido TODAS las recompensas de la falsa victoria (no antes)
+function cases.recompensas()
+    local level, es, m, pa, ctl = fight1()
+    AUTO_RAIN = false
+    kill(m)
+    local evs = {}
+    runUntil(level, es, pa, ctl, evs, 8, function() return m.state == 'fake_gone' end)
+    runUntil(level, es, pa, ctl, evs, m.P2.FAKE_GONE + 3, function() return m.state ~= 'fake_gone' end)
+    local items = level.helpRainItems or {}
+    local alive = 0
+    for _, e in ipairs(items) do if e.alive then alive = alive + 1 end end
+    local waited = m.state == 'fake_gone'
+    for _, e in ipairs(items) do e.alive = false end         -- (las recoge)
+    local rose = runUntil(level, es, pa, ctl, evs, 0.5, function() return m.state == 'rise' end)
+    AUTO_RAIN = true
+    check('recompensas', #items == 4 and alive == 4 and waited and rose,
+        ('recompensas %d (sin recoger %d) · espera pasados %.0f s=%s · al recogerlas vuelve=%s'):format(#items, alive,
+            m.P2.FAKE_GONE + 3, tostring(waited), tostring(rose)))
+end
+
+-- En la fase 2 sus plataformas (y su cristal) son las de la arena de cristal, no las de arriba
+function cases.plataformas2()
+    local level, es, m, pa, ctl = fight1()
+    local p1 = #m:arenaPlatforms(level)                     -- (en la fase 1 las usa: saltos y ataques desde ellas)
+    m:glass(level)
+    kill(m)
+    local evs = {}
+    local z2 = zoneById(level, 2)
+    runUntil(level, es, pa, ctl, evs, 26, function() return z2.state == 'fight' end)
+    local plats, inside = m:arenaPlatforms(level), true
+    for _, p in ipairs(plats) do if p.top < z2.y0 or p.top > z2.y1 then inside = false end end
+    check('plataformas2', p1 > 2 and #plats == 2 and inside and m:glass(level) == nil, ('fase 1: %d · fase 2: %d, todas en la zona 2=%s · cristal de la zona 1=%s'):format(p1, #plats, tostring(inside), tostring(m:glass(level) ~= nil)))
+end
+
+-- Un fragmento que sale de fuera de la zona no se clava en su borde al entrar
+function cases.disparo_fuera()
+    local level, es, m, pa, ctl, evs = fight2()
+    still(m)
+    local z2 = zoneById(level, 2)
+    local sh = m.shards[1]
+    sh.st, sh.t, sh.x, sh.y, sh.vx, sh.vy = 'fly', 0, (z2.x0 + z2.x1) / 2, z2.y0 - 100, 0, 500
+    for _ = 1, 20 do stepC(level, es, pa, ctl, evs) end
+    check('disparo_fuera', sh.st == 'fly' and sh.y > z2.y0 + 40, ('entra volando: %s a %d px del borde'):format(sh.st, sh.y - z2.y0))
+end
+
+-- Las ráfagas avisan: el fragmento sale de la órbita y se queda quieto AIM_T s (≥ 0,8) apuntando a un punto fijo; luego
+-- vuela hacia ESE punto (aunque el jugador se mueva) y más despacio (≤ 600 px/s)
+function cases.aviso()
+    local level, es, m, pa, ctl, evs = fight2()
+    pa.x, pa.y = m.zone.x0 + 3 * T, m.zone.y1 - 40
+    m.volleyT = 999
+    local sh, t0, x0, y0
+    for _ = 1, 120 do
+        stepC(level, es, pa, ctl, evs)
+        for _, s2 in ipairs(m.shards) do if s2.st == 'aim' then sh = s2 end end
+        if sh then break end
+    end
+    if not sh then check('aviso', false, 'no apunta'); return end
+    x0, y0 = sh.x, sh.y
+    local tx, ty = sh.tx, sh.ty
+    pa.x = pa.x + 5 * T                                       -- (el jugador se aparta)
+    local still2, n = true, 0
+    while sh.st == 'aim' and n < 200 do
+        stepC(level, es, pa, ctl, evs); n = n + 1
+        if sh.st == 'aim' and (math.abs(sh.x - x0) > 0.5 or math.abs(sh.y - y0) > 0.5) then still2 = false end
+    end
+    local aimT = n / 60
+    local spd = math.sqrt((sh.vx or 0) ^ 2 + (sh.vy or 0) ^ 2)
+    local dirOk = tx and ((tx - x0) * sh.vx + (ty - y0) * sh.vy) / (math.max(1, math.sqrt((tx - x0) ^ 2 + (ty - y0) ^ 2)) * math.max(1, spd)) > 0.99
+    check('aviso', still2 and aimT >= 0.8 and sh.st == 'fly' and spd <= 600 and dirOk,
+        ('quieto apuntando=%s · %.2f s · vuela=%s a %d px/s · hacia el punto fijado=%s'):format(tostring(still2), aimT,
+            tostring(sh.st == 'fly'), spd, tostring(dirOk)))
+end
+
 local ORDER = { 'ganchos_hp', 'ganchos_falsa', 'ganchos_evento', 'ganchos_zona2', 'ganchos_lluvia', 'arena2', 'plataformas', 'falsa', 'falsa_pound', 'falsa_inmune', 'giro', 'suelo',
-                'vuelve', 'sincro', 'caida', 'caida_plataforma', 'caida_muerte', 'derrota', 'orbita', 'escudo', 'vuela_duele', 'hueco', 'disparo', 'recall', 'recall_siempre', 'reintento', 'muros', 'salida', 'aspecto' }
+                'vuelve', 'sincro', 'caida', 'caida_plataforma', 'caida_muerte', 'derrota', 'orbita', 'escudo', 'vuela_duele', 'hueco', 'disparo', 'recall', 'recall_siempre', 'sin_plataformas', 'recompensas', 'plataformas2', 'disparo_fuera', 'aviso', 'reintento', 'muros', 'salida', 'aspecto' }
 function love.load()
     local only = os.getenv('CASE')
     for _, name in ipairs(ORDER) do

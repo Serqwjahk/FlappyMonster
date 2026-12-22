@@ -6,19 +6,20 @@
 --   'fake_down'  DEATH_HOLD s: quieto entre explosiones, en rojo (Boss 'dying_hold'); la música de la pelea sigue
 --   'fake_fall'  salta y cae fuera de la pantalla con los ojos en X (Boss 'dying_fall'); al irse, la zona da un falso
 --                «¡jefe derrotado!» (fakeClear) y llueven comida y vidas (level.helpRain, bossdrops)
---   'fake_gone'  FAKE_GONE s: no está; suena la música del nivel, sin barras (holdMusic 'level', hidesFight) y su
---                fragmento de mentira sube y flota donde murió (solo dibujo)
+--   'fake_gone'  no está; suena la música del nivel, sin barras (holdMusic 'level', hidesFight); vuelve cuando han
+--                pasado FAKE_GONE s Y se han recogido todas las recompensas (level.helpRainItems)
 --   'rise'       de la nada VUELVE A SALIR DEL SUELO (el salto de su entrada: Mirror:updateIntro) y empieza la intro de
 --                la música de la fase 2 (holdMusic → la de la zona 2); riseAt = su reloj en ese momento
---   'twist'      TWIST s: de pie, el fragmento vuela a él y luego los de los jugadores (solo dibujo: la partida no
---                cambia) y se ríe
+--   'twist'      TWIST s: de pie, los fragmentos de los jugadores vuelan a él (solo dibujo: la partida no cambia) y
+--                se ríe (el usuario: sin el fragmento de mentira donde murió)
 --   'break'      salta y cae en ground pound: el suelo de su arena se hace añicos (cambios de tile 'set'), su zona queda
 --                superada SIN evento y los puntos de reaparición pasan a la zona 2
 --   'fall2'      cae con todos a la arena de cristal y espera a que estén dentro: entonces la zona 2 empieza su pelea
 --                (Boss.startFight → onFightStart → startPhase2) con la vida de `hp2` / `hp2PerPlayer` (fightHp)
 -- LA FASE 2: EL ESCUDO DE FRAGMENTOS (el usuario, 2026-12-22: «como el jefe de Sonic con el escudo de burbujas»). Los 8
 -- fragmentos le giran alrededor (`shards[i].st` = 'orbit'); tocarlos solo hace rebotar. Cada VOLLEY_EVERY s dispara 1 / 2 / 3 (por
--- tercios de vida), los que dan hacia el objetivo: parpadean AIM_T s ('aim', siguen en la órbita), vuelan ('fly',
+-- tercios de vida), los que dan hacia el objetivo: salen un poco de la órbita y se quedan quietos AIM_T s apuntando a un
+-- punto fijo, con una línea de aviso ('aim'), vuelan ('fly',
 -- quitan 1) hacia donde está el objetivo al salir y se CLAVAN donde chocan ('stuck', no hacen daño): cada uno deja su
 -- HUECO en la órbita. Un pisotón / ground pound solo llega al cuerpo por un hueco (Mirror:interact: ningún fragmento
 -- en órbita a menos de GAP_ANGLE del ángulo del jugador). Golpeado, los LLAMA ('back': vuelven sin hacer daño) y gira y
@@ -46,8 +47,9 @@ local P2 = {
     SPD_HIT = 0.35,
     VOLLEY_EVERY = 2.6,      -- s entre ráfagas al empezar; −VOLLEY_HIT por golpe, mínimo VOLLEY_MIN
     VOLLEY_HIT = 0.25, VOLLEY_MIN = 1.4,
-    AIM_T = 0.4,             -- s parpadeando en la órbita antes de salir
-    SHOT_SPD = 900,          -- px/s volando
+    AIM_T = 0.9,             -- s quieto fuera de la órbita apuntando (con su línea de aviso) antes de salir
+    AIM_OUT = 22,            -- px que sale de la órbita al apuntar
+    SHOT_SPD = 560,          -- px/s volando (el usuario: a 900 y sin aviso eran casi imposibles de esquivar)
     FLY_MAX = 3,             -- s como mucho volando (luego se clava donde esté)
     BACK_SPD = 1100,         -- px/s volviendo a la órbita (sin hacer daño)
     RECALL_AFTER = 6,        -- s tras la última ráfaga sin que nadie le dé: los llama solo
@@ -139,7 +141,6 @@ function Mirror:updatePhase2(dt, level)
         if t >= self.DEATH_HOLD then
             self.state, self.deadTimer = 'fake_fall', 0
             self.vy, self.deathY = 0, self.y
-            self.fakeX, self.fakeY = self.x, self.y            -- (donde sale su fragmento de mentira)
             self:onDeathFall()
         end
     elseif st == 'fake_fall' then
@@ -156,7 +157,10 @@ function Mirror:updatePhase2(dt, level)
             end
         end
     elseif st == 'fake_gone' then
-        if t >= P2.FAKE_GONE then
+        -- (vuelve cuando se han recogido TODAS las recompensas — el usuario, 2026-12-22 —: level.helpRainItems, bossdrops)
+        local left = 0
+        for _, e in ipairs(level.helpRainItems or {}) do if e.alive then left = left + 1 end end
+        if t >= P2.FAKE_GONE and left == 0 and not level.helpRain then
             self.state, self.deadTimer, self.riseAt = 'rise', 0, self.clock
             Sound.play('mirrorTwist')
             self:onIntroStart(level, level.players)
@@ -201,17 +205,21 @@ end
 
 -- El suelo de su arena se hace añicos: de la última fila de la zona 1 hasta justo encima de la zona 2
 -- (las casillas, con sus cambios 'set' para la red; fx = los fragmentos que saltan)
+-- TODA la arena de arriba, no solo su suelo: sus plataformas también (el usuario, 2026-12-22: quien se quedaba en una
+-- se quedaba arriba, y se reaparecía en ellas)
 local function clearFloor(level, z1, z2, fx)
     local T = TILE_PX
-    local r0 = z1.row + z1.h - 1
-    local r1 = z2 and (z2.row - 1) or r0
+    local floor = z1.row + z1.h - 1
+    local r1 = z2 and (z2.row - 1) or floor
     level.brokenQueue = level.brokenQueue or {}
     for c = z1.col, z1.col + z1.w - 1 do
-        for r = r0, r1 do
+        for r = z1.row, r1 do
             if level:getRaw(c, r) ~= TILE_EMPTY then
                 level:setTileRaw(c, r, TILE_EMPTY)
                 table.insert(level.brokenQueue, { c, r, TILE_EMPTY, 'set' })
-                if fx and r == r0 and c % 2 == 0 then D.Entity.emitFx('mirror_shards', (c - 0.5) * T, (r - 0.5) * T) end
+                if fx and (r < floor or (r == floor and c % 2 == 0)) and r <= floor then
+                    D.Entity.emitFx('mirror_shards', (c - 0.5) * T, (r - 0.5) * T)
+                end
             end
         end
     end
@@ -250,6 +258,7 @@ function Mirror:retryPhase2(level)
     local y = hit and (top - feet) or (z2.y1 - feet)
     self.x, self.y, b.x, b.y, b.vx, b.vy, b.onGround = x, y, x, y, 0, 0, true
     self.home, self._landY = { x = x, y = y }, nil
+    self._plats, self._glass = nil, nil
     local sx, sy = BossZones.safeSpawn(level, z2)
     sx, sy = sx or (z2.x0 + 2 * T), sy or (z2.y1 - T)
     for _, pa in ipairs(level.players or {}) do
@@ -271,6 +280,7 @@ function Mirror:startPhase2()
         if z2 then self.zone = z2 end
         if self.zone1 and self.zone1.state ~= 'cleared' then self.zone1.state = 'cleared' end
         lv.eventCheckpointNow = 2                     -- (reintentar empieza en la fase 2)
+    self._plats, self._glass = nil, nil           -- (sus plataformas y su cristal: los de la arena de cristal, no los de arriba)
     end
 end
 
@@ -317,8 +327,7 @@ end
 
 function Mirror:recallShards()
     for _, sh in ipairs(self.shards or {}) do
-        if sh.st == 'aim' then sh.st = 'orbit'
-        elseif sh.st ~= 'orbit' then sh.st, sh.t = 'back', 0 end
+        if sh.st ~= 'orbit' then sh.st, sh.t = 'back', 0 end
     end
     self.lastVolleyT = nil
 end
@@ -344,8 +353,14 @@ function Mirror:volley(level)
     end
     table.sort(list, function(p, q) return p.d < q.d end)
     for k = 1, math.min(n, #list) do
-        local sh = self.shards[list[k].i]
+        local i = list[k].i
+        local sh = self.shards[i]
+        -- (sale un poco de la órbita y se queda ahí; el punto al que va queda fijado: el de su objetivo AHORA)
+        local dx, dy = sh.x - self.x, sh.y - self.y
+        local d = math.max(1, math.sqrt(dx * dx + dy * dy))
         sh.st, sh.t = 'aim', 0
+        sh.x, sh.y = sh.x + dx / d * P2.AIM_OUT, sh.y + dy / d * P2.AIM_OUT
+        sh.tx, sh.ty = t.x, t.y
     end
     if #list > 0 then Sound.play('glassWarn', 1.4) end
     self.volleyT, self.lastVolleyT = 0, self.clock
@@ -358,19 +373,22 @@ function Mirror:updateShards(dt, level)
     for i, sh in ipairs(self.shards) do
         local st = sh.st
         sh.t = (sh.t or 0) + dt
-        if st == 'orbit' or st == 'aim' then
+        if st == 'orbit' then
             sh.x, sh.y = self:slotPos(i)
-            if st == 'aim' and sh.t >= P2.AIM_T then
-                local t = self.target
-                local tx, ty = t and t.x or self.x, t and t.y or (self.y + 200)
+        elseif st == 'aim' then
+            if sh.t >= P2.AIM_T then
+                local tx, ty = sh.tx or self.x, sh.ty or (self.y + 200)
                 local dx, dy = tx - sh.x, ty - sh.y
                 local d = math.max(1, math.sqrt(dx * dx + dy * dy))
-                sh.st, sh.t, sh.vx, sh.vy = 'fly', 0, dx / d * P2.SHOT_SPD, dy / d * P2.SHOT_SPD
+                sh.st, sh.t, sh.vx, sh.vy, sh.inZ = 'fly', 0, dx / d * P2.SHOT_SPD, dy / d * P2.SHOT_SPD, false
                 Sound.play('mirrorWarp', 1.5, 0.5)
             end
         elseif st == 'fly' then
             sh.x, sh.y = sh.x + sh.vx * dt, sh.y + sh.vy * dt
-            local out = z and (sh.x < z.x0 or sh.x > z.x1 or sh.y < z.y0 or sh.y > z.y1)
+            local inside = z and sh.x >= z.x0 and sh.x <= z.x1 and sh.y >= z.y0 and sh.y <= z.y1
+            if inside then sh.inZ = true end
+            -- (fuera de la zona solo cuenta si ya había entrado: uno que sale de fuera no se clava en el borde)
+            local out = z and sh.inZ and not inside
             local solid = level and level:getDefAt(sh.x, sh.y).collision == 'solid'
             if out or solid or sh.t >= P2.FLY_MAX then
                 if z then
@@ -478,7 +496,8 @@ function Mirror:orbitNow()
     local out = {}
     if self.shards then
         for i, sh in ipairs(self.shards) do
-            out[#out + 1] = { i = i, x = sh.x, y = sh.y, st = sh.st, flash = sh.st == 'aim' and math.floor((sh.t or 0) * 16) % 2 == 0 }
+            out[#out + 1] = { i = i, x = sh.x, y = sh.y, st = sh.st, flash = sh.st == 'aim' and math.floor((sh.t or 0) * 16) % 2 == 0,
+                              tx = sh.tx, ty = sh.ty, t = sh.t }
         end
         return out
     end
@@ -514,17 +533,8 @@ end
 function Mirror:renderP2Front(camX, camY)
     local st, t = self.state, self.deadTimer or 0
     local bx, by = self.x - camX, self.y - camY
-    if (st == 'fake_gone' or st == 'rise') and self.fakeX then
-        local tg = (st == 'rise') and (P2.FAKE_GONE + t) or t
-        local fx, fy = self:fakeShardAt(tg)
-        drawShard(8, fx - camX, fy - camY, false, math.min(1, tg / 0.8))
-    elseif st == 'twist' then
-        if t < P2.TWIST_SHOW then
-            local k = t / P2.TWIST_SHOW
-            local fx, fy = self:fakeShardAt(P2.FAKE_GONE + 2)
-            fx, fy = fx - camX, fy - camY
-            drawShard(8, fx + (bx - fx) * k, fy + (by - fy) * k)
-        elseif t < P2.TWIST_PULL then
+    if st == 'twist' then
+        if t >= P2.TWIST_SHOW and t < P2.TWIST_PULL then
             local k = (t - P2.TWIST_SHOW) / (P2.TWIST_PULL - P2.TWIST_SHOW)
             local lv = self.levelRef
             for _, pa in ipairs(lv and lv.players or {}) do
@@ -548,19 +558,33 @@ function Mirror:renderP2Front(camX, camY)
         love.graphics.setColor(1, 1, 1, 1)
         return
     end
+    -- (la línea de aviso de los que apuntan: puntos de 4 px del fragmento al punto fijado, parpadeando, cada vez más)
+    for _, o in ipairs(self:orbitNow()) do
+        if o.st == 'aim' and o.tx then
+            local dx, dy = o.tx - o.x, o.ty - o.y
+            local d = math.sqrt(dx * dx + dy * dy)
+            local n = math.floor(d / 12)
+            local k = math.min(1, (o.t or 0) / P2.AIM_T)
+            local on = math.floor((o.t or 0) * (8 + 10 * k)) % 2 == 0
+            love.graphics.setColor(1, on and 0.25 or 0.9, on and 0.2 or 0.9, 0.6 + 0.4 * k)
+            for j = 1, n do
+                local px, py = o.x + dx * j / n - camX, o.y + dy * j / n - camY
+                love.graphics.rectangle('fill', math.floor(px / 4) * 4, math.floor(py / 4) * 4, 4, 4)
+            end
+            -- (y el punto: cuatro esquinas de 4 px)
+            love.graphics.setColor(1, 0.3, 0.25, 0.5 + 0.5 * k)
+            local mx, my = math.floor((o.tx - camX) / 4) * 4, math.floor((o.ty - camY) / 4) * 4
+            for _, cxy in ipairs({ { -12, -12 }, { 8, -12 }, { -12, 8 }, { 8, 8 } }) do
+                love.graphics.rectangle('fill', mx + cxy[1], my + cxy[2], 4, 4)
+            end
+        end
+    end
     for _, o in ipairs(self:orbitNow()) do
         if not ((o.st == 'orbit' or o.st == 'aim') and o.y < self.y) then
             drawShard(o.i, o.x - camX, o.y - camY, o.flash, o.st == 'stuck' and 0.85 or 1)
         end
     end
     love.graphics.setColor(1, 1, 1, 1)
-end
-
--- Dónde flota su fragmento de mentira `tg` s después de irse (sube en arco, como el de verdad — Shards:spawn —, y flota)
-function Mirror:fakeShardAt(tg)
-    local k = math.min(1, tg / 0.8)
-    local x, y = self.fakeX or self.x, self.fakeY or self.y
-    return x, y - 110 * (1 - (1 - k) * (1 - k)) + math.sin(tg * 3) * 6 * k
 end
 
 -- Lo que dura la risa del giro (para el dibujo: la misma animación que su risa de siempre)

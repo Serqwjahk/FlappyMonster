@@ -172,7 +172,8 @@ Generic hooks, used first by the Mirror ([mirror](mirror.md), design [mirror-pha
   waits for it instead of clearing at once; its fight starts when the players are inside, as always.
 - **Help rain** (`types/directors/bossdrops.lua`): a type whose `boss.rain` (a table or a function of the placement)
   says `{ food = n, lives = n }` gets that reserve in the level, in every difficulty; `level.helpRain = { zone = id,
-  food = n, lives = n }` drops it at once on distinct cells of the zone. Harness `mirror2_rules` (`ganchos_*`).
+  food = n, lives = n }` drops it at once on distinct cells of the zone and lists what fell in `level.helpRainItems`
+  (the Mirror waits until they are all picked up). Harness `mirror2_rules` (`ganchos_*`, `recompensas`).
 - `Boss:holdsArena()` (the zone's broken glass stays idle) while it fakes or falls.
 - `Boss:holdMusic()` (default false): while its zone is not cleared, the boss decides the music (`BossZones.music`):
   `'level'` = the level's, `BossZones.SILENCE`, or a track key (the Mirror: the level's in its fake victory, zone 2's

@@ -1087,7 +1087,6 @@ function Mirror:render(camX, camY)
     -- Antes de su entrada no está (sale de debajo de la pantalla); tampoco en la falsa victoria (se cayó: fase 2)
     if (st == 'dormant' and self.zone and not EDITOR_VIEW) or st == 'fake_gone' then
         love.graphics.setShader(); love.graphics.setColor(1, 1, 1, 1)
-        if st == 'fake_gone' then self:renderP2Front(camX, camY) end      -- (su fragmento de mentira, flotando)
         return
     end
     local laughT = self:laughTime()

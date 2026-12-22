@@ -25,12 +25,14 @@ Design [mirror-phase-2](../design/mirror-phase-2.md), plan [mirror-phase-2-plan]
   with `zone2`): the hit that would kill it in phase 1 calls `onFakeDefeat` (`Boss:holdsDeath`). ITS USUAL DEATH plays
   first (the user, 2026-12-22: "que su animación y secuencia de muerte normal se mantenga"): `fake_down` `DEATH_HOLD`
   (still, red, blasts; the fight music goes on) → `fake_fall` (jumps and falls off the screen with dead eyes) → when it
-  is gone, a fake "boss defeated" (`fakeClear`) and `level.helpRain` food 3 + life 1 → `fake_gone` 3 s (the level
-  music, no boss / player bars: `holdMusic` 'level', `hidesFight` → `BossZones.shownFight`; its fake shard rises and
-  floats where it died) → `rise` (out of nowhere it BURSTS BACK OUT OF THE FLOOR — its intro jump, `updateIntro`,
-  `mirrorTwist` — and the phase-2 music's intro starts: `holdMusic` → zone 2's track; `riseAt`) → `twist` 2 s (the fake
-  shard and the players' shards fly to it, laughs at 1.2 s) → `break` (jumps and
-  ground-pounds: zone 1's floor rows 13-15 become empty with 'set' tile changes, `mirrorFloorBreak`, zone 1 cleared
+  is gone, a fake "boss defeated" (`fakeClear`) and `level.helpRain` food 3 + life 1 → `fake_gone` (the level music,
+  no boss / player bars: `holdMusic` 'level', `hidesFight` → `BossZones.shownFight`; it comes back only when at least
+  3 s have passed AND every reward has been picked up — `level.helpRainItems`, set by `bossdrops`; harness
+  `recompensas`; no fake shard where it died: the user removed it) → `rise` (out of nowhere it BURSTS BACK OUT OF THE FLOOR — its intro jump, `updateIntro`,
+  `mirrorTwist` — and the phase-2 music's intro starts: `holdMusic` → zone 2's track; `riseAt`) → `twist` 2 s (the
+  players' shards fly to it, laughs at 1.2 s) → `break` (jumps and
+  ground-pounds: ALL of zone 1 — floor rows 13-15 and its platforms, so nobody stays or respawns up there; harness
+  `sin_plataformas` — becomes empty with 'set' tile changes, `mirrorFloorBreak`, zone 1 cleared
   WITHOUT an event, the players' respawn moves to zone 2) → `fall2` (falls; zone 2 starts its fight when everyone is
   inside AND it has landed inside AND `P2.INTRO` s have passed since it rose — the intro's exact length, so the "¡JEFE!"
   banner comes as the loop starts —, `holdsStart`; harness `vuelve`, `sincro`, `caida_plataforma`) → phase 2 (`p2`, HP from `hp2`, `level.eventCheckpointNow = 2`). During all that it is not active, the zone's
@@ -41,8 +43,13 @@ Design [mirror-phase-2](../design/mirror-phase-2.md), plan [mirror-phase-2-plan]
 - **The shard shield** (phase 2, `mirror_phase2.lua`, values in `Mirror.P2`): 8 shards orbit at `ORBIT_R` 96 px,
   1.6 rad/s (+0.35 per hit); touching one in orbit or aiming only BOUNCES you away (`recoil`; the user, 2026-12-22: the arena
   is small, if they hurt they were nearly impossible to dodge); a FLYING one = 1 HP + knockback (damage part `shard`, "Fragmento").
-  Every 2.6 s (−0.25 per hit, min 1.4) a volley of 1 / 2 / 3 shards by HP thirds, the ones facing the target: they flash
-  0.4 s in orbit (`aim`), fly at 900 px/s towards the target and STICK where they hit (harmless), each leaving a gap.
+  Every 2.6 s (−0.25 per hit, min 1.4) a volley of 1 / 2 / 3 shards by HP thirds, the ones facing the target: each
+  steps `AIM_OUT` 22 px out of the orbit and stays still `AIM_T` 0.9 s with a blinking dotted WARNING LINE to the point it
+  locked (where the target was), then flies at 560 px/s to that point (the user: at 900 px/s with no warning they were
+  nearly impossible to dodge; harness `aviso`) and STICKS where it hits (harmless), each leaving a gap. A shard that
+  starts outside the zone only sticks on leaving it after having been inside (harness `disparo_fuera`). In phase 2 its
+  platforms and broken glass are recomputed for zone 2 (`_plats`, `_glass`: it used to perch on zone 1's platforms,
+  out of sight; harness `plataformas2`).
   A stomp / ground pound reaches the body only through a gap (`Mirror:interact`: no orbiting shard within 0.5 rad of
   the player's angle). A hit recalls them (`back`, 1100 px/s, harmless); with no hit for 6 s after its last volley it
   recalls them by itself. In phase 2 it copies with ×0.6 delay and its arena attacks come ×0.8 as often. Harness

@@ -308,7 +308,8 @@ function Drops:rain(level, req)
     local z
     for _, zz in ipairs(level.bossZones or {}) do if zz.id == req.zone then z = zz end end
     if not z then return end
-    local taken = {}
+    local taken, items = {}, {}
+    level.helpRainItems = items                     -- (lo que ha caído: quien la pidió puede esperar a que se recoja)
     for _, kind in ipairs({ 'food', 'lives' }) do
         for _ = 1, req[kind] or 0 do
             local free
@@ -318,6 +319,7 @@ function Drops:rain(level, req)
             if not x then break end
             taken[math.floor(x / TILE_PX)] = true
             free:dropFromSky(x, y + TILE_PX / 2 - free.outerH / 2, LIFT[kind])
+            items[#items + 1] = free
         end
     end
     Sound.play('respawnFx', 1.3, 0.6)
