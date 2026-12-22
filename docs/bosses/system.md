@@ -159,6 +159,21 @@ Files: `src/world/systems/BossZones.lua` (zones + fight controller),
   `'bounce', vy, dirX` → `pa:bounce(vy, dirX)` pushes the player sideways
   (no riding bosses); predicted on the client via `recordBounce(vy, dir)`.
 
+## Fake defeat and second zone (a final boss's phase 2)
+
+Generic hooks, used first by the Mirror ([mirror](mirror.md), design [mirror-phase-2](../design/mirror-phase-2.md)):
+- `Boss:fightHp()` → `hp, hpPerPlayer` for `startFight` (default the props `hp` / `hpPerPlayer`): a phase 2 brings
+  its own bar.
+- `Boss:holdsDeath()` (default false): the hit that would kill it calls `Boss:onFakeDefeat()` instead of `defeat()`;
+  it stays alive and the type decides what follows.
+- `self.fakeClear = true` → the controller emits ONE `{ type = 'boss_clear', zone, fake = true }`: the usual
+  "boss defeated" banner and fanfare (single player and online, no change there), but the zone stays in `fight`.
+- Prop `zone2` (a type that offers it): `BossZones.link` also puts the boss in that zone's `bosses`, so the zone
+  waits for it instead of clearing at once; its fight starts when the players are inside, as always.
+- **Help rain** (`types/directors/bossdrops.lua`): a type whose `boss.rain` (a table or a function of the placement)
+  says `{ food = n, lives = n }` gets that reserve in the level, in every difficulty; `level.helpRain = { zone = id,
+  food = n, lives = n }` drops it at once on distinct cells of the zone. Harness `mirror2_rules` (`ganchos_*`).
+
 ## Phases and phase blocks
 
 - **Phase system** (generic, any boss): `Boss:bossPhase()` (default 1) → the controller keeps

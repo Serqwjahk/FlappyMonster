@@ -90,20 +90,37 @@ function Drops.every(level, kind)
     return 0
 end
 
+-- LLUVIA A PETICIÓN (la falsa victoria del Espejo, docs/design/mirror-phase-2.md): un jefe cuyo tipo declara
+-- `boss.rain = { food = n, lives = n }` puede pedir `level.helpRain = { zone = id, food = n, lives = n }`: cae ya,
+-- en todas las dificultades, sin mirar si hace falta. Lo que haya que reservar para eso (la mayor de cada clase)
+function Drops.rainPool(level)
+    local need = {}
+    local EntityTypes = require 'src/world/entities/base/EntityTypes'
+    for _, pl in ipairs(level.entities or {}) do
+        local t = pl.type and EntityTypes.get(pl.type)
+        local rain = t and t.boss and t.boss.rain
+        if type(rain) == 'function' then rain = rain(pl) end          -- (puede depender de la colocación)
+        if rain then
+            for kind, n in pairs(rain) do need[kind] = math.max(need[kind] or 0, n) end
+        end
+    end
+    return need
+end
+
 -- Las colocaciones que Level.fromData añade (el director y su reserva), o nada si no hay ayuda
 function Drops.placements(level)
     local z = level.bossZones and level.bossZones[1]
     if not z then return {} end
+    local rain = Drops.rainPool(level)
     local any = false
-    for _, kind in ipairs(KINDS) do if Drops.every(level, kind) > 0 then any = true end end
+    for _, kind in ipairs(KINDS) do if Drops.every(level, kind) > 0 or (rain[kind] or 0) > 0 then any = true end end
     if not any then return {} end
     local col, row = z.col, math.max(1, z.row)
     local out = { { type = 'bossdrops', col = col, row = row } }
     for _, kind in ipairs(KINDS) do
-        if Drops.every(level, kind) > 0 then
-            for _ = 1, Drops.POOL[kind] do
-                out[#out + 1] = { type = KIND_TYPE[kind], col = col, row = row, reserve = true, summonKey = Drops.KEY }
-            end
+        local n = math.max(Drops.every(level, kind) > 0 and Drops.POOL[kind] or 0, rain[kind] or 0)
+        for _ = 1, n do
+            out[#out + 1] = { type = KIND_TYPE[kind], col = col, row = row, reserve = true, summonKey = Drops.KEY }
         end
     end
     -- (orden fijo: pairs no lo es, y los índices tienen que coincidir en servidor y clientes)
@@ -116,7 +133,7 @@ end
 
 -- Dónde cae, para el jugador `pa`: la mejor casilla con suelo de la zona (lejos del jefe y de donde va a caer su
 -- ataque, a 2-6 casillas del jugador, nunca encima de él), desde arriba de la zona. nil si no encuentra
-function Drops.spot(level, z, pa)
+function Drops.spot(level, z, pa, taken)
     local T = TILE_PX
     local c0, c1 = z.col + 1, z.col + z.w - 2
     local r0, r1 = math.max(1, z.row), math.min(level.tileH - 1, z.row + z.h - 1)
@@ -139,7 +156,7 @@ function Drops.spot(level, z, pa)
             if level:isStandable(c, r) then ground = r; break end
             if d.collision ~= 'none' then break end
         end
-        if ground then
+        if ground and not (taken and taken[c - 1]) then
             local sc = 0
             for _, dx in ipairs(danger) do sc = sc + math.min(6, math.abs(dx - x) / T) * 2 end
             if pa then
@@ -241,6 +258,7 @@ function Drops:updateCustom(dt, level)
         self.lastHp[pa], self.wasDying[pa] = pa.hp, pa.dying
     end
     for kind in pairs(self.cool) do self.cool[kind] = math.max(0, self.cool[kind] - dt) end
+    if level.helpRain then self:rain(level, level.helpRain); level.helpRain = nil end
     for _, z in ipairs(level.bossZones or {}) do
         if z.state == 'fight' or (z.event and z.state == 'intro') then
             local bossHp = 0
@@ -283,6 +301,26 @@ function Drops:flappyCharge(dt, level, z)
             self.cool.charge, self.zeroT = Drops.every(level, 'charge'), 0
         end
     end
+end
+
+-- La lluvia pedida: `n` de cada clase a la vez, en casillas distintas de la zona (lejos del jefe), desde arriba
+function Drops:rain(level, req)
+    local z
+    for _, zz in ipairs(level.bossZones or {}) do if zz.id == req.zone then z = zz end end
+    if not z then return end
+    local taken = {}
+    for _, kind in ipairs({ 'food', 'lives' }) do
+        for _ = 1, req[kind] or 0 do
+            local free
+            for _, e in ipairs(self.pool[kind] or {}) do if not e.alive then free = e; break end end
+            if not free then break end
+            local x, y = Drops.spot(level, z, nil, taken)
+            if not x then break end
+            taken[math.floor(x / TILE_PX)] = true
+            free:dropFromSky(x, y + TILE_PX / 2 - free.outerH / 2, LIFT[kind])
+        end
+    end
+    Sound.play('respawnFx', 1.3, 0.6)
 end
 
 -- ¿Hay ya una de `kind` en el suelo sin coger? (no se amontonan)

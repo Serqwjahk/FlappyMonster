@@ -147,6 +147,13 @@ function BossZones.link(level, entities)
             end
             e.zone = zone
             if zone then table.insert(zone.bosses, e) end
+            -- (su SEGUNDA zona — la fase 2 de un jefe final —: también es suya, y espera por él en vez de quedar superada)
+            local z2 = tonumber(e.props.zone2) or 0
+            if z2 > 0 then
+                for _, z in ipairs(zones) do
+                    if z.id == z2 and z ~= zone then table.insert(z.bosses, e) end
+                end
+            end
         end
     end
 end
@@ -249,6 +256,13 @@ function Controller:update(dt)
             elseif z.state == 'fight' then
                 local any = false
                 for _, b in ipairs(z.bosses) do if bossAlive(b) then any = true end end
+                -- (falso «jefe derrotado»: el banner y la fanfarria de siempre, pero la zona sigue en pelea)
+                for _, b in ipairs(z.bosses) do
+                    if b.fakeClear then
+                        b.fakeClear = nil
+                        events[#events+1] = { type = 'boss_clear', zone = z.id, fake = true }
+                    end
+                end
                 -- Fase de la pelea = la más alta de sus jefes (b:bossPhase()): la usan
                 -- los bloques de fase y los objetos con `phase` (p. ej. Congeladores)
                 for _, b in ipairs(z.bosses) do

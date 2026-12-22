@@ -146,7 +146,8 @@ end
 
 function Boss:startFight(nPlayers)
     local p = self.props
-    self.hpMax = (p.hp or 1) + (p.hpPerPlayer or 0) * math.max(0, (nPlayers or 1) - 1)
+    local hp, hpPer = self:fightHp()
+    self.hpMax = (hp or 1) + (hpPer or 0) * math.max(0, (nPlayers or 1) - 1)
     -- (la dificultad: más o menos vida — src/core/Difficulty.lua; su ritmo va con Difficulty.dt)
     local D = require 'src/core/Difficulty'
     local k = D.k('bossHp') * (p.xtraPair and D.k('pairHp') or 1)      -- (dos a la vez: cada uno con menos vida)
@@ -212,6 +213,8 @@ function Boss:damage(n, kind)
     if ev then ev:onCrabHit(self, hp0 - self.hp, self.lastHitter) end
     if self.hp <= 0 then
         if ev then ev:crabDown(self); return true end                  -- (evento: no muere, lo decide el director)
+        -- (MUERTE RETENIDA: la fase 2 de un jefe final — el Espejo —; no muere, el tipo decide qué pasa)
+        if self:holdsDeath() then self.inv = 0; self:onFakeDefeat(); return true end
         self:defeat(); return true
     end
     if self.downHitState ~= self.state then self.downHitState, self.downHitT = self.state, self.deadTimer or 0 end
@@ -744,6 +747,12 @@ end
 Boss.stunnable = false                        -- ¿el ground pound lo deja KO? (Mirror: sí)
 Boss.hurtSound = 'bossHurt'                   -- sonido al recibir un golpe (cada jefe el suyo)
 function Boss:bossPhase() return 1 end        -- fase de la pelea (1..): la zona la usa (BossZones)
+-- FASE 2 DE UN JEFE FINAL (docs/bosses/system.md § Fake defeat and second zone): de dónde sale su vida al empezar una
+-- pelea; si retiene su muerte (el golpe que lo mataría llama a onFakeDefeat); `self.fakeClear = true` → la zona da un
+-- falso «jefe derrotado» (evento boss_clear con fake); la prop `zone2` lo mete también en esa zona (BossZones.link)
+function Boss:fightHp() return self.props.hp, self.props.hpPerPlayer end
+function Boss:holdsDeath() return false end
+function Boss:onFakeDefeat() end
 function Boss:isStunned() return false end   -- p. ej. estado 'ko'
 function Boss:endStun() end                  -- se despierta (tras su único golpe)
 function Boss:initBoss() end

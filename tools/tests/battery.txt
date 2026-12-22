@@ -35,6 +35,7 @@ rhythm_duel
 miniboss1_rules
 megagummy_rules
 mirrorhero_rules
+mirror2_rules
 metrogolem_rules
 orrery_rules
 icecrabby_rules
