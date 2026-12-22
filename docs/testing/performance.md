@@ -225,6 +225,11 @@ cache do (their shots are not fully repeatable).
 **Mirror marks (0.5.350):** the censor squares' 9-slice drew every cell; its centre piece is plain, so the inside of
 each square is now one stretched draw (same pixels) and only the dithered border goes cell by cell.
 
+**Water surface (0.5.351):** `Level:waterSurfaceAt` (floating icebergs, balloon fish, bubble streams) climbed the
+column in 8 px steps, asking `liquidAt` + `collisionAt` each step: ~970 tile queries per frame in arrecife_globo.
+Inside a whole liquid tile without collision every step is wet, so it jumps to the last step inside that tile (same
+result; not with solid subtiles). Update, JIT off: arrecife_globo 0.47 → 0.26 ms, jungla_colgante 0.49 → 0.31.
+
 **Outline recording with transforms, flat copies, boss poses (0.5.350):**
 - Recording (`Atlas.recordBegin`) now accepts `translate` / `scale` / `rotate` / `shear` / `origin` / `applyTransform`:
   they run for real and each recorded piece carries the transform folded into its own numbers (x, y, angle, scale,

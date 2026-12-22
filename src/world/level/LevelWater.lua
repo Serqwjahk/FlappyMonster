@@ -415,7 +415,25 @@ function Level:waterSurfaceAt(x, y, maxUp)
     if not wetAt(self, x, y) then return nil end
     local lim = y - (maxUp or 24 * TILE_PX)
     local yy = y
+    local T = TILE_PX
+    local skip = not self.subSolid                      -- (con subtiles sólidos, una casilla no es igual entera)
     while yy > lim do
+        -- (dentro de una casilla de LÍQUIDO sin choque, todos los pasos que caen en ella están mojados: se salta hasta el
+        --  último que cae dentro — el mismo resultado, sin preguntar ~8 veces por casilla; eran ~970 consultas por
+        --  fotograma en arrecife_globo —)
+        if skip then
+            local row = math.floor(yy / T)
+            local raw = self:getRaw(math.floor(x / T) + 1, row + 1)
+            if liquidOfRaw(raw) and self:getDef(math.floor(x / T) + 1, row + 1).collision == 'none' then
+                local k = math.floor((yy - row * T) / SURF_STEP)
+                local m = math.ceil((yy - lim) / SURF_STEP)
+                if k > m then k = m end
+                if k > 0 then
+                    yy = yy - k * SURF_STEP
+                    if yy <= lim then break end
+                end
+            end
+        end
         local ny = yy - SURF_STEP
         if not wetAt(self, x, ny) then
             local lo, hi = ny, yy                       -- (lo: seco o bloque; hi: agua) → media a media hasta < 1 px
