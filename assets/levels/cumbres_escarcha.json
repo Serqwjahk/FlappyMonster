@@ -74,7 +74,7 @@
   ],
   "entities": [
     {"col":11,"row":25,"type":"gummy_ice"},
-    {"col":18,"row":19,"type":"hopper"},
+    {"col":18,"row":19,"type":"gummy_ice"},
     {"col":30,"row":15,"type":"snowball"},
     {"col":25,"row":17,"type":"snowball"},
     {"col":19,"row":18,"type":"star"},
@@ -92,7 +92,7 @@
     {"col":81,"props":{"corner":{"col":104,"row":19},"dir_down":false,"dir_up":false,"gapMax":6,"power":0.8,"warn":1.2},"row":2,"type":"blizzard"},
     {"col":94,"row":11,"type":"gust"},
     {"col":95,"row":19,"type":"crabby_ice"},
-    {"col":84,"row":19,"type":"hopper"},
+    {"col":84,"row":19,"type":"gummy_ice"},
     {"col":87,"row":18,"type":"star"},
     {"col":98,"row":18,"type":"apple"},
     {"col":108,"row":29,"type":"star"},

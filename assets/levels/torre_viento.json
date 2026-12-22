@@ -135,7 +135,7 @@
     {"col":28,"row":50,"type":"gummy_ice"},
     {"col":41,"row":46,"type":"crabby_ice"},
     {"col":25,"row":42,"type":"gummy_ice"},
-    {"col":20,"row":57,"type":"hopper"},
+    {"col":6,"props":{"lane":3},"row":51,"type":"balloon"},
     {"col":13,"row":54,"type":"snowball"},
     {"col":18,"row":30,"type":"gummy_ice"},
     {"col":26,"row":28,"type":"crabby_ice"},

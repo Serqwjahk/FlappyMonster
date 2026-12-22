@@ -168,3 +168,13 @@ the solver), and the boss and flappy levels are left alone.
   only a side touch kicks), rolling forever could only be killed (now dizzy after 4 s) and stomping it while rolling
   did nothing (now dizzy, then it walks on). Also a bug: a mortar destroyed right after firing left its fire frozen in
   the air (fixed in the base: shots of flung / burst enemies keep flying).
+- 2026-12-22, the user: "sigue con el mundo de la nieve". Done in 0.6.7, waiting for the user to play it (the only sign,
+  the key one in `cumbres_escarcha`, is untouched):
+  - `cumbres_escarcha` (first of the island): its two Hoppers → Ice Gummies; no new creature.
+  - `el_teleferico`: the first Hopper (36,15) → RODILLO: kicked right it knocks out the Snowball on the same ledge
+    before the cable car; the other three Hoppers → Ice Gummies (Gust and Gummy left).
+  - `torre_viento`: the GLOBO debuts (lane 3) at (6,51), by the left wall, as an OPTIONAL spring towards the corner
+    star (3,47); the bottom Hopper is gone (it becomes the Globo). Checked on the map that the bounce does not reach
+    the checkpoint ledge above (no bypass of the climb); the user's play decides.
+  - `ladera_del_alud`: the bottom Hopper (37,59) → RODILLO: kicked left it bowls through the Crabby, the Gummy and
+    the Snowball of the last floor; the other Hopper → an Ice Gummy.
