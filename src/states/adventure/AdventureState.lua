@@ -851,6 +851,9 @@ function AdventureState:update(dt)
             self:updateCamera(dt)
             return
         end
+        -- (no era para un cartel: la pulsación es del JUGADOR — coger —. Leída aquí ya está gastada — la táctil y la de
+        -- los stubs se gastan al leerla —: se le pasa. El usuario, 2026-12-22: en el móvil ARRIBA no cogía nada desde 0.5.291)
+        self.player.grabQueued = true
     end
 
     -- ── Lógica normal ─────────────────────────────────────────────────────────

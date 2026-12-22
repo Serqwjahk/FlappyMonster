@@ -49,6 +49,9 @@
 --                  enciende otra bomba (reacción en cadena)
 --   bomba_objeto   quieta: tocarla no hace daño (se enciende); lanzada contra el
 --                  jugador: -1 y aturdido
+--   bomba_objeto_patada  (2026-12-22) la bomba objeto: el primer toque la enciende sin moverla; ENCENDIDA, seguir
+--                  andando contra ella la PATEA hacia donde iba (antes se atravesaba), sin daño; la que se acaba de
+--                  lanzar no la patea quien la lanzó
 --   hielo_solido   hielo fino: se está de pie a media casilla; no se atraviesa
 --                  saltando desde abajo ni agachándose encima
 --   hielo_desgaste de pie encima: normal → dañado → muy dañado → a punto → roto
@@ -1304,6 +1307,35 @@ function cases.bomba_objeto()
     check('bomba_objeto', stillOk and hit and stunned and b2.state == 'lit',
         ('quieta: vida %d/%d, %s · lanzada: golpea=%s aturde=%s, %s'):format(pa.hp, pa.hpMax, b.state,
             tostring(hit), tostring(stunned), b2.state))
+end
+
+function cases.bomba_objeto_patada()
+    local level, es = bombRoom({ { type = 'bombobject', col = 10, row = 8, props = { fuseTime = 5 } } })
+    local b = es[1]
+    stepEnts(level, es, 0.3)
+    local pa = playerAt(level, 8, 8)
+    level.players = { pa }
+    local x0, litX, litAt = b.x, nil, nil
+    clear(); stub.state.right = true
+    for i = 1, 60 * 1.5 do
+        pa:update(1 / 60, level); stepEnts(level, es, 1 / 60)
+        if b.state == 'lit' and not litAt then litAt, litX = i, b.x end
+    end
+    clear()
+    local firstStill = litX and math.abs(litX - x0) < 1
+    local moved = (b.x - x0) / T
+    -- lanzada (encendida) desde las manos de un jugador que la sigue tocando: sale con SU velocidad, no pateada
+    local level2, es2 = bombRoom({ { type = 'bombobject', col = 10, row = 8, props = { fuseTime = 5 } } })
+    local b2 = es2[1]
+    stepEnts(level2, es2, 0.3)
+    local pb = PlayerAdventure:new(b2.x, b2.y)
+    level2.players = { pb }
+    b2:onThrow(pb, -300, -200)
+    b2:update(1 / 60, level2)          -- (solo la bomba: la patada vive en su update; el golpe de la lanzada — Interactions — es otra regla)
+    local thrownOk = b2.vx < -200
+    check('bomba_objeto_patada', firstStill and b.state == 'lit' and moved > 1 and pa.hp == pa.hpMax and thrownOk,
+        ('primer toque: se enciende sin moverse=%s · encendida y andando contra ella: pateada %.1f casillas a la derecha, %s, vida %d/%d · lanzada: vx %d (no la patea quien la lanza)'):format(
+            tostring(firstStill), moved, b.state, pa.hp, pa.hpMax, b2.vx))
 end
 
 -- ── Hielo fino ───────────────────────────────────────────────────────────────
@@ -8565,7 +8597,7 @@ function love.load()
                          'helmet_jump', 'helmet_ride', 'helmet_gp', 'helmet_side', 'stomp_fast',
                          'puffer_through', 'puffer_concave', 'puffer_cycle', 'puffer_dry', 'flyer_anim', 'vuelo_libre', 'boxed_in',
                          'bloque_roto', 'activador', 'tramp_avanza', 'tramp_pinchos', 'tramp_enfriado', 'ping_icono',
-                         'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto',
+                         'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto', 'bomba_objeto_patada',
                          'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'de_mano', 'peaje', 'caldera_sala', 'inflador', 'arrecife_globo', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'espejo', 'espejo_escala', 'espejo_fondo', 'islas_escenas', 'roca_bomba', 'cartel_viento', 'tramp_saltos', 'llave', 'nieve_esconde', 'deco_soporte', 'fabrica', 'editor_pinchos', 'tapa_base', 'manzana', 'meta', 'ladron', 'ladron_canon', 'giro_centro', 'muro_embestida', 'templo_muros', 'eco', 'dosel_semilla', 'vacio_entidades', 'hielo_cierra', 'geoda',
                          'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'cryo_hielo', 'hielo_empuje', 'cryo_power', 'minicinematica', 'lava', 'lava_nadar', 'resistencia_fuego', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
                          'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_inercia', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'cinta_subirse', 'cinta_despegarse', 'cinta_red', 'cinta_colgado', 'cinta_banda', 'cinta_editor', 'cinta_jefe_cuerpo', 'cinta_cliente', 'cinta_banda_firme', 'cinta_cliente_base', 'cinta_enemigos_bajan', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'soplon_cobijo', 'cargar_encendida', 'bomba_en_manos', 'vacio', 'proyectil_huerfano', 'impulso', 'apretado', 'traspasable_espejo', 'aire_tiempo_real', 'nave_techo', 'jefes_equilibrio', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',

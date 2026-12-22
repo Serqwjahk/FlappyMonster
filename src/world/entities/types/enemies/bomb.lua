@@ -21,7 +21,7 @@ local Bomb = Entity.extend(Entity, {
     hitbox = { outerW = 0.6, outerH = 0.8, innerW = 0.44, innerH = 0.5 },
 })
 
-local KICK_CD = 0.35          -- s entre patadas (un empujón no cuenta como varias)
+local KICK_CD = Core.KICK_CD  -- s entre patadas (un empujón no cuenta como varias: BombCore.touchKick)
 
 Bomb.animId = Core.ANIM            -- (sus animaciones: por nombre; el ciclo de andar, el de `walk`)
 function Bomb.loadAssets() Core.set() end
@@ -73,28 +73,11 @@ function Bomb:dieBurst()
 end
 
 -- ── Update ────────────────────────────────────────────────────────────────────
--- Un jugador la toca (sin caerle encima): la patea hacia donde iba
-function Bomb:touchKick(level)
-    if self.kickCd > 0 or self.state == 'exploding' then return false end
-    local b = self:getOuterBounds()
-    for _, pa in ipairs(level.players or {}) do
-        if not pa.dying and pa.alive ~= false then
-            local o = pa:getOuterBounds()
-            if b.x < o.x + o.w and b.x + b.w > o.x and b.y < o.y + o.h and b.y + b.h > o.y
-               and not ((pa.vy or 0) >= 0 and o.y + o.h <= self.y + 4) then          -- (encima = pisotón)
-                local dir = (math.abs(pa.vx or 0) > 20) and ((pa.vx > 0) and 1 or -1)
-                            or ((self.x >= pa.x) and 1 or -1)
-                self.kickCd = KICK_CD
-                Core.kick(self, dir, 0.7)
-                return true
-            end
-        end
-    end
-    return false
-end
+-- Un jugador la toca (sin caerle encima): la patea hacia donde iba (BombCore.touchKick, la de las dos bombas)
+function Bomb:touchKick(level) return Core.touchKick(self, level) end
 
 function Bomb:updateCustom(dt, level)
-    if self.kickCd > 0 then self.kickCd = math.max(0, self.kickCd - dt) end
+    Core.tickKick(self, dt)
     if self:touchKick(level) then return true end
     if Core.update(self, dt, level) then return true end
     return false                       -- (andar / volar: lo normal de Entity)

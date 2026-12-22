@@ -2,7 +2,8 @@
 -- en las paredes, frena en el suelo, la lanzan los trampolines). Se enciende
 -- al tocarla (jugador o enemigo), al pisarla (sale pateada) o con otra
 -- explosión, y explota igual que la bomba viva (entities/BombCore.lua).
---   * Quieta NO hace daño al tocarla.
+--   * Quieta NO hace daño al tocarla. El primer toque solo la ENCIENDE (no se mueve); ENCENDIDA, tocarla la PATEA
+--     como a la bomba viva (BombCore.touchKick, 2026-12-22: antes se atravesaba).
 --   * Cayendo o lanzada (en el aire y rápida): 1 de vida y aturde un momento
 --     a quien golpee.
 --   * REAPARECE (prop `respawn` > 0, el usuario): tras explotar vuelve a su sitio. Antes no podía y algunos niveles
@@ -31,6 +32,7 @@ function BombObject.loadAssets() Core.set() end
 function BombObject.sizePx() return Core.FW * GUMMY_SCALE, Core.FH * GUMMY_SCALE end
 
 function BombObject:init()
+    self.kickCd = 0
     self.moving, self.flying = false, false
     self.vx, self.vy, self.kicked = 0, 0, false
     self.state = 'rest'
@@ -61,8 +63,9 @@ function BombObject:onPickUp() self.litCarried = self.carryPrevState == 'lit' en
 -- Online: si la que va en las manos arde (el estado viaja como 'carried')
 function BombObject:netPack() return { self.litCarried and 1 or 0 } end
 function BombObject:netApply(a, b) self.litCarried = b[1] == 1 end
-function BombObject:onThrow(pa, vx, vy) self:throw(vx, vy, true) end
-function BombObject:onPutDown(pa) self.vx, self.vy, self.kicked = 0, 0, false end
+-- (recién lanzada o dejada, quien la soltaba aún la toca: no la patea al momento — KICK_CD —)
+function BombObject:onThrow(pa, vx, vy) self:throw(vx, vy, true); self.kickCd = Core.KICK_CD end
+function BombObject:onPutDown(pa) self.vx, self.vy, self.kicked = 0, 0, false; self.kickCd = Core.KICK_CD end
 
 -- ── Reglas ────────────────────────────────────────────────────────────────────
 function BombObject:canBeStomped() return false end
@@ -132,6 +135,9 @@ end
 
 -- ── Update ────────────────────────────────────────────────────────────────────
 function BombObject:updateCustom(dt, level)
+    Core.tickKick(self, dt)
+    -- (encendida: tocarla la patea; justo al encenderla con un toque, KICK_CD antes de la primera patada)
+    if self.state == 'lit' and Core.touchKick(self, level) then return true end
     if Core.update(self, dt, level) then return true end
     -- Suelta: física y, si algo la toca, se enciende; un GOLPE FUERTE (caer de muy alto, chocar muy rápida contra
     -- una pared) también la enciende (el usuario)
@@ -142,7 +148,7 @@ function BombObject:updateCustom(dt, level)
         return true
     end
     if self.onGround then self.thrown = false end
-    if Core.touched(self, level) and not self:isFlyingHit() then Core.light(self) end
+    if Core.touched(self, level) and not self:isFlyingHit() then Core.light(self); self.kickCd = Core.KICK_CD end
     return true
 end
 

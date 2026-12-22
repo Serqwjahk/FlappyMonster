@@ -8,6 +8,8 @@
 --   arrecife_globo, playa_rebotes, cumbres_escarcha, bosque_interruptores  los carteles importantes de la revisión: se
 --                abren y la cámara pasa por todos sus puntos (captura showcase_<nivel>.png)
 --   cerrojo      un Activador de los cerrojos de 1-3 enseña sus bloques del portón (revealBlocks)
+--   coger_tactil ARRIBA pulsado con el dedo (Input.VirtualPad: la pulsación se gasta al leerla) coge lo que hay al lado,
+--                aunque el estado la lea antes para ver si hay un cartel importante (2026-12-22: en el móvil no cogía)
 --   tools/tests/run.sh showcase_rules
 io.stdout:setvbuf('no')
 love.filesystem.setSymlinksEnabled(true)
@@ -157,6 +159,25 @@ function love.load(a)
         check('cerrojo', live and near < T,
             ('el Activador del cerrojo enseña sus bloques=%s · la cámara llega al portón (a %.0f px) · captura showcase_cerrojo.png'):format(
                 tostring(live), near))
+    end
+
+    -- ── 5 · ARRIBA en el MÓVIL coge (2026-12-22, el usuario: no cogía nada): la pulsación táctil se gasta al leerla y
+    -- el estado la leía para ver si había un cartel importante que leer; ahora se la pasa al jugador (grabQueued) ────
+    do
+        local st = scene('pradera_explosiva')
+        local bomb
+        for _, e in ipairs(st.enemies) do if e.def.name == 'bombobject' and e.col == 24 then bomb = e end end
+        st.player.x, st.player.y, st.player.vx, st.player.vy = bomb.x - 1.0 * T, bomb.y - 40, 0, 0
+        st.camSnap = true
+        for _ = 1, 30 do st:update(1 / 60) end
+        local reach = require('src/world/systems/Carry').reachable(st.player, st.enemies) ~= nil
+        if os.getenv('TRACE') then print('jugador', st.player.x, st.player.y, st.player.onGround, 'bomba', bomb.x, bomb.y, bomb.state) end
+        Input.VirtualPad.pressed.grab = true                         -- (el dedo en la cruceta, ARRIBA: TouchControls)
+        for _ = 1, 3 do st:update(1 / 60) end
+        local held = st.player.carrying == bomb
+        check('coger_tactil', reach and held,
+            ('pradera_explosiva, al lado de una bomba: a su alcance=%s · ARRIBA con el dedo (VirtualPad) la coge=%s'):format(
+                tostring(reach), tostring(held)))
     end
 
     print(fails == 0 and 'TODO OK' or (fails .. ' FALLOS'))

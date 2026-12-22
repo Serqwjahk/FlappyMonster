@@ -599,7 +599,10 @@ function PlayerAdventure:_update(dt, level)
     self:updateLight(dt, level, Input.pressed('light'))
     -- CARGAR (systems/Carry, tras el paso de los jugadores): ARRIBA coge / lanza; AGACHADO + ARRIBA, con cuidado:
     -- lo deja al lado en vez de lanzarlo (el usuario: para no hacer explotar nada)
-    if Input.pressed('grab') and not stunned then self.grabReq, self.grabCareful = true, Input.down('crouch') end
+    -- (grabQueued: la pulsación que ya leyó el estado al mirar si había un cartel importante que leer — AdventureState —)
+    local grabP = Input.pressed('grab') or self.grabQueued
+    self.grabQueued = nil
+    if grabP and not stunned then self.grabReq, self.grabCareful = true, Input.down('crouch') end
     local hCrouch = Input.down('crouch')
     self:updateWear(dt, hCrouch, self.grabReq)      -- (ponerse lo que se lleva: PlayerHelmet.lua)
     local inX = Input.down('move_left') and -1 or (Input.down('move_right') and 1 or 0)

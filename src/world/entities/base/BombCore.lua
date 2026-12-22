@@ -82,6 +82,34 @@ function Core.kick(self, dirX, k)
     Core.light(self)
 end
 
+-- PATADA AL TOCARLA (base de las dos bombas; antes solo la viva — bomb.lua —: la bomba objeto encendida no se dejaba
+-- patear y se atravesaba, el usuario 2026-12-22): un jugador que la toca SIN caerle encima (eso es el pisotón) la
+-- patea hacia donde iba (o lejos de él, si estaba quieto) y la enciende. `kickCd` (s, de la bomba) = entre patadas: un
+-- empujón no cuenta como varias. true = la pateó
+Core.KICK_CD = 0.35
+function Core.touchKick(self, level)
+    if (self.kickCd or 0) > 0 or self.state == 'exploding' or self.state == 'eaten' or self.carriedBy then return false end
+    if self.thrown and not self.onGround then return false end          -- (lanzada por el aire: golpea, no se patea)
+    local b = self:getOuterBounds()
+    for _, pa in ipairs(level.players or {}) do
+        if not pa.dying and pa.alive ~= false then
+            local o = pa:getOuterBounds()
+            if b.x < o.x + o.w and b.x + b.w > o.x and b.y < o.y + o.h and b.y + b.h > o.y
+               and not ((pa.vy or 0) >= 0 and o.y + o.h <= self.y + 4) then          -- (encima = pisotón)
+                local dir = (math.abs(pa.vx or 0) > 20) and ((pa.vx > 0) and 1 or -1)
+                            or ((self.x >= pa.x) and 1 or -1)
+                self.kickCd = Core.KICK_CD
+                Core.kick(self, dir, 0.7)
+                return true
+            end
+        end
+    end
+    return false
+end
+function Core.tickKick(self, dt)
+    if (self.kickCd or 0) > 0 then self.kickCd = math.max(0, self.kickCd - dt) end
+end
+
 -- Explota: efectos (Explosions), fx y sonido
 function Core.explode(self, level)
     self.state, self.deadTimer, self.vx, self.vy = 'exploding', 0, 0, 0

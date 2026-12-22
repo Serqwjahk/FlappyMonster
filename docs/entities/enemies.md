@@ -323,7 +323,10 @@ Hopper thrown by a spring to the lower platform of `observatorio_estelar` jumped
   'lit' (physics, flashes frame 4↔1 faster and faster = `Core.litFrame`, turns red, fuse
   overlay + `fuse_spark` particles, bombFizz every 0.5 s) → 'exploding' (`Explosions.blast`,
   explosion sprite scaled to the hurt radius, fx `bomb_blast` + shake) → dead/gone. Bomb object:
-  physics only (falls, bounces off walls, trampolines), lights on contact, harmless when still;
+  physics only (falls, bounces off walls, trampolines), lights on contact (the first touch only lights it, it does not
+  move), harmless when still; once LIT, touching it KICKS it like the living bomb (`Core.touchKick`, moved to BombCore
+  for both bombs, cooldown `Core.KICK_CD`; 2026-12-22, the user: "a lit bomb can't be kicked any more, you walk through
+  it"; not while thrown through the air, nor right after being thrown / put down);
   FALLING (vy > 260) or THROWN (`throw(vx, vy, lit, fuse)`, for a future boss) → `'hurt'` 1 HP +
   `onHurtPlayer` stun; a kick never hurts the kicker. Launched onto spikes = it lights (short).
   **Explosions.blast(level, x, y, {kill, hurt, push} tiles, source)** — authoritative (SP +
