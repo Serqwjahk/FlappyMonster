@@ -12,7 +12,7 @@
 --   'fall2'      cae con todos a la arena de cristal y espera a que estén dentro: entonces la zona 2 empieza su pelea
 --                (Boss.startFight → onFightStart → startPhase2) con la vida de `hp2` / `hp2PerPlayer` (fightHp)
 -- LA FASE 2: EL ESCUDO DE FRAGMENTOS (el usuario, 2026-12-22: «como el jefe de Sonic con el escudo de burbujas»). Los 8
--- fragmentos le giran alrededor (`shards[i].st` = 'orbit'); tocarlos quita 1. Cada VOLLEY_EVERY s dispara 1 / 2 / 3 (por
+-- fragmentos le giran alrededor (`shards[i].st` = 'orbit'); tocarlos solo hace rebotar. Cada VOLLEY_EVERY s dispara 1 / 2 / 3 (por
 -- tercios de vida), los que dan hacia el objetivo: parpadean AIM_T s ('aim', siguen en la órbita), vuelan ('fly',
 -- quitan 1) hacia donde está el objetivo al salir y se CLAVAN donde chocan ('stuck', no hacen daño): cada uno deja su
 -- HUECO en la órbita. Un pisotón / ground pound solo llega al cuerpo por un hueco (Mirror:interact: ningún fragmento
@@ -363,17 +363,25 @@ function Mirror:updateShards(dt, level)
     self:shardHits(level)
 end
 
--- Tocar un fragmento en órbita, apuntando o volando: 1 y un empujón hacia fuera
+-- Tocar un fragmento VOLANDO: 1 y un empujón. Los del ESCUDO (en órbita o apuntando) solo hacen rebotar hacia fuera
+-- (el usuario, 2026-12-22: en una arena tan pequeña, si dolían era casi imposible esquivarlos)
 function Mirror:shardHits(level)
     local h = P2.BOX / 2
     local DS = require 'src/player/DamageSource'
     for _, pa in ipairs(level.players or {}) do
-        if not pa.dying and pa.alive ~= false and not pa:isInvulnerable() then
+        if not pa.dying and pa.alive ~= false then
             local o = pa:getOuterBounds()
             for _, sh in ipairs(self.shards) do
                 if hurts(sh) and sh.x + h > o.x and sh.x - h < o.x + o.w and sh.y + h > o.y and sh.y - h < o.y + o.h then
-                    Boss.withPlayer(pa, function() pa:hurt(1, DS.of(self, 'shard')) end)
-                    pa:knockback((pa.x >= self.x) and 1 or -1)
+                    local dir = (pa.x >= self.x) and 1 or -1
+                    if sh.st == 'fly' then
+                        if not pa:isInvulnerable() then
+                            Boss.withPlayer(pa, function() pa:hurt(1, DS.of(self, 'shard')) end)
+                            pa:knockback(dir)
+                        end
+                    else
+                        pa:recoil(dir)
+                    end
                     break
                 end
             end

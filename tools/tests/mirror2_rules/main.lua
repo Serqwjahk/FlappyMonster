@@ -417,8 +417,30 @@ function cases.escudo()
     shardOnTop(m)
     local hp0, php0 = m.hp, pa.hp
     dropOnHead(level, es, pa, ctl, evs, m)
-    check('escudo', m.hp == hp0 and pa.hp < php0, ('con un fragmento encima: jefe %d → %d · jugador %d → %d'):format(
-        hp0, m.hp, php0, pa.hp))
+    -- (el usuario, 2026-12-22: el escudo solo hace REBOTAR — la arena es pequeña, si dolía era casi imposible —)
+    check('escudo', m.hp == hp0 and pa.hp == php0 and pa.vy < 0, ('con un fragmento encima: jefe %d → %d · jugador %d → %d · rebota=%s'):format(
+        hp0, m.hp, php0, pa.hp, tostring(pa.vy < 0)))
+    -- de lado: tampoco duele, sale despedido hacia fuera
+    still(m); m.orbitA, m.orbitSpd = 0, 0; m:updateShards(0, level)
+    pa.invT, pa.stunT = 0, 0
+    local sh = shardAt(m, 0)
+    pa.x, pa.y, pa.vx, pa.vy = sh.x + 10, sh.y, 0, 0
+    local php1 = pa.hp
+    stepC(level, es, pa, ctl, evs)
+    check('escudo', pa.hp == php1 and pa.vx > 0, ('de lado: jugador %d → %d · despedido hacia fuera=%s'):format(
+        php1, pa.hp, tostring(pa.vx > 0)))
+end
+
+-- Un fragmento VOLANDO sí quita 1
+function cases.vuela_duele()
+    local level, es, m, pa, ctl, evs = fight2()
+    still(m)
+    pa.invT = 0
+    local sh = m.shards[1]
+    sh.st, sh.t, sh.x, sh.y, sh.vx, sh.vy = 'fly', 0, pa.x - 40, pa.y, 900, 0
+    local php0 = pa.hp
+    for _ = 1, 6 do stepC(level, es, pa, ctl, evs) end
+    check('vuela_duele', pa.hp == php0 - 1, ('fragmento volando: jugador %d → %d'):format(php0, pa.hp))
 end
 
 function cases.hueco()
@@ -639,7 +661,7 @@ function cases.salida()
 end
 
 local ORDER = { 'ganchos_hp', 'ganchos_falsa', 'ganchos_evento', 'ganchos_zona2', 'ganchos_lluvia', 'arena2', 'falsa', 'falsa_pound', 'falsa_inmune', 'giro', 'suelo',
-                'caida', 'caida_plataforma', 'caida_muerte', 'derrota', 'orbita', 'escudo', 'hueco', 'disparo', 'recall', 'recall_siempre', 'reintento', 'muros', 'salida', 'aspecto' }
+                'caida', 'caida_plataforma', 'caida_muerte', 'derrota', 'orbita', 'escudo', 'vuela_duele', 'hueco', 'disparo', 'recall', 'recall_siempre', 'reintento', 'muros', 'salida', 'aspecto' }
 function love.load()
     local only = os.getenv('CASE')
     for _, name in ipairs(ORDER) do

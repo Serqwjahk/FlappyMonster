@@ -34,13 +34,14 @@ Design [mirror-phase-2](../design/mirror-phase-2.md), plan [mirror-phase-2-plan]
   `tools/sounds/mirror.py` (not listened to). Harness `mirror2_rules` (`falsa`, `falsa_pound`, `falsa_inmune`, `giro`,
   `suelo`, `caida`, `caida_muerte`, `derrota`).
 - **The shard shield** (phase 2, `mirror_phase2.lua`, values in `Mirror.P2`): 8 shards orbit at `ORBIT_R` 96 px,
-  1.6 rad/s (+0.35 per hit); touching one in orbit, aiming or flying = 1 HP + knockback (damage part `shard`, "Fragmento").
+  1.6 rad/s (+0.35 per hit); touching one in orbit or aiming only BOUNCES you away (`recoil`; the user, 2026-12-22: the arena
+  is small, if they hurt they were nearly impossible to dodge); a FLYING one = 1 HP + knockback (damage part `shard`, "Fragmento").
   Every 2.6 s (−0.25 per hit, min 1.4) a volley of 1 / 2 / 3 shards by HP thirds, the ones facing the target: they flash
   0.4 s in orbit (`aim`), fly at 900 px/s towards the target and STICK where they hit (harmless), each leaving a gap.
   A stomp / ground pound reaches the body only through a gap (`Mirror:interact`: no orbiting shard within 0.5 rad of
   the player's angle). A hit recalls them (`back`, 1100 px/s, harmless); with no hit for 6 s after its last volley it
   recalls them by itself. In phase 2 it copies with ×0.6 delay and its arena attacks come ×0.8 as often. Harness
-  `mirror2_rules` (`orbita`, `escudo`, `hueco`, `disparo`, `recall`, `recall_siempre`).
+  `mirror2_rules` (`orbita`, `escudo`, `vuela_duele`, `hueco`, `disparo`, `recall`, `recall_siempre`).
 - **The look** (same size, no growing — the user): from the moment the shards reach it in the twist, a light outline
   that cycles through the 8 shards' colours (`Mirror:p2Glow`, the outline also used by El Monstruo), a tinted halo
   behind it and the orbit (shards above its centre drawn behind the body, the rest in front); the fake victory's shard
