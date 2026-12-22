@@ -178,3 +178,11 @@ the solver), and the boss and flappy levels are left alone.
     the checkpoint ledge above (no bypass of the climb); the user's play decides.
   - `ladera_del_alud`: the bottom Hopper (37,59) → RODILLO: kicked left it bowls through the Crabby, the Gummy and
     the Snowball of the last floor; the other Hopper → an Ice Gummy.
+- 2026-12-22, the user: "sigue con el mundo de las cuevas" (world 7; world 6, the Frozen Coast, is still untouched).
+  Done in 0.6.8, waiting for the user to play it (no sign touched):
+  - `cavernas_cristal`: near the start the Hopper (19,28) → RODILLO: kicked right it bowls into the Crabby and the
+    Gummy (the former Hopper at 29,28) before the wall; three more Hoppers → Gummies / a Crabby. The Hoppers inside
+    the low- and high-gravity zones stay: they show those zones off. No Globo: in the floaty zone it would be a shortcut
+    past the three-crystal door.
+  - `nivel01`: the Hopper of the lower corridor (47,15) → RODILLO (kicked left it takes the Crabby); the other → Gummy.
+  - `laberinto_submarino` (pufferfish) and `templo_del_eco` (dark: moths, Gloomies and noise) left as they are.
