@@ -8,7 +8,7 @@ copies you; on top of that it has arena attacks (floating mirror portal, platfor
 **Music:** `mirror_boss`. **Harnesses:** `boss_sim LEVEL=assets/levels/ruta_del_espejo.json`,
 `online_boss LEVEL=tools/tests/online_boss/espejo.json`. Its shard is the last one: picking it up starts the ending.
 
-## Phase 2 (2026-12-22, being built)
+## Phase 2 (2026-12-22, milestone 1 built: single player)
 
 Design [mirror-phase-2](../design/mirror-phase-2.md), plan [mirror-phase-2-plan](../design/mirror-phase-2-plan.md).
 - **The glass arena:** `ruta_del_espejo` grew from 15 to 28 rows (`tools/levelgen/mirror_phase2_arena.py`, run once;
@@ -22,7 +22,8 @@ Design [mirror-phase-2](../design/mirror-phase-2.md), plan [mirror-phase-2-plan]
   3 s (lying, dead eyes) → `twist` 2 s (`mirrorTwist`, stands up, laughs at 1.2 s) → `break` (jumps and
   ground-pounds: zone 1's floor rows 13-15 become empty with 'set' tile changes, `mirrorFloorBreak`, zone 1 cleared
   WITHOUT an event, the players' respawn moves to zone 2) → `fall2` (falls; zone 2 starts its fight when everyone is
-  inside) → phase 2 (`p2`, HP from `hp2`, `level.eventCheckpointNow = 2`). During all that it is not active, the zone's
+  inside AND it has landed inside, `holdsStart`; finished off on a zone-1 platform, it crouches through it; harness
+  `caida_plataforma`) → phase 2 (`p2`, HP from `hp2`, `level.eventCheckpointNow = 2`). During all that it is not active, the zone's
   broken glass does not fire (`holdsArena`) and no music plays (`holdSilence`, also between the zones). A ground pound
   kill does not knock it out (`Boss:pound` skips `onPounded` at 0 HP). Sounds `twist` / `floor` in
   `tools/sounds/mirror.py` (not listened to). Harness `mirror2_rules` (`falsa`, `falsa_pound`, `falsa_inmune`, `giro`,
@@ -42,6 +43,21 @@ Design [mirror-phase-2](../design/mirror-phase-2.md), plan [mirror-phase-2-plan]
   Art `assets/images/bosses/mirror/orbit_shard-Sheet.png` (8 shards 8x12 + their white flash row, drawn ×4, never
   rotated) and `p2_aura.png`, from `tools/art/bosses/make_mirror_phase2.py --apply`. Capture: `mirror2_rules
   CASE=aspecto LOOK=1` → `mirror2_aspecto.png`. Cracks over the body: not built (they need one overlay per pose).
+- **Retry from phase 2:** `startPhase2` leaves `level.eventCheckpointNow = 2`, which `AdventureState` passes to the
+  retry as `eventCheckpoint` (the same path as the Mega Mashup). On its first step with `eventCheckpoint >= 2` the
+  Mirror runs `retryPhase2`: zone 1 cleared, its floor cells empty (silent), itself standing on the glass floor in its
+  own column, the players at `BossZones.safeSpawn` of zone 2, `level.cameraCut` + 1 (the camera jumps); `p2State`
+  `'ready2'` → zone 2 fights at once (no intro, no fake victory) and it opens with its laugh (`laughPending`).
+  Harness `mirror2_rules` case `reintento`.
+- **SP / server / client:** all of it is simulation, so single player and the server run the same code. The online
+  client does NOT draw phase 2 yet: `p2`, `p2State`, the orbit angle and the shards do not travel in snapshots, and
+  the new damage part `shard` changes the death-message encoding: milestone 3 adds them with a `Protocol.VERSION`
+  bump. Nothing of phase 2 is released until then.
+- **The user's decisions** (2026-12-22): a fake death and victory that feeds you and gives lives; it does not grow (it
+  is the mirror's power made flesh) but changes look; shards orbit it as attack and defence, fired shards stick where
+  they hit and leave gaps, a hit through a gap recalls them, harmless on the way back (like the Sonic CD bubble-shield
+  boss); **rejected:** taking the shards back by ground-pounding them on the floor; the glass arena below and retry
+  from phase 2 are approved pending a look in the game; the hall of mirrors comes as a phase-2 attack (milestone 2).
 
 ## Behaviour
 

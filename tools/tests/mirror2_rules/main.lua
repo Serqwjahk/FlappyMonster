@@ -296,6 +296,22 @@ function cases.caida()
     check('caida', level.eventCheckpointNow == 2, 'punto de control: ' .. tostring(level.eventCheckpointNow))
 end
 
+-- Rematado subido a una plataforma de la zona 1 (se sube a ellas): también baja a la arena de cristal
+function cases.caida_plataforma()
+    local level, es, m, pa, ctl = fight1()
+    local b = m.body
+    b.x, b.y, b.vx, b.vy, b.onGround = (96 - 0.5) * T, 8 * T, 0, 0, false
+    m.x, m.y = b.x, b.y
+    kill(m)
+    local evs = {}
+    local z2 = zoneById(level, 2)
+    local up = false
+    runUntil(level, es, pa, ctl, evs, 3, function() if m.state == 'fake_rest' and b.onGround and m.y < 9 * T then up = true end; return up end)
+    local ok = runUntil(level, es, pa, ctl, evs, 20, function() return z2.state == 'fight' end) and inZone(z2, m.x, m.y)
+    check('caida_plataforma', up and ok, ('tumbado en la plataforma=%s · al empezar la zona 2 él ya está dentro=%s (%d, %d)'):format(
+        tostring(up), tostring(ok), m.x, m.y))
+end
+
 function cases.caida_muerte()
     local level, es, m, pa, ctl = fight1()
     kill(m)
@@ -563,7 +579,7 @@ function cases.reintento()
 end
 
 local ORDER = { 'ganchos_hp', 'ganchos_falsa', 'ganchos_evento', 'ganchos_zona2', 'ganchos_lluvia', 'arena2', 'falsa', 'falsa_pound', 'falsa_inmune', 'giro', 'suelo',
-                'caida', 'caida_muerte', 'derrota', 'orbita', 'escudo', 'hueco', 'disparo', 'recall', 'recall_siempre', 'reintento', 'aspecto' }
+                'caida', 'caida_plataforma', 'caida_muerte', 'derrota', 'orbita', 'escudo', 'hueco', 'disparo', 'recall', 'recall_siempre', 'reintento', 'aspecto' }
 function love.load()
     local only = os.getenv('CASE')
     for _, name in ipairs(ORDER) do

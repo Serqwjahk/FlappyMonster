@@ -179,6 +179,11 @@ local function bossAlive(b)
     if b.releasesZone and b:releasesZone() then return false end
     return b.alive and b.state ~= 'dead'
 end
+-- (un jefe de la zona aún no está listo para empezar: Boss:holdsStart — el Espejo cayendo a su segunda zona)
+local function anyHoldsStart(z)
+    for _, b in ipairs(z.bosses) do if b.holdsStart and b:holdsStart() then return true end end
+    return false
+end
 
 local NONE = {}
 local function cleared(self, k)
@@ -230,7 +235,7 @@ function Controller:update(dt)
             if z.state == 'idle' or z.state == 'waiting' then
                 if #z.bosses == 0 then
                     z.state = 'cleared'                       -- zona sin jefe: no bloquea
-                elseif #players > 0 and inside == #players then
+                elseif #players > 0 and inside == #players and not anyHoldsStart(z) then
                     local intro = false
                     for _, b in ipairs(z.bosses) do if b.hasIntro and b:hasIntro() then intro = true end end
                     if intro then

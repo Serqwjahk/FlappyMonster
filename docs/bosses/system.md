@@ -175,6 +175,8 @@ Generic hooks, used first by the Mirror ([mirror](mirror.md), design [mirror-pha
   food = n, lives = n }` drops it at once on distinct cells of the zone. Harness `mirror2_rules` (`ganchos_*`).
 - `Boss:holdsArena()` (the zone's broken glass stays idle) and `Boss:holdSilence()` (`BossZones.music` → SILENCE while
   any not-cleared zone has such a boss: also between the two zones) while it fakes or falls.
+- `Boss:holdsStart()` (default false): while true, the zone does not start its fight even with every player inside
+  (the Mirror still falling into zone 2; it gives up after `P2.FALL_WAIT` 4 s).
 
 ## Phases and phase blocks
 

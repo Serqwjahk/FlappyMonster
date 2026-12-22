@@ -758,6 +758,8 @@ function Boss:onFakeDefeat() end
 -- música, tampoco entre una zona y otra)
 function Boss:holdsArena() return false end
 function Boss:holdSilence() return false end
+-- (true = su zona todavía no empieza la pelea aunque estén todos dentro: p. ej. aún está cayendo a ella)
+function Boss:holdsStart() return false end
 function Boss:isStunned() return false end   -- p. ej. estado 'ko'
 function Boss:endStun() end                  -- se despierta (tras su único golpe)
 function Boss:initBoss() end

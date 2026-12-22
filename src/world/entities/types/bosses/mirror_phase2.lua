@@ -71,6 +71,14 @@ function Mirror:hasIntro()
 end
 function Mirror:holdsArena() return HOLD[self.state] == true end
 function Mirror:holdSilence() return HOLD[self.state] == true end
+P2.FALL_WAIT = 4                                    -- s como mucho esperándolo (luego su teletransporte lo baja)
+-- La zona 2 espera a que caiga DENTRO y de pie (si lo remataron subido a una plataforma, baja agachándose)
+function Mirror:holdsStart()
+    if self.state ~= 'fall2' or self.deadTimer >= P2.FALL_WAIT then return false end
+    local z = self.zone
+    local inside = z and self.x >= z.x0 and self.x <= z.x1 and self.y >= z.y0 and self.y <= z.y1
+    return not (inside and self.body.onGround)
+end
 
 function Mirror:onFakeDefeat()
     local b = self.body
@@ -137,7 +145,10 @@ function Mirror:updatePhase2(dt, level)
         self:runBody(dt, level, 0, jp, false, cp)
         if b.gpLanded or (t > 0.4 and b.onGround) then self:breakFloor(level) end
     elseif st == 'fall2' then
-        self:runBody(dt, level, 0)
+        -- (de pie todavía por encima de su zona — en una plataforma traspasable —: se agacha y la atraviesa)
+        local z = self.zone
+        local above = b.onGround and z and self.y < z.y0
+        self:runBody(dt, level, 0, false, above)
     end
     return true
 end
