@@ -87,6 +87,12 @@ end
 -- ── El paso de la falsa victoria a la arena de cristal ─────────────────────────────
 -- true = este paso ya está hecho (updateBoss no sigue)
 function Mirror:updatePhase2(dt, level)
+    if not self.retryChecked then                           -- (el primer paso: ¿se reintenta desde la fase 2?)
+        self.retryChecked = true
+        if (tonumber(level.eventCheckpoint) or 0) >= 2 and self:zone2Id() > 0 and not self.p2State then
+            self:retryPhase2(level)
+        end
+    end
     local st = self.state
     if not HOLD[st] then return false end
     self.deadTimer = self.deadTimer + dt
@@ -137,8 +143,8 @@ function Mirror:updatePhase2(dt, level)
 end
 
 -- El suelo de su arena se hace añicos: de la última fila de la zona 1 hasta justo encima de la zona 2
-function Mirror:breakFloor(level)
-    local z1, z2 = self.zone1 or self.zone, zoneById(level, self:zone2Id())
+-- (las casillas, con sus cambios 'set' para la red; fx = los fragmentos que saltan)
+local function clearFloor(level, z1, z2, fx)
     local T = TILE_PX
     local r0 = z1.row + z1.h - 1
     local r1 = z2 and (z2.row - 1) or r0
@@ -148,10 +154,15 @@ function Mirror:breakFloor(level)
             if level:getRaw(c, r) ~= TILE_EMPTY then
                 level:setTileRaw(c, r, TILE_EMPTY)
                 table.insert(level.brokenQueue, { c, r, TILE_EMPTY, 'set' })
-                if r == r0 and c % 2 == 0 then D.Entity.emitFx('mirror_shards', (c - 0.5) * T, (r - 0.5) * T) end
+                if fx and r == r0 and c % 2 == 0 then D.Entity.emitFx('mirror_shards', (c - 0.5) * T, (r - 0.5) * T) end
             end
         end
     end
+end
+
+function Mirror:breakFloor(level)
+    local z1, z2 = self.zone1 or self.zone, zoneById(level, self:zone2Id())
+    clearFloor(level, z1, z2, true)
     Sound.play('mirrorFloorBreak')
     -- (su arena queda superada sin «jefe derrotado»: las paredes se van y la cámara sigue a los que caen)
     z1.state = 'cleared'
@@ -164,8 +175,37 @@ function Mirror:breakFloor(level)
     self.state, self.deadTimer, self.p2State = 'fall2', 0, 'fall'
 end
 
+-- REINTENTAR desde la fase 2 (AdventureState pasa `eventCheckpoint` = level.eventCheckpointNow, que startPhase2 deja
+-- en 2): al empezar el nivel, la zona 1 ya superada y su suelo roto, el Espejo de pie en la arena de cristal (en la
+-- columna de su sitio) y los jugadores dentro; la zona 2 empieza su pelea en cuanto los ve (sin entrada ni falsa
+-- victoria: p2State 'ready2'), y él abre riéndose
+function Mirror:retryPhase2(level)
+    local z1, z2 = self.zone, zoneById(level, self:zone2Id())
+    if not (z1 and z2) then return end
+    clearFloor(level, z1, z2, false)
+    z1.state = 'cleared'
+    self.zone1, self.zone, self.p2State = z1, z2, 'ready2'
+    local T, b = TILE_PX, self.body
+    local ob = b:getOuterBounds()
+    local feet = ob.y + ob.h - b.y                          -- (del centro a los pies, de pie)
+    local x = math.max(z2.x0 + T, math.min(z2.x1 - T, self.home.x))
+    local hit, top = level:landingCross(x, z2.y0, z2.y1 + T)
+    local y = hit and (top - feet) or (z2.y1 - feet)
+    self.x, self.y, b.x, b.y, b.vx, b.vy, b.onGround = x, y, x, y, 0, 0, true
+    self.home, self._landY = { x = x, y = y }, nil
+    local sx, sy = BossZones.safeSpawn(level, z2)
+    sx, sy = sx or (z2.x0 + 2 * T), sy or (z2.y1 - T)
+    for _, pa in ipairs(level.players or {}) do
+        pa.x, pa.y, pa.vx, pa.vy, pa.gpPhase = sx, sy, 0, 0, nil
+        pa.prevX, pa.prevY, pa.spawnX, pa.spawnY = sx, sy, sx, sy
+    end
+    level.cameraCut = (level.cameraCut or 0) + 1          -- (la cámara salta, no se desliza)
+    level.eventCheckpointNow = 2
+end
+
 -- La zona 2 empieza su pelea (Boss.startFight ya le dio la vida de la fase 2: fightHp)
 function Mirror:startPhase2()
+    if self.p2State == 'ready2' then self.laughPending = true end   -- (reintento: abre riéndose)
     self.p2, self.p2State = true, 'fight'
     self:initShards()
     local lv = self.levelRef

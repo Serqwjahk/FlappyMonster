@@ -539,8 +539,31 @@ function cases.aspecto()
     print('guardado ' .. love.filesystem.getSaveDirectory() .. '/mirror2_aspecto.png')
 end
 
+-- Reintentar tras caer a la fase 2 (eventCheckpoint 2): empieza YA en la arena de cristal
+function cases.reintento()
+    local level, es, m = realLevel()
+    level.eventCheckpoint = 2
+    local ctl = BossZones.newController(level, es)
+    local pa = PlayerAdventure:new((level.playerStart[1] - 0.5) * T, (level.playerStart[2] - 0.5) * T)
+    level.players = { pa }
+    local evs = {}
+    local z1, z2 = zoneById(level, 1), zoneById(level, 2)
+    local ok = runUntil(level, es, pa, ctl, evs, 1, function() return z2.state == 'fight' end)
+    check('reintento', ok and z1.state == 'cleared' and floorGone(level),
+        ('zona 2 en pelea en 1 s=%s · zona 1 %s · suelo roto=%s'):format(tostring(ok), z1.state, tostring(floorGone(level))))
+    check('reintento', inZone(z2, pa.x, pa.y) and inZone(z2, m.x, m.y),
+        ('jugador en la zona 2=%s · Espejo en la zona 2=%s'):format(tostring(inZone(z2, pa.x, pa.y)), tostring(inZone(z2, m.x, m.y))))
+    check('reintento', m.p2 == true and m.hpMax == 10 and m.zone == z2 and countEv(evs, 'boss_clear') == 0
+        and countEv(evs, 'boss_intro') == 0,
+        ('p2=%s · vida %s · su zona %s · boss_clear ×%d · entrada ×%d'):format(tostring(m.p2), tostring(m.hpMax),
+            tostring(m.zone and m.zone.id), countEv(evs, 'boss_clear'), countEv(evs, 'boss_intro')))
+    local laughed = runUntil(level, es, pa, ctl, evs, 2, function() return m.state == 'laugh' end)
+    check('reintento', laughed and level.eventCheckpointNow == 2,
+        ('abre riéndose=%s · punto de control %s'):format(tostring(laughed), tostring(level.eventCheckpointNow)))
+end
+
 local ORDER = { 'ganchos_hp', 'ganchos_falsa', 'ganchos_evento', 'ganchos_zona2', 'ganchos_lluvia', 'arena2', 'falsa', 'falsa_pound', 'falsa_inmune', 'giro', 'suelo',
-                'caida', 'caida_muerte', 'derrota', 'orbita', 'escudo', 'hueco', 'disparo', 'recall', 'recall_siempre', 'aspecto' }
+                'caida', 'caida_muerte', 'derrota', 'orbita', 'escudo', 'hueco', 'disparo', 'recall', 'recall_siempre', 'reintento', 'aspecto' }
 function love.load()
     local only = os.getenv('CASE')
     for _, name in ipairs(ORDER) do
