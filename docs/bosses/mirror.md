@@ -12,8 +12,8 @@ copies you; on top of that it has arena attacks (floating mirror portal, platfor
 
 Design [mirror-phase-2](../design/mirror-phase-2.md), plan [mirror-phase-2-plan](../design/mirror-phase-2-plan.md).
 - **The glass arena:** `ruta_del_espejo` grew from 15 to 28 rows (`tools/levelgen/mirror_phase2_arena.py`, run once;
-  it refuses a second run): zone 2 = cols 92-109, rows 16-26, glass floor (tile `glass`) rows 26-28, two glass
-  platforms on row 23 (cols 95-98, 103-106), a glass back wall on the background plane, basalt around. The old arena's
+  it refuses a second run): zone 2 = cols 92-109, rows 16-26, glass floor (tile `glass`) rows 26-28, two drop-through
+  glass platforms (`glass_platform`; solid ones were nearly unreachable — the user) on row 23 (cols 95-98, 103-106), a glass back wall on the background plane, basalt around. The old arena's
   floor (rows 13-15) is what the twist breaks. `cameraFloor` 15 keeps the rest of the level framed as before. The
   EXIT (Free Play ends at the finish flag, right of zone 1; `mirror_phase2_arena.py --salida`, also run once): a
   corridor right of zone 2 (rows 24-25, cols 110-112) shut by a zone-2 boss wall during the fight, then a shaft (cols
@@ -31,7 +31,7 @@ Design [mirror-phase-2](../design/mirror-phase-2.md), plan [mirror-phase-2-plan]
   `caida_plataforma`) → phase 2 (`p2`, HP from `hp2`, `level.eventCheckpointNow = 2`). During all that it is not active, the zone's
   broken glass does not fire (`holdsArena`) and no music plays (`holdSilence`, also between the zones). A ground pound
   kill does not knock it out (`Boss:pound` skips `onPounded` at 0 HP). Sounds `twist` / `floor` in
-  `tools/sounds/mirror.py` (not listened to). Harness `mirror2_rules` (`falsa`, `falsa_pound`, `falsa_inmune`, `giro`,
+  `tools/sounds/mirror.py` (not listened to). Harness `mirror2_rules` (`plataformas`: jump + double jump from right under lands on each; `falsa`, `falsa_pound`, `falsa_inmune`, `giro`,
   `suelo`, `caida`, `caida_muerte`, `derrota`).
 - **The shard shield** (phase 2, `mirror_phase2.lua`, values in `Mirror.P2`): 8 shards orbit at `ORBIT_R` 96 px,
   1.6 rad/s (+0.35 per hit); touching one in orbit or aiming only BOUNCES you away (`recoil`; the user, 2026-12-22: the arena

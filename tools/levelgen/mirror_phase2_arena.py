@@ -17,6 +17,9 @@
 # muro de jefe de la zona 2 mientras se pelea, y un pozo (columnas 113-117, filas 14-25) con repisas traspasables cada
 # 2 filas, alternando lados, hasta el camino de la meta (fila 13). Detrás, basalto en el plano de fondo.
 #   Desde la raíz:  python3 tools/levelgen/mirror_phase2_arena.py --salida
+#
+# --plataformas (una sola vez, en un nivel hecho antes del cambio): las dos plataformas de cristal macizo pasan a ser
+# traspasables de cristal (tile 83). Un nivel hecho desde cero ya las trae así.
 import json, sys
 
 PATH = 'assets/levels/ruta_del_espejo.json'
@@ -27,6 +30,8 @@ C0, C1 = 92, 109               # columnas de la arena (las de la zona 1)
 AIR = range(16, 26)            # filas de aire de la arena de cristal
 FLOOR = range(26, 29)
 PLATFORMS = [(23, range(95, 99)), (23, range(103, 107))]
+# (el usuario, 2026-12-22: las de cristal macizo casi no se alcanzaban → traspasables de cristal, tile 83)
+GLASS_PLATFORM = (83 % 16) | ((83 // 16) << 17)
 PLATFORM_DROP = 10             # tile `platform_drop` (id 10: la misma codificación, < 16)
 CORRIDOR = (range(110, 113), range(24, 26))
 SHAFT = (range(113, 118), range(14, 26))
@@ -70,7 +75,7 @@ def main():
     for r in FLOOR:
         for c in range(C0, C1 + 1): put(c, r, GLASS)
     for r, cols in PLATFORMS:
-        for c in cols: put(c, r, GLASS)
+        for c in cols: put(c, r, GLASS_PLATFORM)
 
     d['bossZones'].append({'id': 2, 'col': C0, 'row': 16, 'w': C1 - C0 + 1, 'h': 11, 'music': 'mirror_boss_2'})
     d['cameraFloor'] = 15
@@ -102,5 +107,19 @@ def salida():
     print('ruta_del_espejo: salida de la arena de cristal (pasillo, muro de la zona 2 y pozo)')
 
 
+def plataformas():
+    d = json.load(open(PATH))
+    cells = [(r, c) for r, cols in PLATFORMS for c in cols]
+    now = {d['tiles'][r - 1][c - 1] for r, c in cells}
+    if now == {GLASS_PLATFORM}:
+        sys.exit('las plataformas ya son traspasables: no se vuelve a escribir')
+    if now != {GLASS}:
+        sys.exit('las plataformas no son las de cristal macizo (¿retocadas a mano?): no se tocan')
+    for r, c in cells: d['tiles'][r - 1][c - 1] = GLASS_PLATFORM
+    save(PATH, d)
+    print('ruta_del_espejo: plataformas de cristal traspasables')
+
+
 if __name__ == '__main__':
-    salida() if '--salida' in sys.argv[1:] else main()
+    args = sys.argv[1:]
+    salida() if '--salida' in args else plataformas() if '--plataformas' in args else main()

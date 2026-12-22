@@ -54,6 +54,7 @@ local TYPES = {
     'cave_pack',      -- 76-81 (el paquete de las cuevas: sillar gastado, con huecos, columna, columna rota, hornacina, repisa)
     'sus_sand',       -- 75 (la arena sospechosa: rompible, lo que tiene enterrado sale)
     'glass',          -- 82 (el cristal de espejo: la arena de la fase 2 del Espejo)
+    'glass_platform', -- 83 (la plataforma traspasable de cristal de esa arena)
     'frozen_pack',    -- 50-58 (el paquete helado: ladrillo, roca, sillar y hielo glaciar, iglú, columna, ventana, plataformas)
     'pillar',         -- 59 (pilar de los niveles Flappy: solo en ellos, flappyOnly)
     'mount',          -- 60 (soporte de un lanzarredes en los niveles Flappy, que no tienen suelo: flappyOnly)

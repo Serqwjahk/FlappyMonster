@@ -6,6 +6,8 @@
 # (TileTypes.drawSkin): el cuerpo de 2x2 casillas sin costuras y el filo de luz solo en la cara de arriba al aire.
 #   glass.png       cuerpo (32x32 a 1x → 128x128)
 #   glass_top.png   el filo de arriba (16x16 a 1x → 64x64; solo las primeras filas)
+#   glass_platform.png  la plataforma traspasable (tile 83): una losa fina del mismo cristal (16x16 a 1x; las 6 filas
+#                   de arriba, como la de madera: su caja es 0,36 de casilla)
 # Sin --apply: la hoja en ~/FlappyMonster_pruebas/espejo_fase2/cristal/vista_previa.png. --apply escribe los PNG
 # (ninguno está retocado a mano: se pueden regenerar).   Desde la raíz:  python3 tools/art/world/make_mirror_glass.py
 import os, sys
@@ -67,8 +69,22 @@ def glass_top():
     return im
 
 
+def glass_platform():
+    """la losa: brillo arriba, marco, cristal con un reflejo en diagonal (periodo 16: sin costuras) y su sombra abajo.
+    Más clara que la pared de cristal del fondo (si no, no se veía delante de ella)"""
+    im = canvas(16, 16)
+    for x in range(16):
+        im.putpixel((x, 0), GL[5])
+        im.putpixel((x, 1), GL[5] if x % 6 else GL[4])
+        for y in (2, 3, 4):
+            d = (x + y) % 16
+            im.putpixel((x, y), GL[4] if d in (5, 6) else GL[5] if d == 7 else GL[3])
+        im.putpixel((x, 5), GL[0])
+    return im
+
+
 def main():
-    ims = {'glass': glass(), 'glass_top': glass_top()}
+    ims = {'glass': glass(), 'glass_top': glass_top(), 'glass_platform': glass_platform()}
     os.makedirs(PREV, exist_ok=True)
     # la hoja: un trozo de suelo de 6x3 casillas (dos cuerpos) con el filo arriba, a escala del juego (x4)
     body, top = up(ims['glass']), up(ims['glass_top'])
@@ -78,6 +94,12 @@ def main():
             sx, sy = (cx % 2) * 64, (cy % 2) * 64
             cv.paste(body.crop((sx, sy, sx + 64, sy + 64)), (16 + cx * 64, 16 + cy * 64))
             if cy == 0: cv.alpha_composite(top, (16 + cx * 64, 16))
+    # (y una plataforma traspasable de 3 casillas encima, separada)
+    cv2 = canvas(cv.width, cv.height + 2 * 64, rgb('0a0f22'))
+    cv2.paste(cv, (0, 2 * 64))
+    plat = up(ims['glass_platform'])
+    for cx in range(3): cv2.alpha_composite(plat, (16 + (cx + 1) * 64, 48))
+    cv = cv2
     cv.convert('RGB').save(os.path.join(PREV, 'vista_previa.png'))
     print('vista previa:', os.path.join(PREV, 'vista_previa.png'))
     if '--apply' in sys.argv:

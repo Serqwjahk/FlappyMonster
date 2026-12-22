@@ -660,7 +660,33 @@ function cases.salida()
             tostring(camY + WINDOW_H >= y + T), walk, 15 * T - WINDOW_H))
 end
 
-local ORDER = { 'ganchos_hp', 'ganchos_falsa', 'ganchos_evento', 'ganchos_zona2', 'ganchos_lluvia', 'arena2', 'falsa', 'falsa_pound', 'falsa_inmune', 'giro', 'suelo',
+-- Las plataformas de la arena de cristal: desde el suelo, justo debajo, salto + doble salto en lo alto → de pie encima
+-- (el usuario, 2026-12-22: con las de cristal macizo casi nunca se llegaba: ahora son traspasables)
+function cases.plataformas()
+    local level = realLevel()
+    local okAll, msg = true, {}
+    for _, c in ipairs({ 96, 105 }) do
+        clearInput()
+        local pa = PlayerAdventure:new(c * T, 25 * T - 40)
+        level.players = { pa }
+        for _ = 1, 40 do pa:update(DT, level) end
+        local st = stub.state
+        st.jump, st.jump_pressed = true, true
+        local second, on = false, false
+        for _ = 1, 150 do
+            if not second and not pa.onGround and pa.vy >= 0 then st.jump_pressed, second = true, true end
+            pa:update(DT, level)
+            local o = pa:getOuterBounds()
+            if second and pa.onGround and math.abs(o.y + o.h - 22 * T) < 6 then on = true; break end
+        end
+        clearInput()
+        okAll = okAll and on
+        msg[#msg + 1] = ('col %d: %s'):format(c, on and 'encima' or 'no llega')
+    end
+    check('plataformas', okAll, table.concat(msg, ' · '))
+end
+
+local ORDER = { 'ganchos_hp', 'ganchos_falsa', 'ganchos_evento', 'ganchos_zona2', 'ganchos_lluvia', 'arena2', 'plataformas', 'falsa', 'falsa_pound', 'falsa_inmune', 'giro', 'suelo',
                 'caida', 'caida_plataforma', 'caida_muerte', 'derrota', 'orbita', 'escudo', 'vuela_duele', 'hueco', 'disparo', 'recall', 'recall_siempre', 'reintento', 'muros', 'salida', 'aspecto' }
 function love.load()
     local only = os.getenv('CASE')
