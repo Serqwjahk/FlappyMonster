@@ -64,7 +64,7 @@
     { "id": "mirror_chase",     "name": "¡Corre!", "intro": "bosses/mirror_chase_intro.ogg", "loop": "bosses/mirror_chase_loop.ogg", "level": true, "boss": true, "volume": 0.55 },
     { "id": "snowball_verity",     "name": "¿La Gran Bola?", "intro": "bosses/snowball_verity_intro.ogg", "loop": "bosses/snowball_verity_loop.ogg", "level": false, "boss": true, "volume": 0.67 },
     { "id": "mirror_boss",      "name": "El Espejo",      "intro": "bosses/mirror_boss_intro.ogg", "loop": "bosses/mirror_boss_loop.ogg", "level": false, "boss": true, "volume": 0.63 },
-    { "id": "mirror_boss_2",    "name": "Añicos",        "intro": "bosses/mirror_boss_2_intro.ogg", "loop": "bosses/mirror_boss_2_loop.ogg", "level": false, "boss": true, "volume": 0.63 },
+    { "id": "mirror_boss_2",    "name": "Añicos",        "intro": "bosses/mirror_boss_2_intro.ogg", "loop": "bosses/mirror_boss_2_loop.ogg", "level": false, "boss": true, "volume": 0.62 },
     { "id": "mente_espejo_jefe", "name": "El Monstruo", "intro": "bosses/mente_espejo_jefe_intro.ogg", "loop": "bosses/mente_espejo_jefe_loop.ogg", "level": false, "boss": true, "volume": 0.59 },
     { "id": "resaca",           "name": "Resaca",  "intro": "bosses/resaca_intro.ogg", "loop": "bosses/resaca_loop.ogg", "level": false, "boss": true, "volume": 0.67 },
     { "id": "polilla",          "name": "La Polilla", "intro": "bosses/polilla_intro.ogg", "loop": "bosses/polilla_loop.ogg", "level": false, "boss": true, "volume": 0.69 },

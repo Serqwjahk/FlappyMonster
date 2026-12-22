@@ -32,7 +32,8 @@ local Boss, BossZones = D.Boss, D.BossZones
 
 local P2 = {
     FAKE_GONE = 3.0,         -- s de falsa victoria (ya se cayó)
-    INTRO = 6.5,             -- s de la intro de mirror_boss_2: de volver a salir a «¡JEFE!» (= su archivo de intro)
+    INTRO = 304137 / 44100,  -- s (6,897) de la intro de mirror_boss_2 — 5 compases a ♩.=174, las muestras de su .ogg —:
+                             -- de volver a salir a «¡JEFE!» (si cambia la música, cambia esto: prueba sincro)
     TWIST = 2.0,             -- s del giro
     TWIST_SHOW = 0.4,        -- s: su fragmento de mentira vuela a él
     TWIST_PULL = 1.2,        -- s: hasta aquí llegan los de los jugadores (desde TWIST_SHOW)

@@ -1185,7 +1185,7 @@ The house checks pass: long notes are chord tones, and passing notes arrive and 
 user approved the preview and it replaced the epic version (renamed "El Monstruo" in the index). NOT LISTENED by the
 assistant.
 
-### "Añicos", the Mirror's phase 2 (`tools/music/mirror_boss_2.py`, 2026-12-22, installed as `mirror_boss_2`, waiting for the user's verdict)
+### "Añicos" v1, the Mirror's phase 2 (`tools/music/mirror_boss_2.py`, 2026-12-22, replaced the same day by v2)
 
 The user's brief: like the current Mirror theme but much more EPIC and ENERGETIC, with the "hero" part (the old
 "level" part, `T_F` of `mirror_boss.py`) as the MAIN MOTIF. It plays in the glass arena after the fake victory.
@@ -1203,4 +1203,45 @@ The user's brief: like the current Mirror theme but much more EPIC and ENERGETIC
 - Checks: no long or leaping non-chord notes; melody (hero voice) 85 % chord tones, 37 % by step, 27 % repeated (the
   hammered climaxes and the fury), 12 % long; lead 10 % of the energy; sections vs H1: H2 +1.6, M +2.3, B +3.2,
   breather −4.9, rise −2.2, H3 +4.6, fury +4.8, H4 +5.4, closing +1.2 dB. NOT LISTENED.
+- **Verdict on v1 (2026-12-22):** the user preferred something like the current PHASE-1 theme, but more epic overall,
+  with the hero part EVEN more epic, and played twice instead of once ("en lugar de solo una repetición, 2").
 
+### "Añicos" v2 (`tools/music/mirror_boss_2.py`, 2026-12-22, installed as `mirror_boss_2`, waiting for the user's verdict)
+
+The brief, in the user's words: "algo como el tema actual de la primera fase del boss pero más épica en general y
+haciendo que la parte hero suene especialmente AÚN más épica y en lugar de solo una repetición, 2". Also, the game
+now starts the intro the instant the Mirror bursts back out of the floor, and shows "¡JEFE!" exactly when the loop
+starts, so the intro must be a whole number of bars between 6 and 7 seconds.
+- **It is phase 1, recognisably:** the same melodies (`T_A`, `T_B`, `T_C`, `T_D`, `T_G`, `T_G2`, `T_E`, `T_H`, imported
+  from `mirror_boss.py`), chords, instruments and form, at 174 (phase 1: 158).
+- **More epic everywhere:**
+  - choir and bells from the first theme on;
+  - fifth stabs on every beat (galloped in the loudest sections);
+  - double kick and a timpani on every bar in the hero sections and the climax;
+  - a third octave on the melody;
+  - rolls and toms closing every section;
+  - a big hit (deep kick, timpani, long crash) on the loop's first downbeat and on F1, F2 and E.
+- **The hero part twice ("2" read as two consecutive passes; noted in the generator as an interpretation):**
+  - F1: phase 1's F plus the choir singing the tune in the middle octave (saw below, pulse and bells above).
+  - F2: every long note hammered in gallop and a third octave. The Mirror's motif answers in bar 4, over C#. The
+    choir moves to fifths and octaves, with a crash every bar. The second half goes an octave up, to B6. F2 is the
+    loudest section (+5.2 dB vs A; climax +4.9).
+  - The hero's harmony is v1's reharmonisation (Bm7 · C#7 · F#m7–E · F#m | Bm · C#m · D · E). In bar 8 the choir
+    plays octave and fifth, so the A appoggiatura does not grind against a G#.
+- **The intro:** 5 bars = 6.897 s (304137 samples, the ogg is sample-exact). The bars:
+  1. a hit, then the Mirror's motif, slowly;
+  2. timpani on every beat;
+  3. the motif hammered in 8ths on the glass pulse, falling (the laugh);
+  4. its reflection rising, with a growing roll and a riser;
+  5. L: galloped hits on C#, a roll with toms, and E#→F# into the loop. The last 8th is empty.
+
+  The loop ends with the same L after the closing H, so there is no fold. The tail dropped after the loop's end
+  measures −26.6 dB.
+- **Checks:**
+  - no long or leaping non-chord notes (the fury riff is exempt, as in phase 1);
+  - no clashes between voices other than the theme's own passing notes and 7th-chord tritones;
+  - melody: 91 % chord tones, 20 % by step, 32 % repeated (the hammering), 12 % long;
+  - lead 10 % of the energy; −9.4 LUFS, volume 0.62 (`levels.py`).
+  - Sections vs A: A' +0.5, B +1.1, bridge −4.9, rise −2.7, A'' +2.9, F1 +3.4, F2 +5.2, fury +3.4 / +4.3, climax
+    +4.9, closing +1.5.
+- Loop: 88 bars (121.38 s). NOT LISTENED.
