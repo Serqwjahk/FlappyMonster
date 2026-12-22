@@ -152,3 +152,15 @@ the solver), and the boss and flappy levels are left alone.
   you ride, only defensive, or removing it). Built in 0.6.4: it walks and never attacks; stomped it curls into a
   ball; touched or stomped, the ball is kicked, rolls, bounces off walls, knocks out enemies, kicks bombs, breaks
   cracked walls, and its side hurts (not the kicker, for 0.4 s). Not placed in any level yet.
+- 2026-12-22, the user: start the new creatures from the Fortress (world 4). Done in 0.6.5, positions kept, waiting
+  for the user to play it (no level of the island has signs):
+  - `fabrica_morteros` (its first level): no new creature yet; its only Hopper → a Fortress Gummy (two old families).
+    Its bot graph (`assets/nav/`) rebuilt.
+  - `cantera_dinamita`: the Hopper on the ledge (51,21) → the first RODILLO: kicked to the right it drops to the lower
+    floor and rolls into the helmet Gummy (which a stomp cannot kill), the thunder crates and the Crabby.
+  - `taller_trampas`: the Hopper → a Fortress Gummy. Its Gust stays (it sits in a one-tile shaft): three old families
+    remain here.
+  - `tren_fugaz`: the first Hopper (45,9) → a RODILLO: kicked along the roof it takes out the mortar and the Gummy
+    ahead; the other three Hoppers → two Gummies and a Crabby (two old families). A Globo below the two "stars" at
+    (75,6)/(78,6) was tried and dropped: those are falling spikes under a ceiling, the bounce would hurt. The Globo
+    debuts later, in a level that climbs (the snow island's tower).

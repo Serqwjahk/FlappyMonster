@@ -76,7 +76,7 @@
     {"col":34,"props":{"respawn":6},"row":13,"type":"bombobject"},
     {"col":50,"row":25,"type":"star"},
     {"col":32,"row":13,"type":"crabby_fortress"},
-    {"col":51,"props":{"patrol":{"left":48,"right":55}},"row":21,"type":"hopper"},
+    {"col":51,"props":{"patrol":{"left":48,"right":55}},"row":21,"type":"rollbug"},
     {"col":60,"row":25,"type":"checkpoint"},
     {"col":72,"props":{"respawn":6},"row":25,"type":"thunder_crate"},
     {"col":74,"props":{"respawn":6},"row":25,"type":"thunder_crate"},
