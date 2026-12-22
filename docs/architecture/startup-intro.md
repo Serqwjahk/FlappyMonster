@@ -1,45 +1,63 @@
-# Startup intro (the mtvemo logo)
+# Startup intro (the mtvemo logo and the loading bar)
 
-**What:** the first thing shown when the game starts: black → fades to a dark starry sky → a gold COIN with the
-M·T·V monogram spins in from above and lands → to its right the six letters "MTVEMO" (chunky, sunset gradient,
-3D edge) fall one by one, each landing on a note of a short melody, squashing and stretching → on the final chord
-coin and letters hop one pixel → one shine crosses coin and name → three sparkles → fades to black → title. About
-5.8 s; any button or a touch skips it (fades out in 0.25 s and cuts the melody).
+**What (0.6.0):** the first thing shown when the game starts. Black fades to the dark starry sky, then the name
+MTVEMO (flat letters) and a LOADING BAR fade in. The bar fills with real work: the preload (below), a slice per
+frame, so the screen never freezes. When it is full, the TRAMPOLINE REVEAL plays:
+
+1. The monster falls from the sky onto the bar, which bends like a trampoline and fires it up through the name.
+2. The letters fly off the top of the screen like bowling pins, then fall back into place one by one, one per note of
+   the melody.
+3. The monster falls on the bar again and looks at it; the bar snaps in two and the halves fall off the bottom.
+4. The monster lands hard, gets up and celebrates; a shine crosses the name and three sparkles light up.
+5. Fade to black, then the title.
+
+The reveal lasts about 4.9 s plus the fade. A button or a touch skips the reveal (fades in 0.25 s and cuts the
+melody). During loading a press is remembered: loading always finishes, then the reveal is skipped.
+
+**Rules (the user, 2026-12-22):** nothing is cut or vanishes in plain view. Everything enters and leaves outside
+the WHOLE window, not only outside the 320×180 design box, since taller or wider screens show more sky. The monster
+keeps its eyes and expressions: it is drawn with its real sprite and poses (`PlayerSprite`).
 
 **Files**
 
 | File | Role |
 |---|---|
-| `src/states/menu/StartupState.lua` | the state (`startup`); timings at the top (`T_IN`, `T_HOLD`, `T_OUT`, `T_SKIP`; `T_FIRST` comes from the JSON) |
-| `assets/startup/logo_anim.png`, `logo_anim.json` | the animation as pre-drawn frames: 30 fps, each frame 262x123 cut from a 320x180 screen (`x`, `y` = where), repeated frames stored once (`frames` = sheet index of every instant), `noteAt` / `chordAt` = first note and chord in animation seconds |
-| `assets/startup/sky.png`, `stars.png` | the sky (1x180 bands, stretched to the screen) and the stars (320x180, tiled) |
-| `tools/art/ui/make_mtvemo_logo.py` | draws everything (`--apply`: design D) and the proposals A-D (`FlappyMonster_pruebas/logo_mtvemo/`) |
-| `assets/sounds/jingles/startup.wav` | the melody; written by `tools/sounds/startup.py` |
+| `src/states/menu/StartupState.lua` | the state (`startup`): times at the top (`T_IN`, `T_NAME`, `T_MINLOAD`, `T_FULL`, `T_OUT`, `T_SKIP`; the reveal in `R`), `fit(w, h)` (integer scale, the logical canvas covering the whole window, window edges in design coordinates), `scene(r, progress, fit)` (everything on screen at reveal time `r`: letters, bar or its halves, monster pose, shine, sparkles, each with its box) |
+| `src/core/Preload.lua` | the preload, steps as data (`STEPS`): `modules` (states required later), `shaders` (one per slice: `Shaders.pending`), `anims` (every animation set but `bosses/` and `story/`: memory), `fonts` (every character of the current language in the three fonts: `Lang.charset`), `cards` (Free Play's level cards in their thread, `FreePlayState.warmCards`; waits at most `CARDS_MAX` 6 s, then the thread goes on alone). A step that fails is logged and skipped. `Preload.runAll()` does it at once for builds without the intro |
+| `assets/startup/letters.png` | the six letters, flat (gold over orange, 1 px outline, hard shadow), 24×30 cells; a second row with only their fill in white (the shine, drawn in diagonal strips: no scissor, no stencil) |
+| `assets/startup/bar.png`, `sparkle.png`, `sky.png`, `stars.png` | the bar (empty row, full row), the 4-point sparkle in 4 sizes, the sky bands, the stars |
+| `tools/art/ui/make_mtvemo_logo.py --apply` | writes all of `assets/startup/` (design E); `--apply-d` the old frame sheet (design D, no longer used) |
+| `assets/sounds/jingles/startup.wav` | the melody (`tools/sounds/startup.py`); it starts when the first letter lands (`R.L0`), notes every 0.15 s (`R.STEP`), chord at +0.90 (`R.CHORD`: the letters hop) |
 
-**Flow:** `game.lua` starts in `update` with `after = 'startup'`; `StartupState` then goes to `title`. It is shown
-only at boot (returning to the title from the menus does not replay it; after an auto-update the game restarts, so
-it shows once, after the update). The frame sheet is released on `exit`.
+**Flow:** `game.lua` starts in `update` with `after = 'startup'`; `StartupState` then goes to `title`. It is shown only
+at boot. `make <target> NO_INTRO=1` adds `nointro.flag`; then `game.lua` runs `Preload.runAll()` itself (no Free Play
+cards wait) and goes straight to `title`.
 
-**Building without it:** `make <target> NO_INTRO=1` (any target: they all start from the `.love`) adds an empty
-`nointro.flag` to the package root, and `game.lua` then sends `update` straight to `title`. The marker is not tracked
-by git and the update server never distributes it, so it belongs to that build and survives its auto-updates.
+**Drawing:** the scene is drawn on a canvas of logical pixels covering the window at the largest integer scale (×4
+at 1280×720), then scaled up: squash, flips and the bent bar stay pixel-hard. Draw order: bar, letters, monster,
+shine, sparkles. The reveal's sounds are existing game sounds, `trampoline`, `scaleLaunch`, `boxLand`, `iceCrack`,
+`boxBreak` and `landHard`, once each. **Not listened to:** checked by numbers only.
 
-**The melody:** six notes in D major every 0.15 s (D5 A5 F#5 B5 A5 D6), then a D add9 chord at 0.90 s that rings
-while the logo is whole. 25 % pulse + triangle. The letters fall every 0.15 s and land 0.22 s after starting:
-`noteAt` (1.27) is the first landing, `chordAt` = `noteAt` + 0.90 the hop. `STEP` / `CHORD_AT` in
-`tools/sounds/startup.py` and `D_NOTE_AT` / `D_CHORD_AT` in the generator must agree. **Verified by numbers only**:
-it has not been listened to.
+**Tests:** `startup_intro` runs a cold start, without the cached Free Play cards. It checks:
 
-**Drawing:** pixel art like the rest of the game: nearest filter, the 320x180 screen at the largest INTEGER scale
-that fits (×4 at 1280x720), centred; the sky fills the whole logical screen, the stars tile around.
+- boot goes through `startup`; with `nointro.flag` it goes straight to the title and no shader is left uncompiled;
+- the files exist;
+- loading ends with no failed step, the bar never goes back, it is never full before `T_MINLOAD`, and the longest
+  loading frame stays under 60 ms;
+- frame by frame in four window sizes, nothing appears or vanishes inside the window and nothing visible jumps more
+  than 40 logical px (replacements, the bar's halves, must start inside what they replace);
+- every pose has eyes;
+- the end state is right;
+- the melody plays once, at the first landing, and each reveal sound plays once;
+- the captures look right;
+- both kinds of skip work.
 
-**Tests:** `startup_intro` — boot goes through `startup` (with `nointro.flag`, straight to `title`); the sheet holds every frame; black at the start, sky with
-no logo before the animation, the melody plays once and exactly with the first landing, more logo at the end than
-mid-melody, black at the end, title at the planned time; skipping.
+`SHEET=1` writes a strip of 16 moments (`<save>/startup_sheet_<n>.png`). Measured on the Mac: the longest loading
+frame is 8 ms, and cold Free Play cards take 0.27 s. **On the Switch it is not measured yet.**
 
-**Planned replacement (0.6.0):** [startup-loading-0.6](../design/startup-loading-0.6.md) (loading bar + logo C2).
+**Decisions and history:** 2026-12-22 (0.6.0): the user asked for the loading bar and a simpler logo ([startup-loading-0.6](../design/startup-loading-0.6.md)). Proposals A-C plus C2 (with a coin) were made; the user chose B, flat capitals without the coin, for the still name. Then three reveals: head-butts, sleepyheads and trampoline. The user chose the trampoline: "que nada se corte ni desaparezca en pleno campo de visión y que el monstrito tenga sus ojos y expresiones correctamente". The previous design D is described below. Its frame sheet (`logo_anim.png` + `.json`) left the repo for `FlappyMonster_originals/startup_logo_D/`. Not yet judged by the user in the game: the reveal's feel and sounds.
 
-**Decisions:** requested by the user on 2026-10-08 ("black screen that fades to white, revealing my logo with a
+Earlier: requested requested by the user on 2026-10-08 ("black screen that fades to white, revealing my logo with a
 short representative melody, then fade back to black"); cutting the logo by letters to animate with the music was
 the user's suggestion. History: the first version (3.89) drew the smooth original scaled down — the user: it does not fit the game's style,
 make it pixel art. The first pixel version (1/8, ×4) was "considerably higher resolution than it should be": halved

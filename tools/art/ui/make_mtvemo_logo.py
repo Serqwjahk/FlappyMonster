@@ -13,7 +13,12 @@
 #                derecha caen las letras de A una a una (una por nota) y un brillo cruza moneda y nombre a la vez
 #
 #   python3 tools/art/ui/make_mtvemo_logo.py [D]      → FlappyMonster_pruebas/logo_mtvemo/ (vista_previa + GIF)
-#   python3 tools/art/ui/make_mtvemo_logo.py --apply  → assets/startup/ (el D, el elegido: ver apply())
+#   python3 tools/art/ui/make_mtvemo_logo.py --apply  → assets/startup/ (el E, el de ahora: ver apply_e())
+#
+# 2026-12-22 (0.6.0, docs/design/startup-loading-0.6.md): E "plano" — el usuario eligió el nombre SIN moneda, letras
+# planas de dos tonos con contorno y sombra dura (la B de las propuestas simplificadas) y la entrada del TRAMPOLÍN. Ya
+# no hay cuadros dibujados: el juego anima las letras (letters.png), la barra (bar.png) y al MONSTRO de verdad, con sus
+# poses y sus ojos (src/states/menu/StartupState.lua). Las propuestas D y anteriores siguen aquí para las vistas previas.
 import os, math
 from PIL import Image, ImageDraw
 
@@ -447,7 +452,74 @@ def apply():
     print('%d cuadros (%d distintos) de %dx%d en %dx%d; cielo y estrellas' % (n, len(uniq), fw, fh, *sheet.size))
 
 
+# ── En el juego: el diseño E (2026-12-22) ─────────────────────────────────────────
+# assets/startup/letters.png  las 6 letras de MTVEMO, planas (oro arriba, naranja abajo), contorno de 1 px y sombra
+#                             dura (1, 2); una celda de E_CW x E_CH por letra, la letra empieza en (1, 1) de su celda;
+#                             debajo, otra fila con solo el relleno en blanco (el brillo)
+# assets/startup/sparkle.png  el destello, 4 tamaños de 7x7
+# assets/startup/bar.png      la barra de carga, E_BW x E_BH: fila de arriba vacía, la de abajo llena
+# (cielo y estrellas, como antes)
+E_LW, E_LH = 21, 27                     # (la letra: 7x9 a ×3)
+E_CW, E_CH = E_LW + 3, E_LH + 3         # (+ contorno a los dos lados y la sombra)
+E_BW, E_BH = 102, 6
+E_TOP, E_BOT, E_OUT, E_SHA = '#ffd25a', '#ff8a3d', '#12061e', '#0a0614'
+
+
+def letters_e():
+    # fila 0: las letras; fila 1: solo su relleno, en blanco (el BRILLO que las cruza: se dibuja a tiras encima)
+    sheet = Image.new('RGBA', (E_CW * len(WORD), E_CH * 2))
+    for i, ch in enumerate(WORD):
+        img = Image.new('RGBA', (E_CW, E_CH))
+        mask = glyph_mask(ch, E_LW, E_LH)
+        for x, y in mask: img.putpixel((1 + x + 1, 1 + y + 2), hx(E_SHA))
+        for x, y in dilate(mask) - mask: img.putpixel((1 + x, 1 + y), hx(E_OUT))
+        for x, y in mask: img.putpixel((1 + x, 1 + y), hx(E_TOP if y < E_LH * 0.55 else E_BOT))
+        sheet.paste(img, (i * E_CW, 0))
+        for x, y in mask: sheet.putpixel((i * E_CW + 1 + x, E_CH + 1 + y), hx('#ffffff'))
+    return sheet
+
+
+def sparkle_e():
+    # el DESTELLO de 4 puntas, 4 tamaños (r = 0..3) en celdas de 7x7: se pasa por 1, 2, 3, 2, 1 y se apaga
+    img = Image.new('RGBA', (7 * 4, 7))
+    for r in range(4):
+        cx = r * 7 + 3
+        img.putpixel((cx, 3), hx('#fff3a0'))
+        for d in range(1, r + 1):
+            c = hx('#fff3a0') if d < r else hx('#b8a860')
+            for dx, dy in ((d, 0), (-d, 0), (0, d), (0, -d)): img.putpixel((cx + dx, 3 + dy), c)
+    return img
+
+
+def bar_e():
+    img = Image.new('RGBA', (E_BW, E_BH * 2))
+    for row, fill in ((0, '#2a1a44'), (1, '#ffd25a')):
+        for y in range(E_BH):
+            for x in range(E_BW):
+                edge = y in (0, E_BH - 1) or x in (0, E_BW - 1)
+                img.putpixel((x, row * E_BH + y), hx(E_OUT if edge else fill))
+        if row == 1:                                          # (un brillo arriba en la llena)
+            for x in range(1, E_BW - 1): img.putpixel((x, E_BH + 1), hx('#fff3a0'))
+    return img
+
+
+def apply_e():
+    os.makedirs(OUT, exist_ok=True)
+    letters_e().save(os.path.join(OUT, 'letters.png'))
+    bar_e().save(os.path.join(OUT, 'bar.png'))
+    sparkle_e().save(os.path.join(OUT, 'sparkle.png'))
+    sky = Image.new('RGBA', (1, H))
+    full = bg(*BG_D)
+    for y in range(H): sky.putpixel((0, y), full.getpixel((0, y)))
+    sky.save(os.path.join(OUT, 'sky.png'))
+    st = Image.new('RGBA', (W, H))
+    for x, y, c in STARS: st.putpixel((x, y), hx(c))
+    st.save(os.path.join(OUT, 'stars.png'))
+    print('letras %dx%d, barra %dx%d, destello, cielo y estrellas' % (E_CW * len(WORD), E_CH * 2, E_BW, E_BH * 2))
+
+
 if __name__ == '__main__':
     import sys
-    if '--apply' in sys.argv: apply()
+    if '--apply-d' in sys.argv: apply()                     # (el D de antes, ya fuera del juego)
+    elif '--apply' in sys.argv: apply_e()
     else: main()

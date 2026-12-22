@@ -41,7 +41,7 @@ are never edited by hand.
 | test something | [testing/harnesses](testing/harnesses.md), `tools/tests/README.md` |
 | measure speed, garbage, memory leaks (client and server) | [testing/performance](testing/performance.md) |
 | record a full boss balance session and analyse it (`love . --bosstest`) | [testing/boss-balance-test](testing/boss-balance-test.md) |
-| change the logo intro shown at boot | [architecture/startup-intro](architecture/startup-intro.md) |
+| change the logo intro shown at boot, or what the boot loading bar preloads | [architecture/startup-intro](architecture/startup-intro.md) |
 | change the title, the menus (online screens included), their background or transitions | [architecture/menus](architecture/menus.md) |
 | release and update the server | [architecture/updates-and-release](architecture/updates-and-release.md) |
 | port, publish, change screens or controls | [architecture/platforms](architecture/platforms.md), [architecture/switch2](architecture/switch2.md) (Switch 2 clocks, JIT, graphics path), [architecture/known-debt](architecture/known-debt.md) (Google Play readiness) |

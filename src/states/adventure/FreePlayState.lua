@@ -291,6 +291,25 @@ function FreePlayState:_cardAt(x, y)
 end
 
 -- Las fichas que faltan: las trae el hilo; si no hay hilo o no pudo con alguna, aquí, con un presupuesto por fotograma
+-- LA PANTALLA DE INICIO adelanta las fichas (src/core/Preload.lua, paso `cards`): lanza el hilo con las que faltan y
+-- recoge las que estén listas en `budget` s. → hecho, fracción 0..1. Lo que no acabe, lo sigue Juego Libre al entrar
+-- (el mismo hilo: CatalogWorker.start no lanza otro si ya trabaja)
+function FreePlayState.warmCards(budget)
+    local all = LevelCatalog.files()
+    if #all == 0 then return true, 1 end
+    local missing = {}
+    for _, f in ipairs(all) do if not cache[f] then missing[#missing + 1] = f end end
+    if #missing == 0 then return true, 1 end
+    if not CatalogWorker.running() then
+        if FreePlayState._warmStarted then return true, 1 - #missing / #all end   -- (sin hilo o se acabó: Juego Libre carga el resto)
+        FreePlayState._warmStarted = true
+        CatalogWorker.start(missing)
+        if not CatalogWorker.running() then return true, 1 - #missing / #all end
+    end
+    CatalogWorker.poll(cache, budget)
+    return false, 1 - #missing / #all
+end
+
 function FreePlayState:_loadCards()
     local t0 = love.timer.getTime()
     local cols, _, viewH = layout()

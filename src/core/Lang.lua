@@ -162,6 +162,20 @@ end
 
 function Lang.current() return current end
 
+-- Todos los caracteres (UTF-8) que usan los textos del idioma de ahora, una vez cada uno: la pantalla de inicio los
+-- dibuja en cada fuente para que la fuente los tenga ya rasterizados (src/core/Preload.lua)
+function Lang.charset()
+    local seen, out = {}, {}
+    for _, s in pairs(load(current)) do
+        if type(s) == 'string' then
+            for ch in s:gmatch('[%z\1-\127\194-\244][\128-\191]*') do
+                if not seen[ch] then seen[ch] = true; out[#out + 1] = ch end
+            end
+        end
+    end
+    return table.concat(out)
+end
+
 -- Nombre de algo con versiones por idioma (niveles: JSON "name" = español y
 -- "name_en", "name_<idioma>"...): el del idioma elegido, o el de siempre
 function Lang.localName(t)

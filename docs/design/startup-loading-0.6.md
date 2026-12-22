@@ -1,6 +1,6 @@
 # Startup with a real loading bar and a simpler logo (0.6.0 proposal)
 
-Status: **approved direction, logo C2 chosen; not implemented** (2026-12-22). Current intro: [startup-intro](../architecture/startup-intro.md).
+Status: **implemented in 0.6.0** (2026-12-22): still name B, trampoline reveal. How it works now: [startup-intro](../architecture/startup-intro.md). Current intro: [startup-intro](../architecture/startup-intro.md).
 
 ## What the user asked (2026-12-22)
 
@@ -41,6 +41,27 @@ drop shadow, like the in-game UI.
 - **C2 (CHOSEN):** the user: "la C, la moneda plana con las letras planas, quizá con una font más como la que el
   juego usa". C with the letters drawn from the game's font (Press Start 2P, 8 px at ×3) and the coin's M in the same
   font. Preview `C2_moneda_fuente_juego.png`.
+- **Then B (CHOSEN, same day):** the user sent the B preview: "para la intro, prefiero [esta]". So the still name
+  during loading is B, with flat block capitals, two tones and no coin. For the reveal: "tendrías que hacer algo vistoso, y
+  chistosillo".
+
+## Reveal proposals (animated previews, not in the game)
+
+GIFs in `~/FlappyMonster_pruebas/logo_mtvemo/entrada/` plus `guion.png`, a storyboard of 8 key frames per proposal.
+Each lasts ~3.7 s and ends with the shine and three sparkles of today's logo, then fades to black. They use the
+monster's own sprites (`assets/images/player/`; no wings).
+
+- **A, head-butts (`A_cabezazos.gif`):** the bar fades out and the monster runs in under the name. It head-butts
+  each letter from below like a block, and each letter pops up on a note. The last head-butt is too strong: the O
+  shoots off the screen spinning. The monster stares at the empty spot, the O comes bouncing back from the right and
+  clicks into place, and the monster strikes the victory pose.
+- **B, sleepyheads (`B_dormilonas.gif`):** while loading, the letters doze (squashed, with "zzz"). The bar ends with
+  a "ding" flash and they jump up startled. The V falls over upside down, the others lean over to look, and the V
+  springs back up. Then all of them hop in a wave on the melody.
+- **C, trampoline (`C_trampolin.gif`):** the monster drops onto the full bar, which bends like a trampoline and
+  fires it up through the name. The letters scatter like bowling pins, then fall back into place one by one, one per
+  note. The monster comes down on the bar again and the bar snaps in two. It lands on its backside, gets up and
+  strikes the victory pose.
 
 ## What the bar loads (real work, in this order)
 
@@ -72,10 +93,11 @@ slower; later boots are quick. Measure on the Switch .nro before deciding the fi
 
 ## Open questions for the user
 
-1. ~~Which logo~~: C2.
+1. ~~Which logo~~: B (C2 first, then B).
+1b. ~~Which reveal~~: C, the trampoline (the user: nothing may be cut or vanish in view; the monster with its eyes and expressions).
 2. Should the reveal keep the current melody?
 3. Should the step line under the bar ("Cargando miniaturas...") be shown, or only the bar?
 
 ## History
 
-- 2026-12-22: proposal written; previews A-C made. The user chose C with the game's font → C2. Nothing implemented.
+- 2026-12-22: proposal written; previews A-C made. The user chose C with the game's font → C2, then B for the still name, and asked for a showy, funny reveal → previews A-C of the reveal; the user chose C, the trampoline → built in 0.6.0. Not built from the plan: the shared image cache (`Images.lua`) and the sound step (sounds already load at boot) — the anim sets already cache their images. No step label under the bar (question 3 unanswered: only the bar).

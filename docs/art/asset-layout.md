@@ -7,7 +7,7 @@ assets/
   levels/           one JSON per level (ids are used by saves and the story: never rename)
   anim/             animation sets: one JSON per image folder, with all its animations (editor: love . --anim;
                     generators: tools/anim/)
-  startup/          the mtvemo boot logo: animation frames (logo_anim.png + .json), sky, stars (startup-intro.md)
+  startup/          the mtvemo boot screen: letters, loading bar, sparkle, sky, stars (startup-intro.md)
   enemies/          data-driven enemies: index.json + one JSON each (editor: love . --enemy)
   nav/              bot navigation graphs, one per arena (rebuilt by `run.sh bot_nav BUILD=1`)
   shaders/          water.glsl

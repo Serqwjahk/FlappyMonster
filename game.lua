@@ -131,13 +131,15 @@ function love.load()
     })
     -- (la PANTALLA DE CARGA en los aparatos lentos: src/ui/LoadingScreen.lua)
     require('src/ui/LoadingScreen').wrap(gStateMachine)
-    -- (los SHADERS, compilados ya — src/fx/Shaders.lua —: antes la primera vez que salían, en plena partida; los módulos
-    -- que los definen se cargan aquí si aún no lo estaban)
+    -- (los módulos que definen SHADERS — src/fx/Shaders.lua —, cargados ya: la precarga los compila)
     for _, m in ipairs({ 'src/fx/Silhouette', 'src/fx/Darkness', 'src/fx/IceEncase', 'src/fx/BossFx', 'src/world/level/Level',
                          'src/ui/menu/Transition', 'src/world/entities/Entities' }) do require(m) end
-    require('src/fx/Shaders').warm()
     -- busca versión nueva, luego el logo y el título (`make … NO_INTRO=1` mete nointro.flag en el .love: sin el logo)
-    gStateMachine:change('update', { after = love.filesystem.getInfo('nointro.flag') and 'title' or 'startup' })
+    -- (la PRECARGA — shaders, animaciones, fuentes, fichas de Juego Libre: src/core/Preload.lua — la hace la pantalla
+    -- de inicio con su barra; sin logo, aquí de una vez)
+    local noIntro = love.filesystem.getInfo('nointro.flag') ~= nil
+    if noIntro then require('src/core/Preload').runAll() end
+    gStateMachine:change('update', { after = noIntro and 'title' or 'startup' })
 end
 
 function love.update(dt)
