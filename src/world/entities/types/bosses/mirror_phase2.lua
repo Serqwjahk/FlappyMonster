@@ -107,12 +107,15 @@ function Mirror:holdsWalls(z)
     return z == self.zone1 and self.p2State ~= nil and self.alive and not self:isDying()
 end
 P2.FALL_WAIT = 4                                    -- s como mucho esperándolo tras la intro (luego su teletransporte lo baja)
--- La zona 2 espera a que acabe la intro de la música (INTRO s desde que volvió a salir) y a que haya caído DENTRO y de pie
+-- s de la intro de la música de SU zona 2 (cada jefe con la suya la cambia: El Monstruo, mirror_hero.lua)
+function Mirror:p2Intro() return P2.INTRO end
+-- La zona 2 espera a que acabe la intro de la música (p2Intro() s desde que volvió a salir) y a que haya caído DENTRO y de pie
 function Mirror:holdsStart()
     if self.state ~= 'fall2' then return false end
     local el = self.clock - (self.riseAt or self.clock)
-    if el < P2.INTRO - 1e-6 then return true end
-    if el >= P2.INTRO + P2.FALL_WAIT then return false end
+    local intro = self:p2Intro()
+    if el < intro - 1e-6 then return true end
+    if el >= intro + P2.FALL_WAIT then return false end
     local z = self.zone
     local inside = z and self.x >= z.x0 and self.x <= z.x1 and self.y >= z.y0 and self.y <= z.y1
     return not (inside and self.body.onGround)
@@ -453,7 +456,7 @@ function Mirror:shardHits(level)
                             pa:knockback(dir)
                         end
                     else
-                        pa:recoil(dir)
+                        if pa:recoil(dir) and pa.mm then pa.mmDeflect = true end   -- (la caída de El Monstruo: rebota, no falla)
                     end
                     break
                 end

@@ -1166,18 +1166,32 @@ end
 -- La fase 2 (prop zone2): la falsa victoria, el giro, la caída a la arena de cristal
 require('src/world/entities/types/bosses/mirror_phase2')(Mirror, { Boss = Boss, BossZones = BossZones, Entity = Entity })
 
+-- (lo de la fase 2 que comparte El Monstruo — mirror_hero.lua, la pelea al revés —: sus props y la lluvia de ayudas)
+Mirror.P2_PROPS = {
+    { key='zone2', kind='int', label='Zona de la fase 2 (id)', group='Fase 2', default=0, min=0, max=99,
+      help='0 = sin fase 2. Si no: al "morir" finge su derrota, se lleva los fragmentos, rompe el suelo y sigue en esa zona' },
+    { key='hp2', kind='int', label='Vida en la fase 2 (1 jugador)', group='Fase 2', default=10, min=1, max=300, step=1 },
+    { key='hp2PerPlayer', kind='int', label='Vida extra por jugador (fase 2)', group='Fase 2', default=2,
+      min=0, max=100, step=1 },
+}
+function Mirror.p2Rain(pl)
+    local z2 = pl.props and tonumber(pl.props.zone2) or 0
+    if z2 > 0 then return { food = 3, lives = 2 } end
+end
+function Mirror.withP2Props(list)
+    for _, p in ipairs(Mirror.P2_PROPS) do list[#list + 1] = p end
+    return list
+end
+
 return {
     name = 'mirror', label = 'Jefe Espejo', category = 'Jefes',
     description = 'Jefe que copia los movimientos de los jugadores con retraso, con los colores invertidos.',
     class = Mirror,
     -- (su fase 2 — prop zone2 — empieza con una falsa victoria que hace llover comida y vidas: bossdrops)
-    boss = { title = 'ESPEJO', rain = function(pl)
-        local z2 = pl.props and tonumber(pl.props.zone2) or 0
-        if z2 > 0 then return { food = 3, lives = 2 } end
-    end },
+    boss = { title = 'ESPEJO', rain = Mirror.p2Rain },
     hide = Boss.HIDE,
     defaults = { points = 25 },
-    props = Boss.props({ hp = 8, hpPerPlayer = 4 }, {
+    props = Boss.props({ hp = 8, hpPerPlayer = 4 }, Mirror.withP2Props({
         { key='delay', kind='number', label='Retardo de la copia', group='Espejo', default=1.5,
           min=0.2, max=3, step=0.1, help='Segundos que tarda en repetir lo que hace el jugador' },
         { key='flipMin', kind='number', label='Invierte controles (mín. s)', group='Espejo', default=1,
@@ -1202,11 +1216,6 @@ return {
           help='Cada cierto tiempo deja de copiar, salta a una plataforma, espera un instante y salta sobre el jugador' },
         { key='huntEvery', kind='number', label='Caza cada (s, fase 1)', group='Ataques', default=3.5,
           min=1, max=30, step=0.5, help='Copiando este tiempo antes de cazar (luego, más a menudo)' },
-        { key='zone2', kind='int', label='Zona de la fase 2 (id)', group='Fase 2', default=0, min=0, max=99,
-          help='0 = sin fase 2. Si no: al "morir" finge su derrota, se lleva los fragmentos, rompe el suelo y sigue en esa zona' },
-        { key='hp2', kind='int', label='Vida en la fase 2 (1 jugador)', group='Fase 2', default=10, min=1, max=300, step=1 },
-        { key='hp2PerPlayer', kind='int', label='Vida extra por jugador (fase 2)', group='Fase 2', default=2,
-          min=0, max=100, step=1 },
-    }),
+    })),
     editor = { sprite = 'assets/images/player/monstrito3.png', invert = true },
 }

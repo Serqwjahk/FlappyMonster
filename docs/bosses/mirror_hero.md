@@ -19,7 +19,7 @@
   `mirrorPlayer` (editor: "Ataques del Espejo (jugador)").
 - **The HUD:** `BossHud.drawMirror`, the hint and the charge meter.
 - **The level:** `assets/levels/mente_espejo_jefe.json`, from `tools/levelgen/mente_espejo_jefe.py`. It refuses to
-  overwrite without `--force`.
+  overwrite without `--force`; then `tools/levelgen/monstruo_phase2_arena.py` adds phase 2's glass arena.
 - **Sounds:** the Mirror's.
 - **Music:** `mente_espejo_jefe` "El Monstruo" during the fight (`musicOverride`): since 0.5.286 the monster's
   theme as a boss, composed from la llamada (`tools/music/monstruo_boss.py`; 0.5.283-0.5.285 the epic version,
@@ -36,6 +36,31 @@ with the story's ending. `Hero:onDefeat` sets `level.mmUncovered` (the faces unc
 `MirrorMind.LETGO_T` (4 s) the static, the wave, the aberration and the screen events fade out and the COLOUR comes
 back (`MirrorMind.apply`). Before: glass shards flew and the screen shook (the earlier decision, "the mirror ends
 broken"). Test: `mirrorhero_rules muerte`. The calming has not been watched yet.
+
+## Phase 2 (2026-12-22, milestone 4)
+
+The Mirror's phase 2 ([mirror](mirror.md) § Phase 2; design [mirror-phase-2](../design/mirror-phase-2.md)), the same
+code (`mirror_phase2.lua`: the Monster is the Mirror's class), switched on by the same props (`Mirror.P2_PROPS`:
+`zone2` 2, `hp2` 12, `hp2PerPlayer` 2) and the same reward rain (`Mirror.p2Rain`). What is the Monster's own:
+- **The fake victory is half of its real one:** its usual fall; when it is gone the mind STARTS to calm
+  (`level.mmLetGo`, in silence: `Hero:holdMusic` → `BossZones.SILENCE`), the faces stay covered; when every reward
+  is picked up it bursts back out of the floor and the calm is cut at once (`Hero:updatePhase2`).
+- **The shield stops your dive:** in phase 2 `Hero:pound` reaches it only through a gap (`shieldCovers`); against
+  the shield, or bounced off an orbiting shard, the dive is DEFLECTED (`pa.mmDeflect`): you bounce, it is not a miss
+  — no daze and no punish (`PlayerMirror`). Its volleys, the hall of mirrors (copies of the monster, slightly see-
+  through) and the rest are the Mirror's.
+- **Music:** zone 2 plays `mente_espejo_jefe_2` «Esquirlas» (`Hero:musicOverride` steps aside in phase 2), an epic
+  «El Monstruo» led by the Mirror's motif (the user chose the proposal, 2026-12-22). Its intro starts when it rises;
+  zone 2's "¡JEFE!" waits for `Hero:p2Intro()` = 315000 / 44100 s (its .ogg's samples; the Mirror's is `P2.INTRO`),
+  so the loop starts with the banner (harness `sincro2` reads the real .ogg).
+- **The arena:** `tools/levelgen/monstruo_phase2_arena.py` (run once, after `mente_espejo_jefe.py`; regenerating the
+  level with `--force` loses it): 13 rows below, zone 2 = cols 9-26, rows 16-26, glass floor 26-28, drop-through
+  glass platforms on row 23 (cols 12-15, 20-23), a glass wall on the background plane. Dressed in the MIND's style
+  (the user, 2026-12-22, instead of the Mirror's fire and lava): static tears in front along the floor and behind,
+  away from the hall's mirrors. No exit: the level ends with its defeat.
+- **Real defeat** in phase 2: it lets go, as always. **Retry** from phase 2 starts in the glass arena.
+- Harness `mirrorhero_rules` (`arena2`, `falsa2`, `escudo2`, `hueco2`, `muerte2`, `reintento2`, `sincro2`). Not watched
+  or listened to: the calm that stops, the arena, the hall with copies of the monster, the music.
 
 ## The intro and the look (0.5.282)
 

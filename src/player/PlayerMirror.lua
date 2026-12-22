@@ -47,7 +47,7 @@ function PlayerAdventure:mirrorStart(level, foe, kind)
     if (self.mmChain or 0) > 0 then self.mmChain = self.mmChain - 1 else self.mmChain = foe:phase().chain - 1 end
     self.mm = { st = 'warp', t = 0, kind = kind, foe = foe }
     self.vx, self.vy, self.gpPhase, self.crouching = 0, 0, nil, false
-    self.mmHit = false
+    self.mmHit, self.mmDeflect = false, false
     Sound.play('mirrorWarp')
     fx(self, 'mirror_shards', self.x, self.y)
 end
@@ -163,6 +163,8 @@ function PlayerAdventure:updateMirror(dt, level, inX, pJump, pCrouch, locked)
         if self.mmPass then self.passAbove, self.mmPass = nil, nil end
         if self.mmHit then
             Sound.play('mirrorLaugh', 1.1)               -- (el que ríe ahora es él)
+        elseif self.mmDeflect then
+            -- (el escudo de fragmentos la desvió — la fase 2 de El Monstruo —: rebota, sin aturdirse ni castigo)
         else
             self.stunT = math.max(self.stunT or 0, DAZE_T)
             Sound.play('stunned')

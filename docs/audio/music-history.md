@@ -1245,3 +1245,46 @@ starts, so the intro must be a whole number of bars between 6 and 7 seconds.
   - Sections vs A: A' +0.5, B +1.1, bridge −4.9, rise −2.7, A'' +2.9, F1 +3.4, F2 +5.2, fury +3.4 / +4.3, climax
     +4.9, closing +1.5.
 - Loop: 88 bars (121.38 s). NOT LISTENED.
+
+### "Esquirlas", El Monstruo's phase 2 (`tools/music/monstruo_boss_2.py`, 2026-12-22, installed as `mente_espejo_jefe_2`, waiting for the user's verdict)
+
+El Monstruo's fight (the fight in reverse inside the Mirror's mind) gets a phase 2 like the Mirror's: a fake victory,
+then the monster bursts back out with a shield of 8 orbiting glass shards and the floor breaks into a glass arena. The
+approved brief: an EPIC version of "El Monstruo" whose MAIN MOTIF is the MIRROR's motif, "your side" in that fight, as
+the hero part is the monster's side in "Añicos"; the section where the Mirror's motif soars plays twice. The intro
+starts when the monster bursts out and the loop must start exactly on the "¡JEFE!" banner, so the intro is a whole
+number of bars (about 6-8 s).
+- **El Monstruo, recognisably:** D minor, 4/4, the 3+3+2, the 25 % pulse lead, slap bass, DPCM drums, its chords and
+  its form (intro · A · A' · B · C · D · A'' · E · H). Faster: 168 instead of 156 (a bar is exactly 63 000 samples).
+- **The Mirror's motif leads:** read as the chord falling from its root (1-5-3-1: A-E-C#-A on the dominant, the same
+  shape on every chord), the exact reflection of the monster's call rising (5-1-3-5) in the same 3+3+2.
+  - Theme A is El Monstruo's with the heads turned over: the motif where the call used to climb.
+  - The VRC6 SAW (the Mirror's instrument in phase 1; El Monstruo had swapped it for the pulse) is the Mirror's voice.
+    It answers the monster's call with the motif on every long note in B (development) and E (climax), climbs in D,
+    doubles the theme in A'' (where the monster's call now sounds underneath, the reverse of El Monstruo's A'').
+- **M, the Mirror's theme, twice:** `mirror_boss.T_A` (bar 4 IS the motif) in D minor and 4/4. Each 12/8 beat becomes
+  a quarter (2+1 → 3+1, dotted), and the hemiola bar becomes 3+3+2. Its chords land on El Monstruo's: Dm · B♭ · C7 · A |
+  Dm · Gm · E♭–A · Dm. E♭ (the Neapolitan) is the piece's one dark turn. Bar 3 is C7, because the B♭ there is its 7th.
+  - M1: the saw sings it an octave above the monster's pulse, and the choir sings its long notes. Double kick in
+    gallop, a timpani every bar, fifth stabs in 3+3+2.
+  - M2: long notes hammered in gallop (2+1+1). The MONSTER answers with its call where the Mirror holds (bars 2, 6 and
+    8: the reverse of B and E). Fifth-and-octave choir, a crash every bar, bars 5-7 an octave up (D7 in the pulse; the
+    saw stops at C7). The loudest section.
+- **The intro:** 5 bars = 7.142857 s (315 000 samples; measured in the written ogg). The bars:
+  1. a hit, then the monster's call slowly on bells and choir;
+  2. timpani on every beat;
+  3. the call hammered in 16ths on the monster's pulse, rising;
+  4. the Mirror's answer: its motif hammered on the saw, falling, over the dominant, with a growing roll and a riser;
+  5. L: 3+3+2 hits on A with everything, a roll with toms, and C#→D into the loop. The last 16th is empty.
+
+  The loop ends with the same L after the closing H, so there is no fold. The tail dropped after the loop's end
+  measures −22.1 dB.
+- **Checks:**
+  - no long or leaping non-chord notes in any voice (melody, the Mirror's answers, the monster's answers);
+  - no m2 / M7 / tritone between the melody and an answer;
+  - melody: 93 % chord tones, 20 % by step, 18 % repeated, 43 % long, 46 % off the beat (El Monstruo: 93 · 21 · 15 ·
+    57 · 40); `study.py` reads 168 BPM, D minor (r 0.93), 3+3+2 the most common rhythm cell;
+  - lead 9 % and saw 7 % of the energy; −9.5 LUFS, volume 0.59 (`levels.py`, bosses' −14 → −14.1 in the game).
+  - Mastered at a 0.74 ceiling: at 0.8 the ogg overshot to 1.047 (three clipped samples). Now the loop's ogg peaks at 0.980.
+  - Sections vs A: A' +0.6, B +1.0, bridge −5.2, rise −2.5, A'' +3.4, M1 +4.4, M2 +6.2, climax +5.4, closing +1.4.
+- Loop: 72 bars (102.857 s = 4 536 000 samples). NOT LISTENED.

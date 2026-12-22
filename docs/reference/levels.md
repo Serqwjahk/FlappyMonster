@@ -53,7 +53,7 @@ Every file in `assets/levels/` (81). **Story** = world number, world id and posi
 | `marea_alta` | Marea Alta / High Tide | 40x11 |  | koth | `costa_bonus` |  | coast dusk · floods, 1 point zone, depth underwater |
 | `mashup_cangrejos` | Mega Mashup de los Cangrejos / Crab Mega Mashup | 164x15 |  | race | `costa_groove` | `groovecrab`, `megacrabby_ice`, `megacrabby`, `megagloomy` | coast night |
 | `mente_espejo` | Dentro de la mente del espejo / Inside the Mirror's Mind | 523x22 |  |  | `mente_espejo` |  | volcano |
-| `mente_espejo_jefe` | El otro lado / The Other Side | 35x15 |  |  |  | `mirror_hero` | volcano night |
+| `mente_espejo_jefe` | El otro lado / The Other Side | 35x28 |  |  |  | `mirror_hero` | volcano night |
 | `mina_inundada` | Mina Inundada / Flooded Mine | 100x26 |  | hunt | `fortaleza_1` |  | mountain · depth cave |
 | `nido_del_escorpion` | Nido del Escorpión / The Scorpion's Nest | 68x17 |  |  | `volcan_1` | `giantscorpion` | volcano dusk · depth magma |
 | `nivel01` | Laberinto Abisal / Abyssal Labyrinth | 60x28 | 7 cuevas · 2 |  | `cuevas_1` |  | cave · depth abyss |

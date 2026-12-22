@@ -240,6 +240,7 @@ v142: packed snow hides things (`buries`, like suspicious sand).
 v143-144: the Mirror's Mind bosses (`mirror_mind`, then `mirror_hero`).
 v148: two new Starway levels (`nubes_de_cristal`, `observatorio_estelar`) in the online race list.
 v178: the balloon fish is 3 tiles wide and flies off (state `back`, `outDir` packed); Arrecife Globo, the user's edits (0.5.337).
+v187: El Monstruo's phase 2 — `mente_espejo_jefe` grew (the glass arena below, zone 2, the Hero's p2 props) (0.6.12).
 v186: the Mirror's netPack carries phase 2 (orbit, shards, the hall and its reflections) (0.6.11).
 v185: the Mirror's phase 2 — tile 83 `glass_platform`, the damage part `shard` (death-message encoding), `ruta_del_espejo` grew (the glass arena: another entity list) (0.6.10). The online client does not draw phase 2 yet.
 v184: the Rodillo's rules changed again (no kick from the stomp's rebound, dizzy when stomped rolling or after 4 s), shots of flung / burst enemies keep moving (0.6.6).

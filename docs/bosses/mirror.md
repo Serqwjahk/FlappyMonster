@@ -34,7 +34,7 @@ Design [mirror-phase-2](../design/mirror-phase-2.md), plan [mirror-phase-2-plan]
   ground-pounds: ALL of zone 1 — floor rows 13-15 and its platforms, so nobody stays or respawns up there; harness
   `sin_plataformas` — becomes empty with 'set' tile changes, `mirrorFloorBreak`, zone 1 cleared
   WITHOUT an event, the players' respawn moves to zone 2) → `fall2` (falls; zone 2 starts its fight when everyone is
-  inside AND it has landed inside AND `P2.INTRO` s have passed since it rose — the intro's exact length, so the "¡JEFE!"
+  inside AND it has landed inside AND `p2Intro()` s (`P2.INTRO`; each boss its own track's) have passed since it rose — the intro's exact length, so the "¡JEFE!"
   banner comes as the loop starts —, `holdsStart`; harness `vuelve`, `sincro`, `caida_plataforma`) → phase 2 (`p2`, HP from `hp2`, `level.eventCheckpointNow = 2`). During all that it is not active, the zone's
   broken glass does not fire (`holdsArena`). A ground pound
   kill does not knock it out (`Boss:pound` skips `onPounded` at 0 HP). Sounds `twist` / `floor` in

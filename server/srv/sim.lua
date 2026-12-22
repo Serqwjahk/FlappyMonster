@@ -434,7 +434,10 @@ local function makeSimHooks(room, sim)
                     local ev = e.eventRef
                     if ev then                                 -- (evento: acaba el turno del que pelea, sea cual sea su ventana)
                         if not e.eventFrozen and e:isActive() and ev:isTurnOf(e) then ev:crabDown(e) end
-                    elseif e.def and e.def.boss and e.state ~= 'parts' then e:damage(1, 'stomp') end   -- (los trozos: que peguen de verdad)
+                    elseif e.def and e.def.boss and e.state ~= 'parts'
+                       and not (e.hall and (e.hall.t or 0) < 2.5) then e:damage(1, 'stomp') end
+                    -- (los trozos: que peguen de verdad; la sala de los espejos del Espejo acaba con un golpe: se le deja
+                    -- 2,5 s para que se vean sus reflejos — prueba online_boss P2=1 —)
                 end
             end
         end

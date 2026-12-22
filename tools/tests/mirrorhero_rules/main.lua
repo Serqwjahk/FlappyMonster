@@ -14,6 +14,15 @@
 --   entrada     la entrada genérica acaba ('ready') con el paso de la partida
 --   dificultad  su vida cambia con la dificultad (bossHp, como todos los jefes): Fácil menos, Normal la original, Extremo más
 --   musica      en la pelea suena `mente_espejo_jefe`
+--   LA FASE 2 (docs/design/mirror-phase-2.md § El Monstruo; la misma de la del Espejo, mirror_phase2.lua):
+--   arena2      la arena de cristal debajo (zona 2), El Monstruo con zone2, la estática delante y detrás
+--   falsa2      el último golpe: su caída de siempre; al irse la mente SE CALMA (mmLetGo) en silencio… y al volver a
+--               salir deja de calmarse; cae a la zona 2 y pelea con la vida de hp2 y la música de la zona 2
+--   escudo2     en la fase 2 la caída del jugador contra el escudo REBOTA: sin daño, sin quedar aturdido ni castigo
+--   hueco2      sin fragmentos en órbita la caída le da (−2)
+--   muerte2     la derrota de verdad en la fase 2: lo deja ir (mmLetGo, caras destapadas)
+--   reintento2  reintentar con el punto de control 2: ya en la arena de cristal, peleando
+--   sincro2     la zona 2 empieza («¡JEFE!») justo al acabar la intro de SU música (la del .ogg, no la del Espejo)
 --   tools/tests/run.sh mirrorhero_rules   (CASE=nombre)
 io.stdout:setvbuf('no')
 love.filesystem.setSymlinksEnabled(true)
@@ -283,6 +292,7 @@ end
 
 function cases.muerte()
     local level, es, h, pa = arena(30)
+    h.props.zone2 = 0                                    -- (sin fase 2: su derrota de siempre; con ella, muerte2)
     h.hp, h.inv = 1, 0
     h:pound(pa)
     local seen = {}
@@ -339,7 +349,163 @@ function cases.musica()
     check('musica', h:musicOverride() == 'mente_espejo_jefe', 'en la pelea: ' .. tostring(h:musicOverride()))
 end
 
-local ORDER = { 'copia', 'portal', 'golpe', 'fallo', 'pisoton', 'plataforma', 'atraviesa', 'recarga', 'caza', 'cristal', 'muerte', 'entrada', 'dificultad', 'musica' }
+-- ── La fase 2 ──────────────────────────────────────────────────────────────────────
+local function zoneById(level, id) for _, z in ipairs(level.bossZones) do if z.id == id then return z end end end
+-- La pelea de la fase 1 con el controlador de las zonas (la secuencia entera), el jugador en la columna `col`
+local function fightC(col)
+    local level, es, h, pa = arena(col or 22)
+    local ctl = BossZones.newController(level, es)
+    h.zone.fought = true
+    return level, es, h, pa, ctl
+end
+local function stepC(level, es, pa, ctl)
+    for _, e in ipairs(level.helpRainItems or {}) do e.alive = false end     -- (las recompensas se recogen solas)
+    step(level, es, pa)
+    ctl:update(DT)
+end
+local function runUntil(level, es, pa, ctl, maxS, cond)
+    for i = 1, math.floor(maxS * 60) do
+        stepC(level, es, pa, ctl)
+        if cond(i) then return true end
+    end
+    return false
+end
+local function fight2()
+    local level, es, h, pa, ctl = fightC(22)
+    h.hp, h.inv = 1, 0
+    h:pound(pa)
+    local z2 = zoneById(level, 2)
+    local ok = z2 and runUntil(level, es, pa, ctl, 30, function() return z2.state == 'fight' end)
+    return level, es, h, pa, ctl, ok
+end
+
+function cases.arena2()
+    local level, es, h = arena(22)
+    local z2 = zoneById(level, 2)
+    check('arena2', z2 ~= nil and z2.col == 9 and z2.row == 16 and z2.w == 18 and z2.h == 11,
+        'zona 2: ' .. (z2 and ('col %d fila %d %dx%d'):format(z2.col, z2.row, z2.w, z2.h) or 'no hay'))
+    local glass = true
+    for c = 9, 26 do for r = 26, 28 do if level:getDef(c, r).name ~= 'glass' then glass = false end end end
+    local front, back = 0, 0
+    for _, d in ipairs(level.decorations or {}) do
+        if d.def and d.def.name:match('^mirror_tear') and d.y > 15 * T then
+            if d.layer == 'back' then back = back + 1 else front = front + 1 end
+        end
+    end
+    check('arena2', glass and tonumber(h.props.zone2) == 2 and front > 0 and back > 0,
+        ('suelo de cristal=%s · zone2=%s · estática delante %d, detrás %d'):format(tostring(glass), tostring(h.props.zone2), front, back))
+end
+
+function cases.falsa2()
+    local level, es, h, pa, ctl = fightC(22)
+    h.hp, h.inv = 1, 0
+    h:pound(pa)
+    stepC(level, es, pa, ctl)
+    check('falsa2', h.state == 'fake_down' and h.alive and not level.mmLetGo,
+        ('su caída de siempre: %s · vivo %s · aún sin calmarse %s'):format(h.state, tostring(h.alive), tostring(not level.mmLetGo)))
+    local gone = runUntil(level, es, pa, ctl, 10, function() return h.state == 'fake_gone' end)
+    stepC(level, es, pa, ctl)
+    check('falsa2', gone and level.mmLetGo == true and not level.mmUncovered and BossZones.music(level) == BossZones.SILENCE,
+        ('se va: %s · la mente se calma %s · caras tapadas %s · música %s'):format(tostring(gone), tostring(level.mmLetGo),
+            tostring(not level.mmUncovered), tostring(BossZones.music(level))))
+    local rose = runUntil(level, es, pa, ctl, 10, function() return h.state == 'rise' end)
+    stepC(level, es, pa, ctl)
+    check('falsa2', rose and not level.mmLetGo, ('vuelve a salir: %s · deja de calmarse %s'):format(tostring(rose), tostring(not level.mmLetGo)))
+    local z2 = zoneById(level, 2)
+    local f2 = runUntil(level, es, pa, ctl, 25, function() return z2.state == 'fight' end)
+    check('falsa2', f2 and h.p2 and h.hp == (tonumber(h.props.hp2) or -1) and BossZones.music(level) == z2.music and z2.music == 'mente_espejo_jefe_2',
+        ('zona 2 en pelea %s · fase 2 %s · vida %s/%s · música %s (la de la zona 2: %s)'):format(tostring(f2), tostring(h.p2),
+            tostring(h.hp), tostring(h.props.hp2), tostring(BossZones.music(level)), tostring(z2 and z2.music)))
+end
+
+-- La caída del jugador (su ataque del Espejo) sobre El Monstruo en la fase 2, desde el espejo flotante
+local function dive(level, es, h, pa, ctl)
+    h.props.evade, h.props.randomMove, h.props.platformHunt = false, false, false   -- (sin cazar: su 'perch' sería otro)
+    pa.mmCd, pa.stunT = 0, 0
+    press('special')
+    for _ = 1, math.ceil((MM.WARP_T + MM.PORTAL_IN) / DT) + 3 do stepC(level, es, pa, ctl) end
+    pa.x = h.x
+    press('special')
+    local dazed, punish = 0, false
+    for _ = 1, 150 do
+        h.volleyT, h.hallT = -999, -999                  -- (sin ráfagas ni sala: solo la caída)
+        stepC(level, es, pa, ctl)
+        if pa.mm == nil and (pa.stunT or 0) > dazed then dazed = pa.stunT end
+        if h.state == 'perch' or h.state == 'leap' then punish = true end
+    end
+    return dazed, punish
+end
+
+function cases.escudo2()
+    local level, es, h, pa, ctl, ok = fight2()
+    if not ok then check('escudo2', false, 'no llega a la fase 2'); return end
+    for _, sh in ipairs(h.shards) do sh.st = 'orbit' end
+    local hp0 = h.hp
+    local dazed, punish = dive(level, es, h, pa, ctl)
+    check('escudo2', h.hp == hp0 and dazed < MM.DAZE_T - 0.05 and not punish,
+        ('contra el escudo: vida %d → %d · aturdido %.2f s (fallo = %.2f) · castigo %s'):format(hp0, h.hp, dazed, MM.DAZE_T, tostring(punish)))
+end
+
+function cases.hueco2()
+    local level, es, h, pa, ctl, ok = fight2()
+    if not ok then check('hueco2', false, 'no llega a la fase 2'); return end
+    for _, sh in ipairs(h.shards) do sh.st, sh.x, sh.y = 'stuck', h.zone.x0 + 30, h.zone.y1 - 30 end
+    local hp0 = h.hp
+    dive(level, es, h, pa, ctl)
+    check('hueco2', h.hp == hp0 - 2, ('sin escudo: vida %d → %d'):format(hp0, h.hp))
+end
+
+function cases.muerte2()
+    local level, es, h, pa, ctl, ok = fight2()
+    if not ok then check('muerte2', false, 'no llega a la fase 2'); return end
+    h.hp, h.inv = 1, 0
+    for _, sh in ipairs(h.shards) do sh.st = 'stuck' end
+    h:pound(pa)
+    runUntil(level, es, pa, ctl, 2, function() return false end)
+    check('muerte2', h:isDying() and level.mmUncovered == true and level.mmLetGo == true,
+        ('cae de verdad %s · caras destapadas %s · la mente se calma %s'):format(tostring(h:isDying()), tostring(level.mmUncovered),
+            tostring(level.mmLetGo)))
+end
+
+-- Reintentar tras caer a la fase 2 (eventCheckpoint 2): empieza ya en la arena de cristal, peleando
+function cases.reintento2()
+    clearInput()
+    local data = json.decode(love.filesystem.read(LEVEL))
+    local level = Level.fromData(data)
+    level.eventCheckpoint = 2
+    local es = {}
+    for _, pl in ipairs(level.entities) do es[#es + 1] = Entities.create(pl) end
+    level.liveEntities = es
+    BossZones.link(level, es)
+    local h
+    for _, e in ipairs(es) do if e.def.name == 'mirror_hero' then h = e end end
+    local pa = PlayerAdventure:new(20 * T, 11 * T)
+    level.players = { pa }
+    local ctl = BossZones.newController(level, es)
+    local z2 = zoneById(level, 2)
+    local ok = runUntil(level, es, pa, ctl, 5, function() return z2.state == 'fight' end)
+    check('reintento2', ok and h.p2 and h.zone == z2 and pa.y > z2.y0 and not level.mmLetGo,
+        ('zona 2 en pelea %s · fase 2 %s · el jugador abajo %s · sin calma %s'):format(tostring(ok), tostring(h.p2),
+            tostring(pa.y > z2.y0), tostring(not level.mmLetGo)))
+end
+
+-- La zona 2 empieza (¡JEFE!) justo al acabar la intro de SU música (las muestras del .ogg): desde que vuelve a salir
+function cases.sincro2()
+    local sd = love.sound.newSoundData('assets/music/bosses/mente_espejo_jefe_2_intro.ogg')
+    local intro = sd:getSampleCount() / sd:getSampleRate()
+    local level, es, h, pa, ctl = fightC(22)
+    h.hp, h.inv = 1, 0
+    h:pound(pa)
+    local z2 = zoneById(level, 2)
+    runUntil(level, es, pa, ctl, 15, function() return h.state == 'rise' end)
+    local t0 = h.clock
+    local ok = runUntil(level, es, pa, ctl, 15, function() return z2.state == 'fight' end)
+    local dt = h.clock - t0
+    check('sincro2', ok and math.abs(dt - intro) <= 1.5 / 60,
+        ('¡JEFE! a %.3f s de salir · intro de su música %.3f s'):format(dt, intro))
+end
+
+local ORDER = { 'copia', 'portal', 'golpe', 'fallo', 'pisoton', 'plataforma', 'atraviesa', 'recarga', 'caza', 'cristal', 'muerte', 'entrada', 'dificultad', 'musica', 'arena2', 'falsa2', 'escudo2', 'hueco2', 'muerte2', 'reintento2', 'sincro2' }
 function love.load()
     local only = os.getenv('CASE')
     for _, name in ipairs(ORDER) do
