@@ -5807,9 +5807,33 @@ function cases.proyectil_huerfano()
     pa.dying, pa.deathTimer, pa.deathPhase, pa.deathY = true, 0, 'freeze', pa.y
     for _ = 1, 10 do pa:update(1 / 60, level2) end
     local bmoved = pa.bursts[1] and (pa.bursts[1].x - bx0) or 999
-    check('proyectil_huerfano', moved > 50 and stillThere and hurt and gone and bmoved > 100,
-        ('mortero muerto: su fuego avanza %.0f px, sigue en el nivel=%s, quema=%s, se va al apagarse=%s · ráfaga del jugador muriendo: %.0f px'):format(
-            moved, tostring(stillThere), tostring(hurt), tostring(gone), bmoved))
+    -- DESPEDIDO girando (una explosión) o REVENTADO, el fuego también sigue (0.6.6, el usuario: se quedaba congelado)
+    local function special(how)
+        local lv, e2 = room(30, 10, {}, { { type = 'mortar', col = 15, row = 9 } })
+        local mm = e2[1]
+        lv.players = {}
+        mm:fire(1)
+        sim(lv, {}, e2, 0.1)
+        local fx0 = mm.proj[1] and mm.proj[1].x
+        if how == 'fling' then mm:dieFling(1) else mm:dieBurst() end
+        sim(lv, {}, e2, 0.3)
+        local mv = fx0 and mm.proj[1] and mm.proj[1].x - fx0 or 0
+        local hb2 = mm:getHazardBoxes() and mm:getHazardBoxes()[1]
+        local burns = false
+        if hb2 then
+            local p2 = PlayerAdventure:new(hb2.x + hb2.w / 2, hb2.y + hb2.h / 2)
+            p2.invT = 0
+            burns = Interactions.check(p2, mm) ~= nil
+        end
+        sim(lv, {}, e2, 8)
+        return mv, burns, not mm.alive
+    end
+    local fMoved, fBurns, fGone = special('fling')
+    local bMoved, bBurns, bGone = special('burst')
+    check('proyectil_huerfano', moved > 50 and stillThere and hurt and gone and bmoved > 100 and fMoved > 50 and fBurns and fGone
+          and bMoved > 50 and bBurns and bGone,
+        ('mortero muerto: su fuego avanza %.0f px, sigue en el nivel=%s, quema=%s, se va al apagarse=%s · despedido: avanza %.0f px, quema=%s, se va=%s · reventado: avanza %.0f px, quema=%s, se va=%s · ráfaga del jugador muriendo: %.0f px'):format(
+            moved, tostring(stillThere), tostring(hurt), tostring(gone), fMoved, tostring(fBurns), tostring(fGone), bMoved, tostring(bBurns), tostring(bGone), bmoved))
 end
 
 -- A CUBIERTO del viento (systems/Push.sheltered): un bloque entre el Soplón y tú, cerca, tapa su racha (como en el Tifón)
@@ -6952,29 +6976,34 @@ function cases.balanza_salto()
 end
 
 -- ── Rodillo y Globo (enemigos generales, 0.6.1) ──────────────────────────────
--- RODILLO (la bola que se patea): andando, de lado quita 1; pisado se enrosca (vivo, sin daño); tocar la bola la patea:
--- rueda deprisa, rebota en la pared y sigue, derriba a un Gummy, de lado le quita 1 a otro jugador y no a quien la
--- pateó; pisarla rodando la para; quieta, se desenrosca sola; un ground pound la mata
+-- RODILLO (la bola que se patea, 0.6.6): andando, de lado quita 1; pisado se enrosca y el rebote NO la patea (pisar la
+-- bola quieta solo rebota); tocar la bola de lado la patea: rueda deprisa, rebota en la pared, derriba a un Gummy, de
+-- lado le quita 1 a otro jugador y no a quien la pateó; pisarla rodando la marea, y también rodar 4 s; mareada pisada
+-- muere y, si no, se levanta y anda; la bola quieta se desenrosca sola; un ground pound la mata
 function cases.rodillo()
     local function one(cols, ents)
         local lv, es = room(cols, 9, {}, ents)
         settle(lv, es)
         return lv, es, es[1]
     end
+    local RB = { pauses = false, speed = 0, patrol = false }
     -- andando: de lado quita 1
-    local lv, es, r = one(20, { { type = 'rollbug', col = 10, row = 8, props = { pauses = false, speed = 0, patrol = false } } })
+    local lv, es, r = one(20, { { type = 'rollbug', col = 10, row = 8, props = RB } })
     local p1 = PlayerAdventure:new(r.x - 30, r.y); sim(lv, { p1 }, es, 0.2)
     local sideHurts = p1.hp < p1.hpMax
-    -- pisado: bola
-    local lv2, es2, r2 = one(30, { { type = 'rollbug', col = 10, row = 8, props = { pauses = false, speed = 0, patrol = false } },
+    -- pisado: bola, y sus rebotes encima no la patean
+    local lv2, es2, r2 = one(30, { { type = 'rollbug', col = 10, row = 8, props = RB },
                                     { type = 'gummy', col = 24, row = 8, props = { pauses = false, speed = 0, patrol = false } } })
     local q = PlayerAdventure:new(r2.x, r2.y - 3 * T); q.vy = 300
-    local curled = false
-    sim(lv2, { q }, es2, 0.5, function() if r2.state == 'ball' and q.vy < 0 then curled = true; q.x = r2.x - 4 * T end end)
+    local curled, autoKick = false, false
+    sim(lv2, { q }, es2, 1.2, function()
+        if r2.state == 'ball' then curled = true end
+        if r2.state == 'roll' then autoKick = true end
+    end)
     curled = curled and r2.alive and q.hp == q.hpMax
-    r2.state, r2.deadTimer, r2.vx = 'ball', 0, 0
-    -- patada: el jugador anda hacia la bola desde la izquierda
-    q.x, q.y, q.vy, q.vx = r2.x - 40, r2.y, 0, 0                   -- (pegado a ella por la izquierda: la toca)
+    -- patada: pegado a la bola por la izquierda
+    r2.state, r2.deadTimer, r2.vx, r2.kickCd = 'ball', 1, 0, 0
+    q.x, q.y, q.vy, q.vx = r2.x - 40, r2.y, 0, 0
     local kicked, maxV, turned, gummyDown, kickerHurt = false, 0, false, false, false
     local hp0 = q.hp
     local f0
@@ -6986,34 +7015,49 @@ function cases.rodillo()
         end
         if es2[2].state == 'dead_fling' or not es2[2].alive then gummyDown = true end
         if r2.thrownT and r2.thrownT > 0 and q.hp < hp0 then kickerHurt = true end
-        if kicked then q.x = math.min(q.x, r2.x - 200) end          -- (se queda atrás: no la vuelve a tocar)
+        if kicked then q.x = math.min(q.x, r2.x - 200) end
     end)
-    -- rodando, a otro jugador de lado le quita 1; pisada rodando se para
-    local lv3, es3, r3 = one(30, { { type = 'rollbug', col = 6, row = 8, props = { pauses = false, speed = 0, patrol = false } } })
+    -- rodando, a otro jugador de lado le quita 1
+    local lv3, es3, r3 = one(30, { { type = 'rollbug', col = 6, row = 8, props = RB } })
     r3:kick(1, nil)
     local o = PlayerAdventure:new(r3.x + 5 * T, r3.y)
     sim(lv3, { o }, es3, 0.8)
     local otherHurt = o.hp < o.hpMax
-    local lv4, es4, r4 = one(40, { { type = 'rollbug', col = 6, row = 8, props = { pauses = false, speed = 0, patrol = false } } })
+    -- pisada rodando: mareada, sin daño; luego se levanta y anda
+    local lv4, es4, r4 = one(40, { { type = 'rollbug', col = 6, row = 8, props = RB } })
     r4:kick(1, nil)
     sim(lv4, {}, es4, 0.1)
     local s = PlayerAdventure:new(r4.x + 30, r4.y - 1.1 * T); s.vy = 500
-    local stopped = false
-    sim(lv4, { s }, es4, 0.3, function() if r4.state == 'ball' and not stopped then stopped = true; s.x = r4.x - 6 * T end end)
-    stopped = stopped and s.hp == s.hpMax
-    -- quieta, se desenrosca sola
-    r4.state, r4.deadTimer, r4.vx = 'ball', 0, 0
-    sim(lv4, {}, es4, 7)
-    local uncurls = r4.state == 'walk' or r4.state == 'idle'
+    local dazed = false
+    sim(lv4, { s }, es4, 0.3, function() if r4.state == 'dizzy' and not dazed then dazed = true; s.x = r4.x - 6 * T end end)
+    dazed = dazed and s.hp == s.hpMax
+    sim(lv4, {}, es4, 3)
+    local walksAgain = r4.state == 'walk' or r4.state == 'idle'
+    -- rodando sola: a los 4 s frena y se marea
+    local lv6, es6, r6 = one(40, { { type = 'rollbug', col = 6, row = 8, props = RB } })
+    r6:kick(1, nil)
+    local tired = false
+    sim(lv6, {}, es6, 5.5, function() if r6.state == 'dizzy' then tired = true end end)
+    -- mareada y pisada: muere
+    local lv7, es7, r7 = one(20, { { type = 'rollbug', col = 10, row = 8, props = RB } })
+    r7:daze(); sim(lv7, {}, es7, 0.4)
+    local k = PlayerAdventure:new(r7.x, r7.y - 3 * T); k.vy = 300
+    sim(lv7, { k }, es7, 0.5)
+    local dizzyKilled = r7.state == 'dead' or not r7.alive
+    -- bola quieta: se desenrosca sola
+    local lv8, es8, r8 = one(20, { { type = 'rollbug', col = 10, row = 8, props = RB } })
+    r8:curl(); sim(lv8, {}, es8, 7)
+    local uncurls = r8.state == 'walk' or r8.state == 'idle'
     -- ground pound: muere
-    local lv5, es5, r5 = one(20, { { type = 'rollbug', col = 10, row = 8, props = { pauses = false, speed = 0, patrol = false } } })
+    local lv5, es5, r5 = one(20, { { type = 'rollbug', col = 10, row = 8, props = RB } })
     local g = PlayerAdventure:new(r5.x, r5.y - 3 * T); g.vy = 600; g.gpPhase = 'fall'
     sim(lv5, { g }, es5, 0.4)
     local pounded = r5.state == 'dead' or not r5.alive
-    check('rodillo', sideHurts and curled and kicked and maxV > 300 and turned and gummyDown and not kickerHurt and otherHurt and stopped and uncurls and pounded,
-        ('andando de lado daño=%s · pisado: bola=%s · patada=%s (%.0f px/s) rebota en la pared=%s derriba al Gummy=%s daña a quien la pateó=%s · rodando daña a otro=%s · pisada rodando se para=%s · se desenrosca=%s · ground pound muere=%s'):format(
-            tostring(sideHurts), tostring(curled), tostring(kicked), maxV, tostring(turned), tostring(gummyDown), tostring(kickerHurt),
-            tostring(otherHurt), tostring(stopped), tostring(uncurls), tostring(pounded)))
+    check('rodillo', sideHurts and curled and not autoKick and kicked and maxV > 300 and turned and gummyDown and not kickerHurt and otherHurt
+          and dazed and walksAgain and tired and dizzyKilled and uncurls and pounded,
+        ('andando de lado daño=%s · pisado: bola=%s, su rebote la patea=%s · patada=%s (%.0f px/s) rebota en la pared=%s derriba al Gummy=%s daña a quien la pateó=%s · rodando daña a otro=%s · pisada rodando: mareada=%s, luego anda=%s · rodando 4 s se marea=%s · mareada pisada muere=%s · bola quieta se desenrosca=%s · ground pound muere=%s'):format(
+            tostring(sideHurts), tostring(curled), tostring(autoKick), tostring(kicked), maxV, tostring(turned), tostring(gummyDown), tostring(kickerHurt),
+            tostring(otherHurt), tostring(dazed), tostring(walksAgain), tostring(tired), tostring(dizzyKilled), tostring(uncurls), tostring(pounded)))
 end
 
 -- GLOBO: dejado caer encima rebota MÁS alto que un salto, cada vez más pequeño, y al tercero revienta; de lado hace

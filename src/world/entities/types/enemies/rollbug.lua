@@ -2,12 +2,14 @@
 -- PATEA (diseño del usuario, 2026-12-22: la primera versión — te veía y te embestía rodando — se parecía demasiado al
 -- Escarabajo Rinoceronte; docs/design/general-enemies-2026-12.md, docs/entities/enemies.md § Rodillo).
 --   · ANDA despacio por su ruta (lo normal de Entity) y NO ataca: de lado quita 1, como cualquiera.
---   · PISARLA la ENROSCA en una bola ('ball'): inofensiva, quieta. Tocar la bola de lado (Entity:sideToucher) o pisarla
---     la PATEA: RUEDA ('roll', ROLL_V) y REBOTA en las paredes. Al cabo de BALL_T s quieta tiembla (aviso) y se
---     desenrosca.
---   · RODANDO es una herramienta: derriba a los enemigos que pilla (los mata despedidos, como el Escarabajo lanzado),
---     patea las bombas, rompe lo que se rompe embistiendo (Entity:ramInto: el muro agrietado). Y es un peligro: de lado
---     quita 1 (no a quien la acaba de patear, `thrownT`). Pisarla rodando la PARA. Tras ROLL_MAX s frena y se queda bola.
+--   · PISARLA la ENROSCA en una bola ('ball'): inofensiva, quieta. Solo TOCAR la bola DE LADO (Entity:sideToucher) la
+--     PATEA, y no en sus primeros CURL_GRACE s (0.6.6, el usuario: al pisarla, el rebote del jugador la pateaba al
+--     momento); pisar la bola quieta solo rebota. Al cabo de BALL_T s quieta tiembla (aviso) y se desenrosca.
+--   · RODANDO ('roll', ROLL_V) REBOTA en las paredes y es una herramienta: derriba a los enemigos que pilla (los mata
+--     despedidos, como el Escarabajo lanzado), patea las bombas, rompe lo que se rompe embistiendo (Entity:ramInto: el
+--     muro agrietado). Y es un peligro: de lado quita 1 (no a quien la acaba de patear, `thrownT`).
+--   · PISARLA RODANDO, o rodar ROLL_MAX s, la deja MAREADA ('dizzy', DIZZY_T s, patas arriba): inofensiva; pisada
+--     mareada, muere; si no, se levanta y sigue andando como si nada (0.6.6, el usuario).
 --   · Un GROUND POUND la mata siempre. Cae en lava, en pinchos o al vacío: revienta.
 -- Lección: los niveles la ponen donde la bola ayuda (un muro agrietado, una fila de enemigos, un pasillo).
 -- Arte: el conjunto `enemies/rollbug` (assets/anim/enemies/rollbug.json: walk ×2, ball, dizzy, dead; mira a la DERECHA),
@@ -30,15 +32,17 @@ local S         = GUMMY_SCALE
 local FW, FH    = 16, 14
 local BALL_CY   = 8                    -- px del cuadro: el centro de la bola (gira alrededor de él)
 local ROLL_V    = 420                  -- px/s rodando (el jugador corre a 240)
-local ROLL_MAX  = 8                    -- s rodando como mucho; luego frena
+local ROLL_MAX  = 4                    -- s rodando como mucho; luego frena y se marea
 local BRAKE_T   = 0.6                  -- s frenando
+local DIZZY_T   = 2.2                  -- s mareada (patas arriba) antes de levantarse y seguir andando
+local CURL_GRACE = 0.6                 -- s recién enroscada en los que tocarla no la patea (el rebote de quien la pisó)
 local BALL_T    = 6                    -- s de bola quieta antes de desenroscarse
 local WARN_T    = 1.2                  -- s antes, tiembla (el aviso)
 local KICK_GRACE = 0.4                 -- s en los que la bola recién pateada no le hace daño a quien la pateó
 local KICK_CD   = 0.3                  -- s entre patadas (un empujón no cuenta como varias)
 local STEP_PX   = 12 * S * math.pi / 4  -- px rodados por cada cuarto de vuelta
 local BALL  = { ball = true, roll = true, brake = true }
-local FREE  = { ball = true, roll = true, brake = true }
+local FREE  = { ball = true, roll = true, brake = true, dizzy = true }
 
 Rollbug.SKINS = Isles.IDS
 Rollbug.wantsLevel = true
@@ -65,17 +69,18 @@ function Rollbug:freeOfRoute() return FREE[self.state] == true end
 -- (rodando no es un obstáculo: los que andan no se dan la vuelta ante una bola que pasa)
 function Rollbug:isObstacle() return self.state ~= 'roll' and self.state ~= 'brake' and Entity.isObstacle(self) end
 
--- Sin efectos (el cliente la usa para predecir). Pisarla: rebota (andando se enrosca, bola quieta sale pateada,
--- rodando se para: onBounced); un ground pound la mata. Bola quieta o frenando: de lado no hace nada (se patea en el
--- update). Rodando: de lado quita 1.
+-- Sin efectos (el cliente la usa para predecir). Pisarla: andando se enrosca, bola quieta solo rebota, rodando se
+-- marea (onBounced); mareada, muere (pisotón normal, con puntos); un ground pound la mata siempre. Bola quieta,
+-- frenando o mareada: de lado no hace nada (la bola se patea en el update). Rodando: de lado quita 1.
 function Rollbug:interact(pa)
     local r, a, b, c = Interactions.defaultCheck(pa, self)
     if r == 'stomp' then
         if pa.gpPhase == 'fall' then return 'pound', a, b end
+        if self.state == 'dizzy' then return r, a, b end
         return 'bounce', a
     end
     if r == 'hurt' then
-        if self.state == 'ball' or self.state == 'brake' then return nil end
+        if self.state == 'ball' or self.state == 'brake' or self.state == 'dizzy' then return nil end
         -- (recién rebotado, mientras sale de su caja subiendo, no cuenta como tocarla de lado)
         if (pa.vy or 0) < 0 then
             local pb = pa:getOuterBounds()
@@ -87,10 +92,18 @@ end
 
 function Rollbug:pound(pa) Entity.stomp(self) end
 
--- Enroscarse en bola
+-- Enroscarse en bola (un momento sin poder patearse: el rebote de quien la pisó no la patea)
 function Rollbug:curl()
     self.state, self.deadTimer, self.vx = 'ball', 0, 0
+    self.kickCd = CURL_GRACE
     Sound.play('hopWind', 1.3, 0.7)
+end
+
+-- Mareada, patas arriba (pisada rodando o cansada de rodar)
+function Rollbug:daze()
+    self.state, self.deadTimer = 'dizzy', 0
+    self.vy, self.onGround = -200, false
+    Sound.play('stunned')
 end
 
 -- Patada hacia `dir` (por `pa`, si fue un jugador)
@@ -104,11 +117,12 @@ end
 function Rollbug:onBounced(pa)
     local st = self.state
     if st == 'roll' or st == 'brake' then
-        self.state, self.deadTimer, self.vx = 'ball', 0, 0              -- (pisada rodando: se para)
+        self.vx = self.vx * 0.3
+        self:daze()                                                    -- (pisada rodando: mareada)
         Sound.play('snowballBonk', 1.3, 0.6)
     elseif st == 'ball' then
-        self:kick((self.x >= pa.x) and 1 or -1, pa)
-    else
+        Sound.play('snowballBonk', 1.4, 0.4)                           -- (quieta: solo rebota; se patea de lado)
+    elseif st ~= 'dizzy' then
         self:curl()
     end
 end
@@ -157,6 +171,22 @@ function Rollbug:updateCustom(dt, level)
         if self:fellOut(level) or self:inVoid(level) then self:dieBurst(); return true end
         return false                                                   -- (andar: lo normal de Entity)
     end
+    if st == 'dizzy' then
+        self.deadTimer = self.deadTimer + dt
+        if self.onGround then self.vx = self.vx * math.max(0, 1 - 8 * dt) end
+        local vx0, f = self.vx, self.facing or 1
+        self:applyGravity(level, dt)
+        self:moveAndCollide(level, self.vx * dt, self.vy * dt)
+        self.facing = f
+        if self.vx ~= vx0 then self.vx = 0 end
+        if fallBurst(self, level) then return true end
+        if self.deadTimer >= DIZZY_T and self.onGround then
+            self.vx = f * (self.speed or 40)
+            Sound.play('hopWind', 1.1, 0.6)
+            self:startWalk()
+        end
+        return true
+    end
     if not BALL[st] then return false end
     self.deadTimer = self.deadTimer + dt
     local t = self.deadTimer
@@ -191,7 +221,7 @@ function Rollbug:updateCustom(dt, level)
             self.facing, self.vx, self.swept = -f, -f * ROLL_V, {}
             Sound.play('snowballBonk', 1.1, 0.7)
         end
-        if t >= ROLL_MAX then self.state, self.deadTimer = 'brake', 0 end
+        if t >= ROLL_MAX then self.state, self.deadTimer = 'brake', 0 end    -- (cansada: frena y se marea)
         return true
 
     elseif st == 'brake' then
@@ -202,7 +232,7 @@ function Rollbug:updateCustom(dt, level)
         self.facing = f
         if self.vx ~= vx0 then self.vx = 0 end
         if fallBurst(self, level) then return true end
-        if t >= BRAKE_T and self.onGround then self.state, self.deadTimer, self.vx = 'ball', 0, 0 end
+        if t >= BRAKE_T and self.onGround then self.vx = 0; self:daze() end
         return true
     end
     return false
@@ -226,8 +256,9 @@ function Rollbug:render(camX, camY)
         local ox = 0
         if st == 'ball' and t >= BALL_T - WARN_T then ox = (math.floor(t * 24) % 2 == 0) and S or -S end
         sh:drawFrame(sh:frameN('ball', 1), x + ox, feet - (FH - BALL_CY) * S, q * math.pi / 2, S * f, S, 0.5, BALL_CY / FH)
-    elseif st == 'stunned' then
-        sh:drawFrame(sh:frameN('dizzy', 1), x, feet, 0, S * f, S, 0.5, 1)
+    elseif st == 'stunned' or st == 'dizzy' then
+        local ox = (st == 'dizzy' and math.floor(t * 8) % 2 == 0) and S or 0       -- (patalea)
+        sh:drawFrame(sh:frameN('dizzy', 1), x + ox, feet, 0, S * f, S, 0.5, 1)
     elseif st == 'dead' then
         sh:drawFrame(sh:frameN('dead', 1), x, feet, 0, S * f, S, 0.5, 1)
     else
@@ -245,8 +276,9 @@ local skinOpts = { { value = 'auto', label = 'Auto' }, { value = 'pradera', labe
 return {
     name = 'rollbug', label = 'Rodillo', category = 'Enemigos', class = Rollbug,
     description = 'Cochinilla acorazada de todas las islas. Anda; de lado quita 1. Pisarla la enrosca en una BOLA '
-               .. 'inofensiva; tocarla o pisarla la PATEA: rueda y rebota en las paredes, derriba enemigos, patea bombas y '
-               .. 'rompe muros agrietados (y de lado te quita 1). Pisarla rodando la para; un ground pound la mata.',
+               .. 'inofensiva; tocarla de lado la PATEA: rueda y rebota en las paredes, derriba enemigos, patea bombas y '
+               .. 'rompe muros agrietados (y de lado te quita 1). Pisarla rodando (o al rato de rodar) la deja MAREADA: '
+               .. 'pisada entonces muere; si no, se levanta y sigue andando. Un ground pound la mata.',
     traits = { wantsLevel = true },
     defaults = { movement = 'walk', speed = 40, points = 20, onTouch = 'hurt', stompable = true },
     hide = { 'attach', 'dropOnSight', 'detectRange', 'flyMode', 'flyRange', 'bobAmp', 'stompable', 'onTouch' },

@@ -167,7 +167,8 @@ piece took damage, immortal online), and a rewound "stomp" may hit a boss that i
   `netPack` with a stable id so the client interpolates them (see mortar).
 - **They outlive their owner** (0.5.301, the user: a shot froze and vanished when its shooter died): a non-boss type
   with `stepShots(dt, level)` + `shotsLive()` keeps stepping them in its `dead` state and is not removed until they
-  finish (`Entity:update`); `Interactions.check` still applies their `projectile` / `fire` hazard boxes then. Mortar
+  finish (`Entity:update`); since 0.6.6 also when it is FLUNG (`dead_fling`, an explosion) or BURST (`dead_burst`):
+  after the fling the body goes and the shots carry on alone (the user: the mortar's fire froze in the air); `Interactions.check` still applies their `projectile` / `fire` hazard boxes then. Mortar
   and data enemies have it; the player's special bursts keep moving while the player dies. Bosses do not: their
   shots vanish with them (the user's exception).
 
@@ -235,6 +236,7 @@ v142: packed snow hides things (`buries`, like suspicious sand).
 v143-144: the Mirror's Mind bosses (`mirror_mind`, then `mirror_hero`).
 v148: two new Starway levels (`nubes_de_cristal`, `observatorio_estelar`) in the online race list.
 v178: the balloon fish is 3 tiles wide and flies off (state `back`, `outDir` packed); Arrecife Globo, the user's edits (0.5.337).
+v184: the Rodillo's rules changed again (no kick from the stomp's rebound, dizzy when stomped rolling or after 4 s), shots of flung / burst enemies keep moving (0.6.6).
 v183: the Rodillo redesigned (a ball you kick; same packed fields, other predicted rules) (0.6.4).
 v182: new entity types `rollbug` and `balloon` (the Globo's stomps in its `netPack`) (0.6.1).
 v181: predicted physics changes: inherited ride speed capped, the metronome gives no momentum (`momentum = false`), `sepDir` forgotten when not overlapping (0.5.355).

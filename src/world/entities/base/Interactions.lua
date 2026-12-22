@@ -75,7 +75,7 @@ local function deadShots(pa, e)
 end
 
 function Interactions.check(pa, e)
-    if e.alive and e.state == 'dead' and e.shotsLive and e:shotsLive() and not (e.def and e.def.boss) then return deadShots(pa, e) end
+    if e.alive and (e.state == 'dead' or e.state == 'dead_fling' or e.state == 'dead_burst') and e.shotsLive and e:shotsLive() and not (e.def and e.def.boss) then return deadShots(pa, e) end
     if not e.alive or e.state == 'dead' or (e.isGhost and e:isGhost()) then return nil end
     if e.state == 'carried' then return nil end                     -- (en las manos de alguien: systems/Carry)
     if e.thrownBy == pa and (e.thrownT or 0) > 0 then return nil end   -- (recién lanzado: no le da a quien lo lanzó)

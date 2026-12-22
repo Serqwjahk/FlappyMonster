@@ -164,3 +164,7 @@ the solver), and the boss and flappy levels are left alone.
     ahead; the other three Hoppers → two Gummies and a Crabby (two old families). A Globo below the two "stars" at
     (75,6)/(78,6) was tried and dropped: those are falling spikes under a ceiling, the bounce would hurt. The Globo
     debuts later, in a level that climbs (the snow island's tower).
+- 2026-12-22, the user after playing the Fortress (0.6.6): the Rodillo kicked itself away on the stomp's rebound (now
+  only a side touch kicks), rolling forever could only be killed (now dizzy after 4 s) and stomping it while rolling
+  did nothing (now dizzy, then it walks on). Also a bug: a mortar destroyed right after firing left its fire frozen in
+  the air (fixed in the base: shots of flung / burst enemies keep flying).

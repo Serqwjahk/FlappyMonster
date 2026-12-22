@@ -434,7 +434,9 @@ function Entity:sideToucher(level)
         if not pa.dying and pa.alive ~= false then
             local o = pa:getOuterBounds()
             if b.x < o.x + o.w and b.x + b.w > o.x and b.y < o.y + o.h and b.y + b.h > o.y
-               and not ((pa.vy or 0) >= 0 and o.y + o.h <= self.y + 4) then          -- (encima = pisotón)
+               and not (o.y + o.h <= self.y + 4) then
+               -- (los pies por encima de su centro = ENCIMA: cayendo es un pisotón y subiendo es el rebote de ese
+               --  pisotón — 0.6.6, el usuario: al pisar al Rodillo, el rebote lo pateaba al momento —; nada de patada)
                 local dir = (math.abs(pa.vx or 0) > 20) and ((pa.vx > 0) and 1 or -1)
                             or ((self.x >= pa.x) and 1 or -1)
                 return pa, dir
@@ -1279,12 +1281,22 @@ function Entity:update(dt, level)
         self.deadTimer = self.deadTimer + dt
         self:applyGravity(level, dt)
         self.x, self.y = self.x + self.vx * dt, self.y + self.vy * dt
-        if self.deadTimer >= FLING_T then self:finishDeath() end
+        -- (lo que ya disparó sigue su camino también aquí — el usuario, 2026-12-22: el fuego del Mortero despedido por
+        --  una explosión se quedaba congelado en el aire —; acabada la despedida, el cuerpo se va y sus proyectiles
+        --  siguen solos: pasa a 'dead_burst', que no dibuja el cuerpo)
+        local shots = self.stepShots and self.shotsLive and not (self.def and self.def.boss)
+        if shots then self:stepShots(dt, level) end
+        if self.deadTimer >= FLING_T then
+            if shots and self:shotsLive() then self.state, self.deadTimer = 'dead_burst', BURST_T
+            else self:finishDeath() end
+        end
         return
     elseif self.state == 'dead_burst' then
-        -- Reventada en pedazos (partículas): el cuerpo ya no está
+        -- Reventada en pedazos (partículas): el cuerpo ya no está (sus proyectiles en vuelo, sí: siguen hasta acabar)
         self.deadTimer = self.deadTimer + dt
-        if self.deadTimer >= BURST_T then self:finishDeath() end
+        local shots = self.stepShots and self.shotsLive and not (self.def and self.def.boss)
+        if shots then self:stepShots(dt, level) end
+        if self.deadTimer >= BURST_T and not (shots and self:shotsLive()) then self:finishDeath() end
         return
     end
 

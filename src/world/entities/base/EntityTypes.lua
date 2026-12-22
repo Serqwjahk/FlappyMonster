@@ -328,9 +328,10 @@ function EntityTypes.register(def)
         cls._wrappedRender = true
         cls.render = function(self, camX, camY)
             local st = self.state
-            if st == 'gone' or st == 'dead_burst' then return end      -- (reventada: solo quedan los pedazos)
-            -- (sus PROYECTILES — `renderShots` —: aparte, encima y nunca dentro de un giro del cuerpo)
+            if st == 'gone' then return end
+            -- (sus PROYECTILES — `renderShots` —: aparte, encima y nunca dentro de un giro del cuerpo; también reventada)
             if self.renderShots then self:renderShots(camX, camY) end
+            if st == 'dead_burst' then return end                       -- (reventada: solo quedan los pedazos)
             if st == 'dead_fling' then
                 -- Despedida girando (le rompieron el bloque de debajo, una explosión…): alrededor del CENTRO DE LO QUE SE VE
                 -- (el usuario, 2026-12-20: giraban alrededor de un punto lejano — los pies, o el hueco entre el cuerpo y
