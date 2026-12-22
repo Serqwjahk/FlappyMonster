@@ -266,7 +266,7 @@ function OnlineAdventureState:_renderModeHUD()
     local labelW = math.max(FONT_BIG:getWidth(L('hud.score')), FONT_BIG:getWidth(L('hud.time')))
     local hudRight = 20 + labelW + 20 + FONT_BIG:getWidth("0'00''00")
     local topFree = WINDOW_W - 2 * math.max(hudRight + 12, 150 + 12)
-    local boss = BossZones.fighting(self.level)
+    local boss = BossZones.shownFight(self.level)
     local ph, pyBottom
     if boss then
         -- Pelea de jefe: la parte de arriba es de sus barras; el objetivo

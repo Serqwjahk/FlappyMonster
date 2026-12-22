@@ -830,7 +830,7 @@ end
 
 -- Barras de vida (jefe y jugadores) durante la pelea y aviso de espera
 function OnlineAdventureState:_renderBossHUD()
-    local z = BossZones.fighting(self.level)
+    local z = BossZones.shownFight(self.level)
     if z and not self.showGameOver then
         -- (arriba en el centro, estrechada entre los puntos y las vidas: src/ui/HudRects.lua)
         local HudRects = require 'src/ui/HudRects'

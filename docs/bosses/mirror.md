@@ -22,14 +22,19 @@ Design [mirror-phase-2](../design/mirror-phase-2.md), plan [mirror-phase-2-plan]
   walked to the finish skipping phase 2; harness `muros`). The
   Mirror's props: `zone2` 2, `hp2` 10, `hp2PerPlayer` 2; zone 2 music `mirror_boss_2`.
 - **The fake defeat and the fall** (`src/world/entities/types/bosses/mirror_phase2.lua`, a part of `mirror.lua`; only
-  with `zone2`): the hit that would kill it in phase 1 calls `onFakeDefeat` (`Boss:holdsDeath`): `fake_down` 1.6 s
-  (its usual defeat, blasts; a fake "boss defeated" via `fakeClear`; `level.helpRain` food 3 + life 1) → `fake_rest`
-  3 s (lying, dead eyes) → `twist` 2 s (`mirrorTwist`, stands up, laughs at 1.2 s) → `break` (jumps and
+  with `zone2`): the hit that would kill it in phase 1 calls `onFakeDefeat` (`Boss:holdsDeath`). ITS USUAL DEATH plays
+  first (the user, 2026-12-22: "que su animación y secuencia de muerte normal se mantenga"): `fake_down` `DEATH_HOLD`
+  (still, red, blasts; the fight music goes on) → `fake_fall` (jumps and falls off the screen with dead eyes) → when it
+  is gone, a fake "boss defeated" (`fakeClear`) and `level.helpRain` food 3 + life 1 → `fake_gone` 3 s (the level
+  music, no boss / player bars: `holdMusic` 'level', `hidesFight` → `BossZones.shownFight`; its fake shard rises and
+  floats where it died) → `rise` (out of nowhere it BURSTS BACK OUT OF THE FLOOR — its intro jump, `updateIntro`,
+  `mirrorTwist` — and the phase-2 music's intro starts: `holdMusic` → zone 2's track; `riseAt`) → `twist` 2 s (the fake
+  shard and the players' shards fly to it, laughs at 1.2 s) → `break` (jumps and
   ground-pounds: zone 1's floor rows 13-15 become empty with 'set' tile changes, `mirrorFloorBreak`, zone 1 cleared
   WITHOUT an event, the players' respawn moves to zone 2) → `fall2` (falls; zone 2 starts its fight when everyone is
-  inside AND it has landed inside, `holdsStart`; finished off on a zone-1 platform, it crouches through it; harness
-  `caida_plataforma`) → phase 2 (`p2`, HP from `hp2`, `level.eventCheckpointNow = 2`). During all that it is not active, the zone's
-  broken glass does not fire (`holdsArena`) and no music plays (`holdSilence`, also between the zones). A ground pound
+  inside AND it has landed inside AND `P2.INTRO` s have passed since it rose — the intro's exact length, so the "¡JEFE!"
+  banner comes as the loop starts —, `holdsStart`; harness `vuelve`, `sincro`, `caida_plataforma`) → phase 2 (`p2`, HP from `hp2`, `level.eventCheckpointNow = 2`). During all that it is not active, the zone's
+  broken glass does not fire (`holdsArena`). A ground pound
   kill does not knock it out (`Boss:pound` skips `onPounded` at 0 HP). Sounds `twist` / `floor` in
   `tools/sounds/mirror.py` (not listened to). Harness `mirror2_rules` (`plataformas`: jump + double jump from right under lands on each; `falsa`, `falsa_pound`, `falsa_inmune`, `giro`,
   `suelo`, `caida`, `caida_muerte`, `derrota`).

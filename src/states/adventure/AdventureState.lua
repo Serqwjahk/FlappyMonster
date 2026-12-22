@@ -1086,7 +1086,7 @@ function AdventureState:updateBoss(dt)
 end
 
 function AdventureState:renderBossHud()
-    local z = BossZones.fighting(self.level)
+    local z = BossZones.shownFight(self.level)
     -- (nivel FLAPPY: su HUD propio — vida siempre a la vista y la carga del ataque especial: src/ui/FlappyHud.lua —)
     if self.level.flappy then
         local FlappyHud = require 'src/ui/FlappyHud'

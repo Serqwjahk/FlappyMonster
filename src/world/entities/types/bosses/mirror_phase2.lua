@@ -2,11 +2,16 @@
 -- PARTE de types/bosses/mirror.lua: LA FASE 2 DEL ESPEJO (docs/design/mirror-phase-2.md, docs/bosses/mirror.md).
 -- Solo con la prop `zone2` (la zona de la arena de cristal, debajo de la suya). El golpe que lo mataría en la fase 1 NO
 -- lo mata (Boss:holdsDeath → onFakeDefeat): finge su derrota y la pelea sigue así —
---   'fake_down'  FAKE_DOWN s: su derrota de siempre (quieto entre explosiones); la zona da un falso «¡jefe derrotado!»
---                (fakeClear) y llueven comida y vidas (level.helpRain, bossdrops); la música se calla
---   'fake_rest'  FAKE_REST s: tumbado con los ojos en X; su fragmento de mentira sube y flota sobre él (solo dibujo)
---   'twist'      TWIST s: la victoria se rompe (mirrorTwist), se levanta, el fragmento vuela a él y luego los de los
---                jugadores (solo dibujo: la partida no cambia) y se ríe
+--   SU MUERTE DE SIEMPRE (el usuario, 2026-12-22: «que su animación y secuencia de muerte normal se mantenga»):
+--   'fake_down'  DEATH_HOLD s: quieto entre explosiones, en rojo (Boss 'dying_hold'); la música de la pelea sigue
+--   'fake_fall'  salta y cae fuera de la pantalla con los ojos en X (Boss 'dying_fall'); al irse, la zona da un falso
+--                «¡jefe derrotado!» (fakeClear) y llueven comida y vidas (level.helpRain, bossdrops)
+--   'fake_gone'  FAKE_GONE s: no está; suena la música del nivel, sin barras (holdMusic 'level', hidesFight) y su
+--                fragmento de mentira sube y flota donde murió (solo dibujo)
+--   'rise'       de la nada VUELVE A SALIR DEL SUELO (el salto de su entrada: Mirror:updateIntro) y empieza la intro de
+--                la música de la fase 2 (holdMusic → la de la zona 2); riseAt = su reloj en ese momento
+--   'twist'      TWIST s: de pie, el fragmento vuela a él y luego los de los jugadores (solo dibujo: la partida no
+--                cambia) y se ríe
 --   'break'      salta y cae en ground pound: el suelo de su arena se hace añicos (cambios de tile 'set'), su zona queda
 --                superada SIN evento y los puntos de reaparición pasan a la zona 2
 --   'fall2'      cae con todos a la arena de cristal y espera a que estén dentro: entonces la zona 2 empieza su pelea
@@ -19,14 +24,15 @@
 -- en órbita a menos de GAP_ANGLE del ángulo del jugador). Golpeado, los LLAMA ('back': vuelven sin hacer daño) y gira y
 -- dispara más deprisa; si nadie le da en RECALL_AFTER s desde su última ráfaga, los llama solo.
 -- Mientras dura todo esto no es activo (ni se le pega ni es sólido ni hace daño), la zona no saca el cristal roto
--- (holdsArena) y no suena música (holdSilence: también entre las dos zonas).
+-- (holdsArena). La zona 2 empieza su pelea — el cartel «¡JEFE!» — justo INTRO s después de salir: cuando acaba la intro
+-- de su música y empieza el bucle (holdsStart).
 -- Todo es simulación (un jugador y servidor); lo que se dibuja sale del estado y de deadTimer (viajan por red).
 return function(Mirror, D)
 local Boss, BossZones = D.Boss, D.BossZones
 
 local P2 = {
-    FAKE_DOWN = 1.6,         -- s entre explosiones
-    FAKE_REST = 3.0,         -- s tumbado (la falsa victoria)
+    FAKE_GONE = 3.0,         -- s de falsa victoria (ya se cayó)
+    INTRO = 6.5,             -- s de la intro de mirror_boss_2: de volver a salir a «¡JEFE!» (= su archivo de intro)
     TWIST = 2.0,             -- s del giro
     TWIST_SHOW = 0.4,        -- s: su fragmento de mentira vuela a él
     TWIST_PULL = 1.2,        -- s: hasta aquí llegan los de los jugadores (desde TWIST_SHOW)
@@ -50,7 +56,7 @@ local P2 = {
     ATTACK_K = 0.8,          -- sus ataques de arena, más a menudo
 }
 Mirror.P2 = P2
-local HOLD = { fake_down = true, fake_rest = true, twist = true, ['break'] = true, fall2 = true }
+local HOLD = { fake_down = true, fake_fall = true, fake_gone = true, rise = true, twist = true, ['break'] = true, fall2 = true }
 Mirror.P2_HOLD = HOLD
 
 function Mirror:zone2Id() return tonumber(self.props.zone2) or 0 end
@@ -70,16 +76,29 @@ function Mirror:hasIntro()
     return Boss.hasIntro(self)
 end
 function Mirror:holdsArena() return HOLD[self.state] == true end
-function Mirror:holdSilence() return HOLD[self.state] == true end
+-- La música: la de la pelea mientras muere (como siempre), la del nivel en la falsa victoria y, desde que vuelve a
+-- salir, la de la zona 2 (su intro; el bucle entra con «¡JEFE!»)
+local MUSIC_HOLD = { fake_gone = 'level', rise = 'p2', twist = 'p2', ['break'] = 'p2', fall2 = 'p2' }
+function Mirror:holdMusic()
+    local m = MUSIC_HOLD[self.state]
+    if m ~= 'p2' then return m or false end
+    local z2 = self.levelRef and zoneById(self.levelRef, self:zone2Id())
+    return z2 and z2.music or 'level'
+end
+local HIDE = { fake_gone = true, rise = true, twist = true, ['break'] = true }
+function Mirror:hidesFight() return HIDE[self.state] == true end
 -- (los muros de su primera arena siguen cerrados hasta su derrota de verdad: si no, quien estaba en una plataforma
 -- cuando se rompió el suelo se iba por arriba al camino de la meta sin pasar por la fase 2)
 function Mirror:holdsWalls(z)
     return z == self.zone1 and self.p2State ~= nil and self.alive and not self:isDying()
 end
-P2.FALL_WAIT = 4                                    -- s como mucho esperándolo (luego su teletransporte lo baja)
--- La zona 2 espera a que caiga DENTRO y de pie (si lo remataron subido a una plataforma, baja agachándose)
+P2.FALL_WAIT = 4                                    -- s como mucho esperándolo tras la intro (luego su teletransporte lo baja)
+-- La zona 2 espera a que acabe la intro de la música (INTRO s desde que volvió a salir) y a que haya caído DENTRO y de pie
 function Mirror:holdsStart()
-    if self.state ~= 'fall2' or self.deadTimer >= P2.FALL_WAIT then return false end
+    if self.state ~= 'fall2' then return false end
+    local el = self.clock - (self.riseAt or self.clock)
+    if el < P2.INTRO - 1e-6 then return true end
+    if el >= P2.INTRO + P2.FALL_WAIT then return false end
     local z = self.zone
     local inside = z and self.x >= z.x0 and self.x <= z.x1 and self.y >= z.y0 and self.y <= z.y1
     return not (inside and self.body.onGround)
@@ -87,14 +106,11 @@ end
 
 function Mirror:onFakeDefeat()
     local b = self.body
-    b.vx, b.gpPhase = 0, nil
+    b.vx, b.vy, b.gpPhase = 0, 0, nil
     self.chainLeft, self.huntLeft, self.laughPending = 0, 0, false
     self.markX, self.markY = nil, nil
     self.p2State, self.zone1 = 'fake', self.zone
     self.state, self.deadTimer, self.blastN, self.laughN = 'fake_down', 0, 0, 0
-    self.fakeClear = true
-    local lv = self.levelRef
-    if lv and self.zone then lv.helpRain = { zone = self.zone.id, food = P2.RAIN.food, lives = P2.RAIN.lives } end
 end
 
 -- ── El paso de la falsa victoria a la arena de cristal ─────────────────────────────
@@ -111,7 +127,7 @@ function Mirror:updatePhase2(dt, level)
     self.deadTimer = self.deadTimer + dt
     local t, b = self.deadTimer, self.body
     if st == 'fake_down' then
-        -- (como la derrota de siempre — Boss 'dying_hold' —: explosiones alternando con el sonido de daño)
+        -- (la derrota de siempre — Boss 'dying_hold' —: quieto, explosiones alternando con el sonido de daño)
         local n = math.floor(t / self.DEATH_BLAST_EVERY)
         while self.blastN <= n do
             Sound.play(self.blastN % 2 == 0 and 'bossExplode' or 'bossHurt', 0.9 + math.random() * 0.2)
@@ -119,16 +135,40 @@ function Mirror:updatePhase2(dt, level)
                                           self.y + (math.random() - 0.5) * self.sprH * 0.8)
             self.blastN = self.blastN + 1
         end
-        self:runBody(dt, level, 0)
-        if t >= P2.FAKE_DOWN then
-            self.state, self.deadTimer = 'fake_rest', 0
-            Sound.play('dies2', 0.84)
+        if t >= self.DEATH_HOLD then
+            self.state, self.deadTimer = 'fake_fall', 0
+            self.vy, self.deathY = 0, self.y
+            self.fakeX, self.fakeY = self.x, self.y            -- (donde sale su fragmento de mentira)
+            self:onDeathFall()
         end
-    elseif st == 'fake_rest' then
-        self:runBody(dt, level, 0)
-        if t >= P2.FAKE_REST then
-            self.state, self.deadTimer, self.laughN = 'twist', 0, 0
+    elseif st == 'fake_fall' then
+        -- (Boss 'dying_fall': salta y cae fuera de la pantalla; al irse, la falsa victoria)
+        if t >= self.DEATH_FREEZE then
+            if self.vy == 0 then self.vy = self.DEATH_JUMP_VEL end
+            self.vy = self.vy + ADV_GRAVITY * dt
+            self.y = self.y + self.vy * dt
+            if self.y > self.deathY + WINDOW_H + 140 then
+                self.state, self.deadTimer, self.vy = 'fake_gone', 0, 0
+                self.fakeClear = true
+                local z = self.zone1 or self.zone
+                if z then level.helpRain = { zone = z.id, food = P2.RAIN.food, lives = P2.RAIN.lives } end
+            end
+        end
+    elseif st == 'fake_gone' then
+        if t >= P2.FAKE_GONE then
+            self.state, self.deadTimer, self.riseAt = 'rise', 0, self.clock
             Sound.play('mirrorTwist')
+            self:onIntroStart(level, level.players)
+        end
+    elseif st == 'rise' then
+        -- De la nada vuelve a salir del suelo: el salto de su entrada (de debajo de la pantalla, revienta el suelo)
+        self:updateIntro(dt, level, t)
+        local _, _, _, laughAt = self:introPlan()
+        if t >= laughAt - Mirror.INTRO_LAUGH_GAP + 0.1 then
+            local hy = self:introLandY()
+            self.y, self.puff = hy, 1
+            b.x, b.y, b.vx, b.vy, b.onGround, b.facing, b.gpPhase = self.x, hy, 0, 0, true, self.facing, nil
+            self.state, self.deadTimer, self.laughN = 'twist', 0, 0
         end
     elseif st == 'twist' then
         local near
@@ -473,13 +513,16 @@ end
 function Mirror:renderP2Front(camX, camY)
     local st, t = self.state, self.deadTimer or 0
     local bx, by = self.x - camX, self.y - camY
-    if st == 'fake_rest' then
-        local k = math.min(1, t / 0.8)
-        drawShard(8, bx, by - 30 - 70 * k + math.sin(t * 3) * 6 * k, false, k)
+    if (st == 'fake_gone' or st == 'rise') and self.fakeX then
+        local tg = (st == 'rise') and (P2.FAKE_GONE + t) or t
+        local fx, fy = self:fakeShardAt(tg)
+        drawShard(8, fx - camX, fy - camY, false, math.min(1, tg / 0.8))
     elseif st == 'twist' then
         if t < P2.TWIST_SHOW then
             local k = t / P2.TWIST_SHOW
-            drawShard(8, bx, by - 100 + 100 * k)
+            local fx, fy = self:fakeShardAt(P2.FAKE_GONE + 2)
+            fx, fy = fx - camX, fy - camY
+            drawShard(8, fx + (bx - fx) * k, fy + (by - fy) * k)
         elseif t < P2.TWIST_PULL then
             local k = (t - P2.TWIST_SHOW) / (P2.TWIST_PULL - P2.TWIST_SHOW)
             local lv = self.levelRef
@@ -510,6 +553,13 @@ function Mirror:renderP2Front(camX, camY)
         end
     end
     love.graphics.setColor(1, 1, 1, 1)
+end
+
+-- Dónde flota su fragmento de mentira `tg` s después de irse (sube en arco, como el de verdad — Shards:spawn —, y flota)
+function Mirror:fakeShardAt(tg)
+    local k = math.min(1, tg / 0.8)
+    local x, y = self.fakeX or self.x, self.fakeY or self.y
+    return x, y - 110 * (1 - (1 - k) * (1 - k)) + math.sin(tg * 3) * 6 * k
 end
 
 -- Lo que dura la risa del giro (para el dibujo: la misma animación que su risa de siempre)

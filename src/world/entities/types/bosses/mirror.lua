@@ -335,6 +335,7 @@ function Mirror:introLandY()
     return self._landY
 end
 Mirror.wantsLevel = true                                     -- (BossZones.link le da el nivel)
+Mirror.INTRO_LAUGH_GAP = INTRO_LAUGH_GAP                      -- (la fase 2 reusa su entrada al volver a salir)
 
 function Mirror:introPlan()
     local z, hx, hy = self.zone, self.home.x, self:introLandY()
@@ -1083,9 +1084,10 @@ function Mirror:render(camX, camY)
     local ga = self:ghostAlpha()
     love.graphics.setColor(r, g, bb, ga)
 
-    -- Antes de su entrada no está (sale de debajo de la pantalla)
-    if st == 'dormant' and self.zone and not EDITOR_VIEW then
+    -- Antes de su entrada no está (sale de debajo de la pantalla); tampoco en la falsa victoria (se cayó: fase 2)
+    if (st == 'dormant' and self.zone and not EDITOR_VIEW) or st == 'fake_gone' then
         love.graphics.setShader(); love.graphics.setColor(1, 1, 1, 1)
+        if st == 'fake_gone' then self:renderP2Front(camX, camY) end      -- (su fragmento de mentira, flotando)
         return
     end
     local laughT = self:laughTime()
@@ -1111,7 +1113,7 @@ function Mirror:render(camX, camY)
         end
     else
         local img
-        if st == 'dying_fall' or st == 'fake_rest' then
+        if st == 'dying_fall' or st == 'fake_fall' then
             img = PS.rec('dead')
         elseif st == 'dying_hold' or st == 'fake_down' then
             -- Animación de caída del jugador: brazos arriba / abajo
@@ -1135,7 +1137,7 @@ function Mirror:render(camX, camY)
         if self.plainColors or glow then outline(img, x, y, sx, s, ga, glow) end
         if glow and not self.plainColors then useInvert(); love.graphics.setColor(r, g, bb, ga) end
         PS.draw(img, x, y, 0, sx, s, iw / 2, ih / 2)
-        if st == 'dying_fall' or st == 'fake_rest' then DeadEyes.draw(x, y, s, f, r, g, bb, 1) end
+        if st == 'dying_fall' or st == 'fake_fall' then DeadEyes.draw(x, y, s, f, r, g, bb, 1) end
     end
     love.graphics.setShader()
     love.graphics.setColor(1, 1, 1, 1)

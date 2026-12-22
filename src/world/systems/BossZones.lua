@@ -548,6 +548,15 @@ function BossZones.fighting(level)
     return nil
 end
 
+-- La pelea que enseña el HUD (barras): la de fighting, salvo si un jefe suyo la esconde (Boss:hidesFight: la falsa
+-- victoria del Espejo)
+function BossZones.shownFight(level)
+    local z = BossZones.fighting(level)
+    if not z then return nil end
+    for _, b in ipairs(z.bosses or {}) do if b.hidesFight and b:hidesFight() then return nil end end
+    return z
+end
+
 -- MÚSICA ADAPTATIVA: un director en el nivel (level.musicDirector, p. ej. el del Mega Mashup) con musicState() →
 -- mapa, pieza, posición, próximo cambio (Sound.followAdaptive). nil = no manda ninguno ahora
 function BossZones.adaptive(level)
@@ -563,10 +572,11 @@ BossZones.SILENCE = '_silencio'
 function BossZones.music(level)
     for _, zz in ipairs(level.bossZones or {}) do
         if zz.state == 'intro' then return BossZones.SILENCE end
-        -- (un jefe que finge su derrota o cae a su segunda zona: callada — Boss:holdSilence —)
+        -- (un jefe que finge su derrota o cae a su segunda zona manda en la música — Boss:holdMusic —)
         if zz.state ~= 'cleared' then
             for _, b in ipairs(zz.bosses or {}) do
-                if b.holdSilence and b:holdSilence() then return BossZones.SILENCE end
+                local m = b.holdMusic and b:holdMusic()
+                if m then return m ~= 'level' and m or nil end
             end
         end
     end

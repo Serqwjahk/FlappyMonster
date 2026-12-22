@@ -754,10 +754,13 @@ function Boss:bossPhase() return 1 end        -- fase de la pelea (1..): la zona
 function Boss:fightHp() return self.props.hp, self.props.hpPerPlayer end
 function Boss:holdsDeath() return false end
 function Boss:onFakeDefeat() end
--- (mientras finge su derrota o cae a su segunda zona: la zona no saca sus eventos de arena — el cristal roto — y no suena
--- música, tampoco entre una zona y otra)
+-- (mientras finge su derrota o cae a su segunda zona: la zona no saca sus eventos de arena — el cristal roto —)
 function Boss:holdsArena() return false end
-function Boss:holdSilence() return false end
+-- (la música que manda él mientras su zona no está superada: false = la de siempre; 'level' = la del nivel — como si la
+--  zona estuviera superada —; BossZones.SILENCE; o una pista)
+function Boss:holdMusic() return false end
+-- (true = su zona sigue en pelea pero se ve como superada: sin la barra del jefe ni la de los jugadores)
+function Boss:hidesFight() return false end
 -- (true = su zona todavía no empieza la pelea aunque estén todos dentro: p. ej. aún está cayendo a ella)
 function Boss:holdsStart() return false end
 -- (true = los muros de la zona `z` siguen cerrados aunque la zona esté superada: la del Espejo mientras dura su fase 2)

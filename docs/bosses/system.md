@@ -173,10 +173,14 @@ Generic hooks, used first by the Mirror ([mirror](mirror.md), design [mirror-pha
 - **Help rain** (`types/directors/bossdrops.lua`): a type whose `boss.rain` (a table or a function of the placement)
   says `{ food = n, lives = n }` gets that reserve in the level, in every difficulty; `level.helpRain = { zone = id,
   food = n, lives = n }` drops it at once on distinct cells of the zone. Harness `mirror2_rules` (`ganchos_*`).
-- `Boss:holdsArena()` (the zone's broken glass stays idle) and `Boss:holdSilence()` (`BossZones.music` → SILENCE while
-  any not-cleared zone has such a boss: also between the two zones) while it fakes or falls.
+- `Boss:holdsArena()` (the zone's broken glass stays idle) while it fakes or falls.
+- `Boss:holdMusic()` (default false): while its zone is not cleared, the boss decides the music (`BossZones.music`):
+  `'level'` = the level's, `BossZones.SILENCE`, or a track key (the Mirror: the level's in its fake victory, zone 2's
+  from the moment it rises again, so that track's intro starts then).
+- `Boss:hidesFight()` (default false): the zone is still fighting but the HUD shows it as over (`BossZones.shownFight`,
+  used by the single-player and online HUDs instead of `fighting`).
 - `Boss:holdsStart()` (default false): while true, the zone does not start its fight even with every player inside
-  (the Mirror still falling into zone 2; it gives up after `P2.FALL_WAIT` 4 s).
+  (the Mirror: until its music's intro is over and it has landed inside; it gives up `P2.FALL_WAIT` 4 s after the intro).
 - `Boss:holdsWalls(z)` (default false): zone `z`'s boss walls stay shut even though it is cleared (`BossZones.wallsUp`,
   read by `bosswall`): the Mirror's first arena until its real defeat.
 
