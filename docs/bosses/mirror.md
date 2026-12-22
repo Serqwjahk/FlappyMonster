@@ -93,8 +93,8 @@ Design [mirror-phase-2](../design/mirror-phase-2.md), plan [mirror-phase-2-plan]
   Harness `mirror2_rules` case `reintento`.
 - **SP / server / client:** all of it is simulation, so single player and the server run the same code. The online
   client does NOT draw phase 2 yet: `p2`, `p2State`, the orbit angle and the shards do not travel in snapshots, and
-  the new damage part `shard` changes the death-message encoding: milestone 3 adds them with a `Protocol.VERSION`
-  bump. Nothing of phase 2 is released until then.
+  milestone 3 adds them to the netPack. Released in 0.6.10 (protocol 185: tile 83, the damage part `shard`, the new
+  level layout), at the user's request, before milestone 3.
 - **The user's decisions** (2026-12-22): a fake death and victory that feeds you and gives lives; it does not grow (it
   is the mirror's power made flesh) but changes look; shards orbit it as attack and defence, fired shards stick where
   they hit and leave gaps, a hit through a gap recalls them, harmless on the way back (like the Sonic CD bubble-shield
