@@ -578,8 +578,68 @@ function cases.reintento()
         ('abre riéndose=%s · punto de control %s'):format(tostring(laughed), tostring(level.eventCheckpointNow)))
 end
 
+-- Los muros de la zona 1 siguen cerrados toda la fase 2 (si no, desde una plataforma se iba a la meta sin la fase 2);
+-- se abren con la derrota de verdad
+local function wallsOf(es, zone)
+    local out = {}
+    for _, e in ipairs(es) do if e.def.name == 'bosswall' and e.zoneRef == zone then out[#out + 1] = e end end
+    return out
+end
+function cases.muros()
+    local level, es, m, pa, ctl = fight1()
+    local z1, z2 = zoneById(level, 1), zoneById(level, 2)
+    kill(m)
+    local evs = {}
+    runUntil(level, es, pa, ctl, evs, 16, function() return z2.state == 'fight' end)
+    runUntil(level, es, pa, ctl, evs, 2, function() return false end)
+    local w1 = wallsOf(es, z1)
+    local shut = #w1 == 2
+    for _, w in ipairs(w1) do if w.state ~= 'solid' then shut = false end end
+    check('muros', z1.state == 'cleared' and shut, ('en la fase 2: zona 1 %s · sus %d muros cerrados=%s'):format(
+        z1.state, #w1, tostring(shut)))
+    kill(m)
+    local open = runUntil(level, es, pa, ctl, evs, 12, function()
+        for _, w in ipairs(w1) do if w.state == 'solid' then return false end end
+        return true
+    end)
+    check('muros', open, 'con la derrota de verdad se abren: ' .. tostring(open))
+end
+
+-- La salida de la arena de cristal (en el juego libre se acaba en la meta): un pasillo a su derecha (filas 24-25) que
+-- cierra un muro de la zona 2 mientras se pelea, y un pozo con repisas cada 2 filas hasta el camino de la meta (fila 13)
+function cases.salida()
+    local level, es, m, pa, ctl, evs = fight2()
+    local z2 = zoneById(level, 2)
+    runUntil(level, es, pa, ctl, evs, 0.5, function() return false end)
+    local w2 = wallsOf(es, z2)
+    local closes = #w2 == 1 and w2[1].c0 == 110 and w2[1].r0 == 24 and w2[1].r1 == 25 and w2[1].state ~= 'hidden'
+    check('salida', closes, ('muro de la zona 2: %d · cerrando=%s'):format(#w2, tostring(closes)))
+    local air = true
+    for c = 110, 112 do for r = 24, 25 do if level:getDef(c, r).collision ~= 'none' then air = false end end end
+    local ledges, rows = 0, {}
+    for r = 14, 25 do
+        for c = 113, 117 do
+            local col = level:getDef(c, r).collision
+            if col == 'oneway' then rows[r] = true end
+            if col == 'solid' then air = false end
+        end
+    end
+    local prev, maxRise = 26, 0
+    for r = 25, 14, -1 do if rows[r] then maxRise = math.max(maxRise, prev - r); prev = r; ledges = ledges + 1 end end
+    maxRise = math.max(maxRise, prev - 14)
+    check('salida', air and ledges >= 5 and maxRise <= 2, ('pasillo y pozo libres=%s · repisas %d · subida máxima %d filas'):format(
+        tostring(air), ledges, maxRise))
+    -- (la cámara baja con quien está en el pozo; en el camino, el encuadre de siempre)
+    local y = 25 * T - T / 2
+    local camY = math.min(level:viewMaxY(y), y - WINDOW_H / 2)
+    local walk = level:viewMaxY(12.5 * T)
+    check('salida', camY + WINDOW_H >= y + T and walk == 15 * T - WINDOW_H,
+        ('cámara en el fondo del pozo: ve al jugador=%s · en el camino tope %d (fila 15 = %d)'):format(
+            tostring(camY + WINDOW_H >= y + T), walk, 15 * T - WINDOW_H))
+end
+
 local ORDER = { 'ganchos_hp', 'ganchos_falsa', 'ganchos_evento', 'ganchos_zona2', 'ganchos_lluvia', 'arena2', 'falsa', 'falsa_pound', 'falsa_inmune', 'giro', 'suelo',
-                'caida', 'caida_plataforma', 'caida_muerte', 'derrota', 'orbita', 'escudo', 'hueco', 'disparo', 'recall', 'recall_siempre', 'reintento', 'aspecto' }
+                'caida', 'caida_plataforma', 'caida_muerte', 'derrota', 'orbita', 'escudo', 'hueco', 'disparo', 'recall', 'recall_siempre', 'reintento', 'muros', 'salida', 'aspecto' }
 function love.load()
     local only = os.getenv('CASE')
     for _, name in ipairs(ORDER) do

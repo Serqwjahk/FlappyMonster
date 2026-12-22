@@ -15,6 +15,11 @@ Design [mirror-phase-2](../design/mirror-phase-2.md), plan [mirror-phase-2-plan]
   it refuses a second run): zone 2 = cols 92-109, rows 16-26, glass floor (tile `glass`) rows 26-28, two glass
   platforms on row 23 (cols 95-98, 103-106), a glass back wall on the background plane, basalt around. The old arena's
   floor (rows 13-15) is what the twist breaks. `cameraFloor` 15 keeps the rest of the level framed as before. The
+  EXIT (Free Play ends at the finish flag, right of zone 1; `mirror_phase2_arena.py --salida`, also run once): a
+  corridor right of zone 2 (rows 24-25, cols 110-112) shut by a zone-2 boss wall during the fight, then a shaft (cols
+  113-117, rows 14-25) with drop-through ledges every 2 rows up to the walkway (harness `salida`). Zone 1's walls stay
+  shut through all of phase 2 (`Mirror:holdsWalls`; else a player left on a zone-1 platform when the floor broke
+  walked to the finish skipping phase 2; harness `muros`). The
   Mirror's props: `zone2` 2, `hp2` 10, `hp2PerPlayer` 2; zone 2 music `mirror_boss_2`.
 - **The fake defeat and the fall** (`src/world/entities/types/bosses/mirror_phase2.lua`, a part of `mirror.lua`; only
   with `zone2`): the hit that would kill it in phase 1 calls `onFakeDefeat` (`Boss:holdsDeath`): `fake_down` 1.6 s

@@ -71,6 +71,11 @@ function Mirror:hasIntro()
 end
 function Mirror:holdsArena() return HOLD[self.state] == true end
 function Mirror:holdSilence() return HOLD[self.state] == true end
+-- (los muros de su primera arena siguen cerrados hasta su derrota de verdad: si no, quien estaba en una plataforma
+-- cuando se rompió el suelo se iba por arriba al camino de la meta sin pasar por la fase 2)
+function Mirror:holdsWalls(z)
+    return z == self.zone1 and self.p2State ~= nil and self.alive and not self:isDying()
+end
 P2.FALL_WAIT = 4                                    -- s como mucho esperándolo (luego su teletransporte lo baja)
 -- La zona 2 espera a que caiga DENTRO y de pie (si lo remataron subido a una plataforma, baja agachándose)
 function Mirror:holdsStart()

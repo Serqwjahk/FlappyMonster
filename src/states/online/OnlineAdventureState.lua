@@ -298,11 +298,11 @@ function OnlineAdventureState:_updateCamera(dt)
     if self.showcase then
         local px, py = self.renderX or self.localPa.x, self.renderY or self.localPa.y
         local hx = math.max(0, math.min(self.level.widthPx - WINDOW_W, px - WINDOW_W / 2))
-        local hy = math.max(0, math.min(self.level:viewMaxY(), py - WINDOW_H / 2))
+        local hy = math.max(0, math.min(self.level:viewMaxY(py), py - WINDOW_H / 2))
         local cx, cy = self.showcase:update(dt, hx, hy)
         if cx then
             self.camX = math.max(0, math.min(self.level.widthPx - WINDOW_W, cx))
-            self.camY = math.max(0, math.min(self.level:viewMaxY(), cy))
+            self.camY = math.max(0, math.min(self.level:viewMaxY(py), cy))
             return
         end
         self.showcase = nil
@@ -339,7 +339,7 @@ function OnlineAdventureState:_updateCamera(dt)
     targetX = targetX + CameraLook.lead(self._look, me, dt, lookOn)
 
     targetX = math.max(0, math.min(self.level.widthPx  - WINDOW_W, targetX))
-    targetY = math.max(0, math.min(self.level:viewMaxY(), targetY))
+    targetY = math.max(0, math.min(self.level:viewMaxY(followY), targetY))
     -- Dentro de una zona de jefe (o cayendo por debajo de ella en plena
     -- pelea) la cámara se queda fija en ella; también para el espectador
     local zx, zy = BossZones.cameraTarget(self.level, followX, followY)

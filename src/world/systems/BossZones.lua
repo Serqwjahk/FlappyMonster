@@ -184,6 +184,12 @@ local function anyHoldsStart(z)
     for _, b in ipairs(z.bosses) do if b.holdsStart and b:holdsStart() then return true end end
     return false
 end
+-- ¿Siguen cerrados los muros de la zona? (en pelea, o un jefe suyo los retiene: Boss:holdsWalls)
+function BossZones.wallsUp(z)
+    if z.state == 'fight' then return true end
+    for _, b in ipairs(z.bosses or {}) do if b.holdsWalls and b:holdsWalls(z) then return true end end
+    return false
+end
 
 local NONE = {}
 local function cleared(self, k)
@@ -517,7 +523,7 @@ function BossZones.viewOf(level, x, y)
     local zx, zy = BossZones.cameraTarget(level, x, y)
     if zx then return zx, zy end
     return math.max(0, math.min(level.widthPx - WINDOW_W, x - WINDOW_W / 2)),
-           math.max(0, math.min(level:viewMaxY(), y - WINDOW_H / 2))
+           math.max(0, math.min(level:viewMaxY(y), y - WINDOW_H / 2))
 end
 
 -- Suavidad de la cámara (CAM_LERP × esto): al pasar de la vista fija de una zona a seguir al jugador, o al revés,

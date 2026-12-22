@@ -177,6 +177,8 @@ Generic hooks, used first by the Mirror ([mirror](mirror.md), design [mirror-pha
   any not-cleared zone has such a boss: also between the two zones) while it fakes or falls.
 - `Boss:holdsStart()` (default false): while true, the zone does not start its fight even with every player inside
   (the Mirror still falling into zone 2; it gives up after `P2.FALL_WAIT` 4 s).
+- `Boss:holdsWalls(z)` (default false): zone `z`'s boss walls stay shut even though it is cleared (`BossZones.wallsUp`,
+  read by `bosswall`): the Mirror's first arena until its real defeat.
 
 ## Phases and phase blocks
 

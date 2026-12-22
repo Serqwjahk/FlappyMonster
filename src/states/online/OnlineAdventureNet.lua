@@ -98,7 +98,7 @@ function OnlineAdventureState:_onGameInit(data)
     NC:send('level_loaded', {})                    -- (cargado: el servidor espera a todos antes de empezar)
     self.renderX, self.renderY = self.localPa.x, self.localPa.y
     self.camX = math.max(0, math.min(self.level.widthPx  - WINDOW_W, self.localPa.x - WINDOW_W/2))
-    self.camY = math.max(0, math.min(self.level:viewMaxY(), self.localPa.y - WINDOW_H/2))
+    self.camY = math.max(0, math.min(self.level:viewMaxY(self.localPa.y), self.localPa.y - WINDOW_H/2))
 end
 
 -- Lo global vuelve a apuntar a ESTE nivel (tras la escena de la tarjeta, que tiene el suyo)

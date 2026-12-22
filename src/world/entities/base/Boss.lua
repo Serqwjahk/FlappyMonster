@@ -760,6 +760,8 @@ function Boss:holdsArena() return false end
 function Boss:holdSilence() return false end
 -- (true = su zona todavía no empieza la pelea aunque estén todos dentro: p. ej. aún está cayendo a ella)
 function Boss:holdsStart() return false end
+-- (true = los muros de la zona `z` siguen cerrados aunque la zona esté superada: la del Espejo mientras dura su fase 2)
+function Boss:holdsWalls(z) return false end
 function Boss:isStunned() return false end   -- p. ej. estado 'ko'
 function Boss:endStun() end                  -- se despierta (tras su único golpe)
 function Boss:initBoss() end

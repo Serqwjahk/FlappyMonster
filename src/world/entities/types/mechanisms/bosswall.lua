@@ -92,7 +92,7 @@ function BW:updateCustom(dt, level)
     self.levelRef = level
     self.zoneRef = self.zoneRef or self:findZone(level)
     local z = self.zoneRef
-    local active = z ~= nil and z.state == 'fight'
+    local active = z ~= nil and require('src/world/systems/BossZones').wallsUp(z)
     local st = self.state
     self.deadTimer = self.deadTimer + dt
     if st == 'hidden' then

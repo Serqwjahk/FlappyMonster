@@ -724,11 +724,17 @@ loadWaterShader, loadBubbleImgs, loadVentImg, VENT_NORM_SPAWN_MIN, VENT_NORM_SPA
 VENT_OXY_DELAY_MIN, VENT_OXY_DELAY_MAX, findWaterBodies = P.VENT_OXY_DELAY_MIN, P.VENT_OXY_DELAY_MAX, P.findWaterBodies
 
 -- Lo más abajo que puede estar la cámara (su borde de arriba) fuera de una zona de jefe: el final del nivel, o su suelo de
--- cámara (`cameraFloor`) si lo tiene. Dentro de una zona manda la zona (BossZones.cameraTarget)
-function Level:viewMaxY()
-    local bottom = self.heightPx
-    if self.cameraFloor and self.cameraFloor > 0 then bottom = math.min(bottom, self.cameraFloor * TILE_PX) end
-    return bottom - WINDOW_H
+-- cámara (`cameraFloor`) si lo tiene. `y` = a quién sigue: si baja de 2 filas por encima del suelo de cámara (el pozo de
+-- salida de la arena de cristal), el tope baja con él al doble — sin saltos — hasta poder centrarlo. Dentro de una zona
+-- manda la zona (BossZones.cameraTarget)
+function Level:viewMaxY(y)
+    local full = self.heightPx - WINDOW_H
+    if not (self.cameraFloor and self.cameraFloor > 0) then return full end
+    local T = TILE_PX
+    local top = math.min(full, self.cameraFloor * T - WINDOW_H)
+    local over = y and (y - (self.cameraFloor - 2) * T) or 0
+    if over > 0 then top = math.min(full, top + 2 * over) end
+    return top
 end
 
 return Level

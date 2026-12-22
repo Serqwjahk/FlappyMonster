@@ -147,7 +147,7 @@ local function newScene(i)
     -- la cámara, ya en su sitio
     local p = st.player
     st.camX = math.max(0, math.min(st.level.widthPx - WINDOW_W, p.x - WINDOW_W * MenuScene.CAM_X))
-    st.camY = math.max(0, math.min(st.level:viewMaxY(), p.y - WINDOW_H * MenuScene.CAM_Y))
+    st.camY = math.max(0, math.min(st.level:viewMaxY(p.y), p.y - WINDOW_H * MenuScene.CAM_Y))
     return sc
 end
 

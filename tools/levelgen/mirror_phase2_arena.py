@@ -11,6 +11,12 @@
 # suelo de cristal en las 26-28 y dos plataformas de cristal (fila 23: columnas 95-98 y 103-106); las paredes de los
 # lados son el basalto de las filas nuevas; detrás del aire, una pared de cristal en el plano de fondo (bgTiles).
 #   Desde la raíz:  python3 tools/levelgen/mirror_phase2_arena.py
+#
+# --salida (otro paso, también una sola vez): LA SALIDA de la arena de cristal (en el juego libre el nivel acaba en la
+# meta, a la derecha de la zona 1): un pasillo a la derecha de la zona 2 (filas 24-25, columnas 110-112) que cierra un
+# muro de jefe de la zona 2 mientras se pelea, y un pozo (columnas 113-117, filas 14-25) con repisas traspasables cada
+# 2 filas, alternando lados, hasta el camino de la meta (fila 13). Detrás, basalto en el plano de fondo.
+#   Desde la raíz:  python3 tools/levelgen/mirror_phase2_arena.py --salida
 import json, sys
 
 PATH = 'assets/levels/ruta_del_espejo.json'
@@ -21,6 +27,11 @@ C0, C1 = 92, 109               # columnas de la arena (las de la zona 1)
 AIR = range(16, 26)            # filas de aire de la arena de cristal
 FLOOR = range(26, 29)
 PLATFORMS = [(23, range(95, 99)), (23, range(103, 107))]
+PLATFORM_DROP = 10             # tile `platform_drop` (id 10: la misma codificación, < 16)
+CORRIDOR = (range(110, 113), range(24, 26))
+SHAFT = (range(113, 118), range(14, 26))
+LEDGES = [(24, range(116, 118)), (22, range(113, 115)), (20, range(116, 118)), (18, range(113, 115)),
+          (16, range(116, 118))]
 
 
 def save(path, lv):
@@ -70,5 +81,26 @@ def main():
     print('ruta_del_espejo: %d filas, zona 2 y arena de cristal' % H)
 
 
+def salida():
+    d = json.load(open(PATH))
+    if not any(z.get('id') == 2 for z in d.get('bossZones', [])):
+        sys.exit('ruta_del_espejo aún no tiene la arena de cristal: primero sin --salida')
+    if any(e['type'] == 'bosswall' and e.get('props', {}).get('zone') == 2 for e in d['entities']):
+        sys.exit('ruta_del_espejo ya tiene la salida: no se vuelve a escribir')
+
+    def put(c, r, v): d['tiles'][r - 1][c - 1] = v
+    for cols, rows in (CORRIDOR, SHAFT):
+        for r in rows:
+            for c in cols:
+                put(c, r, 0)
+                if d.get('bgTiles'): d['bgTiles'][r - 1][c - 1] = BASALT
+    for r, cols in LEDGES:
+        for c in cols: put(c, r, PLATFORM_DROP)
+    d['entities'].append({'type': 'bosswall', 'col': 110, 'row': 24,
+                          'props': {'corner': {'col': 110, 'row': 25}, 'material': 'basalt', 'zone': 2}})
+    save(PATH, d)
+    print('ruta_del_espejo: salida de la arena de cristal (pasillo, muro de la zona 2 y pozo)')
+
+
 if __name__ == '__main__':
-    main()
+    salida() if '--salida' in sys.argv[1:] else main()
