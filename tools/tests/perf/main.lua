@@ -17,6 +17,8 @@
 --   CALLERS=src/player/PlayerAdventure:getOuterBounds   quién llama a esa función y cuántas veces por fotograma
 --   GARB=1                                          BASURA POR FUNCIÓN: envuelve las funciones de los módulos de src/ y
 --                                                   cuenta los KB que crea cada una (sin contar las que llama)
+--   BATCH=1                                         QUIÉN CORTA LOS LOTES: las líneas del juego donde sube el contador de
+--                                                   llamadas de dibujo (tools/tests/lib/batch_profile.lua)
 --   JIT=0 / JIT=1                                   fuerza el compilador de LuaJIT (en la Switch no existe y en ARM LÖVE lo apaga)
 -- Límites (FALLA si se pasan, con margen para máquinas lentas): basura por fotograma, recursos creados en régimen y
 -- crecimiento de memoria entre recargas. Los ms solo se informan (dependen de la máquina).
@@ -65,6 +67,7 @@ wrap(love.filesystem, 'read')
 
 -- ── Basura por función (GARB=1): tools/tests/lib/garbage_profile.lua ──────
 local GP = os.getenv('GARB') and require('tools/tests/lib/garbage_profile') or nil
+local BP = os.getenv('BATCH') and require('tools/tests/lib/batch_profile') or nil
 local callers
 
 -- ── Pasos ─────────────────────────────────────────────────────────────────
@@ -98,6 +101,7 @@ local function measure(name, lazyOk)
     stats = { upd = {}, draw = {}, calls = {}, switches = {} }
     created = {}
     if GP then GP.reset() end
+    if BP then BP.reset(); BP.on(true) end
     measuring = true
     samples = {}
     if profiler then
@@ -120,6 +124,7 @@ local function measure(name, lazyOk)
         done = done + w
     end
     if profiler then profiler.stop() end
+    if BP then BP.on(false) end
     measuring = false
     if callers then
         local cl = {}
@@ -145,11 +150,20 @@ local function measure(name, lazyOk)
     print(('   basura %.1f KB/fotograma (máx %.1f)   llamadas de dibujo %.0f (máx %d)   cambios de textura %.0f   texturas %.1f MB (%d imágenes, %d canvases)'):format(
         g, pct(garbage, 1), avg(st.calls), pct(st.calls, 1), avg(st.switches), tex.texturememory / 1048576, tex.images, tex.canvases))
     print(('   Lua %.0f KB tras recolectar'):format(mem()))
+    do  -- (el atlas de dibujo: cuántas imágenes y cuánto alto lleva usado — src/fx/Atlas.lua —)
+        local n, used, size, full = require('src/fx/Atlas').stats()
+        print(('   atlas: %d imágenes, %d de %d px de alto%s'):format(n, used, size, full and ' (LLENO)' or ''))
+    end
     local list, total = {}, 0
     for k, v in pairs(created) do list[#list + 1] = { k, v }; total = total + v end
     table.sort(list, function(a, b) return a[2] > b[2] end)
     print(('   recursos creados en régimen: %d'):format(total))
     for i = 1, math.min(12, #list) do print(('      %5d  %s'):format(list[i][2], list[i][1])) end
+    if BP then
+        print(('   cambios de shader %.0f, de lienzo %.0f por fotograma'):format(tex.shaderswitches, tex.canvasswitches or 0))
+        print('   llamadas de dibujo por fotograma, por la línea que corta el lote:')
+        for _, e in ipairs(BP.top(TOP, N)) do print(('      %6.1f  %s'):format(e[2], e[1])) end
+    end
     if profiler then
         local pl, ps = {}, 0
         for k, v in pairs(samples) do pl[#pl + 1] = { k, v }; ps = ps + v end
@@ -394,6 +408,7 @@ function love.load(a)
         for _, m in ipairs({ 'src/states/adventure/AdventureState', 'src/world/level/Level', 'src/fx/Darkness', 'src/fx/Sky' }) do require(m) end
         GP.wrap()
     end
+    if BP then BP.wrap() end
     co = coroutine.create(run)
 end
 

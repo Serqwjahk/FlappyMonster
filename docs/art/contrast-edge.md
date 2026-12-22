@@ -111,6 +111,10 @@ returns the last measure (outline pixels, lost share, dark-background share) for
 
 ## Decisions and history
 
+- 0.5.346: in simple mode the 8 copies no longer set the `silhouette_flat` shader when the scene has the draw atlas: they
+  draw each image's flat copy with the tint as the color (`Atlas.flatBegin`, docs/testing/performance.md § Atlas). Same
+  picture (alpha within 1/255), and the copies batch with everything else instead of 2 draw calls per character.
+
 - 3.68.x: the white edge of the monster was 8 offset white copies, on or off for the whole sprite by level flags;
   `darkEdge` added a warm edge to two volcanic enemies. It "worked, but not very well" (the user, 2026-11-12).
 - 2026-11-12, the user's idea: a reusable per-pixel shader comparing each character with what is behind it. Chosen

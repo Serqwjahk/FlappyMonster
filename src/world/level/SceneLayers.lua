@@ -27,6 +27,7 @@ local Particles       = require 'src/fx/Particles'
 local Ambience        = require 'src/fx/Ambience'
 local Edge            = require 'src/fx/Edge'
 local MirrorMind      = require 'src/fx/MirrorMind'
+local Atlas           = require 'src/fx/Atlas'
 
 local SceneLayers = {}
 
@@ -101,6 +102,7 @@ function SceneLayers.draw(level, camX, camY, canvas, ents, actors, noSky, reuse)
     love.graphics.setScissor()
     local outCanvas = love.graphics.getCanvas()          -- (a dónde va luego: la pantalla, o el lienzo de quien la dibuja)
     love.graphics.setCanvas(canvas)
+    Atlas.begin()                                         -- (todo lo de la escena, en lotes grandes: src/fx/Atlas.lua)
     if noSky then
         love.graphics.clear(0, 0, 0, 0)                    -- (sin cielo: se ve lo que haya detrás; los créditos)
         -- (o un fondo propio — noSky es una función —: los créditos ponen el suyo, y el borde lo compara con él)
@@ -154,6 +156,7 @@ function SceneLayers.draw(level, camX, camY, canvas, ents, actors, noSky, reuse)
 
     Edge.resumeForce(force)
     Edge.camX, Edge.camY = pcx, pcy
+    Atlas.finish()
     love.graphics.setCanvas(outCanvas)
     if scX then love.graphics.setScissor(scX, scY, scW, scH) end
     love.graphics.pop()

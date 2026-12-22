@@ -21,7 +21,7 @@ MirrorMarks.RATE   = { 3, 9 }   -- cambios por segundo de cada cuadro (de … a 
 local CATS = { Enemigos = true, Jefes = true, Objetos = true, Trampas = true, Flappy = true }
 local DEFAULT = { 0.08, -0.20, 0.80, 0.52 }
 
-local img, quads, batch
+local img, quads
 local function load()
     if img ~= nil then return img end
     local ok, i = pcall(love.graphics.newImage, 'assets/images/fx/mirror/censor.png')
@@ -128,8 +128,10 @@ function MirrorMarks.cluster(cx, cy, fw, fh, seed, S)
     if not load() then return end
     S = S or MirrorMarks.SCALE
     local cell = 2 * S
-    batch = batch or love.graphics.newSpriteBatch(img, 512, 'stream')
-    batch:clear()
+    -- (cada cuadrito, un dibujo suelto de la misma imagen: LÖVE los junta en un lote, y con el atlas — src/fx/Atlas.lua —
+    --  van en el mismo que todo lo demás; antes, un SpriteBatch por cara: una llamada de dibujo cada una)
+    love.graphics.setColor(1, 1, 1, 1)
+    local draw = love.graphics.draw
     local now = love.timer.getTime()
     local n = MirrorMarks.PIECES[1] + (seed % (MirrorMarks.PIECES[2] - MirrorMarks.PIECES[1] + 1))
     local maxW = math.max(2, math.floor(fw / cell + 0.5))
@@ -150,12 +152,10 @@ function MirrorMarks.cluster(cx, cy, fw, fh, seed, S)
             local qr = r == 0 and 0 or (r == ch - 1 and 2 or 1)
             for c = 0, cw - 1 do
                 local qc = c == 0 and 0 or (c == cw - 1 and 2 or 1)
-                batch:add(quads[qr * 3 + qc + 1], x0 + c * cell, y0 + r * cell, 0, S, S)
+                draw(img, quads[qr * 3 + qc + 1], x0 + c * cell, y0 + r * cell, 0, S, S)
             end
         end
     end
-    love.graphics.setColor(1, 1, 1, 1)
-    love.graphics.draw(batch)
 end
 
 -- EL RECUERDO EQUIVOCADO (`odd = 'wrongmem'`, src/world/systems/OddMinds.lua): a ratos (cada WRONG_EVERY s, durante

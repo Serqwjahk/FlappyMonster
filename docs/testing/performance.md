@@ -9,6 +9,8 @@ GPU memory is only freed when Lua's collector runs, and OpenAL voices are few.
 | File | Role |
 |---|---|
 | `tools/tests/perf/main.lua` | the harness (`run.sh perf`): real scenes at fixed 1/60 s steps — menu, levels, boss, Flappy, reloads |
+| `src/fx/Atlas.lua` | the DRAW ATLAS (§ Atlas below): while a scene draws, small images and filled rectangles are drawn from one texture, so they batch |
+| `tools/tests/lib/batch_profile.lua` | WHO BREAKS THE BATCHES (`perf BATCH=1`): wraps `love.graphics` and lists the game lines where the draw-call counter goes up, with two callers |
 | `tools/tests/lib/garbage_profile.lua` | garbage BY FUNCTION: wraps every function of the loaded `src/` modules and counts the KB each one creates, without its callees (allocation-free wrapper) |
 | `src/ui/PerfOverlay.lua` | the on-screen meter for real devices (Settings → Performance, or F3; saved as `showPerf`): FPS, update / draw CPU ms (average, worst), Lua and texture memory, draw calls. Low FPS with low CPU ms means the GPU |
 | `server/main.lua` (`FM_PERF=1` / `2`) | the server logs every 10 s: ms per room step and per snapshot, KB created per step, Lua memory; `2` adds garbage by function |
@@ -18,7 +20,9 @@ stopped in 60-frame windows); draw calls and texture/shader switches; texture me
 load** (`newImage`, `newQuad`, `newCanvas`, `newSource`, `filesystem.read`... with the call site); Lua memory after a
 full collect; a `jit.profile` profile. `fugas`: the same level entered `RELOADS` times in a row; Lua growth per reload
 (after the 4th) and texture memory must stay flat. Options: `SCENES=`, `N=`, `WARM=`, `TOP=`, `PROFILE=0`, `GARB=1`,
-`CALLERS=module:function` (who calls it, how often), `LEAKS=1` (census of the tables that grow, also inside closures'
+`CALLERS=module:function` (who calls it, how often), `BATCH=1` (draw calls per frame by the line that breaks the
+batch; its own wrapper makes garbage, so ignore the garbage numbers with it), `EDGE=simple` (the outline mode of Switch /
+Android: measure in it for those devices), `LEAKS=1` (census of the tables that grow, also inside closures'
 upvalues), `SHOTS=1` (a screenshot per scene, to compare before / after a change). Fails on > `LIMIT_KB` (64) KB of
 garbage per frame, a call site creating resources 3 or more times in a fixed scene (once or twice = a lazy load), or > `LIMIT_LEAK` (64) KB per reload.
 
@@ -78,10 +82,59 @@ Also: `Level:render` skips air cells, `liquidOfRaw` is a table lookup per raw va
 the bounds call (about 1000 calls per frame in `caldera_roja`), vent bubbles off screen are not drawn. Not attempted without device
 numbers: caching tile chunks in canvases (GPU memory for CPU, every animated tile needs a flag), pre-compiling shaders.
 
+## Atlas (0.5.346)
+
+**Why:** the user's Switch 2 reading (2026-12-21): 60 FPS but update 5.6 + draw 9.7 ms of 16.7, with 446 draw calls.
+On Switch 2 every draw call goes through Zink (OpenGL on Vulkan): about 20 µs each, more than half the frame.
+`perf BATCH=1 EDGE=simple` showed why scenes took 300–700 calls: LÖVE batches only consecutive draws with the same
+texture and state, and (1) every tile drew its image and then its border as plain rectangles (untextured: a different
+texture), (2) every decoration and enemy used its own image, (3) the simple outline set the `silhouette_flat` shader
+(with a per-character tint) for each character's 8 copies, (4) the mirror marks drew a SpriteBatch per face.
+
+**How (`src/fx/Atlas.lua`):** `SceneLayers.draw` (single player, online, menu background) wraps the scene in
+`Atlas.begin` / `Atlas.finish`. In between, `love.graphics.draw` / `rectangle` / `setShader` / `pop` / `reset` are
+swapped for versions that:
+- draw an image from its copy in ONE 2048×2048 texture, through a single reused quad;
+- draw a filled rectangle as the atlas's white pixel, stretched.
+
+Rules that keep it safe:
+- Images enter when loaded from a FILE (`love.graphics.newImage(path)` is wrapped in `game.lua` before anything loads;
+  the queue is weak) and are uploaded at the next scene start with `replacePixels` of just that piece: nothing is created
+  while playing.
+- Only nearest filter, clamp wrap, no mipmaps, ≤ 256 px. Each copy has a 1 px repeated border (what clamp gave).
+- Quads are read on EVERY draw: `DecoFx.wave` reuses one quad and changes its viewport, and caching viewports per quad
+  made every waving coral vanish (caught by the screenshot check).
+- With a custom shader set, or for canvases, meshes, text, quads outside their image: the original call, unchanged.
+- Silhouettes (`Atlas.flatBegin` / `flatEnd`, used by `Edge` simple mode and `Silhouette.draw`): the atlas keeps a FLAT
+  copy (white, same alpha) of each image that gets an outline, and draws it with color = (tint, alpha × tint alpha), which
+  is what the shader computed. What has no flat copy yet, and other primitives, still go through the shader.
+- `FM_ATLAS=0` turns it off (to compare).
+
+**Results** (this Mac, `EDGE=simple`, draw calls per frame, before → after):
+
+| Level | Before | After |
+|---|---|---|
+| mente_espejo | 384 | 31 |
+| laberinto_submarino | 353 | 29 |
+| ciudadela_cangrejos | 461 | 29 |
+| via_estelar | 331 | 20 |
+
+Memory: +16 MB of texture (the atlas). Every small image in the game fills about 53 % of it; reloading a level 8 times
+does not grow it (`fugas`). If it ever fills, the rest draws as before.
+
+**Same picture:** compared at full resolution with `level_shots FIXED=1 SCALE=1 EDGE=simple` with `FM_ATLAS=0` and `=1`
+on 12 levels. Nothing is missing or added. Two kinds of differences remain, both invisible:
+- The silhouette's alpha goes through the 8-bit vertex color instead of a float uniform: ≤ 1/255.
+- Rounding TIES: a sprite drawn at a half-pixel position samples exactly on a texel boundary, and the GPU rounds the
+  original's inexact texture coordinate and the atlas's exact one to different sides. One art-pixel column lands 1
+  screen pixel over (a spider's thread, a crab's leg, the ring of a glow).
+
+Not yet measured on the console: the user's next F3 reading on Switch 2 is the real number.
+
 **How to extend:** a new scene = a function in `SC` of the harness (+ its name in the default `SCENES`). A new
 per-frame system: run `perf GARB=1` before committing it.
 
-**Tests:** `run.sh perf` (in the battery as `perf N=240 PROFILE=0`). Scene `freeplay`: first visit without saved cards, scrolling to the last card; fails if worst update + worst draw ≥ 33 ms. `JIT=0` / `JIT=1` forces the compiler.
+**Tests:** `run.sh perf` (in the battery as `perf N=240 PROFILE=0`; it also prints the atlas fill per scene). Scene `freeplay`: first visit without saved cards, scrolling to the last card; fails if worst update + worst draw ≥ 33 ms. `JIT=0` / `JIT=1` forces the compiler.
 
 **Decisions / history**
 - 0.5.2 (2026-10-20): requested by the user ("a complete optimisation round: memory cleanup, optimise code"). The

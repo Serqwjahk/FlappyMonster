@@ -33,6 +33,7 @@ lovesize     = require 'libs/lovesize'
 Timer        = require 'libs/timer'
 
 require 'settings'
+require 'src/fx/Atlas'           -- (antes de cargar imágenes: apunta de qué archivo sale cada una — el atlas de dibujo —)
 Input        = require 'input'
 Sound        = require 'src/audio/Sound'
 StateMachine = require 'src/core/StateMachine'

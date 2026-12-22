@@ -17,6 +17,8 @@
 --   VIEWER=col,fila[,carga]  un JUGADOR en esa casilla (con esa carga): se dibuja encima lo que cada entidad enseña a
 --           su jugador (renderOverlay: el bocadillo de los carteles de ayuda y de las jaulas Flappy). DEVICE=keyboard|
 --           gamepad|touch = el aparato (los iconos de los botones; por defecto keyboard)
+--   EDGE=simple|shader  el borde de contraste en ese modo (el simple: el de la Switch y el móvil)
+--   FM_ATLAS=0  sin el atlas de dibujo (src/fx/Atlas.lua): con FIXED=1, la foto con él y sin él tiene que ser IGUAL
 --   SOLO=col,fila  como en UN JUGADOR (onSoloStart: el Crabby ladrón, los carteles `solo`), con alguien quieto ahí
 -- Sin suelo (niveles Flappy, `openBottom`): la foto lleva también la franja que el juego ve por debajo del nivel.
 -- Salida: <save>/shot_<nivel>.png  (~/.local/share/love/fm_test_levelshots/)
@@ -24,6 +26,9 @@ io.stdout:setvbuf('no')
 love.filesystem.setSymlinksEnabled(true)
 require 'settings'
 love.graphics.setDefaultFilter('nearest', 'nearest')    -- (como game.lua: píxeles nítidos)
+local Atlas = require 'src/fx/Atlas'                     -- (el atlas de dibujo, como en el juego; FM_ATLAS=0 sin él)
+-- (EDGE=simple|shader: el borde de contraste en ese modo — src/fx/Edge.lua —; sin él, el de este aparato)
+if os.getenv('EDGE') and os.getenv('EDGE') ~= '' then require('src/core/Settings').edge = os.getenv('EDGE') end
 Sound = setmetatable({ play = function() end }, { __index = function() return function() end end })
 local P = require 'src/network/Protocol'
 Input = P.newInputStub()
@@ -119,6 +124,7 @@ local function shot(path)
             love.graphics.setCanvas(view)
             love.graphics.clear(0, 0, 0, 1)
             love.graphics.setColor(1, 1, 1, 1)
+            Atlas.begin()
             Sky.render(level, cx, cy)
             level:render(cx, cy)
             level:renderFoliageBack(cx, cy)
@@ -130,6 +136,7 @@ local function shot(path)
             if level.mud then require('src/world/systems/FlightMud').render(level, cx, cy) end     -- (el lodo de los Flappy)
             for _, e in ipairs(es) do if e.alive and e:drawsInFront() then SL.drawEntity(e, cx, cy); if MM then MM.face(e, cx, cy) end end end
             level:renderFoliage(cx, cy)
+            Atlas.finish()
             -- el AGUA (tinte, olas, distorsión): se dibuja la escena ya hecha en OTRO lienzo con el agua encima (antes
             -- se le pedía dibujar `view` sobre sí mismo: el error se tragaba con pcall y el agua no salía en las fotos)
             if level.renderWaterEffect then

@@ -107,7 +107,12 @@ shrinks what Vulkan can use.
   rejected, since only the Switch 2 gains.
 - **Porting the game to C++: rejected (2026-12-21).** It means rewriting everything for no proven gain; the bottlenecks
   are the Switch 2 runtime (Zink, clocks) and Lua without a JIT, which have targeted fixes.
-- Game-side fix that helps every device: fewer draw calls (SpriteBatch for tiles) if F3 shows many.
+- **First reading on the console (0.5.345, the user, 2026-12-21, CPU BOOST on: CPU 1523 / GPU 306 MHz):** 60 FPS;
+  update 5.6 ms (worst 6.9), draw 9.7 ms (worst 11.2), 446 draw calls. That is 15.3 of 16.7 ms: CPU-bound, with
+  draw calls (Zink, ~20 µs each) as the larger half. The previous `.nro` on the console predated the glthread + boost
+  patch.
+- **0.5.346: the draw atlas** (docs/testing/performance.md § Atlas) cuts scenes to 20–30 draw calls (from 300–460 in
+  the simple outline mode the Switch uses). Its effect on the console is still to be read.
 
 ## History
 

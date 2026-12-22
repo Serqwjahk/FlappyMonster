@@ -19,6 +19,7 @@ Silhouette.WIDTH = 1 / 3          -- grosor del borde, en píxeles de ARTE (un p
 local DIRS = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 }, { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }
 
 local Shaders = require 'src/fx/Shaders'
+local Atlas   = require 'src/fx/Atlas'
 Shaders.define('silhouette', [[
     vec4 effect(vec4 c, Image t, vec2 uv, vec2 sc) { return vec4(c.rgb, Texel(t, uv).a * c.a); }
 ]])
@@ -39,14 +40,16 @@ function Silhouette.draw(img, x, y, r, sx, sy, alpha, color)
     local c = color or Silhouette.COLOR
     local pr, pg, pb, pa = love.graphics.getColor()
     local prev = love.graphics.getShader()
-    love.graphics.setShader(sh)
+    -- (en una escena con atlas, desde la copia plana y sin shader: el mismo color — src/fx/Atlas.lua —)
+    local viaAtlas = Atlas.flatBegin(c, 1, sh)
+    if not viaAtlas then love.graphics.setShader(sh) end
     love.graphics.setColor(c[1], c[2], c[3], alpha or 1)
     x, y = math.floor(x), math.floor(y)
     for _, d in ipairs(DIRS) do
         if quad then love.graphics.draw(img, quad, x + d[1] * px, y + d[2] * px, r, sx, sy, iw / 2, ih / 2)
         else love.graphics.draw(img, x + d[1] * px, y + d[2] * px, r, sx, sy, iw / 2, ih / 2) end
     end
-    love.graphics.setShader(prev)
+    if viaAtlas then Atlas.flatEnd() else love.graphics.setShader(prev) end
     love.graphics.setColor(pr, pg, pb, pa)
 end
 

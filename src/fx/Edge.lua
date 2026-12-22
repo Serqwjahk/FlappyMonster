@@ -18,6 +18,7 @@
 --   Edge.simpleKind(level, x, y)     'light' | nil: ¿lleva el filo claro del modo simple en ese sitio?
 local Silhouette = require 'src/fx/Silhouette'
 local Shaders    = require 'src/fx/Shaders'
+local Atlas      = require 'src/fx/Atlas'
 
 local Edge = {}
 
@@ -155,7 +156,14 @@ local function simpleDraw(owner, x, y, fn, ...)
         local px = owner.edgeThin and 1 or math.max(1, math.floor(PLAYER_SCALE / 3 + 0.5))
         tintBuf[1], tintBuf[2], tintBuf[3], tintBuf[4] = c[1], c[2], c[3], f.a * Edge.MAX_A
         flat:send('tint', tintBuf)
-        quietDraw(owner, flat, DIRS, px, false, fn, ...)
+        -- (en una escena con atlas, las copias van SIN shader desde las copias planas: no cortan el lote — src/fx/Atlas.lua —)
+        if Atlas.flatBegin(c, tintBuf[4], flat) then
+            local ok, err = pcall(quietDraw, owner, nil, DIRS, px, false, fn, ...)
+            Atlas.flatEnd()
+            if not ok then error(err, 0) end
+        else
+            quietDraw(owner, flat, DIRS, px, false, fn, ...)
+        end
         love.graphics.setColor(r, g, b, sa)
     end
     busy[owner] = true
