@@ -4535,6 +4535,25 @@ function cases.burbujas_sube()
         pop, tostring(stays), tostring(box), (by0 - minBy) / T))
 end
 
+-- EMPUJADO CONTRA EL TECHO (el usuario, 2026-12-22: «el bump contra el techo se repite muchísimas veces cada segundo»):
+-- una columna de burbujas lo aprieta contra el techo 3 s: el golpe de cabeza suena una vez (PlayerAdventure.headBump,
+-- BUMP_HOLD), no en cada paso
+function cases.techo_bump()
+    local put = {}
+    for c = 2, 11 do put[#put + 1] = { c, 1, 1 } end                -- (techo)
+    for r = 2, 9 do for c = 2, 11 do put[#put + 1] = { c, r, 'water' } end end
+    local level, es = room(12, 10, put, { { type = 'bubbles_up', col = 6, row = 9 } })
+    local pa = playerAt(level, 6, 9)
+    local realS, n = Sound, 0
+    Sound = setmetatable({ play = function(name) if name == 'headBump' then n = n + 1 end end }, { __index = realS })
+    local top = math.huge
+    clear(); sim(level, { pa }, es, 3, function() top = math.min(top, pa:getOuterBounds().y) end)
+    Sound = realS
+    local pressed = top <= T + 2                                     -- (la cabeza llega al techo)
+    check('techo_bump', pressed and n >= 1 and n <= 2,
+        ('apretado contra el techo=%s (cabeza %.0f) · golpes de cabeza en 3 s: %d (1..2)'):format(tostring(pressed), top, n))
+end
+
 function cases.burbujas_baja()
     -- saltando una y otra vez desde el fondo (en el agua se nada con 2 brazadas y se vuelve al fondo)
     local function swimUp(kind)
@@ -5598,6 +5617,87 @@ function cases.soplon()
     check('soplon', states.inhale and states.blow and pushed > 1.2 and pa.hp == hp0 and bb and aliveB and bi and not aliveI,
         ('inspira=%s sopla=%s · empuja al jugador %.1f casillas, vida %d→%d · pisado soplando: rebota=%s vivo=%s · pisado inspirando: %s'):format(
             tostring(states.inhale), tostring(states.blow), pushed, hp0, pa.hp, tostring(bb), tostring(aliveB), si))
+end
+
+-- CAJA CONTRA EL JUGADOR (2026-12-22, el usuario: «empujo una caja que viene en dirección contraria y, en vez de
+-- quedarme empujando, de la nada aparezco al otro lado»): un Soplón empuja una caja hacia el jugador mientras este anda y
+-- corre contra ella. Nunca acaba al otro lado ni da saltos de más de 20 px en un fotograma
+function cases.caja_contra()
+    local bad, notes = {}, {}
+    for _, how in ipairs({ 'anda', 'corre', 'memoria' }) do
+        for _, gx in ipairs({ 22, 19 }) do                    -- (el soplón más lejos y más cerca: más o menos fuerza)
+            local level, es = room(30, 10, {}, { { type = 'gust', col = gx, row = 8, props = { speed = 0, bobAmp = 0 } },
+                                                 { type = 'box', col = 14, row = 9 } })
+            local box = es[2]
+            settle(level, es)
+            local pa = playerAt(level, 9, 9)
+            if how == 'memoria' then
+                -- (2026-12-22: `sepDir` no se olvidaba: tras un roce por la DERECHA de la caja, el siguiente por la
+                -- izquierda lo sacaba por la derecha — «me teletransporto al lado contrario» —)
+                local x9 = pa.x
+                local hb = pa:getOuterBounds()
+                pa.x = box.x + box.outerW / 2 + hb.w / 2 - 4
+                sim(level, { pa }, es, 1 / 60)
+                pa.x, pa.vx = x9, 0
+                sim(level, { pa }, es, 0.2)
+            end
+            clear(); stub.state.right = true; stub.state.run = (how == 'corre')
+            local side0 = (box.x > pa.x) and 1 or -1
+            local flipped, maxJump, px = false, 0, pa.x
+            sim(level, { pa }, es, 6, function()
+                if ((box.x > pa.x) and 1 or -1) ~= side0 then flipped = true end
+                maxJump = math.max(maxJump, math.abs(pa.x - px))
+                px = pa.x
+            end)
+            clear()
+            local ok = not flipped and maxJump <= 20
+            if not ok then bad[#bad + 1] = how .. '@' .. gx end
+            notes[#notes + 1] = ('%s, soplón col %d: al otro lado=%s, salto máx %.0f px'):format(how, gx, tostring(flipped), maxJump)
+        end
+    end
+    check('caja_contra', #bad == 0, table.concat(notes, ' · ') .. (#bad > 0 and (' · MAL: ' .. table.concat(bad, ', ')) or ''))
+end
+
+-- SALTAR DEL METRÓNOMO EN SU PASO (el usuario, 2026-12-22: «en la Vía Estelar a veces salgo disparado de las
+-- plataformas que se mueven en cada beat»): el paso va a ~1200 px/s; quien salta en ese instante NO se lleva esa
+-- velocidad (`momentum = false`); y lo heredado de cualquier cuerpo tiene tope (CARRY_MAX)
+function cases.metronomo_salto()
+    local level, es = room(20, 10, {}, { { type = 'metronome', col = 4, row = 6, props = {} },
+                                         { type = 'box', col = 10, row = 9 } })
+    for _, e in ipairs(es) do e.levelRef = level end
+    local m, b = es[1], es[2]
+    level.beat.t = 0.25                                       -- (medio pulso: quieta)
+    local hold = function() level.beat.t = 0.25 end
+    sim(level, {}, es, 0.1, hold)
+    local sl = m:slab({})
+    local pa = PlayerAdventure:new(sl.x, sl.y - 2 * T)
+    sim(level, { pa }, es, 0.6, hold)
+    local on = pa.standBody == m.parts[1]
+    level.beat.t = 0.995 * 0.5                                -- (justo antes del pulso 1)
+    local x0, frames, jumped = pa.x, 0, false
+    local maxCarry = 0
+    sim(level, { pa }, es, 0.5, function()
+        level.beat.t = level.beat.t + 1 / 60
+        frames = frames + 1
+        if frames == 2 then clear(); stub.state.jump_pressed = true; jumped = true
+        elseif frames == 3 then clear() end
+        maxCarry = math.max(maxCarry, math.abs(pa.carryVx or 0))
+    end)
+    clear()
+    local dx = pa.x - x0
+    -- (el tope: una caja a 1500 px/s que se rompe con el jugador encima)
+    settle(level, es)
+    local pb = PlayerAdventure:new(b.x, b.y - 2 * T)
+    sim(level, { pb }, es, 0.5, hold)
+    local onBox = pb.standBody == b
+    local onFast = false
+    sim(level, { pb }, es, 0.1, function() b.vx = 1500; onFast = pb.standBody == b and math.abs(b.stepDx or 0) > 1000 / 60 end)
+    b:breakApart(true)
+    sim(level, { pb }, es, 2 / 60, hold)
+    local capped = onFast and math.abs(pb.carryVx or 0) > 600 and math.abs(pb.carryVx or 0) <= 720 + 0.5
+    check('metronomo_salto', on and jumped and maxCarry == 0 and math.abs(dx) < T * 1.2 and onBox and capped,
+        ('encima del metrónomo=%s · salta en su paso: impulso heredado %.0f px/s, avanza %.0f px en 0,5 s · caja rota a 1500 px/s (encima=%s, rápida=%s): impulso %.0f (tope 720)'):format(
+            tostring(on), maxCarry, dx, tostring(onBox), tostring(onFast), math.abs(pb.carryVx or 0)))
 end
 
 -- ── 0.5.299 (la prueba de equilibrio de jefes, el usuario) ─────────────────────────────────────────────────────────
@@ -7589,12 +7689,20 @@ function cases.planta_pisar()
         local lv, e = room(20, 9, {}, { { type = 'carnivoreplant', col = 10, row = 8 } })
         local q = e[1]
         settle(lv, e)
-        if st then q.state, q.deadTimer = st, 0 end
+        local list = {}
+        -- (con alguien DENTRO de verdad — 'hold' sin presa se abre al momento —: otro jugador tragado)
+        if st == 'hold' then
+            local cap = PlayerAdventure:new(q.x, q.y)
+            lv.players = { cap }
+            q:swallowPlayer(cap)
+            list[#list + 1] = cap
+        elseif st then q.state, q.deadTimer = st, 0 end
         local r = dropPlayer(lv, q.x, q.y - 3 * T, 300)
         if gp then r.gpPhase, r.gpT = 'fall', 0 end
+        table.insert(list, 1, r)
         local hp0, up, sts = r.hp, false, {}
         local vy0 = r.vy
-        sim(lv, { r }, e, st and 0.45 or 1.2, function()
+        sim(lv, list, e, st and 0.45 or 1.2, function()
             sts[q.state] = true
             if r.vy < -100 and not r.gulped then up = true end
         end)
@@ -7609,8 +7717,10 @@ function cases.planta_pisar()
     for _, st in ipairs({ 'chew', 'sleep', 'hold' }) do
         for _, gp in ipairs({ false, true }) do
             local r = stompIn(st, gp)
-            -- (LLENA, durmiendo: sin colisión — se cae a través de ella, ni rebota ni duele —; el usuario, 0.5.199)
-            local ok = r.alive and not r.hurt and not r.gulped and ((st == 'sleep') ~= r.bounced)
+            -- (LLENA, durmiendo: sin colisión — se cae a través de ella, ni rebota ni duele —; el usuario, 0.5.199; y
+            --  cerrada tras FALLAR el mordisco, 'chew', igual: el usuario, 2026-12-22. Con alguien dentro, 'hold', rebota)
+            local pass = st == 'sleep' or st == 'chew'
+            local ok = r.alive and not r.hurt and not r.gulped and (pass ~= r.bounced)
             res[#res + 1] = ('%s %s: rebota=%s, sigue viva=%s'):format(st, gp and 'ground pound' or 'pisotón', tostring(r.bounced), tostring(r.alive))
             if not ok then bad[#bad + 1] = st .. (gp and '+gp' or '') .. ' (' .. r.st .. ')' end
         end
@@ -8600,7 +8710,7 @@ function love.load()
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto', 'bomba_objeto_patada',
                          'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'de_mano', 'peaje', 'caldera_sala', 'inflador', 'arrecife_globo', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'espejo', 'espejo_escala', 'espejo_fondo', 'islas_escenas', 'roca_bomba', 'cartel_viento', 'tramp_saltos', 'llave', 'nieve_esconde', 'deco_soporte', 'fabrica', 'editor_pinchos', 'tapa_base', 'manzana', 'meta', 'ladron', 'ladron_canon', 'giro_centro', 'muro_embestida', 'templo_muros', 'eco', 'dosel_semilla', 'vacio_entidades', 'hielo_cierra', 'geoda',
                          'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'cryo_hielo', 'hielo_empuje', 'cryo_power', 'minicinematica', 'lava', 'lava_nadar', 'resistencia_fuego', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
-                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_inercia', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'cinta_subirse', 'cinta_despegarse', 'cinta_red', 'cinta_colgado', 'cinta_banda', 'cinta_editor', 'cinta_jefe_cuerpo', 'cinta_cliente', 'cinta_banda_firme', 'cinta_cliente_base', 'cinta_enemigos_bajan', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'soplon_cobijo', 'cargar_encendida', 'bomba_en_manos', 'vacio', 'proyectil_huerfano', 'impulso', 'apretado', 'traspasable_espejo', 'aire_tiempo_real', 'nave_techo', 'jefes_equilibrio', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
+                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'techo_bump', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_inercia', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'cinta_subirse', 'cinta_despegarse', 'cinta_red', 'cinta_colgado', 'cinta_banda', 'cinta_editor', 'cinta_jefe_cuerpo', 'cinta_cliente', 'cinta_banda_firme', 'cinta_cliente_base', 'cinta_enemigos_bajan', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'soplon_cobijo', 'caja_contra', 'metronomo_salto', 'cargar_encendida', 'bomba_en_manos', 'vacio', 'proyectil_huerfano', 'impulso', 'apretado', 'traspasable_espejo', 'aire_tiempo_real', 'nave_techo', 'jefes_equilibrio', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
                          'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_paso', 'planta_come', 'planta_bomba',
                          'accesibilidad' }) do   -- (accesibilidad al final: usa el azar y puffer_concave depende del que dejan los de antes)
         if not os.getenv('ONLY') or (',' .. os.getenv('ONLY') .. ','):find(',' .. n .. ',', 1, true) then cases[n]() end

@@ -148,6 +148,8 @@ there to its animation. Used by the player, online players, Flappy mode and both
 
 - Sounds: 'jump', 'step', 'dies2' (death), 'dies' (non-lethal hit), 'gpStart',
   'gpImpact', 'stunned', 'headBump'.
+  `headBump` plays once per contact (`PlayerAdventure.headBump`, `BUMP_HOLD` 0.15 s renewed by every hit): pressed against a
+  ceiling by air or a bubble column it used to repeat every step (the user, 2026-12-22; `mechanics techo_bump`).
 
 ## Damage, invulnerability, health
 

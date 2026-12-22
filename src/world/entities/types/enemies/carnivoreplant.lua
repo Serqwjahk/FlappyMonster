@@ -183,11 +183,13 @@ local FULL = { eat = true, sleep = true }
 function Plant:isFull() return FULL[self.state] == true end
 function Plant:isBodyDisabled() return self:isFull() end
 -- (cerrada tras FALLAR el mordisco — o tras escupir a alguien —, 'chew': tampoco es un obstáculo para las demás entidades,
---  como comiendo o dormida — 2026-12-18, el usuario —; el jugador sigue rebotando en ella si la pisa)
+--  como comiendo o dormida — 2026-12-18, el usuario —; ni el jugador rebota en ella: Plant:interact, 2026-12-22)
 local PASS = { eat = true, sleep = true, chew = true }
 function Plant:isObstacle() return not PASS[self.state] and Entity.isObstacle(self) end
 function Plant:interact(pa)
-    if self:isFull() then return nil end
+    -- (cerrada tras FALLAR el mordisco, 'chew': como comiendo o dormida, se pasa a través y NO se rebota encima — el
+    --  usuario, 2026-12-22: «puedes saltarle encima y quedarte rebotando, eso NO es correcto» —)
+    if PASS[self.state] then return nil end
     local r, a, b, c = Interactions.defaultCheck(pa, self)
     if r == 'stomp' and not SHUT[self.state] then return nil end
     return r, a, b, c

@@ -37,6 +37,8 @@ that fits (×4 at 1280x720), centred; the sky fills the whole logical screen, th
 no logo before the animation, the melody plays once and exactly with the first landing, more logo at the end than
 mid-melody, black at the end, title at the planned time; skipping.
 
+**Planned replacement (0.6.0):** [startup-loading-0.6](../design/startup-loading-0.6.md) (loading bar + logo C2).
+
 **Decisions:** requested by the user on 2026-10-08 ("black screen that fades to white, revealing my logo with a
 short representative melody, then fade back to black"); cutting the logo by letters to animate with the music was
 the user's suggestion. History: the first version (3.89) drew the smooth original scaled down — the user: it does not fit the game's style,

@@ -287,9 +287,12 @@ box breaks in the air, do I keep its speed?"), D3-D4 of [boss-balance-2026-12-r2
   A BOX that loses what carried it (it falls off its edge, the one below breaks) keeps its `carry` as `vx`; if the
   one below only stops, friction holds it. Jumping straight up from a moving sled lands you back on it (the
   `penguin_rules trineo` case now jumps backwards). Harness `mechanics impulso`.
+  What is inherited is capped: `CARRY_MAX` 720 px/s horizontally, `CARRY_VY_MAX` 480 px/s added to `vy`. A body with
+  `momentum = false` gives none at all: it carries by position but never launches (the Starway METRONOME platform,
+  whose beat step peaks near 1200 px/s). Harness `mechanics metronomo_salto`.
 - **Squeezed** (`PlayerCollision`, the bodies block): every solid body measures how far it moved (`bodyDx`,
   `Entities.solidBodies`). A player overlapping a body that moves into him leaves the WAY IT PUSHES, all at once;
-  one that is still leaves by the side it came in (remembered, `sepDir`), 3 px per step. The spot must be free of tiles
+  one that is still leaves by the side it came in (remembered, `sepDir`, forgotten as soon as they stop overlapping), 3 px per step. The spot must be free of tiles
   AND of other bodies. No free spot (between the body and a wall or another body) → CRUSHED (`crushBy`): 1 of damage,
   source `crush` (only where damage is decided: not in the client's prediction, `level.predicted`), and it climbs on
   top of the body if there is room. Before: it left by the shallowest side, 3 px per step and checking only tiles, so a
@@ -421,3 +424,9 @@ blown, stopping at walls and other icebergs, a box riding it, online parity).
   A first threshold (500 px/s, power 0.45) made a box dropped one tile onto a pan jolt it and split a stack: raised to
   750 px/s and 0.6. The Rhino Beetle on its back is a carryable (`carryable`, thrown = it knocks enemies down and breaks
   boxes; it explodes in lava, on spikes or in the void).
+- 2026-12-22 (the user: "pushing against a box pushed the other way, I sometimes teleport to the other side; not only
+  boxes"): `sepDir` was never forgotten, so after one overlap on the right of a body, the next overlap from the left
+  pushed the player out on the right. Now it is cleared whenever player and body do not overlap (`mechanics
+  caja_contra`, case `memoria`). Same day ("in the Starway I sometimes get launched off the beat platforms"): the
+  metronome step is ~1200 px/s and jumping during it inherited all of it; `momentum = false` on its part plus a general
+  cap on inherited speed (`mechanics metronomo_salto`). Not yet felt by the user.

@@ -103,6 +103,17 @@ local function cornerNudge(level, x, top, foot, hw)
     return nil
 end
 
+-- El «bonk» del cabezazo, UNA vez por contacto: algo que te aprieta contra el techo (aire, columnas de burbujas) chocaba
+-- en cada paso y el sonido se repetía decenas de veces por segundo (el usuario, 2026-12-22). Cada choque renueva
+-- BUMP_HOLD s; solo suena si en ese rato no hubo otro (saltos seguidos bajo un techo bajo sí suenan cada uno)
+local BUMP_HOLD = 0.15
+local function headBump(self)
+    local quiet = (self.bumpHold or 0) > 0
+    self.bumpHold = BUMP_HOLD
+    if not quiet then Sound.play('headBump') end
+end
+PlayerAdventure.headBump = headBump
+
 local MOVE_STEP = 30
 function PlayerAdventure:moveSteps(level, dx, dy)
     local n = math.ceil(math.max(math.abs(dx), math.abs(dy)) / MOVE_STEP)
@@ -282,6 +293,12 @@ function PlayerAdventure:moveAndCollide(level, dx, dy)
                         end
                         if (self.vx or 0) * dir < 0 then self.vx = 0 end
                     end
+                    if not was and self.sepDir then self.sepDir[o] = nil end
+                elseif self.sepDir then
+                    -- (sin solapar se OLVIDA el lado: antes se recordaba para siempre y, tras un roce por la derecha de
+                    -- una caja, el siguiente por la izquierda lo sacaba por la derecha; el usuario, 2026-12-22: «me
+                    -- teletransporto al lado contrario de la caja» — mechanics caja_contra, memoria —)
+                    self.sepDir[o] = nil
                 end
             end
         end
@@ -393,7 +410,7 @@ function PlayerAdventure:moveAndCollide(level, dx, dy)
                 elseif how == 'held' then                -- (la Campana del Eco escucha: lo pulsará el eco)
                     Sound.play('echoListen', 0.7)
                 elseif not self.crouching then       -- (saltitos agachado en un túnel: sin "bonk")
-                    Sound.play('headBump')
+                    headBump(self)
                 end
                 break
             end
@@ -446,12 +463,12 @@ function PlayerAdventure:moveAndCollide(level, dx, dy)
                         if headWas >= roofWas - 2 and y - hh < roof then
                             self.bodyHit = { o = o, face = 'bottom', speed = -self.vy }
                             y = roof + hh; self.vy = 0
-                            Sound.play('headBump')
+                            headBump(self)
                         end
                     elseif dy < 0 and not o.oneway and not ramp and headWas >= ob.y + ob.h - 2 and y - hh <= ob.y + ob.h then
                         self.bodyHit = { o = o, face = 'bottom', speed = -self.vy }
                         y = ob.y + ob.h + hh; self.vy = 0
-                        if not o.bouncyFace then Sound.play('headBump') end
+                        if not o.bouncyFace then headBump(self) end
                     end
                 end
             end

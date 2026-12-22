@@ -50,7 +50,7 @@ end
 function M:init()
     self.moving, self.flying, self.vx, self.vy = false, true, 0, 0
     local owner = self
-    local part = { owner = self, solidFull = true, moves = true, alive = true, oneway = self.props.oneway ~= false }
+    local part = { owner = self, solidFull = true, moves = true, momentum = false, alive = true, oneway = self.props.oneway ~= false }
     function part:getOuterBounds(into) return owner:slab(into) end
     self.parts = { part }
 end

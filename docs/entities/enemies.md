@@ -407,7 +407,7 @@ with its giant: [giantscorpion](../bosses/giantscorpion.md).
 
 ## Mole, Piranha and Carnivorous Plant (0.5.96) — the user's designs
 
-0.5.199 (the user: "not needed, it causes more problems than it fixes"): a FULL plant (`eat`, `sleep`) has no collision at all — no bounce, no block, not an obstacle (`Plant:isFull`, `isBodyDisabled`). Harness `mechanics` `planta_pisar`. 2026-12-18 (the user): shut after a MISSED bite (`chew`, also after spitting someone) it is not an obstacle for other entities either (the player still bounces on it); `mechanics planta_paso`.
+0.5.199 (the user: "not needed, it causes more problems than it fixes"): a FULL plant (`eat`, `sleep`) has no collision at all — no bounce, no block, not an obstacle (`Plant:isFull`, `isBodyDisabled`). Harness `mechanics` `planta_pisar`. 2026-12-18 (the user): shut after a MISSED bite (`chew`, also after spitting someone) it is not an obstacle for other entities either; `mechanics planta_paso`. 2026-12-22 (the user: "after a failed bite you can jump on it and keep bouncing, which is NOT correct"): shut after a miss or after spitting someone (`chew`) it does not bounce either — `eat`, `sleep`, `chew` (`PASS`) are passed through entirely; only `hold` (a captive inside) and `bomb` bounce. `mechanics planta_pisar`.
 
 Three enemies designed with the user on 2026-10-29. Art: `tools/art/enemies/make_jungle_enemies.py` (two designs each, A
 and B; the mole's in the 7 islands; previews in `FlappyMonster_pruebas/enemigos_nuevos/`). The user's brief after the
@@ -518,7 +518,7 @@ to float"; the base leaves are under the trap leaves in every frame, the stem ri
   `idle`, re-armed after `REARM` 0.4 s.
 - IT CANNOT BE KILLED BY STOMPING (0.5.97, the user: "this makes the player prioritise distracting / putting it to sleep
   instead of killing it"): stepping on it OPEN gets you swallowed (you fall into its trigger / snap box); a stomp or a
-  ground pound while it is CLOSED (`chew`, `hold`, `bomb`, `eat`) or ASLEEP only BOUNCES you off — no damage to it, none
+  ground pound while it is CLOSED with something inside (`hold`, `bomb`) only BOUNCES you off (shut empty — `chew` —, full or asleep you pass through it: see the 2026-12-22 note) — no damage to it, none
   to you. Generic trait `stompProof = true` in the class (`Interactions.check` turns `stomp` / `pound` into `bounce`, the
   ground-pound impact zone skips it, `Entity:stomp` ignores it). It "remains vulnerable to absolutely everything else
   that can kill it": a bomb exploding inside it, a nearby blast (`Explosions.blast` → `dieFling`), the block it stands

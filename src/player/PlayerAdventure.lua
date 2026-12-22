@@ -47,6 +47,12 @@ local STEP_EASE = 320
 -- tocar suelo o chocar; en vertical se suma a tu vy (salvo que ya vayas lanzado más rápido: un trampolín, la Balanza)
 local CARRY_DRAG = 0.9
 local CARRY_MIN = 8
+-- (2026-12-22, el usuario: «en la Vía Estelar a veces salgo disparado de las plataformas que se mueven en cada pulso»:
+-- el Metrónomo da su paso a ~1200 px/s y quien saltaba en ese instante se lo llevaba entero). Tope de lo heredado
+-- (CARRY_MAX en horizontal, CARRY_VY_MAX lo que se suma a vy) y un cuerpo con `momentum = false` no da impulso:
+-- lo que se mueve a tirones — el Metrónomo — lleva por posición, pero al dejarlo no lanza
+local CARRY_MAX = 720
+local CARRY_VY_MAX = 480
 
 local DEATH_FREEZE_TIME = 0.05
 local DEATH_JUMP_VEL    = -560
@@ -588,6 +594,7 @@ function PlayerAdventure:_update(dt, level)
     self:tickEffects(dt, level)                                    -- (power-ups con tiempo: PlayerPowerups.lua)
     local stunned = self.stunT > 0
     if (self.ctrlLockT or 0) > 0 then self.ctrlLockT = math.max(0, self.ctrlLockT - dt) end
+    if (self.bumpHold or 0) > 0 then self.bumpHold = self.bumpHold - dt end      -- (el «bonk» una vez por contacto: PlayerCollision)
     if (self.landStopT or 0) > 0 then self.landStopT = math.max(0, self.landStopT - dt) end
     local stopped = (self.landStopT or 0) > 0                -- (parado por una caída fuerte)
     local locked = stunned or stopped or (self.ctrlLockT or 0) > 0      -- sin control (lanzado de lado)
@@ -743,9 +750,13 @@ function PlayerAdventure:_update(dt, level)
     self:moveSteps(level, (self.vx + convey + current + wind + carry)*dt + rdx, self.vy*dt + rdy)
     -- EL IMPULSO DE LO QUE LE LLEVABA (CARRY_DRAG): ¿dejó de estar encima de ello?
     -- (al suelo directamente — se bajó andando a otra cosa —: nada; lo frena el suelo)
-    if ride and self.standBody ~= ride and rideVx then
-        if math.abs(rideVx) >= CARRY_MIN and not self.onGround then self.carryVx = rideVx end
-        if rideVy and rideVy ~= 0 and not self.onGround and self.vy > -math.abs(ADV_JUMP_VEL) * 1.6 then self.vy = self.vy + rideVy end
+    if ride and self.standBody ~= ride and rideVx and ride.momentum ~= false then
+        if math.abs(rideVx) >= CARRY_MIN and not self.onGround then
+            self.carryVx = math.max(-CARRY_MAX, math.min(CARRY_MAX, rideVx))
+        end
+        if rideVy and rideVy ~= 0 and not self.onGround and self.vy > -math.abs(ADV_JUMP_VEL) * 1.6 then
+            self.vy = self.vy + math.max(-CARRY_VY_MAX, math.min(CARRY_VY_MAX, rideVy))
+        end
         rideVx, rideVy = nil, nil
     end
     self.rideVx, self.rideVy = rideVx, rideVy

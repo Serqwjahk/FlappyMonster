@@ -71,6 +71,9 @@ phase G (`LEVEL=tools/tests/online_helmet/level.json`).
 
 ## History and decisions
 
+- 2026-12-22: testers found gravity "a bit strange"; the user: "personally I noticed nothing odd, leave it as
+  it is". Not changed.
+
 - 2026-12-08, the user: two kinds, only gravity changes, every entity, size and kind easy to set; sound on entering
   and leaving; all game sound slows down inside with echo and a zone ambience. Gravity centralized first (approach A,
   the user picked it over "base + player only" and "swap the global per entity"). **Bosses are not affected.**
