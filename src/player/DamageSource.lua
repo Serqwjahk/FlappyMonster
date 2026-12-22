@@ -13,7 +13,7 @@ local DS = {}
 DS.CAUSES = { 'crush', 'drown', 'explosion', 'fall', 'spikes', 'time' }   -- (spikes: los pinchos del suelo — subtiles —)
 -- (las partes: una más = una línea aquí + su texto `part.<parte>` en assets/lang/translations.csv)
 DS.PARTS = { 'beam', 'bite', 'blast', 'body', 'claw', 'dash', 'fire', 'gust', 'hazard', 'ice', 'pound', 'projectile',
-             'shock', 'slam', 'spike', 'stomp', 'wave' }
+             'shock', 'slam', 'spike', 'stomp', 'wave', 'shard' }        -- (shard: el escudo de fragmentos del Espejo, fase 2)
 local PART_IX = {}
 for i, p in ipairs(DS.PARTS) do PART_IX[p] = i end
 

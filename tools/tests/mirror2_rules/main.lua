@@ -13,6 +13,12 @@
 --   caida           todos caen a la zona 2: pelea, zona 1 superada sin evento, p2, la vida de hp2
 --   caida_muerte    se reaparece en la zona 1 antes de romperse el suelo y en la zona 2 después
 --   derrota         sin fragmento en la falsa; la muerte de verdad en la fase 2 lo suelta y libera la zona 2
+--   orbita          en la fase 2: 8 fragmentos en órbita, repartidos a 45°, a ORBIT_R del centro, girando
+--   escudo          caerle encima con un fragmento en órbita justo encima: el jugador pierde 1, el jefe nada
+--   disparo         una ráfaga: los fragmentos apuntan, vuelan y se clavan; cada uno deja su hueco en la órbita
+--   hueco           sin el fragmento de arriba (disparado), el pisotón entra: -1
+--   recall          tras el golpe vuelven todos a la órbita y al volver no hacen daño
+--   recall_siempre  clavados en una pared o fuera de la zona vuelven en ≤ 2 s; y solos a los RECALL_AFTER s sin golpe
 --   arena2          ruta_del_espejo: la zona 2 debajo (cols 92-109, filas 16-26), suelo de cristal (26-28), el Espejo con zone2 = 2, suelo de cámara
 --   tools/tests/run.sh mirror2_rules   (CASE=nombre)
 io.stdout:setvbuf('no')
@@ -318,8 +324,168 @@ function cases.derrota()
             z2.state, countEv(evs, 'boss_clear', false)))
 end
 
+-- La fase 2 ya empezada (por el camino de verdad: falsa derrota, giro y caída)
+local function fight2()
+    local level, es, m, pa, ctl = fight1()
+    kill(m)
+    local evs = {}
+    local z2 = zoneById(level, 2)
+    runUntil(level, es, pa, ctl, evs, 16, function() return z2.state == 'fight' end)
+    return level, es, m, pa, ctl, evs
+end
+local function still(m)                                  -- (quieto y sin ráfagas: KO largo, reloj de ráfaga parado)
+    m.state, m.deadTimer, m.koDur = 'ko', 0, 99
+    m.volleyT = -999
+    m.body.vx = 0
+end
+local function inOrbit(m)
+    local n = 0
+    for _, sh in ipairs(m.shards or {}) do if sh.st == 'orbit' or sh.st == 'aim' then n = n + 1 end end
+    return n
+end
+local function angleOf(m, x, y) return math.atan2(y - m.y, x - m.x) end
+local function wrap(a) while a > math.pi do a = a - 2 * math.pi end; while a < -math.pi do a = a + 2 * math.pi end; return a end
+-- el fragmento de la órbita más cerca del ángulo `a`
+local function shardAt(m, a)
+    local best, bd
+    for _, sh in ipairs(m.shards) do
+        if sh.st == 'orbit' then
+            local d = math.abs(wrap(angleOf(m, sh.x, sh.y) - a))
+            if not bd or d < bd then best, bd = sh, d end
+        end
+    end
+    return best, bd
+end
+-- coloca la órbita con un fragmento justo encima (-π/2)
+local function shardOnTop(m)
+    local P2 = m.P2
+    m.orbitA = -math.pi / 2
+    m.orbitSpd = 0
+    m:updateShards(0, m.levelRef)
+end
+local function dropOnHead(level, es, pa, ctl, evs, m)
+    pa.invT = 0
+    pa.x, pa.y, pa.vx, pa.vy = m.x, m.y - m.P2.ORBIT_R - 70, 0, 200
+    for _ = 1, 40 do
+        stepC(level, es, pa, ctl, evs)
+        if pa.vy < 0 then break end                      -- (rebotó)
+    end
+end
+
+function cases.orbita()
+    local level, es, m, pa, ctl, evs = fight2()
+    local R = m.P2.ORBIT_R
+    local ok, n = true, 0
+    local angs = {}
+    for i, sh in ipairs(m.shards or {}) do
+        n = n + 1
+        if sh.st ~= 'orbit' then ok = false end
+        local d = math.sqrt((sh.x - m.x) ^ 2 + (sh.y - m.y) ^ 2)
+        if math.abs(d - R) > 3 then ok = false end
+        angs[i] = angleOf(m, sh.x, sh.y)
+    end
+    local spaced = n == 8
+    for i = 2, n do if math.abs(math.abs(wrap(angs[i] - angs[i - 1])) - math.pi / 4) > 0.03 then spaced = false end end
+    local a0 = m.orbitA
+    still(m)
+    for _ = 1, 30 do stepC(level, es, pa, ctl, evs) end
+    check('orbita', ok and spaced and m.orbitA ~= a0, ('%d fragmentos en órbita=%s · a 45°=%s · gira=%s'):format(n,
+        tostring(ok), tostring(spaced), tostring(m.orbitA ~= a0)))
+end
+
+function cases.escudo()
+    local level, es, m, pa, ctl, evs = fight2()
+    still(m)
+    shardOnTop(m)
+    local hp0, php0 = m.hp, pa.hp
+    dropOnHead(level, es, pa, ctl, evs, m)
+    check('escudo', m.hp == hp0 and pa.hp < php0, ('con un fragmento encima: jefe %d → %d · jugador %d → %d'):format(
+        hp0, m.hp, php0, pa.hp))
+end
+
+function cases.hueco()
+    local level, es, m, pa, ctl, evs = fight2()
+    still(m)
+    shardOnTop(m)
+    local top = shardAt(m, -math.pi / 2)
+    top.st, top.x, top.y = 'stuck', m.zone.x0 + 40, m.zone.y1 - 20
+    m.koDur, m.state = 0, 'fight'                        -- (de pie: un pisotón normal)
+    still(m); m.state = 'recover'; m.deadTimer = 0
+    local hp0 = m.hp
+    dropOnHead(level, es, pa, ctl, evs, m)
+    check('hueco', m.hp == hp0 - 1 or m.hp == hp0 - 2, ('sin el fragmento de arriba: jefe %d → %d'):format(hp0, m.hp))
+end
+
+function cases.disparo()
+    local level, es, m, pa, ctl, evs = fight2()
+    pa.x, pa.y = m.zone.x0 + 3 * T, m.zone.y1 - 40
+    m.volleyT = 999
+    local fired, stuck, aimed = {}, 0, false
+    for _ = 1, 60 * 4 do
+        stepC(level, es, pa, ctl, evs)
+        for i, sh in ipairs(m.shards) do
+            if sh.st == 'aim' then aimed = true end
+            if sh.st == 'fly' then fired[i] = true end
+        end
+    end
+    local nf = 0
+    for i in pairs(fired) do
+        nf = nf + 1
+        if m.shards[i].st == 'stuck' then stuck = stuck + 1 end
+    end
+    check('disparo', aimed and nf >= 1 and stuck == nf and inOrbit(m) == 8 - nf,
+        ('apuntan=%s · disparados %d · clavados %d · en órbita %d'):format(tostring(aimed), nf, stuck, inOrbit(m)))
+end
+
+function cases.recall()
+    local level, es, m, pa, ctl, evs = fight2()
+    still(m)
+    -- dos fragmentos clavados, uno justo donde está el jugador
+    pa.x, pa.y = m.zone.x0 + 3 * T, m.zone.y1 - 40
+    pa.invT = 0
+    local a, b = m.shards[1], m.shards[2]
+    a.st, a.x, a.y = 'stuck', pa.x, pa.y
+    b.st, b.x, b.y = 'stuck', m.zone.x1 - 2 * T, m.zone.y1 - 30
+    local php = pa.hp
+    m:recallShards()
+    local back = false
+    for _ = 1, 60 * 2 do
+        stepC(level, es, pa, ctl, evs)
+        if inOrbit(m) == 8 then back = true; break end
+    end
+    check('recall', back and pa.hp == php, ('vuelven todos=%s · el jugador %d → %d'):format(tostring(back), php, pa.hp))
+    -- y tras un golpe de verdad, llama a los suyos
+    a.st, a.x, a.y = 'stuck', pa.x, pa.y
+    m.state, m.inv = 'recover', 0
+    m:damage(1, 'stomp')
+    check('recall', a.st == 'back', 'golpeado: los clavados vuelven (' .. tostring(a.st) .. ')')
+end
+
+function cases.recall_siempre()
+    local level, es, m, pa, ctl, evs = fight2()
+    still(m)
+    local a, b = m.shards[1], m.shards[2]
+    a.st, a.x, a.y = 'stuck', m.zone.x0 - 3 * T, m.zone.y0 + 2 * T          -- (dentro de la pared)
+    b.st, b.x, b.y = 'stuck', m.zone.x1 + 20 * T, m.zone.y1 + 10 * T        -- (fuera de la zona)
+    m:recallShards()
+    local back = false
+    for _ = 1, 60 * 2 do stepC(level, es, pa, ctl, evs); if inOrbit(m) == 8 then back = true; break end end
+    check('recall_siempre', back, 'desde una pared y desde fuera de la zona: en órbita en ≤ 2 s = ' .. tostring(back))
+    -- solos: RECALL_AFTER s tras la última ráfaga sin golpes
+    a.st, a.x, a.y = 'stuck', m.zone.x0 + 2 * T, m.zone.y1 - 30
+    m.lastVolleyT = m.clock
+    local t0 = m.clock
+    local alone = false
+    for _ = 1, 60 * (m.P2.RECALL_AFTER + 2) do
+        stepC(level, es, pa, ctl, evs)
+        if a.st ~= 'stuck' then alone = true; break end
+    end
+    check('recall_siempre', alone and m.clock - t0 >= m.P2.RECALL_AFTER - 0.1,
+        ('sin golpes vuelven solos a los %.1f s (RECALL_AFTER %s)'):format(m.clock - t0, tostring(m.P2.RECALL_AFTER)))
+end
+
 local ORDER = { 'ganchos_hp', 'ganchos_falsa', 'ganchos_evento', 'ganchos_zona2', 'ganchos_lluvia', 'arena2', 'falsa', 'falsa_pound', 'falsa_inmune', 'giro', 'suelo',
-                'caida', 'caida_muerte', 'derrota' }
+                'caida', 'caida_muerte', 'derrota', 'orbita', 'escudo', 'hueco', 'disparo', 'recall', 'recall_siempre' }
 function love.load()
     local only = os.getenv('CASE')
     for _, name in ipairs(ORDER) do

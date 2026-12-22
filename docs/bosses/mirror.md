@@ -27,6 +27,14 @@ Design [mirror-phase-2](../design/mirror-phase-2.md), plan [mirror-phase-2-plan]
   kill does not knock it out (`Boss:pound` skips `onPounded` at 0 HP). Sounds `twist` / `floor` in
   `tools/sounds/mirror.py` (not listened to). Harness `mirror2_rules` (`falsa`, `falsa_pound`, `falsa_inmune`, `giro`,
   `suelo`, `caida`, `caida_muerte`, `derrota`).
+- **The shard shield** (phase 2, `mirror_phase2.lua`, values in `Mirror.P2`): 8 shards orbit at `ORBIT_R` 96 px,
+  1.6 rad/s (+0.35 per hit); touching one in orbit, aiming or flying = 1 HP + knockback (damage part `shard`, "Fragmento").
+  Every 2.6 s (−0.25 per hit, min 1.4) a volley of 1 / 2 / 3 shards by HP thirds, the ones facing the target: they flash
+  0.4 s in orbit (`aim`), fly at 900 px/s towards the target and STICK where they hit (harmless), each leaving a gap.
+  A stomp / ground pound reaches the body only through a gap (`Mirror:interact`: no orbiting shard within 0.5 rad of
+  the player's angle). A hit recalls them (`back`, 1100 px/s, harmless); with no hit for 6 s after its last volley it
+  recalls them by itself. In phase 2 it copies with ×0.6 delay and its arena attacks come ×0.8 as often. Harness
+  `mirror2_rules` (`orbita`, `escudo`, `hueco`, `disparo`, `recall`, `recall_siempre`).
 
 ## Behaviour
 

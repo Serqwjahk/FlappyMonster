@@ -199,7 +199,7 @@ function Mirror:phase()
     for _, p in ipairs(PHASES) do if r <= p.at then ph = p end end
     return ph
 end
-function Mirror:delay() return (self.props.delay or 1) * self:phase().delay end
+function Mirror:delay() return (self.props.delay or 1) * self:phase().delay * (self.p2 and Mirror.P2.DELAY_K or 1) end
 
 -- Un paso del cuerpo con el input dado
 function Mirror:runBody(dt, level, mx, jumpP, crouch, crouchP)
@@ -424,6 +424,7 @@ function Mirror:updateBoss(dt, level)
     self:record(level)
     local b, st = self.body, self.state
     if self:updatePhase2(dt, level) then return end      -- (la falsa victoria y la caída a la fase 2: mirror_phase2.lua)
+    if self.p2 then self:updateShards(dt, level) end     -- (el escudo de fragmentos, en todos sus estados)
 
     -- Cristal roto: tocarlo duele y lo devuelve a una plataforma
     local g = st ~= 'dormant' and self:glass(level)
@@ -484,7 +485,7 @@ function Mirror:updateBoss(dt, level)
     if self:updateHunt(dt, level) then return end
     -- Ataque de arena cada cierto tiempo (solo desde el suelo, sin nada raro)
     self.attackT = (self.attackT or 0) + dt
-    if self.props.arenaAttacks ~= false and self.zone and self.attackT >= self:phase().every * (self.props.attackEvery or 7) / 7
+    if self.props.arenaAttacks ~= false and self.zone and self.attackT >= self:phase().every * (self.props.attackEvery or 7) / 7 * (self.p2 and Mirror.P2.ATTACK_K or 1)
        and b.onGround and not b.gpPhase and self.target and self:mayAttack(level) then   -- (aliado: por turnos)
         self.attackT, self.chainLeft = 0, self:phase().chain
         return self:startWarp(level)
@@ -965,6 +966,7 @@ function Mirror:onDamaged(n, kind)
         if self.levelRef and self:glassDanger(self.levelRef) then self:toPlatforms(self.levelRef) end
     end
     self.chainLeft = 0                      -- (golpeado: se acaba la ristra de ataques)
+    if self.p2 then self:onHitP2() end      -- (fase 2: llama a sus fragmentos — mirror_phase2.lua —)
 end
 
 -- Ground pound encima: KO
