@@ -186,3 +186,12 @@ the solver), and the boss and flappy levels are left alone.
     past the three-crystal door.
   - `nivel01`: the Hopper of the lower corridor (47,15) → RODILLO (kicked left it takes the Crabby); the other → Gummy.
   - `laberinto_submarino` (pufferfish) and `templo_del_eco` (dark: moths, Gloomies and noise) left as they are.
+- 2026-12-22, the user: "sigue con la costa helada" (world 6). Done in 0.6.9, waiting for the user to play it (no sign
+  touched):
+  - `fabrica_criogenica`: the Hopper of the long upper corridor (105,16) → RODILLO (kicked left it takes the
+    Crabby); the other three Hoppers → Ice Gummies / an Ice Crabby.
+  - `bahia_de_las_mareas`: two Hoppers → RODILLOS: (38,25) bowls the Crabby ahead; (100,24), on the raised step,
+    kicked right takes its Crabby, drops to the floor and bowls the next Crabby and Hopper. No Globo near the goal:
+    the level's signs say only the tide gets you up there (it would bypass the mechanic).
+  - `tempanos_a_la_deriva`: its two Hoppers → an Ice Gummy and an Ice Crabby (three old families instead of four).
+  - `bajo_el_hielo` left as it is (only Hoppers and Crabbies already).
