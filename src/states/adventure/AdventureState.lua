@@ -524,10 +524,16 @@ end
 -- ── Colisión jugador ↔ entidades ──────────────────────────────────────────────
 -- Las reglas (pinchos, pisotón, coleccionables, checkpoints, ground pound)
 -- viven en entities/Interactions.lua; aquí solo los efectos del modo solo.
+-- (las respuestas, UNA tabla por estado: se llama dos veces por fotograma y antes creaba la tabla y sus cinco funciones
+--  cada vez — basura —; dentro, el jugador es siempre self.player)
 function AdventureState:checkEnemyCollisions()
-    local player = self.player
-    Entities.interactions.run(player, self.enemies, {
+    self._hitHandlers = self._hitHandlers or self:_makeHitHandlers()
+    Entities.interactions.run(self.player, self.enemies, self._hitHandlers)
+end
+function AdventureState:_makeHitHandlers()
+    return {
         stomp = function(g, pts)
+            local player = self.player
             -- (la RACHA de pisotones sin tocar el suelo: los puntos se multiplican y, al final, vidas — StompChain —)
             local got, mult, up = require('src/world/systems/StompChain').award(player, g, pts)
             if not g.def.boss and g.state == 'dead' then self.stats.kills = self.stats.kills + 1 end
@@ -543,6 +549,7 @@ function AdventureState:checkEnemyCollisions()
             if g.stompNote then self:spawnPopup(g:stompNote(), g.x, popY - 40) end      -- (el ladrón: 1/3, 2/3…)
         end,
         pickup = function(e, pk)
+            local player = self.player
             if pk.lives and not e.taken and e.placeIdx then self.takenNow[e.placeIdx] = true end
             pk = Entities.interactions.pickupEffect(player, pk, e)
             self.stats.items = self.stats.items + 1
@@ -568,6 +575,7 @@ function AdventureState:checkEnemyCollisions()
             Sound.play('mirrorFake'); Particles.emit('smoke', e.x, e.y)
         end,
         checkpoint = function(e)
+            local player = self.player
             if self.checkpoint == e then return end
             if self.checkpoint then self.checkpoint.activeLocal = false end
             self.checkpoint = e
@@ -576,7 +584,7 @@ function AdventureState:checkEnemyCollisions()
             Sound.play('checkpoint'); Particles.emit('checkpoint', e.x, e.y - e.outerH / 2)
             self:spawnPopup(L('hud.checkpoint'), e.x, e.y - e.outerH / 2 - 10)
         end,
-    })
+    }
 end
 
 -- Reintentar (tras perder todas las vidas): el mismo nivel con lo mismo que traía

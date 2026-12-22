@@ -5,6 +5,7 @@
 -- Ver docs/testing/performance.md.
 local Settings = require 'src/core/Settings'
 local Switch2  = require 'src/core/Switch2'
+local Prof     = require 'src/core/Prof'
 
 local PerfOverlay = {}
 
@@ -15,9 +16,30 @@ local upd, updMax, dr, drMax = 0, 0, 0, 0
 local lines = nil
 local t0 = 0
 
+-- Las partes del desglose, en el orden en que se enseñan (abreviadas: la línea cabe en el recuadro)
+local UPD_PARTS  = { { 'jugador', 'jug' }, { 'entidades', 'ent' }, { 'choques', 'cho' }, { 'nivel', 'niv' } }
+local DRAW_PARTS = { { 'bloques', 'blq' }, { 'personajes', 'per' }, { 'decor', 'dec' }, { 'cielo', 'cie' },
+                     { 'fondo', 'fon' }, { 'agua', 'agu' } }
+local partBuf = {}
+function PerfOverlay.parts(label, list, p, total, frames)
+    local n, sum = 1, 0
+    partBuf[1] = label
+    for _, e in ipairs(list) do
+        local ms = (p[e[1]] or 0) / frames
+        sum = sum + ms
+        n = n + 1; partBuf[n] = string.format('%s %.1f', e[2], ms)
+    end
+    n = n + 1; partBuf[n] = string.format('resto %.1f', math.max(0, total - sum))
+    for i = n + 1, #partBuf do partBuf[i] = nil end
+    return table.concat(partBuf, ' ')
+end
+
 function PerfOverlay.toggle() Settings.setShowPerf(not Settings.showPerf) end
 
-function PerfOverlay.beginStep() if Settings.showPerf then t0 = love.timer.getTime() end end
+function PerfOverlay.beginStep()
+    Prof.on = Settings.showPerf == true          -- (el desglose por partes: src/core/Prof.lua)
+    if Settings.showPerf then t0 = love.timer.getTime() end
+end
 
 function PerfOverlay.endUpdate(dt)
     if not Settings.showPerf then return end
@@ -39,8 +61,12 @@ function PerfOverlay.endDraw()
         lines[3] = string.format('dibujo %.1f ms (peor %.1f)', dr / frames, drMax)
         lines[4] = string.format('Lua %.1f MB  texturas %.0f MB', collectgarbage('count') / 1024, s.texturememory / 1048576)
         lines[5] = string.format('llamadas %d', s.drawcalls)
+        -- EL DESGLOSE (src/core/Prof.lua): ms por fotograma de cada parte; "resto" = lo que no está en ninguna
+        local p = Prof.take()
+        lines[6] = PerfOverlay.parts('upd', UPD_PARTS, p, upd / frames, frames)
+        lines[7] = PerfOverlay.parts('dib', DRAW_PARTS, p, dr / frames, frames)
         local cpu, gpu, ram, boost = Switch2.clocks()     -- (Switch 2: los relojes, para comparar con y sin boost)
-        if cpu then lines[6] = string.format('CPU %d GPU %d RAM %d MHz%s', cpu + 0.5, gpu + 0.5, ram + 0.5, boost and ' boost' or '') end
+        lines[8] = cpu and string.format('CPU %d GPU %d RAM %d MHz%s', cpu + 0.5, gpu + 0.5, ram + 0.5, boost and ' boost' or '') or nil
         acc, frames, upd, updMax, dr, drMax = 0, 0, 0, 0, 0, 0
     end
     if lines then
@@ -50,7 +76,7 @@ function PerfOverlay.endDraw()
         love.graphics.setShader()
         love.graphics.setFont(FONT_SMALL)
         love.graphics.setColor(0, 0, 0, 0.7)
-        love.graphics.rectangle('fill', 4, 4, 360, #lines * LINE_H + 8)
+        love.graphics.rectangle('fill', 4, 4, 520, #lines * LINE_H + 8)
         love.graphics.setColor(0.6, 1, 0.6, 1)
         for i, line in ipairs(lines) do love.graphics.print(line, 10, 8 + (i - 1) * LINE_H) end
         love.graphics.pop()

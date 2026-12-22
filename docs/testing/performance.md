@@ -9,6 +9,7 @@ GPU memory is only freed when Lua's collector runs, and OpenAL voices are few.
 | File | Role |
 |---|---|
 | `tools/tests/perf/main.lua` | the harness (`run.sh perf`): real scenes at fixed 1/60 s steps — menu, levels, boss, Flappy, reloads |
+| `src/core/Prof.lua` | the meter's BREAKDOWN (§ Breakdown): ms per frame of each part of update and draw; off unless the meter is shown (always off on the server) |
 | `src/fx/Atlas.lua` | the DRAW ATLAS (§ Atlas below): while a scene draws, small images and filled rectangles are drawn from one texture, so they batch |
 | `tools/tests/lib/batch_profile.lua` | WHO BREAKS THE BATCHES (`perf BATCH=1`): wraps `love.graphics` and lists the game lines where the draw-call counter goes up, with two callers |
 | `tools/tests/lib/garbage_profile.lua` | garbage BY FUNCTION: wraps every function of the loaded `src/` modules and counts the KB each one creates, without its callees (allocation-free wrapper) |
@@ -130,6 +131,28 @@ on 12 levels. Nothing is missing or added. Two kinds of differences remain, both
   screen pixel over (a spider's thread, a crab's leg, the ring of a glow).
 
 Not yet measured on the console: the user's next F3 reading on Switch 2 is the real number.
+
+## Breakdown on the device (0.5.347)
+
+The meter (Settings → Game → Performance meter) shows two more lines, ms per frame of each part, plus `resto` (what is
+in no part):
+- `upd jug ent cho niv resto`: the player, the entities, the second collision pass, the level (`Sim.step`).
+- `dib blq per dec cie fon agu resto`: tiles, characters (entities + players + particles), decorations, sky, back
+  plane, water (`SceneLayers.draw`); `resto` there is mostly the HUD.
+
+`Prof.start` / `Prof.stop` cost one flag check when the meter is off. A new part = a start/stop pair in a shared place
+plus its short name in `UPD_PARTS` / `DRAW_PARTS` (src/ui/PerfOverlay.lua).
+
+**Garbage round (0.5.347)**, `perf GARB=1 EDGE=simple`, KB per frame before → after: ciudadela_cangrejos 15.1 → 8.9,
+caldera_roja 13.8 → 7.6, menu 11.1 → 9.1. Why it matters on Switch: love-nx builds LuaJIT with the system allocator
+(`LUAJIT_USE_SYSMALLOC`), so every table and every collection costs more there. Fixed:
+- the Crabby's and the crawlers' boxes ignored `into` on walls, in turns and when stuck (`Crawler.poseBox` /
+  `toWorldBox` take `into` now);
+- `Entity:canGo` / `freeRoom` built a list of three heights per call;
+- `AdventureState:checkEnemyCollisions` built its handler table and five closures twice per frame (now once per state);
+- the geyser built its sprite paths and one closure per particle every frame (same drawing: screenshots identical at
+  five moments of an eruption);
+- the scale's pulleys and ropes built small lists every frame; `DecoFx.sheet` / `wave` created an empty options table.
 
 **How to extend:** a new scene = a function in `SC` of the harness (+ its name in the default `SCENES`). A new
 per-frame system: run `perf GARB=1` before committing it.

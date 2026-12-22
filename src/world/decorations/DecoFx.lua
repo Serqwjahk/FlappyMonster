@@ -43,6 +43,7 @@ function DecoFx.anim(set, name)
     end
     return clips[k]
 end
+local NO_OPTS = {}         -- (sin opciones: la misma tabla vacía, de solo lectura; antes una nueva por dibujo)
 function DecoFx.fx(name) return DecoFx.anim('world/decorations/fx', name) end
 -- Paso de la animación que toca: nil = el que diga SU reloj (su ritmo, sus cuadros); un número = ese paso
 local function stepOf(d, s, frame)
@@ -62,7 +63,7 @@ end
 
 function DecoFx.sheet(d, sx, sy, s, frame, opts)
     if not s then return end
-    opts = opts or {}
+    opts = opts or NO_OPTS
     local S = DecoFx.SCALE
     local x, y, w, h = topLeft(d, sx, sy, s, opts.hang)
     love.graphics.setColor(1, 1, 1, opts.alpha or 1)
@@ -97,7 +98,7 @@ end
 
 function DecoFx.wave(d, sx, sy, s, frame, amp, speed, opts)
     if not s then return end
-    opts = opts or {}
+    opts = opts or NO_OPTS
     local S = DecoFx.SCALE
     local x, y, w = topLeft(d, sx, sy, s, opts.hang)
     local t = d.animT * (speed or 1) + d.phase * 6.28

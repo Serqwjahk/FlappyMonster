@@ -228,25 +228,25 @@ end
 local stuckCenterY, dropTipY      -- (del clavado boca abajo: se definen con la caída, más abajo)
 function Crabby:getOuterBounds(into)
     if Crawler.turning(self) then
-        return Crawler.poseBox(self, -self.outerW / 2, -self.outerH / 2, self.outerW, self.outerH)
+        return Crawler.poseBox(self, -self.outerW / 2, -self.outerH / 2, self.outerW, self.outerH, into)
     end
     if Crawler.onWall(self) and self.cattached then
-        return { x = self.x - self.outerH / 2, y = self.y - self.outerW / 2, w = self.outerH, h = self.outerW }
+        return Entity.box(into, self.x - self.outerH / 2, self.y - self.outerW / 2, self.outerH, self.outerW)
     end
     if self.state == 'drop_stuck' then              -- (clavado boca abajo: la caja, donde se ve el cuerpo)
-        return { x = self.x - self.outerW / 2, y = stuckCenterY(self) - self.outerH / 2, w = self.outerW, h = self.outerH }
+        return Entity.box(into, self.x - self.outerW / 2, stuckCenterY(self) - self.outerH / 2, self.outerW, self.outerH)
     end
     return Entity.getOuterBounds(self, into)
 end
 function Crabby:getInnerBounds(into)
     if Crawler.turning(self) then
-        return Crawler.poseBox(self, -self.innerW / 2, -self.innerH / 2, self.innerW, self.innerH)
+        return Crawler.poseBox(self, -self.innerW / 2, -self.innerH / 2, self.innerW, self.innerH, into)
     end
     if Crawler.onWall(self) and self.cattached then
-        return { x = self.x - self.innerH / 2, y = self.y - self.innerW / 2, w = self.innerH, h = self.innerW }
+        return Entity.box(into, self.x - self.innerH / 2, self.y - self.innerW / 2, self.innerH, self.innerW)
     end
     if self.state == 'drop_stuck' then
-        return { x = self.x - self.innerW / 2, y = stuckCenterY(self) - self.innerH / 2, w = self.innerW, h = self.innerH }
+        return Entity.box(into, self.x - self.innerW / 2, stuckCenterY(self) - self.innerH / 2, self.innerW, self.innerH)
     end
     return Entity.getInnerBounds(self, into)
 end

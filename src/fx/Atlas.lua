@@ -129,13 +129,26 @@ local function upload(img, flat)
 end
 
 local flatRegion = setmetatable({}, { __mode = 'k' })  -- Image → el sitio de su copia plana (o false)
+-- Las carpetas de PERSONAJES (lo que lleva el borde de contraste): su copia plana se sube con la imagen
+Atlas.FLAT_DIRS = { 'assets/images/player/', 'assets/images/enemies/', 'assets/images/bosses/', 'assets/images/items/',
+                    'assets/images/mechanisms/', 'assets/images/traps/' }
+function Atlas.wantsFlat(path)
+    if not path then return false end
+    for _, d in ipairs(Atlas.FLAT_DIRS) do if path:sub(1, #d) == d then return true end end
+    return false
+end
 local pendingFlat = {}
 
 -- Sube las imágenes de la cola (las cargadas desde la escena anterior) y las copias planas pedidas
 local function flushPending()
     if next(pending) == nil and #pendingFlat == 0 then return end
     ensureAtlas()
-    for img in pairs(pending) do region[img] = upload(img, false) end
+    for img in pairs(pending) do
+        region[img] = upload(img, false)
+        -- (los PERSONAJES llevan ya su copia plana: así el borde no la crea en mitad de la partida la primera vez que
+        --  uno entra en lo oscuro; las carpetas de personajes ocupan ~17 % del atlas)
+        if region[img] and flatRegion[img] == nil and Atlas.wantsFlat(srcOf[img]) then flatRegion[img] = upload(img, true) end
+    end
     for img in pairs(pending) do pending[img] = nil end
     for i = 1, #pendingFlat do
         local img = pendingFlat[i]

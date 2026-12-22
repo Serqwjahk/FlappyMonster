@@ -113,6 +113,8 @@ shrinks what Vulkan can use.
   patch.
 - **0.5.346: the draw atlas** (docs/testing/performance.md § Atlas) cuts scenes to 20–30 draw calls (from 300–460 in
   the simple outline mode the Switch uses). Its effect on the console is still to be read.
+- 0.5.347: the meter shows a per-part breakdown (docs/testing/performance.md § Breakdown), so the next console reading
+  says WHERE update and draw spend their time before anything heavier (tile chunks, native code) is attempted.
 
 ## History
 

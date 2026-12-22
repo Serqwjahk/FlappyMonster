@@ -902,9 +902,9 @@ function Entity:canGo(level, dir)
     if dir > 0 and self.x + hw >= self.rightBoundPx - 1 then return false end
     if dir < 0 and self.x - hw <= self.leftBoundPx + 1 then return false end
     local ex = self.x + dir * (hw + 2)
-    for _, py in ipairs({ self.y - self.outerH / 2 + 4, self.y, self.y + self.outerH / 2 - 4 }) do
-        if blocksWalk(level, self, ex, py) then return false end
-    end
+    -- (las tres alturas, sin lista: se llama varias veces por entidad y fotograma)
+    if blocksWalk(level, self, ex, self.y - self.outerH / 2 + 4) or blocksWalk(level, self, ex, self.y)
+       or blocksWalk(level, self, ex, self.y + self.outerH / 2 - 4) then return false end
     if self:dangerAhead(level, dir) then return false end            -- (zona de peligro: no va por su cuenta)
     return true
 end
@@ -1367,13 +1367,12 @@ end
 -- el límite de su ruta o, si gira en los bordes, un borde
 function Entity:freeRoom(level, dir, max)
     local hw, d = self.outerW / 2, 0
-    local rows = { self.y - self.outerH / 2 + 4, self.y, self.y + self.outerH / 2 - 4 }
+    local y0, y1, y2 = self.y - self.outerH / 2 + 4, self.y, self.y + self.outerH / 2 - 4   -- (sin lista: ver canGo)
     local lookY = self.flipped and (self.y - self.outerH / 2 - 4) or (self.y + self.outerH / 2 + 4)
     while d < max do
         local ex = self.x + dir * (hw + d + 2)
         if dir > 0 and ex >= self.rightBoundPx or dir < 0 and ex <= self.leftBoundPx then break end
-        local hit = false
-        for _, py in ipairs(rows) do if blocksWalk(level, self, ex, py) then hit = true; break end end
+        local hit = blocksWalk(level, self, ex, y0) or blocksWalk(level, self, ex, y1) or blocksWalk(level, self, ex, y2)
         if hit or (self.props.turnAtEdges and not floorAt(level, self, ex, lookY, hw + d + 2)) then break end
         d = d + 4
     end

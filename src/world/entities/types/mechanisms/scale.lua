@@ -436,8 +436,9 @@ local function drawScale(a, x, y, p, d, spin, camX, camY, level, hang)
     -- las POLEAS DE LAS ESQUINAS (0.5.87, el usuario: la cuerda se doblaba en el aire sin nada que la sujetara): una rueda
     -- pequeña en cada codo, por dentro, y la cuerda la rodea por arriba y por fuera (se dibuja después, encima del canto)
     local fr = 1 + math.floor(math.abs(spin or 0) / 24) % 2
-    for _, c in ipairs({ { lx, 1 }, { rx, -1 } }) do
-        local wx, wy = math.floor(c[1] - camX) + c[2] * 4 * S, ropeY + 4 * S          -- (centro de la rueda)
+    for side = 1, 2 do                                                                -- (sin listas por fotograma)
+        local cx, sg = (side == 1) and lx or rx, (side == 1) and 1 or -1
+        local wx, wy = math.floor(cx - camX) + sg * 4 * S, ropeY + 4 * S                -- (centro de la rueda)
         a.corner:draw(fr, wx + S / 2, wy - S, 0, S, S)                                -- (la rueda está 1 px bajo el centro del cuadro)
     end
     -- la cuerda de arriba, de un lado al otro por encima de la polea (la cuerda tumbada)
@@ -445,15 +446,16 @@ local function drawScale(a, x, y, p, d, spin, camX, camY, level, hang)
         a.rope:draw(1, xx + a.rope.h * S / 2, ropeY, math.pi / 2, S, S)
     end
     -- las dos cuerdas, hasta su platillo
-    for _, c in ipairs({ { lx, ly }, { rx, ry } }) do
-        local cx = math.floor(c[1] - camX)
-        local top, bot = ropeY, math.floor(c[2] - camY)
+    for side = 1, 2 do
+        local cx = math.floor(((side == 1) and lx or rx) - camX)
+        local panY = (side == 1) and ly or ry
+        local top, bot = ropeY, math.floor(panY - camY)
         local step = a.rope.h * S
         for yy = top, bot - 1, step do
             local h = math.min(step, bot - yy)
             if h > 0 then a.rope:draw(1, cx, yy + step / 2, 0, S, S) end
         end
-        a.pan:draw(1, cx, math.floor(c[2] - camY) + PAN_H / 2, 0, S, S)
+        a.pan:draw(1, cx, math.floor(panY - camY) + PAN_H / 2, 0, S, S)
     end
     a.pulley:draw(1 + math.floor(math.abs(spin or 0) / 24) % 2, px, py, 0, S, S)
 end

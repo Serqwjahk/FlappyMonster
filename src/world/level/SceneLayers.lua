@@ -28,6 +28,7 @@ local Ambience        = require 'src/fx/Ambience'
 local Edge            = require 'src/fx/Edge'
 local MirrorMind      = require 'src/fx/MirrorMind'
 local Atlas           = require 'src/fx/Atlas'
+local Prof            = require 'src/core/Prof'      -- (el desglose del medidor de rendimiento)
 
 local SceneLayers = {}
 
@@ -110,19 +111,27 @@ function SceneLayers.draw(level, camX, camY, canvas, ents, actors, noSky, reuse)
     else
         love.graphics.clear(0, 0, 0, 1)
         Sky.punch = Darkness.active(level) and not level.dark      -- (lo incandescente del fondo: ver Sky.lua)
+        Prof.start('cielo')
         Sky.render(level, camX, camY)                      -- (cielo y fondo con paralaje)
+        Prof.stop('cielo')
         Sky.punch = false
         if level.mirror then MirrorMind.skyStatic(level) end  -- (la mente del espejo: el cielo, en estática al cambiar)
     end
 
+    Prof.start('fondo')
     level:renderBackPlane(camX, camY)                     -- (el plano de fondo: detrás de todo menos del cielo)
+    Prof.stop('fondo')
     Entities.renderBack(ents, camX, camY)                 -- (lo que las entidades dibujan detrás de los bloques)
+    Prof.start('bloques')
     level:render(camX, camY, true)
+    Prof.stop('bloques')
     IceDrips.render(level, camX, camY)                    -- (gotas del hielo: solo dibujo)
     Ambience.tick(level)                                  -- (ambiente de la isla: cuevas, jungla... solo sonido)
     LavaFx.render(level, camX, camY)                      -- (burbujas de la lava: solo dibujo)
     level:renderVents(camX, camY)
+    Prof.start('decor')
     level:renderFoliageBack(camX, camY)
+    Prof.stop('decor')
 
     curLevel = level
     marks = MirrorMind.active(level) and not level.mmUncovered     -- (vencido el Reflejo, las caras se destapan)
@@ -131,6 +140,7 @@ function SceneLayers.draw(level, camX, camY, canvas, ents, actors, noSky, reuse)
     local pcx, pcy = Edge.camX, Edge.camY
     Edge.camX, Edge.camY = camX, camY                     -- (las entidades se dibujan en mundo − cámara: sus zonas)
     local out = canvas
+    Prof.start('personajes')
     if Edge.mode() == 'shader' then
         -- MODO SHADER: lo que no lleva borde, en la escena; los personajes (entidades con `edge`, jugadores, fantasma,
         -- bots) en su lienzo; una pasada los junta con el filo donde se pierden (con la luz ya calculada: Darkness.build)
@@ -149,8 +159,11 @@ function SceneLayers.draw(level, camX, camY, canvas, ents, actors, noSky, reuse)
         Particles.render(camX, camY)
         drawEntities(ents, true, camX, camY)              -- (por delante de los jugadores: pez globo, la red…)
     end
+    Prof.stop('personajes')
     LavaFx.cover(level, camX, camY)                       -- (la lava, por encima de los jugadores que están dentro)
+    Prof.start('decor')
     level:renderFoliage(camX, camY)                       -- (decoraciones: por encima de entidades y jugadores)
+    Prof.stop('decor')
     level:renderBubbles(camX, camY)                       -- (burbujas de agua y respiraderos: encima de todo menos el agua)
     Snowfall.render(level, camX, camY)                    -- (nieve cayendo: solo dibujo)
 
@@ -168,7 +181,9 @@ function SceneLayers.draw(level, camX, camY, canvas, ents, actors, noSky, reuse)
 
     -- ── Volver a donde se dibujaba y aplicar el efecto del agua ──
     love.graphics.setColor(1, 1, 1, 1)
+    Prof.start('agua')
     level:renderWaterEffect(camX, camY, out)
+    Prof.stop('agua')
     return out
 end
 

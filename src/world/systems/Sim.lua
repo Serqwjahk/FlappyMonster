@@ -10,6 +10,7 @@ local BossZones  = require 'src/world/systems/BossZones'
 local Difficulty = require 'src/core/Difficulty'
 local OddMinds   = require 'src/world/systems/OddMinds'
 local Interactions = require 'src/world/entities/base/Interactions'
+local Prof       = require 'src/core/Prof'         -- (el desglose del medidor de rendimiento: apagado, no hace nada)
 local Carry      = require 'src/world/systems/Carry'
 local PointAreas = require 'src/world/systems/PointAreas'
 local TimerSwitch = require 'src/world/systems/TimerSwitch'
@@ -125,9 +126,14 @@ end
 function Sim.step(level, entities, dt, h)
     if h.floods then h.floods() end
     Sim.bodies(level, entities)
-    if h.players() == 'stop' then return false end
+    Prof.start('jugador')
+    local stop = h.players() == 'stop'
+    Prof.stop('jugador')
+    if stop then return false end
     Carry.step(level, level.players or {}, entities)
+    Prof.start('nivel')
     level:update(dt)
+    Prof.stop('nivel')
     if level.timerSw then
         TimerSwitch.update(level, dt)
         for _, pa in ipairs(level.players or {}) do
@@ -135,12 +141,16 @@ function Sim.step(level, entities, dt, h)
             if got and h.timerStars then h.timerStars(pa, got) end
         end
     end
+    Prof.start('entidades')
     Sim.stepEntities(level, entities, dt, h.emit, h.prune)
+    Prof.stop('entidades')
     if h.afterEntities then h.afterEntities() end
     if h.zonePlayers then PointAreas.update(level, dt, h.zonePlayers(), h.zonePoints) end
     if h.bosses then h.bosses() end
     if h.autoScroll then h.autoScroll() end
+    Prof.start('choques')
     if h.interactions then h.interactions() end
+    Prof.stop('choques')
     return true
 end
 

@@ -230,13 +230,33 @@ local function strip(path, w)
     return strips[path]
 end
 
-function Gey:render(camX, camY)
-    local isle = self:isle()
-    local base = 'assets/images/mechanisms/geyser/' .. isle
-    if not strips[base] then                           -- (todas a la vez: cargarlas en la primera erupción daba un tirón)
-        strips[base] = true
-        for _, part in ipairs({ '-warn-Sheet', '-column-Sheet', '-crest-Sheet' }) do strip(base .. part .. '.png', 16) end
+-- Las tiras de una isla, todas a la vez (cargarlas en la primera erupción daba un tirón) y guardadas por isla: antes se
+-- componían sus rutas en cada fotograma (texto nuevo cada vez)
+local SHEETS = { warn = '-warn-Sheet.png', column = '-column-Sheet.png', crest = '-crest-Sheet.png', ice = '-ice.png',
+                 icetop = '-icetop.png', cracks = '-cracks-Sheet.png', vent = '-vent.png' }
+local byIsle = {}
+local function sheetsOf(isle)
+    local t = byIsle[isle]
+    if not t then
+        t = {}
+        local base = 'assets/images/mechanisms/geyser/' .. isle
+        for _, k in ipairs({ 'warn', 'column', 'crest' }) do t[k] = strip(base .. SHEETS[k], 16) end
+        setmetatable(t, { __index = function(tt, k) local v = strip(base .. SHEETS[k], 16); rawset(tt, k, v); return v end })
+        byIsle[isle] = t
     end
+    return t
+end
+
+-- (el azar de cada partícula en su vuelta: hash(n * 31 + vuelta, sal + k); antes, una función nueva por partícula)
+local function partAt(n, period, salt, t)
+    local ph = hash(n, salt)
+    local life = period * (0.7 + 0.6 * hash(n, salt + 1))
+    local c = math.floor((t + ph * life) / life)
+    return ((t + ph * life) / life) % 1, n * 31 + c
+end
+
+function Gey:render(camX, camY)
+    local sh = sheetsOf(self:isle())
     local x = math.floor(self.x - camX)
     local bot = math.floor(self.cellBottom - camY)
     local t = self.deadTimer or 0
@@ -245,16 +265,16 @@ function Gey:render(camX, camY)
     if self.state == 'erupt' or self.state == 'iced' then
         local top = math.floor(self:topY() - camY)
         if self.state == 'iced' then
-            local ice, cap = strip(base .. '-ice.png', 16), strip(base .. '-icetop.png', 16)
+            local ice, cap = sh.ice, sh.icetop
             for y = mouth, top + 32, -TILE_PX do ice:draw(1, x, y - TILE_PX / 2, 0, S, S) end
             cap:draw(1, x, top + 16, 0, S, S)
             local left = (self.props.freeze or 3) - t
             if left < CRACK_T then
-                local cr = strip(base .. '-cracks-Sheet.png', 16)
+                local cr = sh.cracks
                 for y = mouth, top + 32, -TILE_PX do cr:draw(left < CRACK_T / 2 and 2 or 1, x, y - TILE_PX / 2, 0, S, S) end
             end
         elseif top < mouth then
-            local col, crest = strip(base .. '-column-Sheet.png', 16), strip(base .. '-crest-Sheet.png', 16)
+            local col, crest = sh.column, sh.crest
             local f = 1 + math.floor(t * 12) % 3
             -- (el agua llega EXACTAMENTE hasta `top` — donde empuja y donde se apoya lo que levanta —: los tramos se ponen
             -- desde arriba y se recortan en la boca; antes subían de casilla en casilla y quedaban hasta una por debajo)
@@ -271,56 +291,50 @@ function Gey:render(camX, camY)
             -- vaivén): `hash`. Solo dependen de deadTimer y de su número: igual online. Todo × lo que sale (se apaga)
             local amt = self:amount()
             local burst = math.max(0, 1 - t / 0.35)
-            local puffs = strip(base .. '-warn-Sheet.png', 16)
+            local puffs = sh.warn
             for k = -1, 1 do
                 local sc = S * (0.6 + 0.4 * amt) * (1 + 0.35 * burst) * (k == 0 and 1 or 0.8)
                 crest:draw(1 + (f + k + 1) % 3, x + k * 22, top - TILE_PX / 2 + 24 - (k == 0 and 4 or 0), 0, k < 0 and -sc or sc, sc)
             end
-            local function part(n, period, salt)
-                local ph = hash(n, salt)
-                local life = period * (0.7 + 0.6 * hash(n, salt + 1))
-                local c = math.floor((t + ph * life) / life)
-                return ((t + ph * life) / life) % 1, function(k) return hash(n * 31 + c, salt + k) end
-            end
             for n = 0, 15 do                                   -- gotas del penacho
-                local u, r = part(n, 0.7, 10)
-                local side = r(1) < 0.5 and -1 or 1
+                local u, rk = partAt(n, 0.7, 10, t)
+                local side = hash(rk, 10 + 1) < 0.5 and -1 or 1
                 local tt = u * 0.7
-                local px = x + side * (6 + (70 + 110 * r(2)) * tt)
-                local py = top + 12 - (180 + 220 * r(3)) * tt + 0.5 * ADV_GRAVITY * tt * tt
+                local px = x + side * (6 + (70 + 110 * hash(rk, 10 + 2)) * tt)
+                local py = top + 12 - (180 + 220 * hash(rk, 10 + 3)) * tt + 0.5 * ADV_GRAVITY * tt * tt
                 love.graphics.setColor(1, 1, 1, (1 - u) * amt)
-                local sc = S * (0.8 + 0.9 * r(4))
-                puffs:draw(1 + math.floor(r(5) * 3), math.floor(px), math.floor(py), 0, sc, sc)
+                local sc = S * (0.8 + 0.9 * hash(rk, 10 + 4))
+                puffs:draw(1 + math.floor(hash(rk, 10 + 5) * 3), math.floor(px), math.floor(py), 0, sc, sc)
             end
             for n = 0, 11 do                                   -- salpicaduras de la boca: saltan a los lados y caen
-                local u, r = part(n, 0.55, 30)
-                local side = r(1) < 0.5 and -1 or 1
+                local u, rk = partAt(n, 0.55, 30, t)
+                local side = hash(rk, 30 + 1) < 0.5 and -1 or 1
                 local tt = u * 0.55
-                local px = x + side * (10 + (60 + 120 * r(2)) * tt)
-                local py = mouth - 4 - (160 + 200 * r(3)) * tt + 0.5 * ADV_GRAVITY * tt * tt
+                local px = x + side * (10 + (60 + 120 * hash(rk, 30 + 2)) * tt)
+                local py = mouth - 4 - (160 + 200 * hash(rk, 30 + 3)) * tt + 0.5 * ADV_GRAVITY * tt * tt
                 if py < mouth + 8 then
                     love.graphics.setColor(1, 1, 1, (1 - u) * 0.9 * amt)
-                    local sc = S * (0.6 + 0.7 * r(4))
-                    puffs:draw(1 + math.floor(r(5) * 2), math.floor(px), math.floor(py), 0, sc, sc)
+                    local sc = S * (0.6 + 0.7 * hash(rk, 30 + 4))
+                    puffs:draw(1 + math.floor(hash(rk, 30 + 5) * 2), math.floor(px), math.floor(py), 0, sc, sc)
                 end
             end
             for n = 0, 13 do                                   -- vapor: sube, se abre, vaivén
-                local u, r = part(n, 1.3, 50)
-                local side = r(1) < 0.5 and -1 or 1
-                local px = x + side * (6 + (20 + 70 * r(2)) * u) + math.sin(t * (3 + 3 * r(3)) + n) * (4 + 8 * u)
-                local py = mouth - 6 - (70 + 120 * r(4)) * u
+                local u, rk = partAt(n, 1.3, 50, t)
+                local side = hash(rk, 50 + 1) < 0.5 and -1 or 1
+                local px = x + side * (6 + (20 + 70 * hash(rk, 50 + 2)) * u) + math.sin(t * (3 + 3 * hash(rk, 50 + 3)) + n) * (4 + 8 * u)
+                local py = mouth - 6 - (70 + 120 * hash(rk, 50 + 4)) * u
                 local a = math.min(1, u * 8) * (1 - u) ^ 1.3 * 0.8 * (0.4 + 0.6 * amt)
                 love.graphics.setColor(1, 1, 1, a)
-                local sc = S * (1 + (1.2 + 1.4 * r(5)) * u)
+                local sc = S * (1 + (1.2 + 1.4 * hash(rk, 50 + 5)) * u)
                 puffs:draw(3, math.floor(px), math.floor(py), 0, sc, sc)
             end
             love.graphics.setColor(1, 1, 1, 1)
         end
     elseif self.state == 'warn' then
-        local w = strip(base .. '-warn-Sheet.png', 16)
+        local w = sh.warn
         w:draw(math.min(3, 1 + math.floor(t / (self.props.warn or 1) * 3)), x, mouth - 16, 0, S, S)
     end
-    strip(base .. '-vent.png', 16):draw(1, x, bot - 16, 0, S, S)
+    sh.vent:draw(1, x, bot - 16, 0, S, S)
 end
 
 local function drawIcon(x, y, s)

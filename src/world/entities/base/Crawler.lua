@@ -58,7 +58,8 @@ end
 
 -- Caja local (lx, ly = esquina sup-izq con el origen en el centro, "arriba"
 -- = normal) → caja en el mundo (las rotaciones son de 90°)
-function Crawler.toWorldBox(e, lx, ly, w, h)
+-- (`into`: la tabla que rellenar, como Entity.box; sin ella, una nueva)
+function Crawler.toWorldBox(e, lx, ly, w, h, into)
     local rx, ry, dx, dy = Crawler.axes(e)
     -- (las cuatro esquinas una a una: antes, una tabla por esquina y otra con la lista en cada llamada)
     local ex, ey = e.x, e.y
@@ -70,7 +71,9 @@ function Crawler.toWorldBox(e, lx, ly, w, h)
     local x1 = math.max(ax + ux, bx + ux, ax + vx, bx + vx)
     local y0 = math.min(ay + uy, by + uy, ay + vy, by + vy)
     local y1 = math.max(ay + uy, by + uy, ay + vy, by + vy)
-    return { x = x0, y = y0, w = x1 - x0, h = y1 - y0 }
+    local b = into or {}
+    b.x, b.y, b.w, b.h = x0, y0, x1 - x0, y1 - y0
+    return b
 end
 
 -- ── Giro (pose) ───────────────────────────────────────────────────────────────
@@ -121,8 +124,8 @@ end
 
 -- Como toWorldBox, pero con la pose real (girando: la caja se lleva al
 -- ángulo actual; sus lados se mezclan según el ángulo, sin inflarla)
-function Crawler.poseBox(e, lx, ly, w, h)
-    if not Crawler.turning(e) then return Crawler.toWorldBox(e, lx, ly, w, h) end
+function Crawler.poseBox(e, lx, ly, w, h, into)
+    if not Crawler.turning(e) then return Crawler.toWorldBox(e, lx, ly, w, h, into) end
     local fx, fy, a = Crawler.pose(e)
     local c, s = math.cos(a), math.sin(a)
     -- centro de la entidad = pies + normal * sprH/2; ejes: derecha (c, s), abajo (-s, c)
@@ -131,7 +134,9 @@ function Crawler.poseBox(e, lx, ly, w, h)
     local wx, wy = ox + c * lcx - s * lcy, oy + s * lcx + c * lcy
     local c2, s2 = c * c, s * s
     local W, H = w * c2 + h * s2, w * s2 + h * c2
-    return { x = wx - W / 2, y = wy - H / 2, w = W, h = H }
+    local b = into or {}
+    b.x, b.y, b.w, b.h = wx - W / 2, wy - H / 2, W, H
+    return b
 end
 
 -- Lo que dura un giro (según su velocidad)
@@ -362,7 +367,7 @@ end
 function Crawler.mixin(Cls)
     local Entity = require 'src/world/entities/base/Entity'
     local function box(self, w, h, base, into)
-        if Crawler.turning(self) then return Crawler.poseBox(self, -w / 2, -h / 2, w, h) end
+        if Crawler.turning(self) then return Crawler.poseBox(self, -w / 2, -h / 2, w, h, into) end
         if Crawler.onWall(self) and self.cattached then
             return Entity.box(into, self.x - h / 2, self.y - w / 2, h, w)
         end
