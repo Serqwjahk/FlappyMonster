@@ -28,7 +28,7 @@ local function current(sw, sh)
     end
     local D = TC.layout(sw, sh, false)
     return { pad = { D.padX / sw, D.padY / sh, 1 }, jump = { D.jumpX / sw, D.jumpY / sh, 1 },
-             run = { D.runX / sw, D.runY / sh, 1 }, extra = { D.lightX / sw, D.lightY / sh, 1 },
+             extra = { D.lightX / sw, D.lightY / sh, 1 },
              alpha = (t and t.alpha) or 1, moved = false }
 end
 
@@ -44,7 +44,7 @@ end
 -- El dibujo de lo que se está editando (siempre en su sitio de ahora)
 function TE:layout()
     local w = self.work
-    return TC.layout(self.sw, self.sh, { pad = w.pad, jump = w.jump, run = w.run, extra = w.extra, alpha = w.alpha, moved = true })
+    return TC.layout(self.sw, self.sh, { pad = w.pad, jump = w.jump, extra = w.extra, alpha = w.alpha, moved = true })
 end
 
 -- Los rectángulos del panel en coordenadas LÓGICAS (lovesize): una sola fuente para dibujar y tocar
@@ -97,7 +97,7 @@ function TE:pointer(sx, sy, down)
         elseif inside(P.alpha, lx, ly) then self.drag = { slider = 'alpha' }
         else
             local Lt = self:layout()
-            for _, b in ipairs(TC.buttons(Lt, 'light', true)) do
+            for _, b in ipairs(TC.buttons(Lt, 'light')) do
                 if (sx - b.x) ^ 2 + (sy - b.y) ^ 2 <= (b.r * GRAB_K) ^ 2 then
                     self.sel = b.key
                     self.drag = { key = b.key, dx = b.x - sx, dy = b.y - sy }
@@ -124,7 +124,7 @@ function TE:reset()
     Sound.play('select', 0.9)
     local D = TC.layout(self.sw, self.sh, false)
     self.work = { pad = { D.padX / self.sw, D.padY / self.sh, 1 }, jump = { D.jumpX / self.sw, D.jumpY / self.sh, 1 },
-                  run = { D.runX / self.sw, D.runY / self.sh, 1 }, extra = { D.lightX / self.sw, D.lightY / self.sh, 1 },
+                  extra = { D.lightX / self.sw, D.lightY / self.sh, 1 },
                   alpha = 1, moved = false }
 end
 
@@ -200,8 +200,8 @@ end
 -- Los botones, en píxeles de pantalla (como en el juego), y el elegido con su marco dorado
 function TE:drawScreen()
     local Lt = self:layout()
-    TC.draw(Lt, { l = false, r = false, d = false, j = false, rn = false }, 1, 'light', true)
-    for _, b in ipairs(TC.buttons(Lt, 'light', true)) do
+    TC.draw(Lt, { l = false, r = false, d = false, j = false, rn = false }, 1, 'light')
+    for _, b in ipairs(TC.buttons(Lt, 'light')) do
         if b.key == self.sel then
             local pulse = 0.6 + 0.4 * math.abs(math.sin(self.t * 4))
             love.graphics.setColor(1, 0.85, 0.3, pulse)

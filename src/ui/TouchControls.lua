@@ -8,7 +8,9 @@
 --     + dirección (el salto agachado usa la dirección que se mantiene).
 --     Zona táctil GRANDE: toda la mitad izquierda de abajo; cuenta la
 --     dirección del dedo respecto al centro de la cruceta (se puede deslizar).
---   * CORRER (0.5.190): botón pequeño a la izquierda del salto, se mantiene (no en los niveles Flappy).
+--   * CORRER (0.5.352, el usuario: «con el botón aparte es casi imposible saltar corriendo»): EMPUJAR LA CRUCETA A
+--     FONDO — el dedo más allá de RUN_FRAC de su tamaño, a un lado — corre; más cerca, anda. El pulgar derecho solo
+--     salta. (Antes, 0.5.190-351, un botón CORRER junto al salto: los dos con el mismo pulgar.) No en los niveles Flappy.
 --   * SALTO (derecha): toda la mitad derecha de abajo. Salto agachado = pulgar
 --     izquierdo abajo + pulgar derecho salta.
 -- Arriba de la pantalla (HUD, pausa) no cuenta como control.
@@ -21,9 +23,9 @@
 --   TouchControls.draw()           en pantalla real, tras lovesize (game.lua)
 --   TouchControls.layout(sw, sh[, custom])   posiciones (lo usan las pruebas). custom = la disposición PROPIA del
 --                                  jugador (0.5.207, el editor: src/states/menu/TouchEditorState.lua; docs/design/
---                                  touch-editor.md): { pad = {fx, fy, size}, jump, run, extra, alpha, moved }; nil = la
+--                                  touch-editor.md): { pad = {fx, fy, size}, jump, extra, alpha, moved }; nil = la
 --                                  guardada (Settings.touchLayout); false = la de siempre
---   TouchControls.buttons(L, ex, run)        { {key, x, y, r}, ... } los botones a la vista (círculos)
+--   TouchControls.buttons(L, ex)             { {key, x, y, r}, ... } los botones a la vista (círculos)
 --   TouchControls.clampLayout(t, sw, sh[, order])   la disposición t colocada: dentro, bajo la franja del HUD y sin
 --                                            pisarse (order: en qué orden se colocan; el primero se queda donde pidió)
 
@@ -33,8 +35,7 @@ local TC = {}
 local dpad, jump, lightBtn
 local OFF = { l = false, r = false, d = false, j = false, f = false, u = false, x = false, rn = false }
 local state = OFF
--- El botón de CORRER (0.5.190, el usuario: «un botón especial en pantalla, para más control»): a la izquierda del de
--- salto, se MANTIENE. No en los niveles Flappy (no se corre volando)
+-- CORRER (¿se puede? no en los niveles Flappy: no se corre volando): la cruceta empujada a fondo (TC.read)
 local runOn = false
 local prev = { d = false, j = false, f = false, u = false, x = false }
 -- El botón EXTRA, encima del salto: 'light' (niveles a oscuras: la linterna) · 'special' (niveles Flappy: el ATAQUE
@@ -44,13 +45,16 @@ local LIGHT_FRAC = 0.13       -- su tamaño (fracción del alto)
 
 local TOP_FRAC  = 0.30        -- por encima de esta altura (fracción) no hay controles
 TC.TOP_FRAC = TOP_FRAC
-TC.KEYS = { 'pad', 'jump', 'run', 'extra' }
+TC.KEYS = { 'pad', 'jump', 'extra' }     -- (el botón 'run' ya no existe: 0.5.352; las disposiciones guardadas lo ignoran)
 TC.ZONE_K, TC.PAD_ZONE_K = 1.35, 1.5   -- (disposición propia: cada botón responde en un círculo así de mayor que el dibujo)
 TC.SIZE_MIN, TC.SIZE_MAX = 0.6, 1.6
 TC.ALPHA_MIN = 0.2
-local PAD_FRAC  = 0.30        -- diámetro visual de la cruceta (fracción del alto)
-local JUMP_FRAC = 0.22        -- del botón de salto
+-- (0.5.352, el usuario: «muy pequeños»; antes 0.30 y 0.22)
+local PAD_FRAC  = 0.38        -- diámetro visual de la cruceta (fracción del alto)
+local JUMP_FRAC = 0.30        -- del botón de salto
 local DEAD_FRAC = 0.16        -- zona muerta del centro de la cruceta (fracción de su tamaño)
+local RUN_FRAC  = 0.42        -- a un lado más allá de esto (fracción de su tamaño; el borde del dibujo es 0.5): CORRE
+TC.RUN_FRAC = RUN_FRAC
 
 local function assets()
 end
@@ -86,10 +90,6 @@ function TC.layout(sw, sh, custom)
     L.lightW = 24 * L.lightPx
     L.lightX = math.floor(L.jumpX - jumpW * 0.55)
     L.lightY = math.floor(L.jumpY - jumpW * 0.5 - L.lightW * 0.75)
-    -- Correr: del tamaño de la linterna, a la izquierda del salto y un poco más abajo (el pulgar llega sin soltar el salto)
-    L.runX = math.floor(L.jumpX - jumpW * 0.5 - L.lightW * 0.8)
-    L.runY = math.floor(L.jumpY + jumpW * 0.18)
-    L.runPx, L.runW = L.lightPx, L.lightW
     -- LA DISPOSICIÓN PROPIA del jugador (el editor): cada botón donde la dejó (fracciones de la pantalla) y de su tamaño
     if custom == nil then
         local S = package.loaded['src/core/Settings']
@@ -99,20 +99,18 @@ function TC.layout(sw, sh, custom)
     if type(custom) == 'table' and custom.moved then
         L.custom = true
         local function px(base, size) return math.max(2, math.floor(base * (tonumber(size) or 1) + 0.5)) end
-        local p, j, r, e = custom.pad, custom.jump, custom.run, custom.extra
+        local p, j, e = custom.pad, custom.jump, custom.extra
         if p then L.padPx = px(padPx, p[3]); L.padW = 40 * L.padPx; L.padX, L.padY = math.floor(p[1] * sw), math.floor(p[2] * sh) end
         if j then L.jumpPx = px(jumpPx, j[3]); L.jumpW = 32 * L.jumpPx; L.jumpX, L.jumpY = math.floor(j[1] * sw), math.floor(j[2] * sh) end
         local lp = L.lightPx
-        if r then L.runPx = px(lp, r[3]); L.runW = 24 * L.runPx; L.runX, L.runY = math.floor(r[1] * sw), math.floor(r[2] * sh) end
         if e then L.lightPx = px(lp, e[3]); L.lightW = 24 * L.lightPx; L.lightX, L.lightY = math.floor(e[1] * sw), math.floor(e[2] * sh) end
     end
     return L
 end
 
 -- Los botones a la vista como círculos (posición y radio del dibujo, en píxeles de pantalla)
-function TC.buttons(L, ex, run)
+function TC.buttons(L, ex)
     local out = { { key = 'pad', x = L.padX, y = L.padY, r = L.padW / 2 }, { key = 'jump', x = L.jumpX, y = L.jumpY, r = L.jumpW / 2 } }
-    if run ~= false then out[#out + 1] = { key = 'run', x = L.runX, y = L.runY, r = L.runW / 2 } end
     if ex ~= false then out[#out + 1] = { key = 'extra', x = L.lightX, y = L.lightY, r = L.lightW / 2 } end
     return out
 end
@@ -123,8 +121,8 @@ function TC.clampLayout(t, sw, sh, order)
     local out = { alpha = t.alpha, moved = true }
     local D = TC.layout(sw, sh, false)
     -- (el radio como lo dibuja TC.layout: escala entera de su arte)
-    local art = { pad = { D.padPx, 40 }, jump = { D.jumpPx, 32 }, run = { D.lightPx, 24 }, extra = { D.lightPx, 24 } }
-    local defs = { pad = { D.padX, D.padY }, jump = { D.jumpX, D.jumpY }, run = { D.runX, D.runY }, extra = { D.lightX, D.lightY } }
+    local art = { pad = { D.padPx, 40 }, jump = { D.jumpPx, 32 }, extra = { D.lightPx, 24 } }
+    local defs = { pad = { D.padX, D.padY }, jump = { D.jumpX, D.jumpY }, extra = { D.lightX, D.lightY } }
     local placed = {}
     for _, k in ipairs(order or TC.KEYS) do         -- (order: el primero manda — el que se arrastra —)
         local v = t[k] or { defs[k][1] / sw, defs[k][2] / sh, 1 }
@@ -161,14 +159,24 @@ function TC.clampLayout(t, sw, sh, order)
     return out
 end
 
+-- Un dedo en la cruceta (dx, dy desde su centro): direcciones y, a fondo hacia un lado, correr
+local function padRead(s, L, dx, dy, run)
+    local dead = L.padW * DEAD_FRAC
+    if math.abs(dx) > dead and math.abs(dx) > 0.45 * math.abs(dy) then
+        if dx < 0 then s.l = true else s.r = true end
+        if run and math.abs(dx) > L.padW * RUN_FRAC then s.rn = true end
+    end
+    if dy > dead and dy > 0.45 * math.abs(dx) then s.d = true end
+    if -dy > dead and -dy > 0.45 * math.abs(dx) then s.u = true end
+end
+
 -- ¿Qué pulsa cada dedo? (posiciones de pantalla)
 function TC.read(L, touches, ex, run)
     if ex == true then ex = 'light' end
     local s = { l = false, r = false, d = false, j = false, f = false, u = false, x = false, rn = false }
-    local dead = L.padW * DEAD_FRAC
     if L.custom then
         -- (disposición propia: cada dedo, al botón cuyo círculo — algo mayor que el dibujo — lo contiene; el más cercano)
-        local bs = TC.buttons(L, ex and true or false, run and true or false)
+        local bs = TC.buttons(L, ex and true or false)
         for _, t in ipairs(touches) do
             local x, y = t[1], t[2]
             local best, bd
@@ -178,14 +186,8 @@ function TC.read(L, touches, ex, run)
                 if d <= b.r * k and (not bd or d / b.r < bd) then best, bd = b, d / b.r end
             end
             if best and best.key == 'pad' then
-                local dx, dy = x - L.padX, y - L.padY
-                if math.abs(dx) > dead and math.abs(dx) > 0.45 * math.abs(dy) then
-                    if dx < 0 then s.l = true else s.r = true end
-                end
-                if dy > dead and dy > 0.45 * math.abs(dx) then s.d = true end
-                if -dy > dead and -dy > 0.45 * math.abs(dx) then s.u = true end
+                padRead(s, L, x - L.padX, y - L.padY, run)
             elseif best and best.key == 'jump' then s.j = true
-            elseif best and best.key == 'run' then s.rn = true
             elseif best and best.key == 'extra' then
                 if ex == 'special' then s.x = true else s.f = true end
             end
@@ -196,14 +198,7 @@ function TC.read(L, touches, ex, run)
         local x, y = t[1], t[2]
         if y >= L.topY then
             if x < L.sw / 2 then
-                local dx, dy = x - L.padX, y - L.padY
-                if math.abs(dx) > dead and math.abs(dx) > 0.45 * math.abs(dy) then
-                    if dx < 0 then s.l = true else s.r = true end
-                end
-                if dy > dead and dy > 0.45 * math.abs(dx) then s.d = true end
-                if -dy > dead and -dy > 0.45 * math.abs(dx) then s.u = true end
-            elseif run and (x - L.runX) ^ 2 + (y - L.runY) ^ 2 <= (L.runW * 0.75) ^ 2 then
-                s.rn = true                                      -- (correr: tiene prioridad sobre el salto)
+                padRead(s, L, x - L.padX, y - L.padY, run)
             elseif ex and (x - L.lightX) ^ 2 + (y - L.lightY) ^ 2 <= (L.lightW * 0.75) ^ 2 then
                 -- (el botón extra tiene prioridad sobre el salto)
                 if ex == 'special' then s.x = true else s.f = true end
@@ -264,9 +259,9 @@ local function show(name, x, y, px) T(name):play(love.timer.getTime(), x, y, 0, 
 
 -- RESALTAR un botón (0.5.195; el usuario: el tutorial marca, brillante y botando, el botón que nombra): quien lo pide
 -- lo llama cada fotograma (el cartel de ayuda, mientras se lee); se apaga solo al dejar de pedirlo. Acciones: 'jump',
--- 'run', 'light' (o el botón extra que haya), y las de la cruceta ('move_left', 'move_right', 'grab', 'crouch').
+-- 'run' (la cruceta), 'light' (o el botón extra que haya), y las de la cruceta ('move_left', 'move_right', 'grab', 'crouch').
 local lit = {}
-local PAD_ACT = { move_left = true, move_right = true, grab = true, crouch = true }
+local PAD_ACT = { move_left = true, move_right = true, grab = true, crouch = true, run = true }   -- (correr: la cruceta)
 function TC.highlight(action)
     lit[PAD_ACT[action] and 'pad' or action] = love.timer.getTime()
 end
@@ -296,7 +291,7 @@ function TC.draw(L, st, fade, ex, run)
     L = L or TC.layout(love.graphics.getDimensions())
     -- (semitransparentes: en pantallas 16:9 no hay bandas y van encima del juego;
     -- donde hay bandas negras se ven igual de claros)
-    local a = ((L.band >= L.padW * 0.75) and 0.7 or 0.38) * (L.alpha or 1)       -- (la opacidad elegida en el editor)
+    local a = ((L.band >= L.padW * 0.75) and 0.7 or 0.5) * (L.alpha or 1)       -- (la opacidad elegida en el editor)
     -- (sombra negra, como el resto de la interfaz)
     local sh = math.max(2, math.floor(L.padPx))
     love.graphics.setColor(0, 0, 0, 0.35 * a / 0.7 * fade)
@@ -305,22 +300,17 @@ function TC.draw(L, st, fade, ex, run)
     love.graphics.setColor(1, 1, 1, ((st.l or st.r or st.d) and 0.8 * (L.alpha or 1) or a) * fade)
     local by = bounce('pad', L.padPx)
     show(padFrame(st), L.padX, L.padY + by, L.padPx)
+    if st.rn then                                 -- (corriendo — la cruceta a fondo —: se ilumina)
+        love.graphics.setBlendMode('add')
+        love.graphics.setColor(1, 0.75, 0.3, 0.35 * fade)
+        show(padFrame(st), L.padX, L.padY + by, L.padPx)
+        love.graphics.setBlendMode('alpha')
+    end
     glow('pad', padFrame(st), L.padX, L.padY + by, L.padPx, fade)
     love.graphics.setColor(1, 1, 1, (st.j and 0.8 * (L.alpha or 1) or a) * fade)
     local jn, jy = st.j and 'jump_pressed' or 'jump_up', L.jumpY + (st.j and L.jumpPx or 0) + bounce('jump', L.jumpPx)
     show(jn, L.jumpX, jy, L.jumpPx)
     glow('jump', jn, L.jumpX, jy, L.jumpPx, fade)
-    if run == nil then run = runOn end
-    if run then
-        local name = st.rn and 'run_pressed' or 'run_up'
-        love.graphics.setColor(0, 0, 0, 0.35 * a / 0.7 * fade)
-        show(name, L.runX + sh, L.runY + sh, L.runPx or L.lightPx)
-        love.graphics.setColor(1, 1, 1, (st.rn and 0.8 * (L.alpha or 1) or a) * fade)
-        local rp = L.runPx or L.lightPx
-        local ry = L.runY + bounce('run', rp)
-        show(name, L.runX, ry, rp)
-        glow('run', name, L.runX, ry, rp, fade)
-    end
     if ex then
         local on = (ex == 'special') and st.x or st.f
         local name = ex .. (on and '_pressed' or '_up')

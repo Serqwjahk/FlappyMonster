@@ -9,6 +9,10 @@
 -- archivo, jefe con toda la vida). RETRY=level: igual pero muriendo FUERA de la
 -- pelea (la misma pista del nivel sonando: antes seguía donde iba al reintentar).
 --
+-- BANDS=1 (0.5.352): con la vista PANORÁMICA (1600 de ancho, un móvil 20:9) y una arena estrecha, las BANDAS DE ARENA
+-- (src/ui/ArenaBands.lua) entran poco a poco y tapan lo que una vista de 1280 no enseñaba: la franja de fuera, negra
+-- de arriba abajo; la arena, no. Captura <save>/bandas.png
+--
 --   LEVEL=assets/levels/guarida_cangrejo_rey.json love tools/tests/sp_boss
 io.stdout:setvbuf('no')
 love.filesystem.setSymlinksEnabled(true)
@@ -27,6 +31,7 @@ function love.load(a)
     -- (KILL=1: con el fragmento de la historia — se ve cuándo lo suelta —)
     local lv = os.getenv('LEVEL') or 'assets/levels/guarida_cangrejo_rey.json'
     local shards = os.getenv('KILL') and { ids = { tostring(require('src/story/Shards').LEVEL[lv:match('([^/]+)%.json$')] or 1) } } or nil
+    if os.getenv('BANDS') then WINDOW_W = 1600; if lovesize and lovesize.set then lovesize.set(WINDOW_W, WINDOW_H) end end
     gStateMachine:change('adventure', { level = lv, difficulty = os.getenv('DIFF'), shards = shards })
     st = gStateMachine:_top()
 end
@@ -102,6 +107,38 @@ function love.update(dt)
     gameUpdate(dt)
     if last.killT and camX0 then last.camJump = math.max(last.camJump or 0, math.abs(st.camX - camX0)) end
     Input = package.loaded['input']
+    if os.getenv('BANDS') and boss and boss.zone then
+        local k = st._bandK or 0
+        if k > 0.05 and k < 0.95 then last.bandMid = true end          -- (entran poco a poco, no de golpe)
+        if k >= 1 and not last.bandFull and not (st.startPhase and st:startPhase()) then last.bandFull = t end   -- (ya en juego: sin tarjeta)
+        if ((last.bandFull and t > last.bandFull + 1) or t > 30) and not last.bandDone then
+            last.bandDone = true
+            local AB = require 'src/ui/ArenaBands'
+            local cv = love.graphics.newCanvas(WINDOW_W, WINDOW_H)
+            love.graphics.setCanvas(cv); love.graphics.clear(1, 0, 1, 1); st:render(); love.graphics.setCanvas()
+            local img = cv:newImageData()
+            img:encode('png', 'bandas.png')
+            local x0, x1 = AB.window(st.level, boss.zone)
+            local cam = math.floor(st.camX + 0.5)
+            local lb, rb = x0 - cam, cam + WINDOW_W - x1                  -- (lo que deben tapar, px)
+            local function black(x)
+                for y = 0, WINDOW_H - 1, 8 do
+                    local r, g, b = img:getPixel(x, y)
+                    if r + g + b > 0.01 then return false end
+                end
+                return true
+            end
+            local outL = lb < 4 or black(math.floor(lb / 2))
+            local outR = rb < 4 or black(WINDOW_W - 1 - math.floor(rb / 2))
+            local inside = not black(math.floor(WINDOW_W / 2))
+            local ok = (lb >= 4 or rb >= 4) and outL and outR and inside and last.bandMid == true and (st._bandK or 0) >= 1
+            print(('bandas     %s  zona %d casillas, vista %d: tapa %d + %d px; fuera negro %s/%s, arena a la vista %s, entran poco a poco %s'):format(
+                ok and 'OK   ' or 'FALLA', math.floor((boss.zone.x1 - boss.zone.x0) / TILE_PX), WINDOW_W, lb, rb,
+                tostring(outL), tostring(outR), tostring(inside), tostring(last.bandMid == true)))
+            print('captura: ' .. love.filesystem.getSaveDirectory() .. '/bandas.png')
+            love.event.quit(ok and 0 or 1)
+        end
+    end
     -- (CAMFRAC=0.6: cámara con decimales, como al deslizarse; para ver rendijas
     -- de medio píxel entre bloques en las capturas)
     if os.getenv('CAMFRAC') and st.camY then

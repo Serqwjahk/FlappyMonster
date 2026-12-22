@@ -268,6 +268,7 @@ function love.update(dt)
         pressNext('confirm'); step, T = 'vl2', t
     elseif step == 'vl2' and t - T > 0.8 then
         LEVEL_W = WINDOW_W
+        LEVEL_AUTO = top() and top().level and top().level.autoScroll ~= nil
         shot('level1600')
         step, T = 'vl3', t
     elseif step == 'vl3' and t - T > 0.3 then
@@ -275,8 +276,11 @@ function love.update(dt)
         top().selected = #top().options
         pressNext('confirm'); step, T = 'vl4', t
     elseif step == 'vl4' and t - T > 0.5 then
-        check('vista', MENU_W == 1600 and LEVEL_W == 1280 and WINDOW_W == 1600,
-            ('ventana 1600x720: menú %d, nivel %d (fijo 16:9), tras salir %d'):format(MENU_W, LEVEL_W, WINDOW_W))
+        -- (0.5.352: un jugador juega en PANORÁMICA — el nivel, del ancho de la pantalla —; salvo con cámara automática)
+        local fixed = LEVEL_AUTO and 1280 or 1600
+        check('vista', MENU_W == 1600 and LEVEL_W == fixed and WINDOW_W == 1600,
+            ('ventana 1600x720: menú %d, nivel %d (%s), tras salir %d'):format(MENU_W, LEVEL_W,
+            LEVEL_AUTO and 'cámara automática: fijo 16:9' or 'panorámica', WINDOW_W))
         gStateMachine:change('settings'); resize(1280, 720)
         require('src/core/Settings').showPerf = true           -- (el medidor, sin guardarlo)
         step, T = 'cfg', t

@@ -4,9 +4,13 @@
 --   separados  no se tocan entre sí
 --   hud        no pisan el HUD de arriba (tiempo/puntos, vidas, pausa) ni la
 --              antena de ping (abajo en el centro con controles táctiles)
---   grandes    la cruceta mide ≥ 24 % del alto de la pantalla y el salto ≥ 17 %
+--   grandes    la cruceta mide ≥ 32 % del alto de la pantalla y el salto ≥ 25 % (0.5.352: más grandes)
 --   zonas      un dedo en el centro de cada brazo / del botón da esa acción, y
 --              una diagonal abajo-izq da agachado + izquierda
+--   correr     (0.5.352) la cruceta A FONDO a un lado corre; en el brazo, anda; en los niveles Flappy no corre; a
+--              fondo + el salto a la vez, las dos cosas
+-- Cada pantalla, con la vista PANORÁMICA de un jugador (src/ui/View.lua: el ancho lógico sigue a la pantalla; los
+-- controles van encima del juego) y con la FIJA a 1280×720 (en línea: bandas negras). La rejilla, la panorámica.
 -- Guarda <save>/touch_layout.png: una rejilla con cada pantalla (bandas negras,
 -- área del juego, HUD de referencia y los controles de verdad).
 --
@@ -24,6 +28,8 @@ local SCREENS = {
     { 1920, 1080, '16:9' }, { 1280, 720, '16:9 pequeño' }, { 1600, 720, '20:9 pequeño' },
     { 2048, 1536, 'tableta 4:3' }, { 2560, 1600, 'tableta 16:10' },
 }
+
+local function adaptiveW(sw, sh) return math.floor(720 * math.max(4 / 3, math.min(21 / 9, sw / sh))) end
 
 local fails = 0
 local function check(name, ok, msg)
@@ -49,8 +55,14 @@ function love.load()
     local COLS, CW, CH = 4, 480, 300
     local canvas = love.graphics.newCanvas(COLS * CW, math.ceil(#SCREENS / COLS) * CH)
     love.graphics.setCanvas(canvas); love.graphics.clear(0.1, 0.1, 0.12, 1); love.graphics.setCanvas()
-    for i, S in ipairs(SCREENS) do
+    local runs = {}
+    for i, S in ipairs(SCREENS) do runs[#runs + 1] = { i, S, true } end           -- (panorámica: se dibuja)
+    for i, S in ipairs(SCREENS) do runs[#runs + 1] = { i, S, false } end          -- (fija 1280×720)
+    for _, R in ipairs(runs) do
+        local i, S, wide = R[1], R[2], R[3]
         local sw, sh = S[1], S[2]
+        WINDOW_W = wide and adaptiveW(sw, sh) or 1280
+        S = { sw, sh, S[3] .. (wide and '' or ' (16:9)') }
         local L = TC.layout(sw, sh)
         local pad = { x = L.padX - L.padW / 2, y = L.padY - L.padW / 2, w = L.padW, h = L.padW }
         local jmp = { x = L.jumpX - L.jumpW / 2, y = L.jumpY - L.jumpW / 2, w = L.jumpW, h = L.jumpW }
@@ -67,7 +79,7 @@ function love.load()
                 if overlap(r, hs) then ok.hud = false; notes[#notes + 1] = S[3] .. ' pisa ' .. h.n end
             end
         end
-        if L.padW < 0.24 * sh or L.jumpW < 0.17 * sh then ok.grandes = false; notes[#notes + 1] = S[3] .. ' pequeños' end
+        if L.padW < 0.32 * sh or L.jumpW < 0.25 * sh then ok.grandes = false; notes[#notes + 1] = S[3] .. ' pequeños' end
         -- zonas: dedos en los brazos, el botón y la diagonal
         local armOff = L.padW * 0.36
         local function rd(x, y) return TC.read(L, { { x, y } }) end
@@ -85,15 +97,19 @@ function love.load()
            or not tap.x or tap.j or not jumpTap.j or jumpTap.x then
             ok.especial = false; notes[#notes + 1] = S[3] .. ' especial'
         end
-        -- el botón de CORRER (0.5.190): dentro, sin tocar la cruceta, el salto ni el botón extra; tocarlo corre (no salta)
-        local rb = { x = L.runX - L.lightW / 2, y = L.runY - L.lightW / 2, w = L.lightW, h = L.lightW }
-        local rtap = TC.read(L, { { L.runX, L.runY } }, 'light', true)
-        local both = TC.read(L, { { L.runX, L.runY }, { L.jumpX, L.jumpY } }, 'light', true)
-        if rb.x < 0 or rb.y < 0 or rb.x + rb.w > sw or rb.y + rb.h > sh or overlap(rb, pad) or overlap(rb, ex)
-           or not rtap.rn or rtap.j or not (both.rn and both.j) then
+        -- CORRER (0.5.352): la cruceta a fondo a un lado corre (y va hacia allí); en el brazo anda; sin correr en los
+        -- niveles Flappy; a fondo y el salto a la vez, las dos cosas (cada pulgar lo suyo)
+        local far = L.padW * 0.55
+        local fl, fr = TC.read(L, { { L.padX - far, L.padY } }, nil, true), TC.read(L, { { L.padX + far, L.padY } }, nil, true)
+        local walk = TC.read(L, { { L.padX + armOff, L.padY } }, nil, true)
+        local flap = TC.read(L, { { L.padX + far, L.padY } }, nil, false)
+        local both = TC.read(L, { { L.padX + far, L.padY }, { L.jumpX, L.jumpY } }, nil, true)
+        if not (fl.l and fl.rn and fr.r and fr.rn and not fr.j) or not (walk.r and not walk.rn)
+           or not (flap.r and not flap.rn) or not (both.r and both.rn and both.j) then
             ok.correr = false; notes[#notes + 1] = S[3] .. ' correr'
         end
         -- dibujo (reducido) para la rejilla
+        if wide then
         local col, row = (i - 1) % COLS, math.floor((i - 1) / COLS)
         local k = math.min((CW - 10) / sw, (CH - 24) / sh)
         love.graphics.setCanvas(canvas)
@@ -106,19 +122,21 @@ function love.load()
             local hs = toScreen(h)
             love.graphics.setColor(1, 0.9, 0.2, 0.5); love.graphics.rectangle('fill', hs.x, hs.y, hs.w, hs.h)
         end
-        TC.draw(L, { l = false, r = false, d = (i % 2 == 0), j = (i % 3 == 0), rn = (i % 2 == 1) }, nil,
+        TC.draw(L, { l = false, r = (i % 2 == 1), d = (i % 2 == 0), j = (i % 3 == 0), rn = (i % 2 == 1) }, nil,
                 (i % 2 == 0) and 'special' or 'light', i % 2 == 1)
         love.graphics.pop()
         love.graphics.setColor(1, 1, 1, 1)
         love.graphics.setFont(FONT_SMALL)
         love.graphics.print(('%s %dx%d'):format(S[3], sw, sh), col * CW + 5, row * CH + 4)
         love.graphics.setCanvas()
+        end
     end
+    WINDOW_W = 1280
     check('dentro', ok.dentro, #SCREENS .. ' pantallas')
     check('separados', ok.separados, 'cruceta y salto no se tocan')
-    check('correr', ok.correr ~= false, 'el botón de correr cabe, no pisa la cruceta ni el botón extra y corre sin saltar (con el salto a la vez, las dos)')
+    check('correr', ok.correr ~= false, 'la cruceta a fondo corre, en el brazo anda, en Flappy no corre; a fondo + salto, las dos')
     check('hud', ok.hud, 'no pisan tiempo/puntos, vidas, pausa ni ping' .. (#notes > 0 and (': ' .. table.concat(notes, ', ')) or ''))
-    check('grandes', ok.grandes, 'cruceta ≥ 24 % del alto, salto ≥ 17 %')
+    check('grandes', ok.grandes, 'cruceta ≥ 32 % del alto, salto ≥ 25 %')
     check('zonas', ok.zonas, 'brazos, botón y diagonal abajo-izq')
     check('especial', ok.especial, 'el botón extra (linterna / ataque especial) dentro, sin tocar cruceta ni salto, y tocarlo dispara el especial')
     -- DISPOSICIÓN PROPIA (0.5.207, docs/design/touch-editor.md: el editor de los controles táctiles): sitio y tamaño de cada
@@ -126,7 +144,7 @@ function love.load()
     -- la deja dentro, bajo la franja del HUD y sin pisarse
     do
         local okC, okZ, okL, okA, why = true, true, true, true, {}
-        local custom = { pad = { 0.75, 0.72, 1.4 }, jump = { 0.18, 0.78, 0.8 }, run = { 0.40, 0.85, 1 }, extra = { 0.52, 0.62, 1 }, alpha = 0.5, moved = true }
+        local custom = { pad = { 0.75, 0.72, 1.2 }, jump = { 0.18, 0.78, 0.8 }, extra = { 0.52, 0.62, 1 }, alpha = 0.5, moved = true }
         for _, S in ipairs({ { 2400, 1080 }, { 1280, 720 }, { 2048, 1536 } }) do
             local sw, sh = S[1], S[2]
             local D = TC.layout(sw, sh)
@@ -138,12 +156,12 @@ function love.load()
             local arm = L.padW * 0.36
             local function rd(x, y) return TC.read(L, { { x, y } }, 'light', true) end
             local r1, r2, j1, old = rd(L.padX + arm, L.padY), rd(L.padX - arm, L.padY), rd(L.jumpX, L.jumpY), rd(D.padX - D.padW * 0.36, D.padY)
-            local ru, ex = rd(L.runX, L.runY), rd(L.lightX, L.lightY)
-            if not (r1.r and r2.l and j1.j and not j1.l and ru.rn and ex.f and not old.l) then okZ = false; why[#why + 1] = sw .. ' zonas' end
+            local ru, ex = rd(L.padX + L.padW * 0.55, L.padY), rd(L.lightX, L.lightY)
+            if not (r1.r and r2.l and not r1.rn and j1.j and not j1.l and ru.rn and ru.r and ex.f and not old.l) then okZ = false; why[#why + 1] = sw .. ' zonas' end
             -- colocar: fuera de la pantalla, en la franja del HUD y unos encima de otros → dentro, debajo y separados
-            local bad = { pad = { -0.5, 0.0, 1.6 }, jump = { 1.4, 0.75, 1.6 }, run = { 1.4, 0.75, 1 }, extra = { 1.4, 0.75, 1 } }
+            local bad = { pad = { -0.5, 0.0, 1.6 }, jump = { 1.4, 0.75, 1.6 }, extra = { 1.4, 0.75, 1 } }
             local C = TC.layout(sw, sh, TC.clampLayout(bad, sw, sh))
-            local list = TC.buttons(C, 'light', true)
+            local list = TC.buttons(C, 'light')
             for i, a in ipairs(list) do
                 if a.x - a.r < 0 or a.x + a.r > sw or a.y + a.r > sh or a.y - a.r < sh * TC.TOP_FRAC - 1 then okL = false; why[#why + 1] = sw .. ' ' .. a.key .. ' fuera' end
                 for j = i + 1, #list do

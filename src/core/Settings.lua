@@ -55,7 +55,7 @@ end
 
 -- LA DISPOSICIÓN PROPIA de los controles táctiles (0.5.207, src/states/menu/TouchEditorState.lua): solo números en su
 -- sitio; lo raro se descarta (nil = la de siempre)
-local TOUCH_KEYS = { 'pad', 'jump', 'run', 'extra' }
+local TOUCH_KEYS = { 'pad', 'jump', 'extra' }     -- (el botón 'run' se quitó en 0.5.352: correr = la cruceta a fondo)
 function Settings.cleanTouch(t)
     if type(t) ~= 'table' then return nil end
     local out = { moved = t.moved == true, alpha = math.max(0.2, math.min(1, tonumber(t.alpha) or 1)) }

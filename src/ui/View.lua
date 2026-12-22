@@ -1,10 +1,14 @@
 -- src/ui/View.lua
 -- Resolución lógica. En menús se ADAPTA a la pantalla (alto 720, ancho según
--- el aspecto, 4:3..21:9). En un NIVEL se FIJA a 1280x720 (16:9): se escala
--- y, si el aspecto no coincide, se ponen bandas negras (lovesize). Así todos
--- los dispositivos ven exactamente la misma zona del nivel (en una zona de
--- jefe nadie ve fuera de la arena ni menos que los demás).
---   View.lockGameplay()  al entrar en un nivel (Adventure / OnlineAdventure)
+-- el aspecto, 4:3..21:9). FIJA a 1280x720 (16:9: se escala y, si el aspecto no
+-- coincide, bandas negras — lovesize —) en lo que debe verse igual en todas las
+-- pantallas: EN LÍNEA (todos ven la misma zona: justo), las películas y los
+-- niveles con cámara automática (ver más adelante los haría más fáciles).
+-- Un jugador en un nivel normal: PANORÁMICA (0.5.352, el usuario), adaptable
+-- como los menús; en una arena de jefe estrecha, src/ui/ArenaBands.lua tapa lo
+-- que sobra.
+--   View.lockGameplay()  fija 1280x720 (OnlineAdventure, películas)
+--   View.gameplayFor(level)  un jugador: fija si el nivel tiene cámara automática, si no, panorámica
 --   View.unlock()        al salir
 --   View.apply()         tras cambiar el tamaño de la ventana (love.resize)
 local View = {}
@@ -27,6 +31,10 @@ function View.lockGameplay()
     if locked then return end
     locked = true
     View.apply()
+end
+
+function View.gameplayFor(level)
+    if level and level.autoScroll then View.lockGameplay() else View.unlock() end
 end
 
 function View.unlock()

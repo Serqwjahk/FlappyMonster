@@ -15,10 +15,18 @@ Actions (`input.lua`): `move_left`, `move_right`, `jump`, `crouch`, `light` (lev
 
 - The game draws in a LOGICAL resolution: height 720, width `WINDOW_W` = 720 ×
   aspect (clamped 4:3..21:9) — 1280 on PC/Switch, e.g. 1600 on a 20:9 phone,
-  960 on a 4:3 tablet. That is for MENUS only: inside a level (`AdventureState`,
-  `OnlineAdventureState` enter/exit → `src/ui/View.lua` `lockGameplay/unlock`) the view
-  is FIXED at 1280x720, scaled with letterbox bands, so every device sees exactly the
-  same area (boss arenas!). `View.apply()` in `love.load`/`love.resize`. `main.lua` sets it in `love.load` AND `love.resize` (the
+  960 on a 4:3 tablet. Menus and **single-player levels** use it (widescreen gameplay,
+  0.5.352: `AdventureState` → `View.gameplayFor(level)`). The view is FIXED at 1280x720
+  with letterbox bands (`View.lockGameplay`, undone by `View.unlock` on exit) where every
+  screen must see the same: **online** (`OnlineAdventureState`: fairness — the user chose
+  this), **films** (`StoryFilmState`: composed for 16:9) and **auto-scroll levels**
+  (seeing further ahead would make them easier). In a single-player boss arena narrower
+  than the wide view, `src/ui/ArenaBands.lua` slides black bands in from the sides
+  (0.45 s, smoothstep) that hide what a 1280 view never showed: the arena, or the
+  1280-wide strip centred on it when the arena is narrower than 1280 (as before); they
+  also cover, at once, the void beside a level narrower than the screen. Drawn inside
+  the zoom, under the HUD; draw-only (the camera is unchanged). Harness `sp_boss BANDS=1`.
+  [Design](../design/widescreen-and-touch.md). `View.apply()` in `love.load`/`love.resize`. `main.lua` sets it in `love.load` AND `love.resize` (the
   PC window is resizable; Android rotates). **Never compute layout from
   `WINDOW_W/H` at file load time** (a `local X = WINDOW_W - ...` at the top of a
   module keeps 1280 forever): compute it when drawing (see
@@ -34,22 +42,28 @@ Actions (`input.lua`): `move_left`, `move_right`, `jump`, `crouch`, `light` (lev
 - Mouse/touch → logical coords in `main.lua` with the same scale as lovesize.
 
 - **The player's own layout (0.5.207, [design](../design/touch-editor.md)):** Settings → CONTROLS → EDIT TOUCH CONTROLS
-  (`src/states/menu/TouchEditorState.lua`): drag each button (d-pad, jump, run, extra), a SIZE per button (60–160 %),
-  one OPACITY (20–100 %), RESET, DONE. Saved as `Settings.touchLayout` (`{ pad/jump/run/extra = {fx, fy, size}, alpha,
+  (`src/states/menu/TouchEditorState.lua`): drag each button (d-pad, jump, extra), a SIZE per button (60–160 %),
+  one OPACITY (20–100 %), RESET, DONE. Saved as `Settings.touchLayout` (`{ pad/jump/extra = {fx, fy, size}, alpha,
   moved }`, fractions of the screen) in `options.cfg`. `TouchControls.layout(sw, sh[, custom])` applies it; with
   `moved`, each button answers in a circle around it (`ZONE_K` 1.35, the d-pad `PAD_ZONE_K` 1.5, nearest wins; the
   d-pad still slides) instead of the half-screen zones; `clampLayout` keeps every button inside, below the HUD strip
   (`TOP_FRAC`) and without overlaps (the dragged one first). The editor's panel sits in that top strip, where no button
   can go.
 - **Touch controls in levels** (`src/ui/TouchControls.lua`, shared by Adventure/OnlineAdventure):
-  drawn in SCREEN pixels after lovesize (`game.lua` calls `top:drawScreen()`), so on wide phones
-  they sit in the black letterbox bands. D-pad (left: ←/→/↓, diagonals ↓+dir for the crouch
-  jump; ↓ in the air = ground pound) + big jump button (right). Touch zones = the whole lower
+  drawn in SCREEN pixels after lovesize (`game.lua` calls `top:drawScreen()`): over the game in
+  widescreen single player, in the black letterbox bands online on wide phones. D-pad (left: ←/→/↓,
+  diagonals ↓+dir for the crouch jump; ↓ in the air = ground pound) + big jump button (right).
+  **RUN = push the d-pad all the way** (0.5.352): a finger to one side farther than `RUN_FRAC`
+  (0.42) of the pad's size runs, closer walks; it glows while running. Not in Flappy levels. The
+  right thumb only jumps, so running jumps are easy. (0.5.190–0.5.351: a held RUN button next to
+  jump, both on the right thumb; the user: "practically impossible to jump while running" —
+  removed, and old saved layouts ignore its entry. Tutorial `{run}` on touch reads
+  "[CRUCETA A FONDO]"; `TC.highlight('run')` lights the d-pad.) Touch zones = the whole lower
   left/right halves (finger direction from the pad centre, slide allowed); above 30 % of the
   height nothing counts (HUD/pause). Sprites `assets/images/ui/touch/dpad-Sheet.png` (7 frames
   40x40) and `jump-Sheet.png` (2 frames 32x32) from `tools/art/ui/make_sprites.py`, integer scale,
-  D-pad ≈ 30 % / jump ≈ 22 % of the screen height (the user found 40 % too big), 0.38 alpha over
-  the game (0.7 in bands). Harness `touch_layout` (8 phone/tablet sizes) and `sp_boss MOBILE=1`.
+  D-pad ≈ 38 % / jump ≈ 30 % of the screen height (0.5.352, the user: "very small"; before 30 % /
+  22 %; long ago the user found 40 % too big), 0.5 alpha over the game (0.7 in bands). Harness `touch_layout` (8 phone/tablet sizes) and `sp_boss MOBILE=1`.
 - The EXTRA button above the jump button: the flashlight in dark levels, the SPECIAL ATTACK in Flappy levels
   (`TC.update(active, 'light' | 'special')`, 0.5.169). Flappy levels also have the power-up BAG in the top HUD band
   (`FlappyHud.bagRect`: opens the quick wheel — [powerups](../gameplay/powerups.md)).

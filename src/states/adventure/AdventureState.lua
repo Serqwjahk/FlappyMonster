@@ -22,6 +22,7 @@ local BossZones       = require 'src/world/systems/BossZones'
 local BossHud         = require 'src/ui/BossHud'
 local RhythmDuel      = require 'src/ui/RhythmDuel'
 local AutoScroll      = require 'src/world/systems/AutoScroll'
+local ArenaBands      = require 'src/ui/ArenaBands'
 local Floods          = require 'src/world/systems/Floods'
 local PointAreas      = require 'src/world/systems/PointAreas'
 local StartCountdown  = require 'src/world/systems/StartCountdown'
@@ -92,7 +93,8 @@ function AdventureState:enter(args)
     -- demo.noSky: sin cielo, transparente; demo.noBossCtl: sin el control de las zonas de jefe — entradas, música —), sin HUD, sin pausa, sin música, vidas sin fin y
     -- con la vista adaptable del menú (no se fija a 16:9). camX / camY = dónde va el jugador en la pantalla.
     self.demo = args.demo
-    if not self.demo then require('src/ui/View').lockGameplay() end      -- (todos ven la misma zona del nivel)
+    -- (la vista: PANORÁMICA — el ancho lógico sigue a la pantalla, 0.5.352 —; fija a 1280×720 en los niveles con cámara
+    -- automática — ver más adelante no debe hacerlos más fáciles —: se decide al cargar el nivel, más abajo)
     loadHudAssets()
     self.levelPath = args.level or 'assets/levels/nivel01.json'
     self.returnTo  = args.returnTo or 'main_menu'   -- a dónde se sale (Juego libre → free_play)
@@ -112,6 +114,7 @@ function AdventureState:enter(args)
     self.zoom = require('src/fx/CameraZoom').new()                -- (el zoom de la cámara: la llegada a la meta)
 
     self.level  = Level.new(self.levelPath, args.difficulty)
+    if not self.demo then require('src/ui/View').gameplayFor(self.level) end
     -- (modo historia, nivel de jefe: sin META — acaba al vencer al jefe y recoger su fragmento, src/story/Shards —;
     --  sus casillas de meta se quitan)
     -- (un nivel de EVENTO — el Mega Mashup — sí acaba en su salida: tiene su propio guion)
@@ -465,6 +468,8 @@ function AdventureState:_revealToggles()
 end
 
 function AdventureState:updateCamera(dt)
+    -- (vista panorámica: las bandas que tapan lo que sobra fuera de una arena estrecha — src/ui/ArenaBands.lua —)
+    if not self.demo then ArenaBands.update(self, self.level, self.player.x, self.player.y, dt) end
     -- (una minicinemática manda en la cámara: src/ui/Showcase.lua)
     if self.showcase then
         local hx = math.max(0, math.min(self.level.widthPx - WINDOW_W, self.player.x - WINDOW_W / 2))
@@ -1205,6 +1210,7 @@ function AdventureState:_renderScene()
         Darkness.apply(self.level, scene)
         Darkness.renderGlow(self.level, self.enemies, self.camX, self.camY)
     end
+    if not self.demo then ArenaBands.draw(self, self.level, self.camX, self.camY) end     -- (arena estrecha en panorámica)
 
     -- Fragmentos del espejo que han soltado los jefes (brillan: encima de la oscuridad)
     if self.shards then self.shards:render(self.camX, self.camY) end

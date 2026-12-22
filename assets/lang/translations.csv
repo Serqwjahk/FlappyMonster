@@ -385,7 +385,7 @@ settings.rumble_off,VIBRACIÓN: NO,VIBRATION: OFF,
 settings.hitstop_on,CONGELAR LOS GOLPES: SÍ,HIT-STOP: ON,
 settings.hitstop_off,CONGELAR LOS GOLPES: NO,HIT-STOP: OFF,
 keys.touch_jump,[SALTO],[JUMP],Botones táctiles en los textos (Input.label con el dedo)
-keys.touch_run,[CORRER],[RUN],
+keys.touch_run,[CRUCETA A FONDO],[D-PAD ALL THE WAY],"Correr en el móvil (0.5.352): empujar la cruceta a fondo"
 keys.touch_crouch,[ABAJO],[DOWN],
 keys.touch_grab,[ARRIBA],[UP],
 keys.touch_light,[LINTERNA],[LIGHT],

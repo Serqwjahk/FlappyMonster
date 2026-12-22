@@ -1,6 +1,7 @@
 # Widescreen gameplay and better touch controls (proposal, 2026-12-22)
 
-Status: **proposal, not built**. Written after the user's Android playtest notes.
+Status: **built 0.5.352** (A without online, B option 1, bigger sizes); not tried on a phone yet. Written after the
+user's Android playtest notes.
 
 ## What the user saw
 
@@ -68,4 +69,8 @@ The touch zones get bigger than what is drawn, so a press that misses slightly s
 
 ## Verdicts
 
-(pending: the user picks A on/off online, the run scheme, and the size defaults)
+- 2026-12-22, the user: widescreen yes, **online stays 16:9** ("fair"); run = **push the pad** (option 1).
+- Built 0.5.352: `View.gameplayFor` (single player wide, auto-scroll levels fixed), `src/ui/ArenaBands.lua` (bands
+  over what a 1280 view never showed, 0.45 s), the RUN button removed (old saved layouts ignore it), d-pad 38 % /
+  jump 30 %, overlay alpha 0.38 → 0.5. The 720p canvas idea and the touch coyote audit are still open.
+- Note: long ago the user found a 40 % d-pad too big (that was in the bands, at 1280 fixed); now 38 % over the game.
