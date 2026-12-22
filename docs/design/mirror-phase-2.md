@@ -27,6 +27,16 @@ fight built on the same boss, not a harder copy of phase 1.
 | Music | Like the current Mirror theme but much more epic and energetic, and above all the HERO part (the old "level" part, `T_F` in `tools/music/mirror_boss.py`) as the main motif |
 | Final say | "To decide it well I would have to see it in the game (and change it if needed)" |
 
+### After trying milestone 1 (the user, 2026-12-22)
+
+| Verdict | Done |
+|---|---|
+| "Cambiar las plataformas de cristal por plataformas traspasables de cristal: el monstrito casi nunca llega" | New tile `glass_platform` (83); harness `plataformas` |
+| "En su formato escudo los shards solo te hacen rebotar" (the arena is small: dodging was nearly impossible) | Orbiting / aiming shards only bounce; flying ones still hurt |
+| Music: like the phase-1 theme but more epic, the HERO part even more epic, and played twice instead of once | `mirror_boss_2` recomposed (fresh agent) |
+| "Al morir el boss se queda ahí en lugar de caer como antes": keep its normal death animation and sequence, then out of nowhere it comes back out of the floor; the rest as it is | `fake_down` / `fake_fall` = its usual death, `fake_gone`, `rise` (its intro jump) |
+| The phase-2 track's intro starts when it comes out again, timed so the loop starts exactly with the "¡JEFE!" banner | `P2.INTRO` = the intro file's length; zone 2 waits for it (`holdsStart`); harness `sincro` |
+
 ## Goals · non-goals · anti-goals
 
 - **Goals:** the fake victory + twist; a phase 2 with its own arena, look, music and core mechanic (the shard shield);
