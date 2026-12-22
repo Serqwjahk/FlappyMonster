@@ -6,6 +6,8 @@
 #   portal = zumbido de cristal mientras apunta desde el espejo (corto, se repite)
 #   fake   = la MENTE DEL ESPEJO: un recuerdo falso (estrella, comida) se deshace en estática al tocarlo — un soplo de
 #            ruido de banda ancha que se apaga temblando ("chhhrr")
+#   twist  = FASE 2: la falsa victoria se rompe — un crujido de cristal que se abre despacio y un golpe grave ("krrrk-BUM")
+#   floor  = FASE 2: el suelo de la arena se hace añicos — estallido grande, cascada de cristales y un retumbo
 #   skip   = la MENTE DEL ESPEJO: el disco rayado — un enemigo salta atrás en su recorrido: chasquido de aguja y un
 #            trocito de siseo ("tk-chk")
 # Ejecutar desde la raíz del repo:  python3 tools/sounds/mirror.py [nombres...]
@@ -133,11 +135,40 @@ def skip():
     return mix(np.zeros(int(SR * d)), click, at(thud, 0.004), at(click * 0.8, 0.07), at(hiss, 0.075))
 
 
+# FASE 2: la victoria se rompe — grietas que crujen cada vez más seguidas (ruido agudo en ráfagas) y un golpe grave
+def twist():
+    d = 1.2
+    parts = [np.zeros(int(SR * d))]
+    t0 = 0.0
+    for i in range(9):                                   # crujidos cada vez más juntos
+        g = 0.35 + i * 0.07
+        c = highpass(noise(0.03), 2200) * env(int(SR * 0.03), 0.0004, 0.01) * g
+        parts.append(at(c, t0))
+        parts.append(at(tink(rng.uniform(1800, 3200), 0.12, g * 0.5), t0 + 0.005))
+        t0 += 0.11 * (0.82 ** i)
+    boom = lowpass(noise(0.5), 160) * env(int(SR * 0.5), 0.003, 0.18) * 2.2
+    sub = np.sin(2 * np.pi * 52 * t_(0.6)) * env(int(SR * 0.6), 0.002, 0.22) * 1.4
+    parts += [at(boom, t0 + 0.02), at(sub, t0 + 0.02), at(highpass(noise(0.08), 2500) * env(int(SR * 0.08), 0.0005, 0.03), t0)]
+    return mix(*parts)
+
+
+# FASE 2: el suelo se rompe — el estallido de warp más grande, una cascada larga de trocitos y un retumbo
+def floor():
+    d = 1.6
+    crack = highpass(noise(0.14), 1800) * env(int(SR * 0.14), 0.0005, 0.05) * 1.6
+    rumble = lowpass(noise(1.2), 120) * env(int(SR * 1.2), 0.01, 0.45) * 1.8
+    parts = [np.zeros(int(SR * d)), crack, rumble]
+    for _ in range(40):
+        t0 = rng.uniform(0.03, 1.2)
+        parts.append(at(tink(rng.uniform(1500, 6500), 0.11, rng.uniform(0.15, 0.5) * (1.25 - t0)), t0))
+    return mix(*parts)
+
+
 if __name__ == '__main__':
     only = set(sys.argv[1:])
     print('Sonidos del Espejo:')
     for name, fn in (('warp', warp), ('appear', appear), ('portal', portal),
                      ('glass_warn', glass_warn), ('glass_rise', glass_rise), ('glass_hit', glass_hit),
-                     ('fake', fake), ('skip', skip)):
+                     ('fake', fake), ('skip', skip), ('twist', twist), ('floor', floor)):
         if only and name not in only: continue
         save(name, fn(), peak={'fake': 0.5}.get(name, 0.95))   # (fake: ancho de banda → más fuerte a igual pico)

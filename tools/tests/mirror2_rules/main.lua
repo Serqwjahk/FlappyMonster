@@ -5,6 +5,14 @@
 --   ganchos_evento  fakeClear → UN evento boss_clear con fake = true; la zona sigue en pelea
 --   ganchos_zona2   un jefe con zone2 = 2 está en las dos zonas; la zona 2 espera (no se da por superada)
 --   ganchos_lluvia  level.helpRain = {zone, food 3, lives 2} → 3 manzanas y 2 vidas cayendo en esa zona en 1 s
+--   falsa           el golpe que lo mataría en la fase 1: 'fake_down', vivo, UN boss_clear falso, lluvia pedida, música callada
+--   falsa_pound     rematado con un ground pound: también 'fake_down' (no queda KO con la vida a 0)
+--   falsa_inmune    tumbado (falsa victoria) no se le hace daño ni cambia de estado
+--   giro            tras fake_down + fake_rest + twist llega a 'break'
+--   suelo           su ground pound del 'break' rompe el suelo de la arena (filas 13-15, cols 92-109) con cambios 'set'
+--   caida           todos caen a la zona 2: pelea, zona 1 superada sin evento, p2, la vida de hp2
+--   caida_muerte    se reaparece en la zona 1 antes de romperse el suelo y en la zona 2 después
+--   derrota         sin fragmento en la falsa; la muerte de verdad en la fase 2 lo suelta y libera la zona 2
 --   arena2          ruta_del_espejo: la zona 2 debajo (cols 92-109, filas 16-26), suelo de cristal (26-28), el Espejo con zone2 = 2, suelo de cámara
 --   tools/tests/run.sh mirror2_rules   (CASE=nombre)
 io.stdout:setvbuf('no')
@@ -172,7 +180,146 @@ function cases.arena2()
         ('cámara: tope fuera %s (fila 15 = %d) · en la zona 2 %s'):format(tostring(maxY), 15 * T - WINDOW_H, tostring(zy)))
 end
 
-local ORDER = { 'ganchos_hp', 'ganchos_falsa', 'ganchos_evento', 'ganchos_zona2', 'ganchos_lluvia', 'arena2' }
+-- La pelea de la fase 1 ya empezada en el nivel real, el jugador de pie en la columna `col` de la arena
+local function fight1(col)
+    local level, es, m = realLevel()
+    local ctl = BossZones.newController(level, es)
+    local pa = PlayerAdventure:new(((col or 96) - 0.5) * T, 12 * T)
+    level.players = { pa }
+    for _ = 1, 40 do pa:update(DT, level) end
+    m.zone.state, m.zone.fought = 'fight', true
+    m:startFight(1)
+    return level, es, m, pa, ctl
+end
+local function stepC(level, es, pa, ctl, evs)
+    step(level, es, pa)
+    for _, ev in ipairs(ctl:update(DT)) do evs[#evs + 1] = { type = ev.type, zone = ev.zone, fake = ev.fake } end
+end
+local function runUntil(level, es, pa, ctl, evs, maxS, cond)
+    for i = 1, math.floor(maxS * 60) do
+        stepC(level, es, pa, ctl, evs)
+        if cond(i) then return true end
+    end
+    return false
+end
+local function kill(m) m.hp, m.inv = 1, 0; m:damage(1, 'stomp') end
+local function countEv(evs, ty, fake)
+    local n = 0
+    for _, ev in ipairs(evs) do if ev.type == ty and (fake == nil or (ev.fake == true) == fake) then n = n + 1 end end
+    return n
+end
+local function inZone(z, x, y) return x >= z.x0 and x <= z.x1 and y >= z.y0 and y <= z.y1 end
+local function zoneById(level, id) for _, z in ipairs(level.bossZones) do if z.id == id then return z end end end
+
+function cases.falsa()
+    local level, es, m, pa, ctl = fight1()
+    kill(m)
+    local rain = level.helpRain
+    local evs = {}
+    stepC(level, es, pa, ctl, evs)
+    check('falsa', m.state == 'fake_down' and m.alive and not m:isDying(),
+        ('estado %s · vivo %s · muriendo %s'):format(m.state, tostring(m.alive), tostring(m:isDying())))
+    check('falsa', countEv(evs, 'boss_clear', true) == 1 and m.zone.state == 'fight',
+        ('boss_clear falso ×%d · zona 1 %s'):format(countEv(evs, 'boss_clear', true), m.zone.state))
+    check('falsa', rain and rain.zone == 1 and (rain.food or 0) > 0 and (rain.lives or 0) > 0,
+        'lluvia pedida: ' .. (rain and ('zona %s, comida %s, vidas %s'):format(rain.zone, rain.food, rain.lives) or 'no'))
+    check('falsa', BossZones.music(level) == BossZones.SILENCE, 'música: ' .. tostring(BossZones.music(level)))
+end
+
+function cases.falsa_pound()
+    local level, es, m, pa = fight1()
+    m.hp, m.inv = 1, 0
+    m:pound(pa)
+    check('falsa_pound', m.state == 'fake_down' and m.alive, ('rematado con ground pound: estado %s'):format(m.state))
+end
+
+function cases.falsa_inmune()
+    local level, es, m, pa, ctl = fight1()
+    kill(m)
+    local evs = {}
+    runUntil(level, es, pa, ctl, evs, 3, function() return m.state == 'fake_rest' end)
+    local hp, st = m.hp, m.state
+    m:stomp(); m:pound(pa)
+    pa.x, pa.y, pa.vy = m.x, m.y - 90, 300                   -- (le cae encima)
+    stepC(level, es, pa, ctl, evs)
+    check('falsa_inmune', st == 'fake_rest' and m.hp == hp and m.state == 'fake_rest' and m.alive,
+        ('tumbado: estado %s → %s · vida %s → %s'):format(st, m.state, tostring(hp), tostring(m.hp)))
+end
+
+function cases.giro()
+    local level, es, m, pa, ctl = fight1()
+    kill(m)
+    local evs, seen = {}, {}
+    local ok = runUntil(level, es, pa, ctl, evs, 9, function() seen[m.state] = true; return m.state == 'break' end)
+    check('giro', ok and seen.fake_rest and seen.twist, ('llega a break=%s · tumbado=%s · giro=%s'):format(
+        tostring(ok), tostring(seen.fake_rest), tostring(seen.twist)))
+end
+
+local function floorGone(level)
+    for c = 92, 109 do for r = 13, 15 do if level:getDef(c, r).collision ~= 'none' then return false end end end
+    return true
+end
+
+function cases.suelo()
+    local level, es, m, pa, ctl = fight1()
+    kill(m)
+    local evs = {}
+    local ok = runUntil(level, es, pa, ctl, evs, 12, function() return floorGone(level) end)
+    local sets = 0
+    for _, b in ipairs(level.brokenQueue or {}) do if b[4] == 'set' and b[2] >= 13 and b[2] <= 15 then sets = sets + 1 end end
+    check('suelo', ok and sets == 18 * 3, ('suelo roto=%s · cambios set=%d (18×3)'):format(tostring(ok), sets))
+end
+
+function cases.caida()
+    local level, es, m, pa, ctl = fight1()
+    kill(m)
+    local evs = {}
+    local z1, z2 = zoneById(level, 1), zoneById(level, 2)
+    local ok = runUntil(level, es, pa, ctl, evs, 16, function() return z2.state == 'fight' end)
+    check('caida', ok and inZone(z2, pa.x, pa.y) and inZone(z2, m.x, m.y),
+        ('zona 2 en pelea=%s · jugador dentro=%s · Espejo dentro=%s'):format(tostring(ok), tostring(inZone(z2, pa.x, pa.y)),
+            tostring(inZone(z2, m.x, m.y))))
+    check('caida', z1.state == 'cleared' and countEv(evs, 'boss_clear') == 1 and countEv(evs, 'boss_start') == 1,
+        ('zona 1 %s · boss_clear ×%d (solo el falso) · boss_start ×%d'):format(z1.state, countEv(evs, 'boss_clear'),
+            countEv(evs, 'boss_start')))
+    check('caida', m.p2 == true and m.zone == z2 and m.hpMax == 10 and m.hp == 10 and m.state == 'fight',
+        ('p2=%s · su zona=%s · vida %s/%s · estado %s'):format(tostring(m.p2), tostring(m.zone and m.zone.id),
+            tostring(m.hp), tostring(m.hpMax), m.state))
+    check('caida', level.eventCheckpointNow == 2, 'punto de control: ' .. tostring(level.eventCheckpointNow))
+end
+
+function cases.caida_muerte()
+    local level, es, m, pa, ctl = fight1()
+    kill(m)
+    local evs = {}
+    local z1, z2 = zoneById(level, 1), zoneById(level, 2)
+    runUntil(level, es, pa, ctl, evs, 9, function() return m.state == 'twist' end)
+    local x, y = BossZones.respawnPoint(level, pa)
+    x, y = x or pa.spawnX, y or pa.spawnY
+    check('caida_muerte', inZone(z1, x, y), ('en el giro reaparece en la zona 1: %d, %d'):format(x, y))
+    runUntil(level, es, pa, ctl, evs, 8, function() return floorGone(level) end)
+    x, y = BossZones.respawnPoint(level, pa)
+    x, y = x or pa.spawnX, y or pa.spawnY
+    check('caida_muerte', inZone(z2, x, y), ('roto el suelo reaparece en la zona 2: %d, %d'):format(x, y))
+end
+
+function cases.derrota()
+    local level, es, m, pa, ctl = fight1()
+    kill(m)
+    local evs = {}
+    local z2 = zoneById(level, 2)
+    local early = false
+    runUntil(level, es, pa, ctl, evs, 16, function() if m:shardDrop() then early = true end; return z2.state == 'fight' end)
+    check('derrota', not early, 'sin fragmento en la falsa victoria ni en la caída')
+    kill(m)
+    local ok = runUntil(level, es, pa, ctl, evs, 12, function() return m.alive == false end)
+    check('derrota', ok and m:shardDrop() and z2.state == 'cleared' and countEv(evs, 'boss_clear', false) == 1,
+        ('muere=%s · fragmento=%s · zona 2 %s · boss_clear de verdad ×%d'):format(tostring(ok), tostring(m:shardDrop()),
+            z2.state, countEv(evs, 'boss_clear', false)))
+end
+
+local ORDER = { 'ganchos_hp', 'ganchos_falsa', 'ganchos_evento', 'ganchos_zona2', 'ganchos_lluvia', 'arena2', 'falsa', 'falsa_pound', 'falsa_inmune', 'giro', 'suelo',
+                'caida', 'caida_muerte', 'derrota' }
 function love.load()
     local only = os.getenv('CASE')
     for _, name in ipairs(ORDER) do

@@ -398,6 +398,7 @@ end
 -- Tiempo de la risa que toca dibujar (estado 'laugh', o el final de la entrada)
 function Mirror:laughTime()
     if self.state == 'laugh' then return self.deadTimer or 0 end
+    if self.state == 'twist' then return self:twistLaughTime() end
     if self.state == 'intro' and self.zone then
         local _, _, _, laughAt = self:introPlan()
         local lt = (self.deadTimer or 0) - laughAt
@@ -408,6 +409,7 @@ end
 
 -- ── Pelea ─────────────────────────────────────────────────────────────────────
 function Mirror:onFightStart(n)
+    if self.p2State then self:startPhase2() end          -- (la pelea de la zona 2: mirror_phase2.lua)
     -- (tras la entrada: el cuerpo de verdad, de pie en su sitio)
     local b = self.body
     b.x, b.y, b.vx, b.vy, b.onGround, b.facing = self.x, self.y, 0, 0, true, self.facing
@@ -421,6 +423,7 @@ function Mirror:updateBoss(dt, level)
     self.clock = self.clock + dt
     self:record(level)
     local b, st = self.body, self.state
+    if self:updatePhase2(dt, level) then return end      -- (la falsa victoria y la caída a la fase 2: mirror_phase2.lua)
 
     -- Cristal roto: tocarlo duele y lo devuelve a una plataforma
     local g = st ~= 'dormant' and self:glass(level)
@@ -922,8 +925,12 @@ function Mirror:hitPlayers(level)
 end
 
 -- Roto (desapareciendo): ni se le toca ni es sólido
-function Mirror:isActive() return self.state ~= 'warp_out' and Boss.isActive(self) end
-function Mirror:isSolidBody() return self.state ~= 'warp_out' and self.state ~= 'portal' and Boss.isSolidBody(self) end
+-- (la falsa victoria y la caída a la fase 2 — Mirror.P2_HOLD —: tampoco)
+function Mirror:isActive() return self.state ~= 'warp_out' and not Mirror.P2_HOLD[self.state] and Boss.isActive(self) end
+function Mirror:isSolidBody()
+    return self.state ~= 'warp_out' and self.state ~= 'portal' and not Mirror.P2_HOLD[self.state] and Boss.isSolidBody(self)
+end
+function Mirror:flashRed() return self.state == 'fake_down' or Boss.flashRed(self) end
 
 -- Aturdido (KO): solo admite un golpe (ver Boss.damage)
 Mirror.stunnable = true
@@ -1099,9 +1106,9 @@ function Mirror:render(camX, camY)
         end
     else
         local img
-        if st == 'dying_fall' then
+        if st == 'dying_fall' or st == 'fake_rest' then
             img = PS.rec('dead')
-        elseif st == 'dying_hold' then
+        elseif st == 'dying_hold' or st == 'fake_down' then
             -- Animación de caída del jugador: brazos arriba / abajo
             img = PS.rec('fall', self.deadTimer or 0)
         elseif self.crouching or self.frame == 5 then
@@ -1122,12 +1129,15 @@ function Mirror:render(camX, camY)
         end
         if self.plainColors then outline(img, x, y, sx, s, ga) end
         PS.draw(img, x, y, 0, sx, s, iw / 2, ih / 2)
-        if st == 'dying_fall' then DeadEyes.draw(x, y, s, f, r, g, bb, 1) end
+        if st == 'dying_fall' or st == 'fake_rest' then DeadEyes.draw(x, y, s, f, r, g, bb, 1) end
     end
     love.graphics.setShader()
     love.graphics.setColor(1, 1, 1, 1)
     if st == 'ko' then PlayerAdventure.drawStunStars(self.x - camX, self.y - camY, nil, 'front') end  -- (delante)
 end
+
+-- La fase 2 (prop zone2): la falsa victoria, el giro, la caída a la arena de cristal
+require('src/world/entities/types/bosses/mirror_phase2')(Mirror, { Boss = Boss, BossZones = BossZones, Entity = Entity })
 
 return {
     name = 'mirror', label = 'Jefe Espejo', category = 'Jefes',

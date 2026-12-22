@@ -143,6 +143,8 @@
     {"id": "glassWarn", "file": "assets/sounds/bosses/mirror/glass_warn.wav", "gain": 0.85, "range": 3, "note": "cristal roto: aviso"},
     {"id": "glassRise", "file": "assets/sounds/bosses/mirror/glass_rise.wav", "gain": 0.72, "range": 3, "note": "cristal roto: salen"},
     {"id": "glassHit", "file": "assets/sounds/bosses/mirror/glass_hit.wav", "gain": 0.72, "note": "cristal roto: tocarlos"},
+    {"id": "mirrorTwist", "file": "assets/sounds/bosses/mirror/twist.wav", "gain": 0.8, "note": "fase 2: la falsa victoria se rompe · no escuchado"},
+    {"id": "mirrorFloorBreak", "file": "assets/sounds/bosses/mirror/floor.wav", "gain": 0.8, "range": 3, "note": "fase 2: el suelo de la arena se hace añicos · no escuchado"},
     {"id": "crowdCheer", "file": "assets/sounds/bosses/groove/cheer.wav", "gain": 0.38, "note": "el público del Cangrejo Groove: le vitorea"},
     {"id": "crowdBoo", "file": "assets/sounds/bosses/groove/boo.wav", "gain": 0.5, "note": "… y le abuchea (tools/sounds/groove.py)"},
     {"id": "megaStep", "file": "assets/sounds/bosses/megacrabby/step.wav", "gain": 0.7, "range": 1.8, "echo": 0.7, "note": "pisada pesada"},

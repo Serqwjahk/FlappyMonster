@@ -128,6 +128,10 @@ function G:updateCustom(dt, level)
     self.zoneRef = self.zoneRef or self:findZone(level)
     local z, p = self.zoneRef, self.props
     local fighting = z ~= nil and z.state == 'fight'
+    -- (su jefe finge su derrota — la fase 2 del Espejo —: como si no hubiera pelea)
+    if fighting then
+        for _, b in ipairs(z.bosses or {}) do if b.holdsArena and b:holdsArena() then fighting = false end end
+    end
     local st = self.state
     self.deadTimer = self.deadTimer + dt
     if not fighting then

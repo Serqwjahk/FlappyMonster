@@ -261,7 +261,8 @@ end
 function Boss:pound(pa)
     local wasStunned = self:isStunned()
     -- Solo aturde si no lo estaba ya (el golpe estando aturdido lo despierta)
-    if self:damage(2, 'pound') and not self:isDying() and not wasStunned then self:onPounded(pa) end
+    -- (con la vida a 0 y vivo es una derrota fingida — holdsDeath —: tampoco se le aturde)
+    if self:damage(2, 'pound') and not self:isDying() and not wasStunned and self.hp > 0 then self:onPounded(pa) end
 end
 function Boss:canBeStomped() return self:isVulnerable() end
 function Boss:canBeKnocked() return self:isVulnerable() and self.inv <= 0 and not self:isStunned() end
@@ -753,6 +754,10 @@ function Boss:bossPhase() return 1 end        -- fase de la pelea (1..): la zona
 function Boss:fightHp() return self.props.hp, self.props.hpPerPlayer end
 function Boss:holdsDeath() return false end
 function Boss:onFakeDefeat() end
+-- (mientras finge su derrota o cae a su segunda zona: la zona no saca sus eventos de arena — el cristal roto — y no suena
+-- música, tampoco entre una zona y otra)
+function Boss:holdsArena() return false end
+function Boss:holdSilence() return false end
 function Boss:isStunned() return false end   -- p. ej. estado 'ko'
 function Boss:endStun() end                  -- se despierta (tras su único golpe)
 function Boss:initBoss() end

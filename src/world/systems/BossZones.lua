@@ -552,6 +552,12 @@ BossZones.SILENCE = '_silencio'
 function BossZones.music(level)
     for _, zz in ipairs(level.bossZones or {}) do
         if zz.state == 'intro' then return BossZones.SILENCE end
+        -- (un jefe que finge su derrota o cae a su segunda zona: callada — Boss:holdSilence —)
+        if zz.state ~= 'cleared' then
+            for _, b in ipairs(zz.bosses or {}) do
+                if b.holdSilence and b:holdSilence() then return BossZones.SILENCE end
+            end
+        end
     end
     local z = BossZones.fighting(level)
     if z then

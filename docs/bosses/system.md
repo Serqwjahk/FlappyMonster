@@ -173,6 +173,8 @@ Generic hooks, used first by the Mirror ([mirror](mirror.md), design [mirror-pha
 - **Help rain** (`types/directors/bossdrops.lua`): a type whose `boss.rain` (a table or a function of the placement)
   says `{ food = n, lives = n }` gets that reserve in the level, in every difficulty; `level.helpRain = { zone = id,
   food = n, lives = n }` drops it at once on distinct cells of the zone. Harness `mirror2_rules` (`ganchos_*`).
+- `Boss:holdsArena()` (the zone's broken glass stays idle) and `Boss:holdSilence()` (`BossZones.music` → SILENCE while
+  any not-cleared zone has such a boss: also between the two zones) while it fakes or falls.
 
 ## Phases and phase blocks
 
