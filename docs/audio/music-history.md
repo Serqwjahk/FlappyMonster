@@ -1323,7 +1323,7 @@ number of bars (about 6-8 s).
   −11.6 LUFS, volume 0.71 → −14.5 in game. Fixed on the way: bass and kick too heavy (36 → 23 % at 63-125 Hz), 40 ms silences in H.
 - NOT listened to by the author. Waiting for the user's verdict, A or B.
 
-### The zone bosses of the Flappy campaign and the Evil Monster (`tools/music/jefes_flappy.py`, 2026-12-22, A installed, waiting for the user's verdict)
+### The zone bosses of the Flappy campaign and the Evil Monster (`tools/music/jefes_flappy.py`, 2026-12-22, A installed; the user likes them, v2 below)
 
 - **Brief** (the user's idea): `tuffi` is from now on the FINAL theme, for the last boss of the campaign. Each zone boss gets its own theme
   with recognisable references to tuffi: hints, not a cover. The user's melody never plays complete in a zone boss. Composed by a fresh agent.
@@ -1342,3 +1342,19 @@ number of bars (about 6-8 s).
 - **Fixed on the way:** the swamp theme was too stepwise (62 % → 36 %); the voice was too loud in the zone bosses (up to 27 % of the energy
   → 16-18 %) and buried in the evil climax; the walking bass clashed with three melodies.
 - NOT listened to by the author.
+
+#### v2 of the zone bosses and the Evil Monster (2026-12-22, 0.6.20, A installed, waiting for the user's verdict)
+
+- **The user on v1, after listening:** "Sobre los temas se me hacen muy buenos, me gustan, el unico problema que hay secciones donde se
+  sienten algo LIGERAMENTE desordenados o que hay pequeños problemas para mantener la melodia "cuerda" son pequeños cambios y ajustes."
+  No section or variant named. Themes, form, keys, tempos and lengths kept.
+- **What was found** (from the scores, not by ear): hardly the melodies (2 to 8 bars changed per track), mostly what surrounds them. (1) Doublings whose octave was chosen
+  NOTE BY NOTE (`n + 12 if n < 79`) jumped inside the phrase: 12 bars in netcopter, 6 in swampsucker. (2) tuffi's cell ran in 3+3+2 without
+  a rest in the lead's register. (3) The tune fell an octave when the saw took over mid-phrase (evil). (4) 3+3+2 turned into a limping
+  2+3+1 in netcopter B's 12/8. (5) The choir covered the lead in the climaxes.
+- **Fixes, now rules:** one octave per section for a doubling; a quoted cell ANSWERS where the melody holds (`responde`); when the lead
+  changes instrument mid-phrase the first one keeps singing at the same pitch; 3+3+2 in 12/8 = three equal notes; choir −2.5 dB.
+  Also a few joins (swamp A2 now climbs into the mouth: a 19-semitone leap became 4). Persecución's melody untouched.
+- **Numbers:** octave jumps 18 bars → 0; voice over accompaniment (300-4000 Hz) in the weak spots: swamp A chorus −0.5 → +0.9, evil A A3
+  0.0 → +1.2, evil B intro −0.4 → +2.0; loops −10.0 LUFS, volume 0.63 unchanged; 0 clashes.
+- v1 previews: `FlappyMonster_pruebas/musica/jefes_flappy/v1/`. v2 NOT listened to by the author.

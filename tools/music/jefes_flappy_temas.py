@@ -27,14 +27,18 @@ def _ev(txt):
 
 
 def a_12(txt):
-    """4/4 → 12/8: el galope (0 2 3) se vuelve tresillo (0 1 2) y las dos corcheas, larga-corta: una tarantela"""
+    """4/4 → 12/8: el galope (0 2 3) se vuelve tresillo (0 1 2) y las dos corcheas, larga-corta: una tarantela.
+    El 3+3+2 (0 3 6) de medio compás, en tres notas iguales (0 2 4): nota a nota salía 2+3+1, que cojea"""
     ev = _ev(txt)
     out = []
     pulso = {}
     for st, n, d in ev: pulso.setdefault(st // 4, set()).add(st % 4)
+    ini = {st for st, n, d in ev}
+    tres = [h for h in (0, 8) if {st - h for st in ini if h <= st < h + 8} == {0, 3, 6}]
     def m(st):
         q, r = divmod(st, 4)
         s = pulso.get(q, set())
+        if st // 8 * 8 in tres and st % 8 in (3, 6): return 6 * (st // 8) + (2 if st % 8 == 3 else 4)
         if r == 0: return 3 * q
         if r == 2: return 3 * q + (1 if 3 in s else 2)
         return 3 * q + (1 if r == 1 else 2)
@@ -105,7 +109,7 @@ N_X2 = ("Gmaj7 F#7 Bm7 A7 G Em F#7 F#7", N_X[1][:5] + [
 # EL GLOBO REVIENTA: el tema, grave y al doble de lento; el GIRO OSCURO (Do mayor, el ♭II) y otra vez a pedalear
 N_D = ("Em Em Bm Bm C C F#7 F#7", [
     "0:G4/4 4:G4/2 6:F#4/2 8:G4/4 12:E4/4", "0:B4/8 8:G4/4 12:E4/4",
-    "0:F#4/4 4:F#4/2 6:G4/2 8:F#4/4 12:D4/4", "0:B4/8 8:D5/8",
+    "0:F#4/4 4:F#4/2 6:G4/2 8:F#4/4 12:D4/2 14:F#4/2", "0:B4/8 8:D5/8",
     "0:C5/4 4:C5/2 6:B4/2 8:C5/4 12:G4/4", "0:E5/8 8:C5/4 12:E5/4",
     "0:F#4/2 2:F#4/1 3:F#4/1 4:A#4/2 6:C#5/2 8:E5/2 10:E5/1 11:E5/1 12:F#5/2 14:A#5/2",
     "0:C#6/2 2:C#6/1 3:C#6/1 4:E6/4"])
@@ -137,13 +141,13 @@ S_A8 = ["0:G4/2 2:G4/1 3:Bb4/2 5:D5/4 9:C5/2 11:Bb4/1", "0:G4/5 6:D4/2 8:D4/1 9:
         "0:C5/2 2:C5/1 3:E5/2 5:G5/4 9:F5/2 11:E5/1", "0:D5/5 6:Bb4/2 8:C5/1 9:D5/3",
         "0:Eb5/2 2:F5/1 3:G5/2 5:Bb5/4 9:A5/2 11:G5/1", "0:Eb5/5 6:G5/2 8:Eb5/1 9:C5/3",
         "0:D5/2 2:E5/1 3:F#5/2 5:A5/4 9:G5/2 11:F#5/1", "0:D5/5 6:C5/2 8:Bb4/1 9:A4/3"]
-S_A2 = S_A8[:6] + ["0:C5/2 2:D5/1 3:F#5/2 5:A5/4 9:C6/2 11:A5/1", "0:G5/5 6:D5/2 8:Bb4/1 9:G4/3"]
+S_A2 = S_A8[:6] + ["0:C5/2 2:D5/1 3:F#5/2 5:A5/4 9:C6/2 11:A5/1", "0:G5/5 6:D5/2 8:G5/1 9:Bb5/3"]
 S_CH1 = "Gm Gm C Gm Eb Cm D7 D7"
 S_CH2 = "Gm Gm C Gm Eb Cm D7 Gm"
 # LA BOCA: los acordes de tuffi (VI V i VII) y su arpegio TRAGADO: del revés, de la 7ª a la raíz (Re-Si♭-Sol-Mi♭)
 S_S1 = ("Ebmaj7 D7 Gm7 F7 Ebmaj7 Cm7 D7 D7", [
     "0:D6/5 5:Bb5/1 6:G5/3 9:Eb5/3", "0:C6/5 5:A5/1 6:F#5/3 9:D5/3",
-    "0:Bb5/5 5:G5/1 6:D5/3 9:G5/3", "0:F5/5 5:A5/1 6:C6/3 9:F5/3",
+    "0:Bb5/5 5:G5/1 6:D5/3 9:G5/3", "0:F5/5 5:A5/1 6:C6/6",
     "0:G5/3 3:Bb5/3 6:D6/5 11:C6/1", "0:Bb5/3 3:G5/3 6:Eb5/3 9:G5/3",
     "0:F#5/3 3:A5/3 6:C6/5 11:Bb5/1", "0:A5/9"])
 S_S2 = ("Ebmaj7 D7 Gm7 F7 Ebmaj7 Cm7 D7 D7", S_S1[1][:4] + [
@@ -191,7 +195,7 @@ E_CHA = "Cm Ab Bb G Cm Ab Fm|G Cm"
 E_CHA7 = "Cm Abmaj7 Bb G7 Cm Abmaj7 Fm|G7 Cm"                         # (los mismos, con las séptimas de tuffi)
 E_CHB = "Fm Cm Ab G Fm Cm Ab|G Cm"
 # la ALARMA (dos notas que se alternan): la de Persecución, sobre un Do que no se mueve para que el bajo pueda bajar debajo
-ALM = ["0:G5/2 4:C5/2 8:G5/2 12:C6/4", "0:Ab5/2 4:C5/2 8:Ab5/2 12:C6/4", "0:F5/2 4:C5/2 8:F5/2 12:C6/4", "0:G5/2 4:C5/2 8:Eb5/2 12:C6/4"]
+ALM = ["0:G5/2 4:C5/2 8:G5/2 12:C6/4", "0:Ab5/2 4:C5/2 8:Ab5/2 12:C6/4", "0:F5/2 4:C5/2 8:F5/2 12:C6/4", "0:G5/2 4:C5/2 8:G5/2 12:C6/4"]
 # los dos primeros compases de tuffi, tal cual (transportados)
 TF1 = "0:Ab4/2 2:C5/2 4:G5/2 6:Ab4/2 8:C5/2 10:G5/2 12:Ab4/2 14:C5/2"
 TF2 = "0:G4/2 2:B4/2 4:F5/2 6:G4/2 8:B4/2 10:F5/2 12:Ab5/2 14:G5/2"
@@ -223,7 +227,7 @@ E_C2 = ("Abmaj7 G7 Cm7 Bb7 Abmaj7 G7 Fm|G7 Cm", [
 # B "duelo": Persecución ataca (compases 1 3 5 7) y tuffi contesta (2 4 6), con los acordes de Persecución: su La♭ y su
 # Sol son los dos primeros acordes de tuffi
 E_DU = [XA[0], TF1[:-len("14:C5/2")] + "14:Eb5/2", XA[2], TF2, XA[4],
-        "0:Ab5/2 2:C6/2 4:G6/2 6:Ab5/2 8:C6/2 10:Eb6/4 14:Ab5/2", XA[6]]
+        "0:Ab4/2 2:C5/2 4:G5/2 6:Ab4/2 8:C5/2 10:Eb5/4 14:Ab5/2", XA[6]]
 
 
 def evil(v):

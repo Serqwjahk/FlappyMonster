@@ -17,8 +17,9 @@
 #   lento; giro oscuro Do mayor) · A3 8 · C 8 el estribillo · R 8 (acaba igual que la intro).
 #   TUFFI: · A: la hélice (semicorcheas flojas del pulso) ES la célula (1) sobre los acordes propios: casi no se nota
 #          · X: los acordes (2) y la célula en notas LARGAS en la melodía (Sol-Si-Fa# · Si-Re-La); la campana la toca a su
-#            velocidad solo en los compases 1-2 y 5-6 de cada frase (nunca la frase entera); el bajo (3) en los 4 y 12
-#          · C: los acordes (2) y la célula en la hélice, a toda velocidad; la campana en 1-2; el bajo (3) en el 4
+#            velocidad en los compases 1-2 y 5-6 de cada frase, solo en el medio compás en que la melodía se queda quieta;
+#            el bajo (3) en los 4 y 12
+#          · C: los acordes (2) y la célula dentro del galope, en la MELODÍA (Sol Sol-Si Fa#); el bajo (3) en el 4
 #   A "hélice" (la de la casa): pulso del 2A03 y sierra; 4/4.   B "circo": la misma melodía en 12/8 (el galope hecho
 #   tarantela), pulso con xilófono, acordeón y tuba.
 #
@@ -28,8 +29,8 @@
 #   Forma 8 + 68 compases (14,2 + 120,9 s): intro (el motor tose y arranca) · A 16 · S 16 la boca (a medio tiempo, luego
 #   entero) · T 8 la tos (paradas) · P 8 la bolsa rota (el tema abajo del todo; giro oscuro La♭) · C 16 estribillo · R 4.
 #   TUFFI: · S: los acordes (2); la melodía es la célula TRAGADA, del revés (7ª-5ª-3ª-1ª: Re Si♭ Sol Mi♭) y la caña la toca
-#            del derecho en tresillos (Mi♭-Sol-Re); el bajo (3) en los compases 4 y 12, a la fuerza en seis partes iguales
-#          · C: la caña con la célula en tresillos, más arriba, solo donde la melodía deja sitio
+#            del derecho en tresillos (Mi♭-Sol-Re) cuando la melodía se queda quieta; el bajo (3) en los compases 4 y 12, a la fuerza en seis partes iguales
+#          · C: la caña con la célula en tresillos, más arriba, solo bajo las notas largas (compases 3, 4 y 8; en C2, 3 4 7 8)
 #   A "resoplido" (la de la casa): sierra ronca, órgano a contratiempo, güiro; 12/8.   B "lodazal": la misma melodía en 4/4 a
 #   140 (el ritmo de la zona, 0·4·7·12·15), caja solo en el 3, el motor (sierra que vibra a tirones) y clavinete.
 #
@@ -38,14 +39,22 @@
 #   de corcheas que no para, su máquina metálica y su alarma.
 #   Forma 8 + 72 compases (11,4 + 102,9 s): intro · A 16 · B 8 · T 8 tuffi asoma · D 8 la alarma · A3 8 · C 16 la fusión · R 8.
 #   TUFFI: · intro y R: la célula a paso de gigante en las trompas (La♭-Do-Sol, Sol-Si-Fa), y Persecución contesta
-#          · A2 y A3: el arpegio (1) en corcheas, de contramelodía, sobre los acordes de Persecución
+#          · A2 y A3: el arpegio (1) en corcheas CONTESTA a Persecución en la mitad del compás en que ella se queda quieta
 #          · T: los DOS primeros compases de tuffi tal cual (La♭-Do-Sol…, Sol-Si-Fa…) y Persecución se los quita; luego la
 #            célula en 3+3+2
 #          · el bajo (3): debajo de la alarma (D), cuatro veces, y en los compases 4 y 8 de T y el 4 de C y de C2
-#          · C: LA FUSIÓN: la melodía de Persecución sobre los acordes de tuffi (2), con el arpegio y los golpes 0 6 12
+#          · C: LA FUSIÓN: la melodía de Persecución sobre los acordes de tuffi (2), con el arpegio de respuesta y los golpes 0 6 12
 #   A "persecución" (la de la casa): la voz en la sierra; tuffi, por debajo.   B "duelo": en A2 y A3 se turnan compás a compás
 #   (Persecución ataca, tuffi contesta: su La♭ y su Sol son los dos primeros acordes de tuffi), el pulso con eco canta y la
 #   banda va en el 3+3+2 de tuffi.
+#
+# v2 (2026-12-22). El usuario, tras oírlas: "muy buenos, me gustan"; en algunas secciones, ligeramente desordenados o con
+#   pequeños problemas para mantener la melodía cuerda. Lo encontrado (y lo que hay que respetar al tocar esto):
+#   · los doblajes van a UNA octava por sección; elegirla nota a nota (n+12 si n < 79…) hacía saltar la línea en la frase
+#   · la célula de tuffi no suena sin parar en el registro de la voz: CONTESTA (`responde`) donde la melodía se queda quieta
+#   · si la melodía cambia de instrumento a media frase, el que cantaba sigue debajo, a la misma altura
+#   · en 12/8, el 3+3+2 son tres notas iguales (`a_12`)
+#   Lo cambiado, con sus tiempos: CAMBIOS (sale en el LEEME). La v1: FlappyMonster_pruebas/musica/jefes_flappy/v1/
 #
 #   ~/.venvs/fm-music/bin/python tools/music/jefes_flappy.py [pista ...] [A B] → previas en
 #                                       FlappyMonster_pruebas/musica/jefes_flappy/ (+ LEEME.txt con todo)
@@ -173,13 +182,23 @@ def celula(sg, R, b, chan, inst, lo, cada, parte, vs=1.0, desde=0, hasta=None, g
     for i, st in enumerate(range(desde, hasta, cada)):
         c = sg.chord(b, st)
         r = lo + (c[0] - lo) % 12
-        j = ((st // cada) % (8 if R.S == 16 else 3)) % 3
+        j = (i % (8 if R.S == 16 else 3)) % 3                        # (cuenta desde donde entra: siempre empieza por la 1ª)
         n = r + (0, c[1][1], septima(sg, c))[j]
         R.citas[parte + '/pedidas'] += 1
         if R.rz(b, st, n, cada): continue
         R.citas[parte + '/tocadas'] += 1
         v = vs * (1.0 if j == 0 or not acento else 0.8)
         R.chip(chan, b, st, n, cada, dict(inst, vol=[x * v for x in inst['vol']], sus=inst['sus'] * v), q=q, gate=gate, release=2)
+
+
+def responde(sg, R, b, *a, minimo=None, **kw):
+    """la célula como RESPUESTA: solo en la mitad del compás donde la melodía se queda en su nota más larga (≥ `minimo` pasos;
+    si no la hay, calla). Sin parar y en el registro de la voz se oían dos melodías a la vez con acentos distintos"""
+    ms = [(d, st) for bb, st, n, d in sg.mel if bb == b]
+    if not ms or max(ms)[0] < (minimo or R.B): return
+    d, st = max(ms)
+    h = R.S // 2 if st + d / 2 >= R.S / 2 else 0
+    celula(sg, R, b, *a, desde=h, hasta=h + R.S // 2, **kw)
 
 
 def raiz(sg, b, st, base):
@@ -224,14 +243,14 @@ def net_voz(sg, R, v):
         if tag in ('intro', 'R'):                                    # la fanfarria: trompeta con sordina de chip
             R.gm('horn', TRUMPET, b, st, n, d, 104, gate=0.85)
             R.chip('sawlead', b, st, n - 12, d, I_SIERRA, q=F.q_saw, release=2, gate=0.85)
-            if tag == 'R': R.chip('dbl', b, st, n + 12 if n < 84 else n, d, J.I_DBL, release=2)
+            if tag == 'R': R.chip('dbl', b, st, n + 12, d, J.I_DBL, release=2)
             continue
         if tag == 'L' and k % 2 == 0 and k < 8:                      # la risa
             R.chip('lead', b, st, n, d, I_RISA, release=1, gate=0.8)
             if v == 'B': R.gm('xilo', XYLO, b, st, n, d, 100, gate=0.8)
             continue
         if tag == 'D' and k <= 6:                                    # grave: el fagot del N163 y la sierra
-            R.chip('sawlead', b, st, n - 12 if n >= 67 else n, d, I_RONCA, q=F.q_saw, release=3)
+            R.chip('sawlead', b, st, n - 12 if v == 'A' else n, d, I_RONCA, q=F.q_saw, release=3)     # (siempre la misma octava)
             if v == 'B': R.gm('tuba', TUBA, b, st, n - 12, d, 104, gate=0.9)
             else: R.chip('fagot', b, st, n, d, I_FAGOT, q=F.q_n163, release=3)
             continue
@@ -239,7 +258,7 @@ def net_voz(sg, R, v):
         R.chip('lead', b, st, n, d, I_VOZ, release=2, gate=corto)
         if v == 'B' and tag[0] in 'ALC': R.gm('xilo', XYLO, b, st, n, d, 104, gate=0.9)
         if fuerte or tag == 'X' or (v == 'A' and tag[0] == 'A'): R.chip('sawlead', b, st, n - 12, d, I_SIERRA, q=F.q_saw, release=2, gate=corto)
-        if tag in ('A3', 'C'): R.chip('dbl', b, st, n + 12 if n < 79 else n, d, J.I_DBL, release=2)
+        if tag in ('A3', 'C'): R.chip('dbl', b, st, n + 12 if tag == 'A3' else n, d, J.I_DBL, release=2)   # (una octava por sección, no por nota)
 
 
 def net_bajo(sg, R, b, galope):
@@ -346,7 +365,7 @@ def net_banda(sg, R, v):
             else:
                 r = raiz(sg, b, 0, NB)
                 for q in (0, 2): R.sl(b, R.p(q), r, 2, 96); R.kick(b, R.p(q), 0.8)
-                pah(82)
+                pah(82 if circo or k == L else 60)                   # (debajo del ja-ja)
                 if k == L: R.redoble(b, R.S // 2, 0.3, 0.9)
             for q in range(4): R.hat(b, R.p(q, 2), HAT_F)
             helice(sg, R, b, 0.8, 'helice')
@@ -366,7 +385,7 @@ def net_banda(sg, R, v):
                 for i in range(4): R.dr('toms', b, R.p(1) + i, TOM_L + 7 - 2 * i, 96 - 8 * i)
                 continue
             # (solo en 1-2 y 5-6: la mitad de su frase, y se calla; entera, sonaría la melodía del usuario seguida)
-            if k in (1, 2, 5, 6): celula(sg, R, b, 'cita', I_CAMPANA, 74, 2 if R.S == 16 else 1, 'travesia', 1.0)
+            if k in (1, 2, 5, 6): responde(sg, R, b, 'cita', I_CAMPANA, 74, 2 if R.S == 16 else 1, 'travesia', 1.0)
             if lleno: net_bateria(sg, R, b, 2, k)
             else:                                                    # (planea: la caja en el 3)
                 R.kick(b, 0); R.kick(b, R.p(1, 2), 0.7); R.snare(b, R.p(2), 0.9)
@@ -403,8 +422,7 @@ def net_banda(sg, R, v):
             for q in range(4):
                 for g in R.gal: R.quinta(b, R.p(q, g), 1 if g else R.gal[1], 100 if g == 0 else 80, 0.85 if g == 0 else 0.5)
             for q in (0, 1): R.acorde('stab', BRASS, b, R.p(q), 1, 100, 54, gate=0.7)      # (los golpes de la célula)
-            helice(sg, R, b, 1.3, 'estribillo')                      # (la célula a toda velocidad, como en el solo de tuffi)
-            if k in (1, 2): celula(sg, R, b, 'cita', I_CAMPANA, 74, 2 if R.S == 16 else 1, 'estribillo', 0.9)
+            helice(sg, R, b, 0.8, 'estribillo')                      # (floja: la célula la canta aquí la melodía)
             if k in (1, 5): R.crash(b); R.golpe(b); R.timp(b, 0, 7, 4, 114)
             if circo: pah(80)
             if k == L: R.toms(b, 92)
@@ -431,7 +449,7 @@ def sw_voz(sg, R, v):
             continue
         R.chip('lead', b, st, n, d, I_VOZ, release=3)
         R.chip('sawlead', b, st, n - 12, d, I_RONCA, q=F.q_saw, release=3)
-        if tag in ('C2',) or (tag == 'S2') or tag == 'P': R.chip('dbl', b, st, n + 12 if n < 79 else n, d, J.I_DBL, release=2)
+        if tag in ('C2',) or (tag == 'S2') or tag == 'P': R.chip('dbl', b, st, n, d, J.I_DBL, release=2)
         if v == 'B' and tag in ('C', 'C2'): R.gm('bari', BARI, b, st, n - 24, d, 100, gate=0.92)
 
 
@@ -547,7 +565,7 @@ def sw_banda(sg, R, v):
                 R.sl(b, 0, r, g(5), 110); R.sl(b, g(5), r + 12, g(6) - g(5), 98); R.sl(b, g(6), r + 7, g(3), 100)
                 if not fin: R.sl(b, g(9), acercarse(sg, R, b, g(9), g(3), SB), g(3), 98)
             motor(sg, R, b, (0.6 + 0.05 * k) * (0.8 if lleno else 1.0), TIRON if k % 4 else RESOPLA)
-            if not fin: celula(sg, R, b, 'cana', I_CANA, 63, 1 if R.S == 12 else 2, 'boca', 1.0, gate=0.8)
+            if not fin: responde(sg, R, b, 'cana', I_CANA, 63, 1 if R.S == 12 else 2, 'boca', 1.0, gate=0.8)
             R.colchon(b); R.colchon(b, 'trem', TREM, 62 + (12 if lleno else 0) + k)
             if lleno: R.colchon(b, 'coro', CHOIR, 72, 57); contra(84)
             sw_bateria(sg, R, b, 2 if lleno else 1, k, v, medio=not lleno)
@@ -590,7 +608,7 @@ def sw_banda(sg, R, v):
             if tag == 'C2' or v == 'B':
                 for st in (0, 2, 3, 5, 6, 8, 9, 11): R.quinta(b, g(st), g(st + 1) - g(st), 98 if st % 3 == 0 else 76, 0.8 if st % 3 == 0 else 0.5)
             for st in (0, 5): R.acorde('stab', BRASS, b, g(st), 1, 98, 54, gate=0.7)
-            celula(sg, R, b, 'cana', I_CANA, 75, 1 if R.S == 12 else 2, 'estribillo', 0.8, gate=0.7)
+            responde(sg, R, b, 'cana', I_CANA, 75, 1 if R.S == 12 else 2, 'estribillo', 0.8, gate=0.7, minimo=R.B + 1)
             if k in (1, 5): R.crash(b); R.timp(b, 0, sg.chord(b, 0)[0], 4, 114)
             if k == 1: R.golpe(b)
             if k == L: R.toms(b, 92)
@@ -609,7 +627,9 @@ def ev_voz(sg, R, v):
                 if v == 'B': R.chip('cita', b, st, n + 12, d, I_CAMPANA, q=F.q_n163, release=4)
                 else: R.chip('fan', b, st, n - 12, d, I_SIERRA, q=F.q_saw, release=3)
             if k >= 5 or tag == 'R': R.chip('sawlead', b, st, n - 12, d, I_SIERRA, q=F.q_saw, release=3)
-            if k >= 5: R.chip('dbl', b, st, n, d, J.I_DBL, release=2)
+            if k >= 5:
+                R.chip('dbl', b, st, n, d, J.I_DBL, release=2)
+                if k < 8: R.chip('lead', b, st, n, d, I_VOZ, release=2)      # (sigue a la altura de las trompas)
             continue
         # quién habla: tuffi (el pulso) o Persecución (la sierra)
         tuffi = (tag == 'T' and k <= 2) or (v == 'B' and tag in ('A2', 'A3') and k in (2, 4, 6))
@@ -626,7 +646,7 @@ def ev_voz(sg, R, v):
             R.chip('dbl', b, st, n, d, J.I_DBL, release=2)
         else:                                                        # (B: canta el pulso con su eco)
             R.chip('lead', b, st, n, d, I_VOZ, release=2)
-        if fuerte: R.chip('lead', b, st, n, d, I_VOZ, release=2)
+        if fuerte or tag == 'T' or (v == 'B' and tag == 'A2'): R.chip('lead', b, st, n, d, I_VOZ, release=2)      # (T, y A2 en la B: el pulso no suelta la melodía; la sierra marca a Persecución)
 
 
 def ev_bajo(sg, R, b, v, modo='corcheas'):
@@ -674,10 +694,10 @@ def ev_banda(sg, R, v):
         tag, k, L = sg.tag[b - 1], sg.pos[b - 1], sg.slen[b - 1]
         if k == L and tag in ('intro', 'R'): ev_final(sg, R, b); continue
         chug = lambda vel: [R.quinta(b, st, 2, vel if st in (0, 6, 12) else vel - 22, 0.85 if st in (0, 6, 12) else 0.45) for st in range(0, 16, 2)]
-        arp = lambda parte, vs, lo=67: celula(sg, R, b, 'arp', I_ARP, lo, 2, parte, vs, gate=0.8, q=F.q_pulse)
+        arp = lambda parte, vs, lo=67: responde(sg, R, b, 'arp', I_ARP, lo, 2, parte, vs, gate=0.8, q=F.q_pulse)
         if tag in ('intro', 'R'):
             lleno = tag == 'R'
-            R.colchon(b, 'coro', CHOIR, 70 + 2 * k, 57); R.colchon(b, 'trem', TREM, 68 + 2 * k)
+            R.colchon(b, 'coro', CHOIR, 60 + 2 * k, 57); R.colchon(b, 'trem', TREM, 64 + 2 * k)
             if k <= 4 and not lleno:
                 r = raiz(sg, b, 0, EB)
                 R.sl(b, 0, r, 6, 108); R.sl(b, 6, r + 12, 2, 96); R.sl(b, 8, r, 6, 104); R.sl(b, 14, r + 7, 2, 92)
@@ -693,7 +713,7 @@ def ev_banda(sg, R, v):
         elif tag in ('A', 'A2', 'A3'):
             ev_bajo(sg, R, b, v)
             ev_bateria(sg, R, b, {'A': 1, 'A2': 2, 'A3': 3}[tag], k, v)
-            ev_quintas(sg, R, b, 96 if tag != 'A3' else 102)
+            ev_quintas(sg, R, b, 96 if tag != 'A3' else 90)
             if tag == 'A':                                           # el acento de Persecución: 5ª y raíz, flojo, donde calla
                 f = ultima(sg, b)
                 if f <= 14: [R.chip('burb', b, st, 67 + (sg.chord(b, st)[0] + (7 if i % 2 == 0 else 0) - 67) % 12, 2, W.I_SOFTACC, q=F.q_n163, gate=0.8)
@@ -722,7 +742,7 @@ def ev_banda(sg, R, v):
                 if k == 2: R.redoble(b, 12, 0.4, 0.9)
             R.colchon(b, 'trem', TREM, 70 + 2 * k)
             for st in (0, 6, 12) if k > 2 else (): R.acorde('stab2', BRASS, b, st, 2, 94, 54, gate=0.6)
-            if k >= 5: arp('asoma', 0.8); R.colchon(b, 'coro', CHOIR, 72, 57)
+            if k >= 5: R.colchon(b, 'coro', CHOIR, 72, 57)            # (sin arpegio: la célula en 3+3+2 la canta la melodía)
             if k in (1, 5): R.crash(b); R.timp(b, 0, 8, 4, 112)
             if k == 1: R.golpe(b)
             if k == L: R.toms(b, 90)
@@ -739,7 +759,7 @@ def ev_banda(sg, R, v):
                 if k >= 3: R.snare(b, 8, 0.8)
                 for st in range(0, 16, 2): R.hat(b, st, [4, 1] if st % 4 else [5, 2], 2, 1)
                 R.colchon(b, 'trem', TREM, 58 + 3 * k)
-                if k >= 5: R.colchon(b, 'coro', CHOIR, 72, 57)
+                if k >= 5: R.colchon(b, 'coro', CHOIR, 60, 57)
                 if k == 5: R.golpe(b); R.crash(b); R.timp(b, 0, 1, 8, 116)          # (Re♭: el giro oscuro)
                 if k == 1: R.crash(b)
             else:
@@ -761,12 +781,12 @@ ARREGLO = {'netcopter_boss': (net_voz, net_banda), 'swampsucker_boss': (sw_voz, 
 
 # ══ LA MEZCLA (dB frente a la voz; lo que no es voz sube además BACKING) ════════════════════════════════════════════
 LV0 = {'lead': 0, 'sawlead': -2, 'horn': -1, 'fan': -6, 'dbl': -11, 'xilo': -8, 'bari': -8, 'tuba': -8, 'fagot': -5,
-       'cita': -7, 'cana': -8, 'arp': -9, 'helice': -14, 'motor': -10, 'burb': -13, 'pad': -11, 'trem': -10, 'coro': -9, 'gtr': -9,
+       'cita': -7, 'cana': -8, 'arp': -9, 'helice': -14, 'motor': -10, 'burb': -13, 'pad': -11, 'trem': -10, 'coro': -11.5, 'gtr': -9,
        'pizz': -8, 'acord': -10, 'organ': -9, 'clav': -10, 'stab': -9, 'stab2': -9, 'hit': -6, 'fagotgm': -10,
        'bass': -2, 'kick': -1, 'snare': 0, 'hat': -10, 'metal': -10, 'tos': -6, 'crash': -7, 'timp': -4, 'taiko': -7, 'toms': -5, 'guiro': -13, 'revcym': -9}
 LV = {'netcopter_boss': {'A': {'lead': -2, 'sawlead': -4}, 'B': {'lead': -2, 'sawlead': -4}},
       'swampsucker_boss': {'A': {'lead': -2.7, 'sawlead': -4.7, 'cana': -9, 'gtr': -10.5}, 'B': {'lead': -2.5, 'sawlead': -4.5, 'bari': -9, 'gtr': -11, 'cana': -9}},
-      'evil_monster_boss': {'A': {'lead': -2, 'sawlead': -1.5, 'snare': -1, 'gtr': -10.5, 'dbl': -12, 'arp': -9.5}, 'B': {'lead': -1, 'sawlead': -2, 'snare': -1}}}
+      'evil_monster_boss': {'A': {'lead': -2, 'sawlead': -1.5, 'snare': -1, 'gtr': -10.5, 'dbl': -12, 'arp': -9.5}, 'B': {'lead': -1.8, 'sawlead': -2.4, 'snare': -1, 'gtr': -10.5}}}
 VOZ_G = ('lead', 'sawlead', 'horn')
 DOBLES = ('fagot', 'dbl', 'xilo', 'bari', 'fan')                       # (tocan la melodía)
 BAT_G = ('kick', 'snare', 'hat', 'metal', 'tos', 'crash', 'timp', 'taiko', 'toms', 'guiro', 'revcym')
@@ -967,13 +987,40 @@ PARTES = {
 }
 
 
+CAMBIOS = '''QUÉ HA CAMBIADO EN LA v2 (la de antes está en la carpeta v1/, con los mismos nombres)
+Mismos temas, forma, tonos, tempos y duraciones. Tiempos de la previa (A / B cuando no coinciden).
+
+  Cacharro Volador
+   0:37 0:40 0:43  la risa: el acompañamiento, más flojo debajo del ja-ja (solo A)
+   0:48 y 1:00     la travesía: la campana (tuffi) ya no toca encima de la melodía; contesta cuando se queda quieta
+   1:12 - 1:21     el globo revienta: la sierra saltaba de octava de una nota a otra; ahora va siempre en la misma
+   1:16            una nota más para subir a la frase siguiente sin salto
+   1:24 y 1:52     vuelve el tema / fanfarria: lo mismo con la voz aguda que dobla la melodía
+   1:36            estribillo: fuera la campana y la hélice más floja (peleaban con el galope)
+   0:46 0:54 1:06 1:45   solo B: el ritmo de tres notas cojeaba al pasarlo a tarantela; ahora son iguales
+  Tragalodos
+   0:41 / 0:39     el final del tema sube hacia la boca (antes caía y había un salto enorme)
+   0:43 - 1:11 / 0:41 - 1:09   la boca: la caña (tuffi) contesta en vez de sonar sin parar; la voz que dobla no salta de octava
+   0:48 y 1:02 / 0:46 y 1:00   la primera mitad de la frase acaba en una nota larga, en vez de caer
+   1:40 - 2:08 / 1:36 - 2:03   estribillo: la caña solo bajo las notas largas; coro más flojo
+  Ajuste de Cuentas
+   0:06 y 1:49     cuando contesta Persecución, la melodía ya no baja de octava; coro más flojo
+   0:23 y 1:09     el arpegio de tuffi contesta a Persecución en vez de sonar encima
+   0:49 - 0:57     tuffi asoma: el pulso sigue cantando cuando entra la sierra; sin arpegio cruzado
+   1:01            la alarma: el cuarto compás, igual que el primero
+   1:20 - 1:43     la fusión: el arpegio solo contesta; coro más flojo
+   0:23 0:30 1:16  solo B: el pulso canta los dos papeles del duelo, y la tercera respuesta de tuffi va a la altura de las otras
+  (Las melodías de Persecución no se han tocado.)
+'''
+
+
 def leeme():
     t = ['TEMAS DE LOS JEFES FLAPPY Y DEL MONSTRUO MALVADO — previas A y B', '',
-         'NO SE HAN ESCUCHADO: comprobados solo con números. El oído es el tuyo.', '',
+         'El compositor NO LOS HA ESCUCHADO: comprobados solo con números. El oído es el tuyo.', '',
          'La idea: tuffi queda para el jefe final; cada jefe tiene su tema y cita trozos de tuffi (su arpegio de tres notas, sus',
          'acordes y tu bajo que baja). A = la recomendada (estilo de la casa, instalada en assets) · B = más atrevida.', '',
          'ARCHIVOS: <pista>_<variante>_preview.ogg / .mp3 (intro + el bucle dos veces), _costura.ogg (fin del bucle → principio),',
-         '_intro.ogg y _loop.ogg (como en el juego), .mid.', '']
+         '_intro.ogg y _loop.ogg (como en el juego), .mid.', '', CAMBIOS]
     dif = {'netcopter_boss': ('Redcóptero (Valle). Si menor, 160.', 'A hélice: 4/4 a galope, pulso y sierra de consola.', 'B circo: la misma melodía en tarantela (12/8), con xilófono, acordeón y tuba.'),
            'swampsucker_boss': ('Chupaciénagas (Pantano). Sol menor.', 'A resoplido: 12/8 a 135, balanceo pesado, sierra ronca, órgano y güiro.', 'B lodazal: 4/4 a 140, la caja solo en el 3, motor a tirones, saxo barítono y clavinete.'),
            'evil_monster_boss': ('El Monstruo Malvado (final de isla). Remezcla de Persecución, Do menor, 168.', 'A persecución: manda Persecución; tuffi por debajo y en la fusión final.', 'B duelo: Persecución y tuffi se turnan compás a compás; batería rota y bajo en 3+3+2.')}
