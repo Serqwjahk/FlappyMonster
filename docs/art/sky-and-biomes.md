@@ -123,6 +123,19 @@ Own gradients: grey-green day with a yellowish haze, ochre dusk, dark green nigh
 - Light and muted, so the near-black trunks of the playfield read in front. Island for island-dependent art: none listed (`pradera`).
 - Used by `pantano_1-3` and the `_flappy_pantano` fixture. Not judged by a person yet.
 
+## Desert biome (0.6.27)
+
+The DESERT (zone 3 of the Flappy campaign, [design](../design/flappy-zone-3-desert.md)) gets its own surface sky, **`desert`** ("Desierto" in the
+editor). Art from `tools/art/world/make_desert_sky.py` (same pattern as the Swamp's; preview by default in
+`FlappyMonster_pruebas/desierto/fondo/`; `--apply` never overwrites and APPENDS frames 27-29 `desert_day/dusk/night` to `gradients.png`).
+Own gradients: turquoise day with a cream haze, violet-to-peach dusk, blue night.
+- `desert_far` (0.08): pale mauve mesas and two pyramids over distant dunes.
+- `desert_mid` (0.2): half-buried ruins (a broken arch, a temple, a leaning obelisk) in dusty pink dunes.
+- `desert_near` (0.38): near dunes with wind ripples, cacti with pink figs (the zone's food), fallen blocks.
+- **Mauve and pink, never ochre:** ochre belongs to what you play with (columns, curtains, mirages, storm). And **no lone standing column**: the zone
+  has false columns, and the background must not look like one more.
+- Used by `desierto_1-3` and the `_flappy_desierto` fixture. Not judged by a person yet.
+
 ## Starway sky (2026-11-14)
 
 The sky of the special level Starway / Vía Estelar (the [beep blocks](../design/beep-blocks.md) level): surface biome

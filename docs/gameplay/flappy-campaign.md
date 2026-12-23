@@ -487,7 +487,7 @@ power-ups (`DebugMenuState`, `args.powerups`). Flappy only; `Protocol.VERSION` 1
 
 ## The Desert's stages (0.6.26)
 
-Generator `tools/levelgen/levels_flappy_desierto.py`; in `Zones.PENDING`, played from Free Play (FLAPPY tab). Valley background, music and food for now. The
+Generator `tools/levelgen/levels_flappy_desierto.py`; in `Zones.PENDING`, played from Free Play (FLAPPY tab). Its own `desert` sky since 0.6.27; Valley music and food for now. The
 Swamp's rules, plus these, checked by `flappy_campaign CASE=desierto`: no mirage covers a real cell, and the only gift is in the cage that needs the most charge.
 
 | Stage | Width · speed · time | Sections |

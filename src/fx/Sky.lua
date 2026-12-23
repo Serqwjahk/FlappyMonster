@@ -32,7 +32,8 @@ local GRAD = { day = 1, dusk = 2, night = 3, cave = 4, water = 5, abyss = 6, ice
                frozen_coast_day = 15, frozen_coast_dusk = 16, frozen_coast_night = 17,
                valley_day = 18, valley_dusk = 19, valley_night = 20,
                starway_day = 21, starway_dusk = 22, starway_night = 23,
-               swamp_day = 24, swamp_dusk = 25, swamp_night = 26 }
+               swamp_day = 24, swamp_dusk = 25, swamp_night = 26,
+               desert_day = 27, desert_dusk = 28, desert_night = 29 }
 
 Sky.TIMES = {
     { id = 'day',   label = 'Día',       tint = { 1, 1, 1 } },
@@ -77,6 +78,10 @@ Sky.BIOMES = {
     -- tools/art/world/make_swamp_sky.py —; claro y apagado: los troncos del nivel se leen delante)
     { id = 'swamp',    label = 'Pantano',   sky = true, grads = { day = 'swamp_day', dusk = 'swamp_dusk', night = 'swamp_night' },
       layers = { { 'swamp_far', 0.08 }, { 'swamp_mid', 0.2 }, { 'swamp_near', 0.38 } } },
+    -- Desierto (zona 3 de Flappy: mesetas, pirámides, ruinas medio enterradas y cactus de higos —
+    -- tools/art/world/make_desert_sky.py —; malva y rosa: el ocre es de lo que se juega)
+    { id = 'desert',   label = 'Desierto',  sky = true, grads = { day = 'desert_day', dusk = 'desert_dusk', night = 'desert_night' },
+      layers = { { 'desert_far', 0.08 }, { 'desert_mid', 0.2 }, { 'desert_near', 0.38 } } },
     { id = 'cave',     label = 'Cueva',     grad = 'cave', depth = true,
       wall = 'cave_wall', layers = { { 'cave_far', 0.12 }, { 'cave_mid', 0.28 }, { 'cave_top', 0.2, top = true } } },
     { id = 'underwater', label = 'Submarino', grad = 'water', depth = true, wall = 'underwater_wall',

@@ -29,4 +29,4 @@ ents += [storm(108, 134), storm(137, 154, dir_right=False, dir_up=True, power=0.
 ents += [storm(160, 192), ent('sandfall', 170, 1, cols=2), fake(178, 1, H), plug(17), lie(186, 9)]
 ents += [ent('flapcharge', c, r) for c, r in [(36, 7), (71, 7), (99, 3), (130, 4), (182, 7)]]
 ents += [ent('apple', c, r) for c, r in [(57, 5), (106, 5), (156, 5)]]
-write('assets/levels/_flappy_desierto.json', "Desierto de prueba", "Test desert", 206, GAPS, entities=ents, background='valley', mud='sand')
+write('assets/levels/_flappy_desierto.json', "Desierto de prueba", "Test desert", 206, GAPS, entities=ents, background='desert', mud='sand')

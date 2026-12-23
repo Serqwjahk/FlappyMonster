@@ -35,7 +35,7 @@ def upper(s, length, under, wall=None, **slalom):
 
 # ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 # 1 «COLUMNAS EN RUINAS»
-s = Course(mud='sand')
+s = Course(background='desert', mud='sand')
 # A bienvenida: la primera cortina, sola y en un claro ancho; una jaula fácil a la vista
 a = s.pillars(9, [(4, 4), (5, 4), (3, 4), (5, 4)])
 s.mid('flapcharge', a[0]); s.cage(a[0][0] + 5, 8, 1, 'none')
@@ -87,7 +87,7 @@ s.write('desierto_1', "El Desierto 1", "The Desert 1", 205)
 
 # ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 # 2 «ESPEJISMOS»
-s = Course(mud='sand')
+s = Course(background='desert', mud='sand')
 # A la primera columna FALSA, sola y en un claro (se atraviesa sin querer y se deshace); luego, un hueco de verdad tapado
 a = s.pillars(8, [(4, 4)])
 s.fake(s.c); s.skip(8)
@@ -140,7 +140,7 @@ s.write('desierto_2', "El Desierto 2", "The Desert 2", 210)
 
 # ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 # 3 «LA TORMENTA»
-s = Course(mud='sand')
+s = Course(background='desert', mud='sand')
 # A la primera racha, a favor y en claro: solo dos columnas, separadas
 a = s.pillars(9, [(4, 4), (5, 4)])
 s.mid('flapcharge', a[0]); s.mid('flapcharge', a[1])

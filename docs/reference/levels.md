@@ -27,9 +27,9 @@ Every file in `assets/levels/` (84). **Story** = world number, world id and posi
 | `cripta_del_silencio` | Cripta del Silencio / Silent Crypt | 72x35 | 7 cuevas · bonus | koth, hide | `cuevas_bonus` |  | cave night · dark, 2 point zones, match 100 s |
 | `cumbre_cangrejo` | Peñón del Cangrejo / Crab Rock | 24x11 |  | koth | `costa_bonus` |  | coast dusk · floods, 1 point zone |
 | `cumbres_escarcha` | Cumbres de Escarcha / Frost Peaks | 150x32 | 5 nieve · 1 | race, hunt, hide | `montana_1` |  | snow · snowfall |
-| `desierto_1` | El Desierto 1 / The Desert 1 | 350x11 |  |  | `flappy` |  | valley · auto-scroll |
-| `desierto_2` | El Desierto 2 / The Desert 2 | 323x11 |  |  | `flappy` |  | valley · auto-scroll |
-| `desierto_3` | El Desierto 3 / The Desert 3 | 372x11 |  |  | `flappy` |  | valley · auto-scroll |
+| `desierto_1` | El Desierto 1 / The Desert 1 | 350x11 |  |  | `flappy` |  | desert · auto-scroll |
+| `desierto_2` | El Desierto 2 / The Desert 2 | 323x11 |  |  | `flappy` |  | desert · auto-scroll |
+| `desierto_3` | El Desierto 3 / The Desert 3 | 372x11 |  |  | `flappy` |  | desert · auto-scroll |
 | `el_teleferico` | El Teleférico / The Cable Car Pass | 172x26 | 5 nieve · 2 | race, hide | `montana_1` |  | snow day · snowfall |
 | `EnemyTest` | EnemyTest / — | 50x15 |  |  |  |  | meadow · peaceful (test) |
 | `escenario_estelar` | El Escenario Estelar / The Star Stage | 72x28 | 8 estelar · bonus | koth | `estelar_bonus` |  | starway night · 2 point zones, match 100 s |
