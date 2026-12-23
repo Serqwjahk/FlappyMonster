@@ -59,7 +59,7 @@
     {"type":"cage","col":229,"row":9,"props":{"minCharge":2,"gift":"heart"}}
   ],
   "autoScroll": {"startCol":1,"endCol":0,"speed":210,"width":20,"margin":0.6,"countdown":0},
-  "music": "flappy",
+  "music": "flappy_pantano",
   "flappy": true,
   "mud": true,
   "background": "swamp"

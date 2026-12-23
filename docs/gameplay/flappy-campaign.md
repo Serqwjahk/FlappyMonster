@@ -81,7 +81,7 @@ tap the selected one to play / enter. The state keeps `sel` (stage index) and `o
 node (and the shop, if the zone sells something) has a position on screen that does not overlap another.
 Not judged by the user yet: the look of the map, the merchant and the machine icon (art applied provisionally).
 
-**The Swamp's map (0.5.343):** `Zones.PENDING.map` (art `pantano`, music `map_flappy` until the zone has its own), by
+**The Swamp's map (0.5.343):** `Zones.PENDING.map` (art `pantano`, music `map_flappy_pantano`, 0.6.17), by
 `tools/art/ui/make_flappy_map_swamp.py` (imports `make_flappy_map.py` for the nest, the merchant and the sign): the `swamp`
 sky's day with its three layers and a MUD strip from the ground row down; the pillar is a cut mossy TRUNK whose roots
 sink into the mud; nests and the merchant's nest with moss; the boss icon is the Swamp-Sucker small (raft, tank, bag,

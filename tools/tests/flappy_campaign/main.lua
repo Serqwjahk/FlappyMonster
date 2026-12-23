@@ -242,6 +242,20 @@ function cases.zonas()
         if PZ.boss then nodes[#nodes + 1] = { id = PZ.boss, boss = true } end
         maps[#maps + 1] = { Z = PZ, nodes = nodes, sells = #(require('src/flappy/Shops').LIST[PZ.id] or {}) > 0 }
     end
+    -- (la MÚSICA: cada zona tiene la suya, en todas sus etapas — también la de su jefe, antes de la pelea — y en su
+    --  mapa; están en el catálogo y ninguna zona suena como otra)
+    local musicOf = {}
+    for _, mz in ipairs(maps) do
+        local ids = { mz.Z.map and mz.Z.map.music or '?' }
+        for _, node in ipairs(mz.nodes) do ids[#ids + 1] = Level.new(Zones.path(node.id)).music or '?' end
+        for i, id in ipairs(ids) do
+            local where = mz.Z.id .. (i == 1 and ' (mapa)' or '/' .. mz.nodes[i - 1].id)
+            if not require('src/audio/Music').get(id) then bad[#bad + 1] = where .. ': la música ' .. id .. ' no está en el catálogo' end
+            if i > 2 and id ~= ids[2] then bad[#bad + 1] = where .. ': música ' .. id .. ', no la de su zona (' .. ids[2] .. ')' end
+            if musicOf[id] and musicOf[id] ~= mz.Z.id then bad[#bad + 1] = where .. ': suena como la zona ' .. musicOf[id] .. ' (' .. id .. ')' end
+            musicOf[id] = musicOf[id] or mz.Z.id
+        end
+    end
     for _, mz in ipairs(maps) do
         local M, Z = mz.Z.map, mz.Z
         if not M then bad[#bad + 1] = Z.id .. ' (sin mapa)'

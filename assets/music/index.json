@@ -80,6 +80,7 @@
 
     { "id": "menus",         "name": "Tema Principal",                         "file": "menus/menus.ogg",       "level": false, "volume": 0.93 },
     { "id": "flappy",        "name": "Aleteo",          "intro": "flappy/flappy_intro.ogg", "loop": "flappy/flappy_loop.ogg", "volume": 0.70 },
+    { "id": "flappy_pantano", "name": "Burbujas en el Lodo", "intro": "flappy/flappy_pantano_intro.ogg", "loop": "flappy/flappy_pantano_loop.ogg", "volume": 0.66 },
     { "id": "map_pradera",   "name": "Rumbo a la Pradera",   "file": "map/map_pradera.ogg",   "level": false, "volume": 0.71 },
     { "id": "map_costa",     "name": "Rumbo a la Costa",     "file": "map/map_costa.ogg",     "level": false, "volume": 0.71 },
     { "id": "map_fortaleza", "name": "Rumbo a la Fortaleza", "file": "map/map_fortaleza.ogg", "level": false, "volume": 0.71 },
@@ -90,6 +91,7 @@
     { "id": "map_jungla",    "name": "Rumbo a la Jungla",    "file": "map/map_jungla.ogg",    "level": false, "volume": 0.71 },
     { "id": "map_estelar",   "name": "Rumbo a la Isla Estelar", "file": "map/map_estelar.ogg", "level": false, "volume": 0.71 },
     { "id": "map_flappy",    "name": "Cielo Abierto",   "file": "map/map_flappy.ogg",    "level": false, "volume": 0.71 },
+    { "id": "map_flappy_pantano", "name": "Niebla Verde", "file": "map/map_flappy_pantano.ogg", "level": false, "volume": 0.70 },
     { "id": "story_intro",   "name": "Érase una Vez",  "file": "story/story_intro.ogg",  "loop": false, "level": false, "volume": 0.90 },
     { "id": "story_ending",  "name": "El Final del Viaje",  "file": "story/story_ending.ogg", "loop": false, "level": false, "volume": 0.89 },
     { "id": "story_chase",   "name": "La Emboscada", "file": "story/story_chase.ogg", "loop": false, "level": false, "volume": 0.90 },

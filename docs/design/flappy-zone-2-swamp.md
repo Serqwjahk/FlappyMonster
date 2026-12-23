@@ -1,4 +1,4 @@
-# Flappy zone 2: the Swamp (the three stages built and played; background and harder prize routes 0.5.341; the boss played OK; the map 0.5.343)
+# Flappy zone 2: the Swamp (the three stages built and played; background and harder prize routes 0.5.341; the boss played OK; the map 0.5.343; its music 0.6.17, not listened to)
 
 Zone 1 (the Valley) is finished: its three stages were redesigned on 2026-11-11 ("quite good", the user) and the Net-Copter is approved.
 Next in the [campaign](flappy-prequel.md): the Swamp (twisted trunks, rising gas, vines; food: mushroom).
@@ -47,5 +47,7 @@ and vines in the lower gallery, the same in the Valley's ledges and tunnels, and
 Boss: built in 0.5.342 (`pantano_chupacienagas`, [swampsucker](../bosses/swampsucker.md)); the user played it: "todo ok".
 Map: built in 0.5.343 ([flappy-campaign § The zone map](../gameplay/flappy-campaign.md#the-zone-map-plan-5b)), with a shop (`strength`, `small`, `magnet_items`).
 Food: a mushroom (`food_pantano.png`, 0.5.344).
-Still needed: music (fresh-context
-composer). Order: bubble + mud in one test stage → the user judges the feel → stages → boss → look and music.
+Music (0.6.17, fresh-context composer): `flappy_pantano` "Burbujas en el Lodo" in the three stages and the boss's approach (the fight keeps
+`tuffi`), `map_flappy_pantano` "Niebla Verde" on the map ([music-history](../audio/music-history.md)); **verified by numbers only, waiting for
+the user to listen**; a second version (B, console-only lead) is in `FlappyMonster_pruebas/musica/pantano/`.
+Next: the zone moves from `Zones.PENDING` to `Zones.LIST` (into the campaign) when the user says so. Order: bubble + mud in one test stage → the user judges the feel → stages → boss → look and music.

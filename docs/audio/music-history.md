@@ -1007,6 +1007,27 @@ The user's verdict is pending.
   deliberate for a map). Previews with the loop twice + `LEEME.txt`: `FlappyMonster_pruebas/musica/mapa_flappy/`.
   Install the other with `INSTALL=1 MAPA_FLAPPY=B python3 tools/music/mapa_flappy.py`.
 
+### `flappy_pantano` "Burbujas en el Lodo" and `map_flappy_pantano` "Niebla Verde" (2026-12-22): the Swamp, Flappy zone 2
+
+- Brief: the zone had the Valley's music. A level theme that keeps moving (you always fly forward), murky, playful, sly and bubbly, not sad or horror, unlike "Aleteo",
+  the jungle and the caves; and a calm zone map in the same musical world, as "Cielo abierto" is to "Aleteo". The boss keeps its track. Composed by a fresh agent (`tools/music/pantano.py`).
+- **The motif, "the bubble":** a note wriggles in the mud (B♭-A-B♭, the note and its lower neighbour), breaks loose upwards and falls back. In the level it moves on the zone's own
+  rhythm, 4+3+4+3+2 (steps 0 · 4 · 7 · 11 · 14: a step that sinks and pulls the leg out), shared by melody, bass and kick; in the map the same shape in notes twice as long.
+- **Harmony:** G minor, which no level track used, with C MAJOR as its IV (the sly colour) and D7. The one dark turn is A♭ (♭II): bar 6 of N in the level, bar 6 of B in the map.
+- **Level form, 126 BPM, intro 4 + loop 64 bars (7.62 + 121.90 s);** every part is something of the swamp: A (ends as a question) · A' (closes; banjo and pad enter) · B above the mist (B♭ major, long notes)
+  · **M "the mud holds you"** (the bassoon leads over band stops, the clarinet tries to get out, each try reaches higher, the fourth escapes: the mashing as form)
+  · **C the chain of bubbles** (chorus: the chords themselves climb, Gm · B♭ · C · E♭) · **N the mist** (almost no drums, the map's voice, 3.4 dB quieter) · A'' (bassoon countermelody) · C' (octave, everything; its last
+  D7 bar walks down to A, one step from the B♭ that opens the loop).
+- **La llamada** once in each, in B♭ (F-B♭-D-F) on its own chord: the level's bar 8 of B, in the zone's rhythm (loop 0:43.8); the map's bar 3 of B (0:24.0).
+- **Cast:** GM clarinet with an N163 reed under it, bassoon, banjo (low-passed), pizzicato and güiro (the frog) over triangle, DPCM, noise and the N163 pad. The accent is the BUBBLE (a round N163 note that slides up into
+  5th · root · 3rd, chord tones, only where the melody rests). On time: the driver runs at a rate where a 16th is whole frames (as in `tutorial`) and each GM layer is advanced by its own measured attack.
+- **Two variants, same composition:** A "clarinete" (installed provisionally) and B "chip" (the lead is the 2A03 pulse, chip bassoon). `INSTALL=1 PANTANO=B MAPA_PANTANO=B` installs the other.
+- Numbers of A (**verified by numbers only, NOT listened to**), level / map: melody chord tones 82 / 85 %, by step 44 / 43 %, repeated 2 / 2 %, long 33 / 55 %, off the beat 62 / 31 % (the map calmer on purpose: `map_flappy` has 25);
+  no loose or long non-chord note, no clash with any voice. Energy: lead 16 / 37 % (`map_flappy` 36), drums 44 / 12, bass 26 / 32. Ogg −10.9 / −11.4 LUFS, no clipped sample, exact lengths; −14.5 in game.
+  Attacks of phrase A shared with the other themes: at most 71 % (`pradera_2`), 45 % on average, 29 % with `jungla_1`.
+- Fixed on the way by the checks: a first version was too stepwise (55 %) and shared 79 % of `costa_1`'s attacks (it moved on 3+3+4+2+4); the bass passed through F under D7; two runs of 8-9 intervals matched `jungla_1`
+  and the borrowed theme in `final_fall` (now at most 7, by chance); the map had 0.15 s holes of pure silence before some bar lines.
+
 ### `tutorial` "Primeros pasos" (2026-11-10): the TUTORIAL level's theme
 
 - Brief: warm, friendly, playful, patient; it plays while the player reads signs, so it must sit under reading and survive a stay of several minutes.

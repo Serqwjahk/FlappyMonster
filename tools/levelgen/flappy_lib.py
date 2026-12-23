@@ -49,11 +49,14 @@ def build(width, gaps, solids=None, air=None, mounts=None, stubs=None):
     return tiles
 
 
-def write(out, name, name_en, width, gaps, speed=200, music='flappy', entities=None, solids=None, arena=None,
+ZONE_MUSIC = {'swamp': 'flappy_pantano'}           # fondo -> música de la zona (la del Valle, 'flappy')
+
+def write(out, name, name_en, width, gaps, speed=200, music=None, entities=None, solids=None, arena=None,
           air=None, mounts=None, background=None, mud=False, stubs=None):
     """arena = lo que devuelve boss_arena(): la cámara automática se para en ella y el nivel lleva su zona de jefe;
     solids, air, mounts = los de build(); background = el fondo del nivel (un bioma de src/fx/Sky.lua, p. ej. 'valley');
-    mud = LODO en el borde de abajo (src/world/systems/FlightMud.lua)"""
+    mud = LODO en el borde de abajo (src/world/systems/FlightMud.lua); music = su pista (sin ella, la de la zona de ese fondo)"""
+    music = music or ZONE_MUSIC.get(background, 'flappy')
     lvl = {
         "name": name,
         "name_en": name_en,
