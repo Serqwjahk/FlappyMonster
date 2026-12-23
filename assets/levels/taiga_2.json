@@ -115,7 +115,7 @@
     {"type":"mote","col":210,"row":8,"props":{}}
   ],
   "autoScroll": {"startCol":1,"endCol":0,"speed":210,"width":20,"margin":0.6,"countdown":0},
-  "music": "flappy",
+  "music": "flappy_taiga",
   "flappy": true,
   "mud": "snow",
   "background": "taiga"

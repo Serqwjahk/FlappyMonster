@@ -185,7 +185,7 @@ campaign for a moment and captures `menu_flappy_map_desierto*.png` and `menu_fla
 felled PINE in the bark of the level's own trunks (rings and snow on the cut, snowy branch stubs, roots); snow and icicles on the nests; the sawmill through the shop's window. The
 boss icon is the Pine-Chopper small (beaten: no stilts, saw on the ground, boiler full of snow). It walks, so it STANDS on its trunk (`map.bossStands`) instead of
 bobbing like the flying machines; the beaten machines of every zone now rest on their pillar too (they hung 1 art px above it). The merchant has 28 lines of
-its own there. Music: the Valley's until it has its own.
+its own there. Music: `map_flappy_taiga` (0.6.37).
 
 **From zone to zone (0.6.18):** a zone opens when the boss of the previous one is beaten (`RunCore.worldOpen`). The first time,
 the results screen returns to the NEW zone's map ("NEW ZONE!"); beating the boss again stays where it was. ← → past the first or last
@@ -247,7 +247,7 @@ while Adventure is locked, its saves do not count.
   the charge for a cage behind a wall must be inside, after the wall (`flappy_flight cargas`).
 - **Food:** a Flappy level's `apple` with skin `auto` takes its zone's `food` (`Zones.LIST`, via `level.id`, the level's
   file name set by `Level.new`; `Zones.zoneOf` also finds the zone in progress, `Zones.PENDING`); the Valley's is a peach
-  (`food_valle.png`), the Swamp's a mushroom (`food_pantano.png`, 0.5.344), the Desert's a cactus fig (`food_desierto.png`, 0.6.31). A new food image also needs its frame and
+  (`food_valle.png`), the Swamp's a mushroom (`food_pantano.png`, 0.5.344), the Desert's a cactus fig (`food_desierto.png`, 0.6.31), the Taiga's pine nuts (`food_taiga.png`, 0.6.37). Every zone has its OWN food and its own stage, map and boss music, the pending one too (`flappy_campaign` `comida`, `musica`). A new food image also needs its frame and
   anim in `assets/anim/items.json` (`food_<id>`), or `Apple.loadAssets` fails.
 - **HUD:** `src/ui/FlappyHud.lua` — hearts (always visible) and the charge meter under score / time; lives stay top
   right.
@@ -519,8 +519,8 @@ Swamp's rules, plus these, checked by `flappy_campaign CASE=desierto`: no mirage
 
 ### The Desert's boss stage (0.6.28)
 
-`desierto_sopladunas` (the pending zone's `boss`; generator `tools/levelgen/levels_flappy_desierto_boss.py`): 7 gaps with a curtain, a plugged gap and a
-tailwind, 3 charges, one food and 6 motes, then the `sandblaster` arena (music `netcopter_boss` until it has its own). The fight:
+`desierto_sopladunas` (the zone's `boss`; generator `tools/levelgen/levels_flappy_desierto_boss.py`): 7 gaps with a curtain, a plugged gap and a
+tailwind, 3 charges, one food and 6 motes, then the `sandblaster` arena (music `sandblaster_boss` since 0.6.31). The fight:
 [sandblaster](../bosses/sandblaster.md).
 
 - 2026-12-23 (0.6.30), the user: curtains and storms must push harder "para que representen realmente una amenaza", and mud and quicksand must hurt "si te
@@ -549,8 +549,8 @@ power-ups (`DebugMenuState`). Flappy only; `Protocol.VERSION` 193 for the new ty
 
 ## The Taiga's stages (0.6.33)
 
-Generator `tools/levelgen/levels_flappy_taiga.py`; in `Zones.PENDING`, so they are played from Free Play → FLAPPY tab, not in the campaign. Its own `taiga` sky since 0.6.34;
-music and food (the Valley's) are provisional. The rules of the other zones, plus these, checked by `flappy_campaign CASE=taiga`: branches and resin touch their trunk, chutes
+Generator `tools/levelgen/levels_flappy_taiga.py`; in `Zones.PENDING`, so they are played from Free Play → FLAPPY tab, not in the campaign. Its own `taiga` sky since 0.6.34,
+food (pine nuts) and music (`flappy_taiga`) since 0.6.37. The rules of the other zones, plus these, checked by `flappy_campaign CASE=taiga`: branches and resin touch their trunk, chutes
 hang from the ceiling or the stone, the rails of the saws are free, and the only gift is in the cage that needs the most charge.
 
 | Stage | Width · speed · time | Sections |
@@ -565,4 +565,4 @@ hang from the ceiling or the stone, the rails of the saws are free, and the only
 ### The Taiga's boss stage (0.6.35)
 
 `taiga_talapinos` (the pending zone's `boss`; generator `tools/levelgen/levels_flappy_taiga_boss.py`): 6 gaps with two branches, a drip, a chute and a saw, 3 charges, one food and
-6 motes, then the `pinechopper` arena, with two hanging pines and their branches (music `netcopter_boss` until it has its own). The fight: [pinechopper](../bosses/pinechopper.md).
+6 motes, then the `pinechopper` arena, with two hanging pines and their branches (music `pinechopper_boss` since 0.6.37). The fight: [pinechopper](../bosses/pinechopper.md).

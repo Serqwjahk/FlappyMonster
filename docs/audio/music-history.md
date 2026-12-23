@@ -1384,3 +1384,35 @@ number of bars (about 6-8 s).
 - **Fixed on the way:** the guitar's low-pass ran before the loop was folded, so the tail of its lead-in counted twice and the seam jumped (0.64 → 0.40, the level of the Swamp's seam): filter after folding, wrapping
   round. The boss's walking bass (G) hit the F♯ of bar 4 of the chorus: that bar now starts on D. The boss's voice went from 18 to 16 % of the energy.
 - Doublings keep ONE octave per section, as the verdict on the zone bosses asked.
+
+### `flappy_taiga` "Mira Arriba", `map_flappy_taiga` "Nieve Honda" and `pinechopper_boss` "¡Árbol Va!" (2026-12-23): the Taiga, Flappy zone 4
+
+- Brief: the zone's level theme, its calm map in the same musical world, and the Pine-Chopper's theme. The zone's idea is LOOK UP; no sleigh bells or "Russian folk" as the only idea, and
+  not a repeat of the snow and mountain tracks. Composed by a fresh agent (`tools/music/taiga.py`, `tools/music/talapinos.py`), verified by numbers only. **Verdict of the user: pending.**
+- **What makes it this place:**
+  1. **What hangs, falls:** the melody jumps up and stays on a 4th (a suspension: `sus` chords that resolve in mid-bar). The chord has already changed under it; at step 10 it lets go and rolls
+     down by step, and bass and kick land with it. Every note held over a chord change resolves down by step (the generator checks it).
+  2. **The two-man saw:** 1+2+3+4+3+2+1 (steps 0 · 1 · 3 · 6 · 10 · 13 · 15), the same forwards and backwards. The long 4 is the note that hangs; the 3, 2, 1 after it is a fall that speeds up.
+     In the sawmill one voice sings a bar and the other (VRC6 saw, an octave lower) gives it back note for note IN REVERSE.
+  3. **The resin:** a note that sticks (E); the melody pulls away from it to a 3rd, a 4th, a 5th, a 6th, and at last gets free to the octave.
+  - The accent, "the load": where the melody rests, chord tones fall from branch to branch and end in a soft thud.
+- **Level form, C♯ minor (natural, no leading tone), 140 BPM, intro 4 + loop 64 bars:** A (ends as a question) · A' (closes) · S the sawmill (the dark turn, D = ♭II; the log falls and half a bar of
+  silence) · C chorus (three steps up, each one hangs and falls) · R the resin (almost no drums, 2.9 dB quieter) · B above the pines (E major, long notes) · A'' (the second sawyer answers) · C' (its last bar ends
+  one step from the loop's first note).
+- **Map, 90 BPM, 24 bars:** the same motif in longer notes (2+4+6, then it lets go); B in E major on an N163 flute; the dark turn in bar 7 of B.
+- **La llamada** once in each: level, bar 8 of B in E (loop 1:20.6); map, bar 4 of B in E (0:29.3); boss, in the intro in C♯ minor (and again when R repeats the intro).
+- **Boss, C♯ minor with G♯7, 147 BPM, 8 + 72 bars:** odd bars are the STILTS (6+2+6+2, two limping stamps), even bars the zone's SAW. intro · A · A2 · T the logs (the mark blinks three times, the log
+  falls) · V the saw crosses and comes back (bars 5-8 are bars 4-1 in reverse, melody and chords) · J snow on the boiler (the tune sunk in D, the ♭II; it chokes and shakes it off) · P the umbrella (the tune on
+  tiptoe, then the saw again) · C · C2 · R (ends like the intro). tuffi: its chords in V and C, its root-3rd-7th cell sung in C (A-C♯-G♯) and in the boiler's quiet 16ths, the user's walking bass three
+  times; at most 4 notes in a row shared with the user's melody.
+- **Two variants of level and map, same composition:** A "violin" (GM fiddle + N163 reed) and B "chip" (2A03 pulse), B installed because the user chose the chip lead in the Swamp and the Desert. The boss
+  has one version.
+- **Numbers (level B / map B / boss):** melody chord tones 86 / 96 / 89 %, by step 42 / 44 / 33, repeated 10 / 4 / 5, long 20 / 70 / 33, off the beat 77 / 47 / 65; no loose or long non-chord note, no clash
+  between the melody and any voice, nor between two accompaniment voices. Energy: lead 18 / 38 / 16 %, drums 45 / 11 / 48, bass 26 / 32 / 22. Loops −11.0 / −11.6 / −10.1 LUFS, volume 0.66 / 0.71 / 0.64 →
+  −14.6 / −14.5 / −13.9 in game; no clipped sample, exact lengths. `study.py` reads the level as E major (its relative; r 0.86) and the other two as C♯ minor.
+- **Similarity:** attacks of phrase A shared with the island themes: at most 57 % (`costa_1`), 41 % on average; 33 % with the Swamp, 52 % with the Desert. Against `nieve_*`, `montana_*` and `map_nieve`, the
+  4-interval cells have a cosine of at most 0.12 in the three tracks; one 7-interval run in common with `montana_2`, none with `nieve_*`.
+- **Fixed on the way by the checks:** the first rhythm (3+3+4+3+3) shared 79 % of `costa_1`'s attacks, and the second (2+4+4+4+2) 83 %: the final one was chosen by measuring every palindrome of 16. The map's rhythm
+  cells were the Desert map's (cosine 0.61): rewritten. A suspension left by a leap now falls by step. The boss's melody was too much of an arpeggio (95 % chord tones, 21 % by step): passing
+  notes in the saw bars. The user's bass (E) hit the pad's D♯ in bar 4 of the chorus: the pad leaves that note out there.
+- Doublings keep ONE octave per section (checked note by note in the boss). `revisar.py` only reads `worlds_nes.py` tracks: its checks were run by the generators and by a one-off script instead.

@@ -8,7 +8,7 @@
 #   2 «Resina» (210 px/s): la cara de los troncos pega y los huecos gotean por dentro: el centro ya no es el sitio
 #   3 «La serrería» (215 px/s): sierras en su raíl y troncos que caen: ritmo; al final, todo junto
 # Todo toca algo: ramas y resina su tronco, las rampas el techo o la piedra (flappy_campaign `taiga`).
-# Fondo `taiga`; música y comida del Valle, provisionales.
+# Fondo `taiga`, música `flappy_taiga` (flappy_lib.ZONE_MUSIC) y comida, unos piñones (Zones `food`).
 #   python3 tools/levelgen/levels_flappy_taiga.py
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

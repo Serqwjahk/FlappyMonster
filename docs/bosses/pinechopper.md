@@ -50,7 +50,8 @@ The arena needs snowy branches inside the boss zone: without them it cannot be h
 ## The stage
 
 `taiga_talapinos`, `bossPar` 100: 6 gaps every 8 columns with one of each thing (two branches, one drip, a chute, a saw), 3 charges, 1 food, 6 motes. Then the arena (one
-screen; pines at columns 8 and 13 of it, one row high, each with a branch outwards) and the goal. Music: `netcopter_boss` until `pinechopper_boss` is composed.
+screen; pines at columns 8 and 13 of it, one row high, each with a branch outwards) and the goal. Music:
+`flappy_taiga` on the way, `pinechopper_boss` "¡Árbol Va!" in the fight (0.6.37).
 
 ## SP / server / client
 

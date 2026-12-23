@@ -1,4 +1,4 @@
-# Flappy zone 4: the Taiga (stages, sky and boss approved; map and shop built, 0.6.36)
+# Flappy zone 4: the Taiga (stages, sky, boss, map and shop approved; food and music built, 0.6.37)
 
 Zone 3 (the [Desert](flappy-zone-3-desert.md)) is in the campaign. Next in the [campaign](flappy-prequel.md): the Taiga (pines, snow falling from branches,
 logging machines; food: pine nuts). The user approved the direction and the zone's two power-ups on 2026-12-23
@@ -36,8 +36,7 @@ What was up for judging:
 ## The three stages (0.6.33)
 
 `taiga_1`, `taiga_2`, `taiga_3`, in `Zones.PENDING` (Free Play → FLAPPY tab): sections and rules in
-[flappy-campaign](../gameplay/flappy-campaign.md#the-taigas-stages-0633). Its own sky since 0.6.34; music and food are still
-provisional. **Verdict (the user, 2026-12-23): "Todo ok, sigue con el fondo de la Taiga y el boss".** What was up for judging: whether each one is fair and fun;
+[flappy-campaign](../gameplay/flappy-campaign.md#the-taigas-stages-0633). Its own sky since 0.6.34; its food and music since 0.6.37. **Verdict (the user, 2026-12-23): "Todo ok, sigue con el fondo de la Taiga y el boss".** What was up for judging: whether each one is fair and fun;
 whether the resin drips of stage 2 are seen in time; whether the snow on stage 1's ledges and the saws on stage 3's are too much; whether the prizes are worth it.
 
 - **Resin drips** were added while building stage 2. With resin only on the faces of the trunks, a pilot flying through the middle of the gaps never touched it
@@ -58,4 +57,7 @@ whether the resin drips of stage 2 are seen in time; whether the snow on stage 1
 The user's verdict on the [Pine-Chopper](../bosses/pinechopper.md) and its stage, 2026-12-23: "Todo ok, sigue con el mapa y la tienda de la Taiga". Built in 0.6.36: the map, the shop and the
 merchant's lines ([flappy-campaign](../gameplay/flappy-campaign.md#the-shop-0619)).
 
-Left: their verdict on those → food (pine nuts) → music (zone, map and `pinechopper_boss`) → into the campaign.
+The user's verdict on the map and the shop, 2026-12-23: "Todo ok, sigue con la comida y la música de la Taiga". Built in 0.6.37: the food, pine nuts (`food_taiga.png`), and the music:
+`flappy_taiga` "Mira Arriba", `map_flappy_taiga` "Nieve Honda" and `pinechopper_boss` "¡Árbol Va!" ([music-history](../audio/music-history.md)), by a fresh agent, verified by numbers only.
+
+Left: their verdict on those (and which variant, A violin or B chip) → into the campaign (`Zones.PENDING` → `Zones.LIST`).

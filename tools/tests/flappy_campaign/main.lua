@@ -518,6 +518,50 @@ function cases.desierto()
     check('desierto', #bad == 0, #bad == 0 and table.concat(msgs, ' · ') or table.concat(bad, ' · '))
 end
 
+-- Cada zona (también la EN OBRAS) con SU comida: ninguna repetida, con su dibujo, y es la que sale en sus etapas
+function cases.comida()
+    local Zones, Apple = require 'src/flappy/Zones', require('src/world/entities/types/items/apple').class
+    local bad, msgs, seen, lists = {}, {}, {}, {}
+    for z = 1, Zones.count() do lists[z] = Zones.get(z) end
+    lists[#lists + 1] = Zones.PENDING
+    for _, Z in ipairs(lists) do
+        if seen[Z.food] then bad[#bad + 1] = ('%s come lo de %s (%s)'):format(Z.id, seen[Z.food], Z.food) end
+        seen[Z.food] = Z.id
+        if not love.filesystem.getInfo('assets/images/items/food_' .. Z.food .. '.png') then bad[#bad + 1] = Z.food .. ': sin dibujo' end
+        for _, id in ipairs(Z.stages) do
+            local got = Apple.skinFor({ skin = 'auto' }, { flappy = true, id = id })
+            if got ~= Z.food then bad[#bad + 1] = ('%s: sale %s'):format(id, tostring(got)) end
+        end
+        msgs[#msgs + 1] = Z.id .. '=' .. Z.food
+    end
+    check('comida', #bad == 0, table.concat(#bad == 0 and msgs or bad, ' · '))
+end
+
+-- Cada zona (también la EN OBRAS) con SU música: la de sus etapas, la de su mapa y la de su jefe; ninguna repetida, todas en el catálogo
+function cases.musica()
+    local Zones, json = require 'src/flappy/Zones', require 'libs/json'
+    local known, bad, msgs, seen, lists = {}, {}, {}, {}, {}
+    for _, t in ipairs(json.decode(love.filesystem.read('assets/music/index.json')).tracks) do known[t.id] = true end
+    for z = 1, Zones.count() do lists[z] = Zones.get(z) end
+    lists[#lists + 1] = Zones.PENDING
+    for _, Z in ipairs(lists) do
+        local function own(id, what)
+            if not known[id] then bad[#bad + 1] = ('%s, %s: %s no existe'):format(Z.id, what, tostring(id)) end
+            if seen[id] then bad[#bad + 1] = ('%s, %s: %s ya es de %s'):format(Z.id, what, tostring(id), seen[id]) end
+            seen[id] = Z.id
+        end
+        local function file(id) return json.decode(love.filesystem.read(Zones.path(id))) end
+        local stage = file(Z.stages[1]).music
+        for _, id in ipairs(Z.stages) do if file(id).music ~= stage then bad[#bad + 1] = id .. ': otra música que su zona' end end
+        own(stage, 'etapas'); own(Z.map.music, 'mapa')
+        local B = file(Z.boss)
+        if B.music ~= stage then bad[#bad + 1] = Z.boss .. ': de camino, otra música que su zona' end
+        own(B.bossZones[1].music, 'jefe')
+        msgs[#msgs + 1] = ('%s: %s, %s, %s'):format(Z.id, stage, Z.map.music, B.bossZones[1].music)
+    end
+    check('musica', #bad == 0, table.concat(#bad == 0 and msgs or bad, ' · '))
+end
+
 function cases.motas()
     local Zones, Level = require 'src/flappy/Zones', require 'src/world/level/Level'
     local EntityTypes = require 'src/world/entities/Entities'.types
@@ -858,7 +902,7 @@ function cases.migrar()
            tostring(d and d.wallet), tostring(d and d.version), tostring(kept), tostring(d4 and d4.wallet), tostring(fresh)))
 end
 
-local ORDER = { 'archivo', 'progreso', 'zonas', 'premios', 'desierto', 'taiga', 'partida', 'motas', 'nota', 'premio', 'jaulas', 'inventario', 'regalos', 'monedero', 'tienda', 'migrar' }
+local ORDER = { 'archivo', 'progreso', 'zonas', 'premios', 'desierto', 'taiga', 'comida', 'musica', 'partida', 'motas', 'nota', 'premio', 'jaulas', 'inventario', 'regalos', 'monedero', 'tienda', 'migrar' }
 function love.load()
     local only = os.getenv('CASE')
     for _, name in ipairs(ORDER) do

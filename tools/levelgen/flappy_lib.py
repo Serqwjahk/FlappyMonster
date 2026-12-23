@@ -49,7 +49,7 @@ def build(width, gaps, solids=None, air=None, mounts=None, stubs=None):
     return tiles
 
 
-ZONE_MUSIC = {'swamp': 'flappy_pantano', 'desert': 'flappy_desierto'}           # fondo -> música de la zona (la del Valle, 'flappy')
+ZONE_MUSIC = {'swamp': 'flappy_pantano', 'desert': 'flappy_desierto', 'taiga': 'flappy_taiga'}           # fondo -> música de la zona (la del Valle, 'flappy')
 
 def write(out, name, name_en, width, gaps, speed=200, music=None, entities=None, solids=None, arena=None,
           air=None, mounts=None, background=None, mud=False, stubs=None):

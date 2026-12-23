@@ -4,7 +4,7 @@
 # docs/design/flappy-plan-8-pine-chopper.md): ~45 columnas con un repaso de la zona, que es lo que pide la pelea (ramas que sueltan su
 # nieve, un goterón, un tronco que cae y una sierra), tres cargas y una comida; la ARENA del Talapinos (flappy_lib.boss_arena: una
 # pantalla, la cámara se para en ella; dos pinos que cuelgan, cada uno con su rama) y ~8 columnas hasta la meta. NIEVE HONDA en el fondo
-# y el cielo de la Taiga. La música, la del Redcóptero hasta que tenga la suya. Escribe SOLO assets/levels/taiga_talapinos.json (el id
+# y el cielo de la Taiga. Música: `flappy_taiga` de camino y `pinechopper_boss` en la pelea. Escribe SOLO assets/levels/taiga_talapinos.json (el id
 # va en las partidas: nunca se renombra).
 #   python3 tools/levelgen/levels_flappy_taiga_boss.py
 import os, sys
@@ -23,7 +23,7 @@ s.mid('flapcharge', g[4])
 s.saw(g[4][0] + 4, 6, 4, 'v')                            # la sierra, sube y baja en su raíl
 
 a0 = g[-1][0] + 6
-arena = flappy_lib.boss_arena(a0, 'pinechopper', music='netcopter_boss', stubs=[(7, 2, 11), (12, 2, 11)])
+arena = flappy_lib.boss_arena(a0, 'pinechopper', stubs=[(7, 2, 11), (12, 2, 11)])
 arena['entities'] += [flappy_lib.ent('snowbranch', a0 + 5, 1, side='right'), flappy_lib.ent('snowbranch', a0 + 13, 1, side='left')]
 arena['entities'] += flappy_lib.mote_arc(g[0], g[1], 9)  # motas (puntos), al final de la lista
 flappy_lib.write(os.path.join(flappy_lib.ROOT, 'assets', 'levels', 'taiga_talapinos.json'), "El Talapinos",

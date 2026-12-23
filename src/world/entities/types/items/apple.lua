@@ -19,6 +19,7 @@ local FILES = {
     valle = 'assets/images/items/food_valle.png',          -- (la campaña Flappy: el Valle de los Pilares, un melocotón)
     pantano = 'assets/images/items/food_pantano.png',      -- (la campaña Flappy: el Pantano, una seta)
     desierto = 'assets/images/items/food_desierto.png',    -- (la campaña Flappy: el Desierto, un higo chumbo)
+    taiga = 'assets/images/items/food_taiga.png',          -- (la campaña Flappy: la Taiga, unos piñones)
 }
 local GLOW = { cueva = { 0.4, 1, 0.9 } }             -- (las que brillan: color de su luz)
 local imgs
@@ -82,11 +83,11 @@ end
 
 local skinOpts = { { value = 'auto', label = 'Auto' }, { value = 'pradera', label = 'Manzana' }, { value = 'costa', label = 'Piña' },
                    { value = 'fortaleza', label = 'Muslo' }, { value = 'nieve', label = 'Polo' }, { value = 'cueva', label = 'Bayas' },
-                   { value = 'volcan', label = 'Guindilla' }, { value = 'jungla', label = 'Plátanos' }, { value = 'estelar', label = 'Carambola' }, { value = 'valle', label = 'Melocotón (Flappy)' }, { value = 'pantano', label = 'Seta (Flappy)' }, { value = 'desierto', label = 'Higo chumbo (Flappy)' } }
+                   { value = 'volcan', label = 'Guindilla' }, { value = 'jungla', label = 'Plátanos' }, { value = 'estelar', label = 'Carambola' }, { value = 'valle', label = 'Melocotón (Flappy)' }, { value = 'pantano', label = 'Seta (Flappy)' }, { value = 'desierto', label = 'Higo chumbo (Flappy)' }, { value = 'taiga', label = 'Piñones (Flappy)' } }
 return {
     name = 'apple', label = 'Comida', category = 'Objetos',
     description = 'Coleccionable: devuelve 1 de vida (PS); con la vida llena, +20 puntos. Su aspecto sale de la isla del nivel '
-               .. '(manzana, piña, muslo, polo, bayas, guindilla; en Flappy, la de su zona: melocotón, seta, higo chumbo) o se elige a mano.',
+               .. '(manzana, piña, muslo, polo, bayas, guindilla; en Flappy, la de su zona: melocotón, seta, higo chumbo, piñones) o se elige a mano.',
     class = Apple,
     pickup = { heal = 1, score = 20 },
     traits = { wantsLevel = true },
