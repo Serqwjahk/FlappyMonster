@@ -1,10 +1,16 @@
 -- tools/tests/rhythm_duel — EL DUELO DE RITMO (src/ui/RhythmDuel.lua; assets/charts/groove.json), sin ventana:
 --   chart      cada dificultad tiene notas en todo compás de bajo; Difícil y más, el mismo chart 1:1 ordenado; carriles válidos
---   facil      Fácil tiene menos notas que Normal y Normal menos que el 1:1; más margen en las dificultades bajas
+--   facil      Fácil tiene menos notas que Normal y Normal menos que el 1:1; cada dificultad pide más precisión
 --   perfecto   pulsar todas justo a tiempo: 100 %, noquea
 --   nada       no pulsar nada: se vacía el medidor antes de acabar (hacia 1/3) y da fallo
---   margen     una pulsación fuera de su margen no cuenta; dentro, sí
---   vacio      pulsar sin nota no castiga
+--   margen     ±160 ms en todas las dificultades: justo dentro cuenta, justo fuera no
+--   valor      cada valoración vale lo suyo en el medidor y en la precisión
+--   vacio      pulsar sin nota cerca no castiga; con una cerca, medio fallo
+--   rebote     la tecla que rebota justo tras acertar no castiga
+--   aporrear   pulsar las cuatro sin parar nunca gana, en ninguna dificultad
+--   medio      la pulsación se juzga medio fotograma antes del reloj
+--   pausa      con el menú de pausa abierto (online) las flechas no tocan notas
+--   ultima     la última nota, pulsada tarde con el duelo ya en su final, cuenta
 --   revive     muerto o reapareciendo al empezar: en cuanto vive, salen las notas y juega
 --   sinchart   sin notas: acaba enseguida, sin castigo (nadie se queda esperando)
 --   poses      el monstruo: acertar pone la pose de su flecha, dejarla pasar la de fallo; cada una se avisa (online:
@@ -120,9 +126,9 @@ function CASES.facil()
     check('facil', count('easy') < count('normal') and count('normal') < count('full'),
           ('fácil %d < normal %d < 1:1 %d'):format(count('easy'), count('normal'), count('full')))
     local D = GC.DUEL
-    check('facil', D.easy.window > D.normal.window and D.normal.window > D.hard.window and D.hard.window > D.extreme.window
-          and D.extreme.window > D.xtra.window and D.hard.chart == 'full' and D.xtra.chart == 'full',
-          'el margen se estrecha por dificultad; Difícil y más, 1:1')
+    check('facil', D.easy.koAt < D.normal.koAt and D.normal.koAt < D.hard.koAt and D.hard.koAt < D.extreme.koAt
+          and D.extreme.koAt < D.xtra.koAt and D.easy.scroll > D.xtra.scroll and D.hard.chart == 'full' and D.xtra.chart == 'full',
+          'la precisión que pide y la velocidad suben con la dificultad; Difícil y más, 1:1')
 end
 function CASES.perfecto()
     for _, d in ipairs({ 'easy', 'normal', 'hard', 'extreme', 'xtra' }) do
@@ -137,11 +143,18 @@ function CASES.nada()
     end
 end
 function CASES.margen()
-    local W = GC.DUEL.normal.window
-    local _, c = play('normal', function(n) return n.t + W + 0.05 end)
-    check('margen', c.hits == 0 or c.hits < c.n * 0.5, ('tarde, fuera del margen: %d de %d (las que aciertan, con la nota de después)'):format(c.hits, c.n))
-    local r2, c2 = play('normal', function(n) return n.t + W * 0.6 end)
-    check('margen', c2.hits > c2.n * 0.9, ('dentro del margen: %d de %d'):format(c2.hits, c2.n))
+    local J = require 'src/ui/RhythmJudge'
+    for _, d in ipairs({ 'easy', 'normal', 'hard', 'extreme', 'xtra' }) do
+        check('margen', GC.DUEL[d].window == J.WINDOW, ('%s: ±%.0f ms'):format(d, GC.DUEL[d].window * 1000))
+    end
+    -- una nota suelta (Fácil: separadas 400 ms o más), justo dentro y justo fuera
+    for _, c in ipairs({ { 0.158, true }, { -0.158, true }, { 0.17, false }, { -0.17, false } }) do
+        local r = R.build(GC, 'easy', BAR, 1)[1]
+        local boss, level = setup('easy')
+        R.reset(); R.update(DT, level, { alive = true }, nil, function() end)
+        local n = R.current().notes[1]
+        check('margen', r.t == n.t and R.press(n.lane, n.t + c[1]) == c[2], ('a %+.0f ms: %s'):format(c[1] * 1000, c[2] and 'cuenta' or 'no'))
+    end
 end
 function CASES.revive()
     R.reset()
@@ -175,14 +188,105 @@ function CASES.sinchart()
     R.update(DT, level, { alive = true }, function(b, a, f) r = { a, f } end, function() end)
     check('sinchart', r and r[2] == false, 'acaba al momento, sin castigo')
 end
-function CASES.vacio()
+-- Una partida parada en la nota i-ésima del Fácil (sueltas): → c, nota
+local function at(i)
     R.reset()
-    local boss, level = setup('normal')
+    local boss, level = setup('easy')
     R.update(DT, level, { alive = true }, nil, function() end)
     local c = R.current()
+    c.clock = c.notes[i].t
+    return c, c.notes[i], boss, level
+end
+function CASES.vacio()
+    local c, n = at(1)
     local m = c.meter
-    for l = 1, 4 do R.press(l) end
-    check('vacio', c.meter == m and c.misses == 0, 'pulsar sin nota no castiga')
+    R.press(1, n.t - 0.5)
+    check('vacio', c.meter == m and c.strays == 0, 'pulsar sin ninguna nota cerca no castiga')
+    R.press(n.lane % 4 + 1, n.t)
+    check('vacio', math.abs(m - c.meter - c.lose / 2) < 1e-6 and c.strays == 1, 'pulsar otra flecha con una nota cerca: medio fallo')
+end
+function CASES.rebote()
+    local c, n = at(1)
+    R.press(n.lane, n.t); R.press(n.lane, n.t + 0.03)
+    check('rebote', c.hits == 1 and c.strays == 0, 'la tecla que rebota a los 30 ms de acertar: gratis')
+    R.press(n.lane, n.t + 0.1)
+    check('rebote', c.strays == 1, 'otra a los 100 ms: medio fallo')
+end
+function CASES.valor()
+    local r = play('normal', function(n) return n.t + 0.11 end)
+    check('valor', math.abs(r.acc - 0.5) < 0.02 or r.failed, ('todas a +110 ms (MAL): %.2f'):format(r.acc))
+    local c, n = at(1)
+    local m = c.meter
+    R.press(n.lane, n.t + 0.11)
+    check('valor', c.score == 0.5 and math.abs(c.meter - (m + 0.5 * c.gain - 0.5 * c.lose)) < 1e-6 and c.text == 'rhythm.bad', 'un MAL vale media nota')
+    local x, cx = play('xtra', function(n2) return n2.t + 0.06 end)
+    check('valor', x.acc > 0.99 and cx.ko, ('Xtra, todas a +60 ms (BIEN): %.2f'):format(x.acc))
+end
+function CASES.medio()
+    local I = require 'src/ui/RhythmInput'
+    local c, n, boss, level = at(1)
+    local dt = 1 / 30
+    boss.songT = c.clock                                    -- (el reloj, justo en el sitio: sin suavizado de por medio)
+    local press, seen = R.press, nil
+    R.press = function(l, t) seen = { l, t }; return press(l, t) end
+    I.clear(); I.key('left')
+    boss.songT = boss.songT + dt
+    R.update(dt, level, { alive = true })
+    R.press = press
+    check('medio', seen and seen[1] == 1 and math.abs(seen[2] - (c.clock - dt / 2)) < 0.002, 'se juzga medio fotograma antes del reloj')
+end
+function CASES.pausa()
+    local I = require 'src/ui/RhythmInput'
+    local c, n, boss, level = at(1)
+    local names = { 'left', 'down', 'up', 'right' }
+    boss.songT = c.clock
+    R.setBlocked(true)
+    I.clear(); I.key(names[n.lane]); I.key(names[n.lane % 4 + 1])
+    R.update(DT, level, { alive = true })
+    R.setBlocked(false)
+    R.update(DT, level, { alive = true })
+    check('pausa', c.hits == 0 and c.strays == 0, 'con el menú de pausa abierto las flechas no tocan notas')
+    I.key(names[n.lane]); R.update(DT, level, { alive = true })
+    check('pausa', c.hits == 1, 'y al cerrarlo, sí')
+end
+function CASES.ultima()
+    R.reset()
+    local boss, level = setup('easy')
+    local result
+    R.update(DT, level, { alive = true }, nil, function() end)
+    local c = R.current()
+    for i = 1, #c.notes - 1 do c.notes[i].judged = true end
+    local n = c.notes[#c.notes]
+    c.endT = n.t + 0.05                                     -- (el duelo acaba justo después de la última nota)
+    c.first, c.clock, boss.songT = #c.notes, n.t, n.t
+    for _ = 1, 30 do
+        boss.songT = boss.songT + DT
+        R.update(DT, level, { alive = true }, function(_, acc) result = acc end, function()
+            if c.clock >= n.t + 0.12 and not n.judged then R.press(n.lane) end
+        end)
+    end
+    check('ultima', c.hits == 1 and result ~= nil and c.misses == 0, 'la última, tarde y pasado el final: cuenta')
+end
+function CASES.aporrear()                    -- pulsarlo todo sin parar nunca gana
+    for _, d in ipairs({ 'easy', 'normal', 'hard', 'extreme', 'xtra' }) do
+        local worst = 0
+        local ko = false
+        for _, hz in ipairs({ 3, 5, 8, 12 }) do
+            R.reset()
+            local boss, level = setup(d)
+            local result, last = nil, -1
+            for _ = 1, 60 * 60 do
+                boss.songT = boss.songT + DT
+                R.update(DT, level, { alive = true }, function(_, acc, failed) result = { acc = acc, failed = failed } end, function()
+                    local k = math.floor(R.current().clock * hz)
+                    if k ~= last then last = k; for l = 1, 4 do R.press(l) end end
+                end)
+                if result then break end
+            end
+            worst = math.max(worst, result and result.acc or 9); ko = ko or not result or R.current().ko
+        end
+        check('aporrear', not ko, ('%s, a 3, 5, 8 y 12 Hz: como mucho %.0f %%'):format(d, worst * 100))
+    end
 end
 function CASES.notas()                       -- las cuatro valoraciones y sus bordes
     local J = require 'src/ui/RhythmJudge'
@@ -259,7 +363,7 @@ end
 function love.load()
     if os.getenv('SHOT') then CASES.shot(); love.event.quit(0); return end
     local only = os.getenv('CASE')
-    for _, name in ipairs({ 'chart', 'facil', 'perfecto', 'nada', 'margen', 'vacio', 'revive', 'sinchart', 'poses', 'notas', 'entrada', 'jugadores' }) do
+    for _, name in ipairs({ 'chart', 'facil', 'perfecto', 'nada', 'margen', 'valor', 'vacio', 'rebote', 'aporrear', 'medio', 'pausa', 'ultima', 'revive', 'sinchart', 'poses', 'notas', 'entrada', 'jugadores' }) do
         if not only or only == name then CASES[name]() end
     end
     print(fails == 0 and 'RESULTADO: OK' or ('RESULTADO: ' .. fails .. ' FALLOS'))

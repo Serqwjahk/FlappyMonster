@@ -18,11 +18,11 @@ local held = {}                                 -- carriles que la palanca tiene
 local function dropStale(now)
     while queue[1] and now - queue[1].at > I.STALE do table.remove(queue, 1) end
 end
-local function push(lane)
+local function push(lane, touch)
     if not lane then return end
     local now = love.timer.getTime()
     dropStale(now)                              -- (fuera del duelo nadie la vacía: que no crezca)
-    queue[#queue + 1] = { lane = lane, at = now }
+    queue[#queue + 1] = { lane = lane, at = now, touch = touch }
 end
 
 function I.key(k) push(KEYS[k]) end
@@ -40,15 +40,15 @@ function I.axis(joystick, axis, value)
 end
 -- (coordenadas lógicas; en las bandas de los lados, el carril de ese lado)
 function I.touch(id, lx, ly)
-    push(math.max(1, math.min(4, math.floor(lx / WINDOW_W * 4) + 1)))
+    push(math.max(1, math.min(4, math.floor(lx / WINDOW_W * 4) + 1)), true)
 end
 
--- Las pulsaciones pendientes, en orden { lane, age = s desde el evento }, y vacía la cola
+-- Las pulsaciones pendientes, en orden { lane, age = s desde el evento, touch = con el dedo }, y vacía la cola
 function I.take()
     local now = love.timer.getTime()
     dropStale(now)
     local out = {}
-    for i, p in ipairs(queue) do out[i] = { lane = p.lane, age = now - p.at } end
+    for i, p in ipairs(queue) do out[i] = { lane = p.lane, age = now - p.at, touch = p.touch } end
     queue = {}
     return out
 end

@@ -525,6 +525,7 @@ local BANNER_DUR    = 3.0
 function OnlineAdventureState:update(dt)
     -- El duelo de ritmo del Cangrejo Groove: se juega aquí, contra la música de este cliente, y el servidor recibe el resultado
     if self.level then
+        RhythmDuel.setBlocked(self.showPause)                            -- (en el menú de pausa las flechas son del menú)
         RhythmDuel.update(dt, self.level, self.localPa, function(bar, acc, failed)
             NC:send('rhythm_result', { bar = bar, acc = acc, failed = failed })
         end, nil, function(lane, ok)                                     -- (cada acierto / fallo: los demás te ven bailar)

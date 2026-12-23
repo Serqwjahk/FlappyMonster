@@ -41,11 +41,7 @@ local controls = {
     tab_prev   = {'key:q', 'button:leftshoulder'},
     tab_next   = {'key:e', 'key:tab', 'button:rightshoulder'},
     wheel_1 = {'key:1'}, wheel_2 = {'key:2'}, wheel_3 = {'key:3'}, wheel_4 = {'key:4'}, wheel_5 = {'key:5'}, wheel_6 = {'key:6'},
-    -- El duelo de ritmo (src/ui/RhythmDuel.lua): cruceta o botones; en teclado, flechas, WASD o DFJK. Sin la repetición de los menús
-    rhythm_left  = {'key:left',  'key:a', 'key:d', 'button:dpleft',  'button:x', 'axis:leftx-'},
-    rhythm_down  = {'key:down',  'key:s', 'key:f', 'button:dpdown',  'button:a', 'axis:lefty+'},
-    rhythm_up    = {'key:up',    'key:w', 'key:j', 'button:dpup',    'button:y', 'axis:lefty-'},
-    rhythm_right = {'key:right', 'key:k', 'key:l', 'button:dpright', 'button:b', 'axis:leftx+'},
+    -- (el duelo de ritmo no pasa por aquí: src/ui/RhythmInput.lua)
 }
 
 -- (mando, distribución Nintendo: confirmar = A, a la derecha; volver = B, abajo — `button:a` de SDL)

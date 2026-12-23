@@ -78,13 +78,13 @@ do
     for _, sct in ipairs(SONG) do GC.SEC_START[sct[1]] = at; at = at + sct[2] end
 end
 -- EL DUELO DE RITMO (src/ui/RhythmDuel.lua lo juega cada cliente; aquí, lo que pasa en la pelea). Por dificultad: chart, margen (s a
--- cada lado), s en pantalla, precisión por debajo de la cual se vacía el medidor, desde cuál lo noquea y si puede matar
+-- cada lado: el mismo en todas, RhythmJudge.WINDOW), s en pantalla, precisión por debajo de la cual se vacía el medidor, desde cuál lo noquea y si puede matar
 GC.DUEL = {
-    easy    = { chart = 'easy',   window = 0.16,  scroll = 1.6,  failAt = 0.5,  koAt = 0.7,  kills = false },
-    normal  = { chart = 'normal', window = 0.13,  scroll = 1.3,  failAt = 0.6,  koAt = 0.8,  kills = false },
-    hard    = { chart = 'full',   window = 0.11,  scroll = 1.1,  failAt = 0.65, koAt = 0.85, kills = true },
-    extreme = { chart = 'full',   window = 0.085, scroll = 0.85, failAt = 0.7,  koAt = 0.9,  kills = true },
-    xtra    = { chart = 'full',   window = 0.065, scroll = 0.65, failAt = 0.75, koAt = 0.92, kills = true },
+    easy    = { chart = 'easy',   window = 0.16, scroll = 1.6,  failAt = 0.5,  koAt = 0.7,  kills = false },
+    normal  = { chart = 'normal', window = 0.16, scroll = 1.3,  failAt = 0.6,  koAt = 0.8,  kills = false },
+    hard    = { chart = 'full',   window = 0.16, scroll = 1.1,  failAt = 0.65, koAt = 0.85, kills = true },
+    extreme = { chart = 'full',   window = 0.16, scroll = 0.85, failAt = 0.7,  koAt = 0.9,  kills = true },
+    xtra    = { chart = 'full',   window = 0.16, scroll = 0.65, failAt = 0.75, koAt = 0.92, kills = true },
 }
 local DUEL_WAIT = 1.0                           -- s de más esperando los resultados (online: cada cliente va con su música)
 local DUEL_AFTER = 1.0                          -- s invulnerable al acabar

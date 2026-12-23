@@ -9,14 +9,20 @@
 -- monstruo hace la pose de la flecha que acierta, la de fallo de la que se le escapa y, entre notas, su baile
 -- (assets/anim/player.json: duel_*). En la arena no están mientras dura (R.hides). Online, cada acierto y fallo va
 -- al servidor (`rhythm_pose`), que se lo pasa a los demás: R.remotePose.
+-- LA ENTRADA Y EL JUICIO (0.6.14; docs/design/rhythm-input-engine.md): las pulsaciones llegan evento a evento
+-- (src/ui/RhythmInput.lua) y se juzgan con el margen y las valoraciones de Friday Night Funkin' (crédito y licencia en
+-- src/ui/RhythmJudge.lua): ±160 ms en todas las dificultades; PERFECTO y BIEN valen una nota, MAL media y FATAL un cuarto.
+-- Pulsar sin nota con otra cerca cuesta medio fallo (con ese margen, aporrear las cuatro ganaba siempre).
 -- Sin love.graphics fuera de draw.
 local json = require 'libs/json'
+local RhythmInput = require 'src/ui/RhythmInput'
+local RhythmJudge = require 'src/ui/RhythmJudge'
 local R = {}
 local cur                                   -- el duelo en curso
 local chartData
 local sprites
-local touchDown = {}
-local NAMES = { 'rhythm_left', 'rhythm_down', 'rhythm_up', 'rhythm_right' }
+local blocked = false                       -- el menú de pausa abierto (online el duelo sigue): las flechas son del menú
+local BOUNCE = 0.06                         -- s tras acertar en que la misma flecha no castiga (teclas gastadas que rebotan)
 local SPLASH_T = 0.16                       -- s del impacto al acertar
 local SWING = 150                           -- % del medidor que se pierde fallándolas todas en una duración entera (por eso acaba a 1/3)
 
@@ -59,7 +65,7 @@ function R.start(boss, info, diff, playing)
     local n = math.max(1, #notes)
     local lose = SWING / n
     cur = { diff = diff, boss = boss, bar = info.bar, bars = info.bars, cfg = cfg, notes = notes, n = n, first = 1, meter = 50,
-            lose = lose, gain = lose * (1 - cfg.failAt) / cfg.failAt, hits = 0, misses = 0, playing = playing, remote = {},
+            lose = lose, gain = lose * (1 - cfg.failAt) / cfg.failAt, hits = 0, misses = 0, score = 0, strays = 0, hitAt = {}, playing = playing, remote = {},
             clock = boss.songT or 0, endT = (info.bar + info.bars) * boss.BAR, lit = { 0, 0, 0, 0 }, hit = { 0, 0, 0, 0 }, text = nil, textT = 0 }
     return cur
 end
@@ -69,12 +75,15 @@ local function logLine(c, what)
     local nm, pos, part = nil, nil, nil
     if Sound and Sound.musicPosition then nm, pos, part = Sound.musicPosition() end
     local v = love.filesystem.read('version.txt') or '?'
-    pcall(love.filesystem.append, 'rhythm_duel.log', ('%s v%s dif=%s compas=%d x%d chart=%s notas=%d jugando=%s reloj=%.2f song=%.2f audio=%s/%s/%s aciertos=%d fallos=%d medidor=%.0f\n'):format(
+    pcall(love.filesystem.append, 'rhythm_duel.log', ('%s v%s dif=%s compas=%d x%d chart=%s notas=%d jugando=%s reloj=%.2f song=%.2f audio=%s/%s/%s aciertos=%d puntos=%.2f sueltas=%d fallos=%d medidor=%.0f\n'):format(
         what, v:gsub('%s', ''), tostring(c.diff), c.bar, c.bars, tostring(chart() and true or false), #c.notes, tostring(c.playing), c.clock, c.boss.songT or -1,
-        tostring(nm), tostring(pos), tostring(part), c.hits, c.misses, c.meter))
+        tostring(nm), tostring(pos), tostring(part), c.hits, c.score, c.strays, c.misses, c.meter))
 end
 
 function R.current() return cur end
+-- ¿Hay un duelo en marcha? (también en el compás de aviso)
+function R.playing() return cur ~= nil and cur.playing and not cur.done end
+function R.setBlocked(on) blocked = on == true end
 
 -- La pose del monstruo: acierto (ok) o fallo de la flecha `lane`; online, también se manda (c.onPose)
 local function setPose(c, lane, ok)
@@ -92,7 +101,7 @@ function R.hides(level, x, y)
     return cur ~= nil and cur.boss.duelLive ~= nil and cur.boss:duelLive()
         and require('src/world/systems/BossZones').frozenAt(level, x, y) == true
 end
-function R.reset() cur = nil; touchDown = {} end
+function R.reset() cur = nil; blocked = false; RhythmInput.clear() end
 
 -- El reloj: la posición real de la música si suena (y cuadra con el del jefe); si no, el del jefe
 local function audioTime(c)
@@ -116,44 +125,51 @@ local function offset()
     return ((S and S.rhythmOffset) or 0) / 1000
 end
 
-function R.press(lane)
-    local c = cur
-    if not (c and c.playing and not c.done) then return end
-    c.lit[lane] = 0.12
+-- ¿Hay alguna nota (de cualquier flecha, juzgada o no) dentro del margen en el momento t?
+local function noteNear(c, t)
     local W = c.cfg.window
     for i = c.first, #c.notes do
+        if c.notes[i].t > t + W then break end
+        if c.notes[i].t >= t - W then return true end
+    end
+    local prev = c.notes[c.first - 1]                -- (las de antes de `first` ya están juzgadas; la última es la más cercana)
+    return prev ~= nil and math.abs(prev.t - t) <= W
+end
+
+-- Una pulsación en el momento `t` de la canción (nil = ahora): la nota más antigua de su flecha que quede dentro del margen
+function R.press(lane, t)
+    local c = cur
+    if not (c and c.playing and not c.done) then return end
+    t = t or c.clock
+    c.lit[lane] = 0.12
+    for i = c.first, #c.notes do
         local n = c.notes[i]
-        if n.t > c.clock + W then break end
-        if not n.judged and n.lane == lane and math.abs(n.t - c.clock) <= W then
+        if n.t > t + c.cfg.window then break end
+        local name, v
+        if not n.judged and n.lane == lane then name, v = RhythmJudge.rate(n.t - t) end
+        if name then
             n.judged, n.hit = true, true
-            c.hit[lane] = SPLASH_T
+            c.hit[lane], c.hitAt[lane] = SPLASH_T, t
             Sound.play('scorpionClick', 1, 1)            -- (el usuario: cada nota acertada suena con un clic)
-            c.hits = c.hits + 1
-            c.meter = math.min(100, c.meter + c.gain)
+            c.hits, c.score = c.hits + 1, c.score + v
+            c.meter = math.min(100, c.meter + v * c.gain - (1 - v) * c.lose)
             setPose(c, lane, true)
-            c.text, c.textT = (math.abs(n.t - c.clock) <= W / 2) and 'rhythm.perfect' or 'rhythm.good', 0.5
+            c.text, c.textT = 'rhythm.' .. name, 0.5
             return true
         end
     end
-    return false                                -- (pulsar sin nota no castiga)
+    -- Sin nota: en un silencio es gratis; con notas cerca, medio fallo
+    if noteNear(c, t) and not (c.hitAt[lane] and t - c.hitAt[lane] < BOUNCE) then
+        c.strays = c.strays + 1
+        c.meter = c.meter - c.lose / 2
+    end
+    return false
 end
 
-local function readInput()
-    for lane, a in ipairs(NAMES) do
-        if Input.pressed(a) then R.press(lane) end
-    end
-    -- Táctil: la mitad de abajo de la pantalla, cuatro columnas
-    if Input.isMobile and love.touch then
-        local sw, sh = love.graphics.getDimensions()
-        local seen = {}
-        for _, id in ipairs(love.touch.getTouches()) do
-            seen[id] = true
-            if not touchDown[id] then
-                local x, y = love.touch.getPosition(id)
-                if y >= sh * 0.45 then R.press(math.max(1, math.min(4, math.floor(x / sw * 4) + 1))) end
-            end
-        end
-        touchDown = seen
+-- Las pulsaciones que han llegado, medio fotograma antes del reloj (LÖVE no dice cuándo fue cada una dentro del fotograma)
+local function readInput(c, dt)
+    for _, p in ipairs(RhythmInput.take()) do
+        if not p.touch or require('src/ui/TouchControls').visible() then R.press(p.lane, c.clock - p.age - dt / 2) end
     end
 end
 
@@ -169,7 +185,7 @@ function R.update(dt, level, who, report, press, onPose)
             end
         end
     end
-    if not boss then cur = nil; return end
+    if not boss then cur = nil; RhythmInput.clear(); return end
     if not cur or cur.bar ~= info.bar or cur.boss ~= boss then
         R.start(boss, info, level.difficulty, who ~= nil and not who.dying and who.alive ~= false)
         logLine(cur, 'empieza')
@@ -183,11 +199,7 @@ function R.update(dt, level, who, report, press, onPose)
         logLine(c, 'sin_notas')
         if report then report(c.bar, 0, false) end
     end
-    c.clock = c.clock + dt
-    local a = audioTime(c)
-    local target = (a or boss.songT or c.clock) - offset()
-    if math.abs(target - c.clock) > 0.25 then c.clock = target
-    else c.clock = c.clock + (target - c.clock) * math.min(1, dt * 8) end
+    c.clock = RhythmJudge.follow(c.clock, (audioTime(c) or boss.songT or c.clock + dt) - offset(), dt)
     for l = 1, 4 do c.lit[l] = math.max(0, c.lit[l] - dt); c.hit[l] = math.max(0, c.hit[l] - dt) end
     if c.textT > 0 then c.textT = c.textT - dt end
     -- Si moría o reaparecía justo al empezar, entra ahora: lo que ya pasó no cuenta
@@ -204,8 +216,9 @@ function R.update(dt, level, who, report, press, onPose)
         c.gain = c.lose * (1 - c.cfg.failAt) / c.cfg.failAt
         logLine(c, 'entra_tarde')
     end
+    if blocked or not c.playing or c.done then RhythmInput.clear() end
     if c.playing and not c.done then
-        if press then press() else readInput() end
+        if press then press() else readInput(c, dt) end
         -- Las que ya pasaron
         local W = c.cfg.window
         while c.first <= #c.notes do
@@ -222,9 +235,9 @@ function R.update(dt, level, who, report, press, onPose)
         end
         local endless = boss.duelOnly and boss:duelOnly()            -- (nivel de prueba: toda la canción, aunque se vacíe)
         if endless then c.meter = math.max(1, c.meter) end
-        if (c.meter <= 0 and not endless) or c.clock >= c.endT then
+        if (c.meter <= 0 and not endless) or (c.clock >= c.endT and c.first > #c.notes) then   -- (la última puede llegar tarde)
             c.done, c.failed = true, c.meter <= 0
-            c.acc = c.hits / c.n
+            c.acc = math.max(0, math.min(1, (c.score - 0.5 * c.strays) / c.n))
             c.ko = not c.failed and c.acc >= c.cfg.koAt
             logLine(c, 'acaba')
             if report then report(c.bar, c.acc, c.failed) end
