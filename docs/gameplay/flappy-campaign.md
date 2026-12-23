@@ -522,7 +522,7 @@ tailwind, 3 charges, one food and 6 motes, then the `sandblaster` arena (music `
 
 ## The Taiga: branches, resin and the sawmill (0.6.32)
 
-Zone 4, only its test stage so far, `_flappy_taiga.json` ([flappy-zone-4-taiga](../design/flappy-zone-4-taiga.md)), entered from the debug menu with practice
+Zone 4, under construction. Its test stage, `_flappy_taiga.json` ([flappy-zone-4-taiga](../design/flappy-zone-4-taiga.md)), is entered from the debug menu with practice
 power-ups (`DebugMenuState`). Flappy only; `Protocol.VERSION` 193 for the new types.
 
 - **Deep snow** (level key `"mud": "snow"`; editor: Nivel → "Lodo en el fondo" → "…de nieve honda"): the mud's rule with its own image, splash and sounds
@@ -534,7 +534,23 @@ power-ups (`DebugMenuState`). Flappy only; `Protocol.VERSION` 193 for the new ty
   - **Log chute** (`traps/logchute.lua`, 2 cells, top row): its own rhythm (`rest`, `first`), 0.8 s warning; the log takes 1.
 - **Saw** (`traps/sawblade.lua`): a disc on a rail (`axis`, `tiles`, `speed`), slowing down at both ends; takes 1. Nothing stops it.
 - **Resin** (`traps/resin.lua`, `rows` cells on the face of a trunk): sticks you (`pa.resin`); mash 5 presses to get free (the bubble's rule and prompt). You slide
-  down slowly and drop off at the end; if the left edge of the screen arrives first, it takes 1.
+  down slowly and drop off at the end; if the left edge of the screen arrives first, it takes 1. **Drip** (`side` = `up` / `down`, 0.6.33): `rows` cells
+  that hang from the upper mouth of a gap or grow from the lower one and narrow it. On a lower one you do not slide: there is a trunk below.
 - **Umbrella / soap:** [powerups](powerups.md).
 - Art `tools/art/world/make_flappy_taiga.py`, sounds `tools/sounds/taiga.py` (not listened to). Tests: `flappy_flight` `nieve`, `resina`, `serreria`, `paraguas`,
   `jabon`, `nieve_honda`, `hundirse`, `etapa` (its pilot reads the clocks of saws and logs); `menu_flow` `taiga` (captures `menu_taiga_*.png`).
+
+## The Taiga's stages (0.6.33)
+
+Generator `tools/levelgen/levels_flappy_taiga.py`; in `Zones.PENDING`, so they are played from Free Play → FLAPPY tab, not in the campaign. Sky (`snow`), music and
+food (the Valley's) are provisional. The rules of the other zones, plus these, checked by `flappy_campaign CASE=taiga`: branches and resin touch their trunk, chutes
+hang from the ceiling or the stone, the rails of the saws are free, and the only gift is in the cage that needs the most charge.
+
+| Stage | Width · speed · time | Sections |
+|---|---|---|
+| `taiga_1` "Snowy branches" | 351 cols · 205 px/s · ~103 s | A one branch alone · B avenue: branches on both sides · C steps with the branch at the mouth · D ledge · E skimming the deep snow · F hanging forest · G colonnade, a trunk every 6 · H treasure tunnel (wall 2, cage 3: soap) · I zigzag. 4 cages |
+| `taiga_2` "Resin" | 333 cols · 210 px/s · ~95 s | A a patch, then one drip alone · B staircase · C slits: drips above, below or both · D pine corridors that drip inside · E sticky ledge · F snow right before resin · G smeared hanging trunks · H the cage of 3 (umbrella), skimming the snow · I zigzag. 3 cages |
+| `taiga_3` "The sawmill" | 352 cols · 215 px/s · ~99 s | A a chute and a saw, each alone · B three chutes in a chain · C saws out of step · D ledge · E saws lying down · F the store: a corridor with clearings · G treasure tunnel (wall 2, cage 3: strength) · H everything together. 3 cages |
+
+- The pilot of `flappy_flight` finishes them with 3, 3 and 2 HP and reaches 12, 11 and 12 of the 12 motes. It reads the clocks of saws and logs and sees the drips
+  (`BLIND=1`: it does not, and dies in `taiga_2`), so it says nothing about how hard they are to read: only a person can judge that.

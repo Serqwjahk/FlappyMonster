@@ -307,6 +307,37 @@ class Course:
         dirs = [to] if isinstance(to, str) else to
         self.put('sandstorm', c0, 1, corner={'col': c1, 'row': H}, **{'dir_' + d: d in dirs for d in ('right', 'left', 'up', 'down')}, **props)
 
+    # ── La Taiga (docs/design/flappy-zone-4-taiga.md; que todo toque su tronco lo mira flappy_campaign `taiga`) ──
+    def branch(self, gap, row, side='right', **props):
+        """una RAMA nevada en la fila `row` del tronco de `gap`: delante de él, o detrás con side='left'"""
+        assert row < gap[1] or row >= gap[1] + gap[2], ('la rama no toca el tronco', gap, row)
+        self.put('snowbranch', gap[0] - 2 if side == 'right' else gap[0] + 1, row, side=side, **props)
+
+    def resin(self, gap, up=0, down=0):
+        """RESINA en la cara de delante del tronco de `gap`: `up` casillas justo encima del hueco y `down` justo debajo"""
+        c, top, h = gap
+        if up:
+            self.put('resin', c - 1, top - up, rows=up, side='right')
+        if down:
+            self.put('resin', c - 1, top + h, rows=down, side='right')
+
+    def drip(self, gap, up=0, down=0):
+        """GOTERONES dentro del hueco de `gap`: `up` casillas que cuelgan de su boca de arriba, `down` que suben de la de abajo"""
+        c, top, h = gap
+        assert h - up - down >= 3, ('el goterón deja menos de 3 filas', gap, up, down)
+        if up:
+            self.put('resin', c, top, rows=up, side='up')
+        if down:
+            self.put('resin', c, top + h - down, rows=down, side='down')
+
+    def log(self, col, row=1, **props):
+        """una RAMPA de troncos (2 columnas) colgada del techo o, con `row`, de la piedra de encima"""
+        self.put('logchute', col, row, **props)
+
+    def saw(self, col, row, tiles, axis='v', **props):
+        """una SIERRA en un raíl de `tiles` casillas desde (col, row)"""
+        self.put('sawblade', col, row, axis=axis, tiles=tiles, **props)
+
     def entities(self):
         """la lista final: las jaulas heredadas en su índice de siempre (1 = el primero), lo demás en orden"""
         rest = list(self.ents)

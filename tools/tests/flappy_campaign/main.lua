@@ -240,7 +240,8 @@ function cases.zonas()
     local maps = {}
     for z = 1, Zones.count() do maps[#maps + 1] = { Z = Zones.get(z), nodes = Zones.nodes(z), sells = #require('src/flappy/Shops').forZone(z) > 0 } end
     local PZ = Zones.PENDING
-    if PZ and not PZ.map then bad[#bad + 1] = PZ.id .. ' (en obras, sin mapa)' end
+    -- (el mapa se le pide cuando ya tiene jefe: primero se juzgan sus etapas)
+    if PZ and PZ.boss and not PZ.map then bad[#bad + 1] = PZ.id .. ' (en obras, sin mapa)' end
     if PZ and PZ.map then
         local nodes = {}
         for _, id in ipairs(PZ.stages) do nodes[#nodes + 1] = { id = id } end
@@ -307,7 +308,8 @@ function cases.zonas()
 end
 
 -- Los obstáculos de las dos bandas de cada tramo de piedra de una etapa → { {c0, c1, row, opt = {n, prize}, main = {n}} }
-local HAZARD = { sparklamp = true, vine = true, gasvent = true, netlauncher = true, gasbubble = true, sandfall = true }
+local HAZARD = { sparklamp = true, vine = true, gasvent = true, netlauncher = true, gasbubble = true, sandfall = true,
+                 snowbranch = true, resin = true, logchute = true, sawblade = true }
 local PRIZE = { cage = true, flapcharge = true, apple = true }
 local function routeBands(lv)
     local H = lv.tileH
@@ -425,6 +427,60 @@ function cases.partida()
     check('partida', files and lives0 == 3 and o0 and o1 and back and notYet,
           ('flappy2.sav sí y story2.sav no=%s; vidas al empezar %d; orden al empezar=%s; tras la 1ª etapa=%s; game over → zona %s, nodo 1, vidas de nuevo=%s; terminarla sin la campaña lista no abre Aventura=%s'):format(
            tostring(files), lives0, tostring(o0), tostring(o1), tostring(z), tostring(back), tostring(notYet)))
+end
+
+-- LA TAIGA (docs/design/flappy-zone-4-taiga.md): nada flota — cada rama y cada resina toca su tronco, cada rampa cuelga de algo —, el raíl de
+-- cada sierra está libre, cada etapa trae lo suyo y un solo regalo, el de la jaula que más carga pide
+function cases.taiga()
+    local J, Zones = require 'libs/json', require 'src/flappy/Zones'
+    local Level = require 'src/world/level/Level'
+    local bad, msgs = {}, {}
+    local want = { taiga_1 = { { snowbranch = 16 }, 'soap' }, taiga_2 = { { resin = 18 }, 'umbrella' }, taiga_3 = { { logchute = 9, sawblade = 9 }, 'strength' } }
+    for _, id in ipairs({ 'taiga_1', 'taiga_2', 'taiga_3' }) do
+        local Z = Zones.zoneOf(id)
+        if not (Z and Z.id == 'taiga') then bad[#bad + 1] = id .. ' no está en su zona' end
+        if love.filesystem.getInfo(Zones.path(id)) then
+            local lv = Level.new(Zones.path(id))
+            local placed = J.decode(love.filesystem.read(Zones.path(id))).entities
+            local function at(c, r) return lv:getDef(c, r) end
+            local function say(e, what) bad[#bad + 1] = ('%s: %s %d,%d %s'):format(id, e.type, e.col, e.row, what) end
+            local function free(e, c0, r0, c1, r1)
+                for c = c0, c1 do for r = r0, r1 do
+                    if r < 1 or r > lv.tileH or at(c, r).name ~= 'empty' then say(e, ('tapa la casilla %d,%d'):format(c, r)); return end
+                end end
+            end
+            local n, gifts, top, giftCharge = {}, {}, 0, 0
+            for _, e in ipairs(placed) do
+                n[e.type] = (n[e.type] or 0) + 1
+                local p = e.props or {}
+                if e.type == 'cage' then
+                    top = math.max(top, p.minCharge or 1)
+                    if (p.gift or 'none') ~= 'none' then gifts[#gifts + 1] = p.gift; giftCharge = p.minCharge or 1 end
+                elseif e.type == 'snowbranch' then
+                    free(e, e.col, e.row, e.col + 1, e.row)
+                    if at(p.side == 'left' and e.col - 1 or e.col + 2, e.row).name ~= 'pillar' then say(e, 'sin tronco') end
+                elseif e.type == 'resin' then
+                    free(e, e.col, e.row, e.col, e.row + p.rows - 1)
+                    if p.side == 'up' or p.side == 'down' then
+                        if at(e.col, p.side == 'up' and e.row - 1 or e.row + p.rows).name ~= 'pillar' then say(e, 'gotea sin tronco') end
+                    else for r = e.row, e.row + p.rows - 1 do
+                        if at(p.side == 'left' and e.col - 1 or e.col + 1, r).name ~= 'pillar' then say(e, 'sin tronco en la fila ' .. r) end
+                    end end
+                elseif e.type == 'logchute' then
+                    free(e, e.col, e.row, e.col + 1, e.row)
+                    for c = e.col, e.col + 1 do if e.row > 1 and at(c, e.row - 1).name == 'empty' then say(e, 'no cuelga de nada') end end
+                elseif e.type == 'sawblade' then
+                    local k = p.tiles - 1
+                    free(e, e.col, e.row, e.col + (p.axis == 'h' and k or 0), e.row + (p.axis == 'h' and 0 or k))
+                end
+            end
+            if lv.mud ~= 'snow' then bad[#bad + 1] = id .. ' sin nieve honda' end
+            for t, k in pairs(want[id][1]) do if (n[t] or 0) < k then bad[#bad + 1] = ('%s: %d de %s'):format(id, n[t] or 0, t) end end
+            if #gifts ~= 1 or gifts[1] ~= want[id][2] or giftCharge < top then bad[#bad + 1] = ('%s: regalos %s (jaula de %d, la que más pide %d)'):format(id, table.concat(gifts, ','), giftCharge, top) end
+            msgs[#msgs + 1] = ('%s: %d jaulas, %d ramas, %d resinas, %d rampas, %d sierras'):format(id, n.cage or 0, n.snowbranch or 0, n.resin or 0, n.logchute or 0, n.sawblade or 0)
+        else bad[#bad + 1] = id .. ' no existe' end
+    end
+    check('taiga', #bad == 0, #bad == 0 and table.concat(msgs, ' · ') or table.concat(bad, ' · '))
 end
 
 -- LA NOTA de la campaña Flappy (Score.flight; el usuario, 2026-12-22: "casi siempre se saca pura S"): la cámara
@@ -709,7 +765,8 @@ function cases.tienda()
     end
     -- (la zona EN OBRAS, como si ya estuviera en la campaña: se quita al acabar)
     local PZ = Zs.PENDING
-    if PZ then
+    -- (la tienda llega con su mapa: hasta entonces no se le pide)
+    if PZ and (PZ.map or Shops.LIST[PZ.id]) then
         if Shops.LIST[PZ.id] then Zs.LIST[#Zs.LIST + 1] = PZ else bad[#bad + 1] = PZ.id .. ': en obras, sin tienda' end
     end
     for z = 1, Zs.count() do
@@ -802,7 +859,7 @@ function cases.migrar()
            tostring(d and d.wallet), tostring(d and d.version), tostring(kept), tostring(d4 and d4.wallet), tostring(fresh)))
 end
 
-local ORDER = { 'archivo', 'progreso', 'zonas', 'premios', 'desierto', 'partida', 'motas', 'nota', 'premio', 'jaulas', 'inventario', 'regalos', 'monedero', 'tienda', 'migrar' }
+local ORDER = { 'archivo', 'progreso', 'zonas', 'premios', 'desierto', 'taiga', 'partida', 'motas', 'nota', 'premio', 'jaulas', 'inventario', 'regalos', 'monedero', 'tienda', 'migrar' }
 function love.load()
     local only = os.getenv('CASE')
     for _, name in ipairs(ORDER) do

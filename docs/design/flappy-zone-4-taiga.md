@@ -1,4 +1,4 @@
-# Flappy zone 4: the Taiga (test stage, waiting for the user to play it)
+# Flappy zone 4: the Taiga (the three stages are built, 0.6.33; waiting for the user to play them)
 
 Zone 3 (the [Desert](flappy-zone-3-desert.md)) is in the campaign. Next in the [campaign](flappy-prequel.md): the Taiga (pines, snow falling from branches,
 logging machines; food: pine nuts). The user approved the direction and the zone's two power-ups on 2026-12-23
@@ -8,10 +8,10 @@ logging machines; food: pine nuts). The user approved the direction and the zone
 
 **Deep snow** takes the place of the bottom edge: the rule of the mud and the quicksand, already approved, with its own look and sounds. The pillars are pines.
 
-| Stage (planned) | Idea | Gift in the hardest cage |
+| Stage | Idea | Gift in the hardest cage |
 |---|---|---|
 | 1 Snowy branches | they drop their load when you pass under: go fast, or make them drop and wait | `soap` |
-| 2 Resin | sticky patches on the trunks, tight gaps: precision | `umbrella` |
+| 2 Resin | sticky patches on the trunks and drips inside the gaps: precision | `umbrella` |
 | 3 The sawmill | saws on rails, logs falling from chutes: timing | `strength` |
 | Boss | a logging machine: logs from above, saws from the side (not designed yet) | — |
 
@@ -19,12 +19,12 @@ Shop: special `umbrella` 500; rotating `soap` 350, `small` 350, `heart` 400.
 
 ## The test stage (0.6.32)
 
-ONLY the new pieces: `assets/levels/_flappy_taiga.json` (`tools/levelgen/levels_flappy_taiga_test.py`), in the debug menu (FLAPPY TAIGA (TEST)) while the user
-judges it, with 3 umbrellas and 3 soaps to try (they belong to no save). About one minute: 1 branches (columns 21-53), 2 resin (65-100), 3 the sawmill
+**Played by the user on 2026-12-23: "Todo ok, sigue con las tres etapas de la Taiga".** ONLY the new pieces: `assets/levels/_flappy_taiga.json` (`tools/levelgen/levels_flappy_taiga_test.py`), in the debug menu (FLAPPY TAIGA (TEST)) until the zone
+enters the campaign, with 3 umbrellas and 3 soaps to try (they belong to no save). About one minute: 1 branches (columns 21-53), 2 resin (65-100), 3 the sawmill
 (113-150), 4 all together (162-189). How each piece works: [flappy-campaign](../gameplay/flappy-campaign.md#the-taiga-branches-resin-and-the-sawmill-0632).
 Provisional: the art, the sounds (not listened to), the sky (the snowy one of the Frozen Mountains) and the music (the Valley's).
 
-What is up for judging:
+What was up for judging:
 
 - the branches: whether the warning (0.5 s) is enough, and whether a load of snow is a real threat (it takes no heart itself: it sinks you and
   four flaps shake it off) or should take one;
@@ -33,14 +33,25 @@ What is up for judging:
 - deep snow with the same rule as mud and quicksand: enough for a third time, or does this zone need its own bottom?
 - the umbrella (15 s) and the soap (20 s): whether they are worth carrying.
 
+## The three stages (0.6.33)
+
+`taiga_1`, `taiga_2`, `taiga_3`, in `Zones.PENDING` (Free Play → FLAPPY tab): sections and rules in
+[flappy-campaign](../gameplay/flappy-campaign.md#the-taigas-stages-0633). Sky, music and food are still provisional. To judge: whether each one is fair and fun;
+whether the resin drips of stage 2 are seen in time; whether the snow on stage 1's ledges and the saws on stage 3's are too much; whether the prizes are worth it.
+
+- **Resin drips** were added while building stage 2. With resin only on the faces of the trunks, a pilot flying through the middle of the gaps never touched it
+  once (0 of 38 patches): the stage's mechanic could be ignored. A drip hangs from the upper mouth of a gap or grows from the lower one, so the middle is no
+  longer the way. A pilot blind to the drips now sticks 4 times and dies a third of the way in; one that sees them finishes with 3 HP.
+- **Stage 1's ledges carry two branches each, not three**: three loads at the three lowest points killed the pilot at two of four flying heights.
+
 ## Decisions and limits
 
 - Snow and resin do not take health on contact: what they push you into does (trunks, deep snow, the left edge of the screen). Logs and saws take 1.
 - The umbrella stops only what comes from above: not trunks, saws or side shots. A bomb bounces off it and closes it.
 - The soap does not pop gas bubbles: they carry you, they do not grab you.
 - The Desert's falling sand and the Sand-Blaster's curtain are stopped by the umbrella too, as announced when that zone was designed.
-- A branch and a patch of resin always touch a trunk (`flappy_flight` `nieve_honda` checks the stage).
+- A branch and resin always touch a trunk (`flappy_flight` `nieve_honda` checks the test stage; `flappy_campaign` `taiga`, the three real ones).
 
 ## Next, when the user says so
 
-The three stages → the sky → the boss's design → the boss and its stage → map and shop → food and music → campaign.
+The user's verdict on the stages → the sky → the boss's design → the boss and its stage → map and shop → food and music → campaign.

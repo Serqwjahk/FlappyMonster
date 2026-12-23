@@ -2,7 +2,9 @@
 -- Tocarla PEGA al jugador (`pa.resin` = ella): no avanza (la ventana sí) y resbala despacio; se sale MACHACANDO HOLD pulsaciones
 -- (PlayerAdventure:mashPresses, con la ayuda encima, como la burbuja de gas). Si llega el borde izquierdo de la ventana, lo despega
 -- y le quita 1; al final de la mancha se suelta solo. El JABÓN: a la primera. Lo llama PlayerFlight.lua.
--- Arte: assets/images/world/flappy/resin-Sheet.png (4 cuadros 16x16: arriba, medio, abajo, hebras), ×4; make_flappy_taiga.py.
+-- GOTERÓN (`side` 'up' / 'down'): en vez de la cara, cuelga `rows` casillas de la boca de un tronco de ARRIBA (o sube de la de ABAJO) y
+-- ESTRECHA el hueco: sin él, volando por el centro no se tocaba ninguna (y la mancha de la cara tapa madera que hace daño).
+-- Arte: resindrip-Sheet.png (3 cuadros 16x16: raíz, medio, punta; 'down', del revés) y assets/images/world/flappy/resin-Sheet.png (4 cuadros 16x16: arriba, medio, abajo, hebras), ×4; make_flappy_taiga.py.
 local Entity = require 'src/world/entities/base/Entity'
 local Boss   = require 'src/world/entities/base/Boss'
 
@@ -14,12 +16,16 @@ Resin.AGAIN = 0.8                   -- s que no vuelve a pegarse al salir
 Resin.THICK = 34                    -- px que sobresale del tronco
 
 local S = 4
-local img, quads
+local img, quads, drip, dq
 function Resin.loadAssets()
     if img then return end
     img = love.graphics.newImage('assets/images/world/flappy/resin-Sheet.png')
     img:setFilter('nearest', 'nearest')
     quads = {}
+    drip = love.graphics.newImage('assets/images/world/flappy/resindrip-Sheet.png')
+    drip:setFilter('nearest', 'nearest')
+    dq = {}
+    for i = 1, 3 do dq[i] = love.graphics.newQuad((i - 1) * 16, 0, 16, 16, drip:getDimensions()) end
     for i = 1, 4 do quads[i] = love.graphics.newQuad((i - 1) * 16, 0, 16, 16, img:getDimensions()) end
 end
 function Resin.sizePx() return TILE_PX, TILE_PX end
@@ -37,8 +43,14 @@ function Resin:isGhost() return true end
 function Resin:interact() return nil end
 function Resin:onSpecialHit() return false end
 
+function Resin:drips() return self.props.side == 'up' or self.props.side == 'down' end
+
 function Resin:box()
     local T = TILE_PX
+    if self:drips() then                                       -- (la punta, un poco más corta que lo que se ve)
+        local h = (self.props.rows or 3) * T
+        return { x = (self.col - 1) * T + 14, y = (self.row - 1) * T + (self.props.side == 'down' and 12 or 0), w = T - 28, h = h - 12 }
+    end
     local x = (self.col - 1) * T
     if self.props.side ~= 'left' then x = x + T - Resin.THICK end
     return { x = x, y = (self.row - 1) * T, w = Resin.THICK, h = (self.props.rows or 3) * T }
@@ -63,7 +75,8 @@ function Resin:hold(pa, dt, n, minX)
         end
         Sound.play('resinPull')
     end
-    pa.y = pa.y + Resin.SLIDE * dt
+    -- (en un goterón de abajo no resbala: debajo está la madera)
+    if self.props.side ~= 'down' then pa.y = pa.y + Resin.SLIDE * dt end
     if minX and pa.x <= minX then
         pa.x = minX
         self:release(pa)
@@ -100,6 +113,13 @@ function Resin:render(camX, camY)
     if x > WINDOW_W + T or x < -T then return end
     local flip = self.props.side == 'left' and -1 or 1
     love.graphics.setColor(1, 1, 1, 1)
+    if self:drips() then
+        local down = self.props.side == 'down'
+        for i = 0, n - 1 do                                    -- (i = 0: la raíz, pegada al tronco)
+            love.graphics.draw(drip, dq[(i == n - 1 and 3) or (i == 0 and 1) or 2], x, y + (down and n - 1 - i or i) * T, 0, S, down and -S or S, 8, 8)
+        end
+        return
+    end
     for i = 0, n - 1 do
         love.graphics.draw(img, quads[(i == 0 and 1) or (i == n - 1 and 3) or 2], x, y + i * T, 0, S * flip, S, 8, 8)
     end
@@ -118,8 +138,9 @@ return {
     defaults = { movement = 'static' }, hide = 'all', inBlockOk = true,
     props = {
         { key = 'side', kind = 'enum', label = 'El tronco, a la', group = 'Resina', default = 'right',
-          options = { { value = 'right', label = 'Derecha' }, { value = 'left', label = 'Izquierda' } } },
-        { key = 'rows', kind = 'int', label = 'Alto (casillas)', group = 'Resina', default = 3, min = 2, max = 20, step = 1 },
+          options = { { value = 'right', label = 'Derecha' }, { value = 'left', label = 'Izquierda' },
+                      { value = 'up', label = 'Arriba (goterón)' }, { value = 'down', label = 'Abajo (goterón)' } } },
+        { key = 'rows', kind = 'int', label = 'Alto (casillas)', group = 'Resina', default = 3, min = 1, max = 20, step = 1 },
     },
     editor = { draw = function(x, y, s)
         Resin.loadAssets()

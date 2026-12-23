@@ -5,6 +5,7 @@
 #   world/flappy/snowbranch-Sheet.png  la rama, 2 cuadros de 32x16: con nieve, sin ella; el tronco, a la derecha (traps/snowbranch.lua)
 #   world/flappy/snowclump-Sheet.png   la nieve que cae, 2 cuadros de 24x12: entera, deshecha
 #   world/flappy/resin-Sheet.png       la resina, 4 cuadros de 16x16: arriba, medio, abajo (el tronco, a la derecha), hebras (traps/resin.lua)
+#   world/flappy/resindrip-Sheet.png   el goterón, 3 cuadros de 16x16: raíz, medio, punta
 #   world/flappy/logchute.png          la rampa, 32x16 · falllog-Sheet.png el tronco, 2 cuadros de 28x10     (traps/logchute.lua)
 #   world/flappy/sawblade-Sheet.png    la sierra, 3 cuadros de 24x24 · sawrail.png el raíl vertical, 16x16   (traps/sawblade.lua)
 #   world/tiles/pillar_taiga.png, _cap, _under   los pilares: pinos (tiles/types/pillar.lua), 64x64
@@ -129,6 +130,21 @@ def resin():
     save(im, W + 'resin-Sheet.png')
 
 
+def drip():
+    """el goterón: raíz ancha, medio y punta (medio ancho en cada fila)"""
+    im = new(48, 16)
+    root = [7, 7, 7, 6, 6, 6, 5, 5, 5, 6, 6, 5, 5, 5, 5, 5]
+    mid = [5, 5, 5, 4, 4, 5, 5, 6, 6, 5, 5, 4, 4, 5, 5, 5]
+    tip = [7, 7, 6, 6, 5, 5, 5, 4, 4, 5, 5, 5, 4, 3, 2, 0]
+    for f, half in enumerate((root, mid, tip)):
+        for y, k in enumerate(half):
+            for x in range(8 - k, 8 + k):
+                d = min(x - (8 - k), 7 + k - x)
+                last = f == 2 and y >= 13
+                im.putpixel((f * 16 + x, y), RK if d == 0 or (last and y == 14) else RL if x - (8 - k) == 2 and y % 6 in (1, 2, 3) and k > 3 else RD if x >= 7 + k - 2 else RM)
+    save(im, W + 'resindrip-Sheet.png')
+
+
 def chute():
     b = new(32, 16)
     for y in range(0, 12):                                                                        # tolva de tablones, más estrecha abajo
@@ -203,4 +219,4 @@ def pillars():
 
 
 if __name__ == '__main__':
-    deepsnow(); branch(); clump(); resin(); chute(); saw(); pillars()
+    deepsnow(); branch(); clump(); resin(); drip(); chute(); saw(); pillars()

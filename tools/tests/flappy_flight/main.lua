@@ -43,6 +43,7 @@
 --               GAFAS los marcan (src/fx/Sight.lua) sin cambiar nada de la partida
 --   nieve       la Taiga: una rama suelta su nieve al pasarle por debajo (avisa); no quita vida: pesa, y se sacude en 4 aleteos
 --   resina      pega y resbala; se sale machacando; si llega el borde de la ventana, -1
+--   goteron     la resina que cuelga dentro de un hueco, o sube de su boca de abajo, lo estrecha
 --   serreria    los troncos caen a su ritmo, avisando, y quitan 1; la sierra va y viene por su raíl
 --   paraguas    lo que cae de arriba resbala (nieve, troncos, arena, plastas); una bomba rebota y lo cierra; la sierra no
 --   jabon       lo que agarra suelta al primer aleteo (fondos, resina, nieve encima, plasta); la burbuja de gas no
@@ -338,7 +339,20 @@ end
 -- El hueco de una columna de pilar: el tramo libre (ni pilar ni sólido) que no toca un bloque sólido; si hay varios, el que
 -- tiene pilar arriba y abajo (un tocón sobre la piedra de una cornisa —flappy_lib.slalom— deja encima un tramo pegado al
 -- techo que no es el hueco) → arriba, abajo (px) o nil
+local rawGap
+-- El hueco de una columna, menos los goterones de resina que tiene dentro (el piloto los ve; BLIND=1: no)
 local function columnGap(level, c)
+    local a, b = rawGap(level, c)
+    if a and not os.getenv('BLIND') then
+        for _, e in ipairs(level.liveEntities or {}) do
+            if e.def.name == 'resin' and e.col == c then
+                if e.props.side == 'up' then a = math.max(a, (e.row - 1 + e.props.rows) * T) elseif e.props.side == 'down' then b = math.min(b, (e.row - 1) * T) end
+            end
+        end
+    end
+    return a, b
+end
+function rawGap(level, c)
     local H = level.tileH
     local function solid(cc, r) return r >= 1 and r <= H and level:getDef(cc, r).collision == 'solid' end
     local first
@@ -575,8 +589,14 @@ local function runStage(path, upper, motes)
     end
     -- (tiempo de sobra: lo que tarda la cámara en recorrer la etapa + 30 s)
     local secs = level.tileW * T / level.autoScroll.speed + 30
+    -- (la Taiga: cuántas veces le cae la nieve y se pega a la resina, columna a columna)
+    local snows, stuck, hadSnow, hadResin = {}, {}, false, false
     step(level, secs, function()
         t = t + DT
+        local sn, rs = (pa.snowLoad or 0) > 0, pa.resin ~= nil
+        if sn and not hadSnow then snows[#snows + 1] = math.floor(pa.x / T) + 1 end
+        if rs and not hadResin then stuck[#stuck + 1] = math.floor(pa.x / T) + 1 end
+        hadSnow, hadResin = sn, rs
         if pa.dying then deaths = deaths + 1; return true end
         local target = pilotTarget(level, pa.x)
         local c = math.floor(pa.x / T) + 1
@@ -596,7 +616,7 @@ local function runStage(path, upper, motes)
                 for cc = math.floor((pa.x - 40) / T) + 1, math.floor((pa.x + 110) / T) + 1 do
                     if L.cols[cc] then bot = math.min(bot, L.cols[cc].bot) end
                 end
-                target = bot - 8
+                target = bot - (tonumber(os.getenv('SKIM')) or 8)       -- (SKIM=px: a qué altura sobre la piedra)
             end
             if c >= L.c0 and c <= L.c1 then
                 L.inside = L.inside + 1
@@ -625,7 +645,10 @@ local function runStage(path, upper, motes)
         -- (dentro de una burbuja de gas: machaca, 7-8 pulsaciones por segundo, para salir a la altura del hueco)
         if pa.gasBubble then pa.gasAt = t end
         if pa.gasBubble then stub.state.jump_pressed = pa.y <= target + 160 and math.floor(t * 60) % 8 == 0
+        elseif pa.resin then stub.state.jump_pressed = math.floor(t * 60) % 8 == 0
         elseif pa.inMud then stub.state.jump_pressed = math.floor(t * 60) % 8 == 0
+        -- (con nieve encima, sobre la piedra de una cornisa: se la sacude ya, que pesa)
+        elseif onLedge and (pa.snowLoad or 0) > 0 then stub.state.jump_pressed = math.floor(t * 60) % 8 == 0
         elseif pa.y > target and pa.vy > -60 then stub.state.jump_pressed = true end
         local danger = netDanger(level, pa)
         if level.autoScroll.state == 'stop' then plan = 0 end
@@ -635,6 +658,7 @@ local function runStage(path, upper, motes)
         if level:triggerInBox(ob.x, ob.y, ob.w, ob.h, 'finish') then done = true; return true end
     end)
     clearInput()
+    if os.getenv('TRACE') and #snows + #stuck > 0 then print(('TAIGA %s: nieve encima en %s; pegado en %s'):format(path:match('[^/]+$'), table.concat(snows, ' '), table.concat(stuck, ' '))) end
     if motes then
         local got, all = 0, 0
         for _, e in ipairs(es) do
@@ -1635,6 +1659,30 @@ function cases.resina()
     check('resina', ok and pc.resin == nil and pc.hp == pc.hpMax and pc.y > 7 * T - 30, ('sin machacar, el borde lo despega con -1 a los %.1f s=%s; sin cámara, resbala hasta el final y cae=%s'):format(t, tostring(ok), tostring(pc.resin == nil)))
 end
 
+-- Los GOTERONES: resina que cuelga de la boca de un tronco (side 'up') o sube de la de abajo ('down') y estrecha el hueco: por el centro
+-- te pega; por el sitio libre se pasa; pegado en el de abajo no se resbala hasta la madera
+function cases.goteron()
+    local function through(side, row, rows, y)
+        local lv = stage(60, { { 14, 4, 5 } }, nil, true, { { type = 'resin', col = 14, row = row, props = { rows = rows, side = side } } })
+        local pa = player(lv, 10 * T, y)
+        local hit = false
+        stub.state.right = true
+        step(lv, 2.5, function() if pa.y > y + 14 and pa.vy > -60 then stub.state.jump_pressed = true end; hit = pa.resin ~= nil; return hit end)
+        clearInput()
+        return hit, pa, lv
+    end
+    local up, pa = through('up', 4, 2, 5.2 * T)
+    local free, pb = through('up', 4, 2, 7.2 * T)
+    local low, pc, lc = through('down', 8, 1, 7.6 * T)
+    local hp0 = pc.hp
+    step(lc, 4)
+    local still = pc.resin ~= nil and pc.hp == hp0
+    local n = flaps(lc, 12, function() return pc.resin == nil end)
+    check('goteron', up and pa.hp == pa.hpMax and not free and pb.x > 15 * T and pb.hp == pb.hpMax and low and still and n >= 4 and n <= 7,
+          ('colgando: por el centro pega=%s, por debajo se pasa=%s; de abajo: pega=%s, no resbala hasta la madera=%s, sale en %d'):format(
+          tostring(up), tostring(not free and pb.x > 15 * T), tostring(low), tostring(still), n))
+end
+
 function cases.serreria()
     -- el tronco: a su ritmo, avisa, y quita 1 UNA vez a quien está debajo; la ráfaga lo parte
     local chute = { type = 'logchute', col = 12, row = 1, props = {} }
@@ -1822,7 +1870,7 @@ function cases.nieve_honda()
           tostring(saved), tostring(lv.mud), tostring(own), #loose > 0 and table.concat(loose, ' ') or 'ninguna'))
 end
 
-local ORDER = { 'aleteo', 'ventana', 'pilar', 'fondo', 'soporte', 'reaparece', 'exclusivo', 'normal', 'carga', 'ataque', 'jaula', 'lanzarredes', 'lanzarredes_techo', 'muro', 'lodo', 'hundirse', 'burbuja', 'explosion', 'movedizas', 'tormenta', 'racha', 'cortina', 'suave', 'espejismo', 'nieve', 'resina', 'serreria', 'paraguas', 'jabon', 'nieve_honda', 'liana', 'farol', 'powerups', 'etapa', 'etapa_arriba', 'motas', 'cargas' }
+local ORDER = { 'aleteo', 'ventana', 'pilar', 'fondo', 'soporte', 'reaparece', 'exclusivo', 'normal', 'carga', 'ataque', 'jaula', 'lanzarredes', 'lanzarredes_techo', 'muro', 'lodo', 'hundirse', 'burbuja', 'explosion', 'movedizas', 'tormenta', 'racha', 'cortina', 'suave', 'espejismo', 'nieve', 'resina', 'goteron', 'serreria', 'paraguas', 'jabon', 'nieve_honda', 'liana', 'farol', 'powerups', 'etapa', 'etapa_arriba', 'motas', 'cargas' }
 function love.load()
     local only = os.getenv('CASE')
     if os.getenv('SEED') then math.randomseed(tonumber(os.getenv('SEED'))) end
