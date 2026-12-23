@@ -757,7 +757,7 @@ function AdventureState:update(dt)
 
     -- ── Controles táctiles (móvil): cruceta + salto, ver src/ui/TouchControls ──
     -- (el botón extra: el ATAQUE ESPECIAL en los niveles Flappy; la linterna en los niveles a oscuras)
-    if not self.demo then TouchControls.update(not self.dead, self.level.flappy and 'special' or self.level.dark, not self.level.flappy) end
+    if not self.demo then TouchControls.update(not self.dead and not RhythmDuel.playing(), self.level.flappy and 'special' or self.level.dark, not self.level.flappy) end
 
     -- (en la escena final no hay pausa, ni ya ganado: salir en la celebración perdía el nivel)
     if not self.demo and Input.pressed('pause') and not self:_startLocked() and not (self.runOut and self.runOut.active) and not self.won and not self.endingT then
@@ -1394,7 +1394,7 @@ end
 
 -- En píxeles de pantalla, tras lovesize (game.lua): controles táctiles
 function AdventureState:drawScreen()
-    if TouchControls.visible() and not self.dead and self:startPhase() ~= 'card' then TouchControls.draw(nil, nil, BossHud.hudAlpha()) end
+    if TouchControls.visible() and not self.dead and not RhythmDuel.playing() and self:startPhase() ~= 'card' then TouchControls.draw(nil, nil, BossHud.hudAlpha()) end
 end
 
 -- Táctil Switch: tap en botón de game over

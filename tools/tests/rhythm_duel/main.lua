@@ -8,6 +8,7 @@
 --   vacio      pulsar sin nota cerca no castiga; con una cerca, medio fallo
 --   rebote     la tecla que rebota justo tras acertar no castiga
 --   aporrear   pulsar las cuatro sin parar nunca gana, en ninguna dificultad
+--   carriles   dónde va cada flecha, con el dedo y sin él
 --   medio      la pulsación se juzga medio fotograma antes del reloj
 --   pausa      con el menú de pausa abierto (online) las flechas no tocan notas
 --   ultima     la última nota, pulsada tarde con el duelo ya en su final, cuenta
@@ -267,6 +268,19 @@ function CASES.ultima()
     end
     check('ultima', c.hits == 1 and result ~= nil and c.misses == 0, 'la última, tarde y pasado el final: cuenta')
 end
+function CASES.carriles()
+    local TC = require 'src/ui/TouchControls'
+    local vis = TC.visible
+    local ok, x0 = true, math.floor(WINDOW_W * 0.47) - 168
+    TC.visible = function() return true end
+    for l = 1, 4 do ok = ok and R.laneX(l) == math.floor(WINDOW_W * (l - 0.5) / 4) end
+    check('carriles', ok, 'táctil: cada flecha en el centro de su cuarto de pantalla')
+    TC.visible = function() return false end
+    ok = true
+    for l = 1, 4 do ok = ok and R.laneX(l) == x0 + (l - 1) * 84 + 42 end
+    check('carriles', ok, 'teclado y mando: donde siempre')
+    TC.visible = vis
+end
 function CASES.aporrear()                    -- pulsarlo todo sin parar nunca gana
     for _, d in ipairs({ 'easy', 'normal', 'hard', 'extreme', 'xtra' }) do
         local worst = 0
@@ -351,19 +365,23 @@ function CASES.shot()
     R.update(DT, level, who, nil, function() end)
     local c = R.current()
     c.clock = boss.songT; c.lit[3] = 0.1; c.hit[3] = 0.1; c.text, c.textT = 'rhythm.perfect', 0.5; c.meter = 72
-    local cv = love.graphics.newCanvas(1280, 720)
-    love.graphics.setCanvas(cv)
-    love.graphics.clear(0.35, 0.5, 0.7, 1)
-    R.drawDim()
-    R.draw({ { me = true }, { id = 2, color = { 1, 0.3, 0.3 } }, { id = 3, color = { 0.3, 1, 0.4 } } })
-    love.graphics.setCanvas()
-    cv:newImageData():encode('png', 'duelo.png')
-    print('imagen en ' .. love.filesystem.getSaveDirectory() .. '/duelo.png')
+    for _, touch in ipairs({ false, true }) do
+        require('src/ui/TouchControls').visible = function() return touch end
+        local cv = love.graphics.newCanvas(1280, 720)
+        love.graphics.setCanvas(cv)
+        love.graphics.clear(0.35, 0.5, 0.7, 1)
+        R.drawDim()
+        R.draw({ { me = true }, { id = 2, color = { 1, 0.3, 0.3 } }, { id = 3, color = { 0.3, 1, 0.4 } } })
+        if touch then Input.isMobile = true; require('src/ui/CornerButtons').drawPause() end
+        love.graphics.setCanvas()
+        cv:newImageData():encode('png', touch and 'duelo_tactil.png' or 'duelo.png')
+    end
+    print('imágenes en ' .. love.filesystem.getSaveDirectory() .. ': duelo.png y duelo_tactil.png')
 end
 function love.load()
     if os.getenv('SHOT') then CASES.shot(); love.event.quit(0); return end
     local only = os.getenv('CASE')
-    for _, name in ipairs({ 'chart', 'facil', 'perfecto', 'nada', 'margen', 'valor', 'vacio', 'rebote', 'aporrear', 'medio', 'pausa', 'ultima', 'revive', 'sinchart', 'poses', 'notas', 'entrada', 'jugadores' }) do
+    for _, name in ipairs({ 'chart', 'facil', 'perfecto', 'nada', 'margen', 'valor', 'vacio', 'rebote', 'aporrear', 'carriles', 'medio', 'pausa', 'ultima', 'revive', 'sinchart', 'poses', 'notas', 'entrada', 'jugadores' }) do
         if not only or only == name then CASES[name]() end
     end
     print(fails == 0 and 'RESULTADO: OK' or ('RESULTADO: ' .. fails .. ' FALLOS'))

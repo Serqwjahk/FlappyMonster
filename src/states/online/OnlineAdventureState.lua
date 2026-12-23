@@ -537,7 +537,7 @@ function OnlineAdventureState:update(dt)
     local age = self.lastSnapAt and (love.timer.getTime() - self.lastSnapAt) or 0
     self.pingIcon:update(dt, NC:getPing(), age, NC.connected ~= false)
     -- Controles táctiles (móvil): cruceta + salto en píxeles de pantalla
-    TouchControls.update(not self.showPause and not self.showGameOver and not (self.ownData and self.ownData.isSpectator),
+    TouchControls.update(not self.showPause and not RhythmDuel.playing() and not self.showGameOver and not (self.ownData and self.ownData.isSpectator),
                          self.level and self.level.dark, true)          -- (true: el botón de CORRER)
     -- ── Game Over ─────────────────────────────────────────────────────────────
     if self.showGameOver then

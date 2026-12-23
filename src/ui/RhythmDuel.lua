@@ -26,6 +26,8 @@ local BOUNCE = 0.06                         -- s tras acertar en que la misma fl
 local SPLASH_T = 0.16                       -- s del impacto al acertar
 local SWING = 150                           -- % del medidor que se pierde fallándolas todas en una duración entera (por eso acaba a 1/3)
 
+local function touchLanes() return require('src/ui/TouchControls').visible() end
+
 local function chart()
     if chartData == nil then
         local src = love.filesystem.read('assets/charts/groove.json')
@@ -169,7 +171,7 @@ end
 -- Las pulsaciones que han llegado, medio fotograma antes del reloj (LÖVE no dice cuándo fue cada una dentro del fotograma)
 local function readInput(c, dt)
     for _, p in ipairs(RhythmInput.take()) do
-        if not p.touch or require('src/ui/TouchControls').visible() then R.press(p.lane, c.clock - p.age - dt / 2) end
+        if not p.touch or touchLanes() then R.press(p.lane, c.clock - p.age - dt / 2) end
     end
 end
 
@@ -261,6 +263,13 @@ local function load()
 end
 
 local SCALE, GAP = 3, 84
+-- CON EL DEDO, cada flecha va en el centro de su cuarto de pantalla, que es donde se toca (en toda la altura); con teclado
+-- o mando, juntas algo a la izquierda del centro (el boceto del usuario)
+-- El centro de la flecha `lane`, en píxeles lógicos
+function R.laneX(lane)
+    if touchLanes() then return math.floor(WINDOW_W * (lane - 0.5) / 4) end
+    return math.floor(WINDOW_W * 0.47) - GAP * 2 + (lane - 1) * GAP + 42
+end
 local DIM_IN = 0.4                          -- s que tarda en oscurecerse el fondo
 -- El fondo se OSCURECE (antes del marcador: el marcador queda a la vista). Lo llaman los estados antes de su HUD
 function R.drawDim()
@@ -326,7 +335,8 @@ function R.draw(cast)
     load()
     local g = love.graphics
     local font = g.getFont()
-    local cx, y0 = math.floor(WINDOW_W * 0.47), 150
+    local wide = touchLanes()
+    local cx, y0 = math.floor(WINDOW_W * (wide and 0.5 or 0.47)), 150
     local x0 = cx - GAP * 2
     -- los dos que bailan, a media altura, a los lados (el boceto del usuario)
     local feet = math.floor(WINDOW_H * 0.6)
@@ -344,14 +354,23 @@ function R.draw(cast)
     end
     drawCast(c, cast, WINDOW_W * 0.17, feet)
     if c.boss.drawDuelCast then c.boss:drawDuelCast(WINDOW_W * 0.85, feet, 0.8) end
-    g.setColor(0, 0, 0, 0.35)
-    g.rectangle('fill', x0 - 16, 0, GAP * 4 + 32, WINDOW_H)
+    if wide then
+        for l = 1, 4 do
+            g.setColor(0, 0, 0, 0.35)
+            g.rectangle('fill', R.laneX(l) - 58, 0, 116, WINDOW_H)
+            g.setColor(1, 1, 1, 0.12)
+            if l > 1 then g.rectangle('fill', math.floor(WINDOW_W * (l - 1) / 4) - 1, 0, 2, WINDOW_H) end
+        end
+    else
+        g.setColor(0, 0, 0, 0.35)
+        g.rectangle('fill', x0 - 16, 0, GAP * 4 + 32, WINDOW_H)
+    end
     -- Quietas
     for l = 1, 4 do
         g.setColor(1, 1, 1, 1)
         -- (al pulsar se encoge; al acertar, además, salta: que se note)
         local k = (c.hit[l] > 0) and (SCALE + 1) or ((c.lit[l] > 0) and (SCALE - 0.5) or SCALE)
-        local cxl = x0 + (l - 1) * GAP + 42
+        local cxl = R.laneX(l)
         g.draw(c.lit[l] > 0 and sprites.hit or sprites.strums, sprites.q[l], cxl, y0, 0, k, k, 12, 12)
     end
     -- Las que suben
@@ -363,7 +382,7 @@ function R.draw(cast)
             if y > WINDOW_H + 40 then break end
             if not n.judged then
                 g.setColor(1, 1, 1, 1)
-                g.draw(sprites.notes, sprites.q[n.lane], x0 + (n.lane - 1) * GAP + 6, math.floor(y) - 36, 0, SCALE, SCALE)
+                g.draw(sprites.notes, sprites.q[n.lane], R.laneX(n.lane) - 36, math.floor(y) - 36, 0, SCALE, SCALE)
             end
         end
     end
@@ -372,11 +391,11 @@ function R.draw(cast)
     for l = 1, 4 do
         if c.hit[l] > 0 then
             local f = math.min(3, math.floor((1 - c.hit[l] / SPLASH_T) * 3) + 1)
-            g.draw(sprites.splash, sprites.sq[l][f], x0 + (l - 1) * GAP + 42, y0, 0, 3, 3, 24, 24)
+            g.draw(sprites.splash, sprites.sq[l][f], R.laneX(l), y0, 0, 3, 3, 24, 24)
         end
     end
     -- El medidor
-    local mx, mh = x0 + GAP * 4 + 28, 320
+    local mx, mh = wide and cx - 8 or x0 + GAP * 4 + 28, 320            -- (con el dedo, entre las flechas 2 y 3)
     g.setColor(0, 0, 0, 0.8)
     g.rectangle('fill', mx - 4, y0 - 4, 24, mh + 8)
     local v = math.max(0, c.meter) / 100
@@ -392,15 +411,11 @@ function R.draw(cast)
     elseif not c.playing then msg = 'rhythm.watch'
     elseif c.textT > 0 then msg = c.text end
     if msg then
+        local ty = wide and y0 + mh + 30 or y0 + 70                        -- (con el dedo, bajo el medidor)
         g.setColor(0, 0, 0, 0.85)
-        g.printf(L(msg), cx - 298, y0 + 72, 600, 'center')
+        g.printf(L(msg), cx - 298, ty + 2, 600, 'center')
         g.setColor(1, 0.95, 0.4, 1)
-        g.printf(L(msg), cx - 300, y0 + 70, 600, 'center')
-    end
-    -- Táctil: las cuatro zonas
-    if Input.isMobile then
-        g.setColor(1, 1, 1, 0.08)
-        for l = 0, 3 do g.rectangle('line', WINDOW_W * l / 4 + 4, WINDOW_H * 0.45, WINDOW_W / 4 - 8, WINDOW_H * 0.55 - 4) end
+        g.printf(L(msg), cx - 300, ty, 600, 'center')
     end
     g.setColor(1, 1, 1, 1)
     g.setFont(font)
