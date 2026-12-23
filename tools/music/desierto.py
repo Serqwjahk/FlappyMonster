@@ -6,28 +6,29 @@
 #   flappy_desierto      "Tiembla el Horizonte" — los NIVELES: La menor, 135 BPM, intro 4 + bucle de 64 compases (7,11 + 113,78 s)
 #   map_flappy_desierto  "Huellas en la Duna"   — el MAPA: La menor, 98 BPM, A · B · A' = 24 compases = 58,8 s, un archivo
 #
-# LA IDEA: lo del sitio no es una escala "árabe", son tres cosas.
-#   1 EL PASO: la zancada larga-corta de quien anda por arena, 3+2+3 en cada medio compás (golpes 0·3·5·8·11·13). La comparten
-#     melodía, bajo, bombo y guitarra. La melodía es pentatónica menor que cae desde arriba sobre un La que no se mueve
-#     (blues del desierto), sin sensible: la 7ª es siempre Sol natural.
-#   2 EL ESPEJISMO: la melodía se queda en una nota y lo que hay debajo resulta ser otra cosa. Acordes a distancia de 3ª con
-#     una nota en común (La - Fa con el La; Do - La con el Mi): el Do# que se veía era un Do.
-#   3 LO QUE TIEMBLA NO ESTÁ: el acento es un eco de la melodía que tiembla, solo donde ella descansa (como las columnas falsas).
+# v2 (2026-12-23). El usuario, tras oír la v1, en resumen: están bien, pero la melodía y su progresión/desarrollo es algo rara, algo no muy
+#   disfrutable… que intente algo más estándar manteniendo el estilo de la zona. En la v1 mandaban las ideas (el paso 3+2+3, la nota
+#   tenida sobre un acorde que cambia) y la cabeza del tema no volvía nunca. Ahora manda la CANCIÓN y las ideas son color.
 #
-# Forma del nivel:
-#   intro  viento, palmas y la guitarra sobre el La · A la melodía (acaba en pregunta) · A' (cierra; entra el colchón)
-#   B      LAS RUINAS: notas largas en Fa / Do; la cierra LA LLAMADA (Sol-Do-Mi-Sol), una vez
-#   M      EL ESPEJISMO: casi sin batería; los acordes cambian debajo de la nota tenida
-#   S      LA TORMENTA: rachas de semicorcheas que empujan hacia arriba; el GIRO OSCURO (Si♭, el ♭II) y medio compás de silencio
-#   C      EL ESTRIBILLO · A'' con contracanto · C' el estribillo con la octava; su último compás baja hasta un paso del bucle
-# Dos variantes de cada pista (misma composición):  A "guitarra" (guitarra limpia GM + caña N163) · B "chip" (la voz es el
-# pulso del 2A03; la INSTALADA por defecto: en el Pantano el usuario eligió la de consola)
+# EL GANCHO (2 compases, en La menor): Mi - LA — Sol Mi Re Do | Mi Re Do - LA. Salta una 4ª, se queda arriba y cae rodando por la duna.
+#   Vuelve tres veces en cada frase de 8 (la 2ª, un tono más abajo, sobre Sol): La m · Sol7 · La m - Re m · … Mi7 (pregunta) o La m (cierre).
+# LO DEL SITIO, en el acompañamiento: el MAQSUM (dum en 0 y 8, tak en 2 · 6 · 12: bombo, congas, bajo y guitarra), la arena (cabasa), el
+#   viento, y EL ESPEJISMO: donde la melodía descansa, sus dos últimas notas vuelven una octava arriba, temblando.
+#
+# Forma del nivel (64 compases):
+#   intro  viento, palmas y la guitarra · A el gancho (acaba en pregunta, en Mi7) · A' (cierra; entra el colchón)
+#   C      EL ESTRIBILLO: Fa · Sol · Do; sube un escalón por compás y se queda en cada uno
+#   B      LAS RUINAS: casi sin batería, la flauta, notas largas en Do mayor; la cierra LA LLAMADA (Sol-Do-Mi-Sol), una vez
+#   A''    con contracanto · S LA TORMENTA: rachas de corcheas que suben (el GIRO OSCURO, Si♭) y se para el aire
+#   C' C'' el estribillo dos veces, la 2ª con la octava; su último compás (Mi7) baja al Mi con el que empieza el bucle
+# El mapa es la misma canción en calma: el gancho en negras y corcheas, y en medio las ruinas del nivel.
+# La voz es el pulso del 2A03 (la variante "chip", la que eligió el usuario; la de guitarra ya no se hace: está en git, 0.6.38).
 # NO se ha escuchado: solo números.
 #
 #   ~/.venvs/fm-music/bin/python tools/music/desierto.py [flappy_desierto map_flappy_desierto]
 #                          previas en FlappyMonster_pruebas/desierto_musica/ (+ LEEME.txt)
 #   REPORT=1 …             solo números
-#   INSTALL=1 [DESIERTO=A|B] [MAPA_DESIERTO=A|B] …   además escribe assets/music/ y tools/music/mid/
+#   INSTALL=1 …            además escribe assets/music/ y tools/music/mid/
 import os, sys
 import numpy as np
 
@@ -40,86 +41,88 @@ import pantano as PT
 import worlds_nes as W
 
 nm, voces, grave = J.nm, PT.voces, PT.grave
-MAJ, MIN, MIN7 = (0, 4, 7), (0, 3, 7), (0, 3, 7, 10)
-LA_M = {9, 11, 0, 2, 4, 5, 7}                 # La menor natural (Do#, Fa# y Si♭ solo entran con su acorde)
+MAJ, MIN, MIN7, DOM = (0, 4, 7), (0, 3, 7), (0, 3, 7, 10), (0, 4, 7, 10)
+LA_M = {9, 11, 0, 2, 4, 5, 7}                 # La menor natural (Sol# y Si♭ solo entran con su acorde)
 PRUEBAS = os.path.join(os.environ.get('FM_PRUEBAS', os.path.expanduser('~/FlappyMonster_pruebas')), 'desierto_musica')
 F.PATHS.update({'flappy_desierto': 'flappy/flappy_desierto', 'map_flappy_desierto': 'map/map_flappy_desierto'})
 
 
 def CH(txt):
-    """'Am7 F|D' → acordes por compás (tríadas y m7: el Sol sobre La menor es del acorde)"""
+    """'Am7 F|D' → acordes por compás (tríadas, m7 y 7: el Sol sobre La menor es del acorde)"""
     def uno(t):
         r = t[:2] if t[1:2] in ('#', 'b') and t[1:2] else t[:1]
         pc = (W._PC[r[0]] + (1 if r[1:] == '#' else -1 if r[1:] == 'b' else 0)) % 12
-        return pc, {'': MAJ, 'm': MIN, 'm7': MIN7}[t[len(r):]]
+        return pc, {'': MAJ, 'm': MIN, 'm7': MIN7, '7': DOM}[t[len(r):]]
     return [tuple(uno(x) for x in t.split('|')) if '|' in t else uno(t) for t in txt.split()]
 
 
 # ══ LA COMPOSICIÓN: "semicorchea:nota/duración" ══════════════════════════════════════════════════════════════════
-A = ["0:E5/3 3:E5/2 5:A5/5 10:G5/1 11:E5/2 13:D5/1 14:C5/2",                 # la llamada desde la duna: sube y cae rodando
-     "0:A4/3 3:C5/2 5:E5/5",
-     "0:D5/3 3:D5/2 5:G5/5 10:A5/1 11:G5/2 13:D5/3",
-     "0:E5/3 3:D5/2 5:C5/3 8:A4/4",
-     "0:C5/3 3:C5/2 5:F5/5 10:G5/1 11:A5/2 13:F5/3",
-     "0:G5/5 5:E5/3 8:C5/3 11:D5/2 13:E5/3",
-     "0:D5/3 3:B4/2 5:G4/3 8:B4/3 11:D5/2 13:G5/3",
-     "0:E5/3 3:G5/2 5:B4/5"]                                                  # (pregunta)
-A_CH = "Am7 Am7 G Am7 F C G Em7"
-A1 = A[:4] + ["0:C5/3 3:C5/2 5:A5/5 10:G5/1 11:F5/2 13:C5/3",
-              "0:E5/3 3:G5/2 5:C6/6 11:G5/2 13:E5/3",
-              "0:D5/3 3:G5/2 5:B5/3 8:G5/3 11:E5/2 13:B4/3",
-              "0:C5/3 3:B4/2 5:A4/6"]
-A1_CH = "Am7 Am7 G Am7 F C G|Em7 Am7"
-B = ["0:A5/8 8:G5/2 10:F5/3 13:C5/3", "0:E5/5 5:G5/8",
-     "0:B5/8 8:A5/2 10:G5/3 13:D5/3", "0:E5/5 5:C5/3 8:A4/5",
-     "0:F5/3 3:A5/2 5:C6/6 11:B5/2 13:A5/3", "0:G5/8 8:E5/3 11:G5/2 13:C6/3",
-     "0:A5/3 3:F5/2 5:D5/3 8:B4/3 11:D5/2 13:B4/3",
-     "0:G4/3 3:C5/2 5:E5/3 8:G5/8"]                                           # LA LLAMADA, con el paso de la zona
-B_CH = "F C G Am7 F C Dm7|G C"
-M = ["0:E5/3 3:C#5/2 5:A5/9", "0:G5/5 5:E5/9",                                # (el La y el Mi no se mueven: cambia lo de debajo)
-     "0:F5/3 3:C5/2 5:A5/9", "0:B5/5 5:G5/8",
-     "0:E6/3 3:C#6/2 5:A5/3 8:F5/3 11:A5/2 13:C6/3",                          # la misma figura, y el Do# era un Do
-     "0:G5/3 3:C6/2 5:E6/3 8:E6/3 11:C#6/2 13:A5/3",
-     "0:C6/3 3:A5/2 5:F5/3 8:F#5/3 11:A5/2 13:D6/3", "0:B5/8 8:G5/5"]
-M_CH = "A|F C|A F|D G|Em7 A|F C|A F|D Em7"
-S = ["0:A4/1 1:C5/1 2:E5/1 3:A5/5 8:G5/1 9:E5/1 10:D5/1 11:C5/5",             # la racha: empuja, y te suelta
-     "2:E5/1 3:G5/1 4:A5/1 5:C6/6 11:A5/2 13:G5/3",
-     "0:F4/1 1:A4/1 2:C5/1 3:F5/5 8:A5/1 9:G5/1 10:F5/1 11:C5/5",
-     "2:C5/1 3:F5/1 4:A5/1 5:C6/6 11:A5/2 13:F5/3",
-     "0:D5/1 1:F5/1 2:A5/1 3:D6/5 8:C6/1 9:A5/1 10:G5/1 11:F5/5",
-     "2:A5/1 3:C6/1 4:D6/1 5:F6/6 11:D6/2 13:A5/3",
-     "0:Bb5/1 1:D6/1 2:F6/1 3:D6/5 8:F6/1 9:D6/1 10:C6/1 11:Bb5/5",           # Si♭: el giro oscuro
-     "0:F5/3 3:Bb5/2 5:D6/3"]                                                  # … y se para el aire
-S_CH = "Am7 Am7 F F Dm7 Dm7 Bb Bb"
-C = ["0:A5/3 3:C6/2 5:F6/6 11:C6/2 13:A5/3", "0:B5/3 3:A5/2 5:G5/3 8:B5/3 11:D6/2 13:B5/3",
-     "0:C6/3 3:D6/2 5:E6/6 11:D6/2 13:C6/3", "0:A5/5 5:G5/3 8:E5/5",
-     "0:A5/3 3:C6/2 5:F6/6 11:C6/2 13:F6/3", "0:D6/5 5:B5/3 8:G5/3 11:B5/2 13:D6/3",
-     "0:E6/3 3:D6/2 5:C6/3 8:D6/3 11:B5/2 13:G5/3", "0:A5/3 3:G5/2 5:A5/6"]
-C_CH = "F G Am7 Am7 F G C|G Am7"
-C1 = C[:7] + ["0:B5/3 3:G5/2 5:E5/3 8:D5/3 11:B4/2 13:D5/3"]                   # (la vuelta: a un paso del Mi)
-C1_CH = "F G Am7 Am7 F G C|G Em7"
+A = ["0:E5/3 3:A5/5 8:G5/2 10:E5/2 12:D5/2 14:C5/2",
+     "0:E5/2 2:D5/2 4:C5/4 8:A4/5",
+     "0:D5/3 3:G5/5 8:F5/2 10:D5/2 12:C5/2 14:B4/2",
+     "0:D5/2 2:C5/2 4:B4/4 8:G4/5",
+     "0:E5/3 3:A5/5 8:G5/2 10:E5/2 12:D5/2 14:C5/2",
+     "0:D5/2 2:E5/2 4:F5/4 8:A5/5",
+     "0:A5/3 3:C6/5 8:B5/2 10:A5/2 12:G5/2 14:F5/2",
+     "0:E5/2 2:F5/2 4:E5/4 8:B4/5"]
+A_CH = "Am7 Am7 G7 G7 Am7 Dm7 F E7"
+A1 = A[:6] + ["0:D5/3 3:G5/5 8:F5/2 10:D5/2 12:C5/2 14:B4/2",
+              "0:C5/2 2:B4/2 4:A4/9"]
+A1_CH = "Am7 Am7 G7 G7 Am7 Dm7 G7 Am7"
+C = ["0:A5/3 3:C6/9 12:B5/2 14:A5/2",
+     "0:B5/3 3:D6/9 12:C6/2 14:B5/2",
+     "0:C6/3 3:E6/9 12:D6/2 14:C6/2",
+     "0:C6/2 2:B5/2 4:A5/9",
+     "0:A5/3 3:C6/9 12:B5/2 14:A5/2",
+     "0:B5/3 3:D6/9 12:C6/2 14:B5/2",
+     "0:C6/4 4:A5/4 8:B5/4 12:G5/4",
+     "0:A5/11"]
+C_CH = "F G C Am7 F G F|G Am7"
+C1 = C[:7] + ["0:G#5/4 4:B5/4 8:E5/6"]                                  # (la vuelta: Mi7, y baja al Mi)
+C1_CH = "F G C Am7 F G F|G E7"
+B = ["0:A5/6 6:G5/2 8:F5/4 12:C5/4",
+     "0:E5/4 4:G5/9",
+     "0:A5/6 6:G5/2 8:A5/4 12:C6/4",
+     "0:B5/4 4:G5/9",
+     "0:A5/6 6:G5/2 8:F5/4 12:C5/4",
+     "0:E5/4 4:G5/4 8:C6/6",
+     "0:A5/4 4:F5/4 8:D5/4 12:B4/4",
+     "0:G4/4 4:C5/4 8:E5/4 12:G5/4"]                                        # LA LLAMADA
+B_CH = "F C F G F C Dm|G C"
+S = ["0:A4/2 2:C5/2 4:E5/2 6:C5/2 8:A5/6",
+     "0:G5/2 2:A5/2 4:G5/2 6:E5/2 8:C5/6",
+     "0:A4/2 2:C5/2 4:F5/2 6:C5/2 8:A5/6",
+     "0:G5/2 2:A5/2 4:G5/2 6:F5/2 8:C5/6",
+     "0:D5/2 2:F5/2 4:A5/2 6:F5/2 8:D6/6",
+     "0:C6/2 2:D6/2 4:C6/2 6:A5/2 8:F5/6",
+     "0:D5/2 2:F5/2 4:Bb5/2 6:F5/2 8:D6/6",
+     "0:E6/4 4:D6/4 8:B5/4"]
+S_CH = "Am7 Am7 F F Dm7 Dm7 Bb E7"                                         # (Si♭: el giro oscuro; en el Mi7 se para el aire)
 
-# El mapa: el mismo motivo, el doble de largo
-MA = ["0:E5/4 4:E5/2 6:A5/6 12:G5/4", "0:F5/6 6:C5/5",
-      "0:G4/4 4:C5/2 6:E5/6 12:D5/2 14:C5/2", "0:D5/4 4:B4/6",
-      "0:C5/4 4:C5/2 6:E5/6 12:G5/4", "0:A5/6 6:F5/2 8:C5/5",
-      "0:D5/4 4:E5/2 6:F5/2 8:A5/4 12:F5/4", "0:E5/4 4:B4/6"]
-MA_CH = "Am7 F C G Am7 F Dm7 Em7"
-MA1 = MA[:6] + ["0:D5/4 4:E5/2 6:F5/2 8:E5/4 12:B4/4", "0:A4/8"]
-MA1_CH = "Am7 F C G Am7 F Dm7|Em7 Am7"
-MB = ["0:C#5/4 4:E5/2 6:A5/9", "0:G5/6 6:E5/8", "0:C5/4 4:F5/2 6:A5/8", "0:B5/6 6:G5/2 8:D5/5",
-      "0:A5/6 6:G5/2 8:F5/2 10:C5/6", "0:G4/4 4:C5/4 8:E5/4 12:G5/4",         # LA LLAMADA
-      "0:F5/6 6:D5/2 8:Bb4/5", "0:B4/4 4:D5/4 8:G5/3"]                         # el giro oscuro, y la vuelta
-MB_CH = "A|F C|A F|D G F C Bb G"
+# El mapa: la misma canción, en calma
+MA = ["0:E5/4 4:A5/6 10:G5/2 12:E5/4",
+      "0:E5/2 2:D5/2 4:C5/4 8:A4/5",
+      "0:D5/4 4:G5/6 10:F5/2 12:D5/4",
+      "0:D5/2 2:C5/2 4:B4/4 8:G4/5",
+      "0:C5/4 4:F5/6 10:G5/2 12:A5/4",
+      "0:G5/2 2:F5/2 4:E5/4 8:C5/5",
+      "0:D5/4 4:F5/6 10:E5/2 12:D5/4",
+      "0:D5/2 2:C5/2 4:B4/9"]
+MA_CH = "Am7 Am7 G7 G7 F C Dm7 E7"
+MA1 = MA[:6] + ["0:D5/4 4:F5/4 8:E5/4 12:B4/4", "0:C5/2 2:B4/2 4:A4/8"]
+MA1_CH = "Am7 Am7 G7 G7 F C Dm7|E7 Am7"
+MB = B[:4] + ["0:G4/4 4:C5/4 8:E5/4 12:G5/4", "0:A5/6 6:G5/2 8:E5/6",                 # LA LLAMADA
+              "0:F5/6 6:D5/2 8:Bb4/6", "0:B4/4 4:E5/9"]                                # el giro oscuro, y la vuelta
+MB_CH = "F C F G C Am7 Bb E7"
 
-VAR = {'A': 'guitarra', 'B': 'chip'}
+VAR = {'B': 'chip'}
 # frames = frames del driver por semicorchea (justos: 135 BPM = 4900 muestras = 7 × 700; 98 BPM = 6750 = 9 × 750)
 TRACKS = {
-    'flappy_desierto': dict(bpm=135, frames=7, intro=4, title='Tiembla el Horizonte', lufs=-11.0, env='DESIERTO', secs=lambda v: [
-        ('intro', "Am7 Am7 G Am7", [''] * 4, 16, ''), ('A', A_CH, A, 16, ''), ('A', A1_CH, A1, 16, 'pad'), ('B', B_CH, B, 16, 'pad'),
-        ('M', M_CH, M, 16, 'pad'), ('S', S_CH, S, 16, ''), ('C', C_CH, C, 16, 'pad'), ('A', A1_CH, A1, 16, 'pad cm'),
+    'flappy_desierto': dict(bpm=135, frames=7, intro=4, title='Tiembla el Horizonte', lufs=-11.0, secs=lambda v: [
+        ('intro', "Am7 Am7 G7 E7", [''] * 4, 16, ''), ('A', A_CH, A, 16, ''), ('A', A1_CH, A1, 16, 'pad'), ('C', C_CH, C, 16, 'pad'),
+        ('B', B_CH, B, 16, 'pad'), ('A', A1_CH, A1, 16, 'pad cm'), ('S', S_CH, S, 16, ''), ('C', C_CH, C, 16, 'pad'),
         ('C', C1_CH, C1, 16, 'pad dbl')]),
-    'map_flappy_desierto': dict(bpm=98, frames=9, intro=0, title='Huellas en la Duna', lufs=-11.5, env='MAPA_DESIERTO', secs=lambda v: [
+    'map_flappy_desierto': dict(bpm=98, frames=9, intro=0, title='Huellas en la Duna', lufs=-11.5, secs=lambda v: [
         ('A', MA_CH, MA, 16, ''), ('B', MB_CH, MB, 16, 'pad'), ('A', MA1_CH, MA1, 16, 'pad')]),
 }
 for k, t in TRACKS.items(): J.TRACKS[k] = dict(t, scale=LA_M, tonic=(9, MIN))
@@ -136,10 +139,10 @@ def cancion(track, v):
 # ══ INSTRUMENTOS ═════════════════════════════════════════════════════════════════════════════════════════════════
 P_LIMPIA, P_APAGADA, P_TAIKO = 27, 28, 116
 PALMA, CABASA, MARACAS, CONGA_O, CONGA_L = 39, 69, 70, 63, 64
-ONDAS = [wavetable([1.0, 0.1, 0.45, 0.06, 0.2, 0.03, 0.1]),       # 0 caña
+ONDAS = [wavetable([1.0, 0.1, 0.45, 0.06, 0.2, 0.03, 0.1]),       # 0 contracanto
          wavetable([1.0, 0.3, 0.1]),                               # 1 colchón
          wavetable([1.0, 0.0, 0.35, 0.0, 0.12]),                   # 2 espejismo (hueca)
-         wavetable([1.0, 0.5, 0.18, 0.06])]                        # 3 flauta (el centro del mapa)
+         wavetable([1.0, 0.5, 0.18, 0.06])]                        # 3 flauta (las ruinas)
 I_CANA = {'vol': [9, 12, 14, 14, 13, 13], 'sus': 12, 'vib': (16, 0.18, 5.3), 'duty': 0}
 I_VOZ = {'vol': [14, 14, 13, 13, 12, 12], 'sus': 12, 'vib': (14, 0.2, 5.6), 'duty': [0.125, 0.125, 0.25, 0.25, 0.5], 'drop': [-0.8, -0.3]}
 I_FLAUTA = {'vol': [9, 12, 14, 14, 13, 13], 'sus': 12, 'vib': (14, 0.22, 5.0), 'duty': 3}
@@ -157,7 +160,7 @@ class Rig(J.Rig):
         self.NZ['viento'] = F.Noise(len(self.Cn['lead'].f))
         for z in self.NZ.values(): z.exact = True
 
-    def roza(self, b, st, n, d): return self.rub(b, st, n, d, ('lead', 'flauta'))
+    def roza(self, b, st, n, d): return self.rub(b, st, n, d, VOZ)
 
     def viento(self, b, st, pasos, tope=5, per=5):
         """una racha: ruido que crece y se va, sin llegar a nota tenida"""
@@ -179,10 +182,7 @@ def espejismo(sg, R, b):
 
 def canta(sg, R, v, b, tag, var):
     for bb, st, n, d in [m for m in sg.mel if m[0] == b]:
-        if tag == 'B' and sg.INTRO == 0: R.chip('flauta', b, st, n, d, I_FLAUTA, q=q_n163, gate=0.96, release=4)
-        elif v == 'A':
-            R.gm('lead', P_LIMPIA, b, st, n, d, 104 if tag in 'SC' else 96, gate=0.96)
-            R.chip('lead', b, st, n, d, I_CANA, q=q_n163, release=2)
+        if tag == 'B': R.chip('flauta', b, st, n, d, I_FLAUTA, q=q_n163, gate=0.96, release=4)
         else: R.chip('lead', b, st, n, d, I_VOZ, release=2)
         if 'dbl' in var: R.chip('dbl', b, st, n, d, I_OCT, release=2)          # (una sola octava en toda la parte: la de la voz)
 
@@ -221,7 +221,8 @@ def punteo(sg, R, b, pasos, vel, prog=P_APAGADA, k='guit'):
         if not R.roza(b, st, n, d): R.gm(k, prog, b, st, n, min(d, 3), vel if st % 8 == 0 else vel - 14, gate=0.9)
 
 
-PASO = (0, 3, 5, 8, 11, 13)
+DUM, TAK = (0, 8), (2, 6, 12)                                                 # el maqsum: dum-tak · tak-dum · tak
+PASO = (0, 2, 6, 8, 12, 14)
 
 
 def arregla_nivel(sg, R, v):
@@ -234,26 +235,26 @@ def arregla_nivel(sg, R, v):
         t = lambda st: sg.t(b, st)
         bj = lambda st, n, d, gate=0.88: PT.bajo(R, b, st, n, d, gate)
         calma = tag == 'S' and ult                                             # (el aire se para a mitad de compás)
-        # ── EL BAJO: la zancada (0 · 5 · 8 · 13); en la tormenta, corcheas ──
+        # ── EL BAJO: el dum del maqsum (0 · 6 · 8 · 12); en la tormenta, corcheas ──
         if calma:
-            for st in (0, 3, 5): bj(st, grave(r) + (12 if st == 3 else 0), 2)
-        elif tag == 'M' or (tag == 'intro' and k <= 2):
+            for st in (0, 4, 8): bj(st, grave(r) + (12 if st == 4 else 0), 3)
+        elif tag == 'B' or (tag == 'intro' and k <= 2):
             bj(0, grave(r), 8, 0.97); bj(8, grave(r2) if r2 != r else grave(r + 7), 8, 0.97)
         elif tag == 'S':
-            for st in range(0, 14, 2): bj(st, grave(r) + (12 if st % 8 == 6 else 0), 2, 0.8)
+            for st in range(0, 14, 2): bj(st, grave(r) + (12 if st in (4, 12) else 0), 2, 0.8)
             bj(14, acerca(sg, R, b, 14, 2), 2)
         else:
-            bj(0, grave(r), 4); bj(5, grave(r + 7), 2); bj(8, grave(r2), 3)
-            if tag == 'C': bj(11, grave(r2) + 12, 1)
-            bj(13, acerca(sg, R, b, 13, 3), 3)
+            bj(0, grave(r), 4)
+            if tag == 'C': bj(4, grave(r) + 12, 2)
+            bj(6, grave(r + 7), 2); bj(8, grave(r2), 4); bj(12, grave(r2) + 12 if tag == 'C' else grave(r2 + 7), 2)
+            bj(14, acerca(sg, R, b, 14, 2), 2)
         # ── LA GUITARRA ──
-        if tag == 'intro': punteo(sg, R, b, PASO if k > 1 else (0, 5, 8, 13), 92)
+        if tag == 'intro': punteo(sg, R, b, PASO if k > 1 else (0, 6, 8, 12), 92)
         elif tag == 'A': punteo(sg, R, b, PASO, 84)
-        elif tag == 'B': punteo(sg, R, b, (0, 5, 8, 13), 80, P_LIMPIA, 'guit2')
-        elif tag == 'M': punteo(sg, R, b, (2, 6, 10, 14), 64, P_LIMPIA, 'guit2')
+        elif tag == 'B': punteo(sg, R, b, (0, 4, 8, 12) if k <= 4 else tuple(range(0, 16, 2)), 66, P_LIMPIA, 'guit2')
         elif tag == 'S' and not calma: punteo(sg, R, b, tuple(range(0, 16, 2)), 90)
         elif tag == 'C':
-            for st in (3, 6, 11, 14):                                          # acordes a contratiempo
+            for st in (2, 6, 10, 14):                                          # acordes a contratiempo
                 for n in voces(sg.chord(b, st), 60)[:3]:
                     if not R.roza(b, st, n, 2): R.gm('guit', P_APAGADA, b, st, n, 2, 88, gate=0.8)
         if 'pad' in var: colchon(sg, R, b)
@@ -261,47 +262,48 @@ def arregla_nivel(sg, R, v):
         if not calma: espejismo(sg, R, b)
         # ── EL VIENTO ──
         if tag == 'intro' and k in (1, 3): R.viento(b, 0, 28, 6)
-        if tag == 'M' and k % 2 == 0: R.viento(b, 0, 16, 4, 6)
+        if tag == 'B' and k % 2 == 0: R.viento(b, 0, 16, 4, 6)
         if tag == 'S' and k % 2 == 1 and k < 8: R.viento(b, 0, 14, 8, 4)
-        if ult and tag in ('A', 'B', 'M', 'C'): R.viento(b, 4, 12, 6)
-        if calma: R.viento(b, 8, 8, 3, 6)
-        # ── LA BATERÍA: bombo en la zancada, caja en 2 y 4, palmas, y la cabasa es la arena ──
-        lleno = tag in ('B', 'C')
+        if ult and tag in 'ABC': R.viento(b, 4, 12, 6)
+        if calma: R.viento(b, 11, 5, 3, 6)
+        # ── LA BATERÍA: el maqsum en bombo y congas, caja en 2 y 4, palmas, y la cabasa es la arena ──
+        lleno = tag == 'C'
         for st in range(16):
             if tag == 'intro':
-                if k >= 2 and st in (0, 5, 8): R.kick(b, st, 0.85 if st != 5 else 0.6)
-                if st in (4, 12) or (st == 7 and k % 2 == 0): R.dr('palmas', b, st, PALMA, 84)
+                if k >= 2 and st in (0, 6, 8): R.kick(b, st, 0.85 if st != 6 else 0.6)
+                if st in (4, 12): R.dr('palmas', b, st, PALMA, 84)
+                if st in TAK and k >= 2: R.dr('congas', b, st, CONGA_O if st == 6 else CONGA_L, 76)
                 R.dr('arena', b, st, CABASA, 70 if st in PASO else 40)
                 if ult and st >= 12: R.snare(b, st, 0.4 + 0.12 * (st - 12))
                 continue
-            if tag == 'M':
-                if st == 0 or (st == 8 and k > 4): R.kick(b, st, 0.65)
-                if k > 4 and st == 12: R.dr('palmas', b, st, PALMA, 70)
+            if tag == 'B':                                                     # (las ruinas: solo el dum, y luego las congas)
+                if st in DUM[:1 if k <= 4 else 2]: R.kick(b, st, 0.65)
+                if k > 4 and st in TAK: R.dr('congas', b, st, CONGA_L, 62)
                 if st % 2 == 0: R.dr('arena', b, st, CABASA, 58 if st in PASO else 38)
                 if ult and st >= 8: R.snare(b, st, 0.2 + 0.09 * (st - 8))
                 continue
             if calma:
-                if st in (0, 3, 5): R.kick(b, st, 1.0); R.snare(b, st, 0.7 + 0.1 * (st // 3)); R.gm('taiko', P_TAIKO, b, st, 45, 3, 104)
-                if st == 5: R.NZ['crash'].hit(t(st), 3, CRASH)
+                if st in (0, 4, 8): R.kick(b, st, 1.0); R.snare(b, st, 0.7 + 0.1 * (st // 4)); R.gm('taiko', P_TAIKO, b, st, 40, 3, 104)
+                if st == 8: R.NZ['crash'].hit(t(st), 3, CRASH)
                 continue
             if tag == 'S':
-                if st in (0, 3, 8, 11): R.kick(b, st, 1.0 if st % 8 == 0 else 0.8)
+                if st in (0, 6, 8): R.kick(b, st, 1.0 if st % 8 == 0 else 0.8)
                 if st in (4, 12): R.snare(b, st, 1.0)
-                if st in (7, 9, 15): R.snare(b, st, 0.32)
-                if st in (0, 6, 10): R.gm('taiko', P_TAIKO, b, st, 40 + (r - 40) % 12, 3, 104 if st == 0 else 84)
+                if st in (7, 15): R.snare(b, st, 0.32)
+                if st in (0, 8): R.gm('taiko', P_TAIKO, b, st, 40 + (r - 40) % 12, 3, 104 if st == 0 else 84)
                 R.NZ['hat'].hit(t(st), 1, HAT if st % 4 == 2 else HAT_F)
                 R.dr('arena', b, st, MARACAS, 74 if st % 4 == 2 else 50)
                 if st == 0 and k in (1, 5, 7): R.NZ['crash'].hit(t(0), 3, CRASH)
                 continue
-            if st in (0, 5, 8, 13): R.kick(b, st, (1.0, 0.7, 0.9, 0.75)[(0, 5, 8, 13).index(st)])
+            if st in (0, 6, 8): R.kick(b, st, (1.0, 0.65, 0.95)[(0, 6, 8).index(st)])
+            if lleno and st == 14: R.kick(b, st, 0.65)
             if st in (4, 12): R.snare(b, st, 0.95 if lleno else 0.8); R.dr('palmas', b, st, PALMA, 78)
-            if st == 7 and k % 2 == 0: R.dr('palmas', b, st, PALMA, 62)
-            if st in (10, 15) and not ult: R.snare(b, st, 0.28)
-            if st in (3, 6, 11, 14) and tag != 'B': R.dr('congas', b, st, CONGA_O if st % 8 == 3 else CONGA_L, 74)
+            if st == 15 and not ult: R.snare(b, st, 0.28)
+            if st in TAK: R.dr('congas', b, st, CONGA_O if st == 6 else CONGA_L, 76)
             R.dr('arena', b, st, CABASA, 72 if st in PASO else 44)
             R.NZ['hat'].hit(t(st), 1 if lleno else 2, HAT if st % 4 == 2 else HAT_F if st % 2 == 0 or lleno else [1])
             if st == 0 and (k == 1 or (k == 5 and 'dbl' in var)): R.NZ['crash'].hit(t(0), 3, CRASH)
-            if ult and st >= 13: R.snare(b, st, 0.5 + 0.12 * (st - 13))
+            if ult and st >= 12: R.snare(b, st, 0.4 + 0.12 * (st - 12))
 
 
 def arregla_mapa(sg, R, v):
@@ -309,9 +311,9 @@ def arregla_mapa(sg, R, v):
     for b in range(1, sg.NB + 1):
         tag, var, k, seg = sg.tag[b - 1], sg.var[b - 1], sg.pos[b - 1], sg.sidx[b - 1]
         r, r2 = sg.chord(b, 0)[0], sg.chord(b, 8)[0]
-        PT.bajo(R, b, 0, grave(r), 5, 0.97); PT.bajo(R, b, 5, grave(r + 7), 3)
+        PT.bajo(R, b, 0, grave(r), 6, 0.97); PT.bajo(R, b, 6, grave(r + 7), 2)
         PT.bajo(R, b, 8, grave(r2) if r2 != r else grave(r), 8, 0.97)
-        punteo(sg, R, b, ((0, 5, 8, 13), (2, 6, 10, 14), PASO)[seg], 78 if tag == 'A' else 62, P_LIMPIA, 'guit')
+        punteo(sg, R, b, ((0, 6, 8, 12), (0, 4, 8, 12), PASO)[seg], 78 if tag == 'A' else 62, P_LIMPIA, 'guit')
         if 'pad' in var: colchon(sg, R, b)
         espejismo(sg, R, b)
         if k in (4, 8): R.viento(b, 2, 14, 5, 6)
@@ -319,20 +321,20 @@ def arregla_mapa(sg, R, v):
         if k % 2 == 0: R.kick(b, 8, 0.45)
         if tag == 'A':
             R.dr('palmas', b, 12, PALMA, 56)
-            if seg == 2: R.dr('congas', b, 5, CONGA_L, 62); R.dr('congas', b, 13, CONGA_O, 58)
+            if seg == 2: R.dr('congas', b, 6, CONGA_O, 62); R.dr('congas', b, 14, CONGA_L, 56)
         for st in PASO: R.dr('arena', b, st, CABASA, 58 if st % 8 == 0 else 46)
 
 
 # ══ LA MEZCLA ════════════════════════════════════════════════════════════════════════════════════════════════════
 LV = {
-    'flappy_desierto': {'lead': 0, 'dbl': -8, 'cm': -5, 'bass': 2, 'guit': -4, 'guit2': -5, 'pad': -5, 'esp': -5, 'kick': 3.5, 'snare': 5,
+    'flappy_desierto': {'lead': 0, 'flauta': 0, 'dbl': -8, 'cm': -5, 'bass': 1, 'guit': -5, 'guit2': -5, 'pad': -5, 'esp': -5, 'kick': 3.5, 'snare': 5,
                         'hat': -9, 'crash': -7, 'viento': -9, 'palmas': -5, 'arena': -10, 'congas': -6, 'taiko': -3},
     'map_flappy_desierto': {'lead': 0, 'flauta': 0, 'bass': -1, 'guit': -7, 'pad': -5, 'esp': -7, 'kick': 1, 'viento': -14, 'palmas': -13, 'arena': -15, 'congas': -10},
 }
-NIVEL_PARTE = {'M': 0.8}
+NIVEL_PARTE = {'B': 0.8}
 VOZ = ('lead', 'flauta')
 BATERIA = ('kick', 'snare', 'hat', 'crash', 'viento', 'palmas', 'arena', 'congas', 'taiko')
-SIN_COLA = ('lead', 'guit', 'guit2')
+SIN_COLA = ('guit', 'guit2')
 LADO = {'guit': -0.3, 'guit2': 0.3, 'esp': 0.4, 'arena': -0.35, 'hat': 0.25, 'cm': -0.2, 'palmas': 0.2, 'congas': 0.25, 'viento': -0.15}
 
 
@@ -354,9 +356,8 @@ def construye(track, v):
     X, adv = {}, {}
     for d in (R.G, R.D):
         for k, r in d.items(): X[k], adv[k] = PT.gm_a_tiempo(r, L, at / SR, n, k in SIN_COLA)
-    X['lead'] = X['lead'] / GN.rms_on(X['lead']) + 0.6 * onda('lead') / GN.rms_on(onda('lead')) if v == 'A' else pulso('lead')
     suave = butter(1, 2200, btype='low', fs=SR, output='sos')                  # (la guitarra, sin filo: que no tape la voz)
-    X.update(flauta=GN.delay(onda('flauta'), 3 * s16 / SR, 0.26, 3, 3000), dbl=pulso('dbl'), cm=onda('cm'), esp=GN.delay(onda('esp'), 2 * s16 / SR, 0.3, 2, 3000),
+    X.update(lead=pulso('lead'), flauta=GN.delay(onda('flauta'), 3 * s16 / SR, 0.26, 3, 3000), dbl=pulso('dbl'), cm=onda('cm'), esp=GN.delay(onda('esp'), 2 * s16 / SR, 0.3, 2, 3000),
              pad=onda('pad1', 'pad2', 'pad3'), bass=cut(F.tnd_dac(F.render_tri(R.Cn['bass']) / 8227.0)),
              kick=cut(F.tnd_dac((R.dk + 64) / 22638.0) - cero), snare=cut(F.tnd_dac((R.sn + 64) / 22638.0) - cero) + ruido('snare'),
              hat=ruido('hat'), crash=ruido('crash'), viento=ruido('viento'))
@@ -405,7 +406,7 @@ def informe(track, v, sg, R, X, g, y, n, at, adv):
     print('  acompañamiento fuera del acorde:', [(k, int(a // 16) + 1, a % 16, nm(m)) for k in acomp for a, b, m in R.notes[k]
           if m % 12 not in sg.tones(int(a // 16) + 1, a % 16)] or 'ninguno')
     bj = sorted(R.notes['bass'])
-    cn = lambda c: J.NAMES[c[0]] + {MIN: 'm', MIN7: 'm7'}.get(c[1], '')
+    cn = lambda c: J.NAMES[c[0]] + {MIN: 'm', MIN7: 'm7', DOM: '7'}.get(c[1], '')
     for b in [s for s in sg.starts if s > sg.INTRO + 1] + [sg.NB + 1]:
         d = b if b <= sg.NB else sg.INTRO + 1
         ult = [m for m in sg.mel if m[0] <= b - 1][-1]; pri = [m for m in sg.mel if m[0] >= d][0]
@@ -429,43 +430,52 @@ def informe(track, v, sg, R, X, g, y, n, at, adv):
     print('  series de 7 intervalos en común con otras pistas:', {k: x for k, x in PT.parecidos(sg, track).items() if 'desierto' not in k} or 'ninguna')
 
 
-LEEME = '''MUSICA DEL DESIERTO (zona 3 de la campana Flappy). NO se ha escuchado: solo numeros.
+LEEME = '''MUSICA DEL DESIERTO (zona 3 de la campana Flappy), v2. NO se ha escuchado: solo numeros y leyendo la partitura.
 
 flappy_desierto "Tiembla el Horizonte" (los niveles) · map_flappy_desierto "Huellas en la Duna" (el mapa) ·
 sandblaster_boss "Levantapolvo" (el jefe, el Sopladunas; tools/music/sopladunas.py)
-A = guitarra limpia.   B = la misma composicion con la voz de consola (INSTALADA).   El jefe, una sola version.
+Las tres, con la voz de consola (la que elegiste).
 
-  <pista>_<variante>.ogg          intro (si tiene) + el bucle dos veces
-  <pista>_<variante>_costura.ogg  los ultimos 8 s del bucle y los primeros 8 s, dos veces (con 1 s de silencio en medio)
+  <pista>_v2.ogg          intro (si tiene) + el bucle dos veces
+  <pista>_v2_costura.ogg  los ultimos 8 s del bucle y los primeros 8 s, dos veces (con 1 s de silencio en medio)
+  v1/                     lo que habia antes: los archivos del juego y, en v1/previas/, sus previas (para comparar)
 
-Partes del nivel (minuto de la previa): intro 0:00 / A 0:07.1 / A' 0:21.3 / B las ruinas (acaba con la llamada) 0:35.6 /
-M el espejismo 0:49.8 / S la tormenta 1:04.0 / C estribillo 1:18.2 / A'' 1:32.4 / C' 1:46.7 / vuelta 2:00.9
-Partes del mapa: A 0:00 / B 0:19.6 (la llamada en 0:31.8) / A' 0:39.2 / vuelta 0:58.8
-Partes del jefe: intro 0:00 / A 0:12.8 / A2 0:25.6 / V la tormenta 0:38.4 / E las copias 0:51.2 / A3 1:04.0 /
+QUE HA CAMBIADO (lo que pediste: una melodia mas estandar y disfrutable, sin perder la zona)
+- Nivel: un gancho de dos compases que se puede tararear (Mi-LA, Sol-Mi-Re-Do, Mi-Re-Do-LA) y que vuelve tres veces en cada
+  frase; antes la cabeza del tema no se repetia nunca. Frases de pregunta y respuesta, notas en los tiempos fuertes. El
+  estribillo es nuevo, sube por escalones y llega a los 0:35 (antes, a 1:18). El espejismo (el eco que tiembla), el viento y
+  la arena siguen, pero acompanando. Fuera la seccion en la que los acordes cambiaban debajo de una nota quieta.
+- Mapa: es la misma cancion del nivel, en calma; en medio, las ruinas con flauta.
+- Jefe: gancho "puf, puf, PUUUH" (Mi Mi SI, y cae). El compas que se aceleraba ya no manda en la melodia: se queda en el
+  ventilador del principio. Las copias: el jefe toca la frase y su copia que tiembla la repite.
+
+PARTES (minuto de la previa)
+Nivel: intro 0:00 / A 0:07.1 / A' 0:21.3 / C estribillo 0:35.6 / B las ruinas 0:49.8 (la llamada en 1:02.2) / A'' 1:04.0 /
+S la tormenta 1:18.2 / C' 1:32.4 / C'' 1:46.7 / vuelta 2:00.9
+Mapa: A 0:00 / B las ruinas 0:19.6 (la llamada en 0:29.4) / A' 0:39.2 / vuelta 0:58.8
+Jefe: intro 0:00 (la llamada en 0:03.2) / A 0:12.8 / A2 0:25.6 / V la tormenta 0:38.4 / E las copias 0:51.2 / A3 1:04.0 /
 D la cortina de arena 1:16.8 / C estribillo 1:29.6 / C2 1:42.4 / R 1:55.2 / vuelta 2:08.0
 
-Si algo suena raro, basta con decir el minuto. Para instalar la otra variante:
-  INSTALL=1 DESIERTO=A MAPA_DESIERTO=A ~/.venvs/fm-music/bin/python tools/music/desierto.py
+Si algo suena raro, basta con decir el minuto.
 '''
 
 if __name__ == '__main__':
     for track in [a for a in sys.argv[1:] if a in TRACKS] or TRACKS:
-        for v in 'AB':
-            res = construye(track, v)
-            informe(track, v, *res)
-            if os.environ.get('REPORT'): continue
-            sg, R, y, at = res[0], res[1], res[4], res[6]
-            os.makedirs(PRUEBAS, exist_ok=True)
-            base = os.path.join(PRUEBAS, f'{track}_{v}')
-            J.enc(np.concatenate([y, y[at:]]), base + '.ogg')
-            J.enc(np.concatenate([y[-8 * SR:], y[at:at + 8 * SR], np.zeros((SR, 2))] * 2), base + '_costura.ogg')
-            if os.environ.get('INSTALL') and os.environ.get(TRACKS[track]['env'], 'B') == v:
-                GN.export(track, y, at)
-                J.write_mid(F.out(track, 'mid'), sg, R)
-                sal = F.out(track, 'ogg')[:-4]
-                if at: PT.mide_ogg(sal + '_intro.ogg', sg.INTRO, sg.bpm)
-                PT.mide_ogg(sal + ('_loop.ogg' if at else '.ogg'), sg.NB - sg.INTRO, sg.bpm)
-                print(f'  instalada la variante {v}')
+        res = construye(track, 'B')
+        informe(track, 'B', *res)
+        if os.environ.get('REPORT'): continue
+        sg, R, y, at = res[0], res[1], res[4], res[6]
+        os.makedirs(PRUEBAS, exist_ok=True)
+        base = os.path.join(PRUEBAS, f'{track}_v2')
+        J.enc(np.concatenate([y, y[at:]]), base + '.ogg')
+        J.enc(np.concatenate([y[-8 * SR:], y[at:at + 8 * SR], np.zeros((SR, 2))] * 2), base + '_costura.ogg')
+        if os.environ.get('INSTALL'):
+            GN.export(track, y, at)
+            J.write_mid(F.out(track, 'mid'), sg, R)
+            sal = F.out(track, 'ogg')[:-4]
+            if at: PT.mide_ogg(sal + '_intro.ogg', sg.INTRO, sg.bpm)
+            PT.mide_ogg(sal + ('_loop.ogg' if at else '.ogg'), sg.NB - sg.INTRO, sg.bpm)
+            print('  instalada')
     if not os.environ.get('REPORT'):
         open(os.path.join(PRUEBAS, 'LEEME.txt'), 'w').write(LEEME)
         print(f'  previas en {PRUEBAS}')

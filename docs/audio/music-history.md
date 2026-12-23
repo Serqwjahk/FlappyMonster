@@ -1385,6 +1385,24 @@ number of bars (about 6-8 s).
   round. The boss's walking bass (G) hit the F♯ of bar 4 of the chorus: that bar now starts on D. The boss's voice went from 18 to 16 % of the energy.
 - Doublings keep ONE octave per section, as the verdict on the zone bosses asked.
 
+#### v2 of the three Desert tracks (2026-12-23, installed; the user's verdict is pending)
+
+- **The user on v1, after listening** (about the Desert and the Taiga together): *haga un rework de revision y correccion a los temas de nivel, mapa y boss de desierto y taiga, porque?... Estan "bien", pero el problema esque la melodia y la progresion/desarrollo de la misma es algo rara, algo no muy "disfrutable" y puede resultar algo desordenada o "mala" para algunos. Que intente algo mas estandar manteniendo el estilo de la zona y la propia intencion original pero ahora si sonando y sintiendose mas disfrutable y bien* No track or section named.
+- **What was wrong** (from the scores): the melodies were built from the ideas of the list above, and those ideas decided the tune. Level: the opening rhythm of A never came back in its 8 bars
+  (3 or 4 times in the tracks the user likes), 6 different bar rhythms in 8, beat 3 attacked in a third of the bars, the chorus only at 1:18, and M held notes while the chords changed under them.
+  Map: 6-7 rhythms in 8 bars and bars that left the tune half said. Boss: every melody bar on the accelerating 4+3+3+2+2+1+1, so beat 3 was almost never played.
+- **What changed:** hook, chords and form first, reviewed alone, and the arrangement after. The ideas stay as colour: the mirage is the accent (an echo that trembles where the tune rests), the fan is the boss's intro and engine.
+  - **Level** (A minor, 135, 4 + 64 bars, as before). Hook, 2 bars: E - **A** — G E D C | E D C - **A** (steps 0 3 8 10 12 14 | 0 2 4 8), a step lower on G7, then again. A = Am7 G7 Am7 Dm7 F E7, half cadence; A' closes
+    G7 - Am7. Chorus F G C Am7: a third up, held, one step higher each bar. Form A · A' · C · B the ruins (flute, C major) · A'' · S the storm (8th-note gusts, dark turn B♭, then E7 and silence) · C' · C''; the
+    chorus now arrives at 0:35.6. The groove is a maqsum (0 2 6 8 12) on kick, congas, bass and guitar.
+  - **Map** (A minor, 98, 24 bars): the level's own hook in quarters and 8ths, and the level's ruins as B.
+  - **Boss** (E minor, 150, 8 + 72 bars): "puff, puff, PUUUH", E E **B** — A G F♯ | G A G F♯ **E**. E: the boss plays the head with the band, his trembling copy repeats it. C rises on tuffi's chords; its C-E-B cell is sung in bar 5.
+- **La llamada** once each: level 1:02.2 of the preview, map 0:29.4, boss in the intro (in quarters). tuffi: at most 3 notes in a row shared.
+- **Numbers, v1 → v2 (level / map / boss):** off the beat 70 → 36, 27 → 22, 51 → 33 %; by step 32 → 54, 39 → 49, 29 → 45 % (above the usual 20-44 on purpose); chord tones 90 → 82, 94 → 85, 91 → 82 %, the rest are passing notes;
+  the hook's rhythm in A 1 → 4, 2 → 4, 2 → 3 of 8 bars. No loose or long non-chord note, no clash, no clipped sample, exact lengths; −11.0 / −11.5 / −10.1 LUFS, volumes unchanged. A plainer rhythm shares more attacks with other
+  themes (at most 83 %, `costa_1`; Jaccard 56 %, where `costa_1` and `pradera_1` have 83).
+- One version of each (chip lead). v1: `FlappyMonster_pruebas/desierto_musica/v1/`, generators in git at 0.6.38. **Verified by numbers and by reading the score; NOT listened to.**
+
 ### `flappy_taiga` "Mira Arriba", `map_flappy_taiga` "Nieve Honda" and `pinechopper_boss` "¡Árbol Va!" (2026-12-23): the Taiga, Flappy zone 4
 
 - Brief: the zone's level theme, its calm map in the same musical world, and the Pine-Chopper's theme. The zone's idea is LOOK UP; no sleigh bells or "Russian folk" as the only idea, and
@@ -1416,3 +1434,23 @@ number of bars (about 6-8 s).
   cells were the Desert map's (cosine 0.61): rewritten. A suspension left by a leap now falls by step. The boss's melody was too much of an arpeggio (95 % chord tones, 21 % by step): passing
   notes in the saw bars. The user's bass (E) hit the pad's D♯ in bar 4 of the chorus: the pad leaves that note out there.
 - Doublings keep ONE octave per section (checked note by note in the boss). `revisar.py` only reads `worlds_nes.py` tracks: its checks were run by the generators and by a one-off script instead.
+
+#### v2 of the three Taiga tracks (2026-12-23, installed; the user's verdict is pending)
+
+- **The user on v1:** the same verdict as the Desert's v2 above (*"la melodia y la progresion/desarrollo de la misma es algo rara, algo no muy "disfrutable""*; *"algo mas estandar manteniendo el estilo de la zona"*).
+- **What was wrong** (from the scores): the palindrome 1+2+3+4+3+2+1 carried the melody, so 77 % of the level's notes fell off the beat and beat 3 was almost never attacked; the main note of each bar hung as a suspension over a chord that had
+  already changed; the sawmill answered in reverse, which nobody hears as an answer; R circled around one note (17 % of leaps of a sixth or more, 10 % by step). Map: the same hanging notes. Boss: a different gait every bar, and V's second half was its first in reverse.
+- **What changed:** hook, chords and form first, reviewed alone, and the arrangement after. What falls is now the shape of the tune; the saw is in the blade's noise and the back-and-forth of dulcimer and wood blocks; the load is still the accent.
+  - **Level** (C♯ minor, 140, 4 + **56** bars, 96 s; it was 64). Hook, 2 bars: C♯ E **G♯** — F♯ E D♯ | E D♯ **C♯** (steps 0 3 4 10 12 14 | 0 3 4): climb the trunk, look up, come down by step. Then on E major a third higher. A = C♯m A E B C♯m A
+    F♯m G♯7, half cadence; A' closes A·B - C♯m. Chorus A B C♯m G♯m, one step higher each bar. Form A · A' · S the sawmill (the second sawyer repeats the phrase an octave lower; dark turn D, the log falls, silence) · C · R the
+    deep snow (E major, flute, the map's voice) · A'' · C' (G♯7, one step from the loop's first note). The resin is gone.
+  - **Map** (C♯ minor, 90, 24 bars): the level's own hook, calmer, and the level's deep snow as B; dark turn D - G♯7.
+  - **Boss** (C♯ minor, 147, 8 + 72 bars): the stilts, two strides, a run and three stomps: **C♯ G♯** G♯ F♯ E D♯ | **C♯ G♯ C♯**, given by the whole band. T: three blinks, then the log tumbles down and lands. Chorus "tiiim-ber": a long high note that
+    falls and bounces back, on tuffi's chords; its A-C♯-G♯ cell is sung in bar 5.
+- **La llamada** once each: level 1:13.7 of the preview, map 0:32.0, boss in the intro (in quarters). tuffi: at most 4 notes in a row shared.
+- **Numbers, v1 → v2 (level / map / boss):** off the beat 77 → 33, 47 → 27, 65 → 21 %; by step 42 → 51, 44 → 48, 33 → 36 %; chord tones 86 → 80, 96 → 81, 89 → 86 %, the rest are passing notes; long notes 20 → 45, 70 → 56, 33 → 57 %.
+  No loose or long non-chord note, no clash with the melody, no clipped sample, exact lengths; −11.0 / −11.5 / −10.1 LUFS, volumes unchanged. Attacks of phrase A shared with other themes: at most 91 % (`pradera_2`, which also starts 3+1; Jaccard 60 %,
+  another contour); with `nieve_*` 67 %, no 7-interval run in common; one with `montana_bonus` and one with `map_nieve`.
+- Fixed in the review: in bar 4 of the boss's V the user's bass enters on E under a held D♯ (pad and strings); that note is left out in its first half, as the chorus already did (`sin_re`). The accompaniment
+  voices of the six tracks were then checked against each other too: nothing else but passing notes.
+- One version of each (chip lead). v1: `FlappyMonster_pruebas/taiga_musica/v1/`, generators in git at 0.6.38. **Verified by numbers and by reading the score; NOT listened to.**
