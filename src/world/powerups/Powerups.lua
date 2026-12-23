@@ -8,7 +8,7 @@
 local Powerups = { LIST = {}, byId = {} }
 
 local NAMES = { 'shield', 'heart', 'strength', 'magnet_points', 'magnet_items', 'magnet_all', 'small', 'ghost', 'fire_resist', 'sight', 'anchor',
-                'umbrella', 'soap', 'decoy', 'full_charge' }
+                'umbrella', 'soap', 'decoy', 'full_charge', 'racket', 'float' }
 
 for i, name in ipairs(NAMES) do
     local def = require('src/world/powerups/' .. name)

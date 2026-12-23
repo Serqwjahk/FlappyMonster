@@ -109,6 +109,7 @@ shop art (`map.window = { x, y }` picks another 50x50 piece of it: the Desert's 
 | Desert | glasses 400 | anchor 450, item magnet 300, heart 400 |
 | Taiga | umbrella 500 | soap 350, small 350, heart 400 |
 | Tundra | decoy 600 | full charge 550, anchor 450, ghost 500 |
+| Ocean | racket 650 | float 450, full charge 550, heart 400 |
 
 - **Getting in and out:** the pixel iris closes on the merchant's nest and opens on him, and the other way round
   ([menus](../architecture/menus.md)), with the music fading out and the next one fading in.
@@ -192,6 +193,10 @@ its own there. Music: `map_flappy_taiga` (0.6.37).
 nests; the watchtower through the shop's window. The boss icon is the Ice-Breaker small, aground on its pillar (`bossStands`; beaten: lamp broken on the bow, hull caught in the ice). The merchant has 28
 lines of its own there. Music: `map_flappy_tundra` "Noche de Aurora".
 
+**The Ocean's map (0.6.44):** art `oceano`, by `tools/art/ui/make_flappy_map_ocean.py`: the archipelago seen from the sea, with the volcano and the fortress island; the pillar is sea rock with barnacles and
+seaweed; the island through the shop's window. The boss icon is the Contraption small, flying over its pillar (beaten: the wreck resting on it). The merchant has its own lines there, about the end of the trip.
+Music: `map_flappy_oceano` "Mar en Calma". It is the last map: there is no sign to the right.
+
 **From zone to zone (0.6.18):** a zone opens when the boss of the previous one is beaten (`RunCore.worldOpen`). The first time,
 the results screen returns to the NEW zone's map ("NEW ZONE!"); beating the boss again stays where it was. ← → past the first or last
 spot goes to the neighbouring zone (forward to its stage 1, back to its boss; a TRIP through a bank of clouds that the monster crosses flapping, `Transition` style `travel`, while the music fades from one zone's to the other's), and a sign at each side of the card names it (tap it on a touch
@@ -252,7 +257,7 @@ while Adventure is locked, its saves do not count.
   the charge for a cage behind a wall must be inside, after the wall (`flappy_flight cargas`).
 - **Food:** a Flappy level's `apple` with skin `auto` takes its zone's `food` (`Zones.LIST`, via `level.id`, the level's
   file name set by `Level.new`; `Zones.zoneOf` also finds the zone in progress, `Zones.PENDING`); the Valley's is a peach
-  (`food_valle.png`), the Swamp's a mushroom (`food_pantano.png`, 0.5.344), the Desert's a cactus fig (`food_desierto.png`, 0.6.31), the Taiga's pine nuts (`food_taiga.png`, 0.6.37), the Tundra's a frozen fish (`food_tundra.png`, 0.6.41). Every zone has its OWN food and its own stage, map and boss music, the pending one too (`flappy_campaign` `comida`, `musica`). A new food image also needs its frame and
+  (`food_valle.png`), the Swamp's a mushroom (`food_pantano.png`, 0.5.344), the Desert's a cactus fig (`food_desierto.png`, 0.6.31), the Taiga's pine nuts (`food_taiga.png`, 0.6.37), the Tundra's a frozen fish (`food_tundra.png`, 0.6.41), the Ocean's a coconut (`food_oceano.png`, 0.6.44). Every zone has its OWN food and its own stage, map and boss music, the pending one too (`flappy_campaign` `comida`, `musica`). A new food image also needs its frame and
   anim in `assets/anim/items.json` (`food_<id>`), or `Apple.loadAssets` fails.
 - **HUD:** `src/ui/FlappyHud.lua` — hearts (always visible) and the charge meter under score / time; lives stay top
   right.
@@ -608,11 +613,49 @@ ceiling or stand on stone, and the only gift is in the cage that needs the most 
 
 - **Harder in 0.6.42** (the user, on 0.6.41: "le falta más dificultad, ya está bastante avanzado y la dificultad no parece estar escalando tanto"): faster, some 3-row mouths (stages 1 and 2), something to
   dodge at almost every pillar, hail in the blizzards (none over the ledge). `flappy_campaign CASE=escala` compares each stage with the Taiga's (speed, hazards per 100 columns, narrow mouths). Next
-  zones must climb from here.
+  zones must climb from here. The user then played it (2026-12-23): "Todo ok".
 - The pilot of `flappy_flight` finishes them with 1, 2 and 1 HP of 3 (it looks 2.6 s ahead where something comes out of the pillars) and reaches 12 of the 12 motes in each. It knows the clocks and sees through the snow, so it says nothing about how hard they are to
-  read: only a person can judge that. `tundra_2` is the longest stage of the campaign.
+  read: only a person can judge that.
 
 ### The Tundra's boss stage
 
 `tundra_rompehielos` (generator `tools/levelgen/levels_flappy_tundra_boss.py`): 6 gaps with one spike, one jet and one searchlight, 3 charges, one food and 6 motes, then the `icebreaker` arena, with two
 crystals on their chains. The fight: [icebreaker](../bosses/icebreaker.md).
+
+## The Ocean: tides, waterspouts and the fleet (0.6.44)
+
+Zone 6, the last one ([design](../design/flappy-zone-6-ocean.md)). Its test stage, `_flappy_oceano.json`, is opened by `menu_flow` only. Flappy only; `Protocol.VERSION` 196 for the new types.
+
+- **Sea** (level key `"mud": "sea"`): the bottom edge. It holds you like the mud and pulls you down faster (30 px/s), and its surface MOVES: `FlightMud.surfaceY(level, x)` adds what every entity with `seaLift(x)` lifts.
+  A wave also catches whoever it covers. Where an entity with `drySea(x)` says so, there is no sea.
+- **Swell** (`mechanisms/swell.lua`, an area; `rows`, `period`): `tide` lifts all of it at once (down, up, stays, down); `roll` sends hills of water to the left, one every 11 tiles. A dotted line of foam shows how high
+  it reaches and lights up 0.8 s before. It flattens at its sides: never a step.
+- **Leaping fish** (`traps/leapfish.lua`, on `base/Spurt.lua`): bubbles for 0.7 s, then it jumps `len` tiles high and lands `span` further. −1. The burst knocks it out.
+- **Waterspout** (`traps/waterspout.lua`, on `base/Spurt.lua`): the water swirls for 1 s, then a column wanders `range` tiles for 2.6 s. It pulls you in from 4.5 tiles (the anchor halves it); touching it is −1 and throws
+  you up. With a short `len` you can fly over it. The burst cuts it for 3.5 s.
+- **Spray** (`whiteout` with `look = "spray"`): the blizzard's rule with salt water; its hail is PLANKS that come with the wind.
+- **Gunboat** (`traps/gunboat.lua`): floats and rides the swell. It sees 9 tiles ahead and 2 behind; its gun glows for 0.7 s, then fires cannonballs (`traps/cannonball.lua`, −1): `aim` one at you, `fan` three with room
+  between them, `lob` one in an arc. Pillars stop them, the burst breaks them and sinks the boat.
+- **Racket / float:** [powerups](powerups.md).
+- Art `tools/art/world/make_flappy_ocean.py`, sounds `tools/sounds/oceano.py` (not listened to). Tests: `flappy_flight` `mar`, `pez`, `tromba`, `barco`, `espuma`, `raqueta`, `flotador`, `etapa`; `menu_flow` `oceano`
+  (captures `menu_ocean_*.png`).
+
+### The Ocean's stages
+
+Generator `tools/levelgen/levels_flappy_oceano.py`. The rules of the other zones, plus these, checked by `flappy_campaign CASE=oceano`: fish and waterspouts come out of the water and never cross stone, boats sit on it, and
+the only gift is in the cage that needs the most charge. The sky: [ocean](../art/sky-and-biomes.md#ocean-biome-0644).
+
+| Stage | Width · speed · time | Sections |
+|---|---|---|
+| `oceano_1` the tide | 408 cols · 235 px/s · ~111 s | A one fish, a short tide · B four low gaps that drown and dry · C a shoal · D ledge with saws, over a rising sea · E rolling hills · F a cave that floods · G colonnade over the tide · H treasure tunnel (wall 2, cage 3: float) · I zigzag |
+| `oceano_2` the waterspouts | 481 cols · 222 px/s · ~139 s | A one alone, then one that comes at you · B short ones, over them · C blind spray with planks · D pairs that close and open · E ledge in the spray · F tail wind and tide · G the one that chases · H the cage of 3 (heart), blind · I the sky opens |
+| `oceano_3` the fleet | 469 cols · 240 px/s · ~125 s | A one boat alone · B fans · C mortars riding the swell · D ledge with a searchlight, boats under it · E the harbour: something different in each gap · F battle fog · G treasure tunnel (wall 2, cage 3: racket) · H the last tide · I everything together |
+
+- **Harder than the Tundra by numbers** (`flappy_campaign CASE=escala`): 16.3, 13.8 and 18.3 hazards per 100 columns against 15, 13 and 15; faster; and 3-row mouths in all three.
+- The pilot of `flappy_flight` finishes the three without spending charges and with 1 HP of 3 left. It knows every clock, so it says nothing about how hard they are to read: only a person can judge that.
+  `oceano_2` is the longest stage of the campaign.
+
+### The Ocean's boss stage
+
+`oceano_armatoste` (generator `tools/levelgen/levels_flappy_oceano_boss.py`): 6 gaps with a tide, two fish, a gunboat and a waterspout, 3 charges, one food and 6 motes, then the arena over the quarry. The fight:
+[armatoste](../bosses/armatoste.md). Beating it calls `Campaign.finished()`, which does nothing lasting while `Campaign.READY` is false.

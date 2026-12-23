@@ -8,6 +8,7 @@
 #   pantano    seta (la zona 2 de la campaña Flappy, el Pantano), con un poco de musgo en el pie
 #   desierto   higo chumbo (la zona 3 de la campaña Flappy, el Desierto), con su corona, sus espinas y la base verde
 #   taiga      piñones (la zona 4 de la campaña Flappy, la Taiga): dos con su cáscara, uno pelado delante y una ramita
+#   oceano     un coco partido, con su carne blanca (la zona 6 de la campaña Flappy, el Océano)
 #   tundra     pescado helado (la zona 5 de la campaña Flappy, la Tundra), con la cola dentro de un trozo de hielo
 #   python3 tools/art/world/make_food_sprites.py [--apply] [--only <id>]   (sin --apply: solo la vista previa en
 #   FlappyMonster_pruebas/comida/; --only: escribe solo esa comida y no toca las demás)
@@ -55,6 +56,10 @@ FOODS = {
         "................", "................", ".......G.G......", "......g.Gg......", "...oo..gG..oo...", "..oBbo.gG.oBbo..",
         ".oBbbdogGoBbbdo.", ".obbbdoooobbbdo.", ".obbboWwoobbbdo.", ".obboWwwwobbddo.", ".oddoWwwwsoddo..", "..oooWwwwsooo...",
         "....oWwwsso.....", ".....ossso......", "......ooo.......", "................"]),
+    'oceano': (dict(o=O, B='a86c40', b='7c4a30', d='563226', h='d09860', W='ffffff', w='e4eef6', s='b8cadc', c='9edcf0'), [
+        "................", "................", "......ooooo.....", "....oohBBBboo...", "...ohBBhBBbbbo..", "..ohBBBBBBbbbdo.",
+        "..oBBwwwwwwbbdo.", ".oBwwWWWWWWwwdo.", ".owWWccccccWWso.", ".owWccccccccWso.", ".oBwWWccccWWsdo.", "..obwwWWWWsssdo.",
+        "...obbbsssdddo..", "....oobbdddoo...", "......ooooo.....", "................"]),
     'tundra': (dict(o=O, B='8fd0e8', b='4a94c4', d='2c6498', W='f4fcff', C='e0f8ff', c='a8e4f8', e='78c4e8', k='222034', p='f09a8c'), [
         "................", "................", "................", "...ooooo........", "..oBBBBboo......", ".oBWkBbbbbo.oooo",
         ".oBkkbbbbdboCCco", ".opBbbBbbbdCWcco", ".oobbBbbbbdCcceo", ".oWWbbbbbdoccceo", "..oWWWbbdo.ocCeo", "...ooooooo.oceeo",

@@ -49,7 +49,7 @@ def build(width, gaps, solids=None, air=None, mounts=None, stubs=None):
     return tiles
 
 
-ZONE_MUSIC = {'swamp': 'flappy_pantano', 'desert': 'flappy_desierto', 'taiga': 'flappy_taiga', 'tundra': 'flappy_tundra'}           # fondo -> música de la zona (la del Valle, 'flappy')
+ZONE_MUSIC = {'swamp': 'flappy_pantano', 'desert': 'flappy_desierto', 'taiga': 'flappy_taiga', 'tundra': 'flappy_tundra', 'ocean': 'flappy_oceano'}           # fondo -> música de la zona (la del Valle, 'flappy')
 
 ZONE_TIME = {'tundra': 'night'}                             # fondo -> hora de la zona (sin ella, de día)
 
@@ -57,7 +57,7 @@ def write(out, name, name_en, width, gaps, speed=200, music=None, entities=None,
           air=None, mounts=None, background=None, mud=False, stubs=None):
     """arena = lo que devuelve boss_arena(): la cámara automática se para en ella y el nivel lleva su zona de jefe;
     solids, air, mounts = los de build(); background = el fondo del nivel (un bioma de src/fx/Sky.lua, p. ej. 'valley');
-    mud = LODO en el borde de abajo (src/world/systems/FlightMud.lua), 'sand', las arenas movedizas, 'snow', la nieve honda, o 'ice', el mar helado (que congela); music = su pista (sin ella, la de la zona de ese fondo)"""
+    mud = LODO en el borde de abajo (src/world/systems/FlightMud.lua), 'sand', las arenas movedizas, 'snow', la nieve honda, 'ice', el mar helado (que congela), o 'sea', el mar con olas; music = su pista (sin ella, la de la zona de ese fondo)"""
     music = music or ZONE_MUSIC.get(background, 'flappy')
     lvl = {
         "name": name,
@@ -338,6 +338,35 @@ class Course:
     def light(self, col, row=1, **props):
         """un FOCO colgado del techo (fila 1) o de la piedra que hay encima"""
         self.put('searchlight', col, row, mount='up', **props)
+
+    # ── El Océano (docs/design/flappy-zone-6-ocean.md) ──
+    def tide(self, c0, c1, rows=2, **props):
+        """una MAREA de c0 a c1: el mar sube `rows` casillas y baja, a la vez en todo el tramo"""
+        self._swell('tide', c0, c1, rows, props)
+
+    def _swell(self, how, c0, c1, rows, props):
+        self.put('swell', c0, H, corner={'col': c1, 'row': H}, rows=rows, **props)
+        self.ents[-1]['props']['kind'] = how
+
+    def rollers(self, c0, c1, rows=2, **props):
+        """OLAS de c0 a c1: lomas de `rows` casillas que vienen de frente"""
+        self._swell('roll', c0, c1, rows, props)
+
+    def fish(self, col, up=5, span=-2, **props):
+        """un PEZ SALTARÍN que sale en `col`"""
+        self.put('leapfish', col, H, len=up, span=span, **props)
+
+    def spout(self, col, to=-3, up=11, **props):
+        """una TROMBA que sale en `col` y se pasea `to` casillas"""
+        self.put('waterspout', col, H, range=to, len=up, **props)
+
+    def boat(self, col, gun='aim', **props):
+        """un BARCO CAÑONERO en `col` ('aim' | 'fan' | 'lob')"""
+        self.put('gunboat', col, H, gun=gun, **props)
+
+    def spray(self, c0, c1, to='left', **props):
+        """la ESPUMA ciega de c0 a c1: la ventisca de la Tundra con agua (`hail` = con tablones)"""
+        self.blizzard(c0, c1, to, look='spray', **props)
 
     # ── La Taiga (docs/design/flappy-zone-4-taiga.md; que todo toque su tronco lo mira flappy_campaign `taiga`) ──
     def branch(self, gap, row, side='right', **props):

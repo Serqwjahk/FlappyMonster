@@ -153,15 +153,19 @@ and the network use; **Label** is the (Spanish) name in the editor. Own props = 
 
 | Id | Label | File | Flags | Own props |
 |---|---|---|---|---|
+| `armatoste` | Armatoste | `types/bosses/armatoste.lua` | boss | `zone`: int = 0 · `hp`: int = 20 · `hpPerPlayer`: int = 6 · `title`: text =  · `title_en`: text =  · `event`: bool = false · `mashupRole`: enum = none · `fixedHp`: bool = false · `rageMode`: enum = auto |
 | `cage` | Flappy enjaulado | `types/items/cage.lua` |  | `minCharge`: int = 1 · `gift`: enum = none · `look`: int = 0 |
+| `cannonball` | Bala de cañón | `types/traps/cannonball.lua` |  |  |
 | `flapcharge` | Carga de aleteo | `types/items/flapcharge.lua` | pickup |  |
 | `frostjet` | Chorro de frío | `types/traps/frostjet.lua` |  | `side`: enum = up · `len`: int = 3 · `rest`: number = 1.6 · `first`: number = 0 |
 | `gasbubble` | Burbuja de gas | `types/traps/gasbubble.lua` |  |  |
 | `gasvent` | Respiradero de gas | `types/traps/gasbubble.lua` |  | `every`: number = 2.4 · `first`: number = 0 |
 | `glowbomb` | Bomba luminosa | `types/traps/glowbomb.lua` |  | `fuse`: number = 4 |
+| `gunboat` | Barco cañonero | `types/traps/gunboat.lua` |  | `gun`: enum = aim · `every`: number = 1.6 · `first`: number = 0.3 |
 | `icebreaker` | Rompehielos | `types/bosses/icebreaker.lua` | boss | `zone`: int = 0 · `hp`: int = 12 · `hpPerPlayer`: int = 4 · `title`: text =  · `title_en`: text =  · `event`: bool = false · `mashupRole`: enum = none · `fixedHp`: bool = false · `rageMode`: enum = auto |
 | `iceshot` | Tiro de hielo | `types/traps/iceshot.lua` |  |  |
 | `icespike` | Pincho de hielo | `types/traps/icespike.lua` |  | `side`: enum = up · `len`: int = 3 · `rest`: number = 1.6 · `first`: number = 0 |
+| `leapfish` | Pez saltarín | `types/traps/leapfish.lua` |  | `len`: number = 5 · `span`: number = -2 · `rest`: number = 1.4 · `first`: number = 0 |
 | `lightcrystal` | Cristal de luz | `types/mechanisms/lightcrystal.lua` |  | `chain`: int = 96 |
 | `logchute` | Rampa de troncos | `types/traps/logchute.lua` |  | `rest`: number = 1.4 · `first`: number = 0 |
 | `loglob` | Tronco lanzado | `types/traps/loglob.lua` |  |  |
@@ -171,6 +175,7 @@ and the network use; **Label** is the (Spanish) name in the editor. Own props = 
 | `netlauncher` | Lanzarredes | `types/traps/netlauncher.lua` |  |  |
 | `netshot` | Red del Redcóptero | `types/traps/netshot.lua` |  | `speed`: number = 520 |
 | `pinechopper` | Talapinos | `types/bosses/pinechopper.lua` | boss | `zone`: int = 0 · `hp`: int = 12 · `hpPerPlayer`: int = 4 · `title`: text =  · `title_en`: text =  · `event`: bool = false · `mashupRole`: enum = none · `fixedHp`: bool = false · `rageMode`: enum = auto |
+| `quarry` | Cantera | `types/mechanisms/quarry.lua` |  | `corner`: point = … |
 | `resin` | Resina | `types/traps/resin.lua` |  | `side`: enum = right · `rows`: int = 3 |
 | `sandblaster` | Sopladunas | `types/bosses/sandblaster.lua` | boss | `zone`: int = 0 · `hp`: int = 12 · `hpPerPlayer`: int = 4 · `title`: text =  · `title_en`: text =  · `event`: bool = false · `mashupRole`: enum = none · `fixedHp`: bool = false · `rageMode`: enum = auto |
 | `sandfall` | Cortina de arena | `types/traps/sandfall.lua` |  | `cols`: int = 2 · `rows`: int = 11 · `pour`: number = 1.8 · `rest`: number = 1.6 · `first`: number = 0 |
@@ -183,6 +188,8 @@ and the network use; **Label** is the (Spanish) name in the editor. Own props = 
 | `sparklamp` | Farol de chispas | `types/traps/sparklamp.lua` |  | `every`: number = 3 · `first`: number = 0 |
 | `swampspit` | Escupitajo del Chupaciénagas | `types/traps/swampspit.lua` |  |  |
 | `swampsucker` | Chupaciénagas | `types/bosses/swampsucker.lua` | boss | `zone`: int = 0 · `hp`: int = 12 · `hpPerPlayer`: int = 4 · `title`: text =  · `title_en`: text =  · `event`: bool = false · `mashupRole`: enum = none · `fixedHp`: bool = false · `rageMode`: enum = auto |
+| `swell` | Oleaje | `types/mechanisms/swell.lua` |  | `corner`: point = … · `kind`: enum = tide · `rows`: number = 2 · `period`: number = 5 · `first`: number = 0 |
 | `vine` | Liana con tronco | `types/traps/vine.lua` |  | `rows`: int = 4 · `swing`: int = 40 · `period`: number = 2.8 · `phase`: number = 0 |
-| `whiteout` | Ventisca ciega | `types/mechanisms/whiteout.lua` |  | `corner`: point = … · `dir_right`: bool = true · `dir_left`: bool = false · `dir_up`: bool = false · `dir_down`: bool = false · `warn`: number = 1 · `blowMin`: number = 2.6 · `blowMax`: number = 2.6 · `gapMin`: number = 1.6 · `gapMax`: number = 1.6 · `firstDelay`: number = 0.4 · `power`: number = 1 · `hail`: number = 0 |
+| `waterspout` | Tromba de agua | `types/traps/waterspout.lua` |  | `len`: number = 11 · `range`: number = -3 · `rest`: number = 1.6 · `first`: number = 0 |
+| `whiteout` | Ventisca ciega | `types/mechanisms/whiteout.lua` |  | `corner`: point = … · `dir_right`: bool = true · `dir_left`: bool = false · `dir_up`: bool = false · `dir_down`: bool = false · `warn`: number = 1 · `blowMin`: number = 2.6 · `blowMax`: number = 2.6 · `gapMin`: number = 1.6 · `gapMax`: number = 1.6 · `firstDelay`: number = 0.4 · `power`: number = 1 · `look`: enum = snow · `hail`: number = 0 |
 

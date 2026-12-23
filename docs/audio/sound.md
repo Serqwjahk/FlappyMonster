@@ -214,6 +214,9 @@ listened to by anyone yet.
 
 `tools/sounds/tundra.py` (`--apply`; 0.6.41, not listened to): `iceCreak`, `iceShoot`, `frostWarn`, `frostBlow`, `iceShotFire`, `iceTink`, `lightLock`, `iceSplash`, `decoyPop` (`flappy/*.wav`): the Flappy Tundra and its decoy.
 
+`tools/sounds/oceano.py` (`--apply`; 0.6.44, not listened to): `seaIn`, `seaPull`, `seaOut`, `swellUp`, `fishBubbles`, `fishLeap`, `spoutWarn`, `spoutUp`, `cannonAim`, `cannonFire`, `ballBreak`, `boatSink`, `racketHit`, `floatBoing`, and the
+Contraption's `engineHit`, `engineStart`, `plateOff`, `quarryThud` (`flappy/*.wav`).
+
 `tools/sounds/swamp.py` (`--apply`; 0.5.338, not listened to): `mudSplat`, `mudPull`, `mudFree`, `gasWrap`, `gasPop`, `vineCut`, `lampSpark` (0.5.339) (`flappy/*.wav`, 0.17-0.4 s,
 −12 dBFS): the mud and the gas bubbles of the Flappy Swamp.
 

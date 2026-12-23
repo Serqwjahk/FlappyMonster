@@ -2,7 +2,7 @@
 # tools/art/ui/make_powerups.py
 # Los POWER-UPS (docs/design/powerups.md, src/world/powerups/), mapas de caracteres de 12x12 (se dibujan ×4):
 #   assets/images/ui/powerups/icons-Sheet.png  un icono por power-up, en el orden del catálogo (Powerups.LIST):
-#       escudo · corazón extra · fuerza · imán de puntos · imán de objetos · súper imán · pequeño · fantasma · resistencia al fuego · gafas · ancla · paraguas · jabón · señuelo · carga plena
+#       escudo · corazón extra · fuerza · imán de puntos · imán de objetos · súper imán · pequeño · fantasma · resistencia al fuego · gafas · ancla · paraguas · jabón · señuelo · carga plena · raqueta · flotador
 #   assets/images/items/powerup_<id>.png       los que se cogen en un nivel (12x12)
 #   assets/images/fx/fireproof-Sheet.png       el halo de brasas de la resistencia al fuego (2 cuadros de 28x28)
 #   /usr/bin/python3 tools/art/ui/make_powerups.py      (nada de esto está retocado a mano: se puede volver a generar)
@@ -51,10 +51,14 @@ ICONS = {
              '.oPPPPPPPPo.', 'opPPwwwwPPpo', 'oppppppppppo', '.oooooooooo.', '............', '............'],
     'decoy': ['...o....o...', '....o..o....', '...oooooo...', '..owwwwwco..', '..owowowco..', '..owwwwcco..',
               '...oooooo...', '.oowwwwcoo..', '..owwwwwco..', '..owwwwcco..', '...oooooo...', '............'],
+    'racket': ['...oooo.....', '..oyyyyo....', '.oywswsyo...', '.oyswswyo...', '.oywswsyo...', '.oyswswyo...',
+               '..oyyyyo....', '...oooyo....', '......oro...', '.......oro..', '........oo..', '............'],
+    'float': ['...oooooo...', '..orrwwrro..', '.orrrwwrrro.', '.orrooowwro.'[:12], '.owwo..owwo.', '.owwo..owwo.',
+              '.orroooorro.', '.orrrwwrrro.', '..orrwwrro..', '...oooooo...', '............', '............'],
     'full_charge': ['....oooo....', '....osso....', '...oooooo...', '..occccwco..', '.occcccwwco.', '.occcwwwcco.',
                     '.occwwwwwco.', '.occccwwcco.', '.occcwwccco.', '..occwccco..', '...oooooo...', '............'],
 }
-ORDER = ['shield', 'heart', 'strength', 'magnet_points', 'magnet_items', 'magnet_all', 'small', 'ghost', 'fire_resist', 'sight', 'anchor', 'umbrella', 'soap', 'decoy', 'full_charge']
+ORDER = ['shield', 'heart', 'strength', 'magnet_points', 'magnet_items', 'magnet_all', 'small', 'ghost', 'fire_resist', 'sight', 'anchor', 'umbrella', 'soap', 'decoy', 'full_charge', 'racket', 'float']
 
 
 def save(rows, path):
@@ -135,6 +139,27 @@ def foam(f):
                 if ch != '.' and 0 <= y + dy < 28 and x + dx < 28: g[y + dy][x + dx] = ch
     return [''.join(r) for r in g]
 save([a + b for a, b in zip(foam(0), foam(1))], 'assets/images/fx/soap-Sheet.png')
+
+# El FLOTADOR alrededor de quien vuela (assets/images/fx/float-Sheet.png, 2 mitades de 28x28: la de detrás y la de delante) y la RAQUETA que
+# lleva (racket-Sheet.png, 2 cuadros de 20x20: en alto y golpeando), ×4: src/player/PlayerRender.lua
+def ring(front):
+    g = [['.'] * 28 for _ in range(28)]
+    for y in range(28):
+        for x in range(28):
+            dx, dy = (x - 13.5) / 13.4, (y - 18.5) / 5.6
+            r = (dx * dx + dy * dy) ** .5
+            if .62 <= r <= 1 and (y >= 18) == front:
+                seg = int((x + 2) // 5) % 2
+                edge = r > .93 or r < .68
+                g[y][x] = 'o' if edge else ('w' if seg else ('R' if dy < 0.1 or y == 19 else 'r'))
+    return [''.join(r) for r in g]
+save([a + b for a, b in zip(ring(False), ring(True))], 'assets/images/fx/float-Sheet.png')
+
+RACKET = ['......oooo..........', '.....oyyyyo.........', '....oywswsyo........', '....oyswswyo........', '....oywswsyo........', '....oyswswyo........',
+          '.....oyyyyo.........', '......oyyo..........', '.......oro..........', '.......oro..........', '.......oro..........', '........o...........'] + ['.' * 20] * 8
+SWING = ['.' * 20] * 4 + ['........ooooooo.....', '......ooyyyyyyoo....', '.....oyywswswsyyo...', '..oooyyswswswsyyo...', '.orrryywswswswyyo...', '..oooyyswswswsyyo...',
+         '.....ooyyyyyyyoo....', '.......ooooooo......'] + ['.' * 20] * 8
+save([a + b for a, b in zip(RACKET, SWING)], 'assets/images/fx/racket-Sheet.png')
 
 # El SEÑUELO (assets/images/fx/decoy-Sheet.png, 2 cuadros de 16x16, ×6 como el monstruo): un muñeco de nieve con su cara y dos ramitas
 # de antenas; src/world/systems/Decoy.lua

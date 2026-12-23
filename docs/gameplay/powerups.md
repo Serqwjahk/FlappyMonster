@@ -34,6 +34,8 @@ per type (`FlappyRun.MAX_TOTAL`, `MAX_TYPE`).
 | `soap` | 20 s: what grabs you lets go at the first flap (`lathered`): mud, quicksand, deep snow, resin, the snow on top of you, a mud blob's weight. Not gas bubbles. In a cage of `taiga_1`; in the Taiga's shop (350, 0.6.36) |
 | `decoy` | 8 s or one hit: a snowman that looks like you stays where you use it (`src/world/systems/Decoy.lua`); what aims (`Entity:nearestPlayer`, searchlights, bosses) goes for it. In a cage of `tundra_2`; the Tundra's shop special (600, 0.6.41) |
 | `full_charge` | fills the special at once (to 3 in a boss fight). That bottled charge is drawn bluish in the HUD: cages and cracked walls count only what you picked up, so it is no shortcut. In a cage of `tundra_3`; in the Tundra's shop (550, 0.6.41) |
+| `racket` | 12 s: any machine shot (cannonballs, ice shots, mud, logs, nets…) hit while you RISE flies back to whoever fired it (`src/world/systems/Racket.lua`); falling onto one still hurts. It sinks a gunboat, breaks a searchlight and takes 1 from a boss when that boss can be hurt. In a cage of `oceano_3`; the Ocean's shop special (650, 0.6.44) |
+| `float` | 20 s: touching the bottom (mud, quicksand, deep snow, both seas) bounces you up instead of catching you (`FlightMud.catch`). Not the empty edge of the Valley or the quarry. In a cage of `oceano_1`; in the Ocean's shop (450, 0.6.44) |
 | `fire_resist` | 20 s: lava and fire do no damage. Adventure only, picked up in levels (below) |
 | `ghost` | 12 s: Flappy-only hurting tiles (pillars) do not touch it; ending inside one gives 1 s of invulnerability instead of a hit; machines, shots and bosses still hurt |
 

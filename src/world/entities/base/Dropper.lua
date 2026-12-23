@@ -110,6 +110,7 @@ function Dropper:updateCustom(dt, level)
         for _, pa in ipairs(level.players or {}) do
             if not pa.dying and pa.alive ~= false and Boss.overlap(b, pa:getOuterBounds()) then
                 if pa.umbrellaSheds and pa:umbrellaSheds(self:loadBox().y) then self:finish(level, 'umbrella'); return true end
+                if require('src/world/systems/Racket').ready(pa) then pa.racketT = 0.25; self:finish(level, 'burst'); return true end      -- (la RAQUETA lo deshace)
                 if self:onPlayer(pa) then self:finish(level, 'player'); return true end
             end
         end

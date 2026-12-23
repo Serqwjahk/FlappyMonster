@@ -1477,3 +1477,24 @@ number of bars (about 6-8 s).
   (`fortaleza_2`, Jaccard 65 %, another contour), 68 % with `nieve_*`, 40 / 69 / 57 % with the Swamp, the Desert and the Taiga. One 7-interval run in common with `tutorial` (a D♭-E♭-F turn that is house vocabulary), one with `victory` (boss).
 - **Fixed on the way:** the first hook answered A♭ G♭ F D♭, eight notes in a row of `nieve_2`; the first chorus climbed like the Desert's (9 intervals); A' closed like the Swamp's (8); the boss's intro was the Taiga boss's (18). All four rewritten.
 - **Verified by numbers and by reading the score; NOT listened to.**
+
+### `flappy_oceano` "Tierra a la Vista" and `map_flappy_oceano` "Mar en Calma" (2026-12-23): the Ocean, Flappy zone 6 (waiting for the user's verdict)
+
+- Brief: the last zone's level theme (daylight, open sea, big waves, the Evil Monster's fleet, the archipelago on the horizon: "we are nearly there") and its calm map, by the recipe approved in the Desert's and the Taiga's v2 and in
+  the Tundra (hook, chords and form first; the place only as colour). No boss theme: the user reserved `tuffi` for the final boss, and it is untouched. Composed by a fresh agent (`tools/music/oceano.py`). One version of each, chip lead.
+- **What sets it apart:** the only zone in a MAJOR key since the Valley and the only one in 12/8 (the sway of the sea). Swamp G minor 126, Desert A minor 135, Taiga C♯ minor 140, Tundra B♭ minor 125; Ocean A major 144.
+- **Level** (4 + 64 bars). Hook, 2 bars, the same long-short-long-LONG rhythm in both: E F♯ A **C♯** | B A G♯ **E** (steps 0 2 3 6 of 12): the wave rises, the wave falls. It comes back in bars 1, 3 and 5 of each phrase and each wave is higher (C♯, D, E):
+  A E D A F♯m7 Bm7 D-E7 E7 (half cadence); A' closes Bm7-E7 - A. Chorus (0:33.3) starts on the crest, F♯6, and rolls down: Dmaj7 E7 C♯m7 F♯m7 Dmaj7 E7 D-E7 A.
+  Form A · A' · C · V the shanty (one calls low on the VRC6 saw, everyone answers) · B the archipelago (flute, almost no drums, 2.8 dB quieter) · A'' (countermelody) · S the fleet (F♯ minor; the dark turn G, then C♯7, whose E♯ rises a semitone to the
+  chorus's F♯) · C' (its last bar walks down E7 to the loop's E).
+- **What says SEA**, all in the accompaniment: a harp that goes up and down the chord once a bar, accordion offbeats, tambourine, a noise swell that grows, breaks and pulls back, a ship's bell in the intro; the accent is the seagull.
+- **tuffi, foreshadowed:** its chords (Dmaj7 C♯7 F♯m7 E7) belong to this key. Its cell, root-3rd-7th (D F♯ C♯; three equal notes in 12/8), answers quietly under the melody's long notes in C, S and C' (15 bars). The tune never sings it.
+- **Map** (12/8, 80 BPM, 24 bars): the level's own hook, slow, and the level's archipelago as B; dark turn G - E7.
+- **La llamada** (E-A-C♯-E) once each: level 1:08.3 of the preview, map 0:39.0.
+- **Numbers (level / map):** melody chord tones 79 / 79 %, by step 58 / 55 (above the usual 20-44, like the Tundra's), repeated 4 / 2, notes of a beat or more 56 / 61, off the beat 24 / 21 %. No long non-chord note, no clash with the melody nor between accompaniment
+  voices. Energy: lead 20 / 37 %, drums 42 / 11, bass 25 / 32. Loops −11.0 / −11.5 LUFS, volume 0.67 / 0.71 → −14.5 in game; no clipped sample, exact lengths. `study.py` reads both as A major.
+- **Accepted flag:** the F♯ of the hook (an 8th) enters by step and leaves by a 3rd to A. It is the house's pentatonic climb, kept on purpose; every other passing note enters and leaves by step.
+- **Similarity:** at most 7 intervals in a row shared with any track (one of them with `flappy_tundra`, la llamada itself and its fall); 4-interval cells, cosine at most 0.17 (level) and 0.21 (map) with the other Flappy zones, the highest with the Taiga.
+  Attacks of phrase A: at most 73 % (`pradera_2`); 50 / 60 / 53 / 70 % with the Swamp, the Desert, the Taiga and the Tundra.
+- **Fixed on the way:** 50 ms of near silence (−35 dB) at the end of each call of the shanty, before the answer: the bass now walks into the next bar.
+- **Verified by numbers and by reading the score; NOT listened to.**

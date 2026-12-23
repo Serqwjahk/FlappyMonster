@@ -5,7 +5,7 @@
 --   LEVEL=assets/levels/guarida_cangrejo_rey.json love tools/tests/boss_frames
 --   (STATES=chase,climb,... elige qué estados capturar; EVERY = s entre capturas;
 --    FX=1: partículas del juego y reloj de dibujo = tiempo simulado (rugidos,
---    rayos, humo...); RAGE=1: el jefe empieza con poca vida = enfadado)
+--    rayos, humo...); RAGE=1: el jefe empieza con poca vida = enfadado; RAGE=0.3: con ese tanto de su vida)
 --   Redcóptero: LEVEL=tools/levelgen/arenas/NetcopterArena.json FX=1 ZONE=1
 --     STATES=intro,hover,aim_net,sweep_warn,sweep,dying_hold,fleeing
 --     HOVER=1: el jugador quieto en el aire en medio de la zona (niveles Flappy: si no, cae al suelo, que hace daño);
@@ -62,7 +62,8 @@ function love.load()
         t = t + dt
         simT = t
         if FX then Particles.update(dt) end
-        if os.getenv('RAGE') and boss.hpMax and boss.hp > boss.hpMax * 0.4 then boss.hp = math.floor(boss.hpMax * 0.4) end
+        local rage = os.getenv('RAGE') and boss.hpMax and boss.hpMax * ((tonumber(os.getenv('RAGE')) or 1) < 1 and tonumber(os.getenv('RAGE')) or 0.4)
+        if rage and boss.hp > rage then boss.hp = math.floor(rage) end
         pa:update(dt, level)
         if os.getenv('HOVER') then pa.x, pa.y, pa.vx, pa.vy = z.x0 + 3 * TILE_PX, (z.y0 + z.y1) / 2, 0, 0 end
         -- (Rompehielos: buscándolo con el foco, el jugador va detrás de un cristal encendido)
@@ -203,6 +204,12 @@ function love.load()
         -- Rompehielos: ciego, una ráfaga de 3 a los 2 s (NOBOMB=1: sin ráfagas)
         if boss.def.name == 'icebreaker' and boss:isActive() then
             if boss.state == 'dazzled' and boss.deadTimer > 2 and boss.inv <= 0 and not os.getenv('NOBOMB') then boss:onSpecialHit(3, pa) end
+        end
+        -- Armatoste: a los 0,8 s de lanzarla, su bomba vuelve; parado, una ráfaga de 3 a los 2 s (NOBOMB=1: ni una ni otra)
+        if boss.def.name == 'armatoste' and boss:isActive() and not os.getenv('NOBOMB') then
+            local b = boss:flyingBomb()
+            if b and b.deadTimer > 0.8 and boss.state ~= 'stalled' then b:onReflect(pa) end
+            if boss.state == 'stalled' and boss.deadTimer > 2 and boss.inv <= 0 then boss:onSpecialHit(3, pa) end
         end
         -- (FROM=s: no captura antes de esos s — p. ej. El Groove, su pista de baile a los 77 s —)
         local shotState = (os.getenv('FOCUS') == 'small' and boss.focusSmall) and boss.focusSmall.state or boss.state

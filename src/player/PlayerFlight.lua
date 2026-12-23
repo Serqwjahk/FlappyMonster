@@ -16,6 +16,7 @@
 --   · Posarse en algo SÓLIDO (el soporte de un lanzarredes, el suelo de un túnel) también quita 1 y bota; el techo y
 --     las paredes solo paran.
 --   · Con LODO (nivel con `"mud": true`), el fondo atrapa, y hundirse del todo quita 1 (src/world/systems/FlightMud.lua).
+--     El MAR del Océano (`"sea"`) se mueve con las olas; con el FLOTADOR, cualquier fondo rebota.
 --   · Dentro de una BURBUJA DE GAS (`gasBubble`, traps/gasbubble.lua) sube solo, sin control; se sale MACHACANDO.
 --   · RESINA (`resin`, traps/resin.lua): pegado, se sale MACHACANDO. NIEVE ENCIMA (`snowLoad` = aleteos para sacudírsela,
 --     traps/snowbranch.lua): pesa y casi no deja subir. El power-up JABÓN: todo lo que agarra suelta al primer aleteo.
@@ -280,8 +281,9 @@ function PlayerAdventure:updateFlight(dt, level, pJump, inX)
     -- Algo sólido debajo o el borde de abajo del nivel (sin suelo: se cae fuera): daño y bote hacia arriba, de vuelta
     -- al nivel (invulnerable, solo el bote)
     -- (se hunde hasta que solo se ve la coronilla — ver edgeDepth —; ahí se queda hasta que el bote lo sube)
-    if level and level.mud and not self.frozen and not self.gasBubble then Mud.catch(self, level) end
-    local depth = level and level.openBottom and not level.mud and edgeDepth(level)
+    local wet = level and Mud.wet(level, self.x)                       -- (el mar no llega a la cantera: allí, el borde de siempre)
+    if wet and not self.frozen and not self.gasBubble then Mud.catch(self, level) end
+    local depth = level and level.openBottom and not wet and edgeDepth(level)
     local out = depth and self.y >= depth
     if out then self.y = depth end
     if self.onGround or out then

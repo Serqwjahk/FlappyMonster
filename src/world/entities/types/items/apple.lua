@@ -21,6 +21,7 @@ local FILES = {
     desierto = 'assets/images/items/food_desierto.png',    -- (la campaña Flappy: el Desierto, un higo chumbo)
     taiga = 'assets/images/items/food_taiga.png',          -- (la campaña Flappy: la Taiga, unos piñones)
     tundra = 'assets/images/items/food_tundra.png',        -- (la campaña Flappy: la Tundra, un pescado helado)
+    oceano = 'assets/images/items/food_oceano.png',        -- (la campaña Flappy: el Océano, un coco)
 }
 local GLOW = { cueva = { 0.4, 1, 0.9 } }             -- (las que brillan: color de su luz)
 local imgs
@@ -84,7 +85,7 @@ end
 
 local skinOpts = { { value = 'auto', label = 'Auto' }, { value = 'pradera', label = 'Manzana' }, { value = 'costa', label = 'Piña' },
                    { value = 'fortaleza', label = 'Muslo' }, { value = 'nieve', label = 'Polo' }, { value = 'cueva', label = 'Bayas' },
-                   { value = 'volcan', label = 'Guindilla' }, { value = 'jungla', label = 'Plátanos' }, { value = 'estelar', label = 'Carambola' }, { value = 'valle', label = 'Melocotón (Flappy)' }, { value = 'pantano', label = 'Seta (Flappy)' }, { value = 'desierto', label = 'Higo chumbo (Flappy)' }, { value = 'taiga', label = 'Piñones (Flappy)' }, { value = 'tundra', label = 'Pescado helado (Flappy)' } }
+                   { value = 'volcan', label = 'Guindilla' }, { value = 'jungla', label = 'Plátanos' }, { value = 'estelar', label = 'Carambola' }, { value = 'valle', label = 'Melocotón (Flappy)' }, { value = 'pantano', label = 'Seta (Flappy)' }, { value = 'desierto', label = 'Higo chumbo (Flappy)' }, { value = 'taiga', label = 'Piñones (Flappy)' }, { value = 'tundra', label = 'Pescado helado (Flappy)' }, { value = 'oceano', label = 'Coco (Flappy)' } }
 return {
     name = 'apple', label = 'Comida', category = 'Objetos',
     description = 'Coleccionable: devuelve 1 de vida (PS); con la vida llena, +20 puntos. Su aspecto sale de la isla del nivel '

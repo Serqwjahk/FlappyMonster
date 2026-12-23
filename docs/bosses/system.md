@@ -29,6 +29,7 @@ later, NOT built: [future-secret-bosses](future-secret-bosses.md). The four crab
 | Sand-Blaster (Sopladunas; Flappy campaign, zone 3 — the Evil Monster flees, it comes back) | `sandblaster` | [sandblaster](sandblaster.md) | `desierto_sopladunas` (Plan 7) | — |
 | Pine-Chopper (Talapinos; Flappy campaign, zone 4 — the Evil Monster flees, it comes back) | `pinechopper` | [pinechopper](pinechopper.md) | `taiga_talapinos` (Plan 8) | — |
 | Ice-Breaker (Rompehielos; Flappy campaign, zone 5 — the Evil Monster flees, it comes back) | `icebreaker` | [icebreaker](icebreaker.md) | `tundra_rompehielos` | — |
+| The Contraption (El Armatoste; Flappy campaign, zone 6, its last boss — the Evil Monster falls into the quarry) | `armatoste` | [armatoste](armatoste.md) | `oceano_armatoste` | — |
 | The Orrery (El Planetario; the Star Island, world 8; fights to the beat clock) | `orrery` | [orrery](orrery.md) | `santuario_del_compas` | — |
 | Metronome Golem (Gólem Metrónomo; replaced by the Orrery in 0.5.305, unused) | `metrogolem` | [metrogolem](metrogolem.md) | — | — |
 | Crab Mega Mashup (EVENT: the four crabs in turns, adaptive music; Free Play) | `crabmashup` (director) | [crab-mashup](crab-mashup.md) | `mashup_cangrejos` | — |
@@ -167,7 +168,7 @@ Files: `src/world/systems/BossZones.lua` (zones + fight controller),
 The user (2026-12-23): players may not notice when a boss can be hurt, "porque a veces sus ataques hacen daño y a veces no". One answer, asked by everything that draws it:
 
 - `Boss:canHurt()`: exactly what `damage()` would decide, without hitting. It comes from what travels in snapshots (state, `inv`), so it is the same online. A type that
-  decides more inside its own `damage` overrides it too (Swamp-Sucker: choking or with gas inside; Sand-Blaster, Pine-Chopper and Ice-Breaker: their opening; Gummy King in pieces).
+  decides more inside its own `damage` overrides it too (Swamp-Sucker: choking or with gas inside; Sand-Blaster, Pine-Chopper, Ice-Breaker and Contraption: their opening; Gummy King in pieces).
 - `Boss:hasWindow()`: does it shrug hits off outside an opening? (it overrides `isVulnerable`, or a machine says so). Always hittable: Net-Copter, Mirror.
 - **Arrow** (`Boss:weakMarks()` → `BossFx.weak`, drawn by `renderLive`): a golden arrow bounces over what can be hit, only for bosses with a window. `weakPoint()` moves it
   (the Queen's flower); the Gummy King has one per piece; the Sand-Blaster also puts it on its whole copies, or it would give the real one away.
@@ -179,7 +180,7 @@ The user (2026-12-23): players may not notice when a boss can be hurt, "porque a
 
 The other half of the question: a player who sees that a boss cannot be hurt may still not know what to do. `Boss:useMarks()` → { { x, y, now } } → `BossFx.use`, drawn by `renderLive`: a mark
 under what has to be used against it. Blue and still = this is it, wait; golden and bouncing = using it NOW works. It must be true: work it out from the simulation and test it against what
-really happens (`pinechopper_rules`, `icebreaker_rules` `marca`). None by default; the Pine-Chopper marks its snowy branches, the Ice-Breaker the place behind each crystal. Art: `use_mark-Sheet.png`, same generator.
+really happens (`pinechopper_rules`, `icebreaker_rules`, `armatoste_rules` `marca`). None by default; the Pine-Chopper marks its snowy branches, the Ice-Breaker the place behind each crystal, the Contraption its engine and its bomb. Art: `use_mark-Sheet.png`, same generator.
 
 ## Fake defeat and second zone (a final boss's phase 2)
 
@@ -267,7 +268,7 @@ Online camera freezes while the local player is dying (same as single player).
 
 ## The Evil Monster's machines
 
-`src/world/entities/base/EvilMachine.lua` (0.6.28, extends `Boss`) holds what the Net-Copter, the Swamp-Sucker, the Sand-Blaster, the Pine-Chopper and the Ice-Breaker share: never stomped,
+`src/world/entities/base/EvilMachine.lua` (0.6.28, extends `Boss`) holds what the Net-Copter, the Swamp-Sucker, the Sand-Blaster, the Pine-Chopper, the Ice-Breaker and the Contraption share: never stomped,
 contact boxes from `CABIN` + `ART = {cx, cy, s}` mirrored by `face()`, the `clang` of a hit that does nothing, the pilot (`tickPilot`, `pilotPose`,
 `drawPilotAt`: laugh, anger; the hurt face is drawn blank, so its EYES go on top, `EvilMonster.drawEyes`: `dizzy` spirals in `HURT_STATES` (openings, defeat), `hurt` "> <" at a hit, `blind`; no pose may leave the face empty, the user, 0.6.43), the falling parts and the escape (`onDeathFall`, `fleeStep`). A new machine extends it and keeps only its own fight.
 

@@ -267,6 +267,8 @@ Designs and the user's verdicts: [new-props-plan](new-props-plan.md).
 - **Ice spike, frost jet, searchlight, blind blizzard** (Flappy only, 0.6.41): [flappy-campaign](../gameplay/flappy-campaign.md#the-tundra-ice-blizzard-and-searchlights-0641). The first two extend
   `base/Spurt.lua` (something that comes out of a pillar on its own clock, with a warning); the blizzard (`whiteout`) extends the sandstorm.
   `base/Dropper.lua` (something that lets a load fall, with a warning).
+- **Swell, leaping fish, waterspout, gunboat and its cannonball, quarry** (Flappy only, 0.6.44): [flappy-campaign](../gameplay/flappy-campaign.md#the-ocean-tides-waterspouts-and-the-fleet-0644). Two hooks move the sea:
+  `seaLift(x)` (px that it rises there) and `drySea(x)` (no sea there), read by `src/world/systems/FlightMud.lua`. Fish and waterspout extend `base/Spurt.lua`.
 - **Sandstorm, sandfall, mirage** (Flappy only, 0.6.24): [flappy-campaign](../gameplay/flappy-campaign.md#the-desert-storm-sandfalls-and-mirages-0624). The storm extends the Blizzard
   (`GUST` = its own streaks, `pushDir()`).
 - **Blizzard** (`mechanisms/blizzard.lua`, "Ventisca"): an AREA (entity cell = top-left corner, `corner` = bottom-right).

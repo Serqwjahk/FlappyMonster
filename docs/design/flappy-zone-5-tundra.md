@@ -1,4 +1,4 @@
-# Flappy zone 5: the Tundra (built in 0.6.41; reviewed: "Está todo casi ok"; harder in 0.6.42)
+# Flappy zone 5: the Tundra (built in 0.6.41; reviewed: "Está todo casi ok"; harder in 0.6.42; approved: "Todo ok")
 
 Zone 4 (the [Taiga](flappy-zone-4-taiga.md)) is in the campaign. Zone 5 of the [campaign](flappy-prequel.md): the Tundra (aurora, ice spikes, a blizzard that cuts
 visibility; food: a frozen fish). The user approved the direction and the zone's two power-ups on 2026-12-23
@@ -67,3 +67,4 @@ The user's corrections to earlier bosses apply from the start: easy to open (abo
 - The aurora is only in the sky. An aurora that did something was considered: it would be a fourth new thing in stage 1.
 - It joined `Zones.LIST` as soon as it was complete, before the user's review, so that they can review it as it is played. To take it out: move its entry back to `Zones.PENDING`.
 - What it became, with numbers: [flappy-campaign](../gameplay/flappy-campaign.md#the-tundra-ice-blizzard-and-searchlights-0641) and [icebreaker](../bosses/icebreaker.md).
+- **Approved** (2026-12-23), with the harder stages of 0.6.42 and the boss's beam and eyes of 0.6.43: "Todo ok, empieza con la zona 6 de la misma forma que hiciste la zona 5".

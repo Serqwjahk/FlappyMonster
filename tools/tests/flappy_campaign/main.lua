@@ -268,8 +268,8 @@ function cases.zonas()
     for _, mz in ipairs(own) do
         for _, node in ipairs(mz.nodes) do
             for _, z in ipairs(node.boss and Level.new(Zones.path(node.id)).bossZones or {}) do
-                if z.music == 'tuffi' or z.music == require('src/world/systems/BossZones').DEFAULT_MUSIC or z.music == 'level' then
-                    bad[#bad + 1] = node.id .. ': la pelea sin música propia (' .. z.music .. ')'
+                if (z.music == 'tuffi') ~= (mz == own[#own]) or z.music == require('src/world/systems/BossZones').DEFAULT_MUSIC or z.music == 'level' then
+                    bad[#bad + 1] = node.id .. ': la pelea sin música propia (o `tuffi` donde no toca) (' .. z.music .. ')'
                 elseif bossOf[z.music] then bad[#bad + 1] = node.id .. ': la pelea suena como ' .. bossOf[z.music] end
                 bossOf[z.music] = node.id
             end
@@ -309,7 +309,8 @@ end
 -- Los obstáculos de las dos bandas de cada tramo de piedra de una etapa → { {c0, c1, row, opt = {n, prize}, main = {n}} }
 local HAZARD = { sparklamp = true, vine = true, gasvent = true, netlauncher = true, gasbubble = true, sandfall = true,
                  snowbranch = true, resin = true, logchute = true, sawblade = true,
-                 icespike = true, frostjet = true, searchlight = true }
+                 icespike = true, frostjet = true, searchlight = true,
+                 leapfish = true, waterspout = true, gunboat = true }
 local PRIZE = { cage = true, flapcharge = true, apple = true }
 local function routeBands(lv)
     local H = lv.tileH
@@ -446,8 +447,62 @@ function cases.tundra()
     check('tundra', #bad == 0, #bad == 0 and table.concat(msgs, ' · ') or table.concat(bad, ' · '))
 end
 
+-- EL OCÉANO (docs/design/flappy-zone-6-ocean.md): nada flota ni cruza la piedra — peces y trombas salen del agua por donde no hay pilar, los
+-- barcos caben en su claro, las sierras tienen el raíl libre y los focos están de pie en algo —; un solo regalo, el de la jaula que más pide
+function cases.oceano()
+    local J, Zones = require 'libs/json', require 'src/flappy/Zones'
+    local Level = require 'src/world/level/Level'
+    local bad, msgs = {}, {}
+    local want = { oceano_1 = { { swell = 9, leapfish = 28, sawblade = 6 }, 'float' }, oceano_2 = { { waterspout = 17, whiteout = 4, leapfish = 18 }, 'heart' },
+                   oceano_3 = { { gunboat = 20, leapfish = 18, waterspout = 2 }, 'racket' } }
+    for _, id in ipairs({ 'oceano_1', 'oceano_2', 'oceano_3', 'oceano_armatoste' }) do
+        local Z = Zones.zoneOf(id)
+        if not (Z and Z.id == 'oceano') then bad[#bad + 1] = id .. ' no está en su zona' end
+        local lv = Level.new(Zones.path(id))
+        local function at(c, r) return lv:getDef(c, r).name end
+        local function say(e, what) bad[#bad + 1] = ('%s: %s %d,%d %s'):format(id, e.type, e.col, e.row, what) end
+        local n, gifts, top, giftCharge = {}, {}, 0, 0
+        -- (¿libre la columna c desde la fila r hasta el mar?)
+        local function free(e, c, r)
+            for rr = math.max(1, r), lv.tileH do if at(c, rr) ~= 'empty' then say(e, ('choca con %d,%d'):format(c, rr)); return false end end
+            return true
+        end
+        for _, e in ipairs(J.decode(love.filesystem.read(Zones.path(id))).entities) do
+            n[e.type] = (n[e.type] or 0) + 1
+            local p = e.props or {}
+            if e.type == 'cage' then
+                top = math.max(top, p.minCharge or 1)
+                if (p.gift or 'none') ~= 'none' then gifts[#gifts + 1] = p.gift; giftCharge = p.minCharge or 1 end
+            elseif e.type == 'leapfish' then
+                for k = 0, 10 do
+                    local c = math.floor(e.col + p.span * k / 10 + 0.5)
+                    if not free(e, c, math.ceil(lv.tileH - p.len * 4 * k / 10 * (1 - k / 10))) then break end
+                end
+            elseif e.type == 'waterspout' then
+                local a, b = math.min(e.col, e.col + p.range) - 1, math.max(e.col, e.col + p.range) + 1
+                for c = a, b do if not free(e, c, lv.tileH - p.len + 1) then break end end
+            elseif e.type == 'gunboat' then
+                for c = e.col - 1, e.col + 1 do if not free(e, c, lv.tileH - 2) then break end end
+            elseif e.type == 'sawblade' then
+                for i = 0, p.tiles - 1 do if at(e.col, e.row + i) ~= 'empty' then say(e, 'raíl tapado en la fila ' .. e.row + i) end end
+            elseif e.type == 'searchlight' then
+                local r = p.mount == 'down' and e.row + 1 or e.row - 1
+                if at(e.col, e.row) ~= 'empty' or r >= 1 and at(e.col, r) == 'empty' then say(e, 'sin apoyo') end
+            end
+        end
+        if lv.mud ~= 'sea' then bad[#bad + 1] = id .. ' sin mar' end
+        if want[id] then
+            for t, k in pairs(want[id][1]) do if (n[t] or 0) < k then bad[#bad + 1] = ('%s: %d de %s'):format(id, n[t] or 0, t) end end
+            if (n.cage or 0) ~= 3 then bad[#bad + 1] = ('%s: %d jaulas'):format(id, n.cage or 0) end
+            if #gifts ~= 1 or gifts[1] ~= want[id][2] or giftCharge < top then bad[#bad + 1] = ('%s: regalos %s (jaula de %d, la que más pide %d)'):format(id, table.concat(gifts, ','), giftCharge, top) end
+            msgs[#msgs + 1] = ('%s: %d mareas y olas, %d peces, %d trombas, %d espumas, %d barcos, %d sierras'):format(id, n.swell or 0, n.leapfish or 0, n.waterspout or 0, n.whiteout or 0, n.gunboat or 0, n.sawblade or 0)
+        end
+    end
+    check('oceano', #bad == 0, #bad == 0 and table.concat(msgs, ' · ') or table.concat(bad, ' · '))
+end
+
 -- LA DIFICULTAD SUBE (el usuario, 2026-12-23, de la Tundra: «ya está bastante avanzado y la dificultad no parece estar escalando tanto»): cada
--- etapa de la Tundra va más deprisa que la misma de la Taiga, con más bocas de 3 filas y con algo que evitar en más pilares
+-- etapa de la Tundra va más deprisa que la misma de la Taiga (y la del Océano, que la de la Tundra), con más bocas de 3 filas y con algo que evitar en más pilares
 function cases.escala()
     local J, Zones, Level = require 'libs/json', require 'src/flappy/Zones', require 'src/world/level/Level'
     local SAFE = { flapcharge = true, apple = true, cage = true, mote = true, crackwall = true, extralife = true, whiteout = true }
@@ -456,6 +511,8 @@ function cases.escala()
         local lv, n, narrow = Level.new(Zones.path(id)), 0, 0
         for _, e in ipairs(d.entities) do
             if not SAFE[e.type] then n = n + 1 end
+            -- (un barco dispara unas dos veces mientras se le pasa: su casco y un disparo de más; las olas, una por cada 11 columnas)
+            if e.type == 'gunboat' then n = n + 1 elseif e.type == 'swell' then n = n - 1 + (e.props.corner.col - e.col) / 11 end
             -- (el granizo de una ventisca: los que caen mientras se cruza, que sopla la mitad del tiempo)
             local hail = e.type == 'whiteout' and e.props.hail or 0
             if hail > 0 then n = n + (e.props.corner.col - e.col) * 64 / d.autoScroll.speed / 2 / hail end
@@ -476,6 +533,10 @@ function cases.escala()
         msgs[#msgs + 1] = ('%d: %d>%d px/s, %.0f>%.0f peligros por 100 columnas, %d>%d bocas de 3'):format(i, s0, s1, n0, n1, g0, g1)
         -- (la 2 de la Taiga son casi todo manchas de resina, que no quitan vida: cuenta como las otras, 9,5)
         if s1 <= s0 or n1 < math.min(n0, 9.5) * 1.25 or g1 < g0 then bad[#bad + 1] = 'tundra_' .. i end
+        -- (y el Océano, la última, más que la Tundra)
+        local s2, n2, g2 = measure('oceano_' .. i)
+        msgs[#msgs] = msgs[#msgs] .. (' → el Océano %d px/s, %.1f, %d'):format(s2, n2, g2)
+        if s2 <= s1 or n2 < n1 * 1.05 or g2 < g1 then bad[#bad + 1] = 'oceano_' .. i end
     end
     check('escala', #bad == 0, table.concat(msgs, ' · ') .. (#bad > 0 and ' · NO SUBE: ' .. table.concat(bad, ' ') or ''))
 end
@@ -788,7 +849,7 @@ function cases.inventario()
     for _, p in ipairs(Powerups.forMode('flappy')) do ids[#ids + 1] = p.id end
     check('inventario', codes == 'ok,ok,ok,type_full,ok,ok,ok,full' and spent and inFile == 2 and not missing and total == 5
           and old and type(old.inventory) == 'table' and next(old.inventory) == nil and FlappySave.VERSION >= 3
-          and table.concat(ids, ',') == 'shield,heart,strength,magnet_points,magnet_items,magnet_all,small,ghost,sight,anchor,umbrella,soap,decoy,full_charge',
+          and table.concat(ids, ',') == 'shield,heart,strength,magnet_points,magnet_items,magnet_all,small,ghost,sight,anchor,umbrella,soap,decoy,full_charge,racket,float',
           ('añadir: %s; gastar un escudo=%s (en el archivo: %s); gastar uno que no hay=%s; total %d; v2 → inventario vacío=%s; catálogo Flappy: %s'):format(
            codes, tostring(spent), tostring(inFile), tostring(missing), total, tostring(old and old.inventory and next(old.inventory) == nil), table.concat(ids, ',')))
 end
@@ -982,7 +1043,7 @@ function cases.migrar()
            tostring(d and d.wallet), tostring(d and d.version), tostring(kept), tostring(d4 and d4.wallet), tostring(fresh)))
 end
 
-local ORDER = { 'archivo', 'progreso', 'zonas', 'premios', 'desierto', 'taiga', 'tundra', 'escala', 'comida', 'musica', 'partida', 'motas', 'nota', 'premio', 'jaulas', 'inventario', 'regalos', 'monedero', 'tienda', 'migrar' }
+local ORDER = { 'archivo', 'progreso', 'zonas', 'premios', 'desierto', 'taiga', 'tundra', 'oceano', 'escala', 'comida', 'musica', 'partida', 'motas', 'nota', 'premio', 'jaulas', 'inventario', 'regalos', 'monedero', 'tienda', 'migrar' }
 function love.load()
     local only = os.getenv('CASE')
     for _, name in ipairs(ORDER) do

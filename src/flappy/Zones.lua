@@ -59,6 +59,14 @@ Zones.LIST = {
       map = { art = 'tundra', music = 'map_flappy_tundra', shop = { 0.08, 0.57 }, bossStands = true, window = { 58, 88 },
               at = { tundra_1 = { 0.27, 0.45 }, tundra_2 = { 0.47, 0.55 }, tundra_3 = { 0.66, 0.41 },
                      tundra_rompehielos = { 0.88, 0.51 } } } },
+    -- 6 El Océano (docs/design/flappy-zone-6-ocean.md; en la campaña desde 0.6.44; LA ÚLTIMA): mareas y olas, peces, trombas, la espuma y la
+    --   flota (tools/levelgen/levels_flappy_oceano.py) y el jefe final, el Armatoste (types/bosses/armatoste.lua), sobre la cantera; comida,
+    --   un coco; mapa, tools/art/ui/make_flappy_map_ocean.py; música, tools/music/oceano.py ('tuffi' en el jefe)
+    { id = 'oceano', stages = { 'oceano_1', 'oceano_2', 'oceano_3' }, boss = 'oceano_armatoste',
+      food = 'oceano', bossPar = 130,
+      map = { art = 'oceano', music = 'map_flappy_oceano', shop = { 0.08, 0.57 }, window = { 92, 92 },
+              at = { oceano_1 = { 0.27, 0.46 }, oceano_2 = { 0.47, 0.55 }, oceano_3 = { 0.66, 0.41 },
+                     oceano_armatoste = { 0.88, 0.44 } } } },
 }
 
 -- EN OBRAS: la zona siguiente, etapa a etapa (Zones.PENDING = una zona como las de arriba; nil = ninguna). No sale en la

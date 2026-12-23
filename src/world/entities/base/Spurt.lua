@@ -63,14 +63,15 @@ function Spurt:heard(level)
     end
     return false
 end
--- El reloj, `t` s más adelante: ¿estará fuera? (lo leen los pilotos de las pruebas)
+-- El reloj, `t` s más adelante: ¿estará fuera? → por qué parte de su salida va (0-1) o false (lo leen los pilotos de las pruebas)
 function Spurt:outIn(t)
     local rest = self.props.rest or 1.6
     local at = self.state == 'rest' and self.deadTimer - rest - self.WARN_T or self.state == 'warn' and self.deadTimer - self.WARN_T
                or self.state == 'out' and self.deadTimer or -math.huge
     at = at + t
     if at < 0 then return false end
-    return at % (self.OUT_T + rest + self.WARN_T) < self.OUT_T
+    local k = at % (self.OUT_T + rest + self.WARN_T) / self.OUT_T
+    return k < 1 and k
 end
 
 function Spurt:onTouch() end

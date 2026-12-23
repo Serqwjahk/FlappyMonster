@@ -11,7 +11,11 @@
 -- NIEVE HONDA (`"mud": "snow"`, la Taiga: docs/design/flappy-zone-4-taiga.md): lo mismo; los pilares, pinos. El JABÓN saca al primer aleteo.
 -- MAR HELADO (`"mud": "ice"`, la Tundra: docs/design/flappy-zone-5-tundra.md): otra regla (`freezes`): no atrapa, CONGELA (systems/FlightIce.lua);
 -- los pilares, de hielo.
--- Arte: assets/images/world/flappy/icesea.png (make_flappy_tundra.py), deepsnow.png (make_flappy_taiga.py), mud.png (tools/art/world/make_flappy_swamp.py) y quicksand.png (make_flappy_desert.py), 2 cuadros de 16x16, ×4.
+-- EL MAR (`"mud": "sea"`, el Océano: docs/design/flappy-zone-6-ocean.md): atrapa como el lodo y tira más hacia abajo (`sink`), y su
+-- superficie SE MUEVE: surfaceY(level, x) suma lo que la levantan las entidades con `seaLift(x)` (mechanisms/swell.lua); a quien tiene
+-- dentro lo sube y lo baja con ella. Donde una entidad con `drySea(x)` lo diga (mechanisms/quarry.lua) no hay mar: ahí manda el borde de
+-- abajo de siempre (Mud.wet). Con el power-up FLOTADOR (`float`), ningún fondo coge a nadie: rebota.
+-- Arte: assets/images/world/flappy/sea.png (2 cuadros de 16x64; make_flappy_ocean.py), icesea.png (make_flappy_tundra.py), deepsnow.png (make_flappy_taiga.py), mud.png (tools/art/world/make_flappy_swamp.py) y quicksand.png (make_flappy_desert.py), 2 cuadros de 16x16, ×4.
 local Mud = {
     SURFACE = 48,      -- px de la superficie por encima del borde de abajo del nivel
     FEET = 12,         -- px que se meten los pies antes de quedarse atrapado
@@ -22,12 +26,14 @@ local Mud = {
     ENTRY = 0.05,      -- px de más que se hunde al entrar por cada px/s de caída…
     ENTRY_MAX = 30,    -- …y como mucho (caer de lo más alto no puede dejar sin tiempo de reaccionar)
     OUT_VY = -520,     -- px/s del bote al salir
+    OVER = 40,         -- px por debajo de la superficie a los que una ola coge también a quien sube
 }
 Mud.LOOKS = {
     mud  = { image = 'mud', below = { 44 / 255, 36 / 255, 30 / 255 }, fx = 'mud_splash', splat = 'mudSplat', pull = 'mudPull', free = 'mudFree' },
     sand = { image = 'quicksand', below = { 158 / 255, 104 / 255, 52 / 255 }, fx = 'sand_splash', splat = 'sandSplat', pull = 'sandPull', free = 'sandFree' },
     snow = { image = 'deepsnow', below = { 150 / 255, 178 / 255, 214 / 255 }, fx = 'snow_puff', splat = 'deepSnowIn', pull = 'deepSnowPull', free = 'deepSnowOut' },
     ice  = { image = 'icesea', below = { 22 / 255, 58 / 255, 96 / 255 }, fx = 'ice_shatter', splat = 'iceSplash', freezes = true },
+    sea  = { image = 'sea', tall = 64, below = { 18 / 255, 74 / 255, 128 / 255 }, fx = 'water_splash', splat = 'seaIn', pull = 'seaPull', free = 'seaOut', sink = 30 },
 }
 -- (`mud` del nivel: true = lodo; si no, el nombre de su aspecto)
 function Mud.look(level) return Mud.LOOKS[level.mud] or Mud.LOOKS.mud end
@@ -35,14 +41,46 @@ function Mud.look(level) return Mud.LOOKS[level.mud] or Mud.LOOKS.mud end
 function Mud.kind(v) return (type(v) == 'string' and Mud.LOOKS[v] and v) or v == true or nil end
 local HALF = 48        -- del centro del monstruo a sus pies (px)
 
-function Mud.surfaceY(level) return level.heightPx - Mud.SURFACE end
+-- Lo que mueve el mar en este nivel (olas, la cantera): una lista guardada; se rehace si cambian las entidades
+local function seaParts(level)
+    local list = level.liveEntities
+    if not list then return nil end
+    local c = level._sea
+    if not c or c.list ~= list or c.n ~= #list then
+        c = { list = list, n = #list }
+        for _, e in ipairs(list) do if e.seaLift or e.drySea then c[#c + 1] = e end end
+        level._sea = c
+    end
+    return c
+end
+-- La y de la superficie; con `x`, la de ese punto (las olas la levantan)
+function Mud.surfaceY(level, x)
+    local y = level.heightPx - Mud.SURFACE
+    if not x then return y end
+    local lift = 0
+    for _, e in ipairs(seaParts(level) or {}) do if e.seaLift then lift = math.max(lift, e:seaLift(x)) end end
+    return y - lift
+end
+-- ¿Hay fondo de esos en `x`? (nivel con `mud`, menos donde está seco)
+function Mud.wet(level, x)
+    if not level.mud then return false end
+    for _, e in ipairs(seaParts(level) or {}) do if e.drySea and e:drySea(x) then return false end end
+    return true
+end
 -- La y del centro del jugador a la que el lodo lo atrapa
-function Mud.catchY(level) return Mud.surfaceY(level) - HALF + Mud.FEET end
+function Mud.catchY(level, x) return Mud.surfaceY(level, x) - HALF + Mud.FEET end
 
 -- Tras mover al jugador: ¿acaba de caer dentro? (cayendo: al salir de un bote no lo vuelve a coger)
 function Mud.catch(pa, level)
-    local top = Mud.catchY(level)
-    if pa.inMud or pa.vy < 0 or pa.y < top then return end
+    local top = Mud.catchY(level, pa.x)
+    -- (subiendo no lo coge, salvo que una ola lo tape)
+    if pa.inMud or pa.y < top or (pa.vy < 0 and pa.y < top + Mud.OVER) then return end
+    if pa.hasEffect and pa:hasEffect('float') then              -- (FLOTADOR: rebota, en cualquier fondo)
+        pa.y, pa.vy = top, Mud.OUT_VY
+        Sound.play('floatBoing')
+        require('src/world/entities/base/Entity').emitFx(Mud.look(level).fx, pa.x, Mud.surfaceY(level, pa.x))
+        return
+    end
     if Mud.look(level).freezes then
         -- (recién salido del hielo, o invulnerable: el agua lo devuelve de un bote, sin más)
         Sound.play('iceSplash')
@@ -50,30 +88,31 @@ function Mud.catch(pa, level)
         if not require('src/world/systems/FlightIce').freeze(pa) then pa.y, pa.vy = top, Mud.OUT_VY end
         return
     end
-    pa.inMud = true
+    pa.inMud, pa.mudTop = true, top
     pa.y = top + math.min(Mud.ENTRY_MAX, 4 + pa.vy * Mud.ENTRY)
     pa.mudK = (pa.y - top) / Mud.DEPTH
     pa.vx, pa.vy = 0, 0
     Sound.play(Mud.look(level).splat)
-    require('src/world/entities/base/Entity').emitFx(Mud.look(level).fx, pa.x, Mud.surfaceY(level))
+    require('src/world/entities/base/Entity').emitFx(Mud.look(level).fx, pa.x, Mud.surfaceY(level, pa.x))
 end
 
 local function free(pa, level)
     pa.inMud, pa.mudK = nil, nil
-    pa.y, pa.vy = math.min(pa.y, Mud.catchY(level)), Mud.OUT_VY
+    pa.y, pa.vy = math.min(pa.y, Mud.catchY(level, pa.x)), Mud.OUT_VY
     Sound.play(Mud.look(level).free)
-    require('src/world/entities/base/Entity').emitFx(Mud.look(level).fx, pa.x, Mud.surfaceY(level))
+    require('src/world/entities/base/Entity').emitFx(Mud.look(level).fx, pa.x, Mud.surfaceY(level, pa.x))
 end
 
 -- Un paso atrapado. `flap` = ha aleteado; `minX` = el borde izquierdo de la ventana (nil: la cámara no corre)
 function Mud.step(pa, level, dt, flap, minX)
-    local top = Mud.catchY(level)
+    local top = Mud.catchY(level, pa.x)
+    pa.y, pa.mudTop = pa.y + top - (pa.mudTop or top), top        -- (la ola lo sube y lo baja)
     pa.vx, pa.vy = 0, 0
     if flap then
         pa.y = pa:lathered() and top or pa.y - Mud.PULL            -- (JABÓN: al primero)
         if pa.y > top then Sound.play(Mud.look(level).pull) end
     else
-        pa.y = math.min(top + Mud.DEPTH, pa.y + Mud.SINK * dt)
+        pa.y = math.min(top + Mud.DEPTH, pa.y + (Mud.look(level).sink or Mud.SINK) * dt)
     end
     if pa.y <= top then return free(pa, level) end
     local k0 = pa.mudK or 0
@@ -90,6 +129,28 @@ end
 
 -- ── Dibujo ────────────────────────────────────────────────────────────────────
 local imgs, quads = {}, nil
+-- El mar: columnas de 8 px (2 de arte) a la altura de la ola en cada una, cortadas de su imagen (alta: la espuma arriba, el fondo abajo)
+local cut
+local function renderSea(level, img, look, camX, camY)
+    camX, camY = math.floor(camX), math.floor(camY)
+    cut = cut or love.graphics.newQuad(0, 0, 2, look.tall, img:getDimensions())
+    local f = math.floor(love.timer.getTime() * 1.5) % 2
+    local h = look.tall * 4
+    love.graphics.setColor(1, 1, 1, 1)
+    for i = math.floor(camX / 8), math.floor((camX + WINDOW_W) / 8) do
+        local wx = i * 8
+        if Mud.wet(level, wx + 4) then
+            local y = math.floor((Mud.surfaceY(level, wx + 4) - camY) / 4) * 4
+            cut:setViewport(f * 16 + i % 8 * 2, 0, 2, look.tall)
+            love.graphics.draw(img, cut, wx - camX, y, 0, 4, 4)
+            if y + h < WINDOW_H then
+                love.graphics.setColor(look.below[1], look.below[2], look.below[3], 1)
+                love.graphics.rectangle('fill', wx - camX, y + h, 8, WINDOW_H - y - h)
+                love.graphics.setColor(1, 1, 1, 1)
+            end
+        end
+    end
+end
 function Mud.render(level, camX, camY)
     if not level.mud then return end
     local look = Mud.look(level)
@@ -100,6 +161,7 @@ function Mud.render(level, camX, camY)
         imgs[look.image], quads = img, {}
         for i = 1, 2 do quads[i] = love.graphics.newQuad((i - 1) * 16, 0, 16, 16, img:getDimensions()) end
     end
+    if look.tall then return renderSea(level, img, look, camX, camY) end
     local T = TILE_PX
     local y = math.floor(Mud.surfaceY(level) - camY)
     if y >= WINDOW_H then return end

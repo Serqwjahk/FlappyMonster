@@ -604,6 +604,10 @@ local function drawLevelTab(x, y, w)
                 y = y + 28
                 if ich then pushUndo(); m.mud = iv and 'ice' or true; markDirty() end
                 y = y + ui.hint('No atrapa: congela en un bloque de hielo; los pilares se ven de hielo.', x, y, w, th.border) + 8
+                local ev, ech = ui.toggle('…mar con olas (Océano)', m.mud == 'sea', x, y, w)
+                y = y + 28
+                if ech then pushUndo(); m.mud = ev and 'sea' or true; markDirty() end
+                y = y + ui.hint('Atrapa como el lodo y hunde más deprisa; los oleajes lo suben y lo bajan. Los pilares se ven de roca.', x, y, w, th.border) + 8
             end
         end
     end

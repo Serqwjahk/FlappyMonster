@@ -17,6 +17,7 @@
 -- deadTimer, facing y x, y.
 local Entity = require 'src/world/entities/base/Entity'
 local Boss   = require 'src/world/entities/base/Boss'
+local Racket = require 'src/world/systems/Racket'
 
 local Net = Entity.extend(Entity, { debugColor = { 0.95, 0.9, 0.6 },
     hitbox = { outerW = 0.8, outerH = 0.8, innerW = 0.7, innerH = 0.7 } })
@@ -64,7 +65,7 @@ end
 function Net:launch(ty, drift, boundPx, dir, up)
     dir = (dir == 1) and 1 or -1
     self.up = up == true or nil
-    self.state, self.deadTimer, self.settled, self.wrapPa = 'fly', 0, nil, nil
+    self.state, self.deadTimer, self.settled, self.wrapPa, self.returned = 'fly', 0, nil, nil, nil
     self.y0, self.ty, self.drift = self.y, ty or self.y, drift or 0
     self.facing = dir
     self.boundPx = boundPx or ((self.up or dir < 0) and -math.huge or math.huge)
@@ -109,6 +110,7 @@ function Net:updateCustom(dt, level)
     end
     if st ~= 'fly' then return true end
     self.deadTimer = self.deadTimer + dt
+    if self.returned then return level and Racket.step(self, dt, level) or true end       -- (devuelta con la RAQUETA)
     local t = self.deadTimer
     local dir = (self.facing == 1) and 1 or -1
     if self.up then
@@ -153,6 +155,7 @@ function Net:netHitPlayers(level, dir)
     local b = self:getOuterBounds()
     for _, pa in ipairs(level.players or {}) do
         if not pa.dying and pa.alive ~= false and overlap(b, pa:getOuterBounds()) then
+            if Racket.takes(self, pa, level) then return true end
             if Boss.strike(pa, self.up and HIT_UP or HIT, dir, require('src/player/DamageSource').of(self, 'projectile')) then
                 Sound.play('netSnare')
                 Entity.emitFx('collect', self.x, self.y)

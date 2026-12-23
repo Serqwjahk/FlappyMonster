@@ -20,6 +20,7 @@ swampsucker_rules
 sandblaster_rules
 pinechopper_rules
 icebreaker_rules
+armatoste_rules
 flappy_campaign
 powerup_wheel
 flyers

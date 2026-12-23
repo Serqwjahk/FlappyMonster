@@ -19,10 +19,17 @@ Out.CALM, Out.WARN_A = 0.66, 0.78                         -- lo que tapa entre r
 Out.MAX = 0.97
 Out.HAIL_POOL, Out.HAIL_SPD, Out.HAIL_X = 4, 330, 260     -- cuántos a la vez, px/s, y px de lado de los que caen
 local UP, DOWN = 1 / 1.1, 1 / 1.4                         -- por segundo
-local COL = { 206 / 255, 222 / 255, 242 / 255 }
+-- Los dos aspectos (`look`): la nieve de la Tundra y la ESPUMA del Océano, que en vez de granizo arrastra tablones (traps/cannonball.lua)
+local D = 'assets/images/world/flappy/'
+Out.LOOKS = {
+    snow  = { hole = D .. 'whiteout.png', gust = D .. 'snowgust-Sheet.png', col = { 206 / 255, 222 / 255, 242 / 255 }, thing = 'iceshot' },
+    spray = { hole = D .. 'spray.png', gust = D .. 'spraygust-Sheet.png', col = { 176 / 255, 214 / 255, 222 / 255 }, thing = 'cannonball' },
+}
 
 function Out:init()
     Storm.init(self)
+    self.L = Out.LOOKS[self.props.look] or Out.LOOKS.snow
+    self.GUST = self.L.gust
     self.summonKey, self.hailT = 'wo' .. self.col .. ',' .. self.row, 0
 end
 
@@ -31,7 +38,7 @@ function Out:throwHail(level)
     local ws = a and a.state == 'run' and a.speed or 0
     for _, pa in ipairs(level.players or {}) do
         if not pa.dying and pa.alive ~= false and not pa.frozen and self:inside(pa.x, pa.y) then
-            local n = self:freeMinion(level, 'iceshot')
+            local n = self:freeMinion(level, self.L.thing)
             if not n then return end
             local wx = self:pushDir()
             local side = (wx ~= 0 and wx or -1) * Out.HAIL_X
@@ -40,8 +47,8 @@ function Out:throwHail(level)
             local tx = pa.x + ws * math.sqrt(side * side + (pa.y - y0) ^ 2) / Out.HAIL_SPD
             n:appearAt(tx - side, y0)
             n:shoot(tx, pa.y, nil, nil, Out.HAIL_SPD)
-            n.falls = true
-            Sound.play('iceShotFire')
+            n.falls, n.plank = true, true
+            Sound.play(self.L.thing == 'iceshot' and 'iceShotFire' or 'windGust')
         end
     end
 end
@@ -70,16 +77,19 @@ function Out:cover(pa)
     return self.amount * self:edgeK(pa.x) * Out.MAX * k
 end
 
-local hole
+local holes = {}
 function Out:render() end
 function Out:renderOverlay(camX, camY, viewer)
     if not viewer then return end
     camX, camY = math.floor(camX), math.floor(camY)
     local a = self:cover(viewer)
     if a > 0 then
+        local COL = self.L.col
+        local hole = holes[self.L.hole]
         if not hole then
-            hole = love.graphics.newImage('assets/images/world/flappy/whiteout.png')
+            hole = love.graphics.newImage(self.L.hole)
             hole:setFilter('nearest', 'nearest')
+            holes[self.L.hole] = hole
         end
         local w, h = hole:getWidth() * 4, hole:getHeight() * 4
         local x, y = math.floor((viewer.x - camX - w / 2) / 4) * 4, math.floor((viewer.y - camY - h / 2) / 4) * 4
@@ -114,6 +124,8 @@ for i, p in ipairs(storm.props) do
     if c.group == 'Tormenta' then c.group = 'Ventisca' end
     props[i] = c
 end
+props[#props + 1] = { key = 'look', kind = 'enum', label = 'Aspecto', group = 'Ventisca', default = 'snow',
+                      options = { { value = 'snow', label = 'Nieve (Tundra)' }, { value = 'spray', label = 'Espuma del mar (Océano)' } } }
 props[#props + 1] = { key = 'hail', kind = 'number', label = 'Granizo cada (s; 0 = no)', group = 'Ventisca', default = 0, min = 0, max = 5, step = 0.1 }
 
 return {
@@ -125,7 +137,7 @@ return {
     summons = function(pl)
         local out = {}
         if ((pl.props or {}).hail or 0) > 0 then
-            for _ = 1, Out.HAIL_POOL do out[#out + 1] = { type = 'iceshot', col = pl.col, row = pl.row, summonKey = 'wo' .. pl.col .. ',' .. pl.row } end
+            for _ = 1, Out.HAIL_POOL do out[#out + 1] = { type = (Out.LOOKS[pl.props.look] or Out.LOOKS.snow).thing, col = pl.col, row = pl.row, summonKey = 'wo' .. pl.col .. ',' .. pl.row } end
         end
         return out
     end,

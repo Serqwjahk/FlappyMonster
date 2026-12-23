@@ -22,7 +22,8 @@
     {"image": "assets/images/items/mote.png", "key": "mote.png"},
     {"image": "assets/images/items/food_desierto.png", "key": "food_desierto.png"},
     {"image": "assets/images/items/food_taiga.png", "key": "food_taiga.png"},
-    {"image": "assets/images/items/food_tundra.png", "key": "food_tundra.png"}
+    {"image": "assets/images/items/food_tundra.png", "key": "food_tundra.png"},
+    {"image": "assets/images/items/food_oceano.png", "key": "food_oceano.png"}
   ],
   "anims": {
     "apple": {"fps": 4, "frames": [1], "loop": true},
@@ -36,6 +37,7 @@
     "food_fortaleza": {"fps": 4, "frames": [6], "loop": true},
     "food_jungla": {"fps": 4, "frames": [7], "loop": true},
     "food_nieve": {"fps": 4, "frames": [8], "loop": true},
+    "food_oceano": {"fps": 4, "frames": [20], "loop": true},
     "food_pantano": {"fps": 4, "frames": [15], "loop": true},
     "food_taiga": {"fps": 4, "frames": [18], "loop": true},
     "food_tundra": {"fps": 4, "frames": [19], "loop": true},

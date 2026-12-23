@@ -26,6 +26,7 @@ end
 
 function PlayerAdventure:_renderBody(camX, camY)
     if self.decoy then require('src/world/systems/Decoy').render(self, camX, camY) end
+    if not self.dying and self.effects and self.effects.float then PlayerAdventure.drawFloatBack(self, camX, camY) end
     -- (acaba de subir un escalón bajo andando: se dibuja lo que le falta por "subir" — stepVis, PlayerCollision —)
     local vis = (not self.dying and self.stepVis) or 0
     if vis > 0 then camY = camY - math.floor(vis + 0.5) end
@@ -196,6 +197,13 @@ local function wornImg(name, fw)
     if not worn[name] then worn[name] = require('src/fx/SpriteStrip').load('assets/images/fx/' .. name .. '.png', fw) end
     return worn[name]
 end
+-- (la mitad de atrás del FLOTADOR, detrás del cuerpo)
+function PlayerAdventure.drawFloatBack(pa, camX, camY)
+    local left = pa.effects.float
+    if left < 3 and not require('src/fx/Flash').blink(6, love.timer.getTime()) then return end
+    love.graphics.setColor(1, 1, 1, 1)
+    wornImg('float-Sheet', 28):draw(1, math.floor(pa.x - camX), math.floor(pa.y - camY) + 8, 0, 4, 4)
+end
 function PlayerAdventure.drawTaiga(pa, sx, sy)
     local fx, t = pa.effects or {}, love.timer.getTime()
     local function shown(left) return left and (left >= 3 or require('src/fx/Flash').blink(6, t)) end
@@ -204,6 +212,11 @@ function PlayerAdventure.drawTaiga(pa, sx, sy)
     if pa.resin then require('src/world/entities/types/traps/resin').class.drawStrands(sx, sy + 8, pa.resin.props.side == 'left' and -1 or 1) end
     if (pa.snowLoad or 0) > 0 then wornImg('snowload', 20):draw(1, sx, sy - 34, 0, 4, 4) end
     if shown(fx.soap) then wornImg('soap-Sheet', 28):draw(math.floor(t * 4) % 2 + 1, sx, sy, 0, 4, 4) end
+    if shown(fx.float) then wornImg('float-Sheet', 28):draw(2, sx, sy + 8, 0, 4, 4) end       -- (la mitad de delante; la de detrás, drawBehind)
+    if shown(fx.racket) then
+        local hit, d = (pa.racketT or 0) > 0, pa.facing == -1 and -1 or 1
+        wornImg('racket-Sheet', 20):draw(hit and 2 or 1, sx + (hit and 44 or 48) * d, sy + (hit and -36 or -10), 0, 4 * d, 4)
+    end
     if shown(fx.umbrella) then wornImg('umbrella-Sheet', 28):draw(1, sx, sy - 62, 0, 4, 4) end
     love.graphics.setColor(1, 1, 1, 1)
 end

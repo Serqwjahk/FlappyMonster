@@ -27,6 +27,9 @@ Shops.LIST = {
     -- 5 La Tundra (0.6.41; precios de la misma lista). El señuelo: detrás de un cristal, le abre la ventana al Rompehielos
     tundra = { special = { id = 'decoy', price = 600 },
                pool = { { id = 'full_charge', price = 550 }, { id = 'anchor', price = 450 }, { id = 'ghost', price = 500 } } },
+    -- 6 El Océano (0.6.44; precios de la misma lista)
+    oceano = { special = { id = 'racket', price = 650 },
+               pool = { { id = 'float', price = 450 }, { id = 'full_charge', price = 550 }, { id = 'heart', price = 400 } } },
 }
 
 -- Lo que vende la tienda de la zona z (su índice en Zones) en la vuelta `turn` (0, 1, 2…) → { { id, price, special }, ... },

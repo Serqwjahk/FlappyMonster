@@ -388,6 +388,67 @@ local function run()
         end
         check('tundra', ukit == 'decoy3 full_charge3 ' and frozen and blind and locked and fooled and filled, ('etapa de prueba → %s; lleva %s; el mar lo congela=%s; la ventisca sopla=%s; el foco lo encuentra=%s; deja un señuelo=%s; la carga plena llena=%s'):format(
               name(un), ukit, tostring(frozen), tostring(blind), tostring(locked), tostring(fooled), tostring(filled)))
+        -- EL OCÉANO: su etapa de prueba, con raquetas y flotadores de práctica; capturas de cada cosa nueva
+        gStateMachine:change('adventure', { level = 'assets/levels/_flappy_oceano.json', returnTo = 'debug_menu',
+                                            powerups = practice({ { id = 'racket', count = 3 }, { id = 'float', count = 3 } }) })
+        for _ = 1, 80 do if name(top()) == 'AdventureState' and top().level.mud == 'sea' and not top().startCd then break end; wait(0.1) end
+        local oc = top()
+        local okit, caught, spouts, sprayed, fired, returned, bounced = '', false, false, false, false, false, false
+        if name(oc) == 'AdventureState' and oc.level.mud == 'sea' then
+            for _, it in ipairs(oc.powerups and oc.powerups.items() or {}) do okit = okit .. it.id .. it.count .. ' ' end
+            local pa, a = oc.player, oc.level.autoScroll
+            local function hold(x, y, secs, back, done, free)
+                for _ = 1, math.floor(secs / 0.05) do
+                    a.x = (x - (back or 6)) * TILE_PX
+                    if not (free and free()) then pa.x, pa.y, pa.vx, pa.vy, pa.inMud = x * TILE_PX, y * TILE_PX, 0, 0, nil end
+                    pa.hp, pa.invT = pa.hpMax, 0
+                    wait(0.05)
+                    if done and done() then return true end
+                end
+            end
+            local function near(kind, col, d) for _, e in ipairs(oc.enemies) do if e.def.name == kind and math.abs(e.col - col) <= (d or 1) then return e end end end
+            local function use(id) for i, it in ipairs(oc.powerups.items()) do if it.id == id then oc:usePowerupAt(i) end end end
+            shot('ocean_start')
+            hold(32, 3, 1.5, 7); shot('ocean_tide_1'); hold(32, 3, 1.5, 7); shot('ocean_tide_2'); hold(58, 3, 1, 7); shot('ocean_rollers')
+            local f = near('leapfish', 91)
+            hold(87, 4, 8, 6, function() return f.state == 'warn' and f.deadTimer > 0.4 end); shot('ocean_fish_warn')
+            hold(87, 4, 8, 6, function() return f.state == 'out' and f.deadTimer > 0.4 end); shot('ocean_fish')
+            local w = near('waterspout', 121)
+            hold(113, 5, 9, 5, function() return w.state == 'warn' and w.deadTimer > 0.4 end); shot('ocean_spout_warn')
+            spouts = hold(113, 5, 9, 5, function() return w.state == 'out' and w.deadTimer > 0.8 end) == true; shot('ocean_spout')
+            local sp = near('whiteout', 174, 20)
+            local mid = (sp.x0 + sp.x1) / 2 / TILE_PX
+            sprayed = hold(mid, 5, 9, 7, function() return sp.state == 'blow' and sp.deadTimer > 1.4 end) == true; shot('ocean_spray')
+            hold(mid, 5, 9, 7, function() return sp.state == 'calm' and sp.deadTimer > 1.3 end); shot('ocean_spray_calm')
+            for i, c in ipairs({ 213, 226, 239 }) do
+                local b = near('gunboat', c)
+                local function ball() for _, e in ipairs(oc.level.liveEntities) do if e.def.name == 'cannonball' and e.alive and e.x and math.abs(e.x - b.x) < 9 * TILE_PX and (e.deadTimer or 0) > 0.2 then return e end end end
+                local got = hold(c - 6, 4, 8, 4, ball) == true
+                fired = (i == 1 or fired) and got; shot('ocean_boat_' .. i)
+                if i == 1 and got then
+                    use('racket')
+                    for _ = 1, 160 do
+                        local e = ball()
+                        a.x = (c - 10) * TILE_PX
+                        pa.hp, pa.invT, pa.inMud = pa.hpMax, 0, nil
+                        if e and not e.returned and e.x < b.x - 100 then pa.x, pa.y, pa.vy = e.x, e.y, -250 else pa.x, pa.y, pa.vy = (c - 6) * TILE_PX, 4 * TILE_PX, 0 end
+                        wait(1 / 60)
+                        if e and e.returned then returned = true; break end
+                    end
+                    shot('ocean_racket')
+                end
+            end
+            use('float'); pa.effects.racket = nil
+            pa.x, pa.y, pa.vx, pa.vy, pa.inMud = 28 * TILE_PX, 8 * TILE_PX, 0, 300, nil
+            for _ = 1, 60 do a.x = 21 * TILE_PX; wait(1 / 60); if pa.vy < -200 then bounced = not pa.inMud; break end end
+            shot('ocean_float')
+            pa.effects = {}
+            pa.x, pa.y, pa.vx, pa.vy = 28 * TILE_PX, 8 * TILE_PX, 0, 300
+            for _ = 1, 40 do a.x = 21 * TILE_PX; wait(0.05); if pa.inMud then caught = true; break end end
+            wait(0.2); shot('ocean_caught')
+        end
+        check('oceano', okit == 'racket3 float3 ' and caught and spouts and sprayed and fired and returned and bounced, ('etapa de prueba → %s; lleva %s; el mar lo coge=%s; sale la tromba=%s; sopla la espuma=%s; los tres barcos disparan=%s; la raqueta devuelve=%s; el flotador rebota=%s'):format(
+              name(oc), okit, tostring(caught), tostring(spouts), tostring(sprayed), tostring(fired), tostring(returned), tostring(bounced)))
         check('vuelo', flies and up and noTests, ('menú de depuración sin las etapas de prueba (%s)=%s; → %s; nivel Flappy y jugador volando=%s; aletear sube=%s'):format(table.concat(ids, ','), tostring(noTests), name(adv), tostring(flies), tostring(up)))
         check('depuracion', toDiff and backDbg and toAdv,
             ('clásico infinito → dificultad=%s, atrás → depuración=%s; aventura sin candado → %s (sesión abierta=%s)'):format(
@@ -588,7 +649,7 @@ local function run()
                 a.onFinish({ time = 60, width = 100, score = 300, lives = FlappyRun.data.lives, deaths = 0, hits = 0 }); wait(0.3)
                 return name(top()) == 'StoryResultsState'
             end
-            z.dos = Zs.count() == 5 and Zs.get(2).id == 'pantano' and Zs.get(3).id == 'desierto' and Zs.get(4).id == 'taiga' and Zs.get(5).id == 'tundra'
+            z.dos = Zs.count() == 6 and Zs.get(2).id == 'pantano' and Zs.get(3).id == 'desierto' and Zs.get(4).id == 'taiga' and Zs.get(5).id == 'tundra' and Zs.get(6).id == 'oceano'
             press('nav_right', 0.6)
             z.cerrada = at(1, last) and top().noticeT > 0 and not Transition.active(); shot('flappy_zona_cerrada')
             if win() then
@@ -717,9 +778,9 @@ local function run()
                 local k = type(key) == 'string' and (key:match('^shop%.talk%.(%a+)%.') or key:match('^shop%.(%a+)')) or '-'
                 count[k] = (count[k] or 0) + 1
             end
-            if (count.talk or 0) < 40 or (count.valle or 0) < 12 or (count.pantano or 0) < 12 or (count.desierto or 0) < 12 or (count.taiga or 0) < 12 or (count.tundra or 0) < 12 or (count.story or 0) < 8 or (count.hello or 0) < 15 then
-                fitBad[#fitBad + 1] = ('pocas frases (%s charla, %s valle, %s pantano, %s desierto, %s taiga, %s tundra, %s historia, %s saludos)'):format(
-                    tostring(count.talk), tostring(count.valle), tostring(count.pantano), tostring(count.desierto), tostring(count.taiga), tostring(count.tundra), tostring(count.story), tostring(count.hello))
+            if (count.talk or 0) < 40 or (count.valle or 0) < 12 or (count.pantano or 0) < 12 or (count.desierto or 0) < 12 or (count.taiga or 0) < 12 or (count.tundra or 0) < 12 or (count.oceano or 0) < 12 or (count.story or 0) < 8 or (count.hello or 0) < 15 then
+                fitBad[#fitBad + 1] = ('pocas frases (%s charla, %s valle, %s pantano, %s desierto, %s taiga, %s tundra, %s oceano, %s historia, %s saludos)'):format(
+                    tostring(count.talk), tostring(count.valle), tostring(count.pantano), tostring(count.desierto), tostring(count.taiga), tostring(count.tundra), tostring(count.oceano), tostring(count.story), tostring(count.hello))
             end
             -- todo lo que puede decir cabe en su sitio, en cada idioma y en la pantalla más estrecha
             resize(960, 720); wait(0.1)

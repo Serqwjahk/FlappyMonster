@@ -19,6 +19,10 @@ local TAIGA_UNDER = 'assets/images/world/tiles/pillar_taiga_under.png'
 local TUNDRA_BODY  = 'assets/images/world/tiles/pillar_tundra.png'
 local TUNDRA_CAP   = 'assets/images/world/tiles/pillar_tundra_cap.png'
 local TUNDRA_UNDER = 'assets/images/world/tiles/pillar_tundra_under.png'
+-- En el Océano (mar), ROCA de mar con percebes y algas (tools/art/world/make_flappy_ocean.py)
+local OCEAN_BODY  = 'assets/images/world/tiles/pillar_ocean.png'
+local OCEAN_CAP   = 'assets/images/world/tiles/pillar_ocean_cap.png'
+local OCEAN_UNDER = 'assets/images/world/tiles/pillar_ocean_under.png'
 local imgs = {}
 local function img(path)
     if imgs[path] == nil then
@@ -42,6 +46,7 @@ end
 -- La piedra de los pilares de ese nivel (el espejismo la usa: traps/mirage.lua) → cuerpo, boca, boca de abajo si es otra (rutas)
 local function art(level)
     local mud = level and level.mud
+    if mud == 'sea' then return OCEAN_BODY, OCEAN_CAP, OCEAN_UNDER end
     if mud == 'ice' then return TUNDRA_BODY, TUNDRA_CAP, TUNDRA_UNDER end
     if mud == 'snow' then return TAIGA_BODY, TAIGA_CAP, TAIGA_UNDER end
     if mud == 'sand' then return DESERT_BODY, DESERT_CAP elseif mud then return SWAMP_BODY, SWAMP_CAP end

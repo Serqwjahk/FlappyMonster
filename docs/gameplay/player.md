@@ -352,6 +352,7 @@ ground pound):
   player up without control (`pa.gasBubble`): [flappy-campaign](flappy-campaign.md#the-swamp-mud-and-gas-05338).
 - RESIN and SNOW ON TOP (0.6.32, the Taiga): `pa.resin` holds the player until enough presses; `pa.snowLoad` = flaps left to shake it off: [flappy-campaign](flappy-campaign.md#the-taiga-branches-resin-and-the-sawmill-0632).
 - ICE IN FLIGHT (0.6.41, the Tundra; `src/world/systems/FlightIce.lua`): `pa.iceBlock` = s inside the block: no control, it falls and floats, mash to get out: [flappy-campaign](flappy-campaign.md#the-tundra-ice-blizzard-and-searchlights-0641).
+- SEA (0.6.44, the Ocean): `level.mud == "sea"`: the mud's rule with a surface that moves; `FlightMud.surfaceY(level, x)`: [flappy-campaign](flappy-campaign.md#the-ocean-tides-waterspouts-and-the-fleet-0644).
 - PULL (0.5.342, `src/world/systems/Pull.lua`): what sucks or blows (an entity with `pullAt`, the Swamp-Sucker's nozzle) adds a speed to that
   step's movement, never to `vx`/`vy` (it ends the moment the sucking stops); not while frozen or inside a bubble. HEAVY (`pa.heavyT`, a mud
   blob): gravity ×1.35 and flaps ×0.8 while it lasts. Tests: `swampsucker_rules tiron`, `plasta`.

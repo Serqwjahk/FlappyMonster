@@ -11,6 +11,7 @@
 local Entity = require 'src/world/entities/base/Entity'
 local Boss   = require 'src/world/entities/base/Boss'
 local Mud    = require 'src/world/systems/FlightMud'
+local Racket = require 'src/world/systems/Racket'
 
 local Spit = Entity.extend(Entity, { debugColor = { 0.55, 0.4, 0.25 },
     hitbox = { outerW = 0.8, outerH = 0.8, innerW = 0.7, innerH = 0.7 } })
@@ -55,6 +56,7 @@ function Spit:spend() self.state, self.alive = 'spent', false end
 function Spit:launch(kind, dir, tx, ty, apex, bx0, bx1)
     self.kind, self.facing = kind, (dir == 1) and 1 or -1
     self.state, self.deadTimer = 'fly', 0
+    self.returned, self.g = nil, nil
     self.falls = false                                          -- (lo que cae de arriba: el granizo de la ventisca)
     self.bx0, self.bx1 = bx0 or -math.huge, bx1 or math.huge
     if kind == 'log' then
@@ -93,10 +95,11 @@ function Spit:updateCustom(dt, level)
         return true
     end
     if self.state ~= 'fly' then return true end
-    if self.kind == 'mud' then self.vy = self.vy + T.G * dt end
+    if self.returned then return Racket.step(self, dt, level) end              -- (devuelto con la RAQUETA)
+    if self.kind == 'mud' or self.g then self.vy = self.vy + (self.g or T.G) * dt end
     self.x, self.y = self.x + self.vx * dt, self.y + self.vy * dt
     local hw = self.outerW / 2
-    if self.x < self.bx0 or self.x > self.bx1 or self.y > Mud.surfaceY(level) or self.y < -TILE_PX
+    if self.x < self.bx0 or self.x > self.bx1 or self.y > Mud.surfaceY(level, self.x) or self.y < -TILE_PX
        or not (self.falls and self.y < 0) and level:isEnemySolidAt(self.x + (self.vx >= 0 and hw or -hw), self.y) then      -- (encima del nivel cuenta como sólido)
         self:splat()
         return true
@@ -104,6 +107,7 @@ function Spit:updateCustom(dt, level)
     local b = self:getOuterBounds()
     for _, pa in ipairs(level.players or {}) do
         if not pa.dying and pa.alive ~= false and overlap(b, pa:getOuterBounds()) then
+            if Racket.takes(self, pa, level) then return true end
             if (self.kind == 'mud' or self.falls) and pa.umbrellaSheds and pa:umbrellaSheds(self.y) then       -- (el PARAGUAS: resbala)
                 Sound.play('umbrellaTap')
                 self:splat()

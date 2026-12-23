@@ -156,7 +156,15 @@ The TUNDRA (zone 5 of the Flappy campaign, [design](../design/flappy-zone-5-tund
 - `tundra_far` (0.08): ice mountains. `tundra_mid` (0.2): the ice shelf and ships caught in it, far away. `tundra_near` (0.38): a stranded wreck, the Evil Monster's watchtower, and drying fish (the zone's food).
 - New in `src/fx/Sky.lua`, for any biome: `drift` in a layer (px/s that it moves by itself) and `tints` in a biome (its own tint per hour).
 - The levels carry `light: "none"`: `time: night` alone would turn on the ambient darkness, and here the night is only in the sky.
-- Used by `tundra_1-3`, `tundra_rompehielos` and the `_flappy_tundra` fixture. Not judged by a person yet.
+- Used by `tundra_1-3`, `tundra_rompehielos` and the `_flappy_tundra` fixture. Approved by the user with the whole zone (2026-12-23: "Todo ok").
+
+## Ocean biome (0.6.44)
+
+The OCEAN (zone 6 of the Flappy campaign, [design](../design/flappy-zone-6-ocean.md)) gets its own surface sky, **`ocean`** ("Océano" in the editor), by day. Art from `tools/art/world/make_ocean_sky.py`
+(gradients: frames 36-38 of `gradients.png`).
+- `ocean_far`: the archipelago on the horizon, with the volcano and the fortress island at its foot. `ocean_mid`: hills of water, three ships of the fleet and a rock. `ocean_near`: the near waves and a buoy. The last two drift by themselves.
+- It is kept pale, with no pure white and nothing tall and narrow: the water that hurts is darker and has a white edge, and nothing there may look like a pillar or a waterspout.
+- Used by `oceano_1-3`, `oceano_armatoste` and the `_flappy_oceano` fixture. Not judged by a person yet.
 
 ## Starway sky (2026-11-14)
 

@@ -85,3 +85,4 @@ Shared simulation. Drawn from `state`, `deadTimer`, `x, y` and `netPackExtra` = 
   better was offered.
 - 0.6.43: the user: "Sí, agrega el rayo al boss", and "no tiene ojos dizzy y muchas veces queda con la cara en blanco": the returning beam and the eyes above. Bulging eyes, bigger than the head, were tried and rejected ("no me termina
   de convencer que se vean tan saltones"): they stay inside the face.
+- 2026-12-23, the user, after 0.6.43: "Todo ok".

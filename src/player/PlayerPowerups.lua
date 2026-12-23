@@ -14,6 +14,7 @@
 --     src/fx/Sight.lua), ANCLA (`anchor`: el viento no lo mueve, systems/Push; el tirón de un jefe, la mitad), PARAGUAS (`umbrella`:
 --     lo que cae de arriba resbala: umbrellaSheds) y JABÓN (`soap`: lo que agarra suelta al primer aleteo: lathered);
 --     SEÑUELO (`decoy`: un muñeco a por el que van las máquinas, systems/Decoy).
+--     RAQUETA (`racket`: devuelve cualquier disparo al subir, systems/Racket) y FLOTADOR (`float`: el fondo lo hace rebotar, systems/FlightMud).
 --   · CARGA PLENA (`full_charge`): llena el ataque especial (en una pelea de jefe, hasta FIGHT_CHARGE); las jaulas no la cuentan.
 return function(PlayerAdventure, P)
 local OUTER_YOFF, INNER_W, INNER_H, HURT_FLASH = P.OUTER_YOFF, P.INNER_W, P.INNER_H, P.HURT_FLASH
@@ -93,6 +94,7 @@ function PlayerAdventure:tickEffects(dt, level)
     local fx = self.effects
     self.inFight = level ~= nil and level.bossZones ~= nil and require('src/world/systems/BossZones').fighting(level) ~= nil
     if not fx then return end
+    if (self.racketT or 0) > 0 then self.racketT = self.racketT - dt end
     local ghostWas = (fx.ghost or 0) > 0
     for k, t in pairs(fx) do
         t = t - dt

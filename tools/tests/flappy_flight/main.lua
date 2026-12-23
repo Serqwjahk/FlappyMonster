@@ -55,6 +55,11 @@
 --   senuelo     las máquinas van a por el muñeco; 8 s o un golpe; al jugador no le llega nada
 --   carga_plena llena el ataque (en una pelea, hasta 3); jaulas y muros solo cuentan la carga recogida
 --   tundra_apoyada pinchos y chorros de la etapa de prueba, pegados a su pilar
+--   mar         el Océano: el mar (`mud = 'sea'`) atrapa y su superficie se mueve: marea y olas (swell), sin escalones; la cantera lo seca
+--   pez · tromba · barco   avisan, solo hacen daño fuera, la ráfaga los corta / hunde; la bala la para un pilar
+--   espuma      la ventisca con agua (`look = 'spray'`): tapa, empuja y trae tablones
+--   raqueta     devuelve subiendo cualquier disparo; cayendo, duele; hunde un barco, rompe un foco
+--   flotador    cualquier fondo te rebota (no el vacío del Valle ni la cantera)
 --   normal      en un nivel normal el jugador NO vuela (salto de plataformas de siempre)
 --   etapa       la etapa de prueba (assets/levels/_flappy_vuelo.json) y las del Valle (src/flappy/Zones.lua, con sus
 --               lanzarredes) se pueden pasar: un piloto sencillo (aletea cuando está por debajo del centro del hueco
@@ -492,7 +497,7 @@ end
 local function swampPlan(level, pa, target, hunting)
     local a = level.autoScroll
     local ws = a.state == 'run' and a.speed or 0
-    local vines, lamps, bubbles, saws, drops, spurts, lights, shots = {}, {}, {}, {}, {}, {}, {}, {}
+    local vines, lamps, bubbles, saws, drops, spurts, lights, shots, fish, spouts, boats, swells = {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}
     for _, e in ipairs(level.liveEntities) do
         if e.alive and math.abs(e.x - pa.x) < 13 * T then
             local k = e.def.name
@@ -502,11 +507,27 @@ local function swampPlan(level, pa, target, hunting)
             elseif k == 'icespike' or k == 'frostjet' then spurts[#spurts + 1] = e
             elseif k == 'searchlight' then lights[#lights + 1] = e
             elseif k == 'iceshot' and e.state == 'fly' then shots[#shots + 1] = e
+            elseif k == 'cannonball' and e.state == 'fly' then shots[#shots + 1] = e
+            elseif k == 'leapfish' then fish[#fish + 1] = e
+            elseif k == 'waterspout' then spouts[#spouts + 1] = e
+            elseif k == 'gunboat' then boats[#boats + 1] = e
             elseif k == 'sparklamp' then lamps[#lamps + 1] = e
             elseif k == 'gasbubble' and (e.state == 'rise' or e.state == 'grow') then bubbles[#bubbles + 1] = e end
         end
     end
-    if #vines + #lamps + #bubbles + #saws + #drops + #spurts + #lights + #shots == 0 then return 0, target end
+    for _, e in ipairs(level.liveEntities) do if e.def and e.def.name == 'swell' then swells[#swells + 1] = e end end
+    -- (el Océano: hasta dónde llega el mar en x dentro de t s; se vuela por encima, aunque el hueco siga más abajo)
+    local sea0 = level.heightPx - 30
+    local function seaAt(x, t)
+        local up = 0
+        for _, s in ipairs(swells) do up = math.max(up, s:seaLift(x, t)) end
+        return sea0 - up
+    end
+    local function dry(y, x, t)
+        if #swells == 0 then return y end
+        return math.min(y, math.min(seaAt(x, t), seaAt(x + 40, t + 0.25)) - 62)
+    end
+    if #vines + #lamps + #bubbles + #saws + #drops + #spurts + #lights + #shots + #fish + #spouts + #boats + #swells == 0 then return 0, target end
     local LT = #lamps > 0 and lamps[1].T
     -- (¿el farol chispea dentro de t segundos? con su reloj, ±0,1 s)
     local function sparks(l, t)
@@ -522,9 +543,10 @@ local function swampPlan(level, pa, target, hunting)
     for _, dir in ipairs({ 0, 1, -1 }) do
         for _, dy in ipairs(near and { 0 } or { 0, -1.5 * T, 1.5 * T, -3 * T, 3 * T }) do
             local x, y, ax = pa.x, pa.y, a.x
+            local soon = {}                                             -- (las balas que aún no han salido: { t, x, y, vx, vy })
             local tgt = math.max(1.2 * T, math.min(8.8 * T, target + dy))
             local cost = math.abs(dir) * 0.05 + math.abs(dy) / T * 0.04
-            for i = 1, #spurts > 0 and not hunting and 26 or 14 do      -- (el ritmo de una boca que muerde se ve desde lejos)
+            for i = 1, #spurts + #fish + #spouts + #swells > 0 and not hunting and 26 or 14 do      -- (el ritmo de una boca que muerde se ve desde lejos)
                 local t = i * 0.1
                 ax = ax + ws * 0.1
                 x = x + (ws + dir * PlayerAdventure.FLY_SPD - (dir < 0 and ws or 0)) * 0.1
@@ -532,6 +554,7 @@ local function swampPlan(level, pa, target, hunting)
                 -- (cerca del tronco siguiente ya vuelve a la altura de su hueco)
                 local c1 = math.floor(x / T) + 1
                 local aim = (gapAt(level, c1) or gapAt(level, c1 + 1) or gapAt(level, c1 + 2)) and target or tgt
+                aim = dry(aim, x, t)
                 y = y + math.max(-32, math.min(36, aim - 32 - y))      -- (aletea al bajar de tgt: vuela de tgt - 75 a tgt)
                 local gt, gb = gapAt(level, math.floor((x + 30) / T) + 1)
                 if gt and (y < gt + 45 or y > gb - 68) then cost = cost + 1.2 end
@@ -563,7 +586,7 @@ local function swampPlan(level, pa, target, hunting)
                     end
                 end
                 for _, s in ipairs(shots) do
-                    if math.abs(s.x + s.vx * t - x) < 62 and math.abs(s.y + s.vy * t - y) < 66 then cost = cost + 2 end
+                    if math.abs(s.x + s.vx * t - x) < 62 and math.abs(s.y + s.vy * t + (s.g or 0) * t * t / 2 - y) < 66 then cost = cost + 2 end
                 end
                 for _, l in ipairs(lights) do
                     local a0, near2 = l:angleTo(x, y)
@@ -571,6 +594,42 @@ local function swampPlan(level, pa, target, hunting)
                     if l.state == 'sweep' then l.clock = c0 + t; ang = l:sweepAngle(); l.clock = c0 end
                     if near2 and math.abs(a0 - ang) < l.HALF + 0.12 then cost = cost + 0.25 end
                 end
+                -- (el Océano: el pez y la tromba, con su reloj; el casco de un barco; el agua)
+                for _, s in ipairs(fish) do
+                    local k = s:outIn(t)
+                    if k then
+                        local fx, fy = s:arc(math.max(0, math.min(1, k)))
+                        if math.abs(fx - x) < 62 and math.abs(fy - y) < 72 then cost = cost + 2 end
+                    end
+                end
+                for _, s in ipairs(spouts) do
+                    local k = s:outIn(t)
+                    local L = s:full()
+                    if k then
+                        local fx = (s.col - 0.5) * T + (s.props.range or 0) * T * math.max(0, math.min(1, k))
+                        local pd = math.abs(fx - x)
+                        if pd < s.REACH then x = x + (fx > x and 1 or -1) * s.PULL * (1 - pd / s.REACH) * 0.1 end
+                        if math.abs(fx - x) < 78 and y + 48 > seaAt(fx, t) - L then cost = cost + 2
+                        elseif math.abs(fx - x) < 200 and y + 48 > seaAt(fx, t) - L - 40 then cost = cost + 0.15 end
+                    end
+                end
+                for _, s in ipairs(boats) do if math.abs(s.x - x) < 90 and y > seaAt(s.x, t) - 100 then cost = cost + 2 end end
+                -- (un barco que ya apunta tirará a donde estés entonces: no quedarse ahí)
+                for _, s in ipairs(boats) do
+                    local ft = s.state == 'aim' and s.AIM_T - s.deadTimer or math.max(0, s.waitT) + s.AIM_T
+                    if s.props.gun ~= 'lob' and t >= ft and t < ft + 0.1 and s.x - x < s.AHEAD * T and s.x - x > -s.BEHIND * T then
+                        local mx, my = s:muzzle()
+                        local a0 = math.atan2(y - my, x - mx)
+                        for i = s.props.gun == 'fan' and -1 or 0, s.props.gun == 'fan' and 1 or 0 do
+                            soon[#soon + 1] = { t, mx, my, math.cos(a0 + i * s.SPREAD) * s.SPD, math.sin(a0 + i * s.SPREAD) * s.SPD }
+                        end
+                    end
+                end
+                for _, q in ipairs(soon) do
+                    local dt2 = t - q[1]
+                    if math.abs(q[2] + q[4] * dt2 - x) < 58 and math.abs(q[3] + q[5] * dt2 - y) < 62 then cost = cost + 1.5 end
+                end
+                if #swells > 0 and y + 40 > seaAt(x, t) then cost = cost + 1.5 end
                 for _, l in ipairs(lamps) do
                     if (l.x - x) ^ 2 + (l.y - y) ^ 2 < (1.7 * T) ^ 2 and sparks(l, t) then cost = cost + 2 end
                 end
@@ -588,7 +647,34 @@ local function swampPlan(level, pa, target, hunting)
         end
     end
     pa.planKey = key
-    return bd, bt
+    return bd, dry(bt, pa.x, 0.1)
+end
+
+-- Una SIERRA en una cornisa: correr, seguir o esperar, lo primero que no la toque en 1,4 s
+local function sawPlan(level, pa, bot)
+    local a = level.autoScroll
+    local ws = a.state == 'run' and a.speed or 0
+    local best, bd = math.huge, 0
+    for _, dir in ipairs({ 0, 1, -1 }) do
+        local x, ax, cost = pa.x, a.x, dir == (pa.sawDir or 0) and 0 or 0.4
+        for i = 1, 16 do
+            local t = i * 0.1
+            ax = ax + ws * 0.1
+            x = math.max(ax + 40, math.min(ax + a.W - 40, x + (ws + dir * PlayerAdventure.FLY_SPD - (dir < 0 and ws or 0)) * 0.1))
+            for _, s in ipairs(level.liveEntities) do
+                if s.def and s.def.name == 'sawblade' and s.alive and math.abs(s.x - x) < 80 then
+                    local t0 = s.deadTimer
+                    s.deadTimer = t0 + t
+                    local bx, by = s:bladePos()
+                    s.deadTimer = t0
+                    if math.abs(bx - x) < 74 and by > bot - 160 and by < bot + 90 then cost = cost + 2 end
+                end
+            end
+        end
+        if cost < best then best, bd = cost, dir end
+    end
+    pa.sawDir = bd
+    return bd
 end
 
 -- upper = la ruta de ARRIBA de cada cornisa / túnel (sin muros: se quitan, como si los hubiera roto la ráfaga): el
@@ -648,7 +734,8 @@ local function runStage(path, upper, motes)
                 end
                 target = bot - (tonumber(os.getenv('SKIM')) or 8)       -- (SKIM=px: a qué altura sobre la piedra)
             end
-            if c >= L.c0 and c <= L.c1 then
+            if c > L.c1 then L.past = true end                        -- (ya la pasó: volver atrás a esperar no cuenta)
+            if c >= L.c0 and c <= L.c1 and not L.past then
                 L.inside = L.inside + 1
                 if pa.y + OUT_DN <= (L.row - 1) * T then L.above = L.above + 1 end
             end
@@ -672,6 +759,7 @@ local function runStage(path, upper, motes)
         for _, L in ipairs(Ls) do if c + 7 >= L.c0 and c <= L.c1 then onLedge = true end end
         if upper and level.mud and not onLedge then pa.hp = pa.hpMax end
         if level.mud and not pillarNear and not onLedge then plan, target = swampPlan(level, pa, target, motes) end
+        if onLedge and not pillarNear then plan = sawPlan(level, pa, target) end
         -- (dentro de una burbuja de gas: machaca, 7-8 pulsaciones por segundo, para salir a la altura del hueco)
         if pa.gasBubble then pa.gasAt = t end
         if pa.gasBubble then stub.state.jump_pressed = pa.y <= target + 160 and math.floor(t * 60) % 8 == 0
@@ -722,6 +810,7 @@ function cases.etapa()
     runStage('assets/levels/_flappy_desierto.json')
     runStage('assets/levels/_flappy_taiga.json')
     runStage('assets/levels/_flappy_tundra.json')
+    runStage('assets/levels/_flappy_oceano.json')
     for _, id in ipairs(allStages()) do runStage('assets/levels/' .. id .. '.json') end
 end
 
@@ -1377,7 +1466,7 @@ function cases.powerups()
         return d
     end
     local a12 = true
-    for _, nm in ipairs({ 'netcopter', 'swampsucker', 'sandblaster', 'pinechopper', 'icebreaker' }) do
+    for _, nm in ipairs({ 'netcopter', 'swampsucker', 'sandblaster', 'pinechopper', 'icebreaker', 'armatoste' }) do
         local C = require('src/world/entities/base/EntityTypes').get(nm).class
         a12 = a12 and burst(C, 12, 5, strong) == 6 and burst(C, 9, 5, strong) == 5 and burst(C, 12, 5) == 5 and burst(C, 12, 2, strong) == 4
     end
@@ -2173,7 +2262,7 @@ function cases.senuelo()
           tostring(stays), tostring(target), tostring(lasts), tostring(not pa.decoy)))
     -- un tiro lo deshace y se gasta; el jugador, intacto
     local bad = {}
-    for _, kind in ipairs({ 'iceshot', 'sandshot', 'netshot', 'glowbomb', 'loglob', 'swampspit' }) do
+    for _, kind in ipairs({ 'iceshot', 'sandshot', 'netshot', 'glowbomb', 'loglob', 'swampspit', 'cannonball' }) do
         local l2 = icy(40)
         local pb = player(l2, 20 * T, 3 * T)
         pb:usePowerup('decoy')
@@ -2181,7 +2270,7 @@ function cases.senuelo()
         local s = Entities.create({ type = kind, col = 9, row = 6, props = {} })
         l2.liveEntities = { s }
         s:appearAt(9 * T, 6 * T)
-        if kind == 'iceshot' then s:shoot(12 * T, 6 * T) elseif kind == 'sandshot' then s:fire(1, 12 * T, 6 * T) elseif kind == 'netshot' then s:launch(6 * T, 0, nil, 1)
+        if kind == 'iceshot' or kind == 'cannonball' then s:shoot(12 * T, 6 * T) elseif kind == 'sandshot' then s:fire(1, 12 * T, 6 * T) elseif kind == 'netshot' then s:launch(6 * T, 0, nil, 1)
         elseif kind == 'glowbomb' then s:lob(12 * T, 6 * T) elseif kind == 'loglob' then s:toss(9 * T, 6 * T, 12 * T, 0) else s:launch('log', 1) end
         step(l2, 3, function() hover(pb, 3 * T); pb.x = 20 * T; return not pb.decoy end)
         if pb.decoy or pb.effects.decoy or s.state == 'fly' or s.state == 'falling' or s.state == 'fall' or pb.hp < pb.hpMax then bad[#bad + 1] = kind end
@@ -2250,7 +2339,199 @@ function cases.tundra_apoyada()
     check('tundra', n > 0 and #loose == 0, ('%d pinchos y chorros; sin pilar: %s'):format(n, #loose > 0 and table.concat(loose, ' ') or 'ninguno'))
 end
 
-local ORDER = { 'aleteo', 'ventana', 'pilar', 'fondo', 'soporte', 'reaparece', 'exclusivo', 'normal', 'carga', 'ataque', 'jaula', 'lanzarredes', 'lanzarredes_techo', 'muro', 'lodo', 'hundirse', 'burbuja', 'explosion', 'movedizas', 'tormenta', 'racha', 'cortina', 'suave', 'espejismo', 'nieve', 'resina', 'goteron', 'serreria', 'paraguas', 'jabon', 'nieve_honda', 'hielo', 'pinchos', 'costra', 'ventisca', 'granizo', 'foco', 'senuelo', 'carga_plena', 'tundra_apoyada', 'liana', 'farol', 'powerups', 'etapa', 'etapa_arriba', 'motas', 'cargas' }
+-- ── EL OCÉANO (docs/design/flappy-zone-6-ocean.md) ────────────────────────────────────────────────────────────────────
+local function ocean(W, pillars, scroll, ents)
+    local lv = stage(W or 40, pillars, scroll, true, ents); lv.mud = 'sea'
+    for _, e in ipairs(lv.liveEntities or {}) do e.levelRef = lv end
+    return lv
+end
+local function named(lv, name) for _, e in ipairs(lv.liveEntities) do if e.def.name == name then return e end end end
+local function flying(lv, name) local n = {}; for _, e in ipairs(lv.liveEntities) do if e.def.name == name and e.alive and e.state == 'fly' then n[#n + 1] = e end end; return n end
+
+function cases.mar()
+    local Mud = require 'src/world/systems/FlightMud'
+    local lv = ocean()
+    local pa = player(lv, 10 * T, 7 * T)
+    step(lv, 2, function() return pa.inMud end)
+    local caught, hp0 = pa.inMud and pa.hp == pa.hpMax, pa.hp
+    local n = flaps(lv, 12, function() return not pa.inMud end)
+    check('mar', caught and not pa.inMud and pa.vy < 0 and pa.hp == hp0, ('atrapa sin quitar vida=%s; sale en %d pulsaciones'):format(tostring(caught), n))
+    -- la marea y las olas: suben lo que dicen, sin saltos ni en el tiempo ni a lo ancho
+    for _, kind in ipairs({ 'tide', 'roll' }) do
+        local l2 = ocean(60, nil, nil, { { type = 'swell', col = 10, row = 11, props = { corner = { col = 45, row = 11 }, kind = kind, rows = 2, period = 4 } } })
+        local base, top, low, jumpT, jumpX, last = Mud.surfaceY(l2), 0, 1e9, 0, 0, nil
+        local pf = player(l2, 3 * T, 4 * T)
+        step(l2, 9, function()
+            hover(pf, 4 * T); pf.x = 3 * T
+            local h = base - Mud.surfaceY(l2, 28 * T)
+            if last then jumpT = math.max(jumpT, math.abs(h - last)) end
+            last = h
+            top, low = math.max(top, h), math.min(low, h)
+            for x = 8 * T, 47 * T, 16 do jumpX = math.max(jumpX, math.abs(Mud.surfaceY(l2, x) - Mud.surfaceY(l2, x + 16))) end
+        end)
+        check('mar', math.abs(top - 2 * T) < 6 and low < 2 and jumpT < 8 and jumpX < 30 and Mud.surfaceY(l2, 5 * T) == base,
+              ('%s: sube %.0f px (de %.0f) y baja hasta %.0f; como mucho %.1f px por paso y %.0f cada 16 px; fuera del área, quieto'):format(kind, top, 2 * T, low, jumpT, jumpX))
+    end
+    -- la marea alcanza a quien espera bajo, y va con ella
+    local l3 = ocean(60, nil, nil, { { type = 'swell', col = 5, row = 11, props = { corner = { col = 50, row = 11 }, kind = 'tide', rows = 3, period = 5 } } })
+    local pb = player(l3, 25 * T, 8.2 * T)
+    local got = false
+    step(l3, 5, function() if not pb.inMud then hover(pb, 8.2 * T); pb.x = 25 * T else got = true; return true end end)
+    check('mar', got and pb.y < 9 * T, ('la marea coge a quien está en la fila 9=%s (y %.0f)'):format(tostring(got), pb.y))
+    -- la cantera: sin mar; caer es el fondo de siempre
+    local l4 = ocean(60, nil, nil, { { type = 'quarry', col = 10, row = 11, props = { corner = { col = 40, row = 11 } } } })
+    local pc = player(l4, 25 * T, 6 * T)
+    local muddy = false
+    step(l4, 3, function() if pc.inMud then muddy = true end; return pc.hp < pc.hpMax end)
+    check('mar', not muddy and pc.hp == pc.hpMax - 1 and Mud.wet(l4, 5 * T) and not Mud.wet(l4, 25 * T), ('en la cantera no hay mar=%s; caer quita 1 (%d)'):format(tostring(not muddy), pc.hpMax - pc.hp))
+    local J = require 'libs/json'
+    local saved = J.decode(Model.load('assets/levels/_flappy_oceano.json'):encode()).mud
+    local real = Level.new('assets/levels/_flappy_oceano.json')
+    check('mar', saved == 'sea' and Mud.look(real) == Mud.LOOKS.sea, 'el editor guarda ' .. tostring(saved))
+end
+
+-- Lo que sale a ratos: con aviso, solo hiere fuera, la ráfaga lo corta
+local function spurtCase(kind, props, warnMin, y)
+    local lv = ocean(40, nil, nil, { { type = kind, col = 14, row = 11, props = props } })
+    local e, pa = named(lv, kind), player(lv, 13.5 * T, y)
+    local warnT, early = 0, false
+    step(lv, 8, function()
+        pa.x, pa.y, pa.vx, pa.vy = 13.5 * T, y, 0, 0
+        if e.state == 'warn' then warnT = warnT + DT end
+        if pa.hp < pa.hpMax and e.state ~= 'out' then early = true end
+        return pa.hp < pa.hpMax
+    end)
+    local cut = e:onSpecialHit(1, pa, 1)
+    local st = e.state
+    check(kind, pa.hp == pa.hpMax - 1 and not early and warnT >= warnMin and cut and st == 'broken', ('avisa %.2f s; quita %d y solo fuera=%s; la ráfaga lo corta=%s'):format(warnT, pa.hpMax - pa.hp, tostring(not early), tostring(cut)))
+    return lv, e
+end
+function cases.pez()
+    spurtCase('leapfish', { len = 5, span = 0, rest = 1 }, 0.6, 7 * T)
+    local lv = ocean(40, nil, nil, { { type = 'leapfish', col = 20, row = 11, props = { len = 5, span = -4, rest = 0.5 } } })
+    local e, pa, hi, xs = named(lv, 'leapfish'), player(lv, 5 * T, 4 * T), 1e9, {}
+    step(lv, 4, function() hover(pa, 4 * T); pa.x = 5 * T; if e.state == 'out' then local b = e:box(); hi = math.min(hi, b.y + b.h / 2); xs[#xs + 1] = b.x + b.w / 2 end end)
+    local base = require('src/world/systems/FlightMud').surfaceY(lv)
+    check('pez', math.abs((base - hi) / T - 5) < 0.5 and math.abs(xs[1] - 19.5 * T) < 40, ('salta %.1f casillas (de 5)'):format((base - hi) / T))
+end
+function cases.tromba()
+    spurtCase('waterspout', { len = 11, range = 0, rest = 1 }, 0.9, 5 * T)
+    -- tira hacia ella; el ancla, la mitad; por encima de una baja se pasa
+    local function drift(anchor, len, y)
+        local lv = ocean(40, nil, nil, { { type = 'waterspout', col = 20, row = 11, props = { len = len, range = 0, rest = 0.3 } } })
+        local pa = player(lv, 17 * T, y)
+        step(lv, 1.6, function() hover(pa, y); pa.x = 17 * T; if anchor then pa:grantEffect('anchor') end end)
+        local x0 = pa.x
+        step(lv, 0.8, function() hover(pa, y) end)
+        return pa.x - x0, pa.hpMax - pa.hp
+    end
+    local d1, d2, d3 = drift(false, 11, 5 * T), drift(true, 11, 5 * T), drift(false, 5, 3 * T)
+    check('tromba', d1 > 25 and d2 > 5 and d2 < d1 * 0.7 and math.abs(d3) < 4, ('en 0,8 s tira %.0f px (con ancla %.0f); por encima de una baja %.0f'):format(d1, d2, d3))
+end
+function cases.barco()
+    for _, gun in ipairs({ 'aim', 'fan', 'lob' }) do
+        local ents = { { type = 'gunboat', col = 20, row = 11, props = { gun = gun, every = 1.6 } } }
+        local lv = ocean(40, nil, nil, ents)
+        local e, pa = named(lv, 'gunboat'), player(lv, 14 * T, 5 * T)
+        local aimT, n, hits, was = 0, 0, 0, 0
+        step(lv, 6, function()
+            hover(pa, 5 * T); pa.x = 14 * T
+            if e.state == 'aim' and n == 0 then aimT = aimT + DT end
+            local f = #flying(lv, 'cannonball'); n = math.max(n, f - 0 > was and f or n); was = f
+            if pa.hp < pa.hpMax then hits = hits + pa.hpMax - pa.hp; pa.hp = pa.hpMax end
+        end)
+        check('barco', aimT >= 0.6 and hits >= 1 and n >= (gun == 'fan' and 3 or 1), ('%s: avisa %.2f s, %d balas a la vez, quieto te da %d veces'):format(gun, aimT, n, hits))
+    end
+    -- un pilar para la bala; el barco va con la ola; la ráfaga lo hunde
+    local lv = ocean(40, { { 17, 9, 2 } }, nil, { { type = 'gunboat', col = 20, row = 11, props = { gun = 'aim' } }, { type = 'swell', col = 8, row = 11, props = { corner = { col = 34, row = 11 }, kind = 'tide', rows = 2, period = 3 } } })
+    local e, pa = named(lv, 'gunboat'), player(lv, 13 * T, 4 * T)
+    local y0, y1 = 1e9, 0
+    step(lv, 5, function() hover(pa, 4 * T); pa.x = 13 * T; y0, y1 = math.min(y0, e.y), math.max(y1, e.y) end)
+    local safe = pa.hp == pa.hpMax
+    local sunk = e:onSpecialHit(1, pa, 1)
+    step(lv, 1)
+    check('barco', safe and y1 - y0 > 1.8 * T and sunk and (not e.alive or e.state ~= 'idle' and e.state ~= 'aim'), ('detrás de un pilar no te da=%s; sube y baja %.0f px con la marea; la ráfaga lo hunde=%s'):format(tostring(safe), y1 - y0, tostring(sunk)))
+end
+function cases.espuma()
+    local lv = ocean(90, nil, nil, { { type = 'whiteout', col = 10, row = 1, props = { corner = { col = 60, row = 11 }, look = 'spray', hail = 0.6, dir_left = true, dir_right = false, dir_up = false, dir_down = false } } })
+    local e, pa, n, planks, cov, seen, hits = named(lv, 'whiteout'), player(lv, 25 * T, 6 * T), 0, 0, 0, {}, 0
+    step(lv, 12, function()
+        hover(pa, 6 * T); pa.x = 25 * T
+        cov = math.max(cov, e:cover(pa))
+        if pa.hp < pa.hpMax then hits = hits + 1; pa.hp = pa.hpMax end
+        for _, s in ipairs(flying(lv, 'cannonball')) do if not seen[s] then seen[s] = true; n = n + 1; if s.plank then planks = planks + 1 end end end
+    end)
+    check('espuma', cov > 0.9 and n >= 3 and planks == n and hits >= 1, ('tapa %.2f; %d tablones (%d de %d con su dibujo); quieto, %d golpes'):format(cov, n, planks, n, hits))
+end
+
+-- La raqueta: subiendo, cualquier disparo vuelve; cayendo, duele
+function cases.raqueta()
+    local bad, falls = {}, {}
+    for _, kind in ipairs({ 'cannonball', 'iceshot', 'sandshot', 'netshot', 'loglob', 'swampspit' }) do
+        for _, up in ipairs({ true, false }) do
+            local lv = ocean(40)
+            local pa = player(lv, 15 * T, 6 * T)
+            pa:grantEffect('racket')
+            local s = Entities.create({ type = kind, col = 9, row = 6, props = {} })
+            lv.liveEntities = { s }
+            s.levelRef = lv
+            s:appearAt(9 * T, 6 * T)
+            if kind == 'cannonball' or kind == 'iceshot' then s:shoot(15 * T, 6 * T) elseif kind == 'sandshot' then s:fire(1, 15 * T, 6 * T) elseif kind == 'netshot' then s:launch(6 * T, 0, nil, 1)
+            elseif kind == 'loglob' then s:toss(9 * T, 6 * T, 15 * T, 0) else s:launch('log', 1) end
+            local back = false
+            step(lv, 3, function()
+                -- (siempre a la altura del disparo, subiendo o cayendo)
+                pa.x, pa.y, pa.vx, pa.vy = 15 * T, s.y, 0, up and -200 or 200
+                if s.returned then back = true end
+                return back or pa.hp < pa.hpMax or pa.netted or not s.alive or s.state == 'reserve'
+            end)
+            local hurt = pa.hp < pa.hpMax or pa.netted ~= nil and pa.netted ~= false
+            if up and hurt then bad[#bad + 1] = kind end
+            if not up and back then falls[#falls + 1] = kind end
+        end
+    end
+    check('raqueta', #bad == 0 and #falls == 0, ('subiendo le hieren: %s; cayendo los devuelve: %s'):format(#bad > 0 and table.concat(bad, ' ') or 'ninguno', #falls > 0 and table.concat(falls, ' ') or 'ninguno'))
+    -- la bala vuelve a su barco y lo hunde; el tiro de un foco lo rompe
+    for _, m in ipairs({ { 'gunboat', { gun = 'aim' }, 11 }, { 'searchlight', { mount = 'up', swing = 30, period = 4 }, 1 } }) do
+        local lv = ocean(40, nil, nil, { { type = m[1], col = 18, row = m[3], props = m[2] } })
+        local e, pa = named(lv, m[1]), player(lv, 14 * T, 5 * T)
+        local down = false
+        step(lv, 14, function()
+            pa:grantEffect('racket')
+            pa.x, pa.y, pa.vx, pa.vy = (m[1] == 'gunboat' and 14 or 17.5) * T, 5 * T, 0, -200
+            down = not e.alive or e.SPECIAL_DEATH[e.state] or e.state == 'dead' or e.state == 'broken'
+            return down
+        end)
+        check('raqueta', down and pa.hp == pa.hpMax, ('%s: su propio disparo lo rompe=%s'):format(m[1], tostring(down)))
+    end
+end
+
+-- El flotador: rebota en todos los fondos de la campaña; en el vacío del Valle y en la cantera, no
+function cases.flotador()
+    local out = {}
+    local ok = true
+    for _, mud in ipairs({ true, 'sand', 'snow', 'ice', 'sea' }) do
+        local lv = ocean(40); lv.mud = mud
+        local pa = player(lv, 10 * T, 6 * T)
+        pa:grantEffect('float')
+        local bounce, caught = 0, false
+        local was = 1
+        step(lv, 4, function()
+            if pa.inMud or pa.iceBlock then caught = true end
+            if pa.vy < -200 and was >= 0 then bounce = bounce + 1 end
+            was = pa.vy
+        end)
+        ok = ok and bounce >= 1 and not caught and pa.hp == pa.hpMax
+        out[#out + 1] = ('%s %d'):format(tostring(mud), bounce)
+    end
+    local lv = ocean(40); lv.mud = nil
+    local pa = player(lv, 10 * T, 6 * T)
+    pa:grantEffect('float')
+    step(lv, 3, function() return pa.hp < pa.hpMax end)
+    check('flotador', ok and pa.hp == pa.hpMax - 1, ('rebotes en 4 s: %s; sin fondo que rebote (el Valle), quita 1=%s'):format(table.concat(out, ', '), tostring(pa.hp == pa.hpMax - 1)))
+end
+
+local ORDER = { 'aleteo', 'ventana', 'pilar', 'fondo', 'soporte', 'reaparece', 'exclusivo', 'normal', 'carga', 'ataque', 'jaula', 'lanzarredes', 'lanzarredes_techo', 'muro', 'lodo', 'hundirse', 'burbuja', 'explosion', 'movedizas', 'tormenta', 'racha', 'cortina', 'suave', 'espejismo', 'nieve', 'resina', 'goteron', 'serreria', 'paraguas', 'jabon', 'nieve_honda', 'hielo', 'pinchos', 'costra', 'ventisca', 'granizo', 'foco', 'senuelo', 'carga_plena', 'tundra_apoyada', 'mar', 'pez', 'tromba', 'barco', 'espuma', 'raqueta', 'flotador', 'liana', 'farol', 'powerups', 'etapa', 'etapa_arriba', 'motas', 'cargas' }
 function love.load()
     local only = os.getenv('CASE')
     if os.getenv('SEED') then math.randomseed(tonumber(os.getenv('SEED'))) end
