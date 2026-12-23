@@ -157,4 +157,4 @@ bot neither jumps in place (≤ 3 jump sounds within 32 px in 3 s) nor trembles 
   The finale no longer smashes the screen (it contradicted the ending, where the Reflection goes back into the mirror):
   the Mirror flies back INTO its whole mirror (`screen_crack.png` and its generator removed). Music rebuilt
   (`credits_music.py`, 191.78 s); verified by numbers only, not listened to. Not watched by the user yet.
-- 0.6.14: the libraries block (`nieve`) also credits Friday Night Funkin' (rhythm timing, Apache 2.0): [groovecrab](../bosses/groovecrab.md#the-rhythm-duel-the-users-idea-2026-11-01).
+- 0.6.14: the libraries block (`nieve`) also credits Friday Night Funkin' (the rhythm duel's timing, Apache 2.0): [groovecrab](../bosses/groovecrab.md#the-rhythm-duel-the-users-idea-2026-11-01).

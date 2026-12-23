@@ -13,6 +13,7 @@ local AXES = { leftx = { 1, 4 }, lefty = { 3, 2 } }   -- { carril en negativo, e
 local AXIS_ON, AXIS_OFF = 0.5, 0.3              -- (pulsa al pasar de ON; no vuelve a pulsar hasta bajar de OFF)
 
 local queue = {}
+local axisNow = { leftx = 0, lefty = 0 }        -- lo último de cada eje
 local held = {}                                 -- carriles que la palanca tiene pulsados
 
 local function dropStale(now)
@@ -29,13 +30,19 @@ function I.key(k) push(KEYS[k]) end
 function I.button(joystick, b)
     if Input.isPad(joystick) then push(BUTTONS[b]) end
 end
+-- (en diagonal solo cuenta el eje que más se inclina: la otra flecha sería una pulsación suelta, que cuesta)
 function I.axis(joystick, axis, value)
-    local lanes = AXES[axis]
-    if not (lanes and Input.isPad(joystick)) then return end
-    for i, lane in ipairs(lanes) do
-        local v = (i == 1) and -value or value
-        if v >= AXIS_ON and not held[lane] then held[lane] = true; push(lane)
-        elseif v < AXIS_OFF then held[lane] = nil end
+    if not (AXES[axis] and Input.isPad(joystick)) then return end
+    axisNow[axis] = value
+    local other = axis == 'leftx' and 'lefty' or 'leftx'
+    if joystick.getGamepadAxis then axisNow[other] = joystick:getGamepadAxis(other) end     -- (su evento puede venir detrás)
+    for ax, lanes in pairs(AXES) do
+        local rival = math.abs(axisNow[ax == 'leftx' and 'lefty' or 'leftx'])
+        for i, lane in ipairs(lanes) do
+            local v = (i == 1) and -axisNow[ax] or axisNow[ax]
+            if v < AXIS_OFF then held[lane] = nil
+            elseif v >= AXIS_ON and v > rival and not held[lane] then held[lane] = true; push(lane) end
+        end
     end
 end
 -- (coordenadas lógicas; en las bandas de los lados, el carril de ese lado)

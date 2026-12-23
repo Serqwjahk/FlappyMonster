@@ -325,6 +325,7 @@ end
 function AdventureState:pause() if self.bossTest then self.bossTest:pause(true) end end
 -- Al volver de la pausa la música sigue donde estaba (no se reinicia)
 function AdventureState:resume()
+    require('src/ui/RhythmInput').clear()          -- (la pulsación que cierra la pausa no es una nota del duelo de ritmo)
     if self.bossTest then self.bossTest:pause(false) end
     if not Sound.resumeAll() then Sound.playMusic('level') end
 end
@@ -695,12 +696,13 @@ function AdventureState:update(dt)
     if not self.demo then require('src/audio/GravityAudio').update(self.level, self.player, dt) end
     -- HIT-STOP: unos fotogramas congelado tras un golpe fuerte (src/ui/HitStop.lua); la música sigue
     if HitStop.step(dt) and not self.demo then return end
-    -- El duelo de ritmo del Cangrejo Groove (lo juega el jugador; el jefe decide el resto)
-    RhythmDuel.update(dt, self.level, self.player, function(bar, acc, failed)
+    -- El duelo de ritmo del Cangrejo Groove (lo juega el jugador; el jefe decide el resto). En la demo de los menús no:
+    -- vaciaría la cola de pulsaciones, que ahí es de la pantalla de calibrar
+    if not self.demo then RhythmDuel.update(dt, self.level, self.player, function(bar, acc, failed)
         for _, e in ipairs(self.level.liveEntities or {}) do
             if e.duelReport then e:duelReport(self.player, bar, acc, failed) end
         end
-    end)
+    end) end
     -- ── Game over ─────────────────────────────────────────────────────────────
     if self.dead then
         self.timeScale = self.timeScale + (0.7 - self.timeScale) * 2 * dt

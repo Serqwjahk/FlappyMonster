@@ -658,13 +658,18 @@ local function run()
         S.rhythmOffset, S.muted = 30, false
         local function onRow() local st = top(); local t = st.tab and RowsM.TABS[st.tab]; local r = t and t.rows[st.row]; return r and r.id == 'rhythmCalibrate' end
         gStateMachine:change('settings', { tab = 'audio', row = 'rhythmCalibrate' }); wait(0.4)
-        local fromRow, opened, back, saved, quiet = onRow(), false, false, false, false
+        local fromRow, opened, back, saved, quiet, tapped = onRow(), false, false, false, false, false
         if fromRow then
             top():_go(); wait(0.5)
             local c = top()
             opened = name(c) == 'RhythmCalibrateState' and c.phase == 'play'
             if opened then
                 shot('calibrar')
+                -- un toque de verdad (evento → cola → pantalla) con el nivel de fondo en marcha: no se lo puede comer
+                c.src:seek(3); wait(0.1)
+                love.keypressed('left', 'left', false); wait(0.05)
+                love.keypressed('d', 'd', false); wait(0.05)
+                tapped = #c.taps == 2
                 c:leave(); wait(0.4)
                 back = onRow() and S.rhythmOffset == 30
                 top():_go(); wait(0.2)
@@ -680,8 +685,12 @@ local function run()
             end
         end
         S.muted, S.rhythmOffset = keepM, keepO; S.save()
-        check('calibrar', fromRow and opened and back and saved and quiet, ('fila=%s abre=%s · salir no cambia nada=%s · acabar guarda=%s · silenciado avisa=%s'):format(
-            tostring(fromRow), tostring(opened), tostring(back), tostring(saved), tostring(quiet)))
+        -- (y en un nivel: la pulsación que cierra la pausa no llega al duelo)
+        RI.clear(); RI.key('left')
+        pcall(require('src/states/adventure/AdventureState').resume, {})
+        local resumed = #RI.take() == 0
+        check('calibrar', fromRow and opened and tapped and resumed and back and saved and quiet, ('fila=%s abre=%s · toques=%s · reanudar vacía la cola=%s · salir no cambia nada=%s · acabar guarda=%s · silenciado avisa=%s'):format(
+            tostring(fromRow), tostring(opened), tostring(tapped), tostring(resumed), tostring(back), tostring(saved), tostring(quiet)))
     end
     -- EL EDITOR DE LOS CONTROLES TÁCTILES (0.5.207, docs/design/touch-editor.md): desde CONTROLES; arrastrar la cruceta la
     -- mueve, la barra de TAMAÑO la agranda, la de OPACIDAD baja; LISTO guarda (options.cfg) y vuelve a esa fila;

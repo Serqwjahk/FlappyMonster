@@ -21,7 +21,7 @@ local R = {}
 local cur                                   -- el duelo en curso
 local chartData
 local sprites
-local blocked = false                       -- el menú de pausa abierto (online el duelo sigue): las flechas son del menú
+local wasBlocked = false                    -- el fotograma anterior estaba el menú de pausa abierto (`blocked` en R.update)
 local BOUNCE = 0.06                         -- s tras acertar en que la misma flecha no castiga (teclas gastadas que rebotan)
 local SPLASH_T = 0.16                       -- s del impacto al acertar
 local SWING = 150                           -- % del medidor que se pierde fallándolas todas en una duración entera (por eso acaba a 1/3)
@@ -85,7 +85,7 @@ end
 function R.current() return cur end
 -- ¿Hay un duelo en marcha? (también en el compás de aviso)
 function R.playing() return cur ~= nil and cur.playing and not cur.done end
-function R.setBlocked(on) blocked = on == true end
+
 
 -- La pose del monstruo: acierto (ok) o fallo de la flecha `lane`; online, también se manda (c.onPose)
 local function setPose(c, lane, ok)
@@ -103,7 +103,7 @@ function R.hides(level, x, y)
     return cur ~= nil and cur.boss.duelLive ~= nil and cur.boss:duelLive()
         and require('src/world/systems/BossZones').frozenAt(level, x, y) == true
 end
-function R.reset() cur = nil; blocked = false; RhythmInput.clear() end
+function R.reset() cur = nil; wasBlocked = false; RhythmInput.clear() end
 
 -- El reloj: la posición real de la música si suena (y cuadra con el del jefe); si no, el del jefe
 local function audioTime(c)
@@ -177,7 +177,9 @@ end
 
 -- Cada frame. `report(bar, acc, failed)` da el resultado una vez. `who` = el jugador local. `onPose(lane, ok)`: cada
 -- acierto y fallo (online, para los demás)
-function R.update(dt, level, who, report, press, onPose)
+-- `blocked`: el menú de pausa está abierto (online el duelo sigue detrás): las pulsaciones son del menú, también la que
+-- lo cierra. Es un argumento, no un estado: así no se queda puesto al salir de la partida
+function R.update(dt, level, who, report, press, onPose, blocked)
     local boss, info
     for _, z in ipairs(level and level.bossZones or {}) do
         for _, b in ipairs(z.bosses or {}) do
@@ -218,7 +220,8 @@ function R.update(dt, level, who, report, press, onPose)
         c.gain = c.lose * (1 - c.cfg.failAt) / c.cfg.failAt
         logLine(c, 'entra_tarde')
     end
-    if blocked or not c.playing or c.done then RhythmInput.clear() end
+    if blocked or wasBlocked or not c.playing or c.done then RhythmInput.clear() end
+    wasBlocked = blocked == true
     if c.playing and not c.done then
         if press then press() else readInput(c, dt) end
         -- Las que ya pasaron

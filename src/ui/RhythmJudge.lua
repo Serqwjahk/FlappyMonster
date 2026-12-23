@@ -32,10 +32,11 @@ local function median(t)
     local n = #t
     return n % 2 == 1 and t[(n + 1) / 2] or (t[n / 2] + t[n / 2 + 1]) / 2
 end
-J.MIN_TAPS, J.MAX_SPREAD = 12, 0.04
+J.MIN_TAPS, J.MAX_SPREAD, J.MAX_DELAY = 12, 0.04, 0.25
 
 -- CALIBRAR: `taps` = momentos (s de la pista) en que se tocó, con un clic cada `beat` s → el retardo en ms enteros
--- (Settings.rhythmOffset: + = se oye o se pulsa tarde); o nil y por qué: 'few' (pocos toques), 'uneven' (muy irregulares).
+-- (Settings.rhythmOffset: + = se oye o se pulsa tarde); o nil y por qué: 'few' (pocos toques), 'uneven' (muy irregulares), 'far'
+-- (cerca de medio clic no se sabe si es tarde o pronto: 320 ms tarde se guardaría como 280 pronto).
 -- Con la mediana, un par de toques perdidos no lo mueven
 function J.calibrate(taps, beat)
     if #taps < J.MIN_TAPS then return nil, 'few' end
@@ -44,7 +45,8 @@ function J.calibrate(taps, beat)
     local m = median(errs)
     for i, e in ipairs(errs) do devs[i] = math.abs(e - m) end
     if median(devs) > J.MAX_SPREAD then return nil, 'uneven' end
-    return math.max(-300, math.min(300, math.floor(m * 1000 + 0.5)))
+    if math.abs(m) > J.MAX_DELAY then return nil, 'far' end
+    return math.floor(m * 1000 + 0.5)
 end
 
 return J

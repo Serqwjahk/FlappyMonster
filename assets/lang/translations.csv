@@ -436,6 +436,7 @@ calib.tap,"Escucha los 4 primeros clics y toca una flecha, el espacio o la panta
 calib.done,Listo. Ajuste guardado: {ms} MS,Done. Setting saved: {ms} MS,
 calib.uneven,Los toques fueron muy irregulares. No se ha cambiado nada: prueba otra vez,Your taps were too uneven. Nothing was changed: try again,
 calib.few,Faltaron toques. No se ha cambiado nada: prueba otra vez,Not enough taps. Nothing was changed: try again,
+calib.far,El retardo es demasiado grande para medirlo. Ajústalo a mano en AUDIO,The delay is too large to measure. Set it by hand under AUDIO,
 calib.muted,El sonido está silenciado. Actívalo en AUDIO para calibrar,Sound is muted. Turn it on under AUDIO to calibrate,
 calib.again,REPETIR,AGAIN,
 calib.back,VOLVER,BACK,
