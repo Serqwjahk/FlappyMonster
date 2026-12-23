@@ -80,6 +80,7 @@
     { "id": "pinechopper_boss",  "name": "¡Árbol Va!",        "intro": "bosses/pinechopper_boss_intro.ogg",  "loop": "bosses/pinechopper_boss_loop.ogg",  "level": false, "boss": true, "volume": 0.64 },
     { "id": "icebreaker_boss",   "name": "¡Avante Toda!",     "intro": "bosses/icebreaker_boss_intro.ogg",   "loop": "bosses/icebreaker_boss_loop.ogg",   "level": false, "boss": true, "volume": 0.64 },
     { "id": "evil_monster_boss", "name": "Ajuste de Cuentas", "intro": "bosses/evil_monster_boss_intro.ogg", "loop": "bosses/evil_monster_boss_loop.ogg", "level": false, "boss": true, "volume": 0.63 },
+    { "id": "evil_duel_boss",    "name": "Cara a Cara",       "intro": "bosses/evil_duel_boss_intro.ogg",    "loop": "bosses/evil_duel_boss_loop.ogg",    "level": false, "boss": true, "volume": 0.64 },
     { "id": "energyfalls",      "name": "Energy Falls", "intro": "bosses/energyfalls_intro.ogg", "loop": "bosses/energyfalls_loop.ogg", "level": false, "boss": true, "volume": 0.63 },
     { "id": "groove",           "name": "El Groove",    "intro": "bosses/groove_intro.ogg", "loop": "bosses/groove_loop.ogg", "level": false, "boss": true, "volume": 0.49 },
     { "id": "crab_mashup",      "name": "Mashup de Cangrejos", "intro": "bosses/crab_mashup_intro.ogg", "loop": "bosses/crab_mashup_loop.ogg", "level": false, "boss": true, "volume": 0.50 },

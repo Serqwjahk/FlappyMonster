@@ -601,7 +601,7 @@ function cases.duelo()
         return boss.state == 'd_idle'
     end, ctrl, holdAt(pa, 18 * T, 5 * T))
     check('duelo', table.concat(order, ' ') == 'p2_break p2_fall p2_rise d_idle' and open and during and pa.hp == 3, table.concat(order, ' → ') .. ('; la zona sigue en pelea=%s, no se le toca=%s, nadie sale herido=%s'):format(tostring(open), tostring(during), tostring(pa.hp == 3)))
-    check('duelo', music[1] == 'tuffi' and music[2] == BossZones.SILENCE and music[3] == 'evil_monster_boss' and boss.hp == 9 and boss.hpMax == 9 and boss.outerW < 100, ('música %s; otra barra: %d/%d; su cuerpo, %.0fx%.0f'):format(table.concat(music, ' → '), boss.hp, boss.hpMax, boss.outerW, boss.outerH))
+    check('duelo', music[1] == 'tuffi' and music[2] == BossZones.SILENCE and music[3] == 'evil_duel_boss' and boss.hp == 9 and boss.hpMax == 9 and boss.outerW < 100, ('música %s; otra barra: %d/%d; su cuerpo, %.0fx%.0f'):format(table.concat(music, ' → '), boss.hp, boss.hpMax, boss.outerW, boss.outerH))
     -- la baraja entera, sin quedarse atascado, y siempre dentro de la arena
     for _, half in ipairs({ false, true }) do
         clear(es); boss.hp = half and 4 or 9; boss.step = 0; boss:toIdle(); pa.invT = 999

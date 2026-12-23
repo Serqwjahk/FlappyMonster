@@ -75,7 +75,7 @@ He is small and fast, and he stops everything with the umbrella (`shieldT`, a cl
 ## The stage
 
 `oceano_armatoste`, `bossPar` 240 (130 before the duel): 6 gaps with one tide, two fish, one gunboat and one waterspout, 3 charges, 1 food, 6 motes. Then the arena (one screen) over the quarry, and the goal.
-Music: `flappy_oceano` "Tierra a la Vista" on the way; `tuffi` against the machine, which the user reserved for the final battle; silence while it falls; `evil_monster_boss` in the duel.
+Music: `flappy_oceano` "Tierra a la Vista" on the way; `tuffi` against the machine, which the user reserved for the final battle; silence while it falls; `evil_duel_boss` in the duel.
 
 ## SP / server / client
 
@@ -105,3 +105,5 @@ Shared simulation. Drawn from `state`, `deadTimer`, `x, y` and `netPackExtra` (l
 - 0.6.45, the user after playing it: "El boss final, literalmente boss final es increiblemente facil, casi ni hace nada, facilmente el boss mas facil del juego", and three proposals, all built: (a) "que la bomba no haga
   daño, lo noquea y pone debilitado (para golpearlo) pero no le hace daño" · (b) "Más ataques, solo tiene 3 creo" → nets, logs and gale, and shorter rests · (c) "al igual que los bosses finales del modo
   aventura propongo que el evil monster tenga una fase 2 "diferente"" → the duel. **The new version has not been played by the user yet.**
+- 0.6.46, the duel's own music. The user: "Para el tema de la fase 2 del boss propongo un remix (mas remixeado que el que ya se usa para el evil boss en el modo aventura) de el tema del evil monster en el modo aventura y tuffi."
+  → `evil_duel_boss` "Cara a Cara" (0.6.45 used `evil_monster_boss`), by a fresh agent, checked by numbers only. **Waiting for the user's verdict** (version A installed, B in the previews).

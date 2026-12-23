@@ -13,7 +13,7 @@
 --   CHATARRA ('d_junk')     silba y le devuelven su máquina: trozos con marca y un hueco (traps/junklob.lua); él sigue a lo suyo
 -- Vencido, lo de siempre: el paraguas se le da la vuelta y cae a la cantera (AR.fallStep).
 -- Lo que se dibuja sale de state + deadTimer + x, y + lo que añade a netPackExtra (`duel`, el camino `path`, `swingT`, `shieldT`).
--- Arte: pack-Sheet, brolly-Sheet (tools/art/bosses/make_armatoste.py), ×6. Música: 'evil_monster_boss'.
+-- Arte: pack-Sheet, brolly-Sheet (tools/art/bosses/make_armatoste.py), ×6. Música: 'evil_duel_boss'.
 return function(AR, C)
 local T, Entity, Boss, Machine, imgs, clamp, toward = C.T, C.Entity, C.Boss, C.Machine, C.imgs, C.clamp, C.toward
 local TP, rad = TILE_PX, math.rad
@@ -21,7 +21,7 @@ local S = 6
 
 local HOLD = { p2_break = true, p2_fall = true, p2_rise = true }
 AR.P2_HOLD = HOLD
-AR.DUEL_MUSIC = 'evil_monster_boss'
+AR.DUEL_MUSIC = 'evil_duel_boss'
 -- (en el cuadro de pack-Sheet, 29x27: el piloto con su esquina en (10, 10); la entidad es el centro del piloto)
 local D_ART = { cx = 14.5, cy = 18, s = S }
 local D_CABIN = { { 11, 10, 7, 15 }, { 17, 16, 6, 8 } }

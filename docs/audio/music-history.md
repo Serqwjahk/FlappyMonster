@@ -1498,3 +1498,42 @@ number of bars (about 6-8 s).
   Attacks of phrase A: at most 73 % (`pradera_2`); 50 / 60 / 53 / 70 % with the Swamp, the Desert, the Taiga and the Tundra.
 - **Fixed on the way:** 50 ms of near silence (−35 dB) at the end of each call of the shanty, before the answer: the bass now walks into the next bar.
 - **Verified by numbers and by reading the score; NOT listened to.**
+
+### `evil_duel_boss` "Cara a Cara" (2026-12-23): the duel, part 2 of the Flappy campaign's final boss (waiting for the user's verdict)
+
+- **Brief** (the user): "Para el tema de la fase 2 del boss propongo un remix (mas remixeado que el que ya se usa para el evil boss en el modo aventura) de el tema del evil monster en el modo aventura y tuffi." It starts after 2.6 s of
+  silence, as the Evil Monster rises in person from the quarry; part 1 is fought to `tuffi`. Composed by a fresh agent (`tools/music/armatoste_duelo.py`). `evil_monster_boss` is untouched.
+- **How the two are fused.** (1) THE HINGE: both themes pass through the same neighbour note, B♭-A in D minor (tuffi ends its bars 2 and 3 on it, Persecución starts its bar 2 with it), so one runs into the other. (2) A's HOOK: D D F D **C** B♭ A |
+  B♭ A G A **F** = Persecución's RHYTHM (four 8ths, a long note, two 8ths) with tuffi's NOTES (root-3rd-7th and the B♭-A fall); bars 3-4 answer in tuffi's 3+3+2 with Persecución's notes. (3) B's hook is the reverse: tuffi's rhythm, Persecución's notes.
+- **Form** (D minor, 175 BPM, 8 + 80 bars; times of the preview):
+
+  | Time | Section | From each theme |
+  |---|---|---|
+  | 0:00 | intro 8 | rotor and la llamada (0:01.4); the hinge, slow; the hook |
+  | 0:11 0:22 | A · A2 | the hook; in bar 5 of A2 the head of Persecución with its own notes (7 notes) |
+  | 0:33 | B the rally | circle of fifths: tuffi's cell one bar, Persecución's head the next; from bar 5 the same circle at DOUBLE speed, half a bar each |
+  | 0:44 | C chorus | a line that climbs a step per bar (D E F G), with the long-step-fall of Persecución's bridge, over tuffi's chords; tuffi's tune sings under it, an octave below; the user's bass in bar 4 |
+  | 0:55 | S the snigger | stop-time: tuffi's cell as three hits, then he tiptoes (xylophone, pizzicato) |
+  | 1:06 | H in person | half time: the hook at half speed; the dark turn, E♭ (♭II) |
+  | 1:17 | E the staircase | Persecución's alarm in groups of three, then its head; D G A B♭ B: the B7 opens the key lift |
+  | 1:28 | C2, in E minor | the two say their names bar by bar (tuffi / Persecución), then close together |
+  | 1:39 | C3, in E minor | the climax: the chorus line over tuffi's tune |
+  | 1:50 | R | E minor is the ii of D: Em7 A7 and home; ends exactly like the intro |
+
+- **A "a_cara"** (installed): pulse + saw, Persecución's engine and bass. **B "del_reves"**: trumpet lead, broken drums and 3+3+2 bass, tuffi leads the hook, C and C2 with the chorus line below it, and C3 turns the counterpoint over. A is
+  installed because the user has always chosen the chip lead, and because B's choruses state tuffi's tune almost as written, so it is less of a remix.
+- **How much is shared, note for note** (share of the melody inside runs of 6 or more notes with the same intervals AND rhythm, in any key / longest run):
+
+  | Melody | Persecución | tuffi | Ajuste de Cuentas |
+  |---|---|---|---|
+  | Ajuste de Cuentas | 51 % / 134 | 4 % / 16 | |
+  | Cara a Cara A | 2 % / 7 | 6 % / 8 | 6 % / 8 |
+  | Cara a Cara B | 0 % / 5 | 17 % / 32 | 10 % / 17 |
+
+  Not counted there: the second voice of the choruses, which IS tuffi's tune (76 % in A), on purpose and under the melody.
+- **Numbers (A / B):** melody chord tones 91 / 92 %, by step 38 / 31, repeated 5 / 4, long 27 / 22, off the beat 40 / 43 % (under the guide's 56). No long non-chord note, no clash with the melody nor between accompaniment voices. Energy: lead 19 / 18 %,
+  drums 47 / 46, bass 23 / 22. Voice over accompaniment (300-4000 Hz) +1.8 to +4.5 dB / +0.9 to +4.6. Loop −10.1 LUFS, volume 0.64 → −13.9 in game; no clipped sample, exact lengths; the seam like the other bosses'.
+- **Accepted flags:** four notes in S that enter by step after a rest. In B, the 8ths of the user's own melody that pass outside the chord.
+- **Fixed on the way:** the second voice was only 2.7 dB under the melody (now 5.6 in A); its B♭ rubbed against the choir and the bass on A7 and Dm7 (two bars of tuffi end differently there); a guitar fifth (B) under a half-diminished
+  chord (B♭); 50 ms near silences in S; the lift ended with the names section an octave lower than the chorus before it, so the two were swapped and the highest section is the last.
+- **Verified by numbers and by reading the score; NOT listened to.** To judge by ear: whether both themes are recognised, whether the chorus sounds like one piece or like two tunes at once, the entry into E minor and the way back.

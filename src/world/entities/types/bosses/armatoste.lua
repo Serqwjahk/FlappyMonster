@@ -21,7 +21,7 @@
 -- Estados: dormant → intro → ready → stand → <ataque> → stand …; (bomba devuelta) → stalled → recover → stand;
 --          (sin vida) → p2_break → p2_fall → p2_rise → d_idle → <d_…> → d_idle …; → dying_hold → fleeing → dead.
 -- Lo que se dibuja sale de state + deadTimer + x, y + netPackExtra (`ang`, `laneY`, `gap`).
--- Arte: assets/images/bosses/armatoste/ (tools/art/bosses/make_armatoste.py, con sus anclas), ×6, mirando a la IZQUIERDA. Música: 'tuffi'; en el duelo, 'evil_monster_boss'.
+-- Arte: assets/images/bosses/armatoste/ (tools/art/bosses/make_armatoste.py, con sus anclas), ×6, mirando a la IZQUIERDA. Música: 'tuffi'; en el duelo, 'evil_duel_boss'.
 local Entity  = require 'src/world/entities/base/Entity'
 local Boss    = require 'src/world/entities/base/Boss'
 local Machine = require 'src/world/entities/base/EvilMachine'
