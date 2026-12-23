@@ -5,6 +5,7 @@
 -- primero en la carpeta de guardado y require 'settings' cargaría este archivo.
 
 local Lang = require 'src/core/Lang'
+local Bindings = require 'src/core/Bindings'
 
 local Settings = { language = Lang.DEFAULT, onlineName = '', rhythmOffset = 0, showPerf = false, cpuBoost = true,
                    musicVol = 10, sfxVol = 10, muted = false, swapAB = false, wheelToggle = false, rumble = true, hitStop = true, deathCause = true, shake = true, flashes = true, signText = 'normal', cbSymbols = false, tutorialOffered = false,
@@ -33,6 +34,7 @@ function Settings.load()
                 Settings.hitStop = data.hitStop ~= false              -- (congelar los golpes fuertes: src/ui/HitStop.lua)
                 Settings.deathCause = data.deathCause ~= false        -- (el aviso de la muerte: src/ui/DeathBanner.lua)
                 Settings.touchLayout = Settings.cleanTouch(data.touchLayout)   -- (los controles táctiles a su gusto: el editor)
+                Bindings.load(data.bindings)                          -- (teclas y botones a su gusto: src/core/Bindings.lua)
                 -- (ACCESIBILIDAD: temblor de pantalla, destellos — src/fx/Flash.lua —, letras de los carteles, símbolos ON/OFF)
                 Settings.shake = data.shake ~= false
                 Settings.flashes = data.flashes ~= false
@@ -82,6 +84,7 @@ function Settings.apply()
     local S, I = rawget(_G, 'Sound'), rawget(_G, 'Input')
     if S and S.setVolumes then S.setVolumes(Settings.musicVol / 10, Settings.sfxVol / 10) end
     if I and I.setSwapAB then I.setSwapAB(Settings.swapAB) end
+    if I and I.rebind then I.rebind() end
     love.audio.setVolume(Settings.muted and 0 or 1)
     require('src/core/Switch2').setBoost(Settings.cpuBoost ~= false)
 end
@@ -94,9 +97,9 @@ end
 function Settings.save()
     local bl = {}
     for _, n in ipairs(Settings.blocked or {}) do bl[#bl + 1] = string.format('%q', n) end
-    local s = string.format('return { language = %q, onlineName = %q, rhythmOffset = %d, showPerf = %s, cpuBoost = %s, musicVol = %d, sfxVol = %d, muted = %s, swapAB = %s, wheelToggle = %s, rumble = %s, hitStop = %s, deathCause = %s, shake = %s, flashes = %s, signText = %q, cbSymbols = %s, edge = %s, tutorialOffered = %s, touchLayout = %s, blocked = { %s } }\n',
+    local s = string.format('return { language = %q, onlineName = %q, rhythmOffset = %d, showPerf = %s, cpuBoost = %s, musicVol = %d, sfxVol = %d, muted = %s, swapAB = %s, wheelToggle = %s, rumble = %s, hitStop = %s, deathCause = %s, shake = %s, flashes = %s, signText = %q, cbSymbols = %s, edge = %s, tutorialOffered = %s, touchLayout = %s, bindings = %s, blocked = { %s } }\n',
         Settings.language, Settings.onlineName, Settings.rhythmOffset or 0, tostring(Settings.showPerf == true), tostring(Settings.cpuBoost ~= false),
-        Settings.musicVol, Settings.sfxVol, tostring(Settings.muted == true), tostring(Settings.swapAB == true), tostring(Settings.wheelToggle == true), tostring(Settings.rumble ~= false), tostring(Settings.hitStop ~= false), tostring(Settings.deathCause ~= false), tostring(Settings.shake ~= false), tostring(Settings.flashes ~= false), Settings.signText == 'large' and 'large' or 'normal', tostring(Settings.cbSymbols == true), (Settings.edge == 'shader' or Settings.edge == 'simple') and string.format('%q', Settings.edge) or 'nil', tostring(Settings.tutorialOffered == true), touchString(Settings.touchLayout), table.concat(bl, ', '))
+        Settings.musicVol, Settings.sfxVol, tostring(Settings.muted == true), tostring(Settings.swapAB == true), tostring(Settings.wheelToggle == true), tostring(Settings.rumble ~= false), tostring(Settings.hitStop ~= false), tostring(Settings.deathCause ~= false), tostring(Settings.shake ~= false), tostring(Settings.flashes ~= false), Settings.signText == 'large' and 'large' or 'normal', tostring(Settings.cbSymbols == true), (Settings.edge == 'shader' or Settings.edge == 'simple') and string.format('%q', Settings.edge) or 'nil', tostring(Settings.tutorialOffered == true), touchString(Settings.touchLayout), Bindings.string(), table.concat(bl, ', '))
     pcall(love.filesystem.write, FILE, s)
 end
 

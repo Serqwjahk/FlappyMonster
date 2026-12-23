@@ -1,5 +1,6 @@
 -- input.lua
 local baton = require 'libs/baton'
+local Bindings = require 'src/core/Bindings'
 local Input = {}
 
 local osName   = love.system.getOS()
@@ -20,23 +21,15 @@ local controls = {
     nav_left  = {'key:left',  'button:dpleft',  'axis:leftx-'},
     nav_right = {'key:right', 'button:dpright', 'axis:leftx+'},
     confirm   = {'key:return', 'button:b'},
-    -- Aventura
-    move_left  = {'key:left',  'key:a', 'button:dpleft',  'axis:leftx-'},
-    move_right = {'key:right', 'key:d', 'button:dpright', 'axis:leftx+'},
-    -- (ARRIBA ya no salta desde 0.5.68: es COGER / LANZAR — el usuario —; saltar = espacio y el botón de salto)
-    jump       = {'key:space', 'button:b'},
-    grab       = {'key:up', 'key:w', 'button:dpup', 'axis:lefty-'},
-    crouch     = {'key:down', 'key:s', 'button:dpdown', 'axis:lefty+'},
-    -- Linterna (niveles a oscuras): encender / apagar
-    light      = {'key:f', 'button:x'},
-    -- CORRER (mantener; 0.5.190, el usuario: «Shift para correr, F la linterna; en el mando el otro botón»)
-    run        = {'key:lshift', 'key:rshift', 'button:y'},
-    -- Ataque ESPECIAL (niveles Flappy: gasta la carga de aleteo — src/player/PlayerFlight.lua —; el hombro izquierdo queda
-    -- para la rueda rápida de los power-ups)
-    special    = {'key:x', 'key:k', 'button:rightshoulder'},
-    -- La RUEDA RÁPIDA de los power-ups (src/states/adventure/WheelState.lua): mantener, apuntar y soltar; 1–6 = el tipo de
-    -- esa posición de la rueda directamente
-    wheel      = {'key:q', 'key:tab', 'button:leftshoulder'},
+    -- El botón SECUNDARIO de los menús ({alt} / {diff} / {del} en las ayudas): fijo, aunque la linterna cambie de tecla
+    alt       = {'key:f', 'button:x'},
+    -- El NIVEL: aquí solo la palanca; las teclas y los botones, de src/core/Bindings.lua (Input.rebind los pone)
+    move_left  = {'axis:leftx-'},
+    move_right = {'axis:leftx+'},
+    grab       = {'axis:lefty-'},
+    crouch     = {'axis:lefty+'},
+    jump = {}, run = {}, light = {}, special = {}, wheel = {},
+    -- 1–6 = el tipo de esa posición de la rueda directamente
     -- PESTAÑAS de la configuración (src/states/menu/SettingsState.lua): usan teclas del juego, pero en un menú no chocan
     tab_prev   = {'key:q', 'button:leftshoulder'},
     tab_next   = {'key:e', 'key:tab', 'button:rightshoulder'},
@@ -49,20 +42,17 @@ local labelsConsole = {
     flap       = "[A]",    pause     = "[+]",     resume    = "[B]",
     back       = "[B]",    nav_up    = "[^]",     nav_down  = "[v]",
     nav_left   = "[<]",    nav_right = "[>]",     confirm   = "[A]",
-    move_left  = "[<]",    move_right= "[>]",     jump      = "[A]",
-    crouch     = "[v]",    light     = "[Y]",    grab      = "[^]",
-    special    = "[R]",      wheel     = "[L]",      run       = "[X]",
-    tab_prev   = "[L]",      tab_next  = "[R]",
+    alt        = "[Y]",    tab_prev  = "[L]",     tab_next  = "[R]",
 }
 local labelsPC = {
     flap       = "[Space]", pause  = "[Esc]",   resume = "[Enter]",
     back       = "[Esc]",   nav_up  = "[^]",    nav_down  = "[v]",
     nav_left   = "[<]",     nav_right= "[>]",   confirm   = "[Enter]",
-    move_left  = "[<]",     move_right= "[>]",  jump      = "[Space]",
-    crouch     = "[Down]",  light = "[F]",      grab      = "[Up]",
-    special    = "[X]",     wheel  = "[Q]",     run   = "[Shift]",
-    tab_prev   = "[Q]",     tab_next = "[E]",
+    alt        = "[F]",     tab_prev   = "[Q]",     tab_next = "[E]",
 }
+
+local LEVEL = {}
+for _, a in ipairs(Bindings.LEVEL) do LEVEL[a] = true end
 
 -- ¿Se está usando un mando? (el último aparato tocado; en la Switch, siempre que no sea el táctil)
 function Input.usingPad()
@@ -79,7 +69,12 @@ function Input.label(action)
         local L = require 'src/core/Lang'
         if L.has('keys.touch_' .. action) then return L('keys.touch_' .. action) end
     end
-    local t = Input.usingPad() and labelsConsole or labelsPC
+    local pad = Input.usingPad()
+    if LEVEL[action] then                       -- (las del nivel, las que tenga puestas: la primera)
+        local kind = pad and 'button' or 'key'
+        return Bindings.name(kind, Bindings.get(action, kind)[1])
+    end
+    local t = pad and labelsConsole or labelsPC
     return t[action] or ("[" .. action .. "]")
 end
 
@@ -94,12 +89,12 @@ function Input.hints()
     hintPad, hintLang = pad, lang
     if pad then
         hintCache = { pause = labelsConsole.pause, ok = labelsConsole.confirm, back = labelsConsole.back, arrows = L('keys.dpad'), lr = '[<][>]',
-                      ud = '[^][v]', up = '[^]', down = '[v]', diff = labelsConsole.light, del = labelsConsole.light,
-                      alt = labelsConsole.light, left = '[<]', right = '[>]' }
+                      ud = '[^][v]', up = '[^]', down = '[v]', diff = labelsConsole.alt, del = labelsConsole.alt,
+                      alt = labelsConsole.alt, left = '[<]', right = '[>]' }
     else
         hintCache = { pause = labelsPC.pause, ok = '[ENTER]', back = '[ESC]', arrows = L('keys.arrows'), lr = L('keys.lr'), ud = L('keys.ud'),
-                      up = L('keys.up'), down = L('keys.down'), diff = labelsPC.light, del = L('keys.del'),
-                      alt = labelsPC.light, left = L('keys.left'), right = L('keys.right') }
+                      up = L('keys.up'), down = L('keys.down'), diff = labelsPC.alt, del = L('keys.del'),
+                      alt = labelsPC.alt, left = L('keys.left'), right = L('keys.right') }
     end
     return hintCache
 end
@@ -144,6 +139,29 @@ function Input.setSwapAB(on)
         end
     end
 end
+
+-- Un botón que se acaba de pulsar, como se guarda (sin la opción A / B al revés)
+function Input.captured(button)
+    if swapped then
+        if button == 'a' then return 'b' elseif button == 'b' then return 'a' end
+    end
+    return button
+end
+
+-- LAS TECLAS DEL NIVEL (src/core/Bindings.lua) a los controles: las mismas listas, que baton guarda (al cargar las opciones,
+-- src/core/Settings.lua, y al cambiar una, src/states/menu/KeysState.lua)
+function Input.rebind()
+    for action in pairs(LEVEL) do
+        local list = controls[action]
+        local axis
+        for _, c in ipairs(list) do if c:find('^axis:') then axis = c end end
+        for i = #list, 1, -1 do list[i] = nil end
+        for _, k in ipairs(Bindings.get(action, 'key')) do list[#list + 1] = 'key:' .. k end
+        for _, b in ipairs(Bindings.get(action, 'button')) do list[#list + 1] = 'button:' .. Input.captured(b) end
+        list[#list + 1] = axis
+    end
+end
+Input.rebind()
 
 function Input.load()
     player = baton.new({

@@ -383,7 +383,7 @@ function FreePlayState:update(dt)
         if Input.pressed('nav_down')  then self:_move(cols2) end
         if Input.pressed('confirm') or Input.pressed('flap') then self:_play(self.sel) end
     end
-    if Input.pressed('light') then self:_cycleDifficulty() end
+    if Input.pressed('alt') then self:_cycleDifficulty() end
     if Input.pressed('back') then self:_back() end
 
     self:_clampScroll()

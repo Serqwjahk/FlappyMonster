@@ -103,6 +103,7 @@ function love.load()
         difficulty         = function() return DifficultySelectionState:new() end,
         settings           = function() return SettingsState:new() end,
         touch_editor       = function() return TouchEditorState:new() end,   -- (los controles táctiles a su gusto)
+        keys               = function() return require('src/states/menu/KeysState'):new() end,               -- (teclas y botones a su gusto)
         rhythm_calibrate   = function() return require('src/states/menu/RhythmCalibrateState'):new() end,   -- (medir el retardo del sonido, duelo de ritmo)
         debug_menu         = function() return require('src/states/menu/DebugMenuState'):new() end,   -- (secreto: ver TitleState)
         flappy_campaign    = function() return require('src/states/flappy/FlappyCampaignState'):new() end, -- FLAPPY: la campaña
@@ -252,7 +253,7 @@ function love.keypressed(k, scancode, isrepeat)
     if not (Input.isMobile and k == 'escape') then Input.lastDevice = 'keyboard' end
     -- Reenviar al estado actual (para campos de texto en menús online)
     local state = gStateMachine:_top()
-    if state and state.keypressed then state:keypressed(k) end
+    if state and state.keypressed then state:keypressed(k, isrepeat) end
     if k == 'escape' then return true end -- Evita que Android cierre el juego abruptamente
 end
 
@@ -264,7 +265,10 @@ end
 
 function love.gamepadpressed(joystick, button)
     RhythmInput.button(joystick, button)
-    if Input.isPad(joystick) then Input.event('button:' .. button) end
+    if not Input.isPad(joystick) then return end
+    Input.event('button:' .. button)
+    local state = gStateMachine:_top()
+    if state and state.gamepadpressed then state:gamepadpressed(button) end      -- (elegir un botón: KeysState)
 end
 function love.gamepadaxis(joystick, axis, value) RhythmInput.axis(joystick, axis, value) end
 

@@ -2,13 +2,24 @@
 -- La COLA DE PULSACIONES del duelo de ritmo (docs/bosses/groovecrab.md): los eventos de LÖVE (game.lua) entran aquí, una
 -- pulsación por tecla, botón o dedo, esté lo que esté ya pulsado. Con Input.pressed un carril con varias teclas contaba
 -- como un solo botón (una mantenida se comía las demás) y un toque más corto que un fotograma se perdía.
--- Carriles: 1 izquierda, 2 abajo, 3 arriba, 4 derecha. Teclado: flechas y WASD. Mando: cruceta, botones por su POSICIÓN
+-- Carriles: 1 izquierda, 2 abajo, 3 arriba, 4 derecha. Teclado: flechas y WASD, o las elegidas (src/core/Bindings.lua, lo
+-- mismo los botones). Mando: cruceta, botones por su POSICIÓN
 -- (la opción A / B no los cambia) y palanca izquierda. Táctil: un cuarto de la pantalla por carril, en toda la altura.
 local I = {}
 
 I.STALE = 0.1                                   -- s: lo más viejo se tira (una pausa, un duelo que no estaba)
-local KEYS = { left = 1, a = 1, down = 2, s = 2, up = 3, w = 3, right = 4, d = 4 }
-local BUTTONS = { dpleft = 1, x = 1, dpdown = 2, a = 2, dpup = 3, y = 3, dpright = 4, b = 4 }   -- (nombres de SDL: a = el de abajo)
+local Bindings = require 'src/core/Bindings'
+local lanes, lanesV = {}, nil                   -- { key = { [tecla] = carril }, button = … }, de las opciones
+local function laneOf(kind, v)
+    if lanesV ~= Bindings.version then
+        lanesV = Bindings.version
+        for _, k in ipairs(Bindings.KINDS) do
+            lanes[k] = {}
+            for lane, a in ipairs(Bindings.BEAT) do for _, x in ipairs(Bindings.get(a, k)) do lanes[k][x] = lane end end
+        end
+    end
+    return lanes[kind][v]
+end
 local AXES = { leftx = { 1, 4 }, lefty = { 3, 2 } }   -- { carril en negativo, en positivo }
 local AXIS_ON, AXIS_OFF = 0.5, 0.3              -- (pulsa al pasar de ON; no vuelve a pulsar hasta bajar de OFF)
 
@@ -26,9 +37,9 @@ local function push(lane, touch)
     queue[#queue + 1] = { lane = lane, at = now, touch = touch }
 end
 
-function I.key(k) push(KEYS[k]) end
+function I.key(k) push(laneOf('key', k)) end
 function I.button(joystick, b)
-    if Input.isPad(joystick) then push(BUTTONS[b]) end
+    if Input.isPad(joystick) then push(laneOf('button', b)) end
 end
 -- (en diagonal solo cuenta el eje que más se inclina: la otra flecha sería una pulsación suelta, que cuesta)
 function I.axis(joystick, axis, value)

@@ -17,6 +17,7 @@ local PAD = 10                 -- px de margen dentro
 local MAXW = 380               -- px de ancho como mucho (luego parte en líneas)
 local GAP = 18                 -- px entre el bocadillo y lo que señala
 
+local Bindings = require 'src/core/Bindings'     -- (su versión: cambiar una tecla rehace el cartel)
 local ACT = { jump = 'jump', run = 'run', crouch = 'crouch', grab = 'grab', light = 'light', left = 'move_left',
               right = 'move_right', special = 'special' }
 local MARK = {}
@@ -30,7 +31,7 @@ end
 -- lista de líneas, cada una una lista de trozos { text = s } o { img = Image }, y su ancho. `c` = la tabla donde se
 -- guarda (la entidad); `vars` = otras variables del texto ({n}…; si cambian, cambia `sig`)
 local function layout(c, key, vars, sig, font)
-    local dev, lang, pad = Input.lastDevice, L.current(), Input.usingPad() and Input.label('jump') or ''
+    local dev, lang, pad = Input.lastDevice, L.current(), Bindings.version
     if c._lines and c._dev == dev and c._lang == lang and c._pad == pad and c._tkey == key and c._sig == sig and c._font == font then
         return c._lines, c._w, c._acts
     end

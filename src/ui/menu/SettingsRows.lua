@@ -56,6 +56,11 @@ local calibrate = { id = 'rhythmCalibrate', kind = 'action', label = 'settings.r
     value = function() return nil end,
     go = function() Sound.play('select', 1.15); gStateMachine:change('rhythm_calibrate') end }
 
+-- (TECLAS Y BOTONES a su gusto: src/states/menu/KeysState.lua)
+local keys = { id = 'keys', kind = 'action', label = 'settings.row_keys', desc = 'settings.desc_keys',
+    value = function() return nil end,
+    go = function() Sound.play('select', 1.15); gStateMachine:change('keys') end }
+
 -- (el EDITOR de los controles táctiles: src/states/menu/TouchEditorState.lua)
 local touchEdit = { id = 'touchEdit', kind = 'action', label = 'settings.row_touchEdit', desc = 'settings.desc_touchEdit',
     value = function() return nil end,
@@ -78,7 +83,7 @@ local credits = { id = 'credits', kind = 'action', label = 'settings.row_credits
 
 R.TABS = {
     { id = 'audio',    label = 'settings.tab_audio',    rows = { volume('musicVol'), volume('sfxVol'), switch('muted'), rhythm, calibrate } },
-    { id = 'controls', label = 'settings.tab_controls', rows = { switch('swapAB'), switch('rumble'), wheel, touchEdit } },
+    { id = 'controls', label = 'settings.tab_controls', rows = { switch('swapAB'), switch('rumble'), wheel, keys, touchEdit } },
     { id = 'game',     label = 'settings.tab_game',     rows = { language, switch('hitStop'), switch('deathCause'),
                                                                switch('showPerf', function(v) Settings.setShowPerf(v) end) } },
     -- (ACCESIBILIDAD: sin temblor, destellos suaves — src/fx/Flash.lua —, carteles grandes, símbolos para daltónicos)

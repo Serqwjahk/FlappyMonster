@@ -26,6 +26,10 @@ local PAD = {
     ['^'] = { 'pad_up' }, v = { 'pad_down' }, ['<'] = { 'pad_left' }, ['>'] = { 'pad_right' },
     ['d-pad'] = { 'pad_dpad' }, cruceta = { 'pad_dpad' },
 }
+-- (teclas elegidas por el jugador — src/core/Bindings.lua —: las letras van en MAYÚSCULA, `[V]` no es `[v]`, la flecha)
+for c in ('ABCDEFGHIJKLMNOPQRSTUVWXYZ7890'):gmatch('.') do PC[c] = { 'key_' .. c:lower() } end
+PC.ctrl, PC.alt = { 'key_ctrl' }, { 'key_alt' }
+PAD.l3, PAD.r3 = { 'pad_l3' }, { 'pad_r3' }
 G.PC, G.PAD = PC, PAD
 
 local cache = {}
@@ -43,7 +47,12 @@ end
 -- Los iconos de un nombre entre corchetes en el aparato de ahora (o nil)
 function G.icons(token)
     if Input.lastDevice == 'touch' then return nil end
-    local names = (Input.usingPad() and PAD or PC)[token:lower()]
+    return G.iconsOf(Input.usingPad(), token)
+end
+-- (los de un aparato dado, se use o no: la pantalla de las teclas)
+function G.iconsOf(pad, token)
+    local t = pad and PAD or PC
+    local names = t[token] or t[token:lower()]
     if not names then return nil end
     local out = {}
     for i, n in ipairs(names) do

@@ -150,7 +150,7 @@ function love.update(dt)
         shot('mapa')
         go('open')
     elseif step == 'open' and t - T > 0.3 then
-        pressNext('light'); go('open2')
+        pressNext('alt'); go('open2')
     elseif step == 'open2' and t - T > 0.7 then
         local stack = gStateMachine.stack
         check('abrir', st.list ~= nil and stack[#stack - 1] == MAP,
@@ -279,7 +279,7 @@ function love.update(dt)
         resize(1280, 720)
         go('robo')
     elseif step == 'robo' and t - T > 0.5 then
-        pressNext('light'); go('robo2')
+        pressNext('alt'); go('robo2')
     elseif step == 'robo2' and t - T > 0.8 then
         local ok, info = st.list ~= nil and #STOLEN > 0, {}
         for _, i in ipairs(STOLEN) do

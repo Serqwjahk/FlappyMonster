@@ -901,7 +901,7 @@ function StoryMapState:update(dt)
     if Input.pressed('nav_right') then self:_dirMove(1, 0) end
     if Input.pressed('nav_up') then self:_dirMove(0, -1) end
     if Input.pressed('nav_down') then self:_dirMove(0, 1) end
-    if Input.pressed('light') then self:_collection(); return end      -- (la COLECCIÓN, encima del mapa)
+    if Input.pressed('alt') then self:_collection(); return end      -- (la COLECCIÓN, encima del mapa)
     if Input.pressed('confirm') or Input.pressed('flap') then self:_play(); return end
     if Input.pressed('back') then self:_back() end
 end

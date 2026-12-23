@@ -144,7 +144,7 @@ function PlayState:update(dt)
         return
     end
 
-    if Input.pressed('flap') then self.player:flap() end
+    if Input.pressed('flap') or Input.pressed('jump') then self.player:flap() end   -- (jump: la tecla que haya elegido)
     if Input.pressed('pause') then
         gStateMachine:push('pause')
         return

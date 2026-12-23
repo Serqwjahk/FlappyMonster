@@ -119,7 +119,7 @@ local function run()
         press('nav_right', 0.05); press('nav_down', 0.05); press('nav_down', 0.05)      -- (opciones → Tono)
         press('nav_right', 0.1)
         pitchOk = stt.pitch == 1.05 and s0 ~= nil and math.abs(s0:getPitch() - 1.05) < 0.001
-        press('back', 0.05); press('light', 0.05)                                        -- (a la lista; efectos)
+        press('back', 0.05); press('alt', 0.05)                                        -- (a la lista; efectos)
         press('nav_down', 0.05); press('confirm', 0.2)
         sfxOk = stt.tab == 2 and stt.playing ~= nil and stt.playing.music == nil
         -- con el DEDO / el ratón: la opción LISTA (→ música), el botón ▶ (suena), la barra (va a la mitad), ■ (para)
@@ -510,7 +510,7 @@ local function run()
     -- LAS OPCIONES como datos (src/ui/menu/SettingsRows.lua): cada una una vez, con sus textos en todos los idiomas
     do
         local okR, Rows = pcall(require, 'src/ui/menu/SettingsRows')
-        local want = { 'musicVol', 'sfxVol', 'muted', 'rhythmOffset', 'rhythmCalibrate', 'swapAB', 'rumble', 'wheelToggle', 'touchEdit', 'language', 'hitStop', 'deathCause', 'showPerf', 'shake', 'flashes', 'signText', 'cbSymbols', 'credits' }
+        local want = { 'musicVol', 'sfxVol', 'muted', 'rhythmOffset', 'rhythmCalibrate', 'swapAB', 'rumble', 'wheelToggle', 'keys', 'touchEdit', 'language', 'hitStop', 'deathCause', 'showPerf', 'shake', 'flashes', 'signText', 'cbSymbols', 'credits' }
         local seen, missing, bad = {}, {}, {}
         if okR then
             for _, tab in ipairs(Rows.TABS) do
@@ -691,6 +691,68 @@ local function run()
         local resumed = #RI.take() == 0
         check('calibrar', fromRow and opened and tapped and resumed and back and saved and quiet, ('fila=%s abre=%s · toques=%s · reanudar vacía la cola=%s · salir no cambia nada=%s · acabar guarda=%s · silenciado avisa=%s'):format(
             tostring(fromRow), tostring(opened), tostring(tapped), tostring(resumed), tostring(back), tostring(saved), tostring(quiet)))
+    end
+    -- TECLAS Y BOTONES (0.6.16, src/states/menu/KeysState.lua): desde CONTROLES; confirmar una fila espera una tecla o un
+    -- botón y se guarda; la tecla elegida no mueve el menú; Esc cancela; restablecer; cabe a 960 y en todos los idiomas
+    do
+        local S = require 'src/core/Settings'
+        local B = require 'src/core/Bindings'
+        local RowsM = require 'src/ui/menu/SettingsRows'
+        local rowId = function(st) local t = RowsM.TABS[st.tab]; local r = t and t.rows[st.row]; return r and r.id end
+        local get = function(a, k) return table.concat(B.get(a, k), ' ') end
+        local dev = Input.lastDevice
+        local res = {}
+        gStateMachine:change('settings', { tab = 'controls', row = 'keys' }); wait(0.4)
+        res.fila = rowId(top()) == 'keys'
+        if res.fila then
+            top():_go(); wait(0.4)
+            local k = top()
+            res.abre = name(k) == 'KeysState'
+            if res.abre then
+                k:select('jump'); press('confirm', 0.1)
+                res.espera = k.wait ~= nil; shot('teclas_espera')
+                love.keypressed('down', 'down', false); wait(0.1)
+                res.cambia = k.wait == nil and get('jump', 'key') == 'down' and get('crouch', 'key') == 's' and k:current() == 'jump'
+                press('confirm', 0.1); love.keypressed('f5', 'f5', false); wait(0.05)
+                res.reservada = k.wait ~= nil and get('jump', 'key') == 'down'
+                love.keypressed('escape', 'escape', false); wait(0.1)
+                res.cancela = k.wait == nil and name(top()) == 'KeysState' and get('jump', 'key') == 'down'
+                for i, c in ipairs({ 'd', 'f', 'j', 'k' }) do k:select('beat_' .. i); press('confirm', 0.05); love.keypressed(c, c, false); wait(0.05) end
+                res.duelo = get('beat_1', 'key') .. get('beat_4', 'key') == 'dk'
+                k:select('light'); press('confirm', 0.05); k:gamepadpressed('y'); wait(0.05)
+                res.mando = get('light', 'button') == 'y' and get('run', 'button') == 'x'
+                local cfg = love.filesystem.read('options.cfg') or ''
+                res.guardado = cfg:find("bindings = {", 1, true) ~= nil and loadstring(cfg) ~= nil and loadstring(cfg)().bindings.jump.key[1] == 'down'
+                Input.lastDevice = 'keyboard'; shot('teclas')
+                res.cabe = true
+                local lang0 = L.current()
+                for _, w in ipairs({ 960, 1280, 1600 }) do
+                    resize(w, 720)
+                    for _, lg in ipairs(L.LANGUAGES) do
+                        L.set(lg.id)
+                        local why = k:overflow()
+                        if why then res.cabe = false; print('  teclas: ' .. w .. ' ' .. lg.id .. ' ' .. why) end
+                    end
+                    if w == 960 then L.set(lang0); wait(0.05); shot('teclas_960') end
+                end
+                L.set(lang0); resize(1280, 720)
+                k:select('reset'); press('confirm', 0.1)
+                res.restablece = get('jump', 'key') == 'space' and get('beat_1', 'key') == 'left a' and get('light', 'button') == 'x'
+                -- (con el dedo: tocar una fila la pone a esperar, tocar otra vez la cancela)
+                local r = k:layout().rows.run
+                k:touchpressed('dedo', r.x + 10, r.y + 10); local on = k.wait ~= nil
+                k:touchpressed('dedo', r.x + 10, r.y + 10); res.dedo = on and k.wait == nil
+                press('back', 0.5)
+                res.vuelve = name(top()) == 'SettingsState' and rowId(top()) == 'keys'
+            end
+        end
+        B.reset(); Input.rebind(); S.save(); Input.lastDevice = dev
+        local all, txt = true, {}
+        for _, n in ipairs({ 'fila', 'abre', 'espera', 'cambia', 'reservada', 'cancela', 'duelo', 'mando', 'guardado', 'cabe', 'restablece', 'dedo', 'vuelve' }) do
+            all = all and res[n] == true; txt[#txt + 1] = n .. '=' .. tostring(res[n] == true)
+        end
+        check('teclas', all, table.concat(txt, ' · '))
+        gStateMachine:change('settings', {}); wait(0.3)
     end
     -- EL EDITOR DE LOS CONTROLES TÁCTILES (0.5.207, docs/design/touch-editor.md): desde CONTROLES; arrastrar la cruceta la
     -- mueve, la barra de TAMAÑO la agranda, la de OPACIDAD baja; LISTO guarda (options.cfg) y vuelve a esa fila;

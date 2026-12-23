@@ -7,10 +7,7 @@
 --   local img = InputGlyphs.get('jump')   → Image o nil
 local G = {}
 
-local PC  = { space = 'key_space', shift = 'key_shift', f = 'key_f', x = 'key_x', up = 'key_up', down = 'key_down',
-              ['<'] = 'key_left', ['>'] = 'key_right' }
-local PAD = { a = 'pad_a', b = 'pad_b', x = 'pad_x', y = 'pad_y', l = 'pad_l', r = 'pad_r', ['^'] = 'pad_up', v = 'pad_down',
-              ['<'] = 'pad_left', ['>'] = 'pad_right' }
+local RichText = require 'src/ui/RichText'          -- (la tabla nombre → icono, una sola)
 
 local cache = {}
 local function image(name)
@@ -28,8 +25,9 @@ function G.nameFor(action)
     if Input.lastDevice == 'touch' then return nil end
     local key = (Input.label(action) or ''):match('^%[(.-)%]$')
     if not key then return nil end
-    local t = Input.usingPad() and PAD or PC
-    return t[key:lower()]
+    local t = Input.usingPad() and RichText.PAD or RichText.PC
+    local names = t[key] or t[key:lower()]
+    return names and names[1]
 end
 
 function G.get(action)

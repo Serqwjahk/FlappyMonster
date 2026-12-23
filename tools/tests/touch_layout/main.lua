@@ -12,6 +12,8 @@
 --   toques     (0.6.16) ningún salto perdido con el dedo: un toque más corto que un fotograma salta, y tocar con otro
 --              dedo mientras el primero sigue puesto, también; mantener no repite; fuera del nivel no se guarda
 --   pulsadas   (0.6.16) lo mismo con teclas y botones (input.lua: Input.event)
+--   teclas     (0.6.16) TECLAS A SU GUSTO (src/core/Bindings.lua): cambiar una, la que ya era de otra se intercambia,
+--              ninguna acción sin tecla, las reservadas no, los menús no cambian, el rótulo la sigue, guardar y leer
 -- Cada pantalla, con la vista PANORÁMICA de un jugador (src/ui/View.lua: el ancho lógico sigue a la pantalla; los
 -- controles van encima del juego) y con la FIJA a 1280×720 (en línea: bandas negras). La rejilla, la panorámica.
 -- Guarda <save>/touch_layout.png: una rejilla con cada pantalla (bandas negras,
@@ -224,6 +226,63 @@ function love.load()
         local sw = I.pressed('jump')
         I.setSwapAB(false); I.update(1 / 60)
         check('pulsadas', sw, 'con A / B al revés, el botón que salta es el otro')
+        -- TECLAS A SU GUSTO
+        local B = require 'src/core/Bindings'
+        local had = Input
+        Input = I; I.lastDevice = 'keyboard'
+        local function hit(src) I.event(src); I.update(1 / 60) end
+        local function list(a, k) return table.concat(B.get(a, k), ' ') end
+        for k in pairs(down) do down[k] = nil end
+        I.update(1 / 60); I.update(1 / 60)
+        local okJ = B.set('jump', 'key', 'j'); I.rebind()
+        hit('key:j'); local j = I.pressed('jump')
+        hit('key:space'); local sp, menu = I.pressed('jump'), I.pressed('flap')
+        check('teclas', okJ and j and not sp and menu and I.label('jump') == '[J]', 'saltar con J: J salta, espacio ya no (en los menús, sí), rótulo ' .. I.label('jump'))
+        down.k = true; I.update(1 / 60); local kOld = I.down('special'); down.k = nil
+        B.set('run', 'key', 'k'); I.rebind()
+        check('teclas', kOld and list('run', 'key') == 'k' and list('special', 'key') == 'x', 'una tecla de otra acción que tiene más: se la quita')
+        B.set('light', 'key', 'j'); I.rebind()
+        check('teclas', list('light', 'key') == 'j' and list('jump', 'key') == 'f', 'la única de otra acción: se intercambian (' .. list('jump', 'key') .. ')')
+        B.set('move_left', 'key', 'v'); I.rebind()
+        down.v = true; I.update(1 / 60); local vl = I.down('move_left'); down.v = nil
+        down.left = true; I.update(1 / 60); local nav, walk = I.down('nav_left'), I.down('move_left'); down.left = nil; I.update(1 / 60)
+        check('teclas', vl and nav and not walk, 'moverse con V: la flecha sigue mandando en los menús, no en el nivel')
+        local r1, r2, r3, r4 = B.set('jump', 'key', 'escape'), B.set('jump', 'key', 'unknown'), B.set('jump', 'button', 'start'), B.set('jump', 'key', '3')
+        check('teclas', not (r1 or r2 or r3 or r4) and list('jump', 'key') == 'f', 'Esc, Start, 1-6 y las teclas sin nombre no se pueden elegir')
+        -- (mando, con A / B al revés: se guarda lo que se ha pulsado de verdad y la opción le da la vuelta a todo)
+        B.set('jump', 'button', 'x'); I.rebind()
+        hit('button:x'); local px = I.pressed('jump'); hit('button:b'); local pb = I.pressed('light')
+        I.lastDevice = 'gamepad'
+        check('teclas', px and pb and I.label('jump') == '[Y]' and I.label('light') == '[A]', 'mando: saltar con el botón de la linterna, y al revés')
+        I.setSwapAB(true)
+        hit('button:a'); local sa = I.pressed('light'); hit('button:x'); local sx = I.pressed('jump')
+        I.setSwapAB(false)
+        check('teclas', sa and sx and I.captured('b') == 'b', 'con A / B al revés, sigue')
+        I.setSwapAB(true); local cap = I.captured('a'); I.setSwapAB(false)
+        check('teclas', cap == 'b', 'elegir con A / B al revés')
+        -- (los carriles del duelo, aparte: DFJK no le quita nada a nadie)
+        for i, k in ipairs({ 'd', 'f', 'j', 'k' }) do B.set('beat_' .. i, 'key', k) end
+        local RI = require 'src/ui/RhythmInput'
+        RI.clear(); for _, k in ipairs({ 'd', 'f', 'j', 'k', 'left' }) do RI.key(k) end
+        local t, lanes = RI.take(), ''
+        for _, p in ipairs(t) do lanes = lanes .. p.lane end
+        check('teclas', lanes == '1234' and list('light', 'key') == 'j', 'el duelo con DFJK: carriles ' .. lanes)
+        -- (guardar y leer; lo raro se descarta)
+        local s = B.string(); B.reset(); I.rebind()
+        local back = list('jump', 'key') == 'space' and list('beat_1', 'key') == 'left a'
+        B.load(loadstring('return ' .. s)()); I.rebind()
+        local again = list('jump', 'key') == 'f' and list('jump', 'button') == 'x' and list('beat_4', 'key') == 'k' and B.string() == s
+        B.load({ jump = { key = { 'noexiste' } } }); local bad1 = list('jump', 'key') == 'space'
+        B.load({ jump = { key = { 'x' } } }); local bad2 = list('jump', 'key') == 'space' and list('special', 'key') == 'x k'
+        B.load({ jump = 3, run = { key = 7, button = {} }, otra = { key = { 'j' } } }); local bad3 = B.string() == '{  }'
+        B.load('hola'); B.load(nil)
+        check('teclas', back and again and bad1 and bad2 and bad3, ('restablecer=%s · guardar y leer=%s · raro=%s %s %s'):format(tostring(back), tostring(again), tostring(bad1), tostring(bad2), tostring(bad3)))
+        -- (los rótulos que se confundían con flechas o rompían el corchete)
+        B.set('jump', 'key', 'v'); local lv = I.label('jump'); B.set('jump', 'key', '<'); local ll = I.label('jump'); B.set('jump', 'key', ']'); local lb = I.label('jump')
+        I.lastDevice = 'keyboard'
+        B.set('jump', 'key', 'v'); lv = I.label('jump'); B.set('jump', 'key', '<'); ll = I.label('jump'); B.set('jump', 'key', ']'); lb = I.label('jump')
+        check('teclas', lv == '[V]' and ll ~= '[<]' and not lb:sub(2, -2):find('[%[%]]'), 'rótulos: ' .. lv .. ' ' .. ll .. ' ' .. lb)
+        B.reset(); I.rebind(); Input = had
         love.keyboard.isDown = realK
     end
     canvas:newImageData():encode('png', 'touch_layout.png')

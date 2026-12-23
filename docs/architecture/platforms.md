@@ -9,7 +9,24 @@ is the screen shape, the input device and how updates reach the device.
 `switch`, `switch2` (Switch 2 homebrew with kaiHEN: `resources/switch2/`, see its `dependencies.txt`; runtime, clocks, JIT and graphics path: [switch2](switch2.md)), `android`). **Harnesses:** `touch_layout`, `sp_boss MOBILE=1`, `story_flow` (three screen widths).
 
 Actions (`input.lua`): `move_left`, `move_right`, `jump`, `crouch`, `light` (levels); `nav_up/down/left/right`,
-`confirm`, `back`, `pause`, `resume` (menus); `flap` (Flappy mode). The game uses the Nintendo layout natively (on an Xbox pad A / B are swapped: a known open item).
+`confirm`, `back`, `pause`, `resume`, `alt` (menus: fixed keys; `alt` is the secondary button, the `{alt}` / `{diff}` / `{del}` of
+the hints); `flap` (menus and Flappy mode, which also takes `jump`). The game uses the Nintendo layout natively (on an Xbox pad A / B are swapped: a known open item).
+
+**Remapping** (0.6.16): Settings → CONTROLS → KEYS AND BUTTONS (`src/states/menu/KeysState.lua`) changes the key and the pad
+button of every LEVEL action and of the four lanes of the rhythm duel. The data and its rules are in
+`src/core/Bindings.lua` (defaults, reserved keys, names); `Input.rebind` puts them into the controls and
+`RhythmInput` reads the lanes.
+- Choosing a key leaves the action with that one key. If it belonged to another action of the same group, that one loses it;
+  if it was its only one, the two swap: no action is ever left without a key. The level and the duel are separate groups
+  (the duel freezes the level), so D F J K works for the duel without touching the level.
+- MENUS never change, so a player can always get back to RESET ALL. A menu must therefore never read a level action
+  (`light`, `jump`…): use `confirm`, `flap`, `alt`.
+- Not available: Esc, Enter, 1-6, F keys, Start, Select, the triggers and the sticks (the left stick always moves).
+- Pad buttons are stored without the A / B option, which still turns all of them over; the duel's go by position.
+- `Input.label` and the icons follow the choice (letters A-Z, 7-0, Ctrl, Alt, L3, R3 have an icon; any other key shows its name).
+- An unknown or repeated key in `options.cfg` discards the whole set (LÖVE fails on a key it does not know).
+- To add a level action: a row in `DEFAULT` and in `B.LEVEL`, an entry in `controls` (`input.lua`), its text `binds.<id>`.
+- Harnesses: `touch_layout` (`teclas`, the rules), `menu_flow` (`teclas`, the screen). Not tried by a person yet.
 
 **No lost presses** (0.6.16): `jump`, `flap`, `crouch`, `grab`, `light` and `special` also count from LÖVE's EVENTS
 (`game.lua` → `Input.event`), not only from how the key is at each frame. Before, a press shorter than one frame (slow

@@ -225,7 +225,7 @@ function StoryCollectionState:update(dt)
         if Input.pressed('nav_down') then self:_move(cols) end
         if (Input.pressed('confirm') or Input.pressed('flap')) and self.tab == 'films' then self:_playFilm(self.sel) end
     end
-    if Input.pressed('back') or Input.pressed('light') then self:_back() end
+    if Input.pressed('back') or Input.pressed('alt') then self:_back() end
 end
 
 -- ── Ratón y táctil ──────────────────────────────────────────────────────────

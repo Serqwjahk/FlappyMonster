@@ -130,3 +130,21 @@ def dpad_all():
             if g[y][x] == 'Y': g[y][x] = 'W'
     return g
 save(dpad_all(), 'pad_dpad')
+
+# (0.6.16: las teclas que el jugador puede elegir — src/core/Bindings.lua —: letras, 7 8 9 0, Ctrl, Alt y los clics de las palancas)
+FONT.update({
+    'G': ['.kk', 'k..', 'k.k', 'k.k', '.kk'], 'J': ['..k', '..k', '..k', 'k.k', '.k.'], 'K': ['k.k', 'k.k', 'kk.', 'k.k', 'k.k'],
+    'M': ['k...k', 'kk.kk', 'k.k.k', 'k...k', 'k...k'], 'N': ['k..k', 'kk.k', 'k.kk', 'k..k', 'k..k'],
+    'U': ['k.k', 'k.k', 'k.k', 'k.k', 'kkk'], 'V': ['k.k', 'k.k', 'k.k', 'k.k', '.k.'], 'W': ['k...k', 'k...k', 'k.k.k', 'kk.kk', 'k...k'],
+    'Z': ['kkk', '..k', '.k.', 'k..', 'kkk'], '7': ['kkk', '..k', '..k', '.k.', '.k.'], '8': ['kkk', 'k.k', 'kkk', 'k.k', 'kkk'],
+    '9': ['kkk', 'k.k', 'kkk', '..k', 'kk.'], '0': ['kkk', 'k.k', 'k.k', 'k.k', 'kkk'], '3': ['kk.', '..k', '.k.', '..k', 'kk.'],
+})
+def wide_key(txt):
+    pics = [FONT[c] for c in txt]
+    g = keycap(sum(len(p[0]) for p in pics) + len(pics) - 1 + 6)
+    x = 3
+    for p in pics: stamp(g, p, x, 2); x += len(p[0]) + 1
+    return g
+for c in 'ABCDGHIJKLMNOPRSTUVWYZ7890': save(wide_key(c), 'key_' + c.lower())
+save(wide_key('CTRL'), 'key_ctrl'); save(wide_key('ALT'), 'key_alt')
+save(wide_key('L3'), 'pad_l3'); save(wide_key('R3'), 'pad_r3')

@@ -117,7 +117,7 @@ function OnlineLoginState:update(dt)
     end
 
     -- (solo con MANDO: X / Y borra una letra — no había forma sin teclado)
-    if Input.usingPad() and Input.pressed('light') then self:keypressed('backspace') end
+    if Input.usingPad() and Input.pressed('alt') then self:keypressed('backspace') end
     if Input.pressed('confirm') then
         if self.btnIndex == 1 then self:_tryConnect() else self:_back() end
     end

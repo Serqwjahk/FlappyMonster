@@ -293,7 +293,7 @@ function OnlineHubState:update(dt)
         if Input.pressed('back') then
             self:_createCancel(); return
         end
-        if Input.usingPad() and Input.pressed('light') then self:keypressed('backspace') end   -- (X / Y: borrar)
+        if Input.usingPad() and Input.pressed('alt') then self:keypressed('backspace') end   -- (X / Y: borrar)
         -- Teclado / mando: arriba, lo del paso (◀ ▶ eligen o cambian; confirmar avanza); ABAJO baja a los botones
         -- CANCELAR / SIGUIENTE (◀ ▶ entre ellos, confirmar pulsa el elegido, ARRIBA vuelve). Antes el mando no llegaba
         -- a CANCELAR y en el número de jugadores arriba restaba y abajo sumaba.
@@ -322,7 +322,7 @@ function OnlineHubState:update(dt)
 
     -- ── SUB_PASSWORD ──────────────────────────────────────────────────────────
     elseif self.sub == SUB_PASSWORD then
-        if Input.usingPad() and Input.pressed('light') then self:keypressed('backspace') end
+        if Input.usingPad() and Input.pressed('alt') then self:keypressed('backspace') end
         if Input.pressed('confirm') then self:_sendPassword() end
         if Input.pressed('back') then
             self:_setSub(SUB_LIST); self.inputBuffer = ""; self.joinRoom = nil
