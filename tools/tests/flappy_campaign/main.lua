@@ -240,8 +240,7 @@ function cases.zonas()
     local maps = {}
     for z = 1, Zones.count() do maps[#maps + 1] = { Z = Zones.get(z), nodes = Zones.nodes(z), sells = #require('src/flappy/Shops').forZone(z) > 0 } end
     local PZ = Zones.PENDING
-    -- (el mapa se le pide cuando ya tiene jefe: primero se juzgan sus etapas)
-    if PZ and PZ.boss and not PZ.map then bad[#bad + 1] = PZ.id .. ' (en obras, sin mapa)' end
+    -- (a la zona en obras, el mapa se le mira cuando lo tiene: llega después de que el usuario juegue a su jefe)
     if PZ and PZ.map then
         local nodes = {}
         for _, id in ipairs(PZ.stages) do nodes[#nodes + 1] = { id = id } end

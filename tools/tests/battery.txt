@@ -18,6 +18,7 @@ flappy_flight
 netcopter_rules
 swampsucker_rules
 sandblaster_rules
+pinechopper_rules
 flappy_campaign
 powerup_wheel
 flyers

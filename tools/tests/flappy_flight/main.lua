@@ -1346,7 +1346,7 @@ function cases.powerups()
         return d
     end
     local a12 = true
-    for _, nm in ipairs({ 'netcopter', 'swampsucker', 'sandblaster' }) do
+    for _, nm in ipairs({ 'netcopter', 'swampsucker', 'sandblaster', 'pinechopper' }) do
         local C = require('src/world/entities/base/EntityTypes').get(nm).class
         a12 = a12 and burst(C, 12, 5, strong) == 6 and burst(C, 9, 5, strong) == 5 and burst(C, 12, 5) == 5 and burst(C, 12, 2, strong) == 4
     end

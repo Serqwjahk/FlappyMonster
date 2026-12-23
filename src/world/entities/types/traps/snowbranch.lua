@@ -39,7 +39,7 @@ function Branch:onPlayer(pa)
 end
 function Branch:land(level, what)
     local x, y = self:loadPos()
-    Sound.play(what == 'player' and 'snowThump' or what == 'umbrella' and 'umbrellaTap' or 'snowDrop')
+    Sound.play((what == 'player' or what == 'body') and 'snowThump' or what == 'umbrella' and 'umbrellaTap' or 'snowDrop')
     Entity.emitFx('snow_puff', x, y + self.HH)
 end
 

@@ -5,7 +5,8 @@
 --   'fall'   cae: `loadPos()` sale solo de `deadTimer` (igual en todas partes)
 --   'hit'    ha dado con algo en `hitY` (HIT_T s, sin tocar a nadie)  'empty' vacía `REST` s, y otra vez 'ready'
 -- El tipo pone: sus medidas (WARN_T, REST, HW, HH, DY), `wantsDrop`, `onPlayer(pa)` → true si le dio (entonces la carga acaba ahí),
--- `land(level, what)` (sonido y partículas; what = 'ground' | 'player' | 'umbrella' | 'burst') y su dibujo.
+-- `land(level, what)` (sonido y partículas; what = 'ground' | 'player' | 'umbrella' | 'burst' | 'body') y su dibujo.
+-- CAE ENCIMA DE UN CUERPO que lo pida: una entidad con `onDropped(dropper, caja)` → true se queda la carga (el Talapinos, con la nieve).
 -- El PARAGUAS lo para todo aquí (PlayerPowerups: umbrellaSheds), y la ráfaga deshace lo que cae.
 local Entity = require 'src/world/entities/base/Entity'
 local Boss   = require 'src/world/entities/base/Boss'
@@ -100,6 +101,9 @@ function Dropper:updateCustom(dt, level)
                 if self:onPlayer(pa) then self:finish(level, 'player'); return true end
             end
         end
+        for _, e in ipairs(level.liveEntities or {}) do
+            if e.onDropped and e.alive and e:onDropped(self, b) then self:finish(level, 'body'); return true end
+        end
         if self:touchesGround(level) then self:finish(level, 'ground') end
     elseif st == 'hit' then
         if t >= self.HIT_T then self.state, self.deadTimer = 'empty', 0 end
@@ -109,6 +113,10 @@ function Dropper:updateCustom(dt, level)
     return true
 end
 function Dropper:onWarn() end
+
+-- Red: dónde ha dado (lo demás sale de su estado, su reloj y su sitio)
+function Dropper:netPack() return { math.floor(self.hitY or self.y0) } end
+function Dropper:netApply(a, b) if b and type(b[1]) == 'number' then self.hitY = b[1] end end
 
 function Dropper:debugBoxes()
     local b = self:loadBox()

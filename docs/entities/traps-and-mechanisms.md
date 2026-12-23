@@ -315,6 +315,10 @@ generic PULL (`src/world/systems/Pull.lua`, an entity's `pullAt`) is described t
 Reserve minion of the [Sand-Blaster](../bosses/sandblaster.md): extends `swampspit`; flies straight (460 px/s, slightly aimed), −1, the burst breaks it, columns and the
 zone's sides stop it. The same boss throws false `glowbomb`s (`fake`): they tremble, cannot be returned and dissolve without damage.
 
+### Tossed log (`traps/loglob.lua`, Flappy campaign only)
+Reserve minion of the [Pine-Chopper](../bosses/pinechopper.md): a `base/Dropper.lua` that is thrown up out of the screen (`toss`), marks its column on the snow for 0.8 s and falls
+once: −1, the umbrella sheds it, the burst breaks it.
+
 ### Avalanche (`traps/avalanche.lua`, "Alud", Trampas)
 
 - A SNOW CHUTE: a band of `width` columns from the entity cell to the right, up to `length` tiles down. Placed on the

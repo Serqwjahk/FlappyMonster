@@ -1,4 +1,4 @@
-# Flappy zone 4: the Taiga (stages approved; sky built, 0.6.34; the boss waits for its design to be approved)
+# Flappy zone 4: the Taiga (stages approved; sky, 0.6.34; boss and its stage built, 0.6.35, waiting for the user to play them)
 
 Zone 3 (the [Desert](flappy-zone-3-desert.md)) is in the campaign. Next in the [campaign](flappy-prequel.md): the Taiga (pines, snow falling from branches,
 logging machines; food: pine nuts). The user approved the direction and the zone's two power-ups on 2026-12-23
@@ -55,4 +55,4 @@ whether the resin drips of stage 2 are seen in time; whether the snow on stage 1
 
 ## Next, when the user says so
 
-The user's look at the sky → the boss (its [design](flappy-plan-8-pine-chopper.md) waits for approval) and its stage → map and shop → food and music → campaign.
+The user plays the [Pine-Chopper](../bosses/pinechopper.md) (`taiga_talapinos`) → map and shop → food and music → campaign.

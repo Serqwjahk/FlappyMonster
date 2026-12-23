@@ -188,6 +188,15 @@ function love.load()
         if boss.def.name == 'sandblaster' and boss:isActive() and boss.inv <= 0 and not os.getenv('NOBOMB') then
             if boss.state == 'cool' and boss.deadTimer > 2.5 then boss:onSpecialHit(3, pa) end
         end
+        -- Talapinos: la rama de su lado suelta la nieve cuando avisa la sierra; atascado, una ráfaga de 3 a los 2 s (NOBOMB=1: sin ráfagas)
+        if boss.def.name == 'pinechopper' and boss:isActive() then
+            if boss.state == 'saw_warn' and boss.deadTimer > 0.4 then
+                for _, e in ipairs(ents) do
+                    if e.def.name == 'snowbranch' and e.state == 'ready' and math.abs(e.x0 - boss.x) < 5 * TILE_PX then e.state, e.deadTimer = 'warn', 0 end
+                end
+            end
+            if boss.state == 'jam' and boss.deadTimer > 2 and boss.inv <= 0 and not os.getenv('NOBOMB') then boss:onSpecialHit(3, pa) end
+        end
         -- (FROM=s: no captura antes de esos s — p. ej. El Groove, su pista de baile a los 77 s —)
         local shotState = (os.getenv('FOCUS') == 'small' and boss.focusSmall) and boss.focusSmall.state or boss.state
         -- (ENTSTATE=tipo:estado: captura cuando una entidad de ese tipo está en ese estado, centrada en ella)

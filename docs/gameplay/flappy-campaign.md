@@ -528,7 +528,7 @@ power-ups (`DebugMenuState`). Flappy only; `Protocol.VERSION` 193 for the new ty
 - **Deep snow** (level key `"mud": "snow"`; editor: Nivel → "Lodo en el fondo" → "…de nieve honda"): the mud's rule with its own image, splash and sounds
   (`FlightMud.LOOKS`; `FlightMud.kind` reads the key for `Level` and the editor). The pillars are pines; the mouth that hangs has its own image.
 - **What drops things** (`base/Dropper.lua`): `ready` → `warn` (it shakes) → `fall` → `hit` → `empty` → `ready`. The load falls inside the entity, from its clock.
-  The burst breaks it in the air, a trunk stops it, the umbrella sheds it.
+  The burst breaks it in the air, a trunk stops it, the umbrella sheds it. It can also land on a BODY that asks for it: an entity with `onDropped(dropper, box)` → true (0.6.35, the Pine-Chopper).
   - **Snowy branch** (`traps/snowbranch.lua`, 2 cells, `side` = where its trunk is): drops when a player comes within 2.3 cells; 0.5 s warning. No health: the
     snow stays on you (`pa.snowLoad`, 4 flaps to shake off), gravity × 1.5 and flaps × 0.5 (`PlayerFlight`). Flying past at full speed avoids it.
   - **Log chute** (`traps/logchute.lua`, 2 cells, top row): its own rhythm (`rest`, `first`), 0.8 s warning; the log takes 1.
@@ -554,3 +554,8 @@ hang from the ceiling or the stone, the rails of the saws are free, and the only
 
 - The pilot of `flappy_flight` finishes them with 3, 3 and 2 HP and reaches 12, 11 and 12 of the 12 motes. It reads the clocks of saws and logs and sees the drips
   (`BLIND=1`: it does not, and dies in `taiga_2`), so it says nothing about how hard they are to read: only a person can judge that.
+
+### The Taiga's boss stage (0.6.35)
+
+`taiga_talapinos` (the pending zone's `boss`; generator `tools/levelgen/levels_flappy_taiga_boss.py`): 6 gaps with two branches, a drip, a chute and a saw, 3 charges, one food and
+6 motes, then the `pinechopper` arena, with two hanging pines and their branches (music `netcopter_boss` until it has its own). The fight: [pinechopper](../bosses/pinechopper.md).

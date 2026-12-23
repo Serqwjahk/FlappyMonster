@@ -47,7 +47,7 @@ local TYPES = { 'enemies/gummy', 'enemies/crabby', 'traps/spikefall', 'traps/glo
                 'traps/gasbubble', 'traps/vine', 'traps/sparklamp',   -- (el gas del Pantano, Flappy: 2026-12-21)
                 'traps/swampspit', 'bosses/swampsucker', 'items/mote',
                 'mechanisms/sandstorm', 'traps/sandfall', 'traps/mirage', 'traps/sandshot', 'bosses/sandblaster',
-                'traps/snowbranch', 'traps/resin', 'traps/logchute', 'traps/sawblade' }   -- (la Taiga, Flappy zona 4: 2026-12-23)
+                'traps/snowbranch', 'traps/resin', 'traps/logchute', 'traps/sawblade', 'traps/loglob', 'bosses/pinechopper' }   -- (la Taiga, Flappy zona 4: 2026-12-23)
                           --          -- (el Desierto, Flappy zona 3: 2026-12-23)
                           --       -- (el jefe del Pantano, Flappy: Plan 6)
                     -- (el pez globo que se monta y su inflador: 2026-12-21)

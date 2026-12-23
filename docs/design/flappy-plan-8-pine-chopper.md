@@ -1,6 +1,4 @@
-# Flappy campaign — Plan 8: the Pine-Chopper, the Taiga's boss (proposal; waiting for the user's approval)
-
-<!-- project_check: future-paths (this plan names files that do not exist yet) -->
+# Flappy campaign — Plan 8: the Pine-Chopper, the Taiga's boss (approved; built in 0.6.35)
 
 The boss of zone 4 ([flappy-zone-4-taiga](flappy-zone-4-taiga.md)), after the user passed the three Taiga stages ("Todo ok, sigue con el fondo de la Taiga y
 el boss", 2026-12-23). From the approved draft ([flappy-powerups-zones-3-6](flappy-powerups-zones-3-6.md)): a logging machine, logs from above, saws from the
@@ -12,7 +10,7 @@ Names: «TALAPINOS» (es) / «PINE-CHOPPER» (en). Ids (stored, never renamed): 
 
 **The idea in one line:** the zone taught you to look up; now make IT forget to: drop a snowy branch on its boiler while it charges under it.
 
-Concept art: `FlappyMonster_pruebas/talapinos/vista_previa.png` (`tools/art/bosses/make_pinechopper.py`, preview only).
+Concept art: `FlappyMonster_pruebas/talapinos/vista_previa.png` (`tools/art/bosses/make_pinechopper.py`; the same machine, now 52x40).
 
 ## The boss (the design, 10 lines)
 
@@ -63,7 +61,13 @@ Concept art: `FlappyMonster_pruebas/talapinos/vista_previa.png` (`tools/art/boss
 - **Resin in the fight:** a stuck player in front of the saw is a hit without an answer.
 - **Hurting it by setting fire to it, or with its own logs:** the Swamp-Sucker already chokes on what it swallows, and the zone's own idea is the branch.
 
-## Tasks (after approval)
+## Approved and built (0.6.35)
+
+The user approved it on 2026-12-23 ("Si, aprobado, construye el Talapinos y su nivel"). Page: [pinechopper](../bosses/pinechopper.md). Different from the lines above:
+the intro does not cut a pine down (only the branch falls on it) and lasts 4.6 s; the first side is always the right one; the logs do not roll away in the defeat; the music is the
+Net-Copter's until `pinechopper_boss` is composed.
+
+## Tasks
 
 1. Final art. 2. `onDropped` in `Dropper`. 3. The boss, `loglob`, sounds, `pinechopper_rules` (one case per line above). 4. Arena, stage, the zone's `boss`, docs,
 battery, release. The user plays it.

@@ -260,7 +260,7 @@ function love.load()
         if (not mega or (#rests >= 4 and spawnN >= 6 and gps >= 20)) and #spawns >= 4 then break end
     end
     local want = mega and { 'dormant', 'fall_in', 'land_in', 'roar_in', 'ready', 'chase' }
-                 or { 'dormant', 'intro', 'ready', ({ miniboss1 = 'patrol', snowboss = 'idle', megagummy = 'chase', megagloomy = 'prowl', giantpuffer = 'flop_wind', gianthopper = 'rest', giantbeetle = 'rest', giantscorpion = 'rest', carnqueen = 'idle', tifon = 'idle', groovecrab = 'groove', netcopter = 'hover', swampsucker = 'idle', sandblaster = 'hover' })[boss.def.name] or 'fight' }
+                 or { 'dormant', 'intro', 'ready', ({ miniboss1 = 'patrol', snowboss = 'idle', megagummy = 'chase', megagloomy = 'prowl', giantpuffer = 'flop_wind', gianthopper = 'rest', giantbeetle = 'rest', giantscorpion = 'rest', carnqueen = 'idle', tifon = 'idle', groovecrab = 'groove', netcopter = 'hover', swampsucker = 'idle', sandblaster = 'hover', pinechopper = 'walk' })[boss.def.name] or 'fight' }
     local okSeq = true
     for i, s in ipairs(want) do if seq[i] ~= s then okSeq = false end end
     check('orden', introSeen and okSeq, table.concat(seq, ' → ', 1, math.min(#seq, 7)))
@@ -283,6 +283,7 @@ function love.load()
                       netcopter = { 'miniAppear', 'mirrorLaugh', 'cannonLoad' },
                       swampsucker = { 'miniAppear', 'cough', 'suckRev', 'mirrorLaugh' },
                       sandblaster = { 'windWarn', 'sandBlow', 'cough', 'sandRev', 'mirrorLaugh' },
+                      pinechopper = { 'stiltStep', 'branchCreak', 'snowThump', 'boilerJam', 'cough', 'boilerLit' },
                       groovecrab = { 'megaSlam', 'megaClack', 'trampoline' },
                       megagloomy = { 'mgloomySlam', 'mgloomyRoar' } })[boss.def.name]
                     or { 'mirrorLaugh' }

@@ -181,6 +181,10 @@ sines (reuses netcopter.py's helpers); ≈ −12 dBFS (putt −16, suck air −1
 wind, every 0.9 s, −15 dBFS), `sandShot`, `fanCool` (the opening starts) and `hopperCrack` (phase 2), ≈ −12 dBFS. The rest is reused (`clang`, `cough`, `motorPutt`,
 `windWarn`, `sandPour`, `sandSplat`, `mirageGone`). Never listened to by a person.
 
+`tools/sounds/pinechopper.py --apply` → `assets/sounds/bosses/pinechopper/`, the Pine-Chopper (0.6.35): `sawRev` (the saw spins up: the warning), `stiltStep`, `logToss`,
+`boilerJam` (the opening starts), `boilerLit` (it ends) and `umbrellaOpen` (phase 2), −12 dBFS. The rest is reused (`clang`, `cough`, `motorPutt`, `logKnock`, `logCrack`,
+`sawBuzz`, `sawCut`, `snowThump`, `umbrellaClose`, `bombLob`). Never listened to by a person.
+
 ## The 0.5.96 enemies' sounds
 
 `tools/sounds/jungle_enemies.py` → `assets/sounds/enemies/{mole,piranha,carnivoreplant}/`: `moleDig` (the mound moving:

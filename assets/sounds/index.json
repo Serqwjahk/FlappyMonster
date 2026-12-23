@@ -324,6 +324,12 @@
     {"id": "sandBlow", "file": "assets/sounds/bosses/sandblaster/sand_blow.wav", "note": "Sopladunas: un tramo de viento con arena (limitado) · no escuchado aún"},
     {"id": "sandShot", "file": "assets/sounds/bosses/sandblaster/sand_shot.wav", "note": "Sopladunas: dispara una bola de arena · no escuchado aún"},
     {"id": "fanCool", "file": "assets/sounds/bosses/sandblaster/fan_cool.wav", "note": "Sopladunas: el ventilador al rojo: siseo al empezar a enfriarse (la ventana) · no escuchado aún"},
-    {"id": "hopperCrack", "file": "assets/sounds/bosses/sandblaster/hopper_crack.wav", "note": "Sopladunas: la tolva se raja (fase 2) · no escuchado aún"}
+    {"id": "hopperCrack", "file": "assets/sounds/bosses/sandblaster/hopper_crack.wav", "note": "Sopladunas: la tolva se raja (fase 2) · no escuchado aún"},
+    {"id": "sawRev", "file": "assets/sounds/bosses/pinechopper/saw_rev.wav", "note": "Talapinos: la sierra coge vueltas: el aviso · no escuchado aún"},
+    {"id": "stiltStep", "file": "assets/sounds/bosses/pinechopper/stilt_step.wav", "note": "Talapinos: un zanco pisa la nieve · no escuchado aún"},
+    {"id": "logToss", "file": "assets/sounds/bosses/pinechopper/log_toss.wav", "note": "Talapinos: lanza un tronco hacia arriba · no escuchado aún"},
+    {"id": "boilerJam", "file": "assets/sounds/bosses/pinechopper/boiler_jam.wav", "note": "Talapinos: la nieve le apaga la caldera (la ventana) · no escuchado aún"},
+    {"id": "boilerLit", "file": "assets/sounds/bosses/pinechopper/boiler_lit.wav", "note": "Talapinos: la caldera vuelve a encenderse · no escuchado aún"},
+    {"id": "umbrellaOpen", "file": "assets/sounds/bosses/pinechopper/umbrella_open.wav", "note": "Talapinos: abre el paraguas (fase 2) · no escuchado aún"}
   ]
 }

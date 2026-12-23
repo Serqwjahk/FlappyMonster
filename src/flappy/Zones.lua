@@ -47,9 +47,9 @@ Zones.LIST = {
 -- EN OBRAS: la zona siguiente, etapa a etapa (Zones.PENDING = una zona como las de arriba; nil = ninguna). No sale en la
 -- campaña: pasa a LIST cuando tenga su jefe, su mapa, su comida, su fondo y su música. flappy_flight y flappy_campaign ya
 -- la miran.
--- 4 La Taiga (docs/design/flappy-zone-4-taiga.md): ramas nevadas, resina y la serrería (tools/levelgen/levels_flappy_taiga.py). La
---   comida, la del Valle hasta que tenga la suya (los piñones)
-Zones.PENDING = { id = 'taiga', stages = { 'taiga_1', 'taiga_2', 'taiga_3' }, food = 'valle' }
+-- 4 La Taiga (docs/design/flappy-zone-4-taiga.md): ramas nevadas, resina y la serrería (tools/levelgen/levels_flappy_taiga.py) y su
+--   jefe, el Talapinos (types/bosses/pinechopper.lua). La comida, la del Valle hasta que tenga la suya (los piñones)
+Zones.PENDING = { id = 'taiga', stages = { 'taiga_1', 'taiga_2', 'taiga_3' }, boss = 'taiga_talapinos', bossPar = 100, food = 'valle' }
 
 function Zones.count() return #Zones.LIST end
 function Zones.get(z) return Zones.LIST[z] end

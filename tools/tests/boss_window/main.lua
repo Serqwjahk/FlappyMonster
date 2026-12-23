@@ -44,6 +44,7 @@ local BOSSES = {
     { 'mirror', 'ruta_del_espejo', always = true, open = { 'fight' } },
     { 'swampsucker', 'pantano_chupacienagas', open = { 'choke' }, shut = { 'hover' }, prep = function(b) b.gas = 0 end },
     { 'sandblaster', 'desierto_sopladunas', open = { 'cool' }, shut = { 'hover', 'blow' }, prep = function(b) b.deadTimer = 1; b.copies = {} end },
+    { 'pinechopper', 'taiga_talapinos', open = { 'jam' }, shut = { 'stand', 'saw' } },
 }
 
 local fails = 0
