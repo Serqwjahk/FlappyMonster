@@ -1,6 +1,6 @@
 # Rhythm duel: a new input and judgement engine (design, 2026-12-22)
 
-**Status: approved by the user (2026-12-22), not built yet.** Plan: [rhythm-input-engine-plan](rhythm-input-engine-plan.md). The system today: [groovecrab § the rhythm duel](../bosses/groovecrab.md#the-rhythm-duel-the-users-idea-2026-11-01), `src/ui/RhythmDuel.lua`.
+**Status: built (0.6.14), not played by the user yet.** Plan: [rhythm-input-engine-plan](rhythm-input-engine-plan.md). The system today: [groovecrab § the rhythm duel](../bosses/groovecrab.md#the-rhythm-duel-the-users-idea-2026-11-01), `src/ui/RhythmDuel.lua`.
 
 ## Why
 

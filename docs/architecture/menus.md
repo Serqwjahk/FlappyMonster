@@ -91,6 +91,7 @@ Design and the user's complaints: [settings-menu-rework](../design/settings-menu
 other) and a panel of uniform rows: name on the left, control on the right (volume bar of 10 blocks + number, a
 switch, `< value >`, or an action). The options are data in `src/ui/menu/SettingsRows.lua` (a new option = a row in
 its tab + `settings.row_<id>` / `settings.desc_<id>` texts); what is saved did not change (`src/core/Settings.lua`).
+AUDIO → CALIBRATE RHYTHM opens `src/states/menu/RhythmCalibrateState.lua` (0.6.14: measures the delay of the rhythm duel with taps; left only with Esc / Start or its BACK button, every other button is a tap).
 Input: up / down rows (up from the first row = the tab bar), left / right change the value, confirm toggles / steps /
 runs, `tab_prev` / `tab_next` (Q · E / Tab · pad L / R) change tab; touch: a first tap on a row only selects it, a second
 tap changes it; mouse hover selects, click changes. A scroll bar appears only when a tab does not fit. The credits

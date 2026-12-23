@@ -237,25 +237,29 @@ Friday Night Funkin' style. The player stands still, invulnerable; the crab keep
 
 **His duel dance** (0.5.149, the user asked for a new dance for this section): like FNF's opponent he SINGS every arrow of the chart of that difficulty with its pose, for `SING_HOLD` 0.32 s — left / right: he faces that side and leans out with the big claw thrust; down: a squat; up: stretched with both claws up and the spring long — with his own sprite, `sing-Sheet.png` (mouth wide open with the tongue, then half open with the glasses' glint moved). `GC:singNow` / `chartAround` (stage part), from the song clock: same online.
 
-**Files:** `src/ui/RhythmDuel.lua` (the game, drawing, input) · `GC.DUEL`, `GC:planDuel`, `GC:finishDuel` in the boss · `assets/charts/groove.json` from `tools/music/groove_chart.py`, generated from the installed score, so **if the score changes, regenerate it** · sprites in `assets/images/ui/rhythm/` from `tools/art/ui/make_rhythm.py`.
+**Files:** `src/ui/RhythmDuel.lua` (the game, drawing) · `src/ui/RhythmInput.lua` (the queue of presses) · `src/ui/RhythmJudge.lua` (ratings, clock, calibration maths; credit to Friday Night Funkin') · `src/states/menu/RhythmCalibrateState.lua` + `tools/sounds/rhythm_calibration.py` (delay calibration) · `GC.DUEL`, `GC:planDuel`, `GC:finishDuel` in the boss · `assets/charts/groove.json` from `tools/music/groove_chart.py`, generated from the installed score, so **if the score changes, regenerate it** · sprites in `assets/images/ui/rhythm/` from `tools/art/ui/make_rhythm.py`.
 
 **When:** at the start of section D always; enraged, also one random phrase (A, B or C) per song loop. **Randomly 8 or 16 bars** (the user). One bar of warning before it, already frozen. Not while knocked out, not in the Mashup.
 
-| Difficulty | Chart | Notes/s | Window | On screen | Meter empties below | Hit from | Can kill |
-|---|---|---|---|---|---|---|---|
-| Easy | `easy`: pops and strong beats, 400 ms apart; hook in D | 1.9 | ±160 ms | 1.6 s | 50 % | 70 % | no |
-| Normal | `normal`: 200 ms apart; hook in D | 4.5 | ±130 ms | 1.3 s | 60 % | 80 % | no |
-| Hard | `full`: the slap bass without ghost notes, and the hook in D | 5.7 | ±110 ms | 1.1 s | 65 % | 85 % | yes |
-| Extreme | `full` | 5.7 | ±85 ms | 0.85 s | 70 % | 90 % | yes |
-| Xtra Extreme | `full` | 5.7 | ±65 ms | 0.65 s | 75 % | 92 % | yes |
+| Difficulty | Chart | Notes/s | On screen | Meter empties below | Hit from | Can kill |
+|---|---|---|---|---|---|---|
+| Easy | `easy`: pops and strong beats, 400 ms apart; hook in D | 1.9 | 1.6 s | 50 % | 70 % | no |
+| Normal | `normal`: 200 ms apart; hook in D | 4.5 | 1.3 s | 60 % | 80 % | no |
+| Hard | `full`: the slap bass without ghost notes, and the hook in D | 5.7 | 1.1 s | 65 % | 85 % | yes |
+| Extreme | `full` | 5.7 | 0.85 s | 70 % | 90 % | yes |
+| Xtra Extreme | `full` | 5.7 | 0.65 s | 75 % | 92 % | yes |
+
+**Judgement** (0.6.14, Friday Night Funkin's window and thresholds; [design](../design/rhythm-input-engine.md)): ±160 ms on every difficulty. PERFECT (≤ 45 ms) and GOOD (≤ 90) are worth a whole note, BAD (≤ 135) half, AWFUL (≤ 160) a quarter; accuracy = that sum over the notes. A press takes the oldest note of its arrow inside the window. **A stray press** (no note of that arrow, but some note within ±160 ms) costs half a miss in the meter and in the accuracy; it is free in rests and within 60 ms of a hit on the same arrow (worn keys that bounce). Without it, pressing the four arrows nonstop won every difficulty at 100 % (harness `aporrear`).
+
+**Input** (0.6.14): LÖVE's events, one press per key, button or finger, whatever else is held (`game.lua` → `RhythmInput`). Arrows and WASD; d-pad, face buttons by position (the A / B option does not touch them) and left stick. A press is judged half a frame before the clock: LÖVE does not say when inside the frame it came. Online, an open pause menu blocks it (`R.setBlocked`). **With a finger** each arrow sits in its own quarter of the screen and the whole height of it can be tapped; the level's on-screen controls are hidden (`R.playing`), pause stays.
 
 **The chart** (`tools/music/groove_chart.py`) was hand-authored per distinct bar by an agent with no earlier context, from the score: repeated phrases keep their arrows and pops mostly land on outer lanes. Its first Hard chart forced alternating hands, and only 76 % of arrows moved with the pitch (Normal 97 %); the user: on Hard "it has nothing to do with what the bass plays", and uncomfortable. Hard now follows the pitch with the same method as Normal (`contour`). On Normal and Easy, bar 16 of D is empty, as the hook rests. Review MIDIs: `FlappyMonster_pruebas/groove_duelo/chart_*.mid`. Checked note by note against `tools/music/mid/groove.mid` when generated. History: the first version of this chart played the bass in D on Hard and up, 10 notes per second; the user: "it doesn't follow the slap or the other instrument, it seems to chart every instrument". Now the hook there. The user also reported notes out of sync depending on speed; arrival time does not depend on scroll, so a constant audio delay looks worse at higher speed: pending their next test.
 
 **Ghost notes are out of the chart.** The user first asked for 1:1, then played it: "2 or 3 notes where only one should go". They are in the MIDI at velocity 48, but barely sound. **Hit feedback:** the strum jumps, a splash plays (`splash-Sheet.png`) and a click sounds on each hit (`scorpionClick`). The click began as an autoplay test the user asked for, to hear the chart against the song; after hearing it, the user's verdict on the chart without ghosts was "very good", and they kept the click as a mechanic and removed the autoplay.
 
-**Result:** a meter starts at 50 %; hits and misses are scaled so "empties below" is the break-even accuracy, whatever the note count. Empty: the duel ends, −1 HP (at most 1 per duel). From "Hit from": he loses 1 HP right away, ONE PER PLAYER who did it (two players → −2; `GC:duelHit`, kind `duel`: no knockout, not counted as a stunned hit). Until 0.5.148 it knocked him out for one free hit, lost if you were far from him. In between: nothing. Pressing with no note costs nothing.
+**Result:** a meter starts at 50 %; hits and misses are scaled so "empties below" is the break-even accuracy, whatever the note count. Empty: the duel ends, −1 HP (at most 1 per duel). From "Hit from": he loses 1 HP right away, ONE PER PLAYER who did it (two players → −2; `GC:duelHit`, kind `duel`: no knockout, not counted as a stunned hit). Until 0.5.148 it knocked him out for one free hit, lost if you were far from him. In between: nothing.
 
-**Sync:** judged against the music's real position (`Sound.musicPosition`), falling back to `songT`. Settings has a rhythm delay (±300 ms) for audio latency.
+**Sync:** judged against the music's real position (`Sound.musicPosition`), falling back to `songT`. Settings → AUDIO has a rhythm delay (±300 ms) for audio latency, by hand or MEASURED: CALIBRATE RHYTHM plays 20 clicks (one track, 100 BPM, 4 of lead-in), the player taps 16, and the median error is saved; fewer than 12 taps or too uneven (median deviation above 40 ms) changes nothing.
 
 **Single player, server, client:** the freeze comes from the song clock through `freezesPlayers` (`BossZones.frozenAt`): same in all three. **The judging is the exception to the rule that the server decides:** each client plays against its own music and sends `rhythm_result` (a modified client could fake it, accepted). Each player's good result is one hit. No result: nothing happens.
 
@@ -263,11 +267,13 @@ Friday Night Funkin' style. The player stands still, invulnerable; the crab keep
 
 | | 30 ms | 50 ms | 70 ms | 100 ms | 140 ms |
 |---|---|---|---|---|---|
-| Easy | 0 / 100 | 0 / 100 | 0 / 100 | 0 / 75 | 2 / 2 |
-| Normal | 0 / 100 | 0 / 100 | 0 / 90 | 0 / 5 | 10 / 0 |
-| Hard | 0 / 100 | 0 / 100 | 0 / 37 | 0 / 0 | 27 / 0 |
-| Extreme | 0 / 100 | 0 / 42 | 0 / 0 | 0 / 0 | 82 / 0 |
-| Xtra | 0 / 77 | 0 / 0 | 15 / 0 | 95 / 0 | 100 / 0 |
+| Easy | 0 / 100 | 0 / 100 | 0 / 92 | 0 / 25 | 2 / 0 |
+| Normal | 0 / 100 | 0 / 100 | 0 / 60 | 0 / 0 | 55 / 0 |
+| Hard | 0 / 100 | 0 / 100 | 0 / 30 | 0 / 0 | 60 / 0 |
+| Extreme | 0 / 100 | 0 / 85 | 0 / 5 | 0 / 0 | 85 / 0 |
+| Xtra | 0 / 100 | 0 / 70 | 0 / 0 | 0 / 0 | 92 / 0 |
+
+Before 0.6.14 (window by difficulty): Easy 100 ms 0 / 80, Normal 70 ms 0 / 87 and 140 ms 12 / 0, Extreme 50 ms 0 / 45, Xtra 50 ms 0 / 0, 100 ms 97 / 0. So the top difficulties became kinder, and Easy and Normal stricter for imprecise players (BAD is half a note); the simulation does not include the presses the old input lost.
 
 **The song as MIDI:** `tools/music/mid/groove.mid` (slap bass and hook tracks, 92 bars with the intro), from `MIDI=1 tools/music/groove_mejora.py`; the installed song wrote none before 2026-11-01 because its scripts had no such step.
 
@@ -276,6 +282,8 @@ Friday Night Funkin' style. The player stands still, invulnerable; the crab keep
 **If anything goes wrong:** each duel writes `rhythm_duel.log` in the save folder (start, end, notes, clock, music). A player dead or respawning when it starts joins as soon as alive. A duel with no notes ends at once, with no penalty. History: the first version, 0.5.136, left the user frozen with strums and no notes; not reproduced in single player (test arena and real level), a natural fight or online; the hole found was deciding "is playing" only on the first frame. Tests need `sp_boss GROOVE_BAR=n` or `FM_TEST_GROOVE_BAR=n` with `online_boss DUELDBG=1`.
 
 Simulated players do not get tired or lost at 10 notes per second, so real results will be worse. **Pending the user:** feel, whether the chart is readable, the lanes, real devices. The existing attacks were measured against the new song: 61 of 62 shots on a pop; bar 16 of D fixed.
+
+**History, 0.6.14 (2026-12-22):** the user: the input engine was "increíblemente incómodo e increíblemente difícil" without a semi-professional mechanical keyboard; asked to study Friday Night Funkin's and base ours on it, with credit. Found: a held key swallowed the other keys of its arrow, WASD's D was left, the A / B option swapped two arrows, taps shorter than a frame were lost. Picked: Funkin's model rewritten in Lua (over only fixing the bugs, or a literal port), ±160 ms on every difficulty, stray presses that cost, WASD instead of DFJK (both use D). Not played by the user yet.
 
 ## The song's section D (2026-11-01)
 

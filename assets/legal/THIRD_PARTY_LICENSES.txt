@@ -8,7 +8,7 @@ Este archivo recoge todo lo ajeno que se distribuye con el juego y el texto comp
 Contents / Índice
   1. LÖVE (the game engine) and the libraries bundled with it
   2. Ports: love-nx (Nintendo Switch homebrew) and love-android
-  3. Lua libraries included in the game (libs/)
+  3. Lua libraries included in the game (libs/) and Friday Night Funkin' (rhythm timing)
   4. Font: Press Start 2P
   5. Music references and trademarks
 
@@ -1539,6 +1539,18 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+--- Friday Night Funkin' — https://github.com/FunkinCrew/Funkin  [Apache License 2.0]
+
+The rhythm duel (src/ui/RhythmJudge.lua, src/ui/RhythmInput.lua, src/ui/RhythmDuel.lua) uses the timing window, the
+rating thresholds and the press-queue approach of Friday Night Funkin', re-implemented in Lua and modified. No art, music
+or charts of Friday Night Funkin' are included. 'Friday Night Funkin'' is a trademark of The Funkin' Crew Inc.; this game
+is not affiliated with it.
+
+Friday Night Funkin' Copyright 2020-2024 The Funkin' Crew Inc.
+Copyright 2020-2026 The Funkin' Crew Inc.
+
+Licensed under the Apache License, Version 2.0. The full text is in section 1 of this file ("Apache 2.0").
 
 4. FONT: PRESS START 2P (assets/fonts/PressStart2P.ttf) — by CodeMan38 (Cody "CodeMan38" Boisclair)
 ========================================

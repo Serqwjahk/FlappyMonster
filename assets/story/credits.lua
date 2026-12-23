@@ -36,6 +36,7 @@ return {
         { line = 'sock.lua  ·  Cameron McHenry  ·  MIT' },
         { line = 'hump.timer  ·  Matthias Richter  ·  MIT' },
         { line = 'lovesize  ·  Ricardo Bustamante de Queiroz  ·  MIT' },
+        { line = "Friday Night Funkin' (rhythm timing)  ·  The Funkin' Crew Inc.  ·  Apache 2.0" },
         stage = 'credits_nieve',          -- (su escenario vivo — las Montañas Heladas —: assets/story/sets/credits_nieve.json)
     },
     costa_helada = {
