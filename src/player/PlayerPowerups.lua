@@ -11,7 +11,8 @@
 --     FANTASMA (los tiles exclusivos de Flappy que hacen daño — los pilares — no le tocan; si se acaba dentro de uno,
 --     queda invulnerable un momento en vez de recibir el golpe), RESISTENCIA AL FUEGO (`fire_resist`: ni la lava ni el
 --     fuego le quitan vida; se coge en los niveles, también online — viaja en el estado propio —), GAFAS (`sight`: solo dibujo,
---     src/fx/Sight.lua), ANCLA (`anchor`: el viento no lo mueve, systems/Push; el tirón de un jefe, la mitad).
+--     src/fx/Sight.lua), ANCLA (`anchor`: el viento no lo mueve, systems/Push; el tirón de un jefe, la mitad), PARAGUAS (`umbrella`:
+--     lo que cae de arriba resbala: umbrellaSheds) y JABÓN (`soap`: lo que agarra suelta al primer aleteo: lathered).
 return function(PlayerAdventure, P)
 local OUTER_YOFF, INNER_W, INNER_H, HURT_FLASH = P.OUTER_YOFF, P.INNER_W, P.INNER_H, P.HURT_FLASH
 
@@ -110,6 +111,15 @@ function PlayerAdventure:tickEffects(dt, level)
         end
     end
 end
+
+-- PARAGUAS: ¿resbala en él algo que está a la altura `y`? (solo lo que viene de ARRIBA). Una bomba, además, lo cierra
+function PlayerAdventure:umbrellaSheds(y) return self:hasEffect('umbrella') and y < self.y end
+function PlayerAdventure:closeUmbrella()
+    self.effects.umbrella = nil
+    Sound.play('umbrellaClose')
+end
+-- JABÓN: lo que agarra (el fondo, la resina, la nieve encima, una plasta) suelta al primer aleteo
+function PlayerAdventure:lathered() return self:hasEffect('soap') end
 
 -- ¿Este tile le hace daño ahora? (el fantasma atraviesa los exclusivos de Flappy)
 function PlayerAdventure:ghostPasses(t) return t.flappyOnly == true and self:hasEffect('ghost') end

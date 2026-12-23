@@ -134,12 +134,12 @@ function PlayerAdventure:updateGulped(dt, level, frozenInput)
 end
 
 -- ── La ayuda de MACHACAR (solo dibujo, el jugador local) ─────────────────────
--- Encima del jugador tragado (o congelado en hielo, o en una burbuja de gas: el mismo machacar): un botón que se pulsa y se suelta deprisa,
+-- Encima del jugador tragado (o congelado en hielo, en una burbuja de gas o en la resina: el mismo machacar): un botón que se pulsa y se suelta deprisa,
 -- el de su aparato. assets/images/ui/prompts/mash-Sheet.png (tools/art/ui/make_prompts.py): 6 cuadros de 16x16 —
 -- 1-2 teclado (suelta / pulsada), 3-4 mando, 5-6 táctil —.
 local sheet
 function PlayerAdventure.drawMashPrompt(pa, camX, camY)
-    if not pa or pa.dying or not (pa.gulped or pa.gasBubble or (pa.iceT or 0) > 0) then return end
+    if not pa or pa.dying or not (pa.gulped or pa.gasBubble or pa.resin or (pa.iceT or 0) > 0) then return end
     sheet = sheet or require('src/fx/SpriteStrip').load('assets/images/ui/prompts/mash-Sheet.png', 16)
     local dev = Input.isMobile and 2 or ((Input.usingPad and Input.usingPad()) and 1 or 0)
     local t = love.timer.getTime()

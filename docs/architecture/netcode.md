@@ -240,6 +240,7 @@ v142: packed snow hides things (`buries`, like suspicious sand).
 v143-144: the Mirror's Mind bosses (`mirror_mind`, then `mirror_hero`).
 v148: two new Starway levels (`nubes_de_cristal`, `observatorio_estelar`) in the online race list.
 v178: the balloon fish is 3 tiles wide and flies off (state `back`, `outDir` packed); Arrecife Globo, the user's edits (0.5.337).
+v193: new types `snowbranch`, `resin`, `logchute`, `sawblade` (Flappy only, same reason as v190) (0.6.32).
 v192: the damage source `sink` shifts the encoded registry; stronger `sandstorm` and `sandfall` pushes (predicted) (0.6.30).
 v191: new types `sandblaster`, `sandshot` (the Desert's boss) and a 4th field, `fake`, in `glowbomb`'s netPack (Flappy only) (0.6.28).
 v190: new types `sandstorm`, `sandfall`, `mirage` (Flappy only, same reason) (0.6.24).

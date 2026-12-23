@@ -212,7 +212,7 @@ function Level.fromData(lvl, difficulty)
     -- (sin nada sólido DEBAJO del nivel: los niveles Flappy no tienen suelo —los pilares suben desde el borde de abajo—;
     --  caer por ese borde lo resuelve el vuelo —PlayerFlight: 1 de vida y un bote— y lo que cae explota o se va)
     self.openBottom = self.flappy
-    self.mud = self.flappy and (lvl.mud == 'sand' and 'sand' or lvl.mud == true)      -- ('sand': arenas movedizas)
+    self.mud = self.flappy and (require('src/world/systems/FlightMud').kind(lvl.mud) or false)      -- ('sand': arenas movedizas; 'snow': nieve honda)
                                                        -- (LODO en el borde de abajo: atrapa en vez de quitar vida — systems/FlightMud —)
     self.event     = lvl.event == true                 -- (nivel de EVENTO: el Mega Mashup; Juego Libre lo destaca; la ayuda)
     -- Ayuda en las peleas de jefe (Extremo / Xtra extremo: modificadores bossFood / bossLives): un director y su

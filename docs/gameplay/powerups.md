@@ -30,6 +30,8 @@ per type (`FlappyRun.MAX_TOTAL`, `MAX_TYPE`).
 | `small` | 15 s: half hitbox (`sizeK` 0.5); the sprite is drawn at ×4 (the items' density) instead of ×3 |
 | `sight` | 20 s: mirages become an outline and storms or sandfalls stop hiding things (`src/fx/Sight.lua`). Drawing only: the simulation never changes. In a cage of `desierto_1`; the Desert's shop special (400, 0.6.29) |
 | `anchor` | 15 s: wind (what declares `windShelter`) does not move you, for or against (`Push.anchored`); a boss's suction or blowing is halved in `PlayerFlight`. Falling sand and gas bubbles are not wind. In a cage of `desierto_2`; in the Desert's shop (450, 0.6.29) |
+| `umbrella` | 15 s: what falls from ABOVE slides off (`umbrellaSheds`): branch snow, logs, mud blobs, and falling sand does not push (`fallsFromAbove`, `Push.covered`). A bomb bounces off and closes it. Not trunks, saws or side shots. In the Taiga's test stage only (0.6.32) |
+| `soap` | 20 s: what grabs you lets go at the first flap (`lathered`): mud, quicksand, deep snow, resin, the snow on top of you, a mud blob's weight. Not gas bubbles. In the Taiga's test stage only (0.6.32) |
 | `fire_resist` | 20 s: lava and fire do no damage. Adventure only, picked up in levels (below) |
 | `ghost` | 12 s: Flappy-only hurting tiles (pillars) do not touch it; ending inside one gives 1 s of invulnerability instead of a hit; machines, shots and bosses still hurt |
 

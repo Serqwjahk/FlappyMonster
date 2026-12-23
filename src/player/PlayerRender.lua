@@ -97,6 +97,7 @@ function PlayerAdventure:_renderBody(camX, camY)
                                 self.crouching or squashed)
     end
     if not self.dying and self.fireResist and self:fireResist() then PlayerAdventure.drawFireproof(self.x - camX, self.y - camY, self.effects.fire_resist) end
+    if not self.dying and self.flight then PlayerAdventure.drawTaiga(self, self.x - camX, self.y - camY) end
     if self.shield and not self.dying then PlayerAdventure.drawShield(self.x - camX, self.y - camY) end
 end
 
@@ -177,6 +178,26 @@ function PlayerAdventure.drawFireproof(sx, sy, left)
     if left and left < 3 and not require('src/fx/Flash').blink(6, t) then return end
     love.graphics.setColor(1, 1, 1, 0.85)
     love.graphics.draw(fireImg, fireQ[1 + math.floor(t * 6) % 2], math.floor(sx), math.floor(sy), 0, 4, 4, 14, 14)
+    love.graphics.setColor(1, 1, 1, 1)
+end
+
+-- Lo que lleva encima quien vuela (la Taiga, docs/design/flappy-zone-4-taiga.md): la NIEVE de una rama en la cabeza (assets/images/fx/
+-- snowload.png), las hebras de la RESINA, el PARAGUAS abierto (umbrella-Sheet.png: abierto, sacudido) y la espuma del JABÓN
+-- (soap-Sheet.png, 2 cuadros). Los power-ups parpadean en sus últimos 3 s. ×4; make_flappy_taiga.py y make_powerups.py
+local worn = {}
+local function wornImg(name, fw)
+    if not worn[name] then worn[name] = require('src/fx/SpriteStrip').load('assets/images/fx/' .. name .. '.png', fw) end
+    return worn[name]
+end
+function PlayerAdventure.drawTaiga(pa, sx, sy)
+    local fx, t = pa.effects or {}, love.timer.getTime()
+    local function shown(left) return left and (left >= 3 or require('src/fx/Flash').blink(6, t)) end
+    sx, sy = math.floor(sx), math.floor(sy)
+    love.graphics.setColor(1, 1, 1, 1)
+    if pa.resin then require('src/world/entities/types/traps/resin').class.drawStrands(sx, sy + 8, pa.resin.props.side == 'left' and -1 or 1) end
+    if (pa.snowLoad or 0) > 0 then wornImg('snowload', 20):draw(1, sx, sy - 34, 0, 4, 4) end
+    if shown(fx.soap) then wornImg('soap-Sheet', 28):draw(math.floor(t * 4) % 2 + 1, sx, sy, 0, 4, 4) end
+    if shown(fx.umbrella) then wornImg('umbrella-Sheet', 28):draw(1, sx, sy - 62, 0, 4, 4) end
     love.graphics.setColor(1, 1, 1, 1)
 end
 

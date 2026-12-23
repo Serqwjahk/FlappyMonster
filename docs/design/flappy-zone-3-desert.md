@@ -57,4 +57,4 @@ The user's verdict on the sky and the boss ([sandblaster](../bosses/sandblaster.
 the map, the shop and the merchant's lines ([flappy-campaign](../gameplay/flappy-campaign.md#the-shop-0619)).
 
 Then 0.6.30 (boss indicator, stronger sand, quicksand that hurts), the food (the cactus fig) and the music (zone, map and `sandblaster_boss`); the user: "Todo ok, mete
-el Desierto en la campaña". Next: zone 4.
+el Desierto en la campaña". On the music: "Me gusta la versión B" (the installed one). Next: zone 4, the [Taiga](flappy-zone-4-taiga.md).

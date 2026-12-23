@@ -49,11 +49,14 @@ end
 -- El ANCLA (power-up): el viento (`windShelter`) no mueve a quien la lleva, ni para mal ni para bien
 function Push.anchored(o) return o ~= nil and o.hasEffect ~= nil and o:hasEffect('anchor') end
 
+-- El PARAGUAS (power-up): lo que cae de arriba (`fallsFromAbove`: la arena) no empuja a quien lo lleva
+function Push.covered(o) return o ~= nil and o.hasEffect ~= nil and o:hasEffect('umbrella') end
+
 function Push.at(level, x, y, o)
     local wx, wy, k, exact = 0, 0, 1, false
     for _, p in ipairs(level.pushers or {}) do
         local ax, ay, ak, ex
-        if not (p.windShelter and Push.anchored(o)) then ax, ay, ak, ex = p:pushAt(x, y, o) end
+        if not (p.windShelter and Push.anchored(o)) and not (p.fallsFromAbove and Push.covered(o)) then ax, ay, ak, ex = p:pushAt(x, y, o) end
         -- (viento: a cubierto no llega. Solo el que va de LADO: el que sube tiene el suelo «a favor del viento» y todo
         --  quedaba a cubierto — la Ventisca hacia arriba no levantaba nada, 0.5.299-0.5.301 —)
         if ax and p.windShelter and math.abs(ax) > math.abs(ay or 0) then

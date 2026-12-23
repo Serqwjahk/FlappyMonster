@@ -325,6 +325,22 @@ EMIT['sand_splash'] = function(kind, x, y, opts)
     end
 end
 
+EMIT['resin_drops'] = function(kind, x, y, opts)
+    -- Gotas de resina al despegarse (Flappy, la Taiga)
+    for _ = 1, 9 do
+        add({ x = x + rnd(-24, 24), y = y + rnd(-20, 20), vx = rnd(-160, 160), vy = -rnd(40, 220), g = 900, life = rnd(0.35, 0.6),
+              size = math.random(1, 2) * 4, col = ({ {1.0, 0.72, 0.2}, {0.82, 0.45, 0.1} })[math.random(2)] })
+    end
+end
+
+EMIT['log_chips'] = function(kind, x, y, opts)
+    -- Astillas de un tronco que se parte (Flappy, la Taiga)
+    for _ = 1, 12 do
+        add({ x = x + rnd(-44, 44), y = y + rnd(-10, 10), vx = rnd(-220, 220), vy = -rnd(80, 320), g = 1100, life = rnd(0.35, 0.65),
+              size = math.random(1, 3) * 4, col = ({ {0.86, 0.68, 0.42}, {0.52, 0.34, 0.2} })[math.random(2)] })
+    end
+end
+
 EMIT['smoke'] = function(kind, x, y, opts)
     -- Humo negro de algo dañado
     add({ x = x + rnd(-10, 10), y = y, vx = rnd(-25, 25), vy = -rnd(40, 90), g = -20, life = rnd(0.6, 1.1),

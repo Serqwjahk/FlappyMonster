@@ -57,6 +57,7 @@ function GlowBomb:init()
     self.fuseT = 0
     self.g = G
     self.tx, self.ty = nil, nil    -- la marca: adónde va (nil = sin lanzar)
+    self.offT = nil                -- s sin explotar contra un jugador (recién rebotada en un paraguas)
     self.fake = nil                -- true = un espejismo de bomba
     self.owner = nil               -- el jefe que la lanzó (lo pone él al crearla)
 end
@@ -97,6 +98,14 @@ function GlowBomb:onReflect(pa)
     Sound.play('headBump')
     Entity.emitFx('collect', self.x, self.y)
     Entity.emitFx('sparks', self.x, self.y)               -- (chispas al devolverla)
+end
+
+-- Rebota en el PARAGUAS de `pa` (y se lo cierra): sale hacia arriba y hacia el lado contrario; luego sigue siendo una bomba
+function GlowBomb:bounceOff(pa)
+    self.vx, self.vy = (self.x < pa.x) and -300 or 300, -460
+    self.tx, self.ty, self.offT = nil, nil, 0.5
+    pa:closeUmbrella()
+    Entity.emitFx('sparks', self.x, self.y)
 end
 
 -- Gastada sin explotar (el jefe cae): vuelve a su reserva sin hacer daño
@@ -141,6 +150,7 @@ function GlowBomb:updateCustom(dt, level)
     if not level then return true end
     if st == 'falling' then
         self.fuseT = self.fuseT + dt
+        if (self.offT or 0) > 0 then self.offT = self.offT - dt end
         self.deadTimer = self.deadTimer + dt
         self.vy = self.vy + (self.g or G) * dt
         self.x, self.y = self.x + self.vx * dt, self.y + self.vy * dt
@@ -154,8 +164,14 @@ function GlowBomb:updateCustom(dt, level)
                 -- (subiendo y volando: es la devolución, no el choque; lo decide Interactions.run con este mismo criterio)
                 if not pa.dying and pa.alive ~= false and (self.fake or not (pa.flight and (pa.vy or 0) < 0))
                    and overlap(b, pa:getOuterBounds()) then
-                    hit = true
-                    break
+                    -- (el PARAGUAS: rebota en él y lo cierra, una vez; recién rebotada no explota)
+                    if (self.offT or 0) > 0 then
+                    elseif not self.fake and pa.umbrellaSheds and pa:umbrellaSheds(self.y) then
+                        self:bounceOff(pa)
+                    else
+                        hit = true
+                        break
+                    end
                 end
             end
         end

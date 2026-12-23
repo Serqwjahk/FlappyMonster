@@ -609,7 +609,7 @@ function cases.inventario()
     for _, p in ipairs(Powerups.forMode('flappy')) do ids[#ids + 1] = p.id end
     check('inventario', codes == 'ok,ok,ok,type_full,ok,ok,ok,full' and spent and inFile == 2 and not missing and total == 5
           and old and type(old.inventory) == 'table' and next(old.inventory) == nil and FlappySave.VERSION >= 3
-          and table.concat(ids, ',') == 'shield,heart,strength,magnet_points,magnet_items,magnet_all,small,ghost,sight,anchor',
+          and table.concat(ids, ',') == 'shield,heart,strength,magnet_points,magnet_items,magnet_all,small,ghost,sight,anchor,umbrella,soap',
           ('añadir: %s; gastar un escudo=%s (en el archivo: %s); gastar uno que no hay=%s; total %d; v2 → inventario vacío=%s; catálogo Flappy: %s'):format(
            codes, tostring(spent), tostring(inFile), tostring(missing), total, tostring(old and old.inventory and next(old.inventory) == nil), table.concat(ids, ',')))
 end

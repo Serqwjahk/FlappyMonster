@@ -140,7 +140,7 @@ Found while checking the code for this proposal. **Both fixed in 0.6.23**, as pr
 ## Order of work, once approved
 
 Each zone brings its two new power-ups, built with its stages and tested there: `sight` + `anchor` (Desert), `umbrella` + `soap` (Taiga), `decoy` + `full_charge`
-(Tundra), `racket` + `float` (Ocean). The motes and the burst cap are done. **`sight` and `anchor` built in 0.6.24**, with the Desert's test stage ([flappy-zone-3-desert](flappy-zone-3-desert.md)). Steps for each one: [powerups § How to add](../gameplay/powerups.md).
+(Tundra), `racket` + `float` (Ocean). The motes and the burst cap are done. **`sight` and `anchor` built in 0.6.24**, with the Desert's test stage ([flappy-zone-3-desert](flappy-zone-3-desert.md)); **`umbrella` and `soap` in 0.6.32**, with the Taiga's ([flappy-zone-4-taiga](flappy-zone-4-taiga.md)). Steps for each one: [powerups § How to add](../gameplay/powerups.md).
 
 ## Decisions
 

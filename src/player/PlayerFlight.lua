@@ -17,6 +17,8 @@
 --     las paredes solo paran.
 --   · Con LODO (nivel con `"mud": true`), el fondo atrapa, y hundirse del todo quita 1 (src/world/systems/FlightMud.lua).
 --   · Dentro de una BURBUJA DE GAS (`gasBubble`, traps/gasbubble.lua) sube solo, sin control; se sale MACHACANDO.
+--   · RESINA (`resin`, traps/resin.lua): pegado, se sale MACHACANDO. NIEVE ENCIMA (`snowLoad` = aleteos para sacudírsela,
+--     traps/snowbranch.lua): pesa y casi no deja subir. El power-up JABÓN: todo lo que agarra suelta al primer aleteo.
 -- Es simulación compartida (golden rule 1): lee el Input del paso como el resto del jugador y nada de dibujo.
 local Mud = require 'src/world/systems/FlightMud'
 return function(PlayerAdventure, P)
@@ -28,6 +30,7 @@ local FLY_FLAP    = -450    -- px/s del aleteo (el Flappy de siempre: -480)
 local FLY_ACC    = 12       -- lo rápido que llega a esa velocidad (1/s)
 local MAX_FALL   = 900      -- px/s cayendo como mucho
 local HEAVY_G, HEAVY_FLAP = 1.35, 0.8   -- pesado (pa.heavyT, una plasta de barro): ×gravedad, ×aleteo
+local LOAD_G, LOAD_FLAP = 1.5, 0.5      -- con la nieve de una rama encima (pa.snowLoad)
 local ANCHOR_PULL = 0.5     -- × el tirón de un jefe con el power-up ANCLA
 local EDGE_HOP   = -560     -- px/s del bote al caer por el borde de abajo o posarse en algo sólido
 local GLIDE_FPS  = 6
@@ -168,6 +171,25 @@ function PlayerAdventure:updateFlight(dt, level, pJump, inX)
         end
     end
 
+    -- RESINA: pegado hasta machacar bastante (la última pulsación es un aleteo)
+    if (self.resinT or 0) > 0 then self.resinT = self.resinT - dt end
+    if self.resin then
+        if self.frozen then self.resin:release(self) else
+            local n = self:mashPresses(pJump and true or false)
+            if stunned then n = 0 end
+            if n > 0 then self.puff = PUFF_SCALE end
+            if self.resin:hold(self, dt, n, minX) then
+                if Input.pressed('special') and not stunned then self:fireSpecial() end
+                self:updateBursts(dt, level)
+                if inX ~= 0 then self.facing = inX end
+                self.frame = n > 0 and 2 or 1
+                self.puff = self.puff + (1 - self.puff) * PUFF_SPD * dt
+                return
+            end
+            pJump = n > 0
+        end
+    end
+
     -- BURBUJA DE GAS: machacar para salir (la última pulsación la revienta y es un aleteo)
     if self.gasBubble and not stunned and not self.frozen then
         local b, n = self.gasBubble, self:mashPresses(pJump and true or false)
@@ -179,9 +201,24 @@ function PlayerAdventure:updateFlight(dt, level, pJump, inX)
         if pJump then b:pop() elseif n > 0 then Sound.play('mudPull', 1.5, 0.6) end
     end
 
+    -- NIEVE ENCIMA: cada aleteo sacude un poco; con JABÓN, al primero (y una plasta de barro también se va)
+    local loaded = (self.snowLoad or 0) > 0
+    if pJump and not stunned then
+        if self:lathered() then
+            if loaded or heavy then Sound.play('soapSlip') end
+            self.snowLoad, self.heavyT, heavy = loaded and 1 or nil, 0, false
+        end
+        if loaded then
+            self.snowLoad = self.snowLoad - 1
+            loaded = self.snowLoad > 0
+            Sound.play(loaded and 'deepSnowPull' or 'deepSnowOut')
+            require('src/world/entities/base/Entity').emitFx('snow_puff', self.x, self.y - 30)
+        end
+    end
+
     -- Aleteo: siempre se puede (no gasta saltos)
     if pJump and not stunned then
-        self.vy = FLY_FLAP * (heavy and HEAVY_FLAP or 1)
+        self.vy = FLY_FLAP * (loaded and LOAD_FLAP or heavy and HEAVY_FLAP or 1)
         self.puff = PUFF_SCALE
         Sound.play('jump')
     end
@@ -192,7 +229,7 @@ function PlayerAdventure:updateFlight(dt, level, pJump, inX)
     if self.gasBubble then inX = 0 end
     local want = ws + (inX > 0 and FLY_SPD or (inX < 0 and -(FLY_SPD + ws) or 0))
     self.vx = self.vx + (want - self.vx) * math.min(1, FLY_ACC * dt)
-    self.vy = math.min(MAX_FALL, self.vy + FLY_GRAVITY * (heavy and HEAVY_G or 1) * dt)
+    self.vy = math.min(MAX_FALL, self.vy + FLY_GRAVITY * (loaded and LOAD_G or heavy and HEAVY_G or 1) * dt)
     if self.gasBubble then self.vy = -self.gasBubble.T.LIFT end
 
     -- TIRÓN de lo que aspira o sopla (src/world/systems/Pull.lua): se suma a lo que se mueve este paso, sin quedarse en vx/vy

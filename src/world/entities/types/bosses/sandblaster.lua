@@ -259,6 +259,7 @@ function SB:curtainAt(y)
     if t < T.POUR_PRE or t > T.POUR_PRE + T.POUR_T then return nil end
     return self:pourX(t)
 end
+SB.fallsFromAbove = true             -- (su cortina: el PARAGUAS la para, systems/Push)
 function SB:pushAt(x, y)
     local cx = self:curtainAt(y)
     if not cx or math.abs(x - cx) > T.POUR_HALF * TP then return nil end

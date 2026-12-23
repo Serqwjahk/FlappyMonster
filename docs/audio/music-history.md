@@ -1362,7 +1362,7 @@ number of bars (about 6-8 s).
 ### `flappy_desierto` "Tiembla el Horizonte", `map_flappy_desierto` "Huellas en la Duna" and `sandblaster_boss` "Levantapolvo" (2026-12-23): the Desert, Flappy zone 3
 
 - Brief: the zone's level theme, its calm map in the same musical world, and the Sand-Blaster's theme. Not an "Arabian scale" as the only idea. Composed by a
-  fresh agent (`tools/music/desierto.py`, `tools/music/sopladunas.py`). **Verified by numbers only, NOT listened to; waiting for the user's verdict.**
+  fresh agent (`tools/music/desierto.py`, `tools/music/sopladunas.py`), verified by numbers only. **Verdict (the user, 2026-12-23): "Me gusta la versión B"**: B stays, as installed (the chip lead again, as in the Swamp).
 - **What makes it this place**, three ideas instead of a scale:
   1. **The stride:** 3+2+3 in each half bar (steps 0 · 3 · 5 · 8 · 11 · 13), the long-short step of walking on sand, shared by melody, bass, kick and guitar. The
      tune is a minor pentatonic that jumps up and tumbles down over A (desert blues); no leading tone, the 7th is always G natural.

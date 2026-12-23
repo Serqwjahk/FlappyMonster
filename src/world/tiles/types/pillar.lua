@@ -11,6 +11,10 @@ local SWAMP_CAP  = 'assets/images/world/tiles/pillar_swamp_cap.png'
 -- En el Desierto (arenas movedizas), COLUMNAS en ruinas (tools/art/world/make_flappy_desert.py)
 local DESERT_BODY = 'assets/images/world/tiles/pillar_desert.png'
 local DESERT_CAP  = 'assets/images/world/tiles/pillar_desert_cap.png'
+-- En la Taiga (nieve honda), PINOS: la boca de arriba lleva nieve, así que la de abajo es otra (tools/art/world/make_flappy_taiga.py)
+local TAIGA_BODY  = 'assets/images/world/tiles/pillar_taiga.png'
+local TAIGA_CAP   = 'assets/images/world/tiles/pillar_taiga_cap.png'
+local TAIGA_UNDER = 'assets/images/world/tiles/pillar_taiga_under.png'
 local imgs = {}
 local function img(path)
     if imgs[path] == nil then
@@ -31,9 +35,10 @@ local function closed(ctx, dr)
     return n == nil or n.name == 'pillar' or n.collision == 'solid'
 end
 
--- La piedra de los pilares de ese nivel (el espejismo la usa: traps/mirage.lua) → cuerpo, boca (rutas)
+-- La piedra de los pilares de ese nivel (el espejismo la usa: traps/mirage.lua) → cuerpo, boca, boca de abajo si es otra (rutas)
 local function art(level)
     local mud = level and level.mud
+    if mud == 'snow' then return TAIGA_BODY, TAIGA_CAP, TAIGA_UNDER end
     if mud == 'sand' then return DESERT_BODY, DESERT_CAP elseif mud then return SWAMP_BODY, SWAMP_CAP end
     return BODY.image, CAP.image
 end
@@ -48,12 +53,13 @@ return {
     texture = BODY,
     draw = function(t, ctx)
         local up, down = not closed(ctx, -1), not closed(ctx, 1)
-        local body, cap = art(ctx.level)
-        local im = img((up or down) and cap or body)
+        local body, cap, under = art(ctx.level)
+        local hang = down and not up                           -- (boca abajo)
+        local im = img(hang and under or (up or down) and cap or body)
         if not im then return end
         local s = ctx.size / im:getHeight()
         love.graphics.setColor(1, 1, 1, 1)
-        if up or not down then
+        if not hang or under then
             love.graphics.draw(im, ctx.x, ctx.y, 0, s, s)
         else                                                   -- (boca abajo: la misma imagen volteada)
             love.graphics.draw(im, ctx.x, ctx.y + ctx.size, 0, s, -s)

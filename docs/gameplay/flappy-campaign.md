@@ -519,3 +519,22 @@ tailwind, 3 charges, one food and 6 motes, then the `sandblaster` arena (music `
 - 2026-12-23 (0.6.30), the user: curtains and storms must push harder "para que representen realmente una amenaza", and mud and quicksand must hurt "si te
   hundes lo suficiente, de esta forma no será solo un retraso". Both done as above. The pilot still ends every Swamp and Desert stage; the feel is for a person to judge.
 - 2026-12-23 (0.6.31), the user: "Todo ok, mete el Desierto en la campaña" (after 0.6.30's indicator, sand and mud). Zone 3 joins `Zones.LIST` with its food and music.
+
+## The Taiga: branches, resin and the sawmill (0.6.32)
+
+Zone 4, only its test stage so far, `_flappy_taiga.json` ([flappy-zone-4-taiga](../design/flappy-zone-4-taiga.md)), entered from the debug menu with practice
+power-ups (`DebugMenuState`). Flappy only; `Protocol.VERSION` 193 for the new types.
+
+- **Deep snow** (level key `"mud": "snow"`; editor: Nivel → "Lodo en el fondo" → "…de nieve honda"): the mud's rule with its own image, splash and sounds
+  (`FlightMud.LOOKS`; `FlightMud.kind` reads the key for `Level` and the editor). The pillars are pines; the mouth that hangs has its own image.
+- **What drops things** (`base/Dropper.lua`): `ready` → `warn` (it shakes) → `fall` → `hit` → `empty` → `ready`. The load falls inside the entity, from its clock.
+  The burst breaks it in the air, a trunk stops it, the umbrella sheds it.
+  - **Snowy branch** (`traps/snowbranch.lua`, 2 cells, `side` = where its trunk is): drops when a player comes within 2.3 cells; 0.5 s warning. No health: the
+    snow stays on you (`pa.snowLoad`, 4 flaps to shake off), gravity × 1.5 and flaps × 0.5 (`PlayerFlight`). Flying past at full speed avoids it.
+  - **Log chute** (`traps/logchute.lua`, 2 cells, top row): its own rhythm (`rest`, `first`), 0.8 s warning; the log takes 1.
+- **Saw** (`traps/sawblade.lua`): a disc on a rail (`axis`, `tiles`, `speed`), slowing down at both ends; takes 1. Nothing stops it.
+- **Resin** (`traps/resin.lua`, `rows` cells on the face of a trunk): sticks you (`pa.resin`); mash 5 presses to get free (the bubble's rule and prompt). You slide
+  down slowly and drop off at the end; if the left edge of the screen arrives first, it takes 1.
+- **Umbrella / soap:** [powerups](powerups.md).
+- Art `tools/art/world/make_flappy_taiga.py`, sounds `tools/sounds/taiga.py` (not listened to). Tests: `flappy_flight` `nieve`, `resina`, `serreria`, `paraguas`,
+  `jabon`, `nieve_honda`, `hundirse`, `etapa` (its pilot reads the clocks of saws and logs); `menu_flow` `taiga` (captures `menu_taiga_*.png`).

@@ -2,7 +2,7 @@
 # tools/art/ui/make_powerups.py
 # Los POWER-UPS (docs/design/powerups.md, src/world/powerups/), mapas de caracteres de 12x12 (se dibujan ×4):
 #   assets/images/ui/powerups/icons-Sheet.png  un icono por power-up, en el orden del catálogo (Powerups.LIST):
-#       escudo · corazón extra · fuerza · imán de puntos · imán de objetos · súper imán · pequeño · fantasma · resistencia al fuego · gafas · ancla
+#       escudo · corazón extra · fuerza · imán de puntos · imán de objetos · súper imán · pequeño · fantasma · resistencia al fuego · gafas · ancla · paraguas · jabón
 #   assets/images/items/powerup_<id>.png       los que se cogen en un nivel (12x12)
 #   assets/images/fx/fireproof-Sheet.png       el halo de brasas de la resistencia al fuego (2 cuadros de 28x28)
 #   /usr/bin/python3 tools/art/ui/make_powerups.py      (nada de esto está retocado a mano: se puede volver a generar)
@@ -45,8 +45,12 @@ ICONS = {
               'occbo..occbo', '.ooo....ooo.', '............', '............', '............', '............'],
     'anchor': ['....oooo....', '....osso....', '..oossssoo..', '..ooossooo..', '....osso....', '.oo.osso.oo.',
                '.osoossooso.', '.ossossosso.', '..osssssso..', '...osssso...', '....oooo....', '............'],
+    'umbrella': ['.....oo.....', '...oorroo...', '..orRrrrro..', '.orRrrrrrro.', 'orRrrrrrrrro', 'oooooooooooo',
+                 '.....oso....', '.....oso....', '..oo.oso....', '..osooso....', '...ossso....', '....ooo.....'],
+    'soap': ['........oo..', '.......owco.', '..oo...occo.', '.owco...oo..', '..oo........', '..oooooooo..',
+             '.oPPPPPPPPo.', 'opPPwwwwPPpo', 'oppppppppppo', '.oooooooooo.', '............', '............'],
 }
-ORDER = ['shield', 'heart', 'strength', 'magnet_points', 'magnet_items', 'magnet_all', 'small', 'ghost', 'fire_resist', 'sight', 'anchor']
+ORDER = ['shield', 'heart', 'strength', 'magnet_points', 'magnet_items', 'magnet_all', 'small', 'ghost', 'fire_resist', 'sight', 'anchor', 'umbrella', 'soap']
 
 
 def save(rows, path):
@@ -101,6 +105,32 @@ def embers(f):
     return [''.join(r) for r in g]
 F0, F1 = embers(0), embers(1)
 save([a + b for a, b in zip(F0, F1)], 'assets/images/fx/fireproof-Sheet.png')
+
+# El PARAGUAS abierto sobre quien vuela (assets/images/fx/umbrella-Sheet.png, 28x16) y la ESPUMA del jabón (soap-Sheet.png, 2 cuadros
+# de 28x28: pompas alrededor), ×4: src/player/PlayerRender.lua (drawTaiga)
+def umbrella():
+    g = [['.'] * 28 for _ in range(16)]
+    for x in range(28):
+        dx = (x - 13.5) / 13.5
+        top = int(round(9 - 8 * max(0, 1 - dx * dx) ** 0.5))
+        rib = 10 - (1 if (x + 1) % 7 in (3, 4) else 0)            # (el borde, en ondas)
+        for y in range(top, rib):
+            seg = (x + 1) // 7
+            g[y][x] = 'o' if (y == top or y == rib - 1 or x in (0, 27)) else ('R' if y == top + 1 and x < 14 else ('w' if seg % 2 else 'r'))
+    for y in range(9, 16): g[y][13] = 'o'; g[y][14] = 's'
+    g[0][13] = g[0][14] = 'o'
+    return [''.join(r) for r in g]
+save(umbrella(), 'assets/images/fx/umbrella-Sheet.png')
+
+def foam(f):
+    g = [['.'] * 28 for _ in range(28)]
+    for i, (x, y, big) in enumerate(((3, 9, 1), (23, 6, 0), (1, 17, 0), (24, 15, 1), (6, 23, 0), (20, 23, 1), (8, 3, 0))):
+        y -= (i + f) % 2
+        for dy, r in enumerate(['.cc.', 'cw.c', 'c..c', '.cc.'] if big else ['.c.', 'cwc', '.c.']):
+            for dx, ch in enumerate(r):
+                if ch != '.' and 0 <= y + dy < 28 and x + dx < 28: g[y + dy][x + dx] = ch
+    return [''.join(r) for r in g]
+save([a + b for a, b in zip(foam(0), foam(1))], 'assets/images/fx/soap-Sheet.png')
 
 # La BOLSA de los power-ups (assets/images/ui/powerups/bag.png): el botón táctil del HUD de Flappy que abre la rueda
 # (16x16 ×4, unos 10 px de arte como los objetos)

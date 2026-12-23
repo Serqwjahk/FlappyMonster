@@ -41,6 +41,12 @@
 --   suave       ni la cortina ni la tormenta aparecen, desaparecen ni se cortan de golpe
 --   espejismo   una columna falsa no hace daño y se deshace al tocarla; una carga falsa no da nada; la ráfaga los atraviesa; las
 --               GAFAS los marcan (src/fx/Sight.lua) sin cambiar nada de la partida
+--   nieve       la Taiga: una rama suelta su nieve al pasarle por debajo (avisa); no quita vida: pesa, y se sacude en 4 aleteos
+--   resina      pega y resbala; se sale machacando; si llega el borde de la ventana, -1
+--   serreria    los troncos caen a su ritmo, avisando, y quitan 1; la sierra va y viene por su raíl
+--   paraguas    lo que cae de arriba resbala (nieve, troncos, arena, plastas); una bomba rebota y lo cierra; la sierra no
+--   jabon       lo que agarra suelta al primer aleteo (fondos, resina, nieve encima, plasta); la burbuja de gas no
+--   nieve_honda el fondo de la Taiga (`mud = 'snow'`): el editor lo guarda; ramas y resina, pegadas a un tronco
 --   normal      en un nivel normal el jugador NO vuela (salto de plataformas de siempre)
 --   etapa       la etapa de prueba (assets/levels/_flappy_vuelo.json) y las del Valle (src/flappy/Zones.lua, con sus
 --               lanzarredes) se pueden pasar: un piloto sencillo (aletea cuando está por debajo del centro del hueco
@@ -464,16 +470,18 @@ end
 local function swampPlan(level, pa, target)
     local a = level.autoScroll
     local ws = a.state == 'run' and a.speed or 0
-    local vines, lamps, bubbles = {}, {}, {}
+    local vines, lamps, bubbles, saws, drops = {}, {}, {}, {}, {}
     for _, e in ipairs(level.liveEntities) do
         if e.alive and math.abs(e.x - pa.x) < 13 * T then
             local k = e.def.name
             if k == 'vine' and e.state == 'swing' then vines[#vines + 1] = e
+            elseif k == 'sawblade' then saws[#saws + 1] = e
+            elseif k == 'logchute' then drops[#drops + 1] = e
             elseif k == 'sparklamp' then lamps[#lamps + 1] = e
             elseif k == 'gasbubble' and (e.state == 'rise' or e.state == 'grow') then bubbles[#bubbles + 1] = e end
         end
     end
-    if #vines + #lamps + #bubbles == 0 then return 0, target end
+    if #vines + #lamps + #bubbles + #saws + #drops == 0 then return 0, target end
     local LT = #lamps > 0 and lamps[1].T
     -- (¿el farol chispea dentro de t segundos? con su reloj, ±0,1 s)
     local function sparks(l, t)
@@ -505,6 +513,19 @@ local function swampPlan(level, pa, target)
                 for _, v in ipairs(vines) do
                     local vx, vy = v:swingAt(v.t + t)
                     if math.abs(vx - x) < 60 and math.abs(vy - y - 10) < 88 then cost = cost + 2 end
+                end
+                -- (la Taiga: la sierra, con su reloj; el tronco que avisa o cae, dónde estará)
+                for _, s in ipairs(saws) do
+                    local t0 = s.deadTimer
+                    s.deadTimer = t0 + t
+                    local bx, by = s:bladePos()
+                    s.deadTimer = t0
+                    if math.abs(bx - x) < 72 and math.abs(by - y) < 84 then cost = cost + 2 end
+                end
+                for _, d in ipairs(drops) do
+                    local ft = d.state == 'fall' and d.deadTimer + t or d.state == 'warn' and d.deadTimer + t - d.WARN_T
+                               or d.state == 'ready' and d.deadTimer + t - d.props.rest - d.WARN_T or -1
+                    if ft > 0 and math.abs(d.x0 - x) < 85 and math.abs(d.y0 + d.V0 * ft + d.G * ft * ft / 2 - y) < 100 then cost = cost + 2 end
                 end
                 for _, l in ipairs(lamps) do
                     if (l.x - x) ^ 2 + (l.y - y) ^ 2 < (1.7 * T) ^ 2 and sparks(l, t) then cost = cost + 2 end
@@ -645,6 +666,7 @@ function cases.etapa()
     runStage('assets/levels/_flappy_vuelo.json')
     runStage('assets/levels/_flappy_pantano.json')
     runStage('assets/levels/_flappy_desierto.json')
+    runStage('assets/levels/_flappy_taiga.json')
     for _, id in ipairs(allStages()) do runStage('assets/levels/' .. id .. '.json') end
 end
 
@@ -1058,8 +1080,8 @@ end
 -- HUNDIRSE DEL TODO hace daño (el usuario, 2026-12-23: «si te tardas en reaccionar, también un daño directo»): lodo y arenas movedizas
 function cases.hundirse()
     local Mud = require 'src/world/systems/FlightMud'
-    for _, kind in ipairs({ true, 'sand' }) do
-        local name = kind == 'sand' and 'arena' or 'lodo'
+    for _, kind in ipairs({ true, 'sand', 'snow' }) do
+        local name = kind == 'sand' and 'arena' or kind == 'snow' and 'nieve' or 'lodo'
         -- cae (desde abajo o desde lo más alto) y no aletea: cuánto tarda en doler, y que es un golpe y no una cadena
         local function sink(y0, before)
             local lv = stage(40, nil, nil, true); lv.mud = kind
@@ -1515,7 +1537,292 @@ function cases.espejismo()
           tostring(t1), tostring(c1), tostring(f1), tostring(m1), tostring(m2), tostring(math.abs(x1 - x2) < 0.01)))
 end
 
-local ORDER = { 'aleteo', 'ventana', 'pilar', 'fondo', 'soporte', 'reaparece', 'exclusivo', 'normal', 'carga', 'ataque', 'jaula', 'lanzarredes', 'lanzarredes_techo', 'muro', 'lodo', 'hundirse', 'burbuja', 'explosion', 'movedizas', 'tormenta', 'racha', 'cortina', 'suave', 'espejismo', 'liana', 'farol', 'powerups', 'etapa', 'etapa_arriba', 'motas', 'cargas' }
+-- ── LA TAIGA (docs/design/flappy-zone-4-taiga.md) ──
+-- Aletea `n` veces, una cada 0,12 s (o hasta que `done`) → las que hicieron falta
+local function flaps(lv, n, done)
+    for i = 1, n do
+        stub.state.jump_pressed = true
+        step(lv, DT)
+        if done() then return i end
+        step(lv, 0.1)
+        if done() then return i end
+    end
+    return n + 1
+end
+
+function cases.nieve()
+    local branch = { type = 'snowbranch', col = 12, row = 1, props = {} }
+    local X = 12 * T                                                     -- (ocupa las columnas 12 y 13: su centro)
+    -- lejos no cae; debajo, tiembla y cae encima: no quita vida, pesa, y a los 4 aleteos se la sacude
+    local lv = stage(60, nil, nil, true, { branch })
+    local e = lv.liveEntities[1]
+    local pa = player(lv, 6 * T, 5 * T)
+    step(lv, 3, function() hover(pa, 5 * T) end)
+    local waits = e.state == 'ready'
+    pa.x = X
+    local warned, hp0 = 0, pa.hp
+    step(lv, 4, function() hover(pa, 5 * T); if e.state == 'warn' then warned = warned + DT end; return (pa.snowLoad or 0) > 0 end)
+    local loaded = (pa.snowLoad or 0) > 0 and pa.hp == hp0
+    -- cuánto cae en 0,3 s con la nieve encima y sin ella
+    clearInput()
+    local function drop(load)
+        local l2 = stage(60, nil, nil, true, {})
+        local p = player(l2, X, 3 * T)
+        p.snowLoad = load
+        step(l2, 0.5, function() stub.state.jump_pressed = false end)
+        local free = p.y
+        local l3 = stage(60, nil, nil, true, {})
+        local q = player(l3, X, 6 * T); q.snowLoad = load and 99
+        q.vy = 0
+        local y0 = q.y
+        for i = 1, 30 do if i % 10 == 0 then stub.state.jump_pressed = true end; step(l3, DT) end
+        return free - 3 * T, y0 - q.y
+    end
+    local fallFree, upFree = drop(nil)
+    local fallLoad, upLoad = drop(4)
+    local n = flaps(lv, 9, function() return (pa.snowLoad or 0) <= 0 end)
+    check('nieve', waits and warned >= 0.4 and loaded and fallLoad > fallFree * 1.3 and upFree > 40 and upLoad < upFree * 0.4 and n == 4,
+          ('lejos espera=%s; avisa %.2f s; le cae encima sin quitar vida=%s; en 0,5 s cae %.0f px (libre %.0f) y aleteando sube %.0f (libre %.0f); se la quita en %d aleteos'):format(
+          tostring(waits), warned, tostring(loaded), fallLoad, fallFree, upLoad, upFree, n))
+    -- pasar deprisa la esquiva; la ráfaga la deshace; cae sobre un tronco y ahí se queda
+    local l4 = stage(60, nil, nil, true, { branch })
+    local pb = player(l4, 7 * T, 5 * T)
+    stub.state.right = true
+    local hit = false
+    step(l4, 3, function() hover(pb, 5 * T); hit = hit or (pb.snowLoad or 0) > 0 end)
+    clearInput()
+    local dropped = l4.liveEntities[1].state ~= 'ready'
+    local l5 = stage(60, { { 12, 1, 6 }, { 13, 1, 6 } }, nil, true, { branch })
+    local pc = player(l5, 12 * T, 3 * T)
+    local deep = 0
+    pc.x = X - 2.2 * T
+    step(l5, 3, function() hover(pc, 3 * T); local b = l5.liveEntities[1]; if b.state == 'fall' then deep = math.max(deep, select(2, b:loadPos())) end end)
+    check('nieve', not hit and dropped and deep > 4 * T and deep <= 6.2 * T,
+          ('pasando deprisa la suelta=%s y no le da=%s; sobre un tronco se para a %.1f casillas (el tronco, a 6)'):format(tostring(dropped), tostring(not hit), deep / T))
+end
+
+function cases.resina()
+    local ents = { { type = 'resin', col = 14, row = 4, props = { rows = 4, side = 'right' } } }
+    local function run(scroll)
+        local lv = stage(120, nil, scroll, true, ents)
+        local pa = player(lv, 10 * T, 5 * T)
+        stub.state.right = true
+        step(lv, 3, function() hover(pa, 5 * T); return pa.resin ~= nil end)
+        clearInput()
+        return lv, pa
+    end
+    local lv, pa = run(nil)
+    local hp0, x0, y0 = pa.hp, pa.x, pa.y
+    local caught = pa.resin ~= nil and pa.x > 12 * T
+    step(lv, 0.6)
+    local held = pa.resin and pa.x == x0 and pa.y - y0 > 4 and pa.y - y0 < 30 and pa.hp == hp0
+    local n = flaps(lv, 12, function() return pa.resin == nil end)
+    local out = pa.resin == nil and pa.vy < 0 and pa.hp == hp0
+    stub.state.right = true
+    step(lv, 0.5, function() hover(pa, 5 * T) end)                      -- (recién salido no vuelve a cogerlo: puede pasar)
+    clearInput()
+    check('resina', caught and held and out and n >= 4 and n <= 7 and pa.x > x0 + T,
+          ('pega=%s y resbala despacio sin quitar vida=%s; sale en %d pulsaciones=%s y pasa=%s'):format(tostring(caught), tostring(held), n, tostring(out), tostring(pa.x > x0 + T)))
+    -- sin machacar: el borde de la ventana lo despega con -1, una vez
+    local l2, pb = run(200)
+    local h0, t = pb.hp, 0
+    step(l2, 8, function() t = t + DT; return pb.hp < h0 end)
+    local a = l2.autoScroll
+    local ok = pb.hp == h0 - 1 and pb.resin == nil and pb.x >= a.x and not pb.dying
+    -- sin cámara: resbala hasta el final de la mancha y se suelta, sin daño
+    local l3, pc = run(nil)
+    step(l3, 12, function() return pc.resin == nil end)
+    check('resina', ok and pc.resin == nil and pc.hp == pc.hpMax and pc.y > 7 * T - 30, ('sin machacar, el borde lo despega con -1 a los %.1f s=%s; sin cámara, resbala hasta el final y cae=%s'):format(t, tostring(ok), tostring(pc.resin == nil)))
+end
+
+function cases.serreria()
+    -- el tronco: a su ritmo, avisa, y quita 1 UNA vez a quien está debajo; la ráfaga lo parte
+    local chute = { type = 'logchute', col = 12, row = 1, props = {} }
+    local lv = stage(60, nil, nil, true, { chute })
+    local e = lv.liveEntities[1]
+    local pa = player(lv, 6 * T, 5 * T)
+    local falls, warned, prev = 0, 0, nil
+    step(lv, 8, function()
+        hover(pa, 5 * T)
+        if e.state == 'warn' and falls == 0 then warned = warned + DT end
+        if e.state == 'fall' and prev ~= 'fall' then falls = falls + 1 end
+        prev = e.state
+    end)
+    local away = pa.hp == pa.hpMax
+    pa.x = 12 * T
+    local hp0 = pa.hp
+    step(lv, 5, function() hover(pa, 5 * T); pa.x = 12 * T; return pa.hp < hp0 end)
+    local src = pa.lastHit and pa.lastHit.what
+    local once = pa.hp == hp0 - 1 and e.state ~= 'fall'
+    pa.x, pa.hp, pa.invT = 9 * T, pa.hpMax, 0
+    step(lv, 6, function() hover(pa, 5 * T); pa.x = 9 * T; return e.state == 'fall' and e.deadTimer > 0.2 end)
+    local _, ly = e:loadPos()
+    local broke = e:onSpecialHit(2, pa) == true and e.state == 'hit'
+    check('serreria', falls >= 2 and warned >= 0.6 and away and once and src == 'logchute' and broke,
+          ('tronco: cae %d veces en 8 s, avisa %.2f s; lejos no hace nada=%s; debajo, -1 una vez=%s (%s); la ráfaga lo parte a %.1f=%s'):format(falls, warned, tostring(away), tostring(once), tostring(src), ly / T, tostring(broke)))
+    -- la sierra: va y viene por su raíl sin salirse y corta a quien toca
+    for _, axis in ipairs({ 'v', 'h' }) do
+        local l2 = stage(60, nil, nil, true, { { type = 'sawblade', col = 12, row = 3, props = { axis = axis, tiles = 5 } } })
+        local s = l2.liveEntities[1]
+        local pb = player(l2, 4 * T, 9 * T)
+        local lo, hi, off, far = math.huge, -math.huge, 0, 0
+        local px, py
+        step(l2, 9, function()
+            hover(pb, 9 * T)
+            local x, y = s:bladePos()
+            local k = axis == 'v' and y or x
+            lo, hi = math.min(lo, k), math.max(hi, k)
+            off = math.max(off, math.abs((axis == 'v' and x or y) - (axis == 'v' and 11.5 or 2.5) * T))
+            if px then far = math.max(far, math.abs(x - px) + math.abs(y - py)) end
+            px, py = x, y
+        end)
+        local a0 = (axis == 'v' and 2.5 or 11.5) * T
+        local rail = math.abs(lo - a0) < 6 and math.abs(hi - (a0 + 4 * T)) < 6 and off < 1 and far < 8
+        local safe = pb.hp == pb.hpMax
+        pb.x, pb.y = 11.5 * T, 3.5 * T
+        step(l2, 5, function() hover(pb, 4 * T); return pb.hp < pb.hpMax end)
+        check('serreria', rail and safe and pb.hp == pb.hpMax - 1 and pb.lastHit.what == 'sawblade',
+              ('sierra %s: recorre de %.0f a %.0f px sin saltos (%.1f px por paso)=%s; lejos no hace nada=%s; tocarla, -1=%s'):format(axis, lo, hi, far, tostring(rail), tostring(safe), tostring(pb.hp == pb.hpMax - 1)))
+    end
+end
+
+function cases.paraguas()
+    local bad, msg = {}, {}
+    local function want(name, ok) msg[#msg + 1] = name .. '=' .. tostring(ok); if not ok then bad[#bad + 1] = name end end
+    -- bajo lo que cae: con paraguas nada, sin él sí
+    local function under(kind, x, open, secs)
+        local lv = stage(60, nil, nil, true, { { type = kind, col = 12, row = 1, props = {} } })
+        local pa = player(lv, x, 5 * T)
+        local down, shed = 0, false
+        step(lv, secs or 6, function()
+            hover(pa, 5 * T); pa.x = x
+            if open then pa.effects = pa.effects or {}; pa.effects.umbrella = 9 end
+            down = math.max(down, pa.y)
+            shed = shed or lv.liveEntities[1].state == 'hit'
+            return (pa.snowLoad or 0) > 0 or pa.hp < pa.hpMax
+        end)
+        clearInput()
+        return (pa.snowLoad or 0) == 0 and pa.hp == pa.hpMax, down, shed
+    end
+    local s1, _, sh1 = under('snowbranch', 12 * T, true)
+    local l1, _, sh2 = under('logchute', 12 * T, true)
+    want('nieve resbala', s1 and sh1 and not (under('snowbranch', 12 * T, false)))
+    want('tronco resbala', l1 and sh2 and not (under('logchute', 12 * T, false)))
+    -- (la cortina: lo que cae en 0,25 s dentro del chorro y fuera, con el paraguas)
+    local function sand(x, open)
+        local lv = stage(60, nil, nil, true, { { type = 'sandfall', col = 12, row = 1, props = { cols = 3 } } })
+        local e = lv.liveEntities[1]
+        local pa = player(lv, x, 2 * T)
+        if open then pa:usePowerup('umbrella') end
+        step(lv, 6, function() pa.y, pa.vy = 2 * T, 0; return e.state == 'pour' and e.deadTimer > 0.3 end)
+        pa.y, pa.vy = 2 * T, 0
+        step(lv, 0.25)
+        return pa.y - 2 * T
+    end
+    local free, wet, dry = sand(5 * T, false), sand(12.5 * T, false), sand(12.5 * T, true)
+    want(('la arena no empuja (%.0f; sin él %.0f, fuera %.0f)'):format(dry, wet, free), math.abs(dry - free) < 1 and wet > free * 1.4)
+    -- la sierra, sí: no cae de arriba
+    local lv = stage(60, nil, nil, true, { { type = 'sawblade', col = 12, row = 4, props = { axis = 'v', tiles = 3 } } })
+    local pa = player(lv, 11.5 * T, 5 * T)
+    pa:usePowerup('umbrella')
+    step(lv, 4, function() hover(pa, 5 * T); return pa.hp < pa.hpMax end)
+    want('la sierra corta igual', pa.hp == pa.hpMax - 1)
+    -- una bomba: rebota y lo cierra, sin hacer nada; la siguiente explota
+    local function bomb(open)
+        local l2 = stage(60, nil, nil, true, {})
+        local b = Entities.create({ type = 'glowbomb', col = 12, row = 1, props = {} })
+        l2.liveEntities = { b }
+        local pb = player(l2, b.x, 5 * T)
+        if open then pb:usePowerup('umbrella') end
+        local up = false
+        step(l2, 3, function() pb.y, pb.vy, pb.x = 5 * T, 1, 11.5 * T; up = up or (b.state == 'falling' and b.vy < 0); return up or pb.hp < pb.hpMax end)
+        local closed = not pb:hasEffect('umbrella')
+        step(l2, 0.3, function() pb.y, pb.vy, pb.x = 5 * T, 1, 11.5 * T end)
+        return pb.hp == pb.hpMax, up, closed
+    end
+    local ok1, up, closed = bomb(true)
+    want('la bomba rebota y lo cierra', ok1 and up and closed and not (bomb(false)))
+    -- la plasta de barro
+    local l3 = stage(60, nil, nil, true, {})
+    local m = Entities.create({ type = 'swampspit', col = 12, row = 1, props = {} })
+    m.vx, m.vy, m.bx0, m.bx1 = 0, 0, -math.huge, math.huge
+    l3.liveEntities = { m }
+    local pc = player(l3, m.x, 5 * T)
+    pc:usePowerup('umbrella')
+    step(l3, 2, function() hover(pc, 5 * T); pc.x = m.x end)
+    want('la plasta resbala', pc.hp == pc.hpMax and (pc.heavyT or 0) <= 0 and m.state ~= 'fly')
+    clearInput()
+    check('paraguas', #bad == 0, table.concat(msg, '; '))
+end
+
+function cases.jabon()
+    local msg, bad = {}, false
+    local function want(name, n, w) msg[#msg + 1] = ('%s: %d (sin jabón %d)'):format(name, n, w); if n ~= 1 or w < 3 then bad = true end end
+    local function mud(kind, soap)
+        local lv = stage(40, nil, nil, true); lv.mud = kind
+        local pa = player(lv, 10 * T, 8 * T)
+        if soap then pa:usePowerup('soap') end
+        step(lv, 3, function() return pa.inMud end)
+        step(lv, 0.4)
+        return flaps(lv, 12, function() return not pa.inMud end)
+    end
+    for _, k in ipairs({ true, 'sand', 'snow' }) do want('fondo ' .. tostring(k), mud(k, true), mud(k, false)) end
+    local function load(soap)
+        local lv = stage(40, nil, nil, true)
+        local pa = player(lv, 10 * T, 4 * T); pa.snowLoad = 4
+        if soap then pa:usePowerup('soap') end
+        return flaps(lv, 9, function() return (pa.snowLoad or 0) <= 0 end)
+    end
+    want('nieve encima', load(true), load(false))
+    local function resin(soap)
+        local lv = stage(60, nil, nil, true, { { type = 'resin', col = 14, row = 4, props = { rows = 4, side = 'right' } } })
+        local pa = player(lv, 12 * T, 5 * T)
+        if soap then pa:usePowerup('soap') end
+        stub.state.right = true
+        step(lv, 3, function() hover(pa, 5 * T); return pa.resin ~= nil end)
+        clearInput()
+        step(lv, 0.2)
+        return flaps(lv, 12, function() return pa.resin == nil end)
+    end
+    want('resina', resin(true), resin(false))
+    local lv = stage(40, nil, nil, true)
+    local pa = player(lv, 10 * T, 4 * T)
+    pa:usePowerup('soap'); pa.heavyT = 1
+    flaps(lv, 1, function() return true end)
+    local light = (pa.heavyT or 0) <= 0
+    -- una burbuja de gas NO: lleva, no agarra
+    local lb = muddy(stage(40, nil, nil, true, {}))
+    local b = Entities.create({ type = 'gasbubble', col = 10, row = 6, props = {} })
+    b.state = 'rise'
+    lb.liveEntities = { b }
+    local pb = player(lb, b.x, b.y)
+    pb:usePowerup('soap')
+    step(lb, 1, function() return pb.gasBubble end)
+    local inside = pb.gasBubble ~= nil
+    flaps(lb, 1, function() return false end)
+    local still = inside and pb.gasBubble ~= nil
+    clearInput()
+    check('jabon', not bad and light and still, table.concat(msg, '; ') .. ('; la plasta se va al primero=%s; la burbuja de gas no se revienta=%s'):format(tostring(light), tostring(still)))
+end
+
+function cases.nieve_honda()
+    local Mud = require 'src/world/systems/FlightMud'
+    local J = require 'libs/json'
+    local saved = J.decode(Model.load('assets/levels/_flappy_taiga.json'):encode()).mud
+    local lv = Level.new('assets/levels/_flappy_taiga.json')
+    local own = Mud.look(lv) ~= Mud.look({ mud = true }) and Mud.look(lv) ~= Mud.look({ mud = 'sand' })
+    -- cada rama y cada mancha de resina, pegada a un tronco (lo que se pone, apoyado)
+    local loose = {}
+    for _, e in ipairs(lv.entities) do
+        local s = e.props.side == 'left' and -1 or 1
+        local n = e.type == 'snowbranch' and { s == 1 and e.col + 2 or e.col - 1, 1 } or (e.type == 'resin' and { e.col + s, e.props.rows }) or nil
+        if n then for r = e.row, e.row + n[2] - 1 do if lv:getTile(n[1], r) ~= PILLAR_ID then loose[#loose + 1] = ('%s %d,%d'):format(e.type, e.col, r) end end end
+    end
+    check('nieve_honda', saved == 'snow' and lv.mud == 'snow' and own and #loose == 0, ('el editor guarda %s y el nivel dice %s; aspecto propio=%s; ramas y resina sin tronco: %s'):format(
+          tostring(saved), tostring(lv.mud), tostring(own), #loose > 0 and table.concat(loose, ' ') or 'ninguna'))
+end
+
+local ORDER = { 'aleteo', 'ventana', 'pilar', 'fondo', 'soporte', 'reaparece', 'exclusivo', 'normal', 'carga', 'ataque', 'jaula', 'lanzarredes', 'lanzarredes_techo', 'muro', 'lodo', 'hundirse', 'burbuja', 'explosion', 'movedizas', 'tormenta', 'racha', 'cortina', 'suave', 'espejismo', 'nieve', 'resina', 'serreria', 'paraguas', 'jabon', 'nieve_honda', 'liana', 'farol', 'powerups', 'etapa', 'etapa_arriba', 'motas', 'cargas' }
 function love.load()
     local only = os.getenv('CASE')
     if os.getenv('SEED') then math.randomseed(tonumber(os.getenv('SEED'))) end

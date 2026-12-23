@@ -1,7 +1,7 @@
 -- CORTINA DE ARENA (solo niveles Flappy; docs/design/flappy-zone-3-desert.md): desde su casilla (la de arriba a la izquierda) cae un
 -- chorro de arena de `cols` × `rows` casillas que EMPUJA HACIA ABAJO a quien lo cruza (systems/Push: `pushAt`), sin quitar vida, y
 -- tapa lo que hay detrás. No para siempre: 'rest' (nada) → 'warn' (un hilillo, WARN_T s) → 'pour'. No es viento: el ANCLA no la
--- quita. Nada de golpe (el usuario, 2026-12-23): la arena ENTRA cayendo desde arriba y, al acabar, el final del chorro cae también;
+-- quita (el PARAGUAS, sí). Nada de golpe (el usuario, 2026-12-23): la arena ENTRA cayendo desde arriba y, al acabar, el final del chorro cae también;
 -- `span()` dice lo que cubre ahora, y empuja solo ahí. Las GAFAS la aclaran (src/fx/Sight.lua). Todo sale de su reloj (igual en todas partes).
 -- Arte: assets/images/world/flappy/sandfall-Sheet.png (3 cuadros de 16x16, ×4: chorro A, chorro B, hilillo; se repite);
 -- tools/art/world/make_flappy_desert.py.
@@ -12,6 +12,7 @@ local Fall = Entity.extend(Entity, { debugColor = { 0.95, 0.8, 0.5 },
     hitbox = { outerW = 1, outerH = 1, innerW = 1, innerH = 1 } })
 
 local S, FW = 4, 16
+Fall.fallsFromAbove = true         -- (el PARAGUAS la para: systems/Push)
 Fall.WARN_T = 0.7                  -- s del hilillo antes de caer
 Fall.PUSH   = 900                  -- px/s del chorro (Push: acelera al doble de esto; era 500: el usuario, 2026-12-23, que sea una amenaza)
 Fall.JAG_MAX = 56                  -- px que se retrasa como mucho la punta de una tira (solo dibujo)

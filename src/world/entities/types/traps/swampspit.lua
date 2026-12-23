@@ -103,6 +103,11 @@ function Spit:updateCustom(dt, level)
     local b = self:getOuterBounds()
     for _, pa in ipairs(level.players or {}) do
         if not pa.dying and pa.alive ~= false and overlap(b, pa:getOuterBounds()) then
+            if self.kind == 'mud' and pa.umbrellaSheds and pa:umbrellaSheds(self.y) then       -- (el PARAGUAS: resbala)
+                Sound.play('umbrellaTap')
+                self:splat()
+                return true
+            end
             local dir = (self.vx >= 0) and 1 or -1
             if Boss.strike(pa, self.kind == 'log' and T.HIT_LOG or T.HIT_MUD, dir, require('src/player/DamageSource').of(self, 'projectile')) then
                 if self.kind == 'mud' then pa.heavyT = T.HEAVY; Sound.play('mudSplat') end

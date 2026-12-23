@@ -212,7 +212,7 @@ local function run()
         -- Flappy, en la pestaña FLAPPY del Juego Libre — free_play `pestanas` —) con el jugador volando y la cámara automática; aletear sube
         local ids = {}
         for _, it in ipairs((function() gStateMachine:change('debug_menu'); wait(0.6); return top().list.items end)()) do ids[#ids + 1] = it.id end
-        local noTests = table.concat(ids, ',') == 'classic,adventure,free,sound,film'
+        local noTests = table.concat(ids, ',') == 'classic,adventure,free,taiga,sound,film'
         gStateMachine:change('adventure', { level = 'assets/levels/_flappy_vuelo.json', returnTo = 'debug_menu' })
         for _ = 1, 80 do if name(top()) == 'AdventureState' and not top().startCd then break end; wait(0.1) end
         wait(0.3)
@@ -295,6 +295,48 @@ local function run()
             spent = pa:hasEffect('anchor') and ds.powerups.items()[2].count == 2
         end
         check('desierto', kit == 'sight3 anchor3 ' and storm and spent, ('etapa de prueba → %s; lleva %s; la tormenta sopla=%s; el atajo gasta un ancla=%s'):format(name(ds), kit, tostring(storm), tostring(spent)))
+        -- LA TAIGA: su etapa de prueba, desde el menú de depuración, con paraguas y jabones de práctica; capturas de cada cosa nueva
+        gStateMachine:change('debug_menu'); wait(0.6)
+        pickDbg('taiga')
+        for _ = 1, 80 do if name(top()) == 'AdventureState' and top().level.mud == 'snow' and not top().startCd then break end; wait(0.1) end
+        local tg = top()
+        local tkit, tspent, snowed, stuckR, hung = '', false, false, false, false
+        if name(tg) == 'AdventureState' and tg.level.mud == 'snow' then
+            for _, it in ipairs(tg.powerups and tg.powerups.items() or {}) do tkit = tkit .. it.id .. it.count .. ' ' end
+            local pa, a = tg.player, tg.level.autoScroll
+            local function hold(x, y, secs, back, done, free)
+                for _ = 1, math.floor(secs / 0.05) do
+                    a.x = (x - (back or 6)) * TILE_PX
+                    if not (free and free()) then pa.x, pa.y, pa.vx, pa.vy = x * TILE_PX, y * TILE_PX, 0, 0 end
+                    pa.hp, pa.invT, pa.inMud = pa.hpMax, 0, nil
+                    wait(0.05)
+                    if done and done() then return true end
+                end
+            end
+            local function ent(kind, col) for _, e in ipairs(tg.enemies) do if e.def.name == kind and e.col == col then return e end end end
+            shot('taiga_start')
+            local b = ent('snowbranch', 27)
+            hold(24, 5, 0.4, 5); shot('taiga_branch')
+            hold(27, 6, 4, 6, function() return b.state == 'fall' and b.deadTimer > 0.15 end); shot('taiga_drop')
+            snowed = hold(27, 6, 4, 6, function() return (pa.snowLoad or 0) > 0 end) == true; hold(27, 6, 0.2, 6); shot('taiga_loaded')
+            pa.snowLoad = nil
+            local b2 = ent('snowbranch', 35)
+            pa:grantEffect('umbrella')
+            hung = hold(35, 5, 4, 6, function() return b2.state == 'hit' end) == true and (pa.snowLoad or 0) == 0; shot('taiga_umbrella')
+            pa.effects = {}
+            hold(70.6, 7.5, 3, 6, function() return pa.resin end, function() return pa.resin end); stuckR = pa.resin ~= nil; wait(0.15); shot('taiga_resin')
+            pa.resin, pa.resinT = nil, 9
+            local l = ent('logchute', 117)
+            hold(114.5, 6, 6, 5, function() return l.state == 'warn' and l.deadTimer > 0.4 end); shot('taiga_log_warn')
+            hold(114.5, 6, 6, 5, function() return l.state == 'fall' and l.deadTimer > 0.35 end); shot('taiga_log_fall')
+            pa:grantEffect('soap'); hold(123.5, 5, 0.6, 7); shot('taiga_saw')
+            pa.effects = {}
+            for i, it in ipairs(tg.powerups.items()) do if it.id == 'soap' then tg:usePowerupAt(i) end end
+            tspent = pa:hasEffect('soap') and tg.powerups.items()[2].count == 2
+            hold(178, 5, 0.3, 9); shot('taiga_all')
+        end
+        check('taiga', tkit == 'umbrella3 soap3 ' and snowed and hung and stuckR and tspent, ('depuración → %s; lleva %s; la rama le echa la nieve=%s; con paraguas no=%s; la resina lo pega=%s; el atajo gasta un jabón=%s'):format(
+              name(tg), tkit, tostring(snowed), tostring(hung), tostring(stuckR), tostring(tspent)))
         check('vuelo', flies and up and noTests, ('menú de depuración sin las etapas de prueba (%s)=%s; → %s; nivel Flappy y jugador volando=%s; aletear sube=%s'):format(table.concat(ids, ','), tostring(noTests), name(adv), tostring(flies), tostring(up)))
         check('depuracion', toDiff and backDbg and toAdv,
             ('clásico infinito → dificultad=%s, atrás → depuración=%s; aventura sin candado → %s (sesión abierta=%s)'):format(

@@ -115,7 +115,7 @@ the combination that used to open the sound test. Buttons: ENDLESS CLASSIC (the 
 `from = 'debug_menu'`), UNLOCKED ADVENTURE (`Campaign.debugOpen = true`, then `adv_mode_select`: Adventure stays open
 for the rest of the SESSION, not saved), FREE PLAY (also
 opens the session), SOUND TEST, FILM TEST (each its own
-entry now; BACK in them returns here). BACK → main menu. Texts `dbg.*`. Until 0.5.340 it also had FLAPPY FLIGHT (TEST) and FLAPPY SWAMP (TEST); the user proposed instead a FLAPPY tab in Free Play, where every Flappy stage can be played ([free-play](../gameplay/free-play.md)); the two hidden test stages stay as fixtures of the `flappy_flight` and `menu_flow` tests. FLAPPY DESERT (TEST) is there since 0.6.24, only while the user judges it.
+entry now; BACK in them returns here). BACK → main menu. Texts `dbg.*`. Until 0.5.340 it also had FLAPPY FLIGHT (TEST) and FLAPPY SWAMP (TEST); the user proposed instead a FLAPPY tab in Free Play, where every Flappy stage can be played ([free-play](../gameplay/free-play.md)); the two hidden test stages stay as fixtures of the `flappy_flight` and `menu_flow` tests. FLAPPY DESERT (TEST) was there from 0.6.24 to 0.6.31, while the user judged it; FLAPPY TAIGA (TEST) since 0.6.32, for the same reason.
 
 ## Adventure lock
 

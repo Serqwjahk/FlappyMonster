@@ -7,7 +7,8 @@
 -- Lo que HACEN vive en el jugador (src/player/PlayerAdventure.lua: usePowerup / canUse / effects).
 local Powerups = { LIST = {}, byId = {} }
 
-local NAMES = { 'shield', 'heart', 'strength', 'magnet_points', 'magnet_items', 'magnet_all', 'small', 'ghost', 'fire_resist', 'sight', 'anchor' }
+local NAMES = { 'shield', 'heart', 'strength', 'magnet_points', 'magnet_items', 'magnet_all', 'small', 'ghost', 'fire_resist', 'sight', 'anchor',
+                'umbrella', 'soap' }
 
 for i, name in ipairs(NAMES) do
     local def = require('src/world/powerups/' .. name)

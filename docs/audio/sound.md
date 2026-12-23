@@ -203,6 +203,8 @@ listened to by anyone yet.
 
 `tools/sounds/desert.py` (`--apply`; 0.6.24, not listened to): `sandSplat`, `sandPull`, `sandFree`, `sandPour`, `mirageGone` (`flappy/*.wav`): the Flappy Desert.
 
+`tools/sounds/taiga.py` (`--apply`; 0.6.32, not listened to): `branchCreak`, `snowThump`, `snowDrop`, `deepSnow*`, `resin*`, `logKnock`, `logCrack`, `sawBuzz`, `sawCut`, `umbrella*`, `soapSlip` (`flappy/*.wav`): the Flappy Taiga and its two power-ups.
+
 `tools/sounds/swamp.py` (`--apply`; 0.5.338, not listened to): `mudSplat`, `mudPull`, `mudFree`, `gasWrap`, `gasPop`, `vineCut`, `lampSpark` (0.5.339) (`flappy/*.wav`, 0.17-0.4 s,
 −12 dBFS): the mud and the gas bubbles of the Flappy Swamp.
 

@@ -8,7 +8,8 @@
 -- en todas partes); aquí, las medidas, el paso dentro del lodo y el dibujo (delante del jugador).
 -- ARENAS MOVEDIZAS (`"mud": "sand"`, el Desierto: docs/design/flappy-zone-3-desert.md): la misma regla con otro aspecto y otro
 -- sonido (Mud.LOOKS); los pilares de esos niveles son columnas en ruinas (tiles/types/pillar.lua).
--- Arte: assets/images/world/flappy/mud.png (tools/art/world/make_flappy_swamp.py) y quicksand.png (make_flappy_desert.py), 2 cuadros de 16x16, ×4.
+-- NIEVE HONDA (`"mud": "snow"`, la Taiga: docs/design/flappy-zone-4-taiga.md): lo mismo; los pilares, pinos. El JABÓN saca al primer aleteo.
+-- Arte: assets/images/world/flappy/deepsnow.png (make_flappy_taiga.py), mud.png (tools/art/world/make_flappy_swamp.py) y quicksand.png (make_flappy_desert.py), 2 cuadros de 16x16, ×4.
 local Mud = {
     SURFACE = 48,      -- px de la superficie por encima del borde de abajo del nivel
     FEET = 12,         -- px que se meten los pies antes de quedarse atrapado
@@ -23,8 +24,12 @@ local Mud = {
 Mud.LOOKS = {
     mud  = { image = 'mud', below = { 44 / 255, 36 / 255, 30 / 255 }, fx = 'mud_splash', splat = 'mudSplat', pull = 'mudPull', free = 'mudFree' },
     sand = { image = 'quicksand', below = { 158 / 255, 104 / 255, 52 / 255 }, fx = 'sand_splash', splat = 'sandSplat', pull = 'sandPull', free = 'sandFree' },
+    snow = { image = 'deepsnow', below = { 150 / 255, 178 / 255, 214 / 255 }, fx = 'snow_puff', splat = 'deepSnowIn', pull = 'deepSnowPull', free = 'deepSnowOut' },
 }
-function Mud.look(level) return level.mud == 'sand' and Mud.LOOKS.sand or Mud.LOOKS.mud end
+-- (`mud` del nivel: true = lodo; si no, el nombre de su aspecto)
+function Mud.look(level) return Mud.LOOKS[level.mud] or Mud.LOOKS.mud end
+-- Lo que dice un nivel (JSON) → true, el nombre de un aspecto o nil (lo usan Level y el editor)
+function Mud.kind(v) return (type(v) == 'string' and Mud.LOOKS[v] and v) or v == true or nil end
 local HALF = 48        -- del centro del monstruo a sus pies (px)
 
 function Mud.surfaceY(level) return level.heightPx - Mud.SURFACE end
@@ -55,7 +60,7 @@ function Mud.step(pa, level, dt, flap, minX)
     local top = Mud.catchY(level)
     pa.vx, pa.vy = 0, 0
     if flap then
-        pa.y = pa.y - Mud.PULL
+        pa.y = pa:lathered() and top or pa.y - Mud.PULL            -- (JABÓN: al primero)
         if pa.y > top then Sound.play(Mud.look(level).pull) end
     else
         pa.y = math.min(top + Mud.DEPTH, pa.y + Mud.SINK * dt)

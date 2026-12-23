@@ -596,6 +596,10 @@ local function drawLevelTab(x, y, w)
                 y = y + 28
                 if sch then pushUndo(); m.mud = sv and 'sand' or true; markDirty() end
                 y = y + ui.hint('La misma regla con el aspecto del Desierto; los pilares se ven como columnas en ruinas.', x, y, w, th.border) + 8
+                local nv, nch = ui.toggle('…de nieve honda (Taiga)', m.mud == 'snow', x, y, w)
+                y = y + 28
+                if nch then pushUndo(); m.mud = nv and 'snow' or true; markDirty() end
+                y = y + ui.hint('La misma regla con el aspecto de la Taiga; los pilares se ven como pinos.', x, y, w, th.border) + 8
             end
         end
     end
