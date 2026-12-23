@@ -7,10 +7,12 @@
 -- UNA ESCENA (el usuario, 2026-12-22: antes salían la música y el fondo de los menús): se está DENTRO del puesto del
 -- mercader — el mismo en todas las zonas, con su música (`flappy_shop`); por la ventana se ve el fondo del mapa de la
 -- zona —, él detrás del mostrador y los artículos encima, cada uno con su etiqueta. El mercader HABLA en un bocadillo, letra a
--- letra, que le sale de la boca: saluda (distinto si acaba de aparecer en otra zona o si ha cambiado el género), cuenta qué
+-- letra, que le sale de la boca: saluda (_greeting: según lo que ha pasado desde la última vez), cuenta qué
 -- hace lo elegido con su coletilla, comenta las compras y, si se le habla (o se tarda), cuenta cosas: LINES
 -- (textos `shop.*` de assets/lang/translations.csv; añadir una frase = una fila más y su número aquí). Cada tres charlas, un
 -- capítulo de SU HISTORIA (shop.story.<n>, en orden; hasta dónde va, en la partida: `shopStory`).
+-- SABE POR DÓNDE VAS (el usuario, 2026-12-23): el jefe de la zona sin vencer, la víspera, recién vencido, lo de otras zonas, que
+-- se vuelva a una tienda desde más adelante y los game over (_greeting y contextLines, que se cuelan entre las charlas).
 --   ← → (o ↑ ↓) elegir — a la izquierda del primero está ÉL (sel = 0) — · ENTER comprar / charlar (con una frase a medias,
 --   en él: la acaba) · ATRÁS al mapa · tocar un artículo: elegirlo (el elegido: comprar), tocarlo a él: charlar
 --   args = { zone = índice de la zona (src/flappy/Zones.lua), selected = artículo elegido al entrar }
@@ -33,10 +35,13 @@ local FlappyShopState = BaseState:new()
 
 -- ── Lo que dice ─────────────────────────────────────────────────────────────
 -- talk = para todas las zonas; zone[id] = además, en esa. En orden barajado, sin repetir hasta contarlas todas
--- done = además, en esa zona, vencido su jefe · moved = saludo si la última tienda visitada fue la de otra zona · new = si el
--- género ha rotado desde la última visita · pitch = coletillas de cada artículo
-local LINES = { hello = 10, moved = 6, new = 4, thanks = 10, poor = 5, talk = 44, story = 10, pitch = 2,
-                zone = { valle = 12, pantano = 14 }, done = { valle = 3, pantano = 3 } }
+-- Según la partida: boss[id] = en esa zona, con su jefe sin vencer · done[id] = vencido · news[id] = lo de esa zona, contado en
+-- las demás (vencido su jefe) · back = en una zona que ya se ha dejado atrás
+-- Saludos: moved = la última tienda visitada fue la de otra zona · new = el género ha rotado · fall = tras un game over ·
+-- back = de vuelta desde más adelante · eve = solo falta el jefe · won.<id> = recién vencido · pitch = coletillas de cada artículo
+local LINES = { hello = 10, moved = 6, new = 4, fall = 5, helloBack = 5, eve = 5, thanks = 10, poor = 5, talk = 44, story = 10, pitch = 2,
+                back = 8, zone = { valle = 9, pantano = 12 }, boss = { valle = 7, pantano = 6 }, done = { valle = 5, pantano = 5 },
+                news = { valle = 4, pantano = 4 } }
 local TALK_CPS = 42                      -- letras por segundo
 local VOICE_EVERY = 0.085                -- s entre sílabas de su voz
 local DESC_AFTER = 2.5                   -- s tras el saludo: cuenta qué hace lo elegido
@@ -72,8 +77,8 @@ local ICON_S = 12                        -- iconos de 12x12, al grano del cuerpo
 local ITEM_BOTTOM = 474                  -- dónde se posan, en su cojín
 local STAND_Y = 462                      -- el cojín (24x6 ×6), en el tablero
 local TAG_Y, TAG_H = 516, 132
-local BUB_BOTTOM, BUB_PAD, BUB_MIN = 312, 20, 150   -- el bocadillo: crece hacia arriba desde ahí; ancho mínimo
-local TAIL_W, TAIL_S = 26, 4             -- la punta (26x15): de su esquina de abajo a la izquierda a la boca
+local BUB_DX, BUB_BOTTOM, BUB_PAD, BUB_MIN = 36, 320, 20, 150   -- el bocadillo, pegado a su cabeza (x desde su centro): crece hacia arriba; ancho mínimo
+local TAIL_DX, TAIL_H, TAIL_S = 20, 7, 4 -- la punta (8x7 ×4), bajo su esquina de abajo a la izquierda
 local POP_T = 0.14                       -- s que tarda en salirle de la boca
 local START_T = 0.35                     -- s tras entrar: empieza a hablar (se está abriendo el iris)
 local INK = { 0.23, 0.14, 0.1 }
@@ -128,29 +133,69 @@ function FlappyShopState:enter(args)
     self.N = #self.items + 4             -- rótulo, monedero, él, una por artículo, pie
     self.anim = MenuAnim.new({ n = self.N })
     self.t, self.idleT, self.voiceT, self.pose, self.poseT = 0, 0, 0, nil, 0
+    self.toldNow = nil                   -- (ya ha contado en esta visita algo de cómo va la partida)
     local Z = Zones.get(self.zone)
     self.zoneId = Z and Z.id
     self.view = Z and Z.map and Z.map.art and ('assets/images/flappy/map/' .. Z.map.art .. '_bg.png') or nil
     if self.view then self.view = love.graphics.newImage(self.view); self.view:setFilter('nearest', 'nearest') end
     Sound.playMusic('flappy_shop')
     Sound.play('shopBell')
-    -- el saludo: la primera vez que se entra en esta partida, el suyo; luego, si viene de otra zona, si hay género nuevo o normal
-    local hello = 'shop.hello.first'
-    if d then
-        local z = self.zoneId or '?'
-        d.shopSeen = d.shopSeen or {}
-        if d.shopMet then
-            if d.shopLast and d.shopLast ~= z then hello = one('shop.hello.moved.', LINES.moved)
-            elseif d.shopSeen[z] and d.shopSeen[z] ~= turn then hello = one('shop.hello.new.', LINES.new)
-            else hello = one('shop.hello.', LINES.hello) end
-        end
-        if not d.shopMet or d.shopLast ~= z or d.shopSeen[z] ~= turn then
-            d.shopMet, d.shopLast, d.shopSeen[z] = true, z, turn
-            FlappyRun.save()
-        end
-    end
-    self:_speak(hello)
+    self:_speak(self:_greeting(d, turn))
     self.descT = DESC_AFTER
+end
+
+-- ── Lo que sabe de la partida ───────────────────────────────────────────────
+-- La zona más avanzada en la que se ha terminado algo (0: ninguna)
+local function reach()
+    for z = Zones.count(), 1, -1 do
+        for _, n in ipairs(Zones.nodes(z)) do if FlappyRun.isDone(n.id) then return z end end
+    end
+    return 0
+end
+local function beaten(Z) return Z ~= nil and Z.boss ~= nil and FlappyRun.isDone(Z.boss) == true end
+
+-- El saludo → clave, args, pose. La primera vez en la partida, el suyo; luego, lo que más se note de lo que ha pasado desde la
+-- última visita (cada cosa, una vez): un game over, volver desde más adelante, el jefe vencido, que solo falte el jefe, venir de
+-- otra zona, género nuevo. Lo recuerda la partida: shopMet, shopLast, shopSeen, shopFalls, shopFar[zona] y shopWon[zona]
+function FlappyShopState:_greeting(d, turn)
+    if not d then return 'shop.hello.first' end
+    local Z, z = Zones.get(self.zone), self.zoneId or '?'
+    d.shopSeen, d.shopFar, d.shopWon = d.shopSeen or {}, d.shopFar or {}, d.shopWon or {}
+    local far, won, falls = reach(), beaten(Z), d.gameOvers or 0
+    local fell = falls > (d.shopFalls or falls)
+    local fresh = not d.shopMet or d.shopLast ~= z or d.shopSeen[z] ~= turn or d.shopFalls ~= falls
+    local key, pose
+    if not d.shopMet then key = 'shop.hello.first'
+    elseif fell then key = one('shop.hello.fall.', LINES.fall)
+    elseif far > self.zone and d.shopFar[z] ~= far then
+        key, fresh = one('shop.hello.back.', LINES.helloBack), true
+        d.shopFar[z], d.shopWon[z] = far, true
+    elseif won and not d.shopWon[z] then
+        key, pose, fresh = 'shop.hello.won.' .. z, 'happy', true
+        d.shopWon[z] = true
+    elseif Z and Z.boss and not won and FlappyRun.isDone(Z.stages[#Z.stages]) and d.shopSeen[z] ~= turn then key = one('shop.hello.eve.', LINES.eve)
+    elseif d.shopLast and d.shopLast ~= z then key = one('shop.hello.moved.', LINES.moved)
+    elseif d.shopSeen[z] and d.shopSeen[z] ~= turn then key = one('shop.hello.new.', LINES.new)
+    else key = one('shop.hello.', LINES.hello) end
+    if fresh then
+        if not won then d.shopWon[z] = nil end                 -- (la zona empezada de nuevo: el jefe, otra vez por vencer)
+        d.shopMet, d.shopLast, d.shopSeen[z], d.shopFalls = true, z, turn, falls
+        FlappyRun.save()
+    end
+    return key, nil, pose
+end
+
+-- Lo que puede contar AHORA por cómo va la partida (claves)
+function FlappyShopState:contextLines()
+    local id, out = self.zoneId or '?', {}
+    local kind = beaten(Zones.get(self.zone)) and 'done' or 'boss'
+    keys('shop.talk.' .. id .. '.' .. kind .. '.', LINES[kind][id], out)
+    if reach() > self.zone then keys('shop.talk.back.', LINES.back, out) end
+    for z = 1, Zones.count() do
+        local Z = Zones.get(z)
+        if z ~= self.zone and beaten(Z) then keys('shop.news.' .. Z.id .. '.', LINES.news[Z.id], out) end
+    end
+    return out
 end
 
 -- ── El mercader habla ───────────────────────────────────────────────────────
@@ -175,8 +220,8 @@ function FlappyShopState:_describe()
     local it = self.items[self.sel]
     if it then self:_speak({ 'powerup.' .. it.id .. '.desc', one('shop.pitch.' .. it.id .. '.', LINES.pitch) }, nil, 'show') end
 end
--- Cuenta algo: la siguiente de la baraja de la zona (vencido su jefe, con lo que tiene que decir de eso) o, si se lo han pedido
--- (`asked`), cada tres charlas el capítulo siguiente de su historia
+-- Cuenta algo: la primera charla de cada visita y una de cada tres pedidas (`asked`), algo de cómo va la partida (contextLines);
+-- otra de cada tres, el capítulo siguiente de su historia; las demás, de la baraja de la zona
 function FlappyShopState:_chat(asked)
     local d = FlappyRun.data
     if asked then
@@ -188,11 +233,12 @@ function FlappyShopState:_chat(asked)
             return self:_speak('shop.story.' .. d.shopStory)
         end
     end
-    local Z, id = Zones.get(self.zone), self.zoneId or '?'
-    local won = Z and Z.boss and FlappyRun.isDone(Z.boss) and LINES.done[id] or 0
-    self:_speak(nextOf('talk.' .. id .. won, function()
-        return keys('shop.talk.' .. id .. '.done.', won, keys('shop.talk.' .. id .. '.', LINES.zone[id], keys('shop.talk.', LINES.talk)))
-    end))
+    local id, now = self.zoneId or '?', self:contextLines()
+    if #now > 0 and (not self.toldNow or (asked and chats % 3 == 1)) then
+        self.toldNow = true
+        return self:_speak(nextOf(table.concat(now, ' '), function() return now end))
+    end
+    self:_speak(nextOf('talk.' .. id, function() return keys('shop.talk.' .. id .. '.', LINES.zone[id], keys('shop.talk.', LINES.talk)) end))
 end
 -- Todo lo que puede decir en cualquier zona (claves, o { claves } seguidas): para comprobar que cabe
 function FlappyShopState:allLines()
@@ -200,7 +246,11 @@ function FlappyShopState:allLines()
     keys('shop.hello.', LINES.hello, out); keys('shop.hello.moved.', LINES.moved, out); keys('shop.hello.new.', LINES.new, out)
     keys('shop.poor.', LINES.poor, out); keys('shop.talk.', LINES.talk, out); keys('shop.story.', LINES.story, out)
     for z, n in pairs(LINES.zone) do keys('shop.talk.' .. z .. '.', n, out) end
+    for z, n in pairs(LINES.boss) do keys('shop.talk.' .. z .. '.boss.', n, out); out[#out + 1] = 'shop.hello.won.' .. z end
     for z, n in pairs(LINES.done) do keys('shop.talk.' .. z .. '.done.', n, out) end
+    for z, n in pairs(LINES.news) do keys('shop.news.' .. z .. '.', n, out) end
+    keys('shop.talk.back.', LINES.back, out); keys('shop.hello.back.', LINES.helloBack, out)
+    keys('shop.hello.eve.', LINES.eve, out); keys('shop.hello.fall.', LINES.fall, out)
     for i = 1, LINES.thanks do out[#out + 1] = { 'shop.bought', 'shop.thanks.' .. i } end
     for _, p in ipairs(Powerups.forMode('flappy')) do
         for i = 1, LINES.pitch do out[#out + 1] = { 'powerup.' .. p.id .. '.desc', 'shop.pitch.' .. p.id .. '.' .. i } end
@@ -230,17 +280,17 @@ function FlappyShopState:_layout()
              purse = { x = cx + HIM_DX - 112, y = TAG_Y, w = 224, h = 92 } }
 end
 -- El bocadillo de un texto entero (no crece al ir saliendo las letras): tan ancho como lo que dice, posado siempre a la misma
--- altura, y su punta (`tip`) junto a la boca
+-- altura y arrimado a su cabeza, y su punta (`tip`) al lado de la boca
 function FlappyShopState:_bubble(text)
     local Ly = self:_layout()
-    local x0 = Ly.cx + HIM_DX + 108
+    local x0 = Ly.cx + HIM_DX + BUB_DX
     local _, lines = FONT_MED:getWrap(text, Ly.x1 - x0 - 2 * BUB_PAD - 8)
     local tw = 0
     for _, line in ipairs(lines) do tw = math.max(tw, FONT_MED:getWidth(line)) end
     local lh = FONT_MED:getHeight() + 8
     local h = math.max(68, #lines * lh - 8 + 2 * BUB_PAD)
     return { x = x0, y = BUB_BOTTOM - h, w = math.max(BUB_MIN, math.ceil((tw + 2 * BUB_PAD + 8) / 4) * 4), h = h, lines = lines, lh = lh,
-             tip = { x = Ly.mouth.x + 44, y = BUB_BOTTOM + 14 * TAIL_S - 4 } }
+             tip = { x = x0 + TAIL_DX, y = BUB_BOTTOM + TAIL_H * TAIL_S - 4 } }
 end
 
 -- (el aviso de una compra, que además lo dice él: contento o apenado)

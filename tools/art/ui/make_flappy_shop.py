@@ -8,7 +8,7 @@
 #   counter.png         288x44 (×6)   el mostrador: el tablero y el frente
 #   merchant-Sheet.png  30x30 ×6 (×6)   el mercader del mapa, de cerca: quieto · parpadea · habla · enseña · contento · apenado
 #   sack.png            13x14 (×6)    su saco de monedas
-#   bubble.png          24x24 (×4)    el bocadillo (se estira por piezas de 8) · bubble_tail.png 26x15, la punta que va a su boca
+#   bubble.png          24x24 (×4)    el bocadillo (se estira por piezas de 8) · bubble_tail.png 8x7, su punta
 #   stand.png           24x6 (×6)     el cojín donde se posa cada artículo · halo.png 30x26 (×6) la luz de detrás del artículo
 # MENOS DETALLE desde 2026-12-22 (el usuario: «muy bueno, pero quizá demasiado: distrae la mirada»): tablas el doble de altas,
 # sin vetas ni clavos, juntas suaves, sin estante detrás de los artículos y los trastos, pocos, grandes y casi en silueta. Lo que
@@ -195,19 +195,10 @@ def bubble(): return ninepatch(*PAPER)
 
 
 def tail():
-    """la punta del bocadillo: de su esquina de abajo a la izquierda, larga, a la boca del mercader (la fila 0 tapa el borde
-    de abajo del bocadillo; la punta, abajo a la izquierda)"""
-    w, h = 26, 15
-    im = new(w, h)
-    for y in range(h):
-        k = y / (h - 1)
-        x0, x1 = round((1 - k) ** 1.5 * 14), round(1 + (1 - k) ** 1.05 * 23)
-        rect(im, x0, y, x1, y, PAPER[1])
-        px(im, x0, y, PAPER[0]); px(im, x1, y, PAPER[0])
-        nx0, nx1 = round((1 - min(1, k + 1 / (h - 1))) ** 1.5 * 14), round(1 + (1 - min(1, k + 1 / (h - 1))) ** 1.05 * 23)
-        for x in range(nx0, x0): px(im, x, y, PAPER[0])          # (el contorno, sin huecos)
-        for x in range(nx1 + 1, x1): px(im, x, y, PAPER[0])
-    px(im, 0, h - 1, PAPER[0]); px(im, 1, h - 1, PAPER[0])
+    """la punta del bocadillo, hacia abajo a la izquierda (su fila 0 tapa el borde de abajo del bocadillo). Es la ORIGINAL de
+    0.6.19: la larga de 0.6.21 (26x15) y su retoque no encajaban (el usuario, 2026-12-23): es el bocadillo el que se arrima a él"""
+    im = new(8, 7)
+    rows(im, 0, 0, ['.effffe.', '.efffe..', '.efffe..', '.effe...', 'effe....', 'efe.....', 'ee......'], {'e': PAPER[0], 'f': PAPER[1]})
     return im
 
 

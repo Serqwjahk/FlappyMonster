@@ -548,7 +548,7 @@ local function run()
             -- el bocadillo sale DE ÉL: la punta, a un paso de su boca
             local b0, m = sh:_bubble(sh.speech.text), sh:_layout().mouth
             local gap = math.sqrt((b0.tip.x - m.x) ^ 2 + (b0.tip.y - m.y) ^ 2)
-            if gap > 60 then fitBad[#fitBad + 1] = ('la punta a %d px de la boca'):format(gap) end
+            if gap > 72 then fitBad[#fitBad + 1] = ('la punta a %d px de la boca'):format(gap) end
             -- mucho que contar (el usuario): para todas las zonas y para cada una
             local count = {}
             for _, key in ipairs(sh:allLines()) do
@@ -640,6 +640,47 @@ local function run()
         check('tienda', inShop and buyOk and cancelOk and poorOk and fullOk and touchOk and backOk,
             ('mapa → ← → ENTER → tienda=%s; comprar con confirmación (monedero 1000 → 700, guardado)=%s; cancelar=%s; sin puntos: aviso sin gastar=%s; inventario lleno: aviso sin gastar=%s; con el dedo=%s; con el iris y la música que se apaga al entrar y al salir, atrás → mapa con la tienda elegida=%s'):format(
              tostring(inShop), tostring(buyOk), tostring(cancelOk), tostring(poorOk), tostring(fullOk), tostring(touchOk), tostring(backOk)))
+        -- LO QUE SABE el mercader (el usuario, 2026-12-23): sus saludos y lo que cuenta dependen de por dónde vas
+        do
+            local Zs = require 'src/flappy/Zones'
+            local bad = {}
+            local function visit(z, done, o)
+                o = o or {}
+                d.done = {}
+                for _, id in ipairs(done) do d.done[id] = true end
+                d.shopTurn, d.gameOvers = o.turn or d.shopTurn, o.falls or d.gameOvers
+                gStateMachine:change('flappy_shop', { zone = z }); wait(0.1)
+                return top().speech.key, table.concat(top():contextLines(), ' ')
+            end
+            local function want(what, key, pat)
+                if not (type(key) == 'string' and key:find(pat)) then bad[#bad + 1] = ('%s: %s'):format(what, tostring(key)) end
+            end
+            local function has(what, text, yes, no)
+                for _, k in ipairs(yes) do if not text:find(k, 1, true) then bad[#bad + 1] = what .. ': falta ' .. k end end
+                for _, k in ipairs(no) do if text:find(k, 1, true) then bad[#bad + 1] = what .. ': sobra ' .. k end end
+            end
+            local v, p = Zs.get(1), Zs.get(2)
+            d.shopMet, d.shopLast, d.shopSeen, d.shopWon, d.shopFar, d.shopFalls = nil, nil, nil, nil, nil, nil
+            d.gameOvers, d.shopTurn = 0, 0
+            local k, c = visit(1, {})
+            want('la primera vez', k, '^shop%.hello%.first$')
+            has('sin vencer al jefe', c, { 'shop.talk.valle.boss.' }, { 'shop.talk.valle.done.', 'shop.news.', 'shop.talk.back.' })
+            k = visit(1, {}); want('otra visita', k, '^shop%.hello%.%d+$')
+            k = visit(1, v.stages, { turn = 3 }); want('víspera del jefe', k, '^shop%.hello%.eve%.')
+            k = visit(1, v.stages, { falls = 1 }); want('tras un game over', k, '^shop%.hello%.fall%.')
+            local all = { v.stages[1], v.stages[2], v.stages[3], v.boss }
+            k, c = visit(1, all, { turn = 4 }); want('recién vencido el jefe', k, '^shop%.hello%.won%.valle$')
+            has('vencido el jefe', c, { 'shop.talk.valle.done.' }, { 'shop.talk.valle.boss.', 'shop.news.valle', 'shop.talk.back.' })
+            k = visit(1, all); want('la enhorabuena, una vez', k, '^shop%.hello%.%d+$')
+            k, c = visit(2, all); want('en la zona nueva', k, '^shop%.hello%.moved%.')
+            has('en la zona nueva', c, { 'shop.talk.pantano.boss.', 'shop.news.valle.' }, { 'shop.talk.pantano.done.', 'shop.talk.back.', 'shop.news.pantano.' })
+            all[5], all[6], all[7], all[8] = p.stages[1], p.stages[2], p.stages[3], p.boss
+            k, c = visit(1, all, { turn = 8 }); want('de vuelta en la primera, muy avanzado', k, '^shop%.hello%.back%.')
+            has('de vuelta', c, { 'shop.talk.valle.done.', 'shop.talk.back.', 'shop.news.pantano.' }, { 'shop.talk.valle.boss.', 'shop.news.valle.' })
+            k = visit(1, all); want('de vuelta, solo una vez', k, '^shop%.hello%.%d+$')
+            check('tienda_memoria', #bad == 0, #bad == 0 and 'el mercader sabe si falta el jefe, si se ha vencido, si se vuelve de más adelante, qué ha pasado en otras zonas y los game over'
+                  or table.concat(bad, ' · '))
+        end
         FlappyRun.close()
         for i = 1, FlappySave.SLOTS do FlappySave.delete(i) end
         gStateMachine:change('main_menu', { select = 'classic' }); wait(0.6)

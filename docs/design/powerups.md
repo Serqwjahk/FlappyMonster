@@ -53,6 +53,8 @@ How "twice as many hits" works for `big` *(Claude's call)*: while big, a hit shr
 instead of taking HP, with the usual flash and invulnerability. A second hit then takes HP as normal. This is easier to
 read than half-HP hits.
 
+**The next ones, for zones 3–6 and their shops (2026-12-23):** [flappy-powerups-zones-3-6](flappy-powerups-zones-3-6.md) (concepts, waiting for the user).
+
 Ideas for later, not decided:
 - Flappy: `full_charge` (fills the special attack charge to the cap at once, designed together with the charge
   system).

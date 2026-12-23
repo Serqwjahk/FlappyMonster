@@ -71,22 +71,36 @@ A scene, not a menu: the player is inside the merchant's stall, the SAME one in 
 (`flappy_shop`, "Trato Hecho"). Through the round window the zone's map background is seen (`<art>_bg.png`), so a new zone needs no
 shop art. The room is 288 art px wide at ×6, centred: 960 px of width show its 160 middle ones; wider than 1728 it repeats.
 
-- **The merchant talks** in a bubble that comes out of his mouth (it hugs its text, sits at a fixed height and grows upwards;
-  `_bubble().tip`), letter by letter, with his voice (`merchantTalk`). He greets — his first meeting (`shopMet`), having just been seen in
-  ANOTHER zone's shop (`shopLast` → `shop.hello.moved.*`), new stock since the last visit (`shopSeen` → `shop.hello.new.*`) or a normal
-  one —, says what the chosen item does (`powerup.<id>.desc`) with a quip (`shop.pitch.<id>.*`), comments on purchases and refusals, and
+- **The merchant talks** in a bubble that comes out of his mouth (it hugs its text, sits right by his head at a fixed height and grows upwards;
+  `_bubble().tip`), letter by letter, with his voice (`merchantTalk`). He greets, says what the chosen item does (`powerup.<id>.desc`) with a quip (`shop.pitch.<id>.*`), comments on purchases and refusals, and
   tells things when talked to or after 14 s without input. Each deck of lines is shuffled and never repeats until it is used up.
+- **He knows how far you are** (0.6.22, the user). Each thing below is greeted ONCE, in this order of priority (`_greeting`):
+
+  | Greeting | When | Remembered in the slot |
+  |---|---|---|
+  | `shop.hello.first` | the first visit of the slot | `shopMet` |
+  | `shop.hello.fall.*` | after a Game Over | `shopFalls` = Game Overs seen |
+  | `shop.hello.back.*` | back in a zone already left behind (again each time a further zone is reached) | `shopFar[zone]` |
+  | `shop.hello.won.<zone>` | the zone's boss has just been beaten (he is happy) | `shopWon[zone]` |
+  | `shop.hello.eve.*` | only the boss is left | `shopSeen[zone]` |
+  | `shop.hello.moved.*` | the last shop visited was another zone's | `shopLast` |
+  | `shop.hello.new.*` | the stock has rotated | `shopSeen[zone]` |
+
+  Then the first chat of every visit, and one in three of those asked for, is about the state of the game (`contextLines`): the boss still to beat
+  (`shop.talk.<zone>.boss.*`) or beaten (`.done.*`), news from the OTHER zones whose boss is beaten (`shop.news.<zone>.*`) and, in a zone left
+  behind, `shop.talk.back.*`. "Left behind" = a stage of a later zone has been finished. Lines that assume the boss is still there go in `.boss.`, never in the zone's plain deck.
 - **How is he in every shop with no staff?** A running joke with contradictory answers (the greetings above, `shop.talk.13-22`); the scene plays
   along: it IS the same shop, only the view through the window changes.
 - **His story** (`shop.story.1-10`, one chapter every three chats asked for, in order, progress in the slot: `shopStory`): the worst flyer of
   the Valley became a merchant; his only customer was the neighbour who could not flap and bought an umbrella, screws, half a balloon… the
-  Evil Monster. Claude's lore, NOT judged by the user yet; it fits [flappy-prequel](../design/flappy-prequel.md) (born without the flap, machines of junk).
-- **To add a line:** a row `shop.talk.<n>` (or `shop.talk.<zone id>.<n>`; `shop.talk.<zone id>.done.<n>` = after its boss is beaten) in the
-  translations and its count in `LINES` (`FlappyShopState.lua`). A new zone needs its own 12 or so. `menu_flow` checks that every line fits between the sign and the items
+  Evil Monster. OFFICIAL lore since 2026-12-23 (the user: "la historia es oficial"); it fits [flappy-prequel](../design/flappy-prequel.md) (born without the flap, machines of junk).
+- **To add a line:** a row `shop.talk.<n>` (or `shop.talk.<zone id>.<n>`, or any of the decks above) in the
+  translations and its count in `LINES` (`FlappyShopState.lua`). A new zone needs its own 10 or so, plus `boss`, `done`, `news` and its `shop.hello.won.<zone id>`. `menu_flow` checks that every line fits between the sign and the items
   at 960 px, in every language.
 - **Stock** (`src/flappy/Shops.lua`, 0.6.21): each shop has its SPECIAL — always there, sold nowhere else, with the ONLY HERE badge — and two
   items that ROTATE out of its `pool`: every stage FINISHED takes one away and brings another (`shopTurn` in the slot; leaving and coming back
-  changes nothing). `flappy_campaign CASE=tienda` checks the rules; two shops may not share a special.
+  changes nothing). `flappy_campaign CASE=tienda` checks the rules; two shops may not share a special. Prices approved by the user (2026-12-23).
+  Zones 3–6: [concepts](../design/flappy-powerups-zones-3-6.md).
 
 | Zone | Special | Rotating (2 of) |
 |---|---|---|
@@ -101,6 +115,9 @@ shop art. The room is 288 art px wide at ×6, centred: 960 px of width show its 
   cushion), `halo` (the light behind it). The items are the wheel's icons at ×12, the grain of the merchant's body, resting on their cushion.
   The room is kept PLAIN on purpose (few big boards, dull colours, nothing behind the items): what must catch the eye is him, his bubble and the goods.
 - Sounds: `shopBell` on entering, `merchantTalk` (`tools/sounds/ui.py`).
+- **The bubble's tail** (history): 0.6.19 short, 8x7, with the bubble far from him ("un poco más separado de lo normal", the user) → 0.6.21 long, 26x15, reaching his
+  mouth: it did not fit, nor did the user's own retouch of it → 0.6.22 the ORIGINAL again (the user: "creo que estaba mejor la versión original"), and it is the bubble that moved next to his head.
+  The user's retouch is kept in `~/FlappyMonster_originals/flappy/shop/`. Do not lengthen the tail again: move the bubble.
 
 ## The zone map (Plan 5b)
 

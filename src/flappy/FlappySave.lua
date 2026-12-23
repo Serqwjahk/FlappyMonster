@@ -10,7 +10,8 @@ local Difficulty = require 'src/core/Difficulty'
 -- VERSION 4 (Plan 5b): `wallet`, el MONEDERO de puntos para las tiendas (aparte del récord `points`: comprar no lo baja)
 -- (sin versión propia, faltan en las de antes: `shopTurn` = la vuelta del género de las tiendas, Shops.lua; y del mercader,
 -- FlappyShopState: `shopMet` = ya se conocen, `shopStory` = capítulos contados, `shopLast` = zona de la última tienda,
--- `shopSeen[zona]` = la vuelta que se vio allí)
+-- `shopSeen[zona]` = la vuelta que se vio allí, `shopFalls` = los game over que ya ha comentado, `shopFar[zona]` = hasta qué zona
+-- se había llegado la última vez que lo comentó allí, `shopWon[zona]` = ya ha felicitado por su jefe)
 local FlappySave = { SLOTS = 3, VERSION = 4, DIFFICULTIES = { 'easy', 'normal', 'hard' } }
 
 function FlappySave.file(i) return 'flappy' .. i .. '.sav' end
