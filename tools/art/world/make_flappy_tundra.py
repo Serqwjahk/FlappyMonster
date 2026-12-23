@@ -3,6 +3,7 @@
 # La TUNDRA de la campaña Flappy (docs/design/flappy-zone-5-tundra.md):
 #   world/flappy/icesea.png             el mar helado, 2 cuadros de 16x16, se repite a lo ancho               (systems/FlightMud.lua)
 #   world/flappy/icespike-Sheet.png     el pincho, 3 cuadros de 16x16 hacia abajo: raíz, medio, punta         (traps/icespike.lua)
+#   world/flappy/icesocket.png          la raíz del pincho, 16x16: una costra de hielo agarrada al pilar (base/Spurt.lua)
 #   world/flappy/frostjet-Sheet.png     el chorro, 6 cuadros de 16x16: raíz, medio, punta, dos veces · frostvent.png su boca (traps/frostjet.lua)
 #   world/flappy/searchlight-Sheet.png  el foco colgado, 5 cuadros de 24x24: de mirar a la izquierda a la derecha  (traps/searchlight.lua)
 #   world/flappy/iceshot-Sheet.png      el tiro de hielo, 3 cuadros de 10x10: dos de vuelo, roto              (traps/iceshot.lua)
@@ -72,6 +73,7 @@ def spike():
                 if c not in (O, IW) and (x * 2 + y + f * 5) % 9 == 0: c = IW if x < 8 else IK
                 im.putpixel((f * 16 + x, y), c)
     save(im, W + 'icespike-Sheet.png')
+    save(socket([11, 12, 13, 12, 11, 12, 13, 14, 13, 12, 13, 14, 13, 12, 13, 11], 3), W + 'icesocket.png')
 
 
 def frost():
@@ -91,13 +93,28 @@ def frost():
                 c = SW if stream < 2 else IL if edge > 2.2 else SM
                 im.putpixel((f * 16 + x, y), c[:3] + ((235 if stream < 2 else 190 if edge > 2 else 120),))
     save(im, W + 'frostjet-Sheet.png')
-    v = new(16, 16)                                                                                # la boca: un cuello de hielo con el agujero oscuro
-    for y in range(0, 6):
-        k = [7, 7, 6, 6, 5, 5][y]
-        for x in range(8 - k, 8 + k): v.putpixel((x, y), SW if y == 0 else IW if x == 8 - k else ID if x > 5 + k else IM if y > 2 else IL)
+    v = socket([13, 13, 12, 11, 10, 10, 10, 10, 10, 10, 10, 10, 11, 12, 13, 13], 5)                 # la boca: la misma costra con un cuello y su agujero oscuro
+    for y in range(9, 15):
+        for x in range(3, 13):
+            v.putpixel((x, y), O if x in (3, 12) or y == 14 else IW if x == 4 else ID if x > 9 else IL if y < 12 else IM)
     for x in range(5, 11):
-        v.putpixel((x, 5), IK); v.putpixel((x, 4), O)
-    save(outline(v), W + 'frostvent.png')
+        v.putpixel((x, 13), IK); v.putpixel((x, 12), O if 5 < x < 10 else IK)
+    save(v, W + 'frostvent.png')
+
+
+def socket(out, seed):
+    """una COSTRA de hielo que abraza el pilar por donde sale algo, hacia abajo: las filas 0-9 van ENCIMA del pilar (tapan los huecos
+    entre carámbanos y las esquinas de la nieve) y las demás sobresalen. `out[x]` = su última fila. Sombreada hacia fuera: sirve girada"""
+    im, rng = new(16, 16), random.Random(seed)
+    top = [4, 3, 2, 3, 1, 0, 1, 2, 3, 1, 0, 1, 2, 3, 2, 4]
+    for x in range(16):
+        for y in range(top[x], out[x] + 1):
+            edge = x in (0, 15) or y in (top[x], out[x]) or any(not top[n] <= y <= out[n] for n in (x - 1, x + 1))
+            d = out[x] - y
+            c = O if edge else IW if d <= 2 else IL if d <= 5 else IM
+            if not edge and d > 2 and rng.random() < 0.16: c = IW if d <= 5 else ID
+            im.putpixel((x, y), c)
+    return im
 
 
 def light():
@@ -139,7 +156,7 @@ def shot():
 
 
 def whiteout():
-    """el velo: opaco lejos; claro en un círculo de 54 px de arte (3,4 casillas); entre medias, en cuatro escalones con tramado"""
+    """el velo: opaco lejos; claro en un círculo de 36 px de arte (2,3 casillas; el usuario, 2026-12-23: «debería cegarte más»; antes, 54); entre medias, en cuatro escalones con tramado"""
     n, c = 320, 159.5
     im = new(n, n)
     BAY = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
@@ -147,7 +164,7 @@ def whiteout():
     for y in range(n):
         for x in range(n):
             r = math.hypot(x - c, (y - c) * 1.12)
-            k = max(0.0, min(1.0, (r - 54) / 42))
+            k = max(0.0, min(1.0, (r - 36) / 34))
             q = k * 5 + (BAY[y % 4][x % 4] + 0.5) / 16 - 0.5
             lv = max(0, min(5, int(round(q))))
             if lv: im.putpixel((x, y), base + (int(255 * lv / 5),))

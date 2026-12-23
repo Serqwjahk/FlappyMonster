@@ -580,15 +580,19 @@ Zone 5 ([design](../design/flappy-zone-5-tundra.md)). Its test stage, `_flappy_t
 - **Frozen sea** (level key `"mud": "ice"`): the bottom edge again, with ANOTHER rule: it does not trap you, it freezes you.
 - **Ice block** (`src/world/systems/FlightIce.lua`, `pa.iceBlock`): no control; you fall and float in the sea while the window goes on. Mash 6 presses to break it (1 with soap). At 2.4 s, or if the left
   edge or something harmful reaches you, it breaks by itself and takes 1. For 1 s after, nothing freezes you again.
-- **What comes out of a pillar** (`base/Spurt.lua`): own clock, `rest` → `warn` (0.7 s: it peeks out and creaks) → `out` → back. Its tip or nozzle always shows.
+- **What comes out of a pillar** (`base/Spurt.lua`): own clock, `rest` → `warn` (0.7 s: it peeks out and creaks) → `out` → back. Its tip or nozzle always shows, held by a still ICE CRUST
+  (`drawBase`: `icesocket.png`, `frostvent.png`) that hugs the pillar in all four directions. The user (2026-12-23, 0.6.41): "se ven flotando o desconectados del pilar": the ice body, its snowy mouth
+  and its icicles have transparent corners. `flappy_flight CASE=costra` checks there is no gap.
   - **Ice spike** (`traps/icespike.lua`): takes 1. The burst breaks it for 4 s.
   - **Frost jet** (`traps/frostjet.lua`): freezes. The burst does nothing to it.
-- **Blind blizzard** (`mechanisms/whiteout.lua`, an area; extends the sandstorm): only a circle around you stays clear, and it pushes gently. It clears between gusts, and fades in and out at its sides.
+- **Blind blizzard** (`mechanisms/whiteout.lua`, an area; extends the sandstorm): only a circle around you stays clear (~3.3 tiles), and it pushes gently. Between gusts you can just make out what is ahead,
+  and it fades in and out at its sides. **Hail** (`hail` = seconds between stones, 0 = none): ice shots that fall slantwise with the wind during the gust, −1, drawn over the snow so you see them coming; a
+  pillar, stone or the umbrella stops them, the burst breaks them. Both from the user's review (0.6.42: "debería cegarte más y quizá poner más objetos que te dañen"; before, 4.7 tiles and no hail).
   The glasses clear the view, the anchor stops the push.
 - **Searchlight** (`traps/searchlight.lua`): hangs or stands, sweeps at a fixed rhythm. 0.3 s in its light and it locks on: it follows you and fires ice shots (`traps/iceshot.lua`, −1). The light goes
   through ice pillars, the shots do not. The burst breaks it; a decoy distracts it.
 - **Decoy / full charge:** [powerups](powerups.md).
-- Art `tools/art/world/make_flappy_tundra.py`, sounds `tools/sounds/tundra.py` (not listened to). Tests: `flappy_flight` `hielo`, `pinchos`, `ventisca`, `foco`, `senuelo`, `carga_plena`,
+- Art `tools/art/world/make_flappy_tundra.py`, sounds `tools/sounds/tundra.py` (not listened to). Tests: `flappy_flight` `hielo`, `pinchos`, `costra`, `ventisca`, `granizo`, `foco`, `senuelo`, `carga_plena`,
   `tundra_apoyada`, `etapa` (its pilot reads the clocks and the lights); `menu_flow` `tundra` (captures `menu_tundra_*.png`).
 
 ### The Tundra's stages
@@ -598,11 +602,14 @@ ceiling or stand on stone, and the only gift is in the cage that needs the most 
 
 | Stage | Width · speed · pilot's time | Sections |
 |---|---|---|
-| `tundra_1` ice spikes | 382 cols · 210 px/s · ~112 s | A one spike alone · B jaws: spikes above and below at once · C spears out of the pillar's face · D ledge · E frost jets · F a corridor that bites · G colonnade, spike and jet in turn · H treasure tunnel (wall 2, cage 3: anchor) · I zigzag. 3 cages |
-| `tundra_2` the blizzard | 438 cols · 205 px/s · ~133 s | A clear sky, then a short gust · B blind stairs marked by a trail of charges · C head wind and tail wind · D ledge · E a bending corridor · F wind that lifts and wind that drops · G spears in the fog · H the cage of 3 (decoy) · I the sky opens. 3 cages |
-| `tundra_3` the searchlights | 380 cols · 215 px/s · ~110 s | A one light alone · B two that cross · C watched colonnade · D ledge · E light and ice · F the store: a light in each clearing · G treasure tunnel (wall 2, cage 3: full charge) · H everything together. 3 cages |
+| `tundra_1` ice spikes | 392 cols · 225 px/s · ~109 s | A one spike alone · B jaws: spikes above and below at once · C spears out of the pillar's face · D ledge · E frost jets · F a corridor that bites · G colonnade, spike and jet in turn · H treasure tunnel (wall 2, cage 3: anchor) · I zigzag. 3 cages |
+| `tundra_2` the blizzard | 438 cols · 212 px/s · ~128 s | A clear sky, then a short gust · B blind stairs marked by a trail of charges · C head wind and tail wind · D ledge · E a bending corridor · F wind that lifts and wind that drops · G spears in the fog · H the cage of 3 (decoy) · I the sky opens. 3 cages |
+| `tundra_3` the searchlights | 380 cols · 230 px/s · ~100 s | A one light alone · B two that cross · C watched colonnade · D ledge · E light and ice · F the store: a light in each clearing · G treasure tunnel (wall 2, cage 3: full charge) · H everything together. 3 cages |
 
-- The pilot of `flappy_flight` finishes them with 3, 1 and 3 HP and reaches 10, 11 and 12 of the 12 motes. It knows the clocks and sees through the snow, so it says nothing about how hard they are to
+- **Harder in 0.6.42** (the user, on 0.6.41: "le falta más dificultad, ya está bastante avanzado y la dificultad no parece estar escalando tanto"): faster, some 3-row mouths (stages 1 and 2), something to
+  dodge at almost every pillar, hail in the blizzards (none over the ledge). `flappy_campaign CASE=escala` compares each stage with the Taiga's (speed, hazards per 100 columns, narrow mouths). Next
+  zones must climb from here.
+- The pilot of `flappy_flight` finishes them with 1, 2 and 1 HP of 3 (it looks 2.6 s ahead where something comes out of the pillars) and reaches 12 of the 12 motes in each. It knows the clocks and sees through the snow, so it says nothing about how hard they are to
   read: only a person can judge that. `tundra_2` is the longest stage of the campaign.
 
 ### The Tundra's boss stage

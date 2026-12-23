@@ -4,7 +4,9 @@
 -- en el lado contrario a `side`, pegada al pilar. Con su propio reloj, siempre igual:
 --   'rest'  dentro, `rest` s: se le ve la punta (no hace nada)      'warn'  asoma y tiembla, WARN_T s
 --   'out'   fuera OUT_T s: crece en GROW_T, se recoge en BACK_T     'broken' roto por la ráfaga, BROKEN s (solo si `breaks`)
--- El tipo pone sus tiempos, su media anchura (HW), `onTouch(pa)` y su tira de dibujo: cuadros de 16x16 hacia ABAJO: raíz, medio, punta.
+-- El tipo pone sus tiempos, su media anchura (HW), `onTouch(pa)` y su tira de dibujo: cuadros de 16x16 hacia ABAJO: raíz, medio, punta;
+-- y su COSTRA (drawBase), que lo agarra al pilar: siempre puesta, quieta y por encima (el usuario, 2026-12-23: «se ven flotando o
+-- desconectados del pilar»).
 local Entity = require 'src/world/entities/base/Entity'
 local Boss   = require 'src/world/entities/base/Boss'
 
@@ -16,7 +18,9 @@ Spurt.TIP = 8                        -- px que asoma avisando
 Spurt.HEAR = 9                       -- casillas a las que se oye
 Spurt.DIRS = { up = { 0, -1 }, down = { 0, 1 }, left = { -1, 0 }, right = { 1, 0 } }
 
-local S, ROOT = 4, 12
+local S = 4
+local ROOT = 4                       -- px de arte que la raíz de lo que sale se mete en el pilar, bajo la costra
+Spurt.BASE_IN = 10                   -- y los de la costra (cuadro de 16x16): el resto sobresale
 function Spurt.sizePx() return TILE_PX, TILE_PX end
 
 function Spurt:init()
@@ -113,25 +117,32 @@ end
 
 -- Dibuja `px` px de la tira saliendo de la raíz: la punta en el extremo; lo que falta queda dentro del pilar
 local cut
+-- La raíz en pantalla (el borde de su casilla que toca el pilar) y el giro de un dibujo que mira hacia abajo
+function Spurt:rootAt(camX, camY)
+    local ux, uy = self:dir()
+    return math.floor((self.col - 0.5) * TILE_PX - ux * TILE_PX / 2 - camX), math.floor((self.row - 0.5) * TILE_PX - uy * TILE_PX / 2 - camY),
+           uy > 0 and 0 or uy < 0 and math.pi or ux > 0 and -math.pi / 2 or math.pi / 2
+end
+function Spurt:drawBase(image, camX, camY)
+    local x, y, a = self:rootAt(camX, camY)
+    love.graphics.draw(image, x, y, a, S, S, 8, Spurt.BASE_IN)
+end
 function Spurt:drawOut(strip, first, px, camX, camY, shake)
     local L = math.floor(px / S)
     if L <= 0 then return end
-    local ux, uy = self:dir()
-    local x = math.floor((self.col - 0.5) * TILE_PX - ux * TILE_PX / 2 - camX)
-    local y = math.floor((self.row - 0.5) * TILE_PX - uy * TILE_PX / 2 - camY)
-    -- (colgando, la raíz sube un poco: la boca del pilar de hielo acaba en carámbanos, con huecos)
-    if uy > 0 then y, L = y - ROOT, L + ROOT end
+    local x, y, a = self:rootAt(camX, camY)
+    L = L + ROOT
     cut = cut or love.graphics.newQuad(0, 0, 16, 16, 16, 16)
     local iw, ih = strip.image:getDimensions()
     love.graphics.push()
     love.graphics.translate(x, y)
-    love.graphics.rotate(uy > 0 and 0 or uy < 0 and math.pi or ux > 0 and -math.pi / 2 or math.pi / 2)
+    love.graphics.rotate(a)
     local n = math.ceil(L / 16)
     for i = 0, n - 1 do                                    -- (i = 0: la punta)
         local h = math.min(16, L - i * 16)
         local f = first + ((i == 0 and 2) or (i == n - 1 and n > 1 and 0) or 1)
         cut:setViewport(f * 16, 16 - h, 16, h, iw, ih)
-        love.graphics.draw(strip.image, cut, -8 * S + (shake or 0), (L - i * 16 - h) * S, 0, S, S)
+        love.graphics.draw(strip.image, cut, -8 * S + (shake or 0), (L - ROOT - i * 16 - h) * S, 0, S, S)
     end
     love.graphics.pop()
 end

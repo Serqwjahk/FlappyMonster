@@ -1,4 +1,4 @@
-# Flappy zone 5: the Tundra (built in 0.6.41, waiting for the user's review)
+# Flappy zone 5: the Tundra (built in 0.6.41; reviewed: "Está todo casi ok"; harder in 0.6.42)
 
 Zone 4 (the [Taiga](flappy-zone-4-taiga.md)) is in the campaign. Zone 5 of the [campaign](flappy-prequel.md): the Tundra (aurora, ice spikes, a blizzard that cuts
 visibility; food: a frozen fish). The user approved the direction and the zone's two power-ups on 2026-12-23

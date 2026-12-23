@@ -1,6 +1,6 @@
 -- PINCHO DE HIELO (solo niveles Flappy; docs/design/flappy-zone-5-tundra.md): crece de golpe desde un pilar, a ratos y avisando
 -- (base/Spurt). Quita 1. La ráfaga lo rompe unos segundos; no cae de arriba: el paraguas no lo para.
--- Arte: assets/images/world/flappy/icespike-Sheet.png (3 cuadros 16x16 hacia abajo: raíz, medio, punta), ×4; make_flappy_tundra.py.
+-- Arte: assets/images/world/flappy/icespike-Sheet.png (3 cuadros 16x16 hacia abajo: raíz, medio, punta) e icesocket.png (su costra), ×4; make_flappy_tundra.py.
 local Entity = require 'src/world/entities/base/Entity'
 local Boss   = require 'src/world/entities/base/Boss'
 local Spurt  = require 'src/world/entities/base/Spurt'
@@ -8,11 +8,16 @@ local Spurt  = require 'src/world/entities/base/Spurt'
 local Spike = Entity.extend(Spurt, { debugColor = { 0.7, 0.9, 1 } })
 Spike.HW = 18
 Spike.breaks = true
+Spike.TIP = 28                       -- (16 los tapa su costra)
 Spike.HIT = { 1, 220, -140, 0.2, 0 }
 Spike.warnSound, Spike.outSound = 'iceCreak', 'iceShoot'
 
-local strip
-function Spike.loadAssets() strip = strip or require('src/fx/SpriteStrip').load('assets/images/world/flappy/icespike-Sheet.png', 16) end
+local strip, socket
+function Spike.loadAssets()
+    local SS = require 'src/fx/SpriteStrip'
+    strip = strip or SS.load('assets/images/world/flappy/icespike-Sheet.png', 16)
+    socket = socket or SS.load('assets/images/world/flappy/icesocket.png', 16)
+end
 
 function Spike:onTouch(pa)
     local b = self:box()
@@ -27,6 +32,7 @@ function Spike:render(camX, camY)
     local px = st == 'out' and math.max(Spike.TIP, self:reach()) or st == 'warn' and Spike.TIP + 16 or st == 'rest' and Spike.TIP or 4
     local shake = st == 'warn' and (math.floor(love.timer.getTime() * 24) % 2 == 0 and 4 or -4) or 0
     self:drawOut(strip, 0, px, camX, camY, shake)
+    self:drawBase(socket.image, camX, camY)
 end
 
 return {

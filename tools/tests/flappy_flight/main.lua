@@ -489,7 +489,7 @@ end
 
 -- EL PANTANO: qué haría un jugador con lianas, faroles y burbujas a la vista. Prueba a seguir igual, correr o esperar, y a
 -- pasar más arriba o más abajo, imaginando 1,4 s de cada cosa; se queda con la que menos golpes se lleva → dirección, altura
-local function swampPlan(level, pa, target)
+local function swampPlan(level, pa, target, hunting)
     local a = level.autoScroll
     local ws = a.state == 'run' and a.speed or 0
     local vines, lamps, bubbles, saws, drops, spurts, lights, shots = {}, {}, {}, {}, {}, {}, {}, {}
@@ -524,7 +524,7 @@ local function swampPlan(level, pa, target)
             local x, y, ax = pa.x, pa.y, a.x
             local tgt = math.max(1.2 * T, math.min(8.8 * T, target + dy))
             local cost = math.abs(dir) * 0.05 + math.abs(dy) / T * 0.04
-            for i = 1, 14 do
+            for i = 1, #spurts > 0 and not hunting and 26 or 14 do      -- (el ritmo de una boca que muerde se ve desde lejos)
                 local t = i * 0.1
                 ax = ax + ws * 0.1
                 x = x + (ws + dir * PlayerAdventure.FLY_SPD - (dir < 0 and ws or 0)) * 0.1
@@ -671,7 +671,7 @@ local function runStage(path, upper, motes)
         local onLedge = false
         for _, L in ipairs(Ls) do if c + 7 >= L.c0 and c <= L.c1 then onLedge = true end end
         if upper and level.mud and not onLedge then pa.hp = pa.hpMax end
-        if level.mud and not pillarNear and not onLedge then plan, target = swampPlan(level, pa, target) end
+        if level.mud and not pillarNear and not onLedge then plan, target = swampPlan(level, pa, target, motes) end
         -- (dentro de una burbuja de gas: machaca, 7-8 pulsaciones por segundo, para salir a la altura del hueco)
         if pa.gasBubble then pa.gasAt = t end
         if pa.gasBubble then stub.state.jump_pressed = pa.y <= target + 160 and math.floor(t * 60) % 8 == 0
@@ -2005,6 +2005,38 @@ function cases.pinchos()
           #bad > 0 and table.concat(bad, ' ') or 'ninguno', tostring(s.state == 'broken'), tostring(j.state == 'out')))
 end
 
+-- Nada flota: la costra de un pincho o un chorro, en los cuatro lados y sobre las tres piezas del pilar, no deja ni un hueco transparente
+-- entre lo que sobresale y el pilar (el usuario, 2026-12-23)
+function cases.costra()
+    local Spurt = require 'src/world/entities/base/Spurt'
+    local IN = Spurt.BASE_IN
+    local function img(p) return love.image.newImageData('assets/images/world/' .. p .. '.png') end
+    local parts = { down = img('tiles/pillar_tundra_under'), up = img('tiles/pillar_tundra_cap'), left = img('tiles/pillar_tundra'), right = img('tiles/pillar_tundra') }
+    local bad, n = {}, 0
+    for _, name in ipairs({ 'icesocket', 'frostvent' }) do
+        local base = img('flappy/' .. name)
+        for side, tile in pairs(parts) do
+            -- ¿hay pilar a `d` px de arte del borde (1 = el primero de dentro), en la columna x del cuadro?
+            local function solid(x, d)
+                local tx, ty
+                if side == 'down' then tx, ty = x, 16 - d elseif side == 'up' then tx, ty = 15 - x, d - 1
+                elseif side == 'left' then tx, ty = d - 1, x else tx, ty = 16 - d, 15 - x end
+                return select(4, tile:getPixel(tx * 4 + 1, ty * 4 + 1)) > 0.9
+            end
+            for x = 1, 14 do
+                n = n + 1
+                local y = 15
+                while y >= 0 and select(4, base:getPixel(x, y)) < 0.9 do y = y - 1 end
+                local out = y >= IN
+                while y >= 0 and select(4, base:getPixel(x, y)) > 0.9 do y = y - 1 end
+                local d = IN - 1 - y                                   -- (hasta dónde llega dentro)
+                if not out or d < 1 or not (solid(x, math.min(16, d)) or solid(x, math.min(16, d + 1))) then bad[#bad + 1] = name .. ' ' .. side .. ' ' .. x end
+            end
+        end
+    end
+    check('costra', #bad == 0, ('%d columnas miradas; sueltas: %s'):format(n, #bad > 0 and table.concat(bad, ', ') or 'ninguna'))
+end
+
 -- La ventisca: tapa la vista menos un círculo, empuja poco; nada de golpe; el ancla y las gafas
 function cases.ventisca()
     local function run(power)
@@ -2028,9 +2060,55 @@ function cases.ventisca()
     local _, _, _, _, dxA = run('anchor')
     local seeA = run('sight')
     local pf = { x = e.x0 - 7 * T, y = 5 * T, effects = {} }
-    check('ventisca', maxA > 0.85 and minA < 0.5 and jump < 0.03 and blew > 2 and dx > 60 and math.abs(dxA) < 10 and seeA < 0.3 and e:cover(pf) == 0,
+    -- (cuánto se ve en lo peor: el radio del círculo claro, en casillas)
+    local im = love.image.newImageData('assets/images/world/flappy/whiteout.png')
+    local r = 0
+    while select(4, im:getPixel(160 + r, 160)) < 0.5 do r = r + 1 end
+    r = r * 4 / T
+    check('ventisca', r > 2.4 and r < 3.8, ('en plena racha se ve a %.1f casillas'):format(r))
+    check('ventisca', maxA > 0.94 and minA < 0.75 and minA > 0.55 and jump < 0.03 and blew > 2 and dx > 60 and math.abs(dxA) < 10 and seeA < 0.3 and e:cover(pf) == 0,
           ('tapa hasta %.2f y entre rachas aclara hasta %.2f; lo más que cambia en un paso %.3f; empuja %.0f px (con ancla %.0f); con gafas %.2f; lejos del área 0=%s'):format(
           maxA, minA, jump, dx, dxA, seeA, tostring(e:cover(pf) == 0)))
+end
+
+-- El granizo de la ventisca (`hail`): cae de lado, con el viento, solo en la racha; a quien no se mueve le da; el que se aparta, el que
+-- lleva paraguas o el que tiene piedra encima, nada; sin `hail`, no hay
+function cases.granizo()
+    local function run(hail, o)
+        o = o or {}
+        local entry = { type = 'whiteout', col = 10, row = 1, props = { corner = { col = 60, row = 11 }, hail = hail, dir_left = true, dir_right = false, dir_up = false, dir_down = false } }
+        local lv = icy(90, nil, nil, { entry })
+        local pa = player(lv, 25 * T, 6 * T)
+        local e, first, early, n, hits, side = nil, nil, false, 0, 0, true
+        for _, x in ipairs(lv.liveEntities) do if x.def.name == 'whiteout' then e = x end end
+        local flying = {}
+        local t = 0
+        step(lv, 12, function()
+            t = t + DT
+            hover(pa, 6 * T)
+            pa.x = (o.dodge and 25 + 3 * math.sin(t * 2.5) or 25) * T
+            if o.umbrella then pa:grantEffect('umbrella') end
+            if pa.hp < pa.hpMax then hits = hits + pa.hpMax - pa.hp; pa.hp = pa.hpMax end
+            for _, s in ipairs(lv.liveEntities) do
+                if s.def.name == 'iceshot' then
+                    local fly = s.alive and s.state == 'fly'
+                    if fly and not flying[s] then
+                        n = n + 1
+                        if e.state ~= 'blow' then early = true end
+                        if not (s.vx < 0 and s.vy > 0 and s.y < T) then side = false end
+                    end
+                    flying[s] = fly
+                end
+            end
+        end)
+        return n, hits, early, side
+    end
+    local n, hits, early, side = run(0.6)
+    local n0 = run(0)
+    local _, hitsU = run(0.6, { umbrella = true })
+    local _, hitsD = run(0.6, { dodge = true })
+    check('granizo', n >= 5 and hits >= 2 and not early and side and n0 == 0 and hitsU == 0 and hitsD < hits,
+          ('%d granizos, %d golpes quieto y %d moviéndose; solo en la racha=%s, de arriba y con el viento=%s; con paraguas %d; sin `hail` %d'):format(n, hits, hitsD, tostring(not early), tostring(side), hitsU, n0))
 end
 
 -- El foco: barre; si te encuentra se queda contigo y dispara; el pilar para el tiro; la ráfaga lo rompe
@@ -2172,7 +2250,7 @@ function cases.tundra_apoyada()
     check('tundra', n > 0 and #loose == 0, ('%d pinchos y chorros; sin pilar: %s'):format(n, #loose > 0 and table.concat(loose, ' ') or 'ninguno'))
 end
 
-local ORDER = { 'aleteo', 'ventana', 'pilar', 'fondo', 'soporte', 'reaparece', 'exclusivo', 'normal', 'carga', 'ataque', 'jaula', 'lanzarredes', 'lanzarredes_techo', 'muro', 'lodo', 'hundirse', 'burbuja', 'explosion', 'movedizas', 'tormenta', 'racha', 'cortina', 'suave', 'espejismo', 'nieve', 'resina', 'goteron', 'serreria', 'paraguas', 'jabon', 'nieve_honda', 'hielo', 'pinchos', 'ventisca', 'foco', 'senuelo', 'carga_plena', 'tundra_apoyada', 'liana', 'farol', 'powerups', 'etapa', 'etapa_arriba', 'motas', 'cargas' }
+local ORDER = { 'aleteo', 'ventana', 'pilar', 'fondo', 'soporte', 'reaparece', 'exclusivo', 'normal', 'carga', 'ataque', 'jaula', 'lanzarredes', 'lanzarredes_techo', 'muro', 'lodo', 'hundirse', 'burbuja', 'explosion', 'movedizas', 'tormenta', 'racha', 'cortina', 'suave', 'espejismo', 'nieve', 'resina', 'goteron', 'serreria', 'paraguas', 'jabon', 'nieve_honda', 'hielo', 'pinchos', 'costra', 'ventisca', 'granizo', 'foco', 'senuelo', 'carga_plena', 'tundra_apoyada', 'liana', 'farol', 'powerups', 'etapa', 'etapa_arriba', 'motas', 'cargas' }
 function love.load()
     local only = os.getenv('CASE')
     if os.getenv('SEED') then math.randomseed(tonumber(os.getenv('SEED'))) end

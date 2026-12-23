@@ -77,4 +77,6 @@ Shared simulation. Drawn from `state`, `deadTimer`, `x, y` and `netPackExtra` = 
 
 ## History
 
-- 0.6.41: first version, built without stops at the user's request (2026-12-23: "procede con la tundra enteramente tu solo al final lo revisare todo en conjunto"). **Not played by the user yet.**
+- 0.6.41: first version, built without stops at the user's request (2026-12-23: "procede con la tundra enteramente tu solo al final lo revisare todo en conjunto"). The user's verdict (2026-12-23): "Me gusta el boss, pero no entiendo muy bien qué se supone que son
+  esos 2 trozos de hielo y por qué iluminarlos haría vulnerable al evil monster". The idea: crystals that store his own light and flash it back in his eyes. Explained in the chat; making the fight show it
+  better (the flash visibly travelling from the crystal to his cabin) was offered, not done.

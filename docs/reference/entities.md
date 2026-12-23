@@ -184,5 +184,5 @@ and the network use; **Label** is the (Spanish) name in the editor. Own props = 
 | `swampspit` | Escupitajo del Chupaciénagas | `types/traps/swampspit.lua` |  |  |
 | `swampsucker` | Chupaciénagas | `types/bosses/swampsucker.lua` | boss | `zone`: int = 0 · `hp`: int = 12 · `hpPerPlayer`: int = 4 · `title`: text =  · `title_en`: text =  · `event`: bool = false · `mashupRole`: enum = none · `fixedHp`: bool = false · `rageMode`: enum = auto |
 | `vine` | Liana con tronco | `types/traps/vine.lua` |  | `rows`: int = 4 · `swing`: int = 40 · `period`: number = 2.8 · `phase`: number = 0 |
-| `whiteout` | Ventisca ciega | `types/mechanisms/whiteout.lua` |  | `corner`: point = … · `dir_right`: bool = true · `dir_left`: bool = false · `dir_up`: bool = false · `dir_down`: bool = false · `warn`: number = 1 · `blowMin`: number = 2.6 · `blowMax`: number = 2.6 · `gapMin`: number = 1.6 · `gapMax`: number = 1.6 · `firstDelay`: number = 0.4 · `power`: number = 1 |
+| `whiteout` | Ventisca ciega | `types/mechanisms/whiteout.lua` |  | `corner`: point = … · `dir_right`: bool = true · `dir_left`: bool = false · `dir_up`: bool = false · `dir_down`: bool = false · `warn`: number = 1 · `blowMin`: number = 2.6 · `blowMax`: number = 2.6 · `gapMin`: number = 1.6 · `gapMax`: number = 1.6 · `firstDelay`: number = 0.4 · `power`: number = 1 · `hail`: number = 0 |
 

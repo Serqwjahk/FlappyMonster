@@ -407,7 +407,7 @@ function cases.tundra()
     local J, Zones = require 'libs/json', require 'src/flappy/Zones'
     local Level = require 'src/world/level/Level'
     local bad, msgs = {}, {}
-    local want = { tundra_1 = { { icespike = 18, frostjet = 6 }, 'anchor' }, tundra_2 = { { whiteout = 10 }, 'decoy' }, tundra_3 = { { searchlight = 16 }, 'full_charge' } }
+    local want = { tundra_1 = { { icespike = 40, frostjet = 11 }, 'anchor' }, tundra_2 = { { whiteout = 10, icespike = 25 }, 'decoy' }, tundra_3 = { { searchlight = 20, icespike = 22 }, 'full_charge' } }
     local ROOT = { up = { 0, 1 }, down = { 0, -1 }, left = { 1, 0 }, right = { -1, 0 } }
     for _, id in ipairs({ 'tundra_1', 'tundra_2', 'tundra_3' }) do
         local Z = Zones.zoneOf(id)
@@ -444,6 +444,40 @@ function cases.tundra()
         msgs[#msgs + 1] = ('%s: %d jaulas, %d pinchos, %d chorros, %d ventiscas, %d focos'):format(id, n.cage or 0, n.icespike or 0, n.frostjet or 0, n.whiteout or 0, n.searchlight or 0)
     end
     check('tundra', #bad == 0, #bad == 0 and table.concat(msgs, ' · ') or table.concat(bad, ' · '))
+end
+
+-- LA DIFICULTAD SUBE (el usuario, 2026-12-23, de la Tundra: «ya está bastante avanzado y la dificultad no parece estar escalando tanto»): cada
+-- etapa de la Tundra va más deprisa que la misma de la Taiga, con más bocas de 3 filas y con algo que evitar en más pilares
+function cases.escala()
+    local J, Zones, Level = require 'libs/json', require 'src/flappy/Zones', require 'src/world/level/Level'
+    local SAFE = { flapcharge = true, apple = true, cage = true, mote = true, crackwall = true, extralife = true, whiteout = true }
+    local function measure(id)
+        local d = J.decode(love.filesystem.read(Zones.path(id)))
+        local lv, n, narrow = Level.new(Zones.path(id)), 0, 0
+        for _, e in ipairs(d.entities) do
+            if not SAFE[e.type] then n = n + 1 end
+            -- (el granizo de una ventisca: los que caen mientras se cruza, que sopla la mitad del tiempo)
+            local hail = e.type == 'whiteout' and e.props.hail or 0
+            if hail > 0 then n = n + (e.props.corner.col - e.col) * 64 / d.autoScroll.speed / 2 / hail end
+        end
+        for c = 2, lv.tileW do
+            if lv:getDef(c, 1).name == 'pillar' and lv:getDef(c - 1, 1).name ~= 'pillar' then
+                local best, cur = 0, 0
+                for r = 1, lv.tileH do cur = lv:getDef(c, r).name == 'empty' and cur + 1 or 0; best = math.max(best, cur) end
+                if best <= 3 then narrow = narrow + 1 end
+            end
+        end
+        return d.autoScroll.speed, n / lv.tileW * 100, narrow
+    end
+    local bad, msgs = {}, {}
+    for i = 1, 3 do
+        local s0, n0, g0 = measure('taiga_' .. i)
+        local s1, n1, g1 = measure('tundra_' .. i)
+        msgs[#msgs + 1] = ('%d: %d>%d px/s, %.0f>%.0f peligros por 100 columnas, %d>%d bocas de 3'):format(i, s0, s1, n0, n1, g0, g1)
+        -- (la 2 de la Taiga son casi todo manchas de resina, que no quitan vida: cuenta como las otras, 9,5)
+        if s1 <= s0 or n1 < math.min(n0, 9.5) * 1.25 or g1 < g0 then bad[#bad + 1] = 'tundra_' .. i end
+    end
+    check('escala', #bad == 0, table.concat(msgs, ' · ') .. (#bad > 0 and ' · NO SUBE: ' .. table.concat(bad, ' ') or ''))
 end
 
 function cases.partida()
@@ -948,7 +982,7 @@ function cases.migrar()
            tostring(d and d.wallet), tostring(d and d.version), tostring(kept), tostring(d4 and d4.wallet), tostring(fresh)))
 end
 
-local ORDER = { 'archivo', 'progreso', 'zonas', 'premios', 'desierto', 'taiga', 'tundra', 'comida', 'musica', 'partida', 'motas', 'nota', 'premio', 'jaulas', 'inventario', 'regalos', 'monedero', 'tienda', 'migrar' }
+local ORDER = { 'archivo', 'progreso', 'zonas', 'premios', 'desierto', 'taiga', 'tundra', 'escala', 'comida', 'musica', 'partida', 'motas', 'nota', 'premio', 'jaulas', 'inventario', 'regalos', 'monedero', 'tienda', 'migrar' }
 function love.load()
     local only = os.getenv('CASE')
     for _, name in ipairs(ORDER) do

@@ -331,7 +331,7 @@ class Course:
         self.spurt('frostjet', gap, where, n, **props)
 
     def blizzard(self, c0, c1, to='left', **props):
-        """una VENTISCA CIEGA de c0 a c1, toda la altura"""
+        """una VENTISCA CIEGA de c0 a c1, toda la altura (`hail` = con granizo, uno cada tantos s)"""
         dirs = [to] if isinstance(to, str) else to
         self.put('whiteout', c0, 1, corner={'col': c1, 'row': H}, **{'dir_' + d: d in dirs for d in ('right', 'left', 'up', 'down')}, **props)
 

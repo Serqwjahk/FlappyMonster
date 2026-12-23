@@ -89,7 +89,7 @@ Every file in `assets/levels/` (93). **Story** = world number, world id and posi
 | `templo_escarabajo` | Templo del Escarabajo / Beetle Temple | 85x15 | 3 jungla · boss |  | `jungla_2` | `giantbeetle` | jungle day |
 | `torre_viento` | Torre del Viento / Wind Tower | 46x60 | 5 nieve · 3 | race | `flying_machine` |  | snow night · snowfall |
 | `tren_fugaz` | Tren Fugaz / Bullet Train | 170x11 | 4 fortaleza · 4 | race | `fortaleza_2` |  | fortress dusk · auto-scroll |
-| `tundra_1` | La Tundra 1 / The Tundra 1 | 382x11 |  |  | `flappy_tundra` |  | tundra night · auto-scroll |
+| `tundra_1` | La Tundra 1 / The Tundra 1 | 392x11 |  |  | `flappy_tundra` |  | tundra night · auto-scroll |
 | `tundra_2` | La Tundra 2 / The Tundra 2 | 438x11 |  |  | `flappy_tundra` |  | tundra night · auto-scroll |
 | `tundra_3` | La Tundra 3 / The Tundra 3 | 380x11 |  |  | `flappy_tundra` |  | tundra night · auto-scroll |
 | `tundra_rompehielos` | El Rompehielos / The Ice-Breaker | 93x11 |  |  | `flappy_tundra` | `icebreaker` | tundra night · auto-scroll |

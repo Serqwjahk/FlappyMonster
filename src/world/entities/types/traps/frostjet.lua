@@ -29,10 +29,10 @@ function Jet:render(camX, camY)
         self:drawOut(strip, f * 3, self:reach(), camX, camY)
     elseif st == 'warn' then                               -- (un vaho corto que crece)
         love.graphics.setColor(1, 1, 1, 0.6)
-        self:drawOut(strip, f * 3, 16 + 24 * self.deadTimer / Jet.WARN_T, camX, camY)
+        self:drawOut(strip, f * 3, 20 + 36 * self.deadTimer / Jet.WARN_T, camX, camY)
     end
     love.graphics.setColor(1, 1, 1, 1)
-    self:drawOut({ image = vent.image }, -2, 24, camX, camY, st == 'warn' and (math.floor(now * 24) % 2 == 0 and 4 or -4) or 0)
+    self:drawBase(vent.image, camX, camY)
 end
 
 return {
