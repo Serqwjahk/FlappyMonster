@@ -175,6 +175,7 @@ function GlowBomb:updateCustom(dt, level)
                 end
             end
         end
+        if not hit and not self.fake and require('src/world/systems/Decoy').struck(level, self:getOuterBounds()) then hit = true end      -- (el SEÑUELO)
         if hit then self:explode(level) end
     elseif st == 'returning' then
         self.deadTimer = self.deadTimer + dt                -- (la mecha sigue chisporroteando de vuelta)

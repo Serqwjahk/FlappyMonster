@@ -65,6 +65,9 @@ function love.load()
         if os.getenv('RAGE') and boss.hpMax and boss.hp > boss.hpMax * 0.4 then boss.hp = math.floor(boss.hpMax * 0.4) end
         pa:update(dt, level)
         if os.getenv('HOVER') then pa.x, pa.y, pa.vx, pa.vy = z.x0 + 3 * TILE_PX, (z.y0 + z.y1) / 2, 0, 0 end
+        -- (Rompehielos: buscándolo con el foco, el jugador va detrás de un cristal encendido)
+        local hide = boss.def.name == 'icebreaker' and boss.state == 'seek' and boss.deadTimer > 1.5 and boss:useMarks()[1]
+        if hide then pa.x, pa.y, pa.vy = hide.x, hide.y, 0 end
         level.solidBodies = Entities.solidBodies(ents)
         ctrl:update(dt)
         Floods.advance(level, dt)                -- (las inundaciones: la marea del Pez Globo Gigante)
@@ -196,6 +199,10 @@ function love.load()
                 end
             end
             if boss.state == 'jam' and boss.deadTimer > 2 and boss.inv <= 0 and not os.getenv('NOBOMB') then boss:onSpecialHit(3, pa) end
+        end
+        -- Rompehielos: ciego, una ráfaga de 3 a los 2 s (NOBOMB=1: sin ráfagas)
+        if boss.def.name == 'icebreaker' and boss:isActive() then
+            if boss.state == 'dazzled' and boss.deadTimer > 2 and boss.inv <= 0 and not os.getenv('NOBOMB') then boss:onSpecialHit(3, pa) end
         end
         -- (FROM=s: no captura antes de esos s — p. ej. El Groove, su pista de baile a los 77 s —)
         local shotState = (os.getenv('FOCUS') == 'small' and boss.focusSmall) and boss.focusSmall.state or boss.state

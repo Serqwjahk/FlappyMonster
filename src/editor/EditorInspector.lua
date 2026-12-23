@@ -600,6 +600,10 @@ local function drawLevelTab(x, y, w)
                 y = y + 28
                 if nch then pushUndo(); m.mud = nv and 'snow' or true; markDirty() end
                 y = y + ui.hint('La misma regla con el aspecto de la Taiga; los pilares se ven como pinos.', x, y, w, th.border) + 8
+                local iv, ich = ui.toggle('…mar helado (Tundra)', m.mud == 'ice', x, y, w)
+                y = y + 28
+                if ich then pushUndo(); m.mud = iv and 'ice' or true; markDirty() end
+                y = y + ui.hint('No atrapa: congela en un bloque de hielo; los pilares se ven de hielo.', x, y, w, th.border) + 8
             end
         end
     end

@@ -25,6 +25,7 @@ function PlayerAdventure:render(camX, camY)
 end
 
 function PlayerAdventure:_renderBody(camX, camY)
+    if self.decoy then require('src/world/systems/Decoy').render(self, camX, camY) end
     -- (acaba de subir un escalón bajo andando: se dibuja lo que le falta por "subir" — stepVis, PlayerCollision —)
     local vis = (not self.dying and self.stepVis) or 0
     if vis > 0 then camY = camY - math.floor(vis + 0.5) end
@@ -48,11 +49,16 @@ function PlayerAdventure:_renderBody(camX, camY)
         if require('src/fx/Flash').blink(8) then r, g, b = 1, 0.35, 0.3 end
         camX = camX + ((math.floor(love.timer.getTime() * 24) % 2 == 0) and 3 or -3)
     end
+    -- (en el bloque de hielo de la Tundra: a punto de hacerle daño, lo mismo — systems/FlightIce.lua —)
+    if self.iceBlock and require('src/world/systems/FlightIce').danger(self) and not self.dying then
+        if require('src/fx/Flash').blink(8) then r, g, b = 1, 0.35, 0.3 end
+        camX = camX + ((math.floor(love.timer.getTime() * 24) % 2 == 0) and 3 or -3)
+    end
     local ghostA = (not self.dying and self.hasEffect and self:hasEffect('ghost')) and 0.5 or 1
     -- (en la VICTORIA es invulnerable pero se ve normal, sin parpadeo: el usuario, 2026-11-17)
     love.graphics.setColor(r, g, b, PlayerAdventure.invulnAlpha(not self.dying and not self.victory and self.invT or 0, nil, nil, self._lavaSeen) * ghostA)
     local squashed = not self.dying and (self.squashT or 0) > 0
-    local iced = not self.dying and (self.iceT or 0) > 0
+    local iced = not self.dying and ((self.iceT or 0) > 0 or self.iceBlock ~= nil)
     local stunned = not self.dying and (self.stunT or 0) > 0
     if stunned then                                  -- (aturdido: las estrellitas de DETRÁS de la cabeza, antes del cuerpo)
         local cr, cg, cb, ca = love.graphics.getColor()
@@ -96,6 +102,7 @@ function PlayerAdventure:_renderBody(camX, camY)
         PlayerAdventure.drawIce(math.floor(self.x-camX), math.floor(self.y-camY), love.timer.getTime(), self.iceT,
                                 self.crouching or squashed)
     end
+    if not self.dying and self.iceBlock then PlayerAdventure.drawIce(math.floor(self.x-camX), math.floor(self.y-camY), self.iceBlock) end
     if not self.dying and self.fireResist and self:fireResist() then PlayerAdventure.drawFireproof(self.x - camX, self.y - camY, self.effects.fire_resist) end
     if not self.dying and self.flight then PlayerAdventure.drawTaiga(self, self.x - camX, self.y - camY) end
     if self.shield and not self.dying then PlayerAdventure.drawShield(self.x - camX, self.y - camY) end

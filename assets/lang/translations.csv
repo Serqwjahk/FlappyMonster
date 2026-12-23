@@ -10,6 +10,7 @@ death.spikes,Te pinchaste,Spiked,La causa de la muerte al reaparecer (0.5.200)
 death.lava,Te quemaste en la lava,Burned in lava,
 death.drown,Te ahogaste,Drowned,
 death.fall,Te caíste,You fell,
+death.cold,Te quedaste helado,You froze solid,El mar helado y el frío de la Tundra (0.6.41)
 death.sink,Te hundiste,You sank,El lodo del Pantano y las arenas movedizas del Desierto (0.6.30)
 death.time,Se acabó el tiempo,Out of time,
 death.hit,Recibiste demasiados golpes,Too many hits,
@@ -74,7 +75,13 @@ enemy.resin,Resina,Resin,La Taiga (Flappy)
 enemy.logchute,Tronco que cae,Falling log,
 enemy.sawblade,Sierra,Saw,
 enemy.sandshot,Bola de arena,Sandball,
+enemy.icespike,Pincho de hielo,Ice spike,La Tundra (Flappy)
+enemy.frostjet,Chorro de frío,Frost jet,
+enemy.iceshot,Tiro de hielo,Ice shot,
+enemy.searchlight,Foco,Searchlight,
 enemy.pinechopper,Talapinos,Pine-Chopper,
+enemy.icebreaker,Rompehielos,Ice-Breaker,
+enemy.snowlob,Bola de nieve,Snowball,
 enemy.loglob,Tronco lanzado,Tossed log,
 enemy.gust,Soplón,Gust,
 enemy.rollbug,Rodillo,Roly-poly,
@@ -318,6 +325,7 @@ flappy.zone.valle,Valle de los Pilares,Valley of the Pillars,"Zona 1 de la campa
 flappy.zone.pantano,El Pantano,The Swamp,"Zona 2 de la campaña Flappy (src/flappy/Zones.lua)"
 flappy.zone.desierto,El Desierto,The Desert,Zona 3 de la campaña Flappy (src/flappy/Zones.lua)
 flappy.zone.taiga,La Taiga,The Taiga,Zona 4 de la campaña Flappy (src/flappy/Zones.lua)
+flappy.zone.tundra,La Tundra,The Tundra,Zona 5 de la campaña Flappy (src/flappy/Zones.lua)
 flappy.zone_locked,¡Vence al jefe para abrir la siguiente zona!,Beat the boss to open the next zone!,"Mapa de zona Flappy: → pasado el jefe con la zona siguiente cerrada"
 flappy.zone_new,¡ZONA NUEVA!,NEW ZONE!,"Mapa de zona Flappy: la primera vez que se vence al jefe de la anterior"
 flappy.go_zone,Te quedaste sin vidas: vuelves al inicio de esta zona,Out of lives: you'll go back to the start of this zone,"Campaña Flappy (src/states/flappy/FlappyMapState.lua)"
@@ -370,6 +378,10 @@ powerup.umbrella,PARAGUAS,UMBRELLA,
 powerup.umbrella.desc,Lo que cae de arriba resbala durante 15 s,Whatever falls from above slides off for 15 s,
 powerup.soap,JABÓN,SOAP,
 powerup.soap.desc,Lo que te agarra te suelta al primer aleteo 20 s,Whatever grabs you lets go at the first flap for 20 s,
+powerup.decoy,SEÑUELO,DECOY,
+powerup.decoy.desc,Las máquinas van a por tu muñeco 8 s,Machines go for your snowman for 8 s,
+powerup.full_charge,CARGA PLENA,FULL CHARGE,
+powerup.full_charge.desc,Llena el ataque (3 con un jefe). No abre jaulas,Fills your attack (3 in boss fights). Opens no cages,
 powerup.fire_resist,RESISTENCIA AL FUEGO,FIRE RESISTANCE,
 powerup.fire_resist.desc,Ni la lava ni el fuego queman durante 20 s,Lava and fire cannot burn you for 20 s,
 fc.campaign,CAMPAÑA,CAMPAIGN,"CLÁSICO (src/states/flappy/FlappyCampaignState.lua): la campaña Flappy, aún sin hacer"
@@ -783,6 +795,7 @@ boss.netcopter,REDCÓPTERO,NET-COPTER,
 boss.swampsucker,CHUPACIÉNAGAS,SWAMP-SUCKER,
 boss.sandblaster,SOPLADUNAS,SAND-BLASTER,
 boss.pinechopper,TALAPINOS,PINE-CHOPPER,
+boss.icebreaker,ROMPEHIELOS,ICE-BREAKER,
 oadv.watching,Mirando: juegas la próxima ronda,Watching: you play next round,
 oadv.watching_title,MIRANDO,WATCHING,
 oadv.wait,ESPERAR,WAIT,
@@ -946,6 +959,7 @@ shop.hello.won.valle,¡Ya no hay Redcóptero! He oído el estallido del globo de
 shop.hello.won.pantano,¡Has parado la aspiradora! Lo he notado enseguida: vuelvo a oír a los sapos. Qué mal cantan. Qué alegría.,You stopped the vacuum cleaner! I could tell at once: I can hear the toads again. They sing so badly. I'm so happy.,
 shop.hello.won.desierto,¿Has apagado el Sopladunas? ¡Por fin puedo abrir la ventana! He sacado cuatro cubos de arena. Y un cactus.,You switched off the Sand-Blaster? At last I can open the window! I've swept out four buckets of sand. And a cactus.,
 shop.hello.won.taiga,"¡Has tumbado el Talapinos! Ahora los árboles se caen solos, como debe ser.","You brought down the Pine-Chopper! Now the trees fall over by themselves, as they should.",
+shop.hello.won.tundra,"¡Has parado el Rompehielos! Yo te vi desde aquí. Bueno, vi mucha luz y luego ninguna.","You stopped the Ice-Breaker! I saw it from here. Well, I saw a lot of light and then none.",
 shop.thanks.5,"¿Te lo envuelvo? Es broma, no tengo papel.","Shall I wrap it? Just kidding, I have no paper.",
 shop.thanks.6,Lo echaré de menos. Ya está. Ya se me ha pasado.,I'll miss it. There. I'm over it.,
 shop.thanks.7,Con esto pago medio alquiler. El otro medio me lo pagas mañana.,That covers half the rent. You can cover the other half tomorrow.,
@@ -1060,6 +1074,18 @@ shop.talk.taiga.9,Los troncos avisan antes de caer. Es un detalle. Mi estanterí
 shop.talk.taiga.10,"Tengo la chimenea apagada. En una serrería, el fuego se piensa dos veces.","My fireplace is out. In a sawmill, you think twice about fire.",
 shop.talk.taiga.11,Conté los pinos una noche para dormirme. Iba por cuatrocientos cuando se cayó uno.,One night I counted pines to fall asleep. I'd reached four hundred when one fell down.,
 shop.talk.taiga.12,Ese humo de la chimenea es de la serrería. El de aquí dentro es mi comida.,That smoke outside comes from the sawmill. The smoke in here is my lunch.,
+shop.talk.tundra.1,Bienvenido a la Tundra. Aquí el helado no se derrite. Tampoco se vende.,Welcome to the Tundra. Ice cream never melts here. It doesn't sell either.,
+shop.talk.tundra.2,"Si el pilar cruje, sale un pincho. Espera a que se esconda y pasa. Con mis clientes hago lo mismo.","If a pillar creaks, a spike is coming out. Wait until it hides, then go. I do the same with my customers.",
+shop.talk.tundra.3,El chorro de frío no hace daño. Solo te deja como un cubito. Aletea hasta romper el hielo.,The frost jet doesn't hurt. It just turns you into an ice cube. Flap until you break out.,
+shop.talk.tundra.4,No te bañes. El mar está a dos grados y tú pesas como una pluma mojada.,Don't go for a swim. The sea is two degrees and you weigh as much as a wet feather.,
+shop.talk.tundra.5,"En la ventisca se ve entre racha y racha. Mira bien, apréndetelo y vuela.","In the blizzard you can see between gusts. Take a good look, remember it, and fly.",
+shop.talk.tundra.6,"Un foco te ve, un foco dispara. Ponte detrás de un pilar. La luz pasa; los tiros, no.","If a light sees you, it shoots. Get behind a pillar. The light goes through. The shots don't.",
+shop.talk.tundra.7,El muñeco de nieve solo lo vendo aquí. En otras zonas llegaba en un vaso.,I only sell the snowman here. In other zones it arrived in a glass.,
+shop.talk.tundra.8,Ese muñeco se parece tanto a ti que ayer le cobré. Y pagó.,That snowman looks so much like you that I charged him yesterday. And he paid.,
+shop.talk.tundra.9,El ancla también vale contra la ventisca. El abrigo no lo tengo. Lo llevo puesto.,The anchor works against the blizzard too. I'm out of coats. I'm wearing it.,
+shop.talk.tundra.10,¿Ves las luces del cielo? Son gratis. He preguntado dos veces.,See the lights in the sky? They're free. I asked twice.,
+shop.talk.tundra.11,Un pingüino me pidió hielo. Le dije que mirara alrededor. Me dio las gracias y se fue.,A penguin asked me for ice. I told him to look around. He thanked me and left.,
+shop.talk.tundra.12,Aquí la noche dura mucho. Abro hasta que amanezca. Llevo abierto desde octubre.,Nights are long here. I stay open until dawn. I've been open since October.,
 shop.talk.desierto.done.1,"¡Sin el Sopladunas, las dunas se están quietas! Una ha venido a darte las gracias. Muy despacio.","With the Sand-Blaster gone, the dunes stay put! One of them came to thank you. Very slowly.",
 shop.talk.desierto.done.2,"He colgado un aspa del Sopladunas en el techo. Ahora tengo ventilador. No funciona, pero acompaña.","I hung one of the Sand-Blaster's blades from the ceiling. Now I have a fan. It doesn't work, but it's company.",
 shop.talk.desierto.done.3,"Se acabó la tormenta de la máquina. Las otras son naturales, y con esas no me meto.","The machine's storm is over. The others are natural, and I don't argue with those.",
@@ -1070,6 +1096,11 @@ shop.talk.taiga.done.2,Se fue volando con mi paraguas. ¡Mi paraguas! Ahora me d
 shop.talk.taiga.done.3,"Con los zancos del Talapinos me he hecho una escalera. No sé adónde subir, pero estoy preparado.","I made a ladder out of the Pine-Chopper's stilts. I've nowhere to climb, but I'm ready.",
 shop.talk.taiga.done.4,La serrería está cerrada. Han puesto un cartel de madera. No les quedaba otra cosa.,The sawmill is closed. They put up a wooden sign. It's all they had left.,
 shop.talk.taiga.done.5,Los pinos han hecho una fiesta. Muy tranquila. No se movió nadie.,The pines threw a party. Very quiet. Nobody moved.,
+shop.talk.tundra.done.1,"Sin el Rompehielos, el mar se ha vuelto a cerrar. Los peces han pedido una manta.","With the Ice-Breaker gone, the sea has frozen over again. The fish asked for a blanket.",
+shop.talk.tundra.done.2,Me quedé con el foco del Rompehielos. Ahora la tienda se ve desde el Valle. La factura también.,I kept the Ice-Breaker's searchlight. Now you can see the shop from the Valley. The bill too.,
+shop.talk.tundra.done.3,"Se fue remando en un témpano. Con lo que le gusta volar, el pobre. Bueno, pobre no: me debe un paraguas.","He rowed away on an ice floe. And he wanted so badly to fly, poor thing. Well, not poor: he owes me an umbrella.",
+shop.talk.tundra.done.4,El barco se ha quedado atrapado en el hielo. Un rompehielos. No voy a decir nada más.,The ship got stuck in the ice. An icebreaker. I'll say no more.,
+shop.talk.tundra.done.5,Desde que se apagó el foco se ven mejor las luces del cielo. Siguen siendo gratis. Sigo sin entenderlo.,With that searchlight off you can see the sky lights better. They're still free. I still don't get it.,
 shop.talk.desierto.boss.1,Un ventilador en el Desierto. Por fin una máquina con sentido. Lástima de quien la conduce.,"A fan in the Desert. At last, a machine that makes sense. Shame about the driver.","En esa zona, con su jefe sin vencer"
 shop.talk.desierto.boss.2,"Cuando el ventilador del Sopladunas se ponga rojo, es tu momento. Antes, solo harás ruido.","When the Sand-Blaster's fan turns red, that's your moment. Before that, you'll only make noise.",
 shop.talk.desierto.boss.3,¿Ves varios Sopladunas? Solo uno es de verdad. Busca al que no tiembla.,Seeing several Sand-Blasters? Only one is real. Look for the one that isn't trembling.,
@@ -1082,6 +1113,12 @@ shop.talk.taiga.boss.3,"Cuando chirría la sierra, ya ha elegido altura. Elige t
 shop.talk.taiga.boss.4,¿Has visto su paraguas? ¡Es MI paraguas! La primera nevada se lo dobla. Hazlo por mí.,Have you seen his umbrella? It's MY umbrella! The first load of snow bends it. Do it for me.,
 shop.talk.taiga.boss.5,Entre los zancos se puede pasar volando. No es valentía: es que ahí no corta.,You can fly between his stilts. It isn't bravery: nothing cuts down there.,
 shop.talk.taiga.boss.6,"Si no te queda carga, espera a que tosa: la bomba que escupe se devuelve subiendo contra ella.",Out of charge? Wait for him to cough: fly up into the bomb he spits out and it goes back.,
+shop.talk.tundra.boss.1,Un barco que rompe el hielo para no pasar frío. No lo ha pensado bien.,A ship that breaks the ice to keep out the cold. He hasn't thought it through.,
+shop.talk.tundra.boss.2,Escóndete detrás de un cristal cuando el Rompehielos te busque con el foco. El cristal se llena de luz y lo deja ciego.,Hide behind a crystal when the Ice-Breaker looks for you with its light. The crystal fills up and blinds it.,
+shop.talk.tundra.boss.3,"Ciego, el Rompehielos no hace nada. Es el momento de darle. Antes, solo harás ruido.","Once it's blind, the Ice-Breaker can't do a thing. That's when you hit it. Before that, you'll only make noise.",
+shop.talk.tundra.boss.4,"Si toca la bocina, sube. Va a cruzar el mar entero y no piensa frenar.","If it sounds the horn, go up. It's about to cross the whole sea and it won't brake.",
+shop.talk.tundra.boss.5,"Un cristal usado se queda oscuro un rato. Hay dos. Alguien pensó en todo, y no fui yo.","A used crystal stays dark for a while. There are two. Someone thought of everything, and it wasn't me.",
+shop.talk.tundra.boss.6,Deja un muñeco de nieve detrás de un cristal. El foco lo mirará a él. Es mi mejor argumento de venta.,Leave a snowman behind a crystal. The light will stare at him instead. It's my best sales pitch.,
 shop.talk.back.1,"Como vas tan adelante, aquí presumo de conocerte. He subido el precio de la anécdota.","Now that you've got so far, I boast about knowing you. I've raised the price of the story.",En una zona que ya se ha dejado atrás
 shop.talk.back.2,Los de por aquí ya no me preguntan por los precios. Me preguntan por ti.,The folks around here don't ask me about prices any more. They ask about you.,
 shop.talk.back.3,"Aquí ya has ganado. Puedes volar despacio y mirar el paisaje. El paisaje soy yo, sobre todo.",You've already won here. You can fly slowly and enjoy the view. The view is mostly me.,
@@ -1106,6 +1143,10 @@ shop.news.taiga.1,En la Taiga ya no talan. Los pinos están sorprendidos. Creo. 
 shop.news.taiga.2,La serrería de la Taiga hace ahora palillos. Con un solo tronco tienen para diez años.,The Taiga sawmill makes toothpicks now. One log lasts them ten years.,
 shop.news.taiga.3,En la Taiga una rama te saludó soltando la nieve. O se cayó sola. Yo prefiero lo primero.,A branch in the Taiga greeted you by dropping its snow. Or it just fell. I prefer the first.,
 shop.news.taiga.4,"Han visto un paraguas morado volando sobre la Taiga. Si aterriza, es mío.","Someone saw a purple umbrella flying over the Taiga. If it lands, it's mine.",
+shop.news.tundra.1,En la Tundra han cortado el foco. Ahora los pingüinos duermen. Antes solo lo intentaban.,"The searchlight is off in the Tundra. The penguins sleep now. Before, they only tried.",
+shop.news.tundra.2,"Los peces de la Tundra te mandan saludos. Están congelados, pero la intención es buena.","The Tundra fish send their regards. They're frozen, but they mean well.",
+shop.news.tundra.3,En la cubierta del Rompehielos patinan los domingos. Alquilan patines. Ojalá se me hubiera ocurrido.,They go skating on the Ice-Breaker's deck on Sundays. They rent out skates. I wish I'd thought of it.,
+shop.news.tundra.4,Han visto un témpano con un remo pasar por la Tundra. Iba en círculos.,An ice floe with an oar was seen passing through the Tundra. It was going in circles.,
 shop.pitch.shield.1,"Un golpe, cero reclamaciones.","One hit, zero complaints.",Coletilla tras powerup.<id>.desc al elegir el artículo (2 por artículo)
 shop.pitch.shield.2,Lo probé con mi primo. El escudo está bien.,I tested it on my cousin. The shield is fine.,
 shop.pitch.heart.1,Late solo. En la trastienda da un poco de cosa.,It beats on its own. A bit creepy in the back room.,
@@ -1130,6 +1171,10 @@ shop.pitch.umbrella.1,Este modelo ya lo vendí una vez. Todavía me lo deben.,I'
 shop.pitch.umbrella.2,"Para lo que cae. Los precios, por desgracia, no.","For things that fall. Prices, sadly, don't.",
 shop.pitch.soap.1,"Resbala todo, menos las deudas.","Everything slips off, except debts.",
 shop.pitch.soap.2,Está sin estrenar. Bastante sin estrenar.,Never been used. Really never.,
+shop.pitch.decoy.1,Es idéntico a ti. Hasta en lo de no pagar.,It looks just like you. Even the not paying part.,
+shop.pitch.decoy.2,Se deja pegar mejor que nadie.,Nobody takes a hit like he does.,
+shop.pitch.full_charge.1,Viene llena. Como mi agenda.,It comes full. Like my schedule.,
+shop.pitch.full_charge.2,Agítese antes de apuntar.,Shake before aiming.,
 shop.special,SOLO AQUÍ,ONLY HERE,Chapa del artículo que solo vende esa tienda
 shop.sign,TIENDA,SHOP,"Cartel sobre el nido del mercader en el mapa Flappy (FlappyMapState)"
 via.beep,"Los bloques de cristal van con la música: tras tres pitidos, ¡cambian!","The crystal blocks follow the music: after three beeps, they switch!",Vía Estelar: carteles (tools/levelgen/levels_via_estelar.py)

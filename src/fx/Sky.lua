@@ -34,7 +34,8 @@ local GRAD = { day = 1, dusk = 2, night = 3, cave = 4, water = 5, abyss = 6, ice
                starway_day = 21, starway_dusk = 22, starway_night = 23,
                swamp_day = 24, swamp_dusk = 25, swamp_night = 26,
                desert_day = 27, desert_dusk = 28, desert_night = 29,
-               taiga_day = 30, taiga_dusk = 31, taiga_night = 32 }
+               taiga_day = 30, taiga_dusk = 31, taiga_night = 32,
+               tundra_day = 33, tundra_dusk = 34, tundra_night = 35 }
 
 Sky.TIMES = {
     { id = 'day',   label = 'Día',       tint = { 1, 1, 1 } },
@@ -43,8 +44,10 @@ Sky.TIMES = {
 }
 
 -- capas: { archivo, paralaje, top = cuelga de arriba, add = aditiva, time = solo a esa hora ('night': la aurora),
+--          drift = px/s que se mueve sola (la aurora de la Tundra; negativo, hacia el otro lado),
 --          under = baldosa que se repite DEBAJO de la capa en lugar del color liso de su última fila }
 -- degradado: `grad` = uno propio que la hora tiñe; `grads` = uno propio POR HORA ({ day, dusk, night }: sin teñir)
+-- `tints` = el tinte de las capas y nubes a una hora, si no es el de siempre (la Tundra: noche clara)
 Sky.BIOMES = {
     { id = 'meadow',   label = 'Pradera',   sky = true, layers = { { 'meadow_far', 0.1 }, { 'meadow_mid', 0.22 }, { 'meadow_near', 0.4 } } },
     { id = 'coast',    label = 'Costa',     sky = true, layers = { { 'coast_far', 0.08 }, { 'coast_mid', 0.22 }, { 'coast_near', 0.4 } } },
@@ -87,6 +90,12 @@ Sky.BIOMES = {
     -- tools/art/world/make_taiga_sky.py —; verde azulado: el marrón, el blanco y el ámbar son de lo que se juega)
     { id = 'taiga',    label = 'Taiga',     sky = true, grads = { day = 'taiga_day', dusk = 'taiga_dusk', night = 'taiga_night' },
       layers = { { 'taiga_far', 0.08 }, { 'taiga_mid', 0.2 }, { 'taiga_near', 0.38 } } },
+    -- Tundra (zona 5 de Flappy: noche polar clara con dos cortinas de aurora que se cruzan, barcos atrapados en el hielo y la torre con
+    -- el foco del Monstruo Malvado — tools/art/world/make_tundra_sky.py —); pensado para `time` night
+    { id = 'tundra',   label = 'Tundra',    sky = true, grads = { day = 'tundra_day', dusk = 'tundra_dusk', night = 'tundra_night' },
+      tints = { night = { 0.74, 0.84, 0.96 } },
+      layers = { { 'tundra_aurora', 0.03, add = true, time = 'night', drift = 7 }, { 'tundra_aurora2', 0.05, add = true, time = 'night', drift = -11 },
+                 { 'tundra_far', 0.08 }, { 'tundra_mid', 0.2 }, { 'tundra_near', 0.38 } } },
     { id = 'cave',     label = 'Cueva',     grad = 'cave', depth = true,
       wall = 'cave_wall', layers = { { 'cave_far', 0.12 }, { 'cave_mid', 0.28 }, { 'cave_top', 0.2, top = true } } },
     { id = 'underwater', label = 'Submarino', grad = 'water', depth = true, wall = 'underwater_wall',
@@ -221,11 +230,11 @@ local function drawLayers(biome, tint, camX, ground, top, now)
         if e then
             local p = L[2]
             local w, h = e.w * S, e.h * S
-            local x0 = -((camX * p) % w)
+            local x0 = -((camX * p + (L.drift and math.floor(now * L.drift / S) * S or 0)) % w)
             local y = math.floor(L.top and top(p) or ground(p, h))
             if L.add then
                 love.graphics.setBlendMode('add')
-                love.graphics.setColor(1, 1, 1, 0.35 + 0.1 * math.sin(now * 0.7))
+                love.graphics.setColor(1, 1, 1, 0.35 + 0.1 * math.sin(now * 0.7 + (L.drift or 0)))
             else
                 setTint(tint)
             end
@@ -305,7 +314,7 @@ local function topDeep(p) return LY.d0 + LY.BLEND * 0.5 end
 function Sky.render(level, camX, camY)
     Sky.punched = false
     local biome, time = Sky.biomeOf(level), Sky.timeOf(level)
-    local tint = time.tint
+    local tint = biome.tints and biome.tints[time.id] or time.tint
     layerTime = time.id
     local W, H = WINDOW_W, WINDOW_H
     local now = love.timer.getTime()

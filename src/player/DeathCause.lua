@@ -2,7 +2,7 @@
 -- DE QUÉ HA MUERTO el jugador (0.5.200, docs/design/ux-round-2026-11.md): no hay pantalla de muerte, así que al
 -- reaparecer una línea con una calavera lo dice unos segundos (src/ui/DeathBanner.lua). Se mira EN EL MOMENTO de morir,
 -- con lo que hay alrededor; solo datos (sin dibujo): lo usan un jugador y el cliente online (cada uno el suyo).
---   DeathCause.of(pa, level, entities, flags) → { kind = 'drown' | 'time' | 'fall' | 'sink' | 'lava' | 'spikes' | 'enemy' | 'hit',
+--   DeathCause.of(pa, level, entities, flags) → { kind = 'drown' | 'time' | 'fall' | 'sink' | 'cold' | 'lava' | 'spikes' | 'enemy' | 'hit',
 --                                                 name = nombre del enemigo (ya traducido) }
 --   flags = { drown = true (ahogado), force = true (muerte forzada: el tiempo, quedarse atrás) }
 local L = require 'src/core/Lang'
@@ -28,7 +28,7 @@ end
 
 -- (las causas sin entidad: su frase `death.<kind>`)
 local CAUSE_KIND = { drown = 'drown', time = 'time', fall = 'fall', crush = 'crush', explosion = 'explosion',
-                     spikes = 'spikes', sink = 'sink', danger = 'lava' }
+                     spikes = 'spikes', sink = 'sink', cold = 'cold', danger = 'lava' }
 
 function DC.of(pa, level, entities, flags)
     flags = flags or {}

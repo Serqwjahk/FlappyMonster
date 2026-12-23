@@ -2,7 +2,7 @@
 # tools/art/ui/make_powerups.py
 # Los POWER-UPS (docs/design/powerups.md, src/world/powerups/), mapas de caracteres de 12x12 (se dibujan ×4):
 #   assets/images/ui/powerups/icons-Sheet.png  un icono por power-up, en el orden del catálogo (Powerups.LIST):
-#       escudo · corazón extra · fuerza · imán de puntos · imán de objetos · súper imán · pequeño · fantasma · resistencia al fuego · gafas · ancla · paraguas · jabón
+#       escudo · corazón extra · fuerza · imán de puntos · imán de objetos · súper imán · pequeño · fantasma · resistencia al fuego · gafas · ancla · paraguas · jabón · señuelo · carga plena
 #   assets/images/items/powerup_<id>.png       los que se cogen en un nivel (12x12)
 #   assets/images/fx/fireproof-Sheet.png       el halo de brasas de la resistencia al fuego (2 cuadros de 28x28)
 #   /usr/bin/python3 tools/art/ui/make_powerups.py      (nada de esto está retocado a mano: se puede volver a generar)
@@ -49,8 +49,12 @@ ICONS = {
                  '.....oso....', '.....oso....', '..oo.oso....', '..osooso....', '...ossso....', '....ooo.....'],
     'soap': ['........oo..', '.......owco.', '..oo...occo.', '.owco...oo..', '..oo........', '..oooooooo..',
              '.oPPPPPPPPo.', 'opPPwwwwPPpo', 'oppppppppppo', '.oooooooooo.', '............', '............'],
+    'decoy': ['...o....o...', '....o..o....', '...oooooo...', '..owwwwwco..', '..owowowco..', '..owwwwcco..',
+              '...oooooo...', '.oowwwwcoo..', '..owwwwwco..', '..owwwwcco..', '...oooooo...', '............'],
+    'full_charge': ['....oooo....', '....osso....', '...oooooo...', '..occccwco..', '.occcccwwco.', '.occcwwwcco.',
+                    '.occwwwwwco.', '.occccwwcco.', '.occcwwccco.', '..occwccco..', '...oooooo...', '............'],
 }
-ORDER = ['shield', 'heart', 'strength', 'magnet_points', 'magnet_items', 'magnet_all', 'small', 'ghost', 'fire_resist', 'sight', 'anchor', 'umbrella', 'soap']
+ORDER = ['shield', 'heart', 'strength', 'magnet_points', 'magnet_items', 'magnet_all', 'small', 'ghost', 'fire_resist', 'sight', 'anchor', 'umbrella', 'soap', 'decoy', 'full_charge']
 
 
 def save(rows, path):
@@ -131,6 +135,23 @@ def foam(f):
                 if ch != '.' and 0 <= y + dy < 28 and x + dx < 28: g[y + dy][x + dx] = ch
     return [''.join(r) for r in g]
 save([a + b for a, b in zip(foam(0), foam(1))], 'assets/images/fx/soap-Sheet.png')
+
+# El SEÑUELO (assets/images/fx/decoy-Sheet.png, 2 cuadros de 16x16, ×6 como el monstruo): un muñeco de nieve con su cara y dos ramitas
+# de antenas; src/world/systems/Decoy.lua
+SNOW = {'.': (0, 0, 0, 0), 'o': (38, 44, 74, 255), 'W': (255, 255, 255, 255), 'l': (222, 234, 250, 255), 's': (176, 198, 230, 255),
+        'b': (110, 72, 48, 255), 'k': (22, 22, 34, 255), 'r': (214, 70, 60, 255), 'n': (250, 146, 50, 255)}
+MAN = ['...b......b.....', '....b....b......', '....ooooooo.....', '...oWWWWWlso....', '...oWkWWkWlo....', '...oWkWnnnlo....', '...oWWWWWlso....',
+       '....orrrrrro....', '.b.oWWWWrlso.b..', '..boWWWWrllsb...', '..oWWWkWWWlso...', '..oWWWWWWWlso...', '..oWWWkWWllso...', '..osWWWWllsso...',
+       '...ossssssso....', '....ooooooo.....']
+MAN2 = ['..b........b....', '...bb....bb.....'] + MAN[2:8] + ['...oWWWWrlso....', '.bboWWWWrllsbb..'] + MAN[10:]
+def snowman(path):
+    im = Image.new('RGBA', (32, 16))
+    for f, rows in enumerate((MAN, MAN2)):
+        for y, r in enumerate(rows):
+            assert len(r) == 16, (f, y, len(r))
+            for x, ch in enumerate(r): im.putpixel((f * 16 + x, y), SNOW[ch])
+    im.save(path); print('escrito', path)
+snowman('assets/images/fx/decoy-Sheet.png')
 
 # La BOLSA de los power-ups (assets/images/ui/powerups/bag.png): el botón táctil del HUD de Flappy que abre la rueda
 # (16x16 ×4, unos 10 px de arte como los objetos)

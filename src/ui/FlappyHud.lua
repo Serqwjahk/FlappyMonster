@@ -86,7 +86,9 @@ function FlappyHud.draw(pa)
     local max, c = PA.CHARGE_MAX or 5, pa.charge or 0
     local blink = (c >= max) and (math.floor(love.timer.getTime() * 6) % 2 == 0) and 0.55 or 1
     for i = 1, max do
-        love.graphics.setColor(1, 1, 1, i <= c and blink or 1)
+        -- (lo que puso la CARGA PLENA, azulado: jaulas y muros no lo cuentan)
+        local bottled = i <= c and i > c - (pa.bottled or 0)
+        love.graphics.setColor(bottled and 0.5 or 1, bottled and 0.85 or 1, 1, i <= c and blink or 1)
         love.graphics.draw(img, quads[i <= c and 3 or 4], Ly.cells.x + (i - 1) * Ly.cells.step, Ly.cells.y, 0, S, S)
     end
     love.graphics.setColor(1, 1, 1, 1)

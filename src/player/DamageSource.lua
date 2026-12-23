@@ -10,7 +10,7 @@
 --   DamageSource.text(src) → texto traducido | nil   (el aviso de la muerte: src/player/DeathCause.lua)
 local DS = {}
 
-DS.CAUSES = { 'crush', 'drown', 'explosion', 'fall', 'sink', 'spikes', 'time' }   -- (spikes: los pinchos del suelo — subtiles —; sink: hundirse en el lodo)
+DS.CAUSES = { 'cold', 'crush', 'drown', 'explosion', 'fall', 'sink', 'spikes', 'time' }   -- (spikes: los pinchos del suelo — subtiles —; sink: hundirse en el lodo; cold: congelado en vuelo)
 -- (las partes: una más = una línea aquí + su texto `part.<parte>` en assets/lang/translations.csv)
 DS.PARTS = { 'beam', 'bite', 'blast', 'body', 'claw', 'dash', 'fire', 'gust', 'hazard', 'ice', 'pound', 'projectile',
              'shock', 'slam', 'spike', 'stomp', 'wave', 'shard' }        -- (shard: el escudo de fragmentos del Espejo, fase 2)

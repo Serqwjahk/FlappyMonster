@@ -185,6 +185,9 @@ wind, every 0.9 s, −15 dBFS), `sandShot`, `fanCool` (the opening starts) and `
 `boilerJam` (the opening starts), `boilerLit` (it ends) and `umbrellaOpen` (phase 2), −12 dBFS. The rest is reused (`clang`, `cough`, `motorPutt`, `logKnock`, `logCrack`,
 `sawBuzz`, `sawCut`, `snowThump`, `umbrellaClose`, `bombLob`). Never listened to by a person.
 
+`tools/sounds/icebreaker.py --apply` → `assets/sounds/bosses/icebreaker/`, the Ice-Breaker (0.6.41): `shipHorn` (it is going to ram), `lampOn`, `crystalFill` (the crystal drinks the light), `crystalFlash` (the
+opening starts) and `mortarFire`. The rest is reused (`clang`, `cough`, `motorPutt`, `iceCrack`, `iceShotFire`, `iceTink`, `bombLob`). Never listened to by a person.
+
 ## The 0.5.96 enemies' sounds
 
 `tools/sounds/jungle_enemies.py` → `assets/sounds/enemies/{mole,piranha,carnivoreplant}/`: `moleDig` (the mound moving:
@@ -208,6 +211,8 @@ listened to by anyone yet.
 `tools/sounds/desert.py` (`--apply`; 0.6.24, not listened to): `sandSplat`, `sandPull`, `sandFree`, `sandPour`, `mirageGone` (`flappy/*.wav`): the Flappy Desert.
 
 `tools/sounds/taiga.py` (`--apply`; 0.6.32, not listened to): `branchCreak`, `snowThump`, `snowDrop`, `deepSnow*`, `resin*`, `logKnock`, `logCrack`, `sawBuzz`, `sawCut`, `umbrella*`, `soapSlip` (`flappy/*.wav`): the Flappy Taiga and its two power-ups.
+
+`tools/sounds/tundra.py` (`--apply`; 0.6.41, not listened to): `iceCreak`, `iceShoot`, `frostWarn`, `frostBlow`, `iceShotFire`, `iceTink`, `lightLock`, `iceSplash`, `decoyPop` (`flappy/*.wav`): the Flappy Tundra and its decoy.
 
 `tools/sounds/swamp.py` (`--apply`; 0.5.338, not listened to): `mudSplat`, `mudPull`, `mudFree`, `gasWrap`, `gasPop`, `vineCut`, `lampSpark` (0.5.339) (`flappy/*.wav`, 0.17-0.4 s,
 −12 dBFS): the mud and the gas bubbles of the Flappy Swamp.

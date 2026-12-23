@@ -32,6 +32,8 @@ per type (`FlappyRun.MAX_TOTAL`, `MAX_TYPE`).
 | `anchor` | 15 s: wind (what declares `windShelter`) does not move you, for or against (`Push.anchored`); a boss's suction or blowing is halved in `PlayerFlight`. Falling sand and gas bubbles are not wind. In a cage of `desierto_2`; in the Desert's shop (450, 0.6.29) |
 | `umbrella` | 15 s: what falls from ABOVE slides off (`umbrellaSheds`): branch snow, logs, mud blobs, and falling sand does not push (`fallsFromAbove`, `Push.covered`). A bomb bounces off and closes it. Not trunks, saws or side shots. In a cage of `taiga_2`; the Taiga's shop special (500, 0.6.36) |
 | `soap` | 20 s: what grabs you lets go at the first flap (`lathered`): mud, quicksand, deep snow, resin, the snow on top of you, a mud blob's weight. Not gas bubbles. In a cage of `taiga_1`; in the Taiga's shop (350, 0.6.36) |
+| `decoy` | 8 s or one hit: a snowman that looks like you stays where you use it (`src/world/systems/Decoy.lua`); what aims (`Entity:nearestPlayer`, searchlights, bosses) goes for it. In a cage of `tundra_2`; the Tundra's shop special (600, 0.6.41) |
+| `full_charge` | fills the special at once (to 3 in a boss fight). That bottled charge is drawn bluish in the HUD: cages and cracked walls count only what you picked up, so it is no shortcut. In a cage of `tundra_3`; in the Tundra's shop (550, 0.6.41) |
 | `fire_resist` | 20 s: lava and fire do no damage. Adventure only, picked up in levels (below) |
 | `ghost` | 12 s: Flappy-only hurting tiles (pillars) do not touch it; ending inside one gives 1 s of invulnerability instead of a hit; machines, shots and bosses still hurt |
 

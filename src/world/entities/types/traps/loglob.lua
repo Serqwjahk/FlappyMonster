@@ -1,6 +1,7 @@
 -- TRONCO LANZADO (solo niveles Flappy; docs/bosses/pinechopper.md): súbdito de RESERVA del Talapinos. Sale de la máquina hacia arriba,
 -- fuera de la pantalla ('up'), asoma por arriba y una marca en la nieve dice dónde va a caer ('warn', 0,8 s), y cae a plomo como los de la
 -- rampa (base/Dropper; el golpe y el arte, los de traps/logchute.lua): −1; el paraguas lo para y la ráfaga lo parte. Una sola vez.
+-- Su dibujo (`look`) y el color de su marca (`MARK`: borde, claro, vivo) los cambia quien lo extiende (traps/snowlob.lua).
 local Entity  = require 'src/world/entities/base/Entity'
 local Dropper = require 'src/world/entities/base/Dropper'
 local Mud     = require 'src/world/systems/FlightMud'
@@ -11,6 +12,7 @@ Log.WARN_T = 0.8
 Log.HW, Log.HH = Chute.HW, Chute.HH
 Log.UP = 0.55                                    -- s hasta perderse por arriba
 Log.TOP = 18                                     -- px: la altura a la que asoma
+Log.MARK = { { 0.17, 0.09, 0.07 }, { 1, 0.88, 0.54 }, { 1, 0.48, 0.16 } }
 
 local S = 4
 local img, quads
@@ -21,6 +23,9 @@ function Log.loadAssets()
     quads = {}
     for i = 1, 2 do quads[i] = love.graphics.newQuad((i - 1) * 28, 0, 28, 10, img:getDimensions()) end
 end
+
+-- → imagen, cuadros y el centro del cuadro
+function Log:look() Log.loadAssets(); return img, quads, 14, 5 end
 
 function Log:init()
     Dropper.init(self)
@@ -71,12 +76,13 @@ function Log:render(camX, camY)
     local st, t = self.state, self.deadTimer or 0
     love.graphics.setColor(1, 1, 1, 1)
     local f = math.floor(t * 12) % 2 + 1
+    local im, qs, cx, cy = self:look()
     if st == 'up' then
         -- (sale cuando le toca, girando, y se pierde por arriba)
         local k = (t - (self.upT - Log.UP)) / Log.UP
         if k < 0 then return end
         local x, y = self.sx + (self.x0 - self.sx) * k * 0.5, self.sy + (-60 - self.sy) * k
-        love.graphics.draw(img, quads[f], math.floor(x - camX), math.floor(y - camY), math.floor(t * 10) % 4 * math.pi / 2, S, S, 14, 5)
+        love.graphics.draw(im, qs[f], math.floor(x - camX), math.floor(y - camY), math.floor(t * 10) % 4 * math.pi / 2, S, S, cx, cy)
         return
     end
     if st == 'warn' or st == 'fall' then
@@ -84,15 +90,16 @@ function Log:render(camX, camY)
         local gy = (self.levelRef and Mud.surfaceY(self.levelRef) or WINDOW_H - 48) - 8
         local on = math.floor(love.timer.getTime() * 8) % 2
         for i = 0, 6 do
-            love.graphics.setColor(0.17, 0.09, 0.07, 1)
+            local M = self.MARK
+            love.graphics.setColor(M[1])
             love.graphics.rectangle('fill', math.floor(self.x0 - 56 + i * 16 - camX) - 2, math.floor(gy - camY) - 2, 12, 12)
-            if (i + on) % 2 == 0 then love.graphics.setColor(1, 0.88, 0.54, 1) else love.graphics.setColor(1, 0.48, 0.16, 1) end
+            love.graphics.setColor(M[(i + on) % 2 == 0 and 2 or 3])
             love.graphics.rectangle('fill', math.floor(self.x0 - 56 + i * 16 - camX), math.floor(gy - camY), 8, 8)
         end
         local lx, ly = self:loadPos()
         local out = st == 'warn' and -math.floor((1 - math.min(1, t / 0.3)) * 8) * S or 0
         love.graphics.setColor(1, 1, 1, 1)
-        love.graphics.draw(img, quads[st == 'fall' and f or 1], math.floor(lx - camX) + self:shakeX(), math.floor(ly - camY) + out, 0, S, S, 14, 5)
+        love.graphics.draw(im, qs[st == 'fall' and f or 1], math.floor(lx - camX) + self:shakeX(), math.floor(ly - camY) + out, 0, S, S, cx, cy)
     end
 end
 

@@ -638,8 +638,9 @@ function Entity:nearestPlayer(level, filter)
     local best, bd
     for _, pa in ipairs(level.players or NO_PLAYERS) do
         if not pa.dying and pa.alive ~= false and (not filter or filter(self, level, pa)) then
-            local d = math.abs(pa.x - self.x) + math.abs(pa.y - self.y) * 0.3
-            if not bd or d < bd then best, bd = pa, d end
+            local o = pa.decoy or pa                     -- (el SEÑUELO, antes que su dueño: systems/Decoy)
+            local d = math.abs(o.x - self.x) + math.abs(o.y - self.y) * 0.3
+            if not bd or d < bd then best, bd = o, d end
         end
     end
     return best, bd

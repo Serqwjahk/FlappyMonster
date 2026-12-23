@@ -108,6 +108,7 @@ shop art (`map.window = { x, y }` picks another 50x50 piece of it: the Desert's 
 | Swamp | strength 450 | small 350, ghost 500, super magnet 500 |
 | Desert | glasses 400 | anchor 450, item magnet 300, heart 400 |
 | Taiga | umbrella 500 | soap 350, small 350, heart 400 |
+| Tundra | decoy 600 | full charge 550, anchor 450, ghost 500 |
 
 - **Getting in and out:** the pixel iris closes on the merchant's nest and opens on him, and the other way round
   ([menus](../architecture/menus.md)), with the music fading out and the next one fading in.
@@ -187,6 +188,10 @@ boss icon is the Pine-Chopper small (beaten: no stilts, saw on the ground, boile
 bobbing like the flying machines; the beaten machines of every zone now rest on their pillar too (they hung 1 art px above it). The merchant has 28 lines of
 its own there. Music: `map_flappy_taiga` (0.6.37).
 
+**The Tundra's map (0.6.41):** art `tundra`, by `tools/art/ui/make_flappy_map_tundra.py`: the night with its aurora and the frozen sea in front, with floes; the pillar is ICE; snow and icicles on the
+nests; the watchtower through the shop's window. The boss icon is the Ice-Breaker small, aground on its pillar (`bossStands`; beaten: lamp broken on the bow, hull caught in the ice). The merchant has 28
+lines of its own there. Music: `map_flappy_tundra` "Noche de Aurora".
+
 **From zone to zone (0.6.18):** a zone opens when the boss of the previous one is beaten (`RunCore.worldOpen`). The first time,
 the results screen returns to the NEW zone's map ("NEW ZONE!"); beating the boss again stays where it was. ← → past the first or last
 spot goes to the neighbouring zone (forward to its stage 1, back to its boss; a TRIP through a bank of clouds that the monster crosses flapping, `Transition` style `travel`, while the music fades from one zone's to the other's), and a sign at each side of the card names it (tap it on a touch
@@ -247,7 +252,7 @@ while Adventure is locked, its saves do not count.
   the charge for a cage behind a wall must be inside, after the wall (`flappy_flight cargas`).
 - **Food:** a Flappy level's `apple` with skin `auto` takes its zone's `food` (`Zones.LIST`, via `level.id`, the level's
   file name set by `Level.new`; `Zones.zoneOf` also finds the zone in progress, `Zones.PENDING`); the Valley's is a peach
-  (`food_valle.png`), the Swamp's a mushroom (`food_pantano.png`, 0.5.344), the Desert's a cactus fig (`food_desierto.png`, 0.6.31), the Taiga's pine nuts (`food_taiga.png`, 0.6.37). Every zone has its OWN food and its own stage, map and boss music, the pending one too (`flappy_campaign` `comida`, `musica`). A new food image also needs its frame and
+  (`food_valle.png`), the Swamp's a mushroom (`food_pantano.png`, 0.5.344), the Desert's a cactus fig (`food_desierto.png`, 0.6.31), the Taiga's pine nuts (`food_taiga.png`, 0.6.37), the Tundra's a frozen fish (`food_tundra.png`, 0.6.41). Every zone has its OWN food and its own stage, map and boss music, the pending one too (`flappy_campaign` `comida`, `musica`). A new food image also needs its frame and
   anim in `assets/anim/items.json` (`food_<id>`), or `Apple.loadAssets` fails.
 - **HUD:** `src/ui/FlappyHud.lua` — hearts (always visible) and the charge meter under score / time; lives stay top
   right.
@@ -567,3 +572,40 @@ hang from the ceiling or the stone, the rails of the saws are free, and the only
 
 `taiga_talapinos` (the zone's `boss`; generator `tools/levelgen/levels_flappy_taiga_boss.py`): 6 gaps with two branches, a drip, a chute and a saw, 3 charges, one food and
 6 motes, then the `pinechopper` arena, with two hanging pines and their branches (music `pinechopper_boss` since 0.6.37). The fight: [pinechopper](../bosses/pinechopper.md).
+
+## The Tundra: ice, blizzard and searchlights (0.6.41)
+
+Zone 5 ([design](../design/flappy-zone-5-tundra.md)). Its test stage, `_flappy_tundra.json`, is opened by `menu_flow` only. Flappy only; `Protocol.VERSION` 195 for the new types.
+
+- **Frozen sea** (level key `"mud": "ice"`): the bottom edge again, with ANOTHER rule: it does not trap you, it freezes you.
+- **Ice block** (`src/world/systems/FlightIce.lua`, `pa.iceBlock`): no control; you fall and float in the sea while the window goes on. Mash 6 presses to break it (1 with soap). At 2.4 s, or if the left
+  edge or something harmful reaches you, it breaks by itself and takes 1. For 1 s after, nothing freezes you again.
+- **What comes out of a pillar** (`base/Spurt.lua`): own clock, `rest` → `warn` (0.7 s: it peeks out and creaks) → `out` → back. Its tip or nozzle always shows.
+  - **Ice spike** (`traps/icespike.lua`): takes 1. The burst breaks it for 4 s.
+  - **Frost jet** (`traps/frostjet.lua`): freezes. The burst does nothing to it.
+- **Blind blizzard** (`mechanisms/whiteout.lua`, an area; extends the sandstorm): only a circle around you stays clear, and it pushes gently. It clears between gusts, and fades in and out at its sides.
+  The glasses clear the view, the anchor stops the push.
+- **Searchlight** (`traps/searchlight.lua`): hangs or stands, sweeps at a fixed rhythm. 0.3 s in its light and it locks on: it follows you and fires ice shots (`traps/iceshot.lua`, −1). The light goes
+  through ice pillars, the shots do not. The burst breaks it; a decoy distracts it.
+- **Decoy / full charge:** [powerups](powerups.md).
+- Art `tools/art/world/make_flappy_tundra.py`, sounds `tools/sounds/tundra.py` (not listened to). Tests: `flappy_flight` `hielo`, `pinchos`, `ventisca`, `foco`, `senuelo`, `carga_plena`,
+  `tundra_apoyada`, `etapa` (its pilot reads the clocks and the lights); `menu_flow` `tundra` (captures `menu_tundra_*.png`).
+
+### The Tundra's stages
+
+Generator `tools/levelgen/levels_flappy_tundra.py`. The rules of the other zones, plus these, checked by `flappy_campaign CASE=tundra`: spikes and jets touch their pillar, searchlights hang from the
+ceiling or stand on stone, and the only gift is in the cage that needs the most charge. They carry `time: night` and `light: none` ([sky](../art/sky-and-biomes.md#tundra-biome-0641)).
+
+| Stage | Width · speed · pilot's time | Sections |
+|---|---|---|
+| `tundra_1` ice spikes | 382 cols · 210 px/s · ~112 s | A one spike alone · B jaws: spikes above and below at once · C spears out of the pillar's face · D ledge · E frost jets · F a corridor that bites · G colonnade, spike and jet in turn · H treasure tunnel (wall 2, cage 3: anchor) · I zigzag. 3 cages |
+| `tundra_2` the blizzard | 438 cols · 205 px/s · ~133 s | A clear sky, then a short gust · B blind stairs marked by a trail of charges · C head wind and tail wind · D ledge · E a bending corridor · F wind that lifts and wind that drops · G spears in the fog · H the cage of 3 (decoy) · I the sky opens. 3 cages |
+| `tundra_3` the searchlights | 380 cols · 215 px/s · ~110 s | A one light alone · B two that cross · C watched colonnade · D ledge · E light and ice · F the store: a light in each clearing · G treasure tunnel (wall 2, cage 3: full charge) · H everything together. 3 cages |
+
+- The pilot of `flappy_flight` finishes them with 3, 1 and 3 HP and reaches 10, 11 and 12 of the 12 motes. It knows the clocks and sees through the snow, so it says nothing about how hard they are to
+  read: only a person can judge that. `tundra_2` is the longest stage of the campaign.
+
+### The Tundra's boss stage
+
+`tundra_rompehielos` (generator `tools/levelgen/levels_flappy_tundra_boss.py`): 6 gaps with one spike, one jet and one searchlight, 3 charges, one food and 6 motes, then the `icebreaker` arena, with two
+crystals on their chains. The fight: [icebreaker](../bosses/icebreaker.md).

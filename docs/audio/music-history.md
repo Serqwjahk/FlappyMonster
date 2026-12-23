@@ -1385,7 +1385,7 @@ number of bars (about 6-8 s).
   round. The boss's walking bass (G) hit the F♯ of bar 4 of the chorus: that bar now starts on D. The boss's voice went from 18 to 16 % of the energy.
 - Doublings keep ONE octave per section, as the verdict on the zone bosses asked.
 
-#### v2 of the three Desert tracks (2026-12-23, installed; the user's verdict is pending)
+#### v2 of the three Desert tracks (2026-12-23, installed; the user's verdict, 2026-12-23: "Todo ok")
 
 - **The user on v1, after listening** (about the Desert and the Taiga together): *haga un rework de revision y correccion a los temas de nivel, mapa y boss de desierto y taiga, porque?... Estan "bien", pero el problema esque la melodia y la progresion/desarrollo de la misma es algo rara, algo no muy "disfrutable" y puede resultar algo desordenada o "mala" para algunos. Que intente algo mas estandar manteniendo el estilo de la zona y la propia intencion original pero ahora si sonando y sintiendose mas disfrutable y bien* No track or section named.
 - **What was wrong** (from the scores): the melodies were built from the ideas of the list above, and those ideas decided the tune. Level: the opening rhythm of A never came back in its 8 bars
@@ -1435,7 +1435,7 @@ number of bars (about 6-8 s).
   notes in the saw bars. The user's bass (E) hit the pad's D♯ in bar 4 of the chorus: the pad leaves that note out there.
 - Doublings keep ONE octave per section (checked note by note in the boss). `revisar.py` only reads `worlds_nes.py` tracks: its checks were run by the generators and by a one-off script instead.
 
-#### v2 of the three Taiga tracks (2026-12-23, installed; the user's verdict is pending)
+#### v2 of the three Taiga tracks (2026-12-23, installed; the user's verdict, 2026-12-23: "Todo ok")
 
 - **The user on v1:** the same verdict as the Desert's v2 above (*"la melodia y la progresion/desarrollo de la misma es algo rara, algo no muy "disfrutable""*; *"algo mas estandar manteniendo el estilo de la zona"*).
 - **What was wrong** (from the scores): the palindrome 1+2+3+4+3+2+1 carried the melody, so 77 % of the level's notes fell off the beat and beat 3 was almost never attacked; the main note of each bar hung as a suspension over a chord that had
@@ -1454,3 +1454,26 @@ number of bars (about 6-8 s).
 - Fixed in the review: in bar 4 of the boss's V the user's bass enters on E under a held D♯ (pad and strings); that note is left out in its first half, as the chorus already did (`sin_re`). The accompaniment
   voices of the six tracks were then checked against each other too: nothing else but passing notes.
 - One version of each (chip lead). v1: `FlappyMonster_pruebas/taiga_musica/v1/`, generators in git at 0.6.38. **Verified by numbers and by reading the score; NOT listened to.**
+
+### `flappy_tundra` "Que No Te Vean", `map_flappy_tundra` "Noche de Aurora" and `icebreaker_boss` "¡Avante Toda!" (2026-12-23): the Tundra, Flappy zone 5 (the user's verdict is pending)
+
+- Brief: the zone's level theme (night, aurora, a tense hide-and-seek with the searchlights), its calm map and the Ice-Breaker's theme, **starting directly at the level of the Desert's and the Taiga's v2** (hook, chords and
+  form first, reviewed alone; clever ideas only as colour), and not a repeat of the snow and mountain tracks. Composed by a fresh agent (`tools/music/tundra.py`, `tools/music/rompehielos.py`). One version of each, chip lead.
+- **Level** (B♭ minor, 125, 4 + 56 bars). Hook, 2 bars: F D♭ E♭ F **B♭** | A♭ F G♭ F **D♭** (steps 0 4 6 8 10 | 0 2 4 6 8): it peeks out, jumps to a long note that comes half a beat early, and goes back into hiding. In bars 1, 3, 5 and 7 of
+  each phrase, on the circle of fifths: B♭m7 B♭m7 E♭m7 A♭7 D♭ G♭ E♭m F7 (half cadence); A' closes E♭m-F7 - B♭m. Chorus (0:38.4) D♭ A♭ B♭m G♭ · D♭ A♭ E♭m7-F7 B♭m: the aurora opens in the relative major.
+  Form A · A' · C · S the searchlight looks for you (on tiptoe in quarters, then still; the dark turn C♭ = ♭II, then F7 and everything holds its breath) · N the quiet aurora (F7 goes to G♭, not home; flute, almost no drums, 3 dB quieter) ·
+  A'' (countermelody) · C' (its last bar walks down F7 to E♭, one step from the loop's first note).
+- **What says TUNDRA AT NIGHT**, all in the accompaniment: an FM electric piano whose chord goes up and comes back like the light; castanets (cracking ice, and teeth that chatter at the end of a phrase), a triangle, a breath of noise that brightens and
+  fades (the beam); the accent is the glint (root, 5th, octave, with echo). No sleigh bells, no celesta, no music box.
+- **Map** (B♭ minor, 84, 24 bars): the level's own hook, on the beat, and the level's quiet aurora as B; dark turn C♭ - F7.
+- **Boss** (B♭ minor, 140, 8 + 72 bars): the horn, "buuuuh, bu", and a shanty turn: **F** — F G♭ F D♭ | E♭ C A C **B♭** (steps 0 6 8 10 12 | 0 2 4 6 8; the second bar is F7 - B♭m). intro (two blasts in the fog) · A · A2 · F the searchlight (long notes on
+  tuffi's chords, one step higher each bar) · E the ram (blast, run; dark turn C♭) · X the crystal (the LEVEL's hook, quiet: the player hiding; it fills, flashes in bar 5, and the blinded ship staggers) · P the shutter (two bars closed, on
+  tiptoe; two open, full band) · C · C2 a sung chorus · R (ends like the intro). tuffi: its chords in F and C, its cell in bar 5 of C (G♭-B♭-F), the user's walking bass three times; at most 4 notes in a row shared.
+- **La llamada** once each: level 1:18.7 of the preview, map 0:37.1, boss 0:03.4 (and again when R repeats the intro).
+- **Numbers (level / map / boss):** melody chord tones 77 / 83 / 87 %, the rest are passing notes; by step 57 / 45 / 44 %; repeated 4 / 1 / 8; long 46 / 57 / 56; off the beat 32 / 24 / 27 %. No loose or long non-chord note and no clash with the melody;
+  between accompaniment voices, only the boss's passing bass note (C under G♭, an 8th). Energy: lead 20 / 36 / 16 %, drums 42 / 11 / 46, bass 24 / 32 / 25. Loops −11.0 / −11.6 / −10.1 LUFS, volume 0.67 / 0.71 / 0.64 → −14.5 / −14.5 / −13.9 in
+  game; no clipped sample, exact lengths.
+- **Similarity:** against `nieve_*`, `montana_*`, `map_nieve` and the ice bosses, the 4-interval cells have a cosine of at most 0.07; against the other Flappy zones and their bosses, at most 0.09. Attacks of the level's phrase A: at most 91 % shared
+  (`fortaleza_2`, Jaccard 65 %, another contour), 68 % with `nieve_*`, 40 / 69 / 57 % with the Swamp, the Desert and the Taiga. One 7-interval run in common with `tutorial` (a D♭-E♭-F turn that is house vocabulary), one with `victory` (boss).
+- **Fixed on the way:** the first hook answered A♭ G♭ F D♭, eight notes in a row of `nieve_2`; the first chorus climbed like the Desert's (9 intervals); A' closed like the Swamp's (8); the boss's intro was the Taiga boss's (18). All four rewritten.
+- **Verified by numbers and by reading the score; NOT listened to.**

@@ -116,6 +116,7 @@ function Spit:updateCustom(dt, level)
             end
         end
     end
+    if require('src/world/systems/Decoy').struck(level, b) then self:splat() end          -- (el SEÑUELO)
     return true
 end
 

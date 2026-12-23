@@ -83,5 +83,5 @@ column, where it was thrown from and when it appears. Protocol 194.
 - 0.6.39, the user after playing it in the campaign: "que el boss de la taiga sea un poco mas facil de atascar, ahora cuesta un poquito y si estas despistado ni te das cuenta de que
   tienes que hacer". The snow takes over 1 s to reach it, so the branch on its side had to be set off before the saw moved (last moment 0.80 s into a 1 s warning), and just flying around left the
   branches empty for 4 s. Warning 1.0 → 1.3 s, crossing 420 → 360 px/s, 24 px of margin for the snow, branches that refill, and the mark. Time to set a branch off, without
-  difficulty: near 0.88 → about 1.3 s, far 1.04 → about 1.3 s. The snow is still the only way to open it.
+  difficulty: near 0.88 → about 1.3 s, far 1.04 → about 1.3 s. The snow is still the only way to open it. The user played it (2026-12-23): "Todo ok".
 - 0.6.35: first version. The user approved the design with "Si, aprobado, construye el Talapinos y su nivel" (2026-12-23). The user played it the same day: "Todo ok, sigue con el mapa y la tienda de la Taiga".

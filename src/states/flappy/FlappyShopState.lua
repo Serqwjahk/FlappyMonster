@@ -40,9 +40,9 @@ local FlappyShopState = BaseState:new()
 -- Saludos: moved = la última tienda visitada fue la de otra zona · new = el género ha rotado · fall = tras un game over ·
 -- back = de vuelta desde más adelante · eve = solo falta el jefe · won.<id> = recién vencido · pitch = coletillas de cada artículo
 local LINES = { hello = 10, moved = 6, new = 4, fall = 5, helloBack = 5, eve = 5, thanks = 10, poor = 5, talk = 44, story = 10, pitch = 2,
-                back = 8, zone = { valle = 9, pantano = 12, desierto = 12, taiga = 12 },
-                boss = { valle = 7, pantano = 6, desierto = 6, taiga = 6 },
-                done = { valle = 5, pantano = 5, desierto = 5, taiga = 5 }, news = { valle = 4, pantano = 4, desierto = 4, taiga = 4 } }
+                back = 8, zone = { valle = 9, pantano = 12, desierto = 12, taiga = 12, tundra = 12 },
+                boss = { valle = 7, pantano = 6, desierto = 6, taiga = 6, tundra = 6 },
+                done = { valle = 5, pantano = 5, desierto = 5, taiga = 5, tundra = 5 }, news = { valle = 4, pantano = 4, desierto = 4, taiga = 4, tundra = 4 } }
 local TALK_CPS = 42                      -- letras por segundo
 local VOICE_EVERY = 0.085                -- s entre sílabas de su voz
 local DESC_AFTER = 2.5                   -- s tras el saludo: cuenta qué hace lo elegido

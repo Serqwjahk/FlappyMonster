@@ -153,7 +153,7 @@ function love.update(dt)
         local LC, has = require 'src/world/level/LevelCatalog', {}
         TAB.flappy = #fp.files > 0
         for _, f in ipairs(fp.files) do has[f] = true; if not LC.isFlappy(f) then TAB.flappy = false end end
-        TAB.flappy = TAB.flappy and has['pantano_1.json'] and has['desierto_1.json'] and has['taiga_1.json'] and has['valle_redcoptero.json'] and not has['_flappy_vuelo.json']
+        TAB.flappy = TAB.flappy and has['pantano_1.json'] and has['desierto_1.json'] and has['taiga_1.json'] and has['tundra_1.json'] and has['valle_redcoptero.json'] and not has['_flappy_vuelo.json']
         shot('tab_flappy')
         pressNext('nav_right'); step, T = 'dif1g', t
     elseif step == 'dif1g' and t - T > 0.1 then

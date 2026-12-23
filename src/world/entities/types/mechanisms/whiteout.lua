@@ -1,0 +1,87 @@
+-- La VENTISCA CIEGA de la Tundra (solo niveles Flappy; docs/design/flappy-zone-5-tundra.md): la tormenta de arena (mechanisms/
+-- sandstorm.lua: espera a que entre un jugador, avisa y sopla; el ancla la para, un bloque cubre) con otro oficio: empuja POCO, pero no
+-- deja VER: solo queda claro un círculo alrededor del monstruo. Entre racha y racha se abre bastante (CALM): se mira, se recuerda y se vuela.
+-- Las GAFAS la aclaran (fx/Sight). Nada de golpe: lo que tapa (`amount`, 0-1) sube y baja poco a poco y se desvanece por los lados
+-- según dónde está el jugador (`cover`). Tapa el nivel entero, así que se dibuja por encima de todo (renderOverlay), alrededor de él.
+-- Arte: assets/images/world/flappy/whiteout.png (320x320: el círculo; lo de fuera, su color) y snowgust-Sheet.png, ×4; make_flappy_tundra.py.
+local Entity = require 'src/world/entities/base/Entity'
+local storm  = require 'src/world/entities/types/mechanisms/sandstorm'
+local Sight  = require 'src/fx/Sight'
+local Storm  = storm.class
+
+local Out = Entity.extend(Storm, { debugColor = { 0.85, 0.93, 1 } })
+Out.GUST = 'assets/images/world/flappy/snowgust-Sheet.png'
+Out.FORCE = 0.45                                          -- × la Ventisca: a los lados ~150 px/s (volar: 330)
+Out.CALM, Out.WARN_A = 0.42, 0.6                          -- lo que tapa entre rachas y avisando
+Out.MAX = 0.94
+local UP, DOWN = 1 / 1.1, 1 / 1.4                         -- por segundo
+local COL = { 206 / 255, 222 / 255, 242 / 255 }
+
+function Out:tickLook(dt)
+    local want = (self.state == 'blow' and 1) or (self.state == 'warn' and Out.WARN_A) or (self.awakeT and Out.CALM) or 0
+    if self.amount < want then self.amount = math.min(want, self.amount + UP * dt)
+    else self.amount = math.max(want, self.amount - DOWN * dt) end
+    self.windT = self.amount > 0 and self.windT + dt or 0
+end
+
+function Out:updateCustom(dt, level)
+    self.awakeT = nil
+    for _, pa in ipairs(level.players or {}) do if not pa.dying and self:edgeK(pa.x) > 0 then self.awakeT = true end end
+    return Storm.updateCustom(self, dt, level)
+end
+
+-- Cuánto le tapa a `pa` (0-1)
+function Out:cover(pa)
+    local k = pa.hasEffect and pa:hasEffect('sight') and Sight.VEIL or 1
+    return self.amount * self:edgeK(pa.x) * Out.MAX * k
+end
+
+local hole
+function Out:render() end
+function Out:renderOverlay(camX, camY, viewer)
+    if not viewer then return end
+    camX, camY = math.floor(camX), math.floor(camY)
+    local a = self:cover(viewer)
+    if a > 0 then
+        if not hole then
+            hole = love.graphics.newImage('assets/images/world/flappy/whiteout.png')
+            hole:setFilter('nearest', 'nearest')
+        end
+        local w, h = hole:getWidth() * 4, hole:getHeight() * 4
+        local x, y = math.floor((viewer.x - camX - w / 2) / 4) * 4, math.floor((viewer.y - camY - h / 2) / 4) * 4
+        love.graphics.setColor(1, 1, 1, a)
+        love.graphics.draw(hole, x, y, 0, 4, 4)
+        love.graphics.setColor(COL[1], COL[2], COL[3], a)
+        if y > 0 then love.graphics.rectangle('fill', 0, 0, WINDOW_W, y) end
+        if y + h < WINDOW_H then love.graphics.rectangle('fill', 0, y + h, WINDOW_W, WINDOW_H - y - h) end
+        local y0, y1 = math.max(0, y), math.min(WINDOW_H, y + h)
+        if x > 0 then love.graphics.rectangle('fill', 0, y0, x, y1 - y0) end
+        if x + w < WINDOW_W then love.graphics.rectangle('fill', x + w, y0, WINDOW_W - x - w, y1 - y0) end
+        -- los copos corriendo con el viento, por encima
+        self:drawGusts(camX, camY, camX + WINDOW_W, camY + WINDOW_H, camX, camY, self.windT, a * (self.state == 'blow' and 0.9 or 0.35))
+    end
+    if self.state == 'warn' and self:edgeK(viewer.x) > 0 then
+        love.graphics.setColor(1, 1, 1, 1)
+        require('src/world/entities/types/mechanisms/blizzard').class.render(self, camX, camY)      -- (las flechas del aviso)
+    end
+    love.graphics.setColor(1, 1, 1, 1)
+end
+
+local props = {}
+local DEFAULTS = { warn = 1.0, blowMin = 2.6, blowMax = 2.6, gapMin = 1.6, gapMax = 1.6, firstDelay = 0.4 }
+for i, p in ipairs(storm.props) do
+    local c = {}
+    for k, v in pairs(p) do c[k] = v end
+    if DEFAULTS[p.key] ~= nil then c.default = DEFAULTS[p.key] end
+    if c.group == 'Tormenta' then c.group = 'Ventisca' end
+    props[i] = c
+end
+
+return {
+    name = 'whiteout', label = 'Ventisca ciega', category = 'Flappy', flappyOnly = true, class = Out, awake = true,
+    description = 'Solo niveles Flappy: un área donde, a rachas, la nieve no deja ver más que un círculo alrededor del monstruo y el viento '
+               .. 'empuja un poco. Arrastra la esquina para el tamaño.',
+    hide = 'all', defaults = { movement = 'static' }, inBlockOk = true,
+    props = props,
+    editor = storm.editor,
+}

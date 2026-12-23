@@ -155,9 +155,14 @@ and the network use; **Label** is the (Spanish) name in the editor. Own props = 
 |---|---|---|---|---|
 | `cage` | Flappy enjaulado | `types/items/cage.lua` |  | `minCharge`: int = 1 · `gift`: enum = none · `look`: int = 0 |
 | `flapcharge` | Carga de aleteo | `types/items/flapcharge.lua` | pickup |  |
+| `frostjet` | Chorro de frío | `types/traps/frostjet.lua` |  | `side`: enum = up · `len`: int = 3 · `rest`: number = 1.6 · `first`: number = 0 |
 | `gasbubble` | Burbuja de gas | `types/traps/gasbubble.lua` |  |  |
 | `gasvent` | Respiradero de gas | `types/traps/gasbubble.lua` |  | `every`: number = 2.4 · `first`: number = 0 |
 | `glowbomb` | Bomba luminosa | `types/traps/glowbomb.lua` |  | `fuse`: number = 4 |
+| `icebreaker` | Rompehielos | `types/bosses/icebreaker.lua` | boss | `zone`: int = 0 · `hp`: int = 12 · `hpPerPlayer`: int = 4 · `title`: text =  · `title_en`: text =  · `event`: bool = false · `mashupRole`: enum = none · `fixedHp`: bool = false · `rageMode`: enum = auto |
+| `iceshot` | Tiro de hielo | `types/traps/iceshot.lua` |  |  |
+| `icespike` | Pincho de hielo | `types/traps/icespike.lua` |  | `side`: enum = up · `len`: int = 3 · `rest`: number = 1.6 · `first`: number = 0 |
+| `lightcrystal` | Cristal de luz | `types/mechanisms/lightcrystal.lua` |  | `chain`: int = 96 |
 | `logchute` | Rampa de troncos | `types/traps/logchute.lua` |  | `rest`: number = 1.4 · `first`: number = 0 |
 | `loglob` | Tronco lanzado | `types/traps/loglob.lua` |  |  |
 | `mirage` | Espejismo | `types/traps/mirage.lua` |  | `look`: enum = pillar · `rows`: int = 4 |
@@ -172,9 +177,12 @@ and the network use; **Label** is the (Spanish) name in the editor. Own props = 
 | `sandshot` | Bola de arena | `types/traps/sandshot.lua` |  |  |
 | `sandstorm` | Tormenta de arena | `types/mechanisms/sandstorm.lua` |  | `corner`: point = … · `dir_right`: bool = true · `dir_left`: bool = false · `dir_up`: bool = false · `dir_down`: bool = false · `warn`: number = 1.2 · `blowMin`: number = 2 · `blowMax`: number = 2 · `gapMin`: number = 2 · `gapMax`: number = 2 · `firstDelay`: number = 0.2 · `power`: number = 1 |
 | `sawblade` | Sierra | `types/traps/sawblade.lua` |  | `axis`: enum = v · `tiles`: int = 4 · `speed`: number = 200 · `first`: number = 0 |
+| `searchlight` | Foco | `types/traps/searchlight.lua` |  | `mount`: enum = up · `swing`: number = 30 · `tilt`: number = 0 · `period`: number = 5 · `first`: number = 0 |
 | `snowbranch` | Rama nevada | `types/traps/snowbranch.lua` |  | `side`: enum = right |
+| `snowlob` | Bola de nieve lanzada | `types/traps/snowlob.lua` |  |  |
 | `sparklamp` | Farol de chispas | `types/traps/sparklamp.lua` |  | `every`: number = 3 · `first`: number = 0 |
 | `swampspit` | Escupitajo del Chupaciénagas | `types/traps/swampspit.lua` |  |  |
 | `swampsucker` | Chupaciénagas | `types/bosses/swampsucker.lua` | boss | `zone`: int = 0 · `hp`: int = 12 · `hpPerPlayer`: int = 4 · `title`: text =  · `title_en`: text =  · `event`: bool = false · `mashupRole`: enum = none · `fixedHp`: bool = false · `rageMode`: enum = auto |
 | `vine` | Liana con tronco | `types/traps/vine.lua` |  | `rows`: int = 4 · `swing`: int = 40 · `period`: number = 2.8 · `phase`: number = 0 |
+| `whiteout` | Ventisca ciega | `types/mechanisms/whiteout.lua` |  | `corner`: point = … · `dir_right`: bool = true · `dir_left`: bool = false · `dir_up`: bool = false · `dir_down`: bool = false · `warn`: number = 1 · `blowMin`: number = 2.6 · `blowMax`: number = 2.6 · `gapMin`: number = 1.6 · `gapMax`: number = 1.6 · `firstDelay`: number = 0.4 · `power`: number = 1 |
 

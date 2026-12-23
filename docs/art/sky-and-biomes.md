@@ -148,6 +148,16 @@ APPENDS frames 30-32 `taiga_day/dusk/night` to `gradients.png`). Own gradients: 
   standing trunk and no lone snowy branch**: the background must not look like a pillar or a trap.
 - Used by `taiga_1-3` and the `_flappy_taiga` fixture. Not judged by a person yet.
 
+## Tundra biome (0.6.41)
+
+The TUNDRA (zone 5 of the Flappy campaign, [design](../design/flappy-zone-5-tundra.md)) gets its own surface sky, **`tundra`** ("Tundra" in the editor), meant for `time: night`. Art from
+`tools/art/world/make_tundra_sky.py` (gradients: frames 33-35 of `gradients.png`).
+- `tundra_aurora` (0.03) and `tundra_aurora2` (0.05): two curtains of light, added, only at night, that slide in opposite directions.
+- `tundra_far` (0.08): ice mountains. `tundra_mid` (0.2): the ice shelf and ships caught in it, far away. `tundra_near` (0.38): a stranded wreck, the Evil Monster's watchtower, and drying fish (the zone's food).
+- New in `src/fx/Sky.lua`, for any biome: `drift` in a layer (px/s that it moves by itself) and `tints` in a biome (its own tint per hour).
+- The levels carry `light: "none"`: `time: night` alone would turn on the ambient darkness, and here the night is only in the sky.
+- Used by `tundra_1-3`, `tundra_rompehielos` and the `_flappy_tundra` fixture. Not judged by a person yet.
+
 ## Starway sky (2026-11-14)
 
 The sky of the special level Starway / Vía Estelar (the [beep blocks](../design/beep-blocks.md) level): surface biome

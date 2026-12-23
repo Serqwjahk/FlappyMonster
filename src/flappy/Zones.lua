@@ -51,6 +51,14 @@ Zones.LIST = {
       map = { art = 'taiga', music = 'map_flappy_taiga', shop = { 0.08, 0.58 }, bossStands = true, window = { 140, 98 },
               at = { taiga_1 = { 0.27, 0.46 }, taiga_2 = { 0.47, 0.56 }, taiga_3 = { 0.66, 0.40 },
                      taiga_talapinos = { 0.88, 0.50 } } } },
+    -- 5 La Tundra (docs/design/flappy-zone-5-tundra.md; en la campaña desde 0.6.41): pinchos y chorros de hielo, la ventisca y los
+    --   focos (tools/levelgen/levels_flappy_tundra.py) y su jefe, el Rompehielos (types/bosses/icebreaker.lua); comida, un pescado
+    --   helado; mapa, tools/art/ui/make_flappy_map_tundra.py; música, tools/music/tundra.py y tools/music/rompehielos.py (el jefe)
+    { id = 'tundra', stages = { 'tundra_1', 'tundra_2', 'tundra_3' }, boss = 'tundra_rompehielos',
+      food = 'tundra', bossPar = 100,
+      map = { art = 'tundra', music = 'map_flappy_tundra', shop = { 0.08, 0.57 }, bossStands = true, window = { 58, 88 },
+              at = { tundra_1 = { 0.27, 0.45 }, tundra_2 = { 0.47, 0.55 }, tundra_3 = { 0.66, 0.41 },
+                     tundra_rompehielos = { 0.88, 0.51 } } } },
 }
 
 -- EN OBRAS: la zona siguiente, etapa a etapa (Zones.PENDING = una zona como las de arriba; nil = ninguna). No sale en la

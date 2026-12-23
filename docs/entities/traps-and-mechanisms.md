@@ -264,6 +264,8 @@ Designs and the user's verdicts: [new-props-plan](new-props-plan.md).
   `mechanics` `balanza`, `balanza_tope`. INTO THE CEILING (2026-10-30): whatever the catapult fires is marked; smashing
   hard into something above stuns an entity and hurts a player ([carry-and-push](../gameplay/carry-and-push.md#hard-launches-into-a-ceiling-hardlaunch)).
 - **Snowy branch, log chute, saw, resin** (Flappy only, 0.6.32): [flappy-campaign](../gameplay/flappy-campaign.md#the-taiga-branches-resin-and-the-sawmill-0632). The first two extend
+- **Ice spike, frost jet, searchlight, blind blizzard** (Flappy only, 0.6.41): [flappy-campaign](../gameplay/flappy-campaign.md#the-tundra-ice-blizzard-and-searchlights-0641). The first two extend
+  `base/Spurt.lua` (something that comes out of a pillar on its own clock, with a warning); the blizzard (`whiteout`) extends the sandstorm.
   `base/Dropper.lua` (something that lets a load fall, with a warning).
 - **Sandstorm, sandfall, mirage** (Flappy only, 0.6.24): [flappy-campaign](../gameplay/flappy-campaign.md#the-desert-storm-sandfalls-and-mirages-0624). The storm extends the Blizzard
   (`GUST` = its own streaks, `pushDir()`).
@@ -318,6 +320,7 @@ zone's sides stop it. The same boss throws false `glowbomb`s (`fake`): they trem
 ### Tossed log (`traps/loglob.lua`, Flappy campaign only)
 Reserve minion of the [Pine-Chopper](../bosses/pinechopper.md): a `base/Dropper.lua` that is thrown up out of the screen (`toss`), marks its column on the snow for 0.8 s and falls
 once: −1, the umbrella sheds it, the burst breaks it.
+The [Ice-Breaker](../bosses/icebreaker.md) has its own version, `snowlob`: another look (`look()`, `MARK`) and it freezes instead of hurting.
 
 ### Avalanche (`traps/avalanche.lua`, "Alud", Trampas)
 

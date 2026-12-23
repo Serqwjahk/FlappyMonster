@@ -337,6 +337,57 @@ local function run()
         end
         check('taiga', tkit == 'umbrella3 soap3 ' and snowed and hung and stuckR and tspent, ('etapa de prueba → %s; lleva %s; la rama le echa la nieve=%s; con paraguas no=%s; la resina lo pega=%s; el atajo gasta un jabón=%s'):format(
               name(tg), tkit, tostring(snowed), tostring(hung), tostring(stuckR), tostring(tspent)))
+        -- LA TUNDRA: su etapa de prueba, con señuelos y cargas plenas de práctica; capturas de cada cosa nueva
+        gStateMachine:change('adventure', { level = 'assets/levels/_flappy_tundra.json', returnTo = 'debug_menu',
+                                            powerups = practice({ { id = 'decoy', count = 3 }, { id = 'full_charge', count = 3 } }) })
+        for _ = 1, 80 do if name(top()) == 'AdventureState' and top().level.mud == 'ice' and not top().startCd then break end; wait(0.1) end
+        local un = top()
+        local ukit, frozen, blind, locked, fooled, filled = '', false, false, false, false, false
+        if name(un) == 'AdventureState' and un.level.mud == 'ice' then
+            for _, it in ipairs(un.powerups and un.powerups.items() or {}) do ukit = ukit .. it.id .. it.count .. ' ' end
+            local pa, a = un.player, un.level.autoScroll
+            local function hold(x, y, secs, back, done, free)
+                for _ = 1, math.floor(secs / 0.05) do
+                    a.x = (x - (back or 6)) * TILE_PX
+                    if not (free and free()) then pa.x, pa.y, pa.vx, pa.vy = x * TILE_PX, y * TILE_PX, 0, 0 end
+                    pa.hp, pa.invT = pa.hpMax, 0
+                    wait(0.05)
+                    if done and done() then return true end
+                end
+            end
+            local function near(kind, col, d) for _, e in ipairs(un.enemies) do if e.def.name == kind and math.abs(e.col - col) <= (d or 1) then return e end end end
+            local function out(e) return function() return e.state == 'out' and e.deadTimer > 0.4 end end
+            shot('tundra_start')
+            local sp = near('icespike', 30)
+            hold(26, 5, 6, 5, function() return sp.state == 'warn' and sp.deadTimer > 0.4 end); shot('tundra_spike_warn')
+            hold(26, 5, 6, 5, out(sp)); shot('tundra_spike')
+            local js = near('icespike', 48); hold(45, 4, 6, 6, out(js)); shot('tundra_spike_side')
+            local jt = near('frostjet', 80); hold(76, 5, 6, 5, out(jt)); shot('tundra_jet')
+            pa.x, pa.y, pa.vy, pa.invT = 85 * TILE_PX, 8.6 * TILE_PX, 200, 0; pa.iceSafeT = 0
+            for _ = 1, 40 do a.x = 79 * TILE_PX; wait(0.05); if pa.iceBlock then break end end
+            frozen = pa.iceBlock ~= nil; wait(0.5); shot('tundra_frozen')
+            pa.iceBlock, pa.iceSafeT = nil, 1
+            local w = near('whiteout', 108, 9)
+            local mid = (w.x0 + w.x1) / 2 / TILE_PX
+            hold(mid, 5, 9, 7, function() return w.state == 'warn' and w.deadTimer > 0.6 end); shot('tundra_blind_warn')
+            blind = hold(mid, 5, 9, 7, function() return w.state == 'blow' and w.deadTimer > 1.4 end) == true; shot('tundra_blind')
+            hold(mid, 5, 9, 7, function() return w.state == 'calm' and w.deadTimer > 1.3 end); shot('tundra_blind_calm')
+            pa:grantEffect('sight'); hold(mid, 5, 9, 7, function() return w.state == 'blow' and w.deadTimer > 1.4 end); shot('tundra_blind_glasses')
+            pa.effects = {}
+            local l = near('searchlight', 173, 2)
+            local lx = l.col - 0.5
+            hold(lx - 6, 3, 3, 4); shot('tundra_light')
+            locked = hold(lx, 6, 9, 7, function() return l.state == 'lock' and l.deadTimer > 0.8 end) == true; shot('tundra_lock')
+            for i, it in ipairs(un.powerups.items()) do if it.id == 'decoy' then un:usePowerupAt(i) end end
+            local d = pa.decoy
+            for _ = 1, 8 do a.x = (lx - 7) * TILE_PX; pa.x, pa.y, pa.vy, pa.hp = pa.x - 20, 3 * TILE_PX, 0, pa.hpMax; if d then d.x = lx * TILE_PX end; wait(0.05) end
+            fooled = d ~= nil; shot('tundra_decoy')
+            pa:addCharge(1)
+            for i, it in ipairs(un.powerups.items()) do if it.id == 'full_charge' then un:usePowerupAt(i) end end
+            filled = pa.charge == 5 and pa:ownCharge() == 1; wait(0.1); shot('tundra_charge')
+        end
+        check('tundra', ukit == 'decoy3 full_charge3 ' and frozen and blind and locked and fooled and filled, ('etapa de prueba → %s; lleva %s; el mar lo congela=%s; la ventisca sopla=%s; el foco lo encuentra=%s; deja un señuelo=%s; la carga plena llena=%s'):format(
+              name(un), ukit, tostring(frozen), tostring(blind), tostring(locked), tostring(fooled), tostring(filled)))
         check('vuelo', flies and up and noTests, ('menú de depuración sin las etapas de prueba (%s)=%s; → %s; nivel Flappy y jugador volando=%s; aletear sube=%s'):format(table.concat(ids, ','), tostring(noTests), name(adv), tostring(flies), tostring(up)))
         check('depuracion', toDiff and backDbg and toAdv,
             ('clásico infinito → dificultad=%s, atrás → depuración=%s; aventura sin candado → %s (sesión abierta=%s)'):format(
@@ -537,7 +588,7 @@ local function run()
                 a.onFinish({ time = 60, width = 100, score = 300, lives = FlappyRun.data.lives, deaths = 0, hits = 0 }); wait(0.3)
                 return name(top()) == 'StoryResultsState'
             end
-            z.dos = Zs.count() == 4 and Zs.get(2).id == 'pantano' and Zs.get(3).id == 'desierto' and Zs.get(4).id == 'taiga'
+            z.dos = Zs.count() == 5 and Zs.get(2).id == 'pantano' and Zs.get(3).id == 'desierto' and Zs.get(4).id == 'taiga' and Zs.get(5).id == 'tundra'
             press('nav_right', 0.6)
             z.cerrada = at(1, last) and top().noticeT > 0 and not Transition.active(); shot('flappy_zona_cerrada')
             if win() then
@@ -666,9 +717,9 @@ local function run()
                 local k = type(key) == 'string' and (key:match('^shop%.talk%.(%a+)%.') or key:match('^shop%.(%a+)')) or '-'
                 count[k] = (count[k] or 0) + 1
             end
-            if (count.talk or 0) < 40 or (count.valle or 0) < 12 or (count.pantano or 0) < 12 or (count.desierto or 0) < 12 or (count.taiga or 0) < 12 or (count.story or 0) < 8 or (count.hello or 0) < 15 then
-                fitBad[#fitBad + 1] = ('pocas frases (%s charla, %s valle, %s pantano, %s desierto, %s taiga, %s historia, %s saludos)'):format(
-                    tostring(count.talk), tostring(count.valle), tostring(count.pantano), tostring(count.desierto), tostring(count.taiga), tostring(count.story), tostring(count.hello))
+            if (count.talk or 0) < 40 or (count.valle or 0) < 12 or (count.pantano or 0) < 12 or (count.desierto or 0) < 12 or (count.taiga or 0) < 12 or (count.tundra or 0) < 12 or (count.story or 0) < 8 or (count.hello or 0) < 15 then
+                fitBad[#fitBad + 1] = ('pocas frases (%s charla, %s valle, %s pantano, %s desierto, %s taiga, %s tundra, %s historia, %s saludos)'):format(
+                    tostring(count.talk), tostring(count.valle), tostring(count.pantano), tostring(count.desierto), tostring(count.taiga), tostring(count.tundra), tostring(count.story), tostring(count.hello))
             end
             -- todo lo que puede decir cabe en su sitio, en cada idioma y en la pantalla más estrecha
             resize(960, 720); wait(0.1)

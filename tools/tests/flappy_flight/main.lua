@@ -48,6 +48,13 @@
 --   paraguas    lo que cae de arriba resbala (nieve, troncos, arena, plastas); una bomba rebota y lo cierra; la sierra no
 --   jabon       lo que agarra suelta al primer aleteo (fondos, resina, nieve encima, plasta); la burbuja de gas no
 --   nieve_honda el fondo de la Taiga (`mud = 'snow'`): el editor lo guarda; ramas y resina, pegadas a un tronco
+--   hielo       la Tundra: el mar helado (`mud = 'ice'`) no atrapa, congela en un bloque que flota; se sale machacando; si no, -1 una vez
+--   pinchos     el pincho de hielo (-1; la ráfaga lo rompe) y el chorro de frío (congela): avisan, y solo hacen algo fuera
+--   ventisca    la ventisca ciega: tapa la vista menos un círculo, a rachas, sin saltos; empuja poco; ancla y gafas
+--   foco        barre; si te encuentra, te sigue y dispara; un pilar para el tiro; la ráfaga lo revienta
+--   senuelo     las máquinas van a por el muñeco; 8 s o un golpe; al jugador no le llega nada
+--   carga_plena llena el ataque (en una pelea, hasta 3); jaulas y muros solo cuentan la carga recogida
+--   tundra_apoyada pinchos y chorros de la etapa de prueba, pegados a su pilar
 --   normal      en un nivel normal el jugador NO vuela (salto de plataformas de siempre)
 --   etapa       la etapa de prueba (assets/levels/_flappy_vuelo.json) y las del Valle (src/flappy/Zones.lua, con sus
 --               lanzarredes) se pueden pasar: un piloto sencillo (aletea cuando está por debajo del centro del hueco
@@ -136,6 +143,7 @@ local function step(level, secs, each)
 end
 
 local cases = {}
+local icy
 
 -- Las etapas de la campaña: las de cada zona y las de la que está en obras
 local function allStages()
@@ -484,18 +492,21 @@ end
 local function swampPlan(level, pa, target)
     local a = level.autoScroll
     local ws = a.state == 'run' and a.speed or 0
-    local vines, lamps, bubbles, saws, drops = {}, {}, {}, {}, {}
+    local vines, lamps, bubbles, saws, drops, spurts, lights, shots = {}, {}, {}, {}, {}, {}, {}, {}
     for _, e in ipairs(level.liveEntities) do
         if e.alive and math.abs(e.x - pa.x) < 13 * T then
             local k = e.def.name
             if k == 'vine' and e.state == 'swing' then vines[#vines + 1] = e
             elseif k == 'sawblade' then saws[#saws + 1] = e
             elseif k == 'logchute' then drops[#drops + 1] = e
+            elseif k == 'icespike' or k == 'frostjet' then spurts[#spurts + 1] = e
+            elseif k == 'searchlight' then lights[#lights + 1] = e
+            elseif k == 'iceshot' and e.state == 'fly' then shots[#shots + 1] = e
             elseif k == 'sparklamp' then lamps[#lamps + 1] = e
             elseif k == 'gasbubble' and (e.state == 'rise' or e.state == 'grow') then bubbles[#bubbles + 1] = e end
         end
     end
-    if #vines + #lamps + #bubbles + #saws + #drops == 0 then return 0, target end
+    if #vines + #lamps + #bubbles + #saws + #drops + #spurts + #lights + #shots == 0 then return 0, target end
     local LT = #lamps > 0 and lamps[1].T
     -- (¿el farol chispea dentro de t segundos? con su reloj, ±0,1 s)
     local function sparks(l, t)
@@ -540,6 +551,25 @@ local function swampPlan(level, pa, target)
                     local ft = d.state == 'fall' and d.deadTimer + t or d.state == 'warn' and d.deadTimer + t - d.WARN_T
                                or d.state == 'ready' and d.deadTimer + t - d.props.rest - d.WARN_T or -1
                     if ft > 0 and math.abs(d.x0 - x) < 85 and math.abs(d.y0 + d.V0 * ft + d.G * ft * ft / 2 - y) < 100 then cost = cost + 2 end
+                end
+                -- (la Tundra: lo que saldrá de un pilar, con su reloj; un tiro, dónde estará; la luz, dónde dará)
+                for _, s in ipairs(spurts) do
+                    if s:outIn(t) or s:outIn(t - 0.1) then
+                        local ux, uy = s:dir()
+                        local cx, cy, L = (s.col - 0.5) * T - ux * T / 2, (s.row - 0.5) * T - uy * T / 2, s:full()
+                        local x0, x1 = math.min(cx, cx + ux * L) - (uy ~= 0 and s.HW or 0), math.max(cx, cx + ux * L) + (uy ~= 0 and s.HW or 0)
+                        local y0, y1 = math.min(cy, cy + uy * L) - (ux ~= 0 and s.HW or 0), math.max(cy, cy + uy * L) + (ux ~= 0 and s.HW or 0)
+                        if x > x0 - 40 and x < x1 + 40 and y > y0 - 38 and y < y1 + 48 then cost = cost + 2 end
+                    end
+                end
+                for _, s in ipairs(shots) do
+                    if math.abs(s.x + s.vx * t - x) < 62 and math.abs(s.y + s.vy * t - y) < 66 then cost = cost + 2 end
+                end
+                for _, l in ipairs(lights) do
+                    local a0, near2 = l:angleTo(x, y)
+                    local c0, ang = l.clock, l.ang
+                    if l.state == 'sweep' then l.clock = c0 + t; ang = l:sweepAngle(); l.clock = c0 end
+                    if near2 and math.abs(a0 - ang) < l.HALF + 0.12 then cost = cost + 0.25 end
                 end
                 for _, l in ipairs(lamps) do
                     if (l.x - x) ^ 2 + (l.y - y) ^ 2 < (1.7 * T) ^ 2 and sparks(l, t) then cost = cost + 2 end
@@ -646,7 +676,7 @@ local function runStage(path, upper, motes)
         if pa.gasBubble then pa.gasAt = t end
         if pa.gasBubble then stub.state.jump_pressed = pa.y <= target + 160 and math.floor(t * 60) % 8 == 0
         elseif pa.resin then stub.state.jump_pressed = math.floor(t * 60) % 8 == 0
-        elseif pa.inMud then stub.state.jump_pressed = math.floor(t * 60) % 8 == 0
+        elseif pa.inMud or pa.iceBlock then stub.state.jump_pressed = math.floor(t * 60) % 8 == 0
         -- (con nieve encima, sobre la piedra de una cornisa: se la sacude ya, que pesa)
         elseif onLedge and (pa.snowLoad or 0) > 0 then stub.state.jump_pressed = math.floor(t * 60) % 8 == 0
         elseif pa.y > target and pa.vy > -60 then stub.state.jump_pressed = true end
@@ -691,6 +721,7 @@ function cases.etapa()
     runStage('assets/levels/_flappy_pantano.json')
     runStage('assets/levels/_flappy_desierto.json')
     runStage('assets/levels/_flappy_taiga.json')
+    runStage('assets/levels/_flappy_tundra.json')
     for _, id in ipairs(allStages()) do runStage('assets/levels/' .. id .. '.json') end
 end
 
@@ -1346,7 +1377,7 @@ function cases.powerups()
         return d
     end
     local a12 = true
-    for _, nm in ipairs({ 'netcopter', 'swampsucker', 'sandblaster', 'pinechopper' }) do
+    for _, nm in ipairs({ 'netcopter', 'swampsucker', 'sandblaster', 'pinechopper', 'icebreaker' }) do
         local C = require('src/world/entities/base/EntityTypes').get(nm).class
         a12 = a12 and burst(C, 12, 5, strong) == 6 and burst(C, 9, 5, strong) == 5 and burst(C, 12, 5) == 5 and burst(C, 12, 2, strong) == 4
     end
@@ -1822,6 +1853,15 @@ function cases.jabon()
         return flaps(lv, 9, function() return (pa.snowLoad or 0) <= 0 end)
     end
     want('nieve encima', load(true), load(false))
+    local function ice(soap)
+        local lv = icy()
+        local pa = player(lv, 10 * T, 8 * T)
+        if soap then pa:usePowerup('soap') end
+        step(lv, 3, function() return pa.iceBlock end)
+        step(lv, 0.4)
+        return flaps(lv, 12, function() return not pa.iceBlock end)
+    end
+    want('bloque de hielo', ice(true), ice(false))
     local function resin(soap)
         local lv = stage(60, nil, nil, true, { { type = 'resin', col = 14, row = 4, props = { rows = 4, side = 'right' } } })
         local pa = player(lv, 12 * T, 5 * T)
@@ -1870,7 +1910,269 @@ function cases.nieve_honda()
           tostring(saved), tostring(lv.mud), tostring(own), #loose > 0 and table.concat(loose, ' ') or 'ninguna'))
 end
 
-local ORDER = { 'aleteo', 'ventana', 'pilar', 'fondo', 'soporte', 'reaparece', 'exclusivo', 'normal', 'carga', 'ataque', 'jaula', 'lanzarredes', 'lanzarredes_techo', 'muro', 'lodo', 'hundirse', 'burbuja', 'explosion', 'movedizas', 'tormenta', 'racha', 'cortina', 'suave', 'espejismo', 'nieve', 'resina', 'goteron', 'serreria', 'paraguas', 'jabon', 'nieve_honda', 'liana', 'farol', 'powerups', 'etapa', 'etapa_arriba', 'motas', 'cargas' }
+-- ── LA TUNDRA (docs/design/flappy-zone-5-tundra.md) ──────────────────────────────────────────────────────────────────
+function icy(W, pillars, scroll, ents)
+    local lv = stage(W or 40, pillars, scroll, true, ents); lv.mud = 'ice'
+    return lv
+end
+
+-- El mar helado: caer en él no atrapa: congela en un bloque que flota; se rompe machacando; sin machacar, -1 una vez
+function cases.hielo()
+    local Ice, Mud = require 'src/world/systems/FlightIce', require 'src/world/systems/FlightMud'
+    local lv = icy()
+    local pa = player(lv, 10 * T, 7 * T)
+    step(lv, 2, function() return pa.iceBlock end)
+    local hp0, x0 = pa.hp, pa.x
+    local froze = pa.iceBlock ~= nil and not pa.inMud and hp0 == pa.hpMax
+    stub.state.right = true
+    step(lv, 1.0)
+    clearInput()
+    local floats = pa.iceBlock and math.abs(pa.x - x0) < 4 and pa.y > Mud.surfaceY(lv) - 60 and pa.y < Mud.surfaceY(lv) + 40 and pa.hp == hp0
+    local n = flaps(lv, 12, function() return not pa.iceBlock end)
+    local out = not pa.iceBlock and pa.vy < 0 and pa.hp == hp0
+    check('hielo', froze and floats and out and n >= 5 and n <= 7, ('congela sin quitar vida=%s; flota sin control=%s; sale en %d pulsaciones hacia arriba=%s'):format(
+          tostring(froze), tostring(floats), n, tostring(out)))
+    -- sin machacar: -1 una vez, tarde, y con aviso; y luego nada lo vuelve a congelar un momento
+    local l2 = icy()
+    local pb = player(l2, 10 * T, 7 * T)
+    step(l2, 2, function() return pb.iceBlock end)
+    local t, warned, h = 0, false, pb.hp
+    step(l2, 5, function() t = t + DT; if Ice.danger(pb) and pb.hp == h then warned = true end; return pb.hp < h end)
+    local safe = not pb.iceBlock and not Ice.freeze(pb)
+    local again = 0
+    step(l2, 1.2, function() if pb.iceBlock then again = again + 1 end end)
+    check('hielo', pb.hp == h - 1 and warned and t > 1.9 and t < 3 and safe and again == 0 and not pb.dying, ('sin machacar, -1 a los %.1f s, con aviso=%s; después nada lo congela enseguida=%s'):format(t, tostring(warned), tostring(safe and again == 0)))
+    -- helado en el aire: cae a plomo; contra un pilar se rompe con -1; el borde de la ventana, lo mismo
+    local l3 = icy(40, { { 10, 3, 4 } })
+    local pc = player(l3, 9.5 * T, 4 * T)
+    step(l3, DT)
+    local ok = Ice.freeze(pc)
+    step(l3, 2, function() return not pc.iceBlock end)
+    local pillar = ok and pc.hp == pc.hpMax - 1 and pc.y < 9 * T
+    local l4 = icy(120, nil, 300)
+    local pd = player(l4, 3 * T, 4 * T)
+    step(l4, DT)
+    Ice.freeze(pd)
+    local t4 = 0
+    step(l4, 2.3, function() t4 = t4 + DT; return not pd.iceBlock end)
+    check('hielo', pillar and pd.hp == pd.hpMax - 1 and pd.x >= l4.autoScroll.x and not pd.dying, ('helado en el aire cae y un pilar lo rompe con -1=%s; el borde de la ventana, -1 a los %.1f s'):format(tostring(pillar), t4))
+    -- lo que dice el nivel y el editor
+    local J = require 'libs/json'
+    local saved = J.decode(Model.load('assets/levels/_flappy_tundra.json'):encode()).mud
+    local real = Level.new('assets/levels/_flappy_tundra.json')
+    check('hielo', saved == 'ice' and real.mud == 'ice' and Mud.look(real) == Mud.LOOKS.ice, ('el editor guarda %s y el nivel dice %s'):format(tostring(saved), tostring(real.mud)))
+end
+
+-- Pinchos y chorros: ritmo con aviso; dentro no hacen nada; fuera, -1 / congelan; todos pegados a su pilar
+function cases.pinchos()
+    for _, kind in ipairs({ 'icespike', 'frostjet' }) do
+        local lv = icy(40, nil, nil, { { type = kind, col = 14, row = 8, props = { side = 'up', len = 3, rest = 1.5 } } })
+        local e = lv.liveEntities[1]
+        local pa = player(lv, 13.5 * T, 6.5 * T)
+        local warnT, early, hitT, cycle, last, seq = 0, false, nil, 0, e.state, {}
+        step(lv, 6, function()
+            if e.state ~= last then seq[#seq + 1] = e.state; last = e.state end
+            pa.x, pa.y, pa.vx, pa.vy = 13.5 * T, 6.5 * T, 0, 0
+            if e.state == 'warn' then warnT = warnT + DT end
+            local got = pa.hp < pa.hpMax or pa.iceBlock
+            if got and e.state ~= 'out' then early = true end
+            return got
+        end)
+        local res = kind == 'icespike' and pa.hp == pa.hpMax - 1 and not pa.iceBlock or kind == 'frostjet' and pa.hp == pa.hpMax and pa.iceBlock ~= nil
+        -- lejos de su alcance, nada
+        local l2 = icy(40, nil, nil, { { type = kind, col = 14, row = 8, props = { side = 'up', len = 3, rest = 1.5 } } })
+        local pb = player(l2, 13.5 * T, 3.6 * T)
+        step(l2, 6, function() pb.x, pb.y, pb.vx, pb.vy = 13.5 * T, 3.6 * T, 0, 0 end)
+        check('pinchos', res and not early and warnT >= 0.6 and pb.hp == pb.hpMax and not pb.iceBlock,
+              ('%s: avisa %.2f s, solo hace algo fuera=%s, su efecto=%s; más allá de su punta, nada=%s'):format(kind, warnT, tostring(not early), tostring(res), tostring(pb.hp == pb.hpMax and not pb.iceBlock)))
+    end
+    -- los cuatro lados: la caja sale de su casilla hacia donde dice
+    local bad = {}
+    for side, d in pairs({ up = { 0, -1 }, down = { 0, 1 }, left = { -1, 0 }, right = { 1, 0 } }) do
+        local lv = icy(40, nil, nil, { { type = 'icespike', col = 14, row = 6, props = { side = side, len = 3 } } })
+        local e = lv.liveEntities[1]
+        e.state, e.deadTimer = 'out', 0.4
+        local b = e:box()
+        local cx, cy = b.x + b.w / 2 - 13.5 * T, b.y + b.h / 2 - 5.5 * T
+        if math.abs(cx - d[1] * T) > 12 or math.abs(cy - d[2] * T) > 12 then bad[#bad + 1] = side end
+    end
+    -- la ráfaga rompe el pincho un rato; al chorro no le hace nada
+    local lv = icy(40, nil, nil, { { type = 'icespike', col = 14, row = 6, props = { side = 'up', len = 3 } }, { type = 'frostjet', col = 16, row = 6, props = { side = 'up', len = 3 } } })
+    local s, j = lv.liveEntities[1], lv.liveEntities[2]
+    s.state, s.deadTimer, j.state, j.deadTimer = 'out', 0.2, 'out', 0.2
+    local stops, passes = s:onSpecialHit(1), j:onSpecialHit(1)
+    check('pinchos', #bad == 0 and s.state == 'broken' and stops and not passes and j.state == 'out', ('lados mal: %s; la ráfaga rompe el pincho=%s y atraviesa el chorro=%s'):format(
+          #bad > 0 and table.concat(bad, ' ') or 'ninguno', tostring(s.state == 'broken'), tostring(j.state == 'out')))
+end
+
+-- La ventisca: tapa la vista menos un círculo, empuja poco; nada de golpe; el ancla y las gafas
+function cases.ventisca()
+    local function run(power)
+        local lv = icy(90, nil, nil, { { type = 'whiteout', col = 10, row = 1, props = { corner = { col = 60, row = 11 } } } })
+        local pa = player(lv, 25 * T, 5 * T)
+        if power then pa:grantEffect(power) end
+        local e = lv.liveEntities[1]
+        local jump, last, maxA, minA, blew, calm = 0, 0, 0, 1, 0, false
+        local x0 = pa.x
+        step(lv, 9, function()
+            hover(pa, 5 * T)
+            if power then pa.effects[power] = 9 end
+            local a = e:cover(pa)
+            jump, last, maxA = math.max(jump, math.abs(a - last)), a, math.max(maxA, a)
+            if e.state == 'blow' then blew = blew + DT end
+            if blew > 1 and e.state == 'calm' then calm = true; minA = math.min(minA, a) end
+        end)
+        return maxA, minA, jump, blew, pa.x - x0, e
+    end
+    local maxA, minA, jump, blew, dx, e = run(nil)
+    local _, _, _, _, dxA = run('anchor')
+    local seeA = run('sight')
+    local pf = { x = e.x0 - 7 * T, y = 5 * T, effects = {} }
+    check('ventisca', maxA > 0.85 and minA < 0.5 and jump < 0.03 and blew > 2 and dx > 60 and math.abs(dxA) < 10 and seeA < 0.3 and e:cover(pf) == 0,
+          ('tapa hasta %.2f y entre rachas aclara hasta %.2f; lo más que cambia en un paso %.3f; empuja %.0f px (con ancla %.0f); con gafas %.2f; lejos del área 0=%s'):format(
+          maxA, minA, jump, dx, dxA, seeA, tostring(e:cover(pf) == 0)))
+end
+
+-- El foco: barre; si te encuentra se queda contigo y dispara; el pilar para el tiro; la ráfaga lo rompe
+function cases.foco()
+    local ents = { { type = 'searchlight', col = 16, row = 1, props = { mount = 'up', swing = 30, period = 4 } } }
+    local function world(pillars)
+        local lv = icy(40, pillars, nil, ents)
+        return lv, lv.liveEntities[1]
+    end
+    local lv, e = world()
+    local pa = player(lv, 15.5 * T, 6 * T)
+    local lit, shotT, t, hitT, fired = nil, nil, 0, nil, 0
+    step(lv, 9, function()
+        t = t + DT
+        hover(pa, 6 * T); pa.x = 15.5 * T
+        if e.state == 'lock' and not lit then lit = t end
+        for _, s in ipairs(lv.liveEntities) do if s.def.name == 'iceshot' and s.alive and s.state == 'fly' and not shotT then shotT = t end end
+        if pa.hp < pa.hpMax and not hitT then hitT = t end
+        return hitT ~= nil
+    end)
+    check('foco', lit and shotT and hitT and shotT - lit >= 0.4 and shotT - lit < 1.2, ('te encuentra a los %.1f s; dispara %.2f s después; quieto en la luz, te da=%s'):format(lit or -1, (shotT or 0) - (lit or 0), tostring(hitT ~= nil)))
+    -- fuera de su alcance, nunca; y detrás de un pilar, el tiro se queda en él
+    local l2, e2 = world()
+    local pb = player(l2, 28 * T, 5 * T)
+    local seen = false
+    step(l2, 8, function() hover(pb, 5 * T); pb.x = 28 * T; if e2.state == 'lock' then seen = true end end)
+    local l3, e3 = world({ { 14, 9, 3 } })
+    local pc = player(l3, 12.4 * T, 6 * T)
+    e3.props.tilt = -25
+    local lit3, n3 = false, 0
+    step(l3, 10, function() hover(pc, 6 * T); pc.x = 12.4 * T; if e3.state == 'lock' then lit3 = true end end)
+    check('foco', not seen and lit3 and pc.hp == pc.hpMax, ('lejos no te ve=%s; detrás de un pilar te ilumina=%s, pero el tiro se queda en él=%s'):format(tostring(not seen), tostring(lit3), tostring(pc.hp == pc.hpMax)))
+    -- no da saltos: el haz se mueve seguido siempre
+    local l4, e4 = world()
+    local pd = player(l4, 14 * T, 6 * T)
+    local jump, last = 0, e4:beamAngle()
+    step(l4, 12, function() hover(pd, 6 * T); pd.hp = pd.hpMax; pd.x = (14 + 6 * math.sin(l4.liveEntities[1].clock or 0)) * T; local a = e4:beamAngle(); jump = math.max(jump, math.abs(a - last)); last = a end)
+    local dies = e4:onSpecialHit(1, pd, 1)
+    step(l4, 0.1)
+    check('foco', math.deg(jump) < 3 and dies and (not e4.alive or e4.state ~= 'sweep' and e4.state ~= 'lock'), ('el haz gira como mucho %.1f grados por paso; la ráfaga lo rompe=%s'):format(math.deg(jump), tostring(dies)))
+end
+
+-- El señuelo: máquinas y focos van a por él; 8 s o un golpe; va con la ventana; a él no le pasa nada al jugador
+function cases.senuelo()
+    local lv = icy(200, nil, 200)
+    local pa = player(lv, 8 * T, 5 * T)
+    step(lv, 0.2, function() hover(pa, 5 * T) end)
+    local used = pa:usePowerup('decoy')
+    local d = pa.decoy
+    local rel0 = d and d.x - lv.autoScroll.x or 0
+    stub.state.right = true
+    step(lv, 1, function() hover(pa, 5 * T) end)
+    clearInput()
+    local boss = Entities.create({ type = 'crabby', col = 10, row = 5, props = {} })
+    local near = boss:nearestPlayer(lv)
+    local stays = d and math.abs((d.x - lv.autoScroll.x) - rel0) < 12 and pa.x > d.x + 60
+    local target = near == d and near ~= pa and near.x == d.x
+    step(lv, 5, function() hover(pa, 5 * T) end)
+    local lasts = pa.decoy ~= nil
+    step(lv, 3, function() hover(pa, 5 * T) end)
+    check('senuelo', used and stays and target and lasts and not pa.decoy and boss:nearestPlayer(lv) == pa, ('se queda en su sitio de la pantalla=%s; las máquinas van a por él=%s; dura 6 s=%s y a los 9 se ha ido=%s'):format(
+          tostring(stays), tostring(target), tostring(lasts), tostring(not pa.decoy)))
+    -- un tiro lo deshace y se gasta; el jugador, intacto
+    local bad = {}
+    for _, kind in ipairs({ 'iceshot', 'sandshot', 'netshot', 'glowbomb', 'loglob', 'swampspit' }) do
+        local l2 = icy(40)
+        local pb = player(l2, 20 * T, 3 * T)
+        pb:usePowerup('decoy')
+        pb.decoy.x, pb.decoy.y, pb.decoy.homeY = 12 * T, 6 * T, 6 * T
+        local s = Entities.create({ type = kind, col = 9, row = 6, props = {} })
+        l2.liveEntities = { s }
+        s:appearAt(9 * T, 6 * T)
+        if kind == 'iceshot' then s:shoot(12 * T, 6 * T) elseif kind == 'sandshot' then s:fire(1, 12 * T, 6 * T) elseif kind == 'netshot' then s:launch(6 * T, 0, nil, 1)
+        elseif kind == 'glowbomb' then s:lob(12 * T, 6 * T) elseif kind == 'loglob' then s:toss(9 * T, 6 * T, 12 * T, 0) else s:launch('log', 1) end
+        step(l2, 3, function() hover(pb, 3 * T); pb.x = 20 * T; return not pb.decoy end)
+        if pb.decoy or pb.effects.decoy or s.state == 'fly' or s.state == 'falling' or s.state == 'fall' or pb.hp < pb.hpMax then bad[#bad + 1] = kind end
+    end
+    check('senuelo', #bad == 0, 'lo que no lo deshace (o hiere al jugador): ' .. (#bad > 0 and table.concat(bad, ' ') or 'nada'))
+    -- el foco se queda con él
+    local l3 = icy(40, nil, nil, { { type = 'searchlight', col = 16, row = 1, props = { mount = 'up', swing = 30, period = 4 } } })
+    local e, pc = l3.liveEntities[1], player(l3, 15.5 * T, 6 * T)
+    step(l3, 5, function() hover(pc, 6 * T); pc.x = 15.5 * T; return e.state == 'lock' end)
+    pc:usePowerup('decoy')
+    local x0 = pc.decoy.x
+    step(l3, 1.2, function() hover(pc, 6 * T); pc.x = pc.x - 6 end)
+    local ax = e:beamAt(pc.decoy and pc.decoy.y or 6 * T)
+    check('senuelo', math.abs(ax - x0) < 60 and pc.x < x0 - 200, ('te vas y la luz se queda con el muñeco=%s (haz en %.0f, muñeco en %.0f, tú en %.0f)'):format(tostring(math.abs(ax - x0) < 60), ax, x0, pc.x))
+end
+
+-- La carga plena: llena el ataque (en una pelea, hasta 3); jaulas y muros solo cuentan lo recogido en la etapa
+function cases.carga_plena()
+    local lv = icy(40, nil, nil, { { type = 'cage', col = 16, row = 5, props = { minCharge = 3 } } })
+    local pa = player(lv, 8 * T, 4.5 * T)
+    pa:addCharge(1)
+    pa:usePowerup('full_charge')
+    local full, own, no = pa.charge == 5, pa:ownCharge(), pa:canUse('full_charge')
+    local function burst(p)
+        local seen
+        local boss = { alive = true, x = 12 * T, y = 4.5 * T, onSpecialHit = function(_, power) seen = power; return false end, update = function() end, isGhost = function() return true end, def = {},
+                       getOuterBounds = function(self) return { x = self.x - 32, y = self.y - 64, w = 64, h = 128 } end }
+        setmetatable(boss, { __index = require('src/world/entities/base/Entity') })
+        table.insert(lv.liveEntities, 1, boss)
+        stub.state.special_pressed = true
+        p.y, p.vy = 4.5 * T, 0
+        step(lv, 1, function() hover(p, 4.5 * T) end)
+        table.remove(lv.liveEntities, 1)
+        return seen
+    end
+    local power = burst(pa)
+    local cage = lv.liveEntities[1]
+    local shut = cage.state == 'closed' and pa.charge == 0 and pa:ownCharge() == 0
+    -- lo recogido después ocupa el sitio de lo embotellado
+    pa:usePowerup('full_charge'); pa:addCharge(1); pa:addCharge(1); pa:addCharge(1)
+    local mixed = pa.charge == 5 and pa:ownCharge() == 3
+    burst(pa)
+    local opened = cage.state ~= 'closed'
+    -- en una pelea
+    lv.bossZones = { { id = 1, state = 'fight', x0 = 0, y0 = 0, x1 = 40 * T, y1 = 11 * T, bosses = {}, arrived = 1, needed = 1, phase = 1 } }
+    step(lv, 0.1, function() hover(pa, 4.5 * T) end)
+    pa:addCharge(1); pa:usePowerup('full_charge')
+    local three = pa.charge
+    local noMore = not pa:canUse('full_charge')
+    check('carga_plena', full and own == 1 and not no and power == 5 and shut and mixed and opened and three == 3 and noMore,
+          ('llena a 5=%s (recogida %d; otra vez no=%s); a un jefe le da con %s; la jaula de 3 no se abre con ella=%s; con 3 recogidas sí=%s; en una pelea llega a %d y no más=%s'):format(
+          tostring(full), own, tostring(not no), tostring(power), tostring(shut), tostring(mixed and opened), three, tostring(noMore)))
+end
+
+-- Todo lo de la Tundra, pegado a su pilar (lo que se pone, apoyado)
+function cases.tundra_apoyada()
+    local lv = Level.new('assets/levels/_flappy_tundra.json')
+    local D, loose, n = { up = { 0, 1 }, down = { 0, -1 }, left = { 1, 0 }, right = { -1, 0 } }, {}, 0
+    for _, e in ipairs(lv.entities) do
+        if e.type == 'icespike' or e.type == 'frostjet' then
+            local d = D[e.props.side]
+            n = n + 1
+            if lv:getTile(e.col + d[1], e.row + d[2]) ~= PILLAR_ID or lv:getTile(e.col, e.row) == PILLAR_ID then loose[#loose + 1] = ('%s %d,%d'):format(e.type, e.col, e.row) end
+        end
+    end
+    check('tundra', n > 0 and #loose == 0, ('%d pinchos y chorros; sin pilar: %s'):format(n, #loose > 0 and table.concat(loose, ' ') or 'ninguno'))
+end
+
+local ORDER = { 'aleteo', 'ventana', 'pilar', 'fondo', 'soporte', 'reaparece', 'exclusivo', 'normal', 'carga', 'ataque', 'jaula', 'lanzarredes', 'lanzarredes_techo', 'muro', 'lodo', 'hundirse', 'burbuja', 'explosion', 'movedizas', 'tormenta', 'racha', 'cortina', 'suave', 'espejismo', 'nieve', 'resina', 'goteron', 'serreria', 'paraguas', 'jabon', 'nieve_honda', 'hielo', 'pinchos', 'ventisca', 'foco', 'senuelo', 'carga_plena', 'tundra_apoyada', 'liana', 'farol', 'powerups', 'etapa', 'etapa_arriba', 'motas', 'cargas' }
 function love.load()
     local only = os.getenv('CASE')
     if os.getenv('SEED') then math.randomseed(tonumber(os.getenv('SEED'))) end

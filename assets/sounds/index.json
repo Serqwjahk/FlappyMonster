@@ -320,6 +320,15 @@
     {"id": "umbrellaTap", "file": "assets/sounds/flappy/umbrella_tap.wav", "note": "Flappy: algo resbala en el paraguas · no escuchado aún"},
     {"id": "umbrellaClose", "file": "assets/sounds/flappy/umbrella_close.wav", "note": "Flappy: una bomba cierra el paraguas · no escuchado aún"},
     {"id": "soapSlip", "file": "assets/sounds/flappy/soap_slip.wav", "note": "Flappy: el jabón suelta lo que agarraba · no escuchado aún"},
+    {"id": "iceCreak", "file": "assets/sounds/flappy/ice_creak.wav", "note": "Flappy: el pincho de hielo avisa · no escuchado aún"},
+    {"id": "iceShoot", "file": "assets/sounds/flappy/ice_shoot.wav", "note": "Flappy: el pincho de hielo sale · no escuchado aún"},
+    {"id": "frostWarn", "file": "assets/sounds/flappy/frost_warn.wav", "note": "Flappy: el chorro de frío avisa · no escuchado aún"},
+    {"id": "frostBlow", "file": "assets/sounds/flappy/frost_blow.wav", "note": "Flappy: el chorro de frío sopla · no escuchado aún"},
+    {"id": "iceShotFire", "file": "assets/sounds/flappy/ice_shot_fire.wav", "note": "Flappy: un tiro de hielo sale · no escuchado aún"},
+    {"id": "iceTink", "file": "assets/sounds/flappy/ice_tink.wav", "note": "Flappy: un tiro de hielo se rompe · no escuchado aún"},
+    {"id": "lightLock", "file": "assets/sounds/flappy/light_lock.wav", "note": "Flappy: el foco te encuentra · no escuchado aún"},
+    {"id": "iceSplash", "file": "assets/sounds/flappy/ice_splash.wav", "note": "Flappy: caer en el mar helado · no escuchado aún"},
+    {"id": "decoyPop", "file": "assets/sounds/flappy/decoy_pop.wav", "note": "Flappy: el señuelo se deshace · no escuchado aún"},
     {"id": "sandRev", "file": "assets/sounds/bosses/sandblaster/sand_rev.wav", "note": "Sopladunas: el ventilador coge vueltas: aviso de soplar, de aspirar y de la cortina · no escuchado aún"},
     {"id": "sandBlow", "file": "assets/sounds/bosses/sandblaster/sand_blow.wav", "note": "Sopladunas: un tramo de viento con arena (limitado) · no escuchado aún"},
     {"id": "sandShot", "file": "assets/sounds/bosses/sandblaster/sand_shot.wav", "note": "Sopladunas: dispara una bola de arena · no escuchado aún"},
@@ -330,6 +339,11 @@
     {"id": "logToss", "file": "assets/sounds/bosses/pinechopper/log_toss.wav", "note": "Talapinos: lanza un tronco hacia arriba · no escuchado aún"},
     {"id": "boilerJam", "file": "assets/sounds/bosses/pinechopper/boiler_jam.wav", "note": "Talapinos: la nieve le apaga la caldera (la ventana) · no escuchado aún"},
     {"id": "boilerLit", "file": "assets/sounds/bosses/pinechopper/boiler_lit.wav", "note": "Talapinos: la caldera vuelve a encenderse · no escuchado aún"},
-    {"id": "umbrellaOpen", "file": "assets/sounds/bosses/pinechopper/umbrella_open.wav", "note": "Talapinos: abre el paraguas (fase 2) · no escuchado aún"}
+    {"id": "umbrellaOpen", "file": "assets/sounds/bosses/pinechopper/umbrella_open.wav", "note": "Talapinos: abre el paraguas (fase 2) · no escuchado aún"},
+    {"id": "shipHorn", "file": "assets/sounds/bosses/icebreaker/ship_horn.wav", "note": "Rompehielos: la bocina: va a embestir · no escuchado aún"},
+    {"id": "lampOn", "file": "assets/sounds/bosses/icebreaker/lamp_on.wav", "note": "Rompehielos: enciende el foco · no escuchado aún"},
+    {"id": "crystalFill", "file": "assets/sounds/bosses/icebreaker/crystal_fill.wav", "note": "Rompehielos: el cristal se llena de luz (limitado) · no escuchado aún"},
+    {"id": "crystalFlash", "file": "assets/sounds/bosses/icebreaker/crystal_flash.wav", "note": "Rompehielos: el cristal le devuelve la luz (la ventana) · no escuchado aún"},
+    {"id": "mortarFire", "file": "assets/sounds/bosses/icebreaker/mortar_fire.wav", "note": "Rompehielos: el mortero · no escuchado aún"}
   ]
 }

@@ -161,6 +161,7 @@ function Net:netHitPlayers(level, dir)
             end
         end
     end
+    if require('src/world/systems/Decoy').struck(level, b) then self:snag() end             -- (el SEÑUELO)
     return true
 end
 

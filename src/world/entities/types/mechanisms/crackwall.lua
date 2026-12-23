@@ -71,6 +71,7 @@ function Wall:onBlastOpen()
     if self.state == 'intact' and self.props.breakBy == 'blast' then self:shatter() end
 end
 
+Wall.ownChargeOnly = true                              -- (como la jaula)
 function Wall:onSpecialHit(power)
     if self.props.breakBy == 'ram' then return false end
     if self.state ~= 'intact' then return false end

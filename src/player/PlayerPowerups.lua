@@ -12,13 +12,16 @@
 --     queda invulnerable un momento en vez de recibir el golpe), RESISTENCIA AL FUEGO (`fire_resist`: ni la lava ni el
 --     fuego le quitan vida; se coge en los niveles, también online — viaja en el estado propio —), GAFAS (`sight`: solo dibujo,
 --     src/fx/Sight.lua), ANCLA (`anchor`: el viento no lo mueve, systems/Push; el tirón de un jefe, la mitad), PARAGUAS (`umbrella`:
---     lo que cae de arriba resbala: umbrellaSheds) y JABÓN (`soap`: lo que agarra suelta al primer aleteo: lathered).
+--     lo que cae de arriba resbala: umbrellaSheds) y JABÓN (`soap`: lo que agarra suelta al primer aleteo: lathered);
+--     SEÑUELO (`decoy`: un muñeco a por el que van las máquinas, systems/Decoy).
+--   · CARGA PLENA (`full_charge`): llena el ataque especial (en una pelea de jefe, hasta FIGHT_CHARGE); las jaulas no la cuentan.
 return function(PlayerAdventure, P)
 local OUTER_YOFF, INNER_W, INNER_H, HURT_FLASH = P.OUTER_YOFF, P.INNER_W, P.INNER_H, P.HURT_FLASH
 
 local IMAN_R, IMAN_SPD = 4, 640          -- casillas de alcance, px/s a los que vienen
 local GHOST_OUT_INV = 1.0                -- s invulnerable al acabarse el fantasma dentro de un pilar
 local SMALL_K = 0.5
+local FIGHT_CHARGE = 3
 PlayerAdventure.IMAN_R, PlayerAdventure.SMALL_K = IMAN_R, SMALL_K
 
 function PlayerAdventure:hasEffect(id) return ((self.effects or {})[id] or 0) > 0 end
@@ -27,9 +30,14 @@ function PlayerAdventure:hasEffect(id) return ((self.effects or {})[id] or 0) > 
 function PlayerAdventure:canUse(id)
     if self.dying or not self.alive then return false end
     if id == 'shield' then return not self.shield end
+    if id == 'full_charge' then return (self.charge or 0) < self:chargeRoom() end
+    if id == 'decoy' then return not self.decoy end
     if id == 'magnet_points' or id == 'magnet_items' then return not self:hasEffect('magnet_all') end
     return require('src/world/powerups/Powerups').get(id) ~= nil
 end
+
+-- Hasta dónde llena la CARGA PLENA
+function PlayerAdventure:chargeRoom() return self.inFight and FIGHT_CHARGE or PlayerAdventure.CHARGE_MAX end
 
 -- Le da el efecto con tiempo de un power-up (callado; repetido, empieza de nuevo): usePowerup y el que se coge en el nivel
 function PlayerAdventure:grantEffect(id)
@@ -48,7 +56,12 @@ function PlayerAdventure:usePowerup(id)
     elseif id == 'heart' then
         self.hpMax = (self.hpMax or 3) + 1
         self.hp = math.min(self.hpMax, (self.hp or 0) + 1)
+    elseif id == 'full_charge' then
+        local own = self:ownCharge()
+        self.charge = self:chargeRoom()
+        self.bottled = self.charge - own
     else self:grantEffect(id) end
+    if id == 'decoy' then require('src/world/systems/Decoy').place(self) end
     self.puff = P.PUFF_SCALE
     Sound.play('checkpoint', 1.2)
     return true
@@ -78,12 +91,14 @@ end
 -- Cada paso (vivo): los tiempos, el tamaño, el fin del fantasma y los imanes
 function PlayerAdventure:tickEffects(dt, level)
     local fx = self.effects
+    self.inFight = level ~= nil and level.bossZones ~= nil and require('src/world/systems/BossZones').fighting(level) ~= nil
     if not fx then return end
     local ghostWas = (fx.ghost or 0) > 0
     for k, t in pairs(fx) do
         t = t - dt
         fx[k] = (t > 0) and t or nil
     end
+    if self.decoy then require('src/world/systems/Decoy').update(self, dt, level) end
     if ghostWas and not fx.ghost and level and inFlappyHazard(self, level) then self:grantInvulnerability(GHOST_OUT_INV) end
     -- tamaño: media caja (w, h; la caja interna y el dibujo leen sizeK)
     local k = fx.small and SMALL_K or 1

@@ -113,6 +113,7 @@ function Dropper:updateCustom(dt, level)
                 if self:onPlayer(pa) then self:finish(level, 'player'); return true end
             end
         end
+        if require('src/world/systems/Decoy').struck(level, b) then self:finish(level, 'player'); return true end      -- (el SEÑUELO)
         for _, e in ipairs(level.liveEntities or {}) do
             if e.onDropped and e.alive and e:onDropped(self, b) then self:finish(level, 'body'); return true end
         end

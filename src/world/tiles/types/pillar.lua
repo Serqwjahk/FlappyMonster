@@ -15,6 +15,10 @@ local DESERT_CAP  = 'assets/images/world/tiles/pillar_desert_cap.png'
 local TAIGA_BODY  = 'assets/images/world/tiles/pillar_taiga.png'
 local TAIGA_CAP   = 'assets/images/world/tiles/pillar_taiga_cap.png'
 local TAIGA_UNDER = 'assets/images/world/tiles/pillar_taiga_under.png'
+-- En la Tundra (mar helado), HIELO (tools/art/world/make_flappy_tundra.py)
+local TUNDRA_BODY  = 'assets/images/world/tiles/pillar_tundra.png'
+local TUNDRA_CAP   = 'assets/images/world/tiles/pillar_tundra_cap.png'
+local TUNDRA_UNDER = 'assets/images/world/tiles/pillar_tundra_under.png'
 local imgs = {}
 local function img(path)
     if imgs[path] == nil then
@@ -38,6 +42,7 @@ end
 -- La piedra de los pilares de ese nivel (el espejismo la usa: traps/mirage.lua) → cuerpo, boca, boca de abajo si es otra (rutas)
 local function art(level)
     local mud = level and level.mud
+    if mud == 'ice' then return TUNDRA_BODY, TUNDRA_CAP, TUNDRA_UNDER end
     if mud == 'snow' then return TAIGA_BODY, TAIGA_CAP, TAIGA_UNDER end
     if mud == 'sand' then return DESERT_BODY, DESERT_CAP elseif mud then return SWAMP_BODY, SWAMP_CAP end
     return BODY.image, CAP.image

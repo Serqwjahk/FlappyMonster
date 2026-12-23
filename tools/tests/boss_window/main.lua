@@ -45,6 +45,7 @@ local BOSSES = {
     { 'swampsucker', 'pantano_chupacienagas', open = { 'choke' }, shut = { 'hover' }, prep = function(b) b.gas = 0 end },
     { 'sandblaster', 'desierto_sopladunas', open = { 'cool' }, shut = { 'hover', 'blow' }, prep = function(b) b.deadTimer = 1; b.copies = {} end },
     { 'pinechopper', 'taiga_talapinos', open = { 'jam' }, shut = { 'stand', 'saw' } },
+    { 'icebreaker', 'tundra_rompehielos', open = { 'dazzled' }, shut = { 'stand', 'seek', 'ram' } },
 }
 
 local fails = 0

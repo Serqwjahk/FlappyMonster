@@ -308,7 +308,8 @@ end
 
 -- Los obstáculos de las dos bandas de cada tramo de piedra de una etapa → { {c0, c1, row, opt = {n, prize}, main = {n}} }
 local HAZARD = { sparklamp = true, vine = true, gasvent = true, netlauncher = true, gasbubble = true, sandfall = true,
-                 snowbranch = true, resin = true, logchute = true, sawblade = true }
+                 snowbranch = true, resin = true, logchute = true, sawblade = true,
+                 icespike = true, frostjet = true, searchlight = true }
 local PRIZE = { cage = true, flapcharge = true, apple = true }
 local function routeBands(lv)
     local H = lv.tileH
@@ -398,6 +399,51 @@ function cases.premios()
     check('premios', seen >= 6 and #bad == 0,
           ('%d rutas opcionales con premio; más fáciles que la principal: %s%s'):format(seen, #bad > 0 and table.concat(bad, ' · ') or 'ninguna',
            os.getenv('VERBOSE') and ('\n  ' .. table.concat(msgs, '\n  ')) or ''))
+end
+
+-- LA TUNDRA (docs/design/flappy-zone-5-tundra.md): nada flota — pinchos y chorros salen de su pilar y nada les tapa el paso, los focos cuelgan
+-- o están de pie en algo —, cada etapa trae lo suyo y un solo regalo, el de la jaula que más carga pide
+function cases.tundra()
+    local J, Zones = require 'libs/json', require 'src/flappy/Zones'
+    local Level = require 'src/world/level/Level'
+    local bad, msgs = {}, {}
+    local want = { tundra_1 = { { icespike = 18, frostjet = 6 }, 'anchor' }, tundra_2 = { { whiteout = 10 }, 'decoy' }, tundra_3 = { { searchlight = 16 }, 'full_charge' } }
+    local ROOT = { up = { 0, 1 }, down = { 0, -1 }, left = { 1, 0 }, right = { -1, 0 } }
+    for _, id in ipairs({ 'tundra_1', 'tundra_2', 'tundra_3' }) do
+        local Z = Zones.zoneOf(id)
+        if not (Z and Z.id == 'tundra') then bad[#bad + 1] = id .. ' no está en su zona' end
+        local lv = Level.new(Zones.path(id))
+        local placed = J.decode(love.filesystem.read(Zones.path(id))).entities
+        local function at(c, r) return lv:getDef(c, r).name end
+        local function say(e, what) bad[#bad + 1] = ('%s: %s %d,%d %s'):format(id, e.type, e.col, e.row, what) end
+        local n, gifts, top, giftCharge = {}, {}, 0, 0
+        for _, e in ipairs(placed) do
+            n[e.type] = (n[e.type] or 0) + 1
+            local p = e.props or {}
+            if e.type == 'cage' then
+                top = math.max(top, p.minCharge or 1)
+                if (p.gift or 'none') ~= 'none' then gifts[#gifts + 1] = p.gift; giftCharge = p.minCharge or 1 end
+            elseif e.type == 'icespike' or e.type == 'frostjet' then
+                local d = ROOT[p.side]
+                if at(e.col + d[1], e.row + d[2]) ~= 'pillar' then say(e, 'sin pilar') end
+                for i = 0, p.len - 1 do
+                    local c, r = e.col - d[1] * i, e.row - d[2] * i
+                    if r < 1 or r > lv.tileH or at(c, r) ~= 'empty' then say(e, ('choca con %d,%d'):format(c, r)); break end
+                end
+            elseif e.type == 'searchlight' then
+                local r = p.mount == 'down' and e.row + 1 or e.row - 1
+                if at(e.col, e.row) ~= 'empty' then say(e, 'dentro de algo') end
+                if r >= 1 and at(e.col, r) == 'empty' then say(e, 'no cuelga de nada') end
+            end
+        end
+        if lv.timeOfDay ~= 'night' or lv.light ~= 'none' then bad[#bad + 1] = ('%s: hora %s, luz %s (noche clara: el monstruo es negro)'):format(id, tostring(lv.timeOfDay), tostring(lv.light)) end
+        if lv.mud ~= 'ice' then bad[#bad + 1] = id .. ' sin mar helado' end
+        for t, k in pairs(want[id][1]) do if (n[t] or 0) < k then bad[#bad + 1] = ('%s: %d de %s'):format(id, n[t] or 0, t) end end
+        if (n.cage or 0) ~= 3 then bad[#bad + 1] = ('%s: %d jaulas'):format(id, n.cage or 0) end
+        if #gifts ~= 1 or gifts[1] ~= want[id][2] or giftCharge < top then bad[#bad + 1] = ('%s: regalos %s (jaula de %d, la que más pide %d)'):format(id, table.concat(gifts, ','), giftCharge, top) end
+        msgs[#msgs + 1] = ('%s: %d jaulas, %d pinchos, %d chorros, %d ventiscas, %d focos'):format(id, n.cage or 0, n.icespike or 0, n.frostjet or 0, n.whiteout or 0, n.searchlight or 0)
+    end
+    check('tundra', #bad == 0, #bad == 0 and table.concat(msgs, ' · ') or table.concat(bad, ' · '))
 end
 
 function cases.partida()
@@ -708,7 +754,7 @@ function cases.inventario()
     for _, p in ipairs(Powerups.forMode('flappy')) do ids[#ids + 1] = p.id end
     check('inventario', codes == 'ok,ok,ok,type_full,ok,ok,ok,full' and spent and inFile == 2 and not missing and total == 5
           and old and type(old.inventory) == 'table' and next(old.inventory) == nil and FlappySave.VERSION >= 3
-          and table.concat(ids, ',') == 'shield,heart,strength,magnet_points,magnet_items,magnet_all,small,ghost,sight,anchor,umbrella,soap',
+          and table.concat(ids, ',') == 'shield,heart,strength,magnet_points,magnet_items,magnet_all,small,ghost,sight,anchor,umbrella,soap,decoy,full_charge',
           ('añadir: %s; gastar un escudo=%s (en el archivo: %s); gastar uno que no hay=%s; total %d; v2 → inventario vacío=%s; catálogo Flappy: %s'):format(
            codes, tostring(spent), tostring(inFile), tostring(missing), total, tostring(old and old.inventory and next(old.inventory) == nil), table.concat(ids, ',')))
 end
@@ -902,7 +948,7 @@ function cases.migrar()
            tostring(d and d.wallet), tostring(d and d.version), tostring(kept), tostring(d4 and d4.wallet), tostring(fresh)))
 end
 
-local ORDER = { 'archivo', 'progreso', 'zonas', 'premios', 'desierto', 'taiga', 'comida', 'musica', 'partida', 'motas', 'nota', 'premio', 'jaulas', 'inventario', 'regalos', 'monedero', 'tienda', 'migrar' }
+local ORDER = { 'archivo', 'progreso', 'zonas', 'premios', 'desierto', 'taiga', 'tundra', 'comida', 'musica', 'partida', 'motas', 'nota', 'premio', 'jaulas', 'inventario', 'regalos', 'monedero', 'tienda', 'migrar' }
 function love.load()
     local only = os.getenv('CASE')
     for _, name in ipairs(ORDER) do

@@ -102,6 +102,7 @@ end
 function Cage:canBeStomped() return false end
 function Cage:isGhost() return true end            -- (no se toca: ni daña ni se recoge)
 
+Cage.ownChargeOnly = true                              -- (cuenta la carga recogida en la etapa, no la CARGA PLENA)
 function Cage:onSpecialHit(power)
     if self.state ~= 'closed' then return false end
     if power >= (self.props.minCharge or 1) then

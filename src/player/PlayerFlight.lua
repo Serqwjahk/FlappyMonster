@@ -19,8 +19,10 @@
 --   · Dentro de una BURBUJA DE GAS (`gasBubble`, traps/gasbubble.lua) sube solo, sin control; se sale MACHACANDO.
 --   · RESINA (`resin`, traps/resin.lua): pegado, se sale MACHACANDO. NIEVE ENCIMA (`snowLoad` = aleteos para sacudírsela,
 --     traps/snowbranch.lua): pesa y casi no deja subir. El power-up JABÓN: todo lo que agarra suelta al primer aleteo.
+--   · CONGELADO (`iceBlock`, systems/FlightIce.lua: la Tundra): en un bloque de hielo, cae o flota; se sale MACHACANDO.
 -- Es simulación compartida (golden rule 1): lee el Input del paso como el resto del jugador y nada de dibujo.
 local Mud = require 'src/world/systems/FlightMud'
+local Ice = require 'src/world/systems/FlightIce'
 return function(PlayerAdventure, P)
 local PUFF_SCALE, PUFF_SPD, OUTER_W = P.PUFF_SCALE, P.PUFF_SPD, P.OUTER_W
 
@@ -50,9 +52,15 @@ PlayerAdventure.FLY_GRAVITY, PlayerAdventure.FLY_FLAP = FLY_GRAVITY, FLY_FLAP
 -- CARGA del ataque especial (docs/design/flappy-plan-4-attack-and-cages.md): 0..CHARGE_MAX, +1 por cada carga de
 -- aleteo (types/items/flapcharge.lua); morir no la quita; cada etapa empieza en 0 (jugador nuevo)
 PlayerAdventure.CHARGE_MAX = 5
+-- `bottled` = la parte que no es de la etapa (el power-up CARGA PLENA): pega igual, pero las jaulas y los muros solo cuentan la
+-- recogida (ownCharge). Lo que se recoge después ocupa el sitio de lo embotellado
 function PlayerAdventure:addCharge(n)
-    self.charge = math.min(PlayerAdventure.CHARGE_MAX, (self.charge or 0) + (n or 1))
+    local MAX = PlayerAdventure.CHARGE_MAX
+    local own = math.min(MAX, self:ownCharge() + (n or 1))
+    self.charge = math.min(MAX, (self.charge or 0) + (n or 1))
+    self.bottled = self.charge - own
 end
+function PlayerAdventure:ownCharge() return (self.charge or 0) - (self.bottled or 0) end
 
 -- Lo que avanza la ventana de la cámara automática ahora (px/s; 0 si está parada o no hay)
 local function windowSpeed(level)
@@ -75,9 +83,9 @@ function PlayerAdventure:fireSpecial()
     if (self.charge or 0) <= 0 then return false end
     self.bursts = self.bursts or {}
     local dir = (self.facing or 1) < 0 and -1 or 1
-    self.bursts[#self.bursts + 1] = { x = self.x + dir * OUTER_W / 2, y = self.y, dir = dir, power = self.charge, dist = 0,
+    self.bursts[#self.bursts + 1] = { x = self.x + dir * OUTER_W / 2, y = self.y, dir = dir, power = self.charge, own = self:ownCharge(), dist = 0,
                                       hit = {} }
-    self.charge = 0
+    self.charge, self.bottled = 0, 0
     self.puff = PUFF_SCALE
     Sound.play('gpStart', 1.3)
     return true
@@ -105,7 +113,7 @@ function PlayerAdventure:updateBursts(dt, level)
                     else touch = inside((e.burstBounds or e.getOuterBounds)(e)) end
                     if touch then
                         b.hit[e] = true
-                        if e:onSpecialHit(b.power, self, dir) then done = true; break end
+                        if e:onSpecialHit(e.ownChargeOnly and b.own or b.power, self, dir) then done = true; break end
                     end
                 end
             end
@@ -187,6 +195,22 @@ function PlayerAdventure:updateFlight(dt, level, pJump, inX)
                 return
             end
             pJump = n > 0
+        end
+    end
+
+    -- HIELO: en un bloque, sin control, hasta machacar bastante
+    if (self.iceSafeT or 0) > 0 then self.iceSafeT = self.iceSafeT - dt end
+    if self.iceBlock then
+        if self.frozen then Ice.release(self) else
+            local n = self:mashPresses(pJump and true or false)
+            if stunned then n = 0 end
+            if n > 0 then self.puff = 1 + (PUFF_SCALE - 1) * 0.4 end
+            local still = Ice.step(self, level, dt, n, minX)
+            if self.dying then return end
+            self:updateBursts(dt, level)
+            self.puff = self.puff + (1 - self.puff) * PUFF_SPD * dt
+            if still then return end
+            pJump = false
         end
     end
 

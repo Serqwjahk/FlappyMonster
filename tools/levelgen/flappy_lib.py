@@ -49,13 +49,15 @@ def build(width, gaps, solids=None, air=None, mounts=None, stubs=None):
     return tiles
 
 
-ZONE_MUSIC = {'swamp': 'flappy_pantano', 'desert': 'flappy_desierto', 'taiga': 'flappy_taiga'}           # fondo -> música de la zona (la del Valle, 'flappy')
+ZONE_MUSIC = {'swamp': 'flappy_pantano', 'desert': 'flappy_desierto', 'taiga': 'flappy_taiga', 'tundra': 'flappy_tundra'}           # fondo -> música de la zona (la del Valle, 'flappy')
+
+ZONE_TIME = {'tundra': 'night'}                             # fondo -> hora de la zona (sin ella, de día)
 
 def write(out, name, name_en, width, gaps, speed=200, music=None, entities=None, solids=None, arena=None,
           air=None, mounts=None, background=None, mud=False, stubs=None):
     """arena = lo que devuelve boss_arena(): la cámara automática se para en ella y el nivel lleva su zona de jefe;
     solids, air, mounts = los de build(); background = el fondo del nivel (un bioma de src/fx/Sky.lua, p. ej. 'valley');
-    mud = LODO en el borde de abajo (src/world/systems/FlightMud.lua), 'sand', las arenas movedizas, o 'snow', la nieve honda; music = su pista (sin ella, la de la zona de ese fondo)"""
+    mud = LODO en el borde de abajo (src/world/systems/FlightMud.lua), 'sand', las arenas movedizas, 'snow', la nieve honda, o 'ice', el mar helado (que congela); music = su pista (sin ella, la de la zona de ese fondo)"""
     music = music or ZONE_MUSIC.get(background, 'flappy')
     lvl = {
         "name": name,
@@ -78,6 +80,7 @@ def write(out, name, name_en, width, gaps, speed=200, music=None, entities=None,
         lvl["mud"] = mud                 # (True = lodo; 'sand' = arenas movedizas)
     if background:
         lvl["background"] = background
+        if background in ZONE_TIME: lvl["time"], lvl["light"] = ZONE_TIME[background], 'none'      # (de noche, pero sin la luz ambiente: el monstruo es negro)
     with open(out, 'w') as f:
         f.write('{\n')
         keys = list(lvl.keys())
@@ -306,6 +309,35 @@ class Course:
         """una TORMENTA de c0 a c1, toda la altura, que sopla hacia `to` (una dirección o varias: al azar entre ellas)"""
         dirs = [to] if isinstance(to, str) else to
         self.put('sandstorm', c0, 1, corner={'col': c1, 'row': H}, **{'dir_' + d: d in dirs for d in ('right', 'left', 'up', 'down')}, **props)
+
+    # ── La Tundra (docs/design/flappy-zone-5-tundra.md; que todo toque su pilar lo mira flappy_campaign `tundra`) ──
+    def spurt(self, kind, gap, where, n=2, **props):
+        """un PINCHO ('icespike') o un CHORRO de frío ('frostjet') de `n` casillas en el pilar de `gap`: 'up' cuelga de la boca de arriba,
+        'down' sale de la de abajo, y un número = la fila de la cara de delante por la que sale (con `back=True`, de la de detrás)"""
+        c, top, h = gap
+        back = props.pop('back', False)
+        if where == 'up':
+            self.put(kind, c, top, side='down', len=n, **props)
+        elif where == 'down':
+            self.put(kind, c, top + h - 1, side='up', len=n, **props)
+        else:
+            assert where < top or where >= top + h, ('la cara no tiene pilar en esa fila', gap, where)
+            self.put(kind, c + 1 if back else c - 1, where, side='right' if back else 'left', len=n, **props)
+
+    def spike(self, gap, where, n=2, **props):
+        self.spurt('icespike', gap, where, n, **props)
+
+    def jet(self, gap, where, n=3, **props):
+        self.spurt('frostjet', gap, where, n, **props)
+
+    def blizzard(self, c0, c1, to='left', **props):
+        """una VENTISCA CIEGA de c0 a c1, toda la altura"""
+        dirs = [to] if isinstance(to, str) else to
+        self.put('whiteout', c0, 1, corner={'col': c1, 'row': H}, **{'dir_' + d: d in dirs for d in ('right', 'left', 'up', 'down')}, **props)
+
+    def light(self, col, row=1, **props):
+        """un FOCO colgado del techo (fila 1) o de la piedra que hay encima"""
+        self.put('searchlight', col, row, mount='up', **props)
 
     # ── La Taiga (docs/design/flappy-zone-4-taiga.md; que todo toque su tronco lo mira flappy_campaign `taiga`) ──
     def branch(self, gap, row, side='right', **props):

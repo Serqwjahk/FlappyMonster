@@ -64,12 +64,13 @@ the diff before committing anything they write.
   (`fx/flapburst-Sheet.png`) and the cracked wall (`world/flappy/crackwall.png`) (until 0.5.195 also the old 16x16 cage,
   now `make_cage.py`).
   `tools/art/ui/make_flappy_hud.py`: the Flappy HUD (`ui/flappy/hud-Sheet.png`) and the touch special button
-  (`ui/touch/special-Sheet.png`). `make_food_sprites.py --apply --only valle` writes only the Valley peach (`--only pantano`: the Swamp mushroom, 0.5.344; `--only taiga`: the Taiga's pine nuts, 0.6.37). Safe to
+  (`ui/touch/special-Sheet.png`). `make_food_sprites.py --apply --only valle` writes only the Valley peach (`--only pantano`: the Swamp mushroom, 0.5.344; `--only taiga`: the Taiga's pine nuts, 0.6.37; `--only tundra`: the Tundra's frozen fish, 0.6.41). Safe to
   re-run (nothing hand-edited yet).
 - `tools/art/ui/make_flappy_map.py` (Plan 5b): the Flappy ZONE MAP art in `assets/images/flappy/map/` (`valle_bg`,
 - `tools/art/ui/make_flappy_map_swamp.py` (0.5.343): the Swamp's zone map in `assets/images/flappy/map/` (`pantano_bg`, `pantano_pillar` — a mossy trunk —, `pantano_nest-Sheet`, `pantano_boss-Sheet` — the Swamp-Sucker small —, `pantano_shop-Sheet`, `pantano_sign`); imports `make_flappy_map.py`, `make_swamp_sky.py` and `make_swampsucker.py`. Preview `FlappyMonster_pruebas/pantano/mapa_vista_previa.png`; `--apply` writes what does not exist, `--force` overwrites. Not hand-edited.
 - `tools/art/ui/make_flappy_map_desert.py` (0.6.29): the Desert's zone map in `assets/images/flappy/map/` (`desierto_bg`, `desierto_pillar` — a ruined column —, `desierto_nest-Sheet`, `desierto_boss-Sheet` — the Sand-Blaster small —, `desierto_shop-Sheet`, `desierto_sign`); imports `make_flappy_map.py`, `make_desert_sky.py`, `make_flappy_desert.py` and `make_sandblaster.py`. Preview `FlappyMonster_pruebas/desierto/mapa_vista_previa.png`; `--apply` never overwrites without `--force`.
 - `tools/art/ui/make_flappy_map_taiga.py` (0.6.36): the Taiga's zone map in `assets/images/flappy/map/` (`taiga_bg`, `taiga_pillar` — a felled pine —, `taiga_nest-Sheet`, `taiga_boss-Sheet` — the Pine-Chopper small —, `taiga_shop-Sheet`, `taiga_sign`); imports `make_flappy_map.py`, `make_taiga_sky.py`, `make_flappy_taiga.py` and `make_pinechopper.py`. Preview `FlappyMonster_pruebas/taiga/mapa_vista_previa.png`.
+- `tools/art/ui/make_flappy_map_tundra.py` (0.6.41): the Tundra's zone map in `assets/images/flappy/map/` (`tundra_bg`, `tundra_pillar` — ice —, `tundra_nest-Sheet`, `tundra_boss-Sheet` — the Ice-Breaker small —, `tundra_shop-Sheet`, `tundra_sign`); imports `make_flappy_map.py`, `make_tundra_sky.py` and `make_icebreaker.py`. Preview `FlappyMonster_pruebas/tundra/mapa_vista_previa.png`; `--apply` never overwrites without `--force`. Not hand-edited.
   `valle_pillar`, `valle_nest-Sheet`, `valle_boss-Sheet`, `valle_shop-Sheet`; it imports `make_valley_sky.py` for the
   background). Preview in `FlappyMonster_pruebas/valle/mapa_*.png`; `--apply` skips existing files, `--apply --force`
   rewrites them. Safe to re-run (nothing hand-edited yet: if the user retouches one, drop `--force`).
@@ -84,6 +85,11 @@ the diff before committing anything they write.
 - `tools/art/bosses/make_pinechopper.py`: the Pine-Chopper (Taiga boss, [pinechopper](../bosses/pinechopper.md), 0.6.35): `assets/images/bosses/pinechopper/` (`--apply`) machine-Sheet (52x40 ×4),
   saw-Sheet (23x23 ×4), umbrella-Sheet (28x15 ×2), stilt, foot, parts, pilot_flee-Sheet; preview in `FlappyMonster_pruebas/talapinos/`.
 - `tools/art/world/make_flappy_taiga.py` (0.6.32): the Taiga's deep snow, branch, falling snow, resin and its drip (`resindrip-Sheet.png`, 0.6.33), chute, log, saw and rail (`world/flappy/`), pines (`world/tiles/pillar_taiga*`) and the snow on the player (`fx/snowload.png`). `make_powerups.py` draws `fx/umbrella-Sheet.png` and `fx/soap-Sheet.png`.
+- `tools/art/world/make_flappy_tundra.py` (0.6.41): the Tundra's frozen sea, spike, frost jet, searchlight, ice shot, blizzard (`world/flappy/`) and ice pillars (`world/tiles/pillar_tundra*`). `make_powerups.py` draws
+  `fx/decoy-Sheet.png`. Not hand-edited.
+- `tools/art/world/make_tundra_sky.py` (0.6.41): the TUNDRA sky (two auroras and three layers; gradients appended as frames 33-35). `--apply` never overwrites. See [sky-and-biomes](sky-and-biomes.md#tundra-biome-0641).
+- `tools/art/bosses/make_icebreaker.py` (0.6.41): the Ice-Breaker (Tundra boss, [icebreaker](../bosses/icebreaker.md)): `assets/images/bosses/icebreaker/`, and its crystal, chain and snowball in `world/flappy/`; preview in
+  `FlappyMonster_pruebas/rompehielos/`. Not hand-edited.
 - `tools/art/world/make_flappy_swamp.py` (0.5.338): the Swamp's mud, gas bubble, vent, rotten trunk, vine, spark lamp (`world/flappy/`) and trunk
   pillars (`tiles/pillar_swamp*.png`), provisional. Safe to
   re-run (nothing hand-edited yet).

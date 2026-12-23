@@ -9,7 +9,9 @@
 -- ARENAS MOVEDIZAS (`"mud": "sand"`, el Desierto: docs/design/flappy-zone-3-desert.md): la misma regla con otro aspecto y otro
 -- sonido (Mud.LOOKS); los pilares de esos niveles son columnas en ruinas (tiles/types/pillar.lua).
 -- NIEVE HONDA (`"mud": "snow"`, la Taiga: docs/design/flappy-zone-4-taiga.md): lo mismo; los pilares, pinos. El JABÓN saca al primer aleteo.
--- Arte: assets/images/world/flappy/deepsnow.png (make_flappy_taiga.py), mud.png (tools/art/world/make_flappy_swamp.py) y quicksand.png (make_flappy_desert.py), 2 cuadros de 16x16, ×4.
+-- MAR HELADO (`"mud": "ice"`, la Tundra: docs/design/flappy-zone-5-tundra.md): otra regla (`freezes`): no atrapa, CONGELA (systems/FlightIce.lua);
+-- los pilares, de hielo.
+-- Arte: assets/images/world/flappy/icesea.png (make_flappy_tundra.py), deepsnow.png (make_flappy_taiga.py), mud.png (tools/art/world/make_flappy_swamp.py) y quicksand.png (make_flappy_desert.py), 2 cuadros de 16x16, ×4.
 local Mud = {
     SURFACE = 48,      -- px de la superficie por encima del borde de abajo del nivel
     FEET = 12,         -- px que se meten los pies antes de quedarse atrapado
@@ -25,6 +27,7 @@ Mud.LOOKS = {
     mud  = { image = 'mud', below = { 44 / 255, 36 / 255, 30 / 255 }, fx = 'mud_splash', splat = 'mudSplat', pull = 'mudPull', free = 'mudFree' },
     sand = { image = 'quicksand', below = { 158 / 255, 104 / 255, 52 / 255 }, fx = 'sand_splash', splat = 'sandSplat', pull = 'sandPull', free = 'sandFree' },
     snow = { image = 'deepsnow', below = { 150 / 255, 178 / 255, 214 / 255 }, fx = 'snow_puff', splat = 'deepSnowIn', pull = 'deepSnowPull', free = 'deepSnowOut' },
+    ice  = { image = 'icesea', below = { 22 / 255, 58 / 255, 96 / 255 }, fx = 'ice_shatter', splat = 'iceSplash', freezes = true },
 }
 -- (`mud` del nivel: true = lodo; si no, el nombre de su aspecto)
 function Mud.look(level) return Mud.LOOKS[level.mud] or Mud.LOOKS.mud end
@@ -40,6 +43,13 @@ function Mud.catchY(level) return Mud.surfaceY(level) - HALF + Mud.FEET end
 function Mud.catch(pa, level)
     local top = Mud.catchY(level)
     if pa.inMud or pa.vy < 0 or pa.y < top then return end
+    if Mud.look(level).freezes then
+        -- (recién salido del hielo, o invulnerable: el agua lo devuelve de un bote, sin más)
+        Sound.play('iceSplash')
+        require('src/world/entities/base/Entity').emitFx('water_splash', pa.x, Mud.surfaceY(level))
+        if not require('src/world/systems/FlightIce').freeze(pa) then pa.y, pa.vy = top, Mud.OUT_VY end
+        return
+    end
     pa.inMud = true
     pa.y = top + math.min(Mud.ENTRY_MAX, 4 + pa.vy * Mud.ENTRY)
     pa.mudK = (pa.y - top) / Mud.DEPTH

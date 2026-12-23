@@ -24,6 +24,9 @@ Shops.LIST = {
     -- 4 La Taiga (0.6.36; precios de la misma lista). El paraguas: el modelo que el Monstruo Malvado nunca le pagó
     taiga = { special = { id = 'umbrella', price = 500 },
               pool = { { id = 'soap', price = 350 }, { id = 'small', price = 350 }, { id = 'heart', price = 400 } } },
+    -- 5 La Tundra (0.6.41; precios de la misma lista). El señuelo: detrás de un cristal, le abre la ventana al Rompehielos
+    tundra = { special = { id = 'decoy', price = 600 },
+               pool = { { id = 'full_charge', price = 550 }, { id = 'anchor', price = 450 }, { id = 'ghost', price = 500 } } },
 }
 
 -- Lo que vende la tienda de la zona z (su índice en Zones) en la vuelta `turn` (0, 1, 2…) → { { id, price, special }, ... },
