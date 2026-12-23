@@ -5,9 +5,10 @@
 --   1. El cuerpo sube y baja sobre los zancos (que nunca hacen daño: se vuela entre ellos). Descansa a los lados, nunca bajo una rama.
 --   2. En la arena cuelgan dos pinos con una rama nevada cada uno (traps/snowbranch.lua, las reglas de siempre).
 --   3. TRONCOS ('throw'; traps/loglob.lua): 3 hacia arriba; marcas en la nieve y caen uno tras otro. Fase 2: 5 en fila y un hueco.
---   4. SIERRA ('saw_warn' 1 s, una línea a la altura del jugador, que ya no cambia → 'saw'): cruza la sala entera.
+--   4. SIERRA ('saw_warn' 1,3 s, una línea a la altura del jugador, que ya no cambia → 'saw'): cruza la sala entera.
 --   5. LA VENTANA ('jam'): una carga de nieve que le cae encima (onDropped) le apaga la caldera: parado, sin hacer daño, JAM s. Solo
 --      entonces la ráfaga le quita su carga y su bomba devuelta 2; un golpe por ventana. El resto del tiempo, chapa.
+--      Al rugir la sierra las ramas se LLENAN, y una marca bajo cada una dice dónde (azul) y cuándo (dorada: pasar ahora le da).
 --   6. Al segundo de atascarse tose una BOMBA LUMINOSA hacia el jugador; en su sitio también lanza una.
 --   7. FASE 2 (≤ 50 %): un PARAGUAS sobre la caldera (`umb`): la primera carga — o una bomba devuelta, o la ráfaga — se lo vuelve del
 --      revés; la siguiente lo atasca. Lo abre otra vez al soltarse. Y la sierra VUELVE a otra altura, avisando otra vez.
@@ -23,8 +24,8 @@ local Entity  = require 'src/world/entities/base/Entity'
 local Boss    = require 'src/world/entities/base/Boss'
 local Machine = require 'src/world/entities/base/EvilMachine'
 local EvilMonster = require 'src/world/entities/base/EvilMonster'
-local Dropper = require 'src/world/entities/base/Dropper'
 local Mud     = require 'src/world/systems/FlightMud'
+local Difficulty = require 'src/core/Difficulty'
 
 local PC = Entity.extend(Machine, {
     ATTACKS = { throw = true, saw_warn = true, saw = true },
@@ -52,7 +53,8 @@ local T = {
     LOG_GAP = 200, LOG_DELAY = { 0.35, 0.12 },
     LANES = 6, LANE_NEAR = 2,               -- fase 2: calles, y a cuántas queda el hueco del jugador como mucho
     LOG_CLEAR = 230,                        -- los troncos no caen a menos de esto de su centro
-    WARN = 1.0, WARN_MOVE = 0.6, SAW_SPD = 420,
+    WARN = 1.3, WARN_MOVE = 0.6, SAW_SPD = 360,
+    CATCH = 24,                             -- px de más, a cada lado, para que la nieve le dé
     JAM = { 4.5, 4.0 }, COUGH = 1.0, AFTER_HIT = 0.9,
     SHAKE = 0.6, WALK_SPD = 240,
     HIT_SAW = { 1, 420, -160, 0.35, 0 },
@@ -114,6 +116,7 @@ function PC:initBoss()
     self.puttT, self.laughT, self.stepX = 0.2, 0, self.x
     self.umb, self.back, self.coughed, self.thrown = false, false, false, false
     self.laneY, self.sawX1, self.jamEnd = nil, nil, nil
+    self.filled = {}
     self.fleeX0, self.fleeY0 = nil, nil
 end
 
@@ -154,12 +157,90 @@ end
 function PC:onDropped(load, box)
     if load.def.name ~= 'snowbranch' then return false end                         -- (sus troncos no: pasan por delante)
     if not self:isActive() and self.state ~= 'intro' then return false end
-    local hit = self.umb and Boss.overlap(box, self:umbrellaBox())
-    for _, b in ipairs(self:contactBoxes()) do hit = hit or Boss.overlap(box, b) end
-    if not hit then return false end
+    if not self:caught(box, 0, 0) then return false end
     if self.umb then self:shutUmbrella()
     elseif self:isActive() and self.state ~= 'jam' and self.state ~= 'shake' then self:jam() end
     return true
+end
+-- ¿Le da una carga en `box`, con la máquina corrida (dx, dy) de donde está?
+function PC:caught(box, dx, dy)
+    local function on(b)
+        return box.x < b.x + b.w + dx + T.CATCH and b.x + dx - T.CATCH < box.x + box.w
+           and box.y < b.y + b.h + dy and b.y + dy < box.y + box.h
+    end
+    if self.umb and on(self:umbrellaBox()) then return true end
+    for _, b in ipairs(self:contactBoxes()) do if on(b) then return true end end
+    return false
+end
+-- Las ramas de su zona
+function PC:myBranches()
+    local out, zx0, zx1 = {}, self:zb()
+    for _, e in ipairs(self.levelRef and self.levelRef.liveEntities or {}) do
+        if e.def.name == 'snowbranch' and e.x0 > zx0 and e.x0 < zx1 then out[#out + 1] = e end
+    end
+    return out
+end
+-- A qué ritmo va él en el estado `st` (la dificultad estira los avisos y los ataques; la nieve cae siempre igual)
+function PC:paceOf(st)
+    local was = self.state
+    self.state = st
+    local k = Difficulty.dt(self, 1)
+    self.state = was
+    return k
+end
+-- s que le quedan de aviso antes de arrancar
+function PC:sawWait()
+    return self.state == 'saw_warn' and math.max(0, T.WARN - self.deadTimer) / self:paceOf('saw_warn') or 0
+end
+-- Si la rama `b` empezara a avisar AHORA, ¿le daría su nieve? Se mira dónde estará él en cada momento de la caída
+function PC:snowWouldHit(b)
+    local st = self.state
+    if (st ~= 'saw_warn' and st ~= 'saw') or not self.laneY then return false end
+    local wait = self:sawWait()
+    local spd, x1 = T.SAW_SPD * self:paceOf('saw'), self:restX(-self.side)
+    local dy = st == 'saw_warn' and self.laneY - SAW_DY - self.y or 0
+    local floor = self:floorY()
+    for d = 0, floor - b.y0, 16 do
+        local t = b:timeTo(d)
+        local x = toward(self.x, x1, spd * math.max(0, t - wait))
+        if x == x1 then return false end                     -- (ya habrá llegado al otro lado)
+        local y = b.y0 + d
+        if self:caught({ x = b.x0 - b.HW, y = y - b.HH, w = b.HW * 2, h = b.HH * 2 }, x - self.x, dy) then return true end
+    end
+    return false
+end
+-- Al rugir la sierra, las ramas vacías se llenan (una vez por pasada). Con un jugador ya debajo soltaría la nieve antes de tiempo:
+-- esa espera a que sirva
+function PC:fillBranches(level)
+    for _, b in ipairs(self:myBranches()) do
+        if b.state == 'empty' and not self.filled[b] and (not b:wantsDrop(level) or self:snowWouldHit(b)) then
+            self.filled[b] = true
+            b:reload()
+        end
+    end
+end
+function PC:useMarks()
+    local st, out = self.state, {}
+    if st == 'intro' then
+        -- (la lección: la rama que le va a caer encima)
+        local b = self:introBranch()
+        if b and self.deadTimer < T.SNOW_AT and (b.state == 'ready' or b.state == 'warn') then
+            out[1] = { x = b.x0, y = b.y0 + 40, now = b.state == 'warn' }
+        end
+    elseif st == 'saw_warn' or st == 'saw' then
+        for _, b in ipairs(self:myBranches()) do
+            -- (solo las que aún tiene por delante)
+            if b.state == 'ready' and (b.x0 - self.x) * -self.side > 0 then
+                local now = self:snowWouldHit(b)
+                if now or self:snowAhead(b) then out[#out + 1] = { x = b.x0, y = b.y0 + 40, now = now } end
+            end
+        end
+    end
+    return out
+end
+-- ¿Todavía no toca, pero tocará? (a la nieve le da tiempo de sobra a caer antes de que llegue)
+function PC:snowAhead(b)
+    return self:sawWait() + math.abs(b.x0 - self.x) / (T.SAW_SPD * self:paceOf('saw')) > b:timeTo(self.y - b.y0)
 end
 function PC:shutUmbrella()
     self.umb = false
@@ -261,7 +342,7 @@ function PC:warnSaw(pa)
     local cy = clamp((pa and pa.y or self.y) - SAW_DY, zy0 + T.TOP[self:phase()], self:floorY() - T.LOW_LIFT)
     self.laneY = math.floor(cy + SAW_DY)
     self.sawX1 = self:restX(-self.side)
-    self.sparkT = 0
+    self.sparkT, self.filled = 0, {}
     Sound.play('sawRev')
 end
 function PC:onFightStart(n)
@@ -341,6 +422,7 @@ function PC:updateBoss(dt, level)
         if not self.thrown and t >= T.THROW_AT then self.thrown = true; self:tossLogs(level, pa) end
         if t >= T.THROW_T then self:toStand() end
     elseif st == 'saw_warn' then
+        self:fillBranches(level)
         self.y = self.warnY0 and self.laneY and self.warnY0 + (self.laneY - SAW_DY - self.warnY0) * smooth(t / T.WARN_MOVE) or self.y
         self.sparkT = (self.sparkT or 0) - dt
         if self.sparkT <= 0 then
@@ -349,6 +431,7 @@ function PC:updateBoss(dt, level)
         end
         if t >= T.WARN then self:enter('saw'); Sound.play('sawBuzz') end
     elseif st == 'saw' then
+        self:fillBranches(level)
         self.x = toward(self.x, self.sawX1 or self.x, T.SAW_SPD * dt)
         self:footsteps()
         if self.x == self.sawX1 then
@@ -387,17 +470,12 @@ function PC:introFocus()
     return (zx0 + zx1) / 2, (zy0 + zy1) / 2
 end
 -- La rama bajo la que se para (la de más a la derecha de su zona) y cuándo ha de temblar para que la nieve le dé en SNOW_AT
-function PC:introBranch(level)
+function PC:introBranch()
     local best
-    local zx0, zx1 = self:zb()
-    for _, e in ipairs(level.liveEntities or {}) do
-        if e.def.name == 'snowbranch' and e.x0 > zx0 and e.x0 < zx1 and (not best or e.x0 > best.x0) then best = e end
-    end
+    for _, e in ipairs(self:myBranches()) do if not best or e.x0 > best.x0 then best = e end end
     if not best then return nil, math.huge end
     local top = self:restY() + (PC.CABIN[3][2] - CY) * S
-    local fall = math.max(0, top - (best.y0 + best.HH))
-    local V, G = Dropper.V0, Dropper.G
-    return best, T.SNOW_AT - best.WARN_T - (math.sqrt(V * V + 2 * G * fall) - V) / G
+    return best, T.SNOW_AT - best:timeTo(top - (best.y0 + best.HH))
 end
 function PC:onIntroStart(level, players)
     self.levelRef = self.levelRef or level
@@ -406,7 +484,7 @@ function PC:onIntroStart(level, players)
     local _, zx1 = self:zb()
     self.x, self.y = zx1 + FW * S * 0.7, self:restY()
     self.introX0, self.stepX = self.x, self.x
-    self.branch, self.branchAt = self:introBranch(level)
+    self.branch, self.branchAt = self:introBranch()
 end
 function PC:updateIntro(dt, level, t)
     if self.state ~= 'intro' then return end

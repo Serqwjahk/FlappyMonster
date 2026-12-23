@@ -10,6 +10,7 @@
 --                                                  con `render` rojizo que late y un temblor leve, y le saca
 --                                                  símbolos de enfado sobre la cabeza
 --   BossFx.weak(marks, camX, camY)                  la FLECHA de «¡ahora!» que bota sobre lo que se puede golpear (Boss:weakMarks)
+--   BossFx.use(marks, camX, camY)                   la marca de «pasa por aquí» bajo lo que lo abre (Boss:useMarks); dorada = ¡ahora!
 --   BossFx.sleepZ(t, x, y, scale)    las "z" de DORMIDO que suben (la Planta carnívora tras comer)
 --   BossFx.target(t, x, y, sx, sy)    (t = reloj: parpadea a su ritmo)             la DIANA de "voy a caer aquí" (2 cuadros 16x4)
 -- Solo dibujo (cada cliente a su aire): nada de esto es simulación.
@@ -181,11 +182,35 @@ function BossFx.weak(marks, camX, camY)
     end
 end
 
+-- La marca de lo que hay que USAR contra él, colgando de cada punto de `marks` ({ x, y, now }): azul y quieta mientras espera;
+-- dorada y botando cuando pasar ahora sirve
+local USE_S = 5
+local useImg, useQuads
+function BossFx.use(marks, camX, camY)
+    if #marks == 0 then return end
+    if not useImg then
+        useImg = love.graphics.newImage('assets/images/bosses/common/use_mark-Sheet.png')
+        useImg:setFilter('nearest', 'nearest')
+        useQuads = {}
+        for i = 1, 2 do useQuads[i] = love.graphics.newQuad((i - 1) * 13, 0, 13, 13, useImg:getDimensions()) end
+    end
+    local bob = math.floor(math.abs(math.sin(love.timer.getTime() * 8)) * 4) * USE_S
+    for _, m in ipairs(marks) do
+        local x = math.floor(m.x - camX - 13 * USE_S / 2)
+        local y = math.floor(m.y - camY) + (m.now and bob or 0)
+        local q = useQuads[m.now and 2 or 1]
+        love.graphics.setColor(0, 0, 0, 0.4)
+        love.graphics.draw(useImg, q, x + 4, y + 4, 0, USE_S, USE_S)
+        love.graphics.setColor(1, 1, 1, 1)
+        love.graphics.draw(useImg, q, x, y, 0, USE_S, USE_S)
+    end
+end
+
 -- (todo esto va SIN el borde de contraste — src/fx/Edge.lua —: estrellas, dianas, zetas y enfados no son el cuerpo; van
 -- ENCIMA de los personajes, menos las estrellas de detrás de la cabeza)
 local Edge = require 'src/fx/Edge'
 local starsRaw = BossFx.stars
-for _, k in ipairs({ 'stars', 'target', 'sleepZ', 'anger', 'weak' }) do
+for _, k in ipairs({ 'stars', 'target', 'sleepZ', 'anger', 'weak', 'use' }) do
     local f = BossFx[k]
     BossFx[k] = function(...) return Edge.over(f, ...) end
 end

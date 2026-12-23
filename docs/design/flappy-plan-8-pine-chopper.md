@@ -56,6 +56,8 @@ Concept art: `FlappyMonster_pruebas/talapinos/vista_previa.png` (`tools/art/boss
 - The umbrella over the boiler follows the player's rule (what falls slides off, a bomb shuts it).
 - [Can it be hurt now](../bosses/system.md#can-it-be-hurt-now-what-the-player-is-shown-0630): the arrow and the red bar only while jammed.
 
+> Tuned in 0.6.39 after the user played it (longer warning, slower saw, branches that refill, a mark under them): the numbers in force are in [pinechopper](../bosses/pinechopper.md).
+
 ## Decided against
 
 - **Resin in the fight:** a stuck player in front of the saw is a hit without an answer.

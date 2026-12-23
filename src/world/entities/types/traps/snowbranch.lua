@@ -31,6 +31,11 @@ function Branch:onWarn()
     Sound.play('branchCreak')
     Entity.emitFx('snow_drip', self.x0, self.y0 + 16)
 end
+function Branch:reload()
+    if not Dropper.reload(self) then return false end
+    Entity.emitFx('snow_puff', self.x0, self.y0)             -- (le cae nieve encima: no aparece de la nada)
+    return true
+end
 function Branch:onPlayer(pa)
     if not pa.flight then return false end
     pa.snowLoad = Branch.LOAD

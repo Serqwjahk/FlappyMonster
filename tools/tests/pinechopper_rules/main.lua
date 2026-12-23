@@ -2,10 +2,14 @@
 -- sala Flappy con nieve honda y dos ramas nevadas hecha aquí, tras la entrada del jefe:
 --   vida        12 de vida con un jugador; la dificultad la escala (`bossHp`)
 --   chapa       fuera de la ventana, la ráfaga se para y no le hace nada (clang); la bomba devuelta tampoco
---   sierra      avisa 1 s a la altura del jugador, que ya no cambia; cruza al otro lado; −1; se esquiva por encima o por debajo
+--   sierra      avisa 1,3 s a la altura del jugador, que ya no cambia; cruza al otro lado; −1; se esquiva por encima o por debajo
 --   troncos     3, avisados (0,8 s de marca) y uno detrás de otro; −1; la ráfaga los parte; en la fase 2, 5 en fila y un hueco
 --   sombrilla   el paraguas del jugador: los troncos resbalan
 --   atasco      una carga de nieve de una rama de verdad, cruzando, lo atasca donde está; sus troncos no
+--   ocasion     cuánto tiempo hay para pasar bajo cada rama y que la nieve le dé: 1,2 s o más en Fácil y Normal, en la de su lado y en la otra; en
+--               las cinco dificultades
+--   marca       la marca bajo la rama dice la verdad: dorada = pasar AHORA le da; sin dorar, no; en su entrada también sale
+--   recarga     al rugir la sierra las ramas se llenan (una vez por pasada); con el jugador debajo, espera a que sirva
 --   ventana     atascado, la ráfaga le quita su carga; un golpe por ventana; dura lo del diseño (4,5 / 4 s); no hace daño
 --   bombas      tose una al segundo de atascarse; devuelta, −2; en reposo también lanza una
 --   paraguas    fase 2: la primera carga le cierra el paraguas, la siguiente lo atasca; al soltarse lo abre otra vez; la bomba lo cierra
@@ -93,7 +97,7 @@ local function run(level, es, secs, stop, ctrl, hold)
     for _ = 1, math.floor(secs * 60) do
         if hold then hold() end
         if ctrl then ctrl:update(DT) end
-        for _, e in ipairs(es) do if e.alive then e:update(DT, level) end end
+        for _, e in ipairs(es) do if e.alive then e:update(Difficulty.dt(e, DT), level) end end      -- (el ritmo de cada dificultad: Sim)
         for _, pa in ipairs(level.players) do Interactions.run(pa, es, {}) end
         if stop and stop() then return true end
     end
@@ -198,7 +202,7 @@ function cases.sierra()
     for _, y in ipairs({ 2.5 * T, 5.5 * T, 9 * T }) do
         calm(boss, 1)
         local line, warn, lost, moved = pass(level, es, boss, pa, 18 * T, y)
-        check('sierra', lost == 1 and moved < 1 and math.abs(warn - 1) < 0.05 and line and math.abs(line - y) < 1.8 * T,
+        check('sierra', lost == 1 and moved < 1 and math.abs(warn - 1.3) < 0.05 and line and math.abs(line - y) < 1.8 * T,
             ('a y=%.0f: línea %.0f, aviso %.2f s, vida −%d'):format(y, line or -1, warn, lost))
         -- se esquiva: tras fijar la altura, por donde queda sitio
         calm(boss, 1)
@@ -303,6 +307,101 @@ function cases.atasco()
     check('atasco', boss.state == 'stand' and not log.alive, 'su propio tronco no: ' .. boss.state)
     -- y quieto en su sitio no hay rama encima
     check('atasco', math.abs(boss:restX(1) - right.x0) > 200, 'en su sitio no tiene rama encima')
+end
+
+-- Cruza de lado a lado con el jugador lejos; a los `at` s de empezar el aviso se suelta la rama `b` → ¿le dio?; ¿qué decía la marca?
+local function pass(diff, hp, side, which, at)
+    local level, es, boss, pa = fight(diff)
+    local br = branches(es)
+    table.sort(br, function(a, b) return a.x0 < b.x0 end)
+    pa.invT = 999
+    calm(boss, side)
+    boss.hp = hp or boss.hp
+    boss.holdT, boss.next = 0, 'saw'
+    local b, t, said, hit, done = br[which], nil, nil, false, false
+    run(level, es, 8, function()
+        if boss.state == 'saw_warn' and not t then t = 0 elseif t then t = t + DT end
+        if t and not done then
+            for _, o in ipairs(br) do o.state, o.deadTimer = 'ready', 0 end
+            if t >= at then
+                done = true
+                for _, m in ipairs(boss.useMarks and boss:useMarks() or {}) do if m.x == b.x0 then said = m.now end end
+                for _, o in ipairs(br) do if o ~= b then o.state, o.deadTimer = 'empty', -999 end end
+                b.state, b.deadTimer = 'warn', 0
+            end
+        end
+        if done and b.state == 'hit' then
+            hit = boss.state == 'jam'
+            return true
+        end
+        return false
+    end, nil, holdAt(pa, 18 * T, 6 * T))
+    return hit, said
+end
+local PASS = {}
+local function sweep(diff, side, which)
+    local key = tostring(diff) .. side .. which
+    if PASS[key] then return PASS[key] end
+    local r = { n = 0, lies = {} }
+    for i = 0, 50 do
+        local at = i * 0.08
+        local hit, said = pass(diff, nil, side, which, at)
+        if hit then r.n = r.n + 1; r.first, r.last = r.first or at, at end
+        if (said == true) ~= hit then r.lies[#r.lies + 1] = ('%.2f'):format(at) end
+    end
+    PASS[key] = r
+    return r
+end
+local DIFFS = { 'easy', 'normal', 'hard', 'extreme', 'xtra' }
+function cases.ocasion()
+    for _, d in ipairs(DIFFS) do
+        local near, far = sweep(d, 1, 2), sweep(d, 1, 1)
+        local min = (d == 'easy' or d == 'normal') and 1.2 or d == 'xtra' and 0.7 or 1.1       -- (Xtra: empieza enfadado, va más deprisa)
+        check('ocasion', near.n * 0.08 >= min and far.n * 0.08 >= min, ('%s: la de su lado %.2f s (de %.2f a %.2f del aviso), la otra %.2f s (de %.2f a %.2f)'):format(
+            d, near.n * 0.08, near.first or 0, near.last or 0, far.n * 0.08, far.first or 0, far.last or 0))
+    end
+end
+function cases.marca()
+    for _, d in ipairs({ 'normal', 'extreme' }) do
+        for w = 1, 2 do
+            local r = sweep(d, 1, w)
+            -- (en los bordes, un paso de más o de menos)
+            check('marca', r.n > 0 and #r.lies <= 2, ('%s, rama %d: %d momentos buenos; la marca se equivoca en %d (%s)'):format(d, w, r.n, #r.lies, table.concat(r.lies, ' ')))
+        end
+    end
+    -- en su entrada: sobre la rama que le va a caer; en calma, ninguna
+    local seen, wrong = false, false
+    local level, es, boss = fight(nil, nil, function(b)
+        local m = b.useMarks and b:useMarks() or {}
+        if b.state == 'intro' and #m == 1 and m[1].now then seen = true end
+        if #m > 1 or b.state == 'intro' and m[1] and m[1].x < 20 * T then wrong = true end       -- (nunca la otra)
+    end)
+    calm(boss, 1); branches(es, true)
+    check('marca', seen and not wrong and #(boss.useMarks and boss:useMarks() or { 1 }) == 0, 'en su entrada, solo la que le cae; quieto, ninguna')
+    -- al empezar el aviso (Normal), las dos: la de su lado, en azul hasta que toque
+    local lv, all, b2, p2 = fight('normal')
+    branches(all, true); p2.invT = 999
+    calm(b2, 1); b2.holdT, b2.next = 0, 'saw'
+    run(lv, all, 3, function() return b2.state == 'saw_warn' and b2.deadTimer > 0 end, nil, holdAt(p2, 18 * T, 6 * T))
+    local m = b2:useMarks()
+    check('marca', #m == 2 and not m[1].now and not m[2].now, ('al empezar el aviso: %d marcas, sin dorar'):format(#m))
+end
+function cases.recarga()
+    local level, es, boss, pa = fight(nil)
+    local br = branches(es)
+    table.sort(br, function(a, b) return a.x0 < b.x0 end)
+    pa.invT = 999
+    calm(boss, 1); boss.holdT, boss.next = 0, 'saw'
+    run(level, es, 3, function() return boss.state == 'saw_warn' and boss.deadTimer > 0.1 end, nil, holdAt(pa, 18 * T, 6 * T))
+    check('recarga', br[1].state == 'ready' and br[2].state == 'ready', ('al rugir la sierra: %s y %s'):format(br[1].state, br[2].state))
+    for _, b in ipairs(br) do b.state, b.deadTimer = 'empty', -999 end
+    run(level, es, 4, function() return boss.state == 'stand' end, nil, holdAt(pa, 18 * T, 6 * T))
+    check('recarga', br[1].state == 'empty' and br[2].state == 'empty', 'una vez por pasada')
+    -- el jugador, ya debajo de la de su lado: se llena cuando sirve, y le da
+    calm(boss, 1); boss.holdT, boss.next = 0, 'saw'
+    for _, b in ipairs(br) do b.state, b.deadTimer = 'empty', -999 end
+    run(level, es, 6, function() return boss.state == 'jam' or boss.state == 'saw' and boss.x < 12 * T end, nil, holdAt(pa, br[2].x0 - 1.8 * T, 9 * T))
+    check('recarga', boss.state == 'jam', 'esperando bajo la rama vacía, la nieve le da: ' .. boss.state)
 end
 
 function cases.ventana()
@@ -651,7 +750,7 @@ function cases.pelea()
     Difficulty.bind(nil)
 end
 
-local ORDER = { 'vida', 'chapa', 'sierra', 'troncos', 'sombrilla', 'atasco', 'ventana', 'bombas', 'paraguas', 'vuelta', 'contacto', 'giro',
+local ORDER = { 'vida', 'chapa', 'sierra', 'troncos', 'sombrilla', 'atasco', 'ocasion', 'marca', 'recarga', 'ventana', 'bombas', 'paraguas', 'vuelta', 'contacto', 'giro',
                 'entrada', 'huye', 'paquete', 'risa', 'etapa_jefe', 'pelea' }
 function love.load()
     local only = os.getenv('CASE')

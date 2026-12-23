@@ -174,6 +174,12 @@ The user (2026-12-23): players may not notice when a boss can be hurt, "porque a
 - **Blocked hit** (`Boss:blocked()` → fx `boss_block`, at most every `BLOCK_T`): a shield pops up with steel shards when you bounce on its armour, your burst does nothing, or a machine clangs.
 - Art `tools/art/bosses/make_boss_marks.py`. `tools/tests/run.sh boss_window` checks, for every boss and state, that what it says is what happens. **A new boss gets a line there.**
 
+## What opens it (0.6.39)
+
+The other half of the question: a player who sees that a boss cannot be hurt may still not know what to do. `Boss:useMarks()` → { { x, y, now } } → `BossFx.use`, drawn by `renderLive`: a mark
+under what has to be used against it. Blue and still = this is it, wait; golden and bouncing = using it NOW works. It must be true: work it out from the simulation and test it against what
+really happens (`pinechopper_rules` `marca`). None by default; the Pine-Chopper marks its snowy branches. Art: `use_mark-Sheet.png`, same generator.
+
 ## Fake defeat and second zone (a final boss's phase 2)
 
 Generic hooks, used first by the Mirror ([mirror](mirror.md), design [mirror-phase-2](../design/mirror-phase-2.md)):

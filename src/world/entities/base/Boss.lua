@@ -218,6 +218,9 @@ function Boss:weakPoint()
     local b = self:getOuterBounds()
     return b.x + b.w / 2, b.y
 end
+-- CON QUÉ se le abre: marcas sobre lo que hay que usar contra él, { { x, y, now } … } (px del nivel; now = usarlo AHORA sirve).
+-- Sale de lo que viaja en las instantáneas, como weakMarks. Las dibuja BossFx.use
+function Boss:useMarks() return {} end
 -- Un golpe que no le hace nada: el escudo que salta y chispas (una vez cada BLOCK_T s). Lo ven todos (Entity.emitFx)
 Boss.BLOCK_T = 0.4
 function Boss:blocked()
@@ -659,7 +662,10 @@ function Boss:renderLive(camX, camY)
     else
         self:render(camX, camY)
     end
-    if not EDITOR_VIEW then require('src/fx/BossFx').weak(self:weakMarks(), camX, camY) end
+    if not EDITOR_VIEW then
+        require('src/fx/BossFx').weak(self:weakMarks(), camX, camY)
+        require('src/fx/BossFx').use(self:useMarks(), camX, camY)
+    end
 end
 
 -- ¿Suelta YA su fragmento del Espejo? (historia: src/story/Shards.lua). Lo normal, al caer o al soltar su zona;

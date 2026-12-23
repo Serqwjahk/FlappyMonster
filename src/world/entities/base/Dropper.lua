@@ -68,6 +68,18 @@ function Dropper:finish(level, what)
     self:land(level, what)
 end
 
+-- Se vuelve a llenar ya, sin esperar a REST (el jefe que la necesita). → true si estaba vacía
+function Dropper:reload()
+    if self.state ~= 'empty' then return false end
+    self.state, self.deadTimer = 'ready', 0
+    return true
+end
+-- s desde que avisa hasta que la carga ha bajado `d` px
+function Dropper:timeTo(d)
+    local V, G = self.V0, self.G
+    return self.WARN_T + (math.sqrt(V * V + 2 * G * math.max(0, d)) - V) / G
+end
+
 function Dropper:onSpecialHit()
     if self.state ~= 'fall' then return false end
     self:finish(self.levelRef, 'burst')
