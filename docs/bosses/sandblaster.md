@@ -1,6 +1,6 @@
 # The Sand-Blaster (`sandblaster`)
 
-The Desert's boss, the third of the Flappy campaign (zone 3, still in `Zones.PENDING`): a junk hovercraft with a huge FAN in front, a HOPPER full
+The Desert's boss, the third of the Flappy campaign (zone 3): a junk hovercraft with a huge FAN in front, a HOPPER full
 of sand on top and a patched canvas skirt, driven by the Evil Monster. Names: «SOPLADUNAS» in Spanish, «SAND-BLASTER» in English
 (`boss.sandblaster`). Flappy levels only (`flappyOnly`, category `Flappy`): the player flies
 ([player § Flight](../gameplay/player.md#flight-flappy-levels)). Binding design: [flappy-plan-7-sand-blaster](../design/flappy-plan-7-sand-blaster.md).
@@ -55,9 +55,9 @@ The `bossdrops` director gives charges and food as in every Flappy boss fight.
 
 ## The stage
 
-`desierto_sopladunas`, `Zones.PENDING.boss`, `bossPar` 100: 7 gaps of 4 every 8 columns, with one of each thing the fight uses: a curtain, a plugged gap (with a
-charge inside) and a tailwind; 3 charges, 1 food, 6 motes. Then the arena (one screen, one short hanging column) and the goal. Music: `netcopter_boss`
-until `sandblaster_boss` exists.
+`desierto_sopladunas`, `bossPar` 100: 7 gaps of 4 every 8 columns, with one of each thing the fight uses: a curtain, a plugged gap (with a
+charge inside) and a tailwind; 3 charges, 1 food, 6 motes. Then the arena (one screen, one short hanging column) and the goal. Music:
+`flappy_desierto` on the way, `sandblaster_boss` in the fight.
 
 ## SP / server / client
 

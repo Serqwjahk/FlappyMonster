@@ -106,7 +106,7 @@ shop art (`map.window = { x, y }` picks another 50x50 piece of it: the Desert's 
 |---|---|---|
 | Valley | shield 300 | heart 400, points magnet 150 (250 until 0.6.24, the user), item magnet 300 |
 | Swamp | strength 450 | small 350, ghost 500, super magnet 500 |
-| Desert (0.6.29, not in the campaign yet) | glasses 400 | anchor 450, item magnet 300, heart 400 |
+| Desert | glasses 400 | anchor 450, item magnet 300, heart 400 |
 
 - **Getting in and out:** the pixel iris closes on the merchant's nest and opens on him, and the other way round
   ([menus](../architecture/menus.md)), with the music fading out and the next one fading in.
@@ -174,7 +174,7 @@ sky's day with its three layers and a MUD strip from the ground row down; the pi
 sink into the mud; nests and the merchant's nest with moss; the boss icon is the Swamp-Sucker small (raft, tank, bag,
 hose and brass nozzle; beaten: torn bag, nozzle down in the mud). In the campaign since 0.6.18.
 
-**The Desert's map (0.6.29):** `Zones.PENDING.map` (art `desierto`), by `tools/art/ui/make_flappy_map_desert.py`: the `desert` sky's day with
+**The Desert's map (0.6.29; in the campaign since 0.6.31):** art `desierto`, by `tools/art/ui/make_flappy_map_desert.py`: the `desert` sky's day with
 quicksand in front; the pillar is a ruined, fluted COLUMN in the stone of the level's own columns, with sand piled against it; sand in the
 nests; the boss icon is the Sand-Blaster small (beaten: hopper cracked, fan on the ground). Music: the Valley's (`map_flappy`) until it has
 its own. `flappy_campaign` checks the pending zone's map and shop, and asks for its own music only when it moves to `LIST`; `menu_flow` puts it in the
@@ -240,7 +240,7 @@ while Adventure is locked, its saves do not count.
   the charge for a cage behind a wall must be inside, after the wall (`flappy_flight cargas`).
 - **Food:** a Flappy level's `apple` with skin `auto` takes its zone's `food` (`Zones.LIST`, via `level.id`, the level's
   file name set by `Level.new`; `Zones.zoneOf` also finds the zone in progress, `Zones.PENDING`); the Valley's is a peach
-  (`food_valle.png`), the Swamp's a mushroom (`food_pantano.png`, 0.5.344). A new food image also needs its frame and
+  (`food_valle.png`), the Swamp's a mushroom (`food_pantano.png`, 0.5.344), the Desert's a cactus fig (`food_desierto.png`, 0.6.31). A new food image also needs its frame and
   anim in `assets/anim/items.json` (`food_<id>`), or `Apple.loadAssets` fails.
 - **HUD:** `src/ui/FlappyHud.lua` — hearts (always visible) and the charge meter under score / time; lives stay top
   right.
@@ -475,8 +475,8 @@ pending zone (zone, boss inside, no cage needed). The fight: [swampsucker](../bo
 
 ## The Desert: storm, sandfalls and mirages (0.6.24)
 
-Zone 3. Its test stage, `_flappy_desierto.json` ([flappy-zone-3-desert](../design/flappy-zone-3-desert.md)), is entered from the debug menu with practice
-power-ups (`DebugMenuState`, `args.powerups`). Flappy only; `Protocol.VERSION` 190 for the new types.
+Zone 3. Its test stage, `_flappy_desierto.json` ([flappy-zone-3-desert](../design/flappy-zone-3-desert.md)), had a button in the debug menu until 0.6.31; now only
+`menu_flow` opens it, with practice power-ups (`args.powerups`). Flappy only; `Protocol.VERSION` 190 for the new types.
 
 - **Quicksand** (level key `"mud": "sand"`; editor: Nivel → "Lodo en el fondo" → "…de arenas movedizas"): the mud's rule with its own image, splash
   and sounds (`FlightMud.LOOKS`). The pillars of these levels are drawn as ruined columns (`tiles/types/pillar.lua`).
@@ -496,7 +496,7 @@ power-ups (`DebugMenuState`, `args.powerups`). Flappy only; `Protocol.VERSION` 1
 
 ## The Desert's stages (0.6.26)
 
-Generator `tools/levelgen/levels_flappy_desierto.py`; in `Zones.PENDING`, played from Free Play (FLAPPY tab). Its own `desert` sky since 0.6.27; Valley music and food for now. The
+Generator `tools/levelgen/levels_flappy_desierto.py`; in the campaign since 0.6.31. Its own `desert` sky since 0.6.27, food (a cactus fig) and music (`flappy_desierto`) since 0.6.31. The
 Swamp's rules, plus these, checked by `flappy_campaign CASE=desierto`: no mirage covers a real cell, and the only gift is in the cage that needs the most charge.
 
 | Stage | Width · speed · time | Sections |
@@ -518,3 +518,4 @@ tailwind, 3 charges, one food and 6 motes, then the `sandblaster` arena (music `
 
 - 2026-12-23 (0.6.30), the user: curtains and storms must push harder "para que representen realmente una amenaza", and mud and quicksand must hurt "si te
   hundes lo suficiente, de esta forma no será solo un retraso". Both done as above. The pilot still ends every Swamp and Desert stage; the feel is for a person to judge.
+- 2026-12-23 (0.6.31), the user: "Todo ok, mete el Desierto en la campaña" (after 0.6.30's indicator, sand and mud). Zone 3 joins `Zones.LIST` with its food and music.

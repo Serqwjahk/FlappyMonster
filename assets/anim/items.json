@@ -19,7 +19,8 @@
     {"image": "assets/images/items/food_valle.png", "key": "food_valle.png"},
     {"image": "assets/images/items/food_estelar.png", "key": "food_estelar.png"},
     {"image": "assets/images/items/food_pantano.png", "key": "food_pantano.png"},
-    {"image": "assets/images/items/mote.png", "key": "mote.png"}
+    {"image": "assets/images/items/mote.png", "key": "mote.png"},
+    {"image": "assets/images/items/food_desierto.png", "key": "food_desierto.png"}
   ],
   "anims": {
     "apple": {"fps": 4, "frames": [1], "loop": true},
@@ -28,6 +29,7 @@
     "flapcharge": {"fps": 4, "frames": [12], "loop": true},
     "food_costa": {"fps": 4, "frames": [4], "loop": true},
     "food_cueva": {"fps": 4, "frames": [5], "loop": true},
+    "food_desierto": {"fps": 4, "frames": [17], "loop": true},
     "food_estelar": {"fps": 4, "frames": [14], "loop": true},
     "food_fortaleza": {"fps": 4, "frames": [6], "loop": true},
     "food_jungla": {"fps": 4, "frames": [7], "loop": true},

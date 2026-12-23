@@ -34,9 +34,9 @@
     {"type":"mote","col":24,"row":8,"props":{}}
   ],
   "autoScroll": {"startCol":1,"endCol":91,"speed":200,"width":20,"margin":0.6,"countdown":0},
-  "music": "flappy",
+  "music": "flappy_desierto",
   "flappy": true,
-  "bossZones": [{"id":1,"col":72,"row":1,"w":20,"h":11,"music":"netcopter_boss"}],
+  "bossZones": [{"id":1,"col":72,"row":1,"w":20,"h":11,"music":"sandblaster_boss"}],
   "mud": "sand",
   "background": "desert"
 }

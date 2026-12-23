@@ -1358,3 +1358,29 @@ number of bars (about 6-8 s).
 - **Numbers:** octave jumps 18 bars → 0; voice over accompaniment (300-4000 Hz) in the weak spots: swamp A chorus −0.5 → +0.9, evil A A3
   0.0 → +1.2, evil B intro −0.4 → +2.0; loops −10.0 LUFS, volume 0.63 unchanged; 0 clashes.
 - v1 previews: `FlappyMonster_pruebas/musica/jefes_flappy/v1/`. v2 NOT listened to by the author.
+
+### `flappy_desierto` "Tiembla el Horizonte", `map_flappy_desierto` "Huellas en la Duna" and `sandblaster_boss` "Levantapolvo" (2026-12-23): the Desert, Flappy zone 3
+
+- Brief: the zone's level theme, its calm map in the same musical world, and the Sand-Blaster's theme. Not an "Arabian scale" as the only idea. Composed by a
+  fresh agent (`tools/music/desierto.py`, `tools/music/sopladunas.py`). **Verified by numbers only, NOT listened to; waiting for the user's verdict.**
+- **What makes it this place**, three ideas instead of a scale:
+  1. **The stride:** 3+2+3 in each half bar (steps 0 · 3 · 5 · 8 · 11 · 13), the long-short step of walking on sand, shared by melody, bass, kick and guitar. The
+     tune is a minor pentatonic that jumps up and tumbles down over A (desert blues); no leading tone, the 7th is always G natural.
+  2. **The mirage is in the harmony:** the melody stays on a note while the chord under it turns out to be another one a third away (A - F under an A, C - A under
+     an E); then the same figure in major and in its shadow (the C♯ was a C).
+  3. **What trembles is not there** (the zone's rule): the accent is an echo of the melody's last two notes, an octave up, trembling, only where the melody rests.
+- **Level form, 135 BPM, intro 4 + loop 64 bars:** A (ends as a question) · A' (closes) · B the ruins (long notes, F and C) · M the mirage (almost no drums, 3 dB quieter) ·
+  S the storm (gusts of 16ths; the dark turn, B♭ = ♭II; half a bar where the air stops) · C chorus · A'' (countermelody) · C' (its last bar ends one step from the loop's first note).
+- **Map, 98 BPM, 24 bars:** the same motif in notes twice as long; its B is the mirage, on an N163 flute with echo; the dark turn in bar 7 of B.
+- **La llamada** once in each: level, bar 8 of B in C (loop 0:40.9); map, bar 6 of B in C (0:31.8); boss, in the intro in E minor (and again when R repeats the intro).
+- **Boss, E minor, 150 BPM, 8 + 72 bars:** the FAN picks up speed inside every bar, 4+3+3+2+2+1+1 (steps 0 · 4 · 7 · 10 · 12 · 14 · 15): melody, bass, kick and engine. intro · A · A2 · V the storm ·
+  E the copies (one figure appears in several places, trembling; on F, the ♭II, it is the false one; the real one answers in E minor with the band) · A3 · D the sand curtain (the tune low
+  and slow, the chord falling in 16ths) · C · C2 · R (ends like the intro). tuffi: its chords and its root-3rd-7th cell in V and C (sung in C), the cell in the blades, the user's walking bass
+  three times; at most 4 notes in a row shared with the user's melody.
+- **Two variants of level and map, same composition:** A "guitarra" (clean guitar + N163 reed) and B "chip" (2A03 pulse), B installed because the user chose the chip lead in the Swamp. The boss has one version.
+- **Numbers (level B / map B / boss):** melody chord tones 90 / 94 / 91 %, by step 32 / 39 / 29, repeated 4 / 5 / 1, long 20 / 71 / 28, off the beat 70 / 27 / 51; no loose or long non-chord note and no
+  clash with any voice in the three. Energy: lead 17 / 37 / 16 %, drums 49 / 13 / 42, bass 23 / 33 / 25. Loops −11.0 / −11.5 / −10.1 LUFS, volume 0.67 / 0.71 / 0.64 → −14.5 / −14.5 / −13.9 in game; no
+  clipped sample, exact lengths. Attacks of phrase A shared with the island themes: at most 54 %, 37 % on average.
+- **Fixed on the way:** the guitar's low-pass ran before the loop was folded, so the tail of its lead-in counted twice and the seam jumped (0.64 → 0.40, the level of the Swamp's seam): filter after folding, wrapping
+  round. The boss's walking bass (G) hit the F♯ of bar 4 of the chorus: that bar now starts on D. The boss's voice went from 18 to 16 % of the energy.
+- Doublings keep ONE octave per section, as the verdict on the zone bosses asked.

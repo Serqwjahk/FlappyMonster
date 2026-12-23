@@ -212,7 +212,7 @@ local function run()
         -- Flappy, en la pestaña FLAPPY del Juego Libre — free_play `pestanas` —) con el jugador volando y la cámara automática; aletear sube
         local ids = {}
         for _, it in ipairs((function() gStateMachine:change('debug_menu'); wait(0.6); return top().list.items end)()) do ids[#ids + 1] = it.id end
-        local noTests = table.concat(ids, ',') == 'classic,adventure,free,desert,sound,film'
+        local noTests = table.concat(ids, ',') == 'classic,adventure,free,sound,film'
         gStateMachine:change('adventure', { level = 'assets/levels/_flappy_vuelo.json', returnTo = 'debug_menu' })
         for _ = 1, 80 do if name(top()) == 'AdventureState' and not top().startCd then break end; wait(0.1) end
         wait(0.3)
@@ -245,9 +245,22 @@ local function run()
             wait(0.2); shot('swamp_gas')
         end
         check('pantano', stuck and wrapped, ('depuración → %s; cae en el lodo=%s; una burbuja lo envuelve=%s'):format(name(sw), tostring(stuck), tostring(wrapped)))
-        -- EL DESIERTO: su etapa de prueba, desde el menú de depuración, con gafas y anclas de práctica; capturas de cada cosa nueva
-        gStateMachine:change('debug_menu'); wait(0.6)
-        pickDbg('desert')
+        -- EL DESIERTO: su etapa de prueba, con gafas y anclas de práctica; capturas de cada cosa nueva
+        local function practice(list)
+            return {
+                items = function()
+                    local out = {}
+                    for _, it in ipairs(list) do if it.count > 0 then out[#out + 1] = { id = it.id, count = it.count } end end
+                    return out
+                end,
+                spend = function(id)
+                    for _, it in ipairs(list) do if it.id == id and it.count > 0 then it.count = it.count - 1; return true end end
+                    return false
+                end,
+            }
+        end
+        gStateMachine:change('adventure', { level = 'assets/levels/_flappy_desierto.json', returnTo = 'debug_menu',
+                                            powerups = practice({ { id = 'sight', count = 3 }, { id = 'anchor', count = 3 } }) })
         for _ = 1, 80 do if name(top()) == 'AdventureState' and top().level.mud == 'sand' and not top().startCd then break end; wait(0.1) end
         local ds = top()
         local kit, spent, storm, veiled = '', false, false, false
@@ -281,7 +294,7 @@ local function run()
             for _, it in ipairs(ds.powerups.items()) do if it.id == 'anchor' then ds:usePowerupAt(2) end end
             spent = pa:hasEffect('anchor') and ds.powerups.items()[2].count == 2
         end
-        check('desierto', kit == 'sight3 anchor3 ' and storm and spent, ('depuración → %s; lleva %s; la tormenta sopla=%s; el atajo gasta un ancla=%s'):format(name(ds), kit, tostring(storm), tostring(spent)))
+        check('desierto', kit == 'sight3 anchor3 ' and storm and spent, ('etapa de prueba → %s; lleva %s; la tormenta sopla=%s; el atajo gasta un ancla=%s'):format(name(ds), kit, tostring(storm), tostring(spent)))
         check('vuelo', flies and up and noTests, ('menú de depuración sin las etapas de prueba (%s)=%s; → %s; nivel Flappy y jugador volando=%s; aletear sube=%s'):format(table.concat(ids, ','), tostring(noTests), name(adv), tostring(flies), tostring(up)))
         check('depuracion', toDiff and backDbg and toAdv,
             ('clásico infinito → dificultad=%s, atrás → depuración=%s; aventura sin candado → %s (sesión abierta=%s)'):format(
@@ -482,7 +495,7 @@ local function run()
                 a.onFinish({ time = 60, width = 100, score = 300, lives = FlappyRun.data.lives, deaths = 0, hits = 0 }); wait(0.3)
                 return name(top()) == 'StoryResultsState'
             end
-            z.dos = Zs.count() == 2 and Zs.get(2).id == 'pantano'
+            z.dos = Zs.count() == 3 and Zs.get(2).id == 'pantano' and Zs.get(3).id == 'desierto'
             press('nav_right', 0.6)
             z.cerrada = at(1, last) and top().noticeT > 0 and not Transition.active(); shot('flappy_zona_cerrada')
             if win() then
@@ -522,8 +535,21 @@ local function run()
                     end
                 end
             end
+            -- (y del Pantano al Desierto, la última: vencer a su jefe se queda en su mapa)
+            for k = 2, Zs.count() do
+                local ns = Zs.nodes(k)
+                for i = 1, #ns - 1 do FlappyRun.complete(ns[i].id, { time = 40, width = 114, score = 300, lives = FlappyRun.data.lives, deaths = 0, hits = 0 }) end
+                FlappyRun.data.done[ns[#ns].id] = nil
+                gStateMachine:change('flappy_map', { world = k, node = #ns }); wait(0.6)
+                local final = k == Zs.count()
+                if win() then
+                    top().t = 999; top():_continue(false); wait(0.6)
+                    z[final and 'final' or 'tres'] = final and at(k, #ns) or at(k + 1, 1)
+                    if not final then z.canta = Sound.isMusicPlaying(Zs.get(k + 1).map.music) end
+                end
+            end
             local all, txt = true, {}
-            for _, k in ipairs({ 'dos', 'cerrada', 'abre', 'viaje', 'apaga', 'suena', 'vuelve', 'va', 'dedo', 'otra', 'reintenta' }) do
+            for _, k in ipairs({ 'dos', 'cerrada', 'abre', 'viaje', 'apaga', 'suena', 'vuelve', 'va', 'dedo', 'otra', 'reintenta', 'tres', 'canta', 'final' }) do
                 all = all and z[k] == true; txt[#txt + 1] = k .. '=' .. tostring(z[k] == true)
             end
             check('zonas_mapa', all, table.concat(txt, ' · '))
@@ -631,12 +657,12 @@ local function run()
                     fitBad[#fitBad + 1] = 'no comenta que está en otra zona: ' .. tostring(other.speech.key)
                 end
                 other.speech.shown = other.speech.n
-                -- (y la zona EN OBRAS, como si ya estuviera en la campaña: su mapa y su tienda, con lo que el mercader cuenta allí)
+                -- (y las demás zonas, también la que esté EN OBRAS, como si ya estuviera: su mapa y su tienda, con lo que el mercader cuenta allí)
                 local Zs = require 'src/flappy/Zones'
-                local PZ = Zs.PENDING
-                if PZ and PZ.map then
-                    Zs.LIST[#Zs.LIST + 1] = PZ
-                    local z = Zs.count()
+                local n0 = Zs.count()
+                if Zs.PENDING and Zs.PENDING.map then Zs.LIST[n0 + 1] = Zs.PENDING end
+                for z = 3, Zs.count() do
+                    local PZ = Zs.get(z)
                     gStateMachine:change('flappy_map', { world = z, node = 1 }); wait(1.5); shot('flappy_map_' .. PZ.id)
                     if #top().spots ~= #Zs.nodes(z) + 1 then fitBad[#fitBad + 1] = PZ.id .. ': el mapa sin su tienda' end
                     for _, w in ipairs({ 960, 1600, 1280 }) do resize(w, 720); wait(0.3); shot('flappy_map_' .. PZ.id .. '_' .. w) end
@@ -644,8 +670,8 @@ local function run()
                     local ctx = table.concat(top():contextLines(), ' ')
                     if not ctx:find('shop.talk.' .. PZ.id .. '.boss.', 1, true) then fitBad[#fitBad + 1] = PZ.id .. ': no habla de su jefe' end
                     if #top().items ~= 3 then fitBad[#fitBad + 1] = PZ.id .. ': ' .. #top().items .. ' artículos' end
-                    Zs.LIST[z] = nil
                 end
+                Zs.LIST[n0 + 1] = nil
                 L.set(lang0); d.shopTurn = d0
                 gStateMachine:change('flappy_shop', { zone = 1 }); wait(0.6)
                 sh = top()

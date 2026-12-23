@@ -70,7 +70,7 @@
     {"type":"mote","col":313,"row":5,"props":{}}
   ],
   "autoScroll": {"startCol":1,"endCol":0,"speed":215,"width":20,"margin":0.6,"countdown":0},
-  "music": "flappy",
+  "music": "flappy_desierto",
   "flappy": true,
   "mud": "sand",
   "background": "desert"

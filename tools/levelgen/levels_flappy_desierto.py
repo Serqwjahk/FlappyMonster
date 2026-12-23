@@ -9,7 +9,7 @@
 #   3 «La tormenta» (215 px/s): rachas en las cuatro direcciones; al final, sin saber cuál toca (siempre avisa)
 # Regla de los espejismos: lo falso nunca hace daño ni toca algo que lo haga (flappy_campaign `desierto`); el primero, solo y en claro.
 # Regla de la tormenta: espera a quien llega y su ciclo es aviso 1,2 s + racha 2 s + calma 2 s (unas 17 columnas).
-# Fondo, música y comida: los del Valle hasta que tenga los suyos.
+# Fondo `desert`, música `flappy_desierto` (flappy_lib.ZONE_MUSIC) y comida, el higo chumbo (Zones `food`).
 #   python3 tools/levelgen/levels_flappy_desierto.py
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

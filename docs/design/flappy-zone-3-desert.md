@@ -1,4 +1,4 @@
-# Flappy zone 3: the Desert (stages, sky and boss approved; map and shop built, 0.6.29)
+# Flappy zone 3: the Desert (finished: in the campaign since 0.6.31)
 
 Zone 2 (the [Swamp](flappy-zone-2-swamp.md)) is finished. Next in the [campaign](flappy-prequel.md): the Desert (sandstorms that push, ruined columns,
 mirages; food: cactus fig). The user approved the direction and the zone's two power-ups on 2026-12-23
@@ -20,10 +20,10 @@ Shop: special `sight` 400; rotating `anchor` 450, `magnet_items` 300, `heart` 40
 
 ## The test stage (0.6.24)
 
-ONLY the new pieces: `assets/levels/_flappy_desierto.json` (`tools/levelgen/levels_flappy_desert_test.py`), in the debug menu while the user
+ONLY the new pieces: `assets/levels/_flappy_desierto.json` (`tools/levelgen/levels_flappy_desert_test.py`), in the debug menu (until 0.6.31) while the user
 judges it, with 3 glasses and 3 anchors to try (they belong to no save). About one minute: 1 curtains (columns 20-52), 2 mirages (64-103),
 3 the storm, to the right and then upwards (108-154), 4 all together (160-192). How each piece works:
-[flappy-campaign](../gameplay/flappy-campaign.md#the-desert-storm-sandfalls-and-mirages-0624). Valley music and provisional art; the `desert` sky since 0.6.27.
+[flappy-campaign](../gameplay/flappy-campaign.md#the-desert-storm-sandfalls-and-mirages-0624). The `desert` sky since 0.6.27, its music since 0.6.31.
 
 **Verdict (the user, 2026-12-23): "solo hay pequeñísimos problemas"**: the storms and the curtains appeared and vanished at once, and a storm was cut
 dead when you left its area. Fixed in 0.6.25: the sand falls in from the top and drains away, the storm rises with its warning and settles after the gust, and its
@@ -39,7 +39,7 @@ What was up for judging:
 
 ## The three stages (0.6.26)
 
-`desierto_1`, `desierto_2`, `desierto_3`, in `Zones.PENDING`: sections and rules in [flappy-campaign](../gameplay/flappy-campaign.md#the-deserts-stages-0626).
+`desierto_1`, `desierto_2`, `desierto_3` (in the campaign since 0.6.31): sections and rules in [flappy-campaign](../gameplay/flappy-campaign.md#the-deserts-stages-0626).
 **Verdict (the user, 2026-12-23): "Todo ok, sigue con el fondo del Desierto y el boss".** What was up for judging: whether each one is fair and fun, whether stage 2 confuses without annoying, whether the last storm of stage 3 (random direction, always announced) is too
 much, and whether the prize routes are harder than the main one but worth it.
 
@@ -51,9 +51,10 @@ much, and whether the prize routes are harder than the main one but worth it.
 - The storm and the curtains never take health themselves; the columns do.
 - An anchor does not stop falling sand: it is not wind (the Taiga's umbrella will).
 
-## What is left
+## Finished: in the campaign since 0.6.31
 
 The user's verdict on the sky and the boss ([sandblaster](../bosses/sandblaster.md)), 2026-12-23: "Todo ok, sigue con el mapa y la tienda del Desierto". Built in 0.6.29:
 the map, the shop and the merchant's lines ([flappy-campaign](../gameplay/flappy-campaign.md#the-shop-0619)).
 
-Left: their verdict on those → food (the cactus fig) → music (zone, map and `sandblaster_boss`) → into the campaign.
+Then 0.6.30 (boss indicator, stronger sand, quicksand that hurts), the food (the cactus fig) and the music (zone, map and `sandblaster_boss`); the user: "Todo ok, mete
+el Desierto en la campaña". Next: zone 4.

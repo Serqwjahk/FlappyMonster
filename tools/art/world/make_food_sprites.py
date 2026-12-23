@@ -6,6 +6,7 @@
 #   cueva      bayas luminosas   volcan     guindilla
 #   valle      melocotón (la zona 1 de la campaña Flappy, el Valle de los Pilares: src/flappy/Zones.lua `food`)
 #   pantano    seta (la zona 2 de la campaña Flappy, el Pantano), con un poco de musgo en el pie
+#   desierto   higo chumbo (la zona 3 de la campaña Flappy, el Desierto), con su corona, sus espinas y la base verde
 #   python3 tools/art/world/make_food_sprites.py [--apply] [--only <id>]   (sin --apply: solo la vista previa en
 #   FlappyMonster_pruebas/comida/; --only: escribe solo esa comida y no toca las demás)
 import os, sys
@@ -44,6 +45,10 @@ FOODS = {
         "................", "................", "......oooo......", "....ooCCccoo....", "...oCCwCcccdo...", "..oCcCccccwcdo..",
         "..occcwcccccdo..", "..oddccccccddo..", "...ooddddddoo...", ".....oSSsso.....", ".....oSSsso.....", ".....oSSsso.....",
         "....oGgSsgGo....", ".....oooooo.....", "................", "................"]),
+    'desierto': (dict(o=O, P='ff8ab8', p='e03a78', d='9c1c54', w='fff0c8', F='ffe27a', f='f0a83c', G='99e550', g='4a9a4e'), [
+        "................", "................", ".....o.oo.o.....", "....oFoFfoFo....", "....ooffffoo....", "...oPPpppwpdo...",
+        "...oPpppppddo...", "...oPwppppddo...", "...oppppppddo...", "...opppppwddo...", "...oppwppdddo...", "...ogppppdddo...",
+        "....oGggggdo....", "......oooo......", "................", "................"]),
 }
 
 

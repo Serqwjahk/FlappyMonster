@@ -12,7 +12,7 @@ and describe the real thing in the system's page.
 
 | What | Page |
 |---|---|
-| **Flappy zone 3, the Desert (2026-12-23):** sandstorm, falling-sand curtains, mirages, quicksand; glasses and anchor. **The three stages: OK (the user, 0.6.26); sky built (0.6.27)**; then boss, map, music | [flappy-zone-3-desert](flappy-zone-3-desert.md) |
+| **Flappy zone 3, the Desert (2026-12-23):** sandstorm, falling-sand curtains, mirages, quicksand; glasses and anchor. **The three stages: OK (the user, 0.6.26); in the campaign since 0.6.31** | [flappy-zone-3-desert](flappy-zone-3-desert.md) |
 | **Flappy plan 7, the Sand-Blaster, the Desert's boss (2026-12-23):** it blows a storm to hide and leaves false copies; hit the real one while its fan cools. Approved; **built in 0.6.28**, played by the user: "Todo ok" | [flappy-plan-7-sand-blaster](flappy-plan-7-sand-blaster.md) |
 | **Flappy power-ups for zones 3–6 and their shops (2026-12-23):** eight new ones (glasses, anchor, umbrella, soap, decoy, full charge, racket, float), what each is for in every stage and boss, each shop's special and stock; plus the magic motes and the burst cap (built, 0.6.23). **Approved; the power-ups are built with their zones, starting with the Desert** | [flappy-powerups-zones-3-6](flappy-powerups-zones-3-6.md) |
 | **Rhythm duel: new input and judgement engine (2026-12-22):** event-based input (every key and finger counts), Friday Night Funkin' timing (±160 ms, four ratings) with credit, touch lanes, delay calibration screen; fixes WASD and the A / B swap. **Built (0.6.14), waiting for the user to try it** | [rhythm-input-engine](rhythm-input-engine.md) · [plan](rhythm-input-engine-plan.md) |
