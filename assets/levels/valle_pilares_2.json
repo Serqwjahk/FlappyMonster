@@ -39,6 +39,8 @@
     {"type":"flapcharge","col":287,"row":7,"props":{}},
     {"type":"apple","col":328,"row":5,"props":{}},
     {"type":"cage","col":188,"row":2,"props":{"minCharge":2,"gift":"ghost"}},
+    {"type":"exitgate","col":87,"row":4,"props":{"rows":4}},
+    {"type":"exitgate","col":189,"row":4,"props":{"rows":4}},
     {"type":"mote","col":125,"row":5,"props":{}},
     {"type":"mote","col":126,"row":3,"props":{}},
     {"type":"mote","col":127,"row":2,"props":{}},

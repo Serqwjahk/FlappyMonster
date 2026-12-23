@@ -399,6 +399,25 @@ class Course:
         """una SIERRA en un raíl de `tiles` casillas desde (col, row)"""
         self.put('sawblade', col, row, axis=axis, tiles=tiles, **props)
 
+    def gates(self, width):
+        """una REJA DE SALIDA al final de cada ruta partida que lleva una jaula (el usuario, 2026-12-23: por el camino fácil se
+        llegaba detrás de la jaula y se abría desde fuera): en la última columna de la piedra, de ella al borde"""
+        solid, out = set(self.solids), {}
+        tiles = build(width, self.gaps, self.solids, self.air, self.mounts, self.stubs)
+        for e, _ in self.cages:
+            for r in range(3, H):
+                if (e['col'], r) not in solid or not (r <= 5 and e['row'] < r or r >= 7 and e['row'] > r):
+                    continue
+                c0 = c1 = e['col']
+                while (c0 - 1, r) in solid: c0 -= 1
+                while (c1 + 1, r) in solid: c1 += 1
+                if c1 - c0 < 8:                              # (un escondite de cubby(): ya está cerrado)
+                    continue
+                rows = range(1, r) if e['row'] < r else range(r + 1, H + 1)
+                assert e['col'] < c1 and all(tiles[k - 1][c1 - 1] == AIR for k in rows), ('no cabe la reja', c1, r)
+                out[c1, rows[-1]] = ent('exitgate', c1, rows[-1], rows=len(rows))
+        return [out[k] for k in sorted(out)]
+
     def entities(self):
         """la lista final: las jaulas heredadas en su índice de siempre (1 = el primero), lo demás en orden"""
         rest = list(self.ents)
@@ -418,7 +437,7 @@ class Course:
         cols = [g[0] for g in self.gaps]
         assert len(cols) == len(set(cols)), ('dos huecos en la misma columna', sorted(c for c in cols if cols.count(c) > 1))
         width = max(cols) + 14
-        ents = self.entities() + self.arcs
+        ents = self.entities() + self.gates(width) + self.arcs       # (las rejas, detrás de las jaulas: sus índices no cambian)
         write(os.path.join(ROOT, 'assets', 'levels', name + '.json'), title, title_en, width, self.gaps, speed=speed, entities=ents,
                          solids=self.solids, air=self.air, mounts=self.mounts, background=self.background, mud=self.mud, stubs=self.stubs)
         kinds = {}

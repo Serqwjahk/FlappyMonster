@@ -7,6 +7,7 @@
 #   assets/images/fx/flapburst-Sheet.png     la RÁFAGA del ataque especial: una media luna de magia que avanza (4 cuadros)
 #   (la jaula del flappy enjaulado salía de aquí hasta 0.5.195: ahora tools/art/items/make_cage.py)
 #   assets/images/world/flappy/crackwall.png el MURO AGRIETADO: un bloque de piedra del Valle con grietas (se repite)
+#   assets/images/world/flappy/exitgate-Sheet.png la REJA DE SALIDA: barrotes (se repiten), candado rojo y candado verde
 #   /usr/bin/python3 tools/art/items/make_flappy_items.py
 #   (nada de esto está retocado a mano: se puede volver a generar)
 import os
@@ -117,3 +118,15 @@ CRACKWALL = [
     'rrrrrrrrrrrrrrrr',
 ]
 save(CRACKWALL, 'assets/images/world/flappy/crackwall.png')
+
+# (la REJA DE SALIDA, 2026-12-23: tres barrotes con un travesaño, y su candado con una luz roja o verde)
+PAL.update({'1': (232, 72, 60, 255), '2': (255, 178, 150, 255), '3': (96, 214, 92, 255), '4': (214, 255, 190, 255), 'k': (28, 28, 38, 255)})
+BAR = '.kGgk.kGgk.kGgk.'
+CROSS = ['kkkkkkkkkkkkkkkk', 'GGGGGGGGGGGGGGGG', 'gggggggggggggggg', 'kkkkkkkkkkkkkkkk']
+GRILLE = [BAR] * 6 + CROSS + [BAR] * 6
+def lock(a, b):
+    body = ['................'] * 2 + ['...kkkkkkkkkk...', '..kGGGGGGGGGGk..'] + ['..kGgggggggggk..'] * 8 + ['..kddddddddddk..', '...kkkkkkkkkk...'] + ['................'] * 2
+    for y, r in ((5, '..kGggkkkkggdk..'), (6, '..kGgkbaaakgdk..'), (7, '..kGgkaaaakgdk..'), (8, '..kGgkaaaakgdk..'), (9, '..kGggkkkkggdk..')):
+        body[y] = r.replace('a', a).replace('b', b)
+    return body
+save([''.join(t) for t in zip(GRILLE, lock('1', '2'), lock('3', '4'))], 'assets/images/world/flappy/exitgate-Sheet.png')

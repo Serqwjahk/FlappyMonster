@@ -184,7 +184,8 @@ really happens (`pinechopper_rules`, `icebreaker_rules`, `armatoste_rules` `marc
 
 ## Fake defeat and second zone (a final boss's phase 2)
 
-Generic hooks, used first by the Mirror ([mirror](mirror.md), design [mirror-phase-2](../design/mirror-phase-2.md)):
+Generic hooks, used first by the Mirror ([mirror](mirror.md), design [mirror-phase-2](../design/mirror-phase-2.md)) and since 0.6.45 by the Contraption, in the same arena ([armatoste](armatoste.md#the-fight-part-2-the-duel)).
+`Boss:scaleHp(n)` works out the bar for `n` players (`startFight` calls it; a new part calls it again):
 - `Boss:fightHp()` → `hp, hpPerPlayer` for `startFight` (default the props `hp` / `hpPerPlayer`): a phase 2 brings
   its own bar.
 - `Boss:holdsDeath()` (default false): the hit that would kill it calls `Boss:onFakeDefeat()` instead of `defeat()`;

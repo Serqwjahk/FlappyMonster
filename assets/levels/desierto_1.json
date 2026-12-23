@@ -62,6 +62,8 @@
     {"type":"cage","col":165,"row":2,"props":{"minCharge":2,"gift":"none"}},
     {"type":"cage","col":179,"row":10,"props":{"minCharge":1,"gift":"none"}},
     {"type":"cage","col":294,"row":2,"props":{"minCharge":3,"gift":"sight"}},
+    {"type":"exitgate","col":169,"row":4,"props":{"rows":4}},
+    {"type":"exitgate","col":298,"row":4,"props":{"rows":4}},
     {"type":"mote","col":42,"row":7,"props":{}},
     {"type":"mote","col":43,"row":8,"props":{}},
     {"type":"mote","col":44,"row":9,"props":{}},

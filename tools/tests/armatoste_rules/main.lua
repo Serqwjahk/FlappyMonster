@@ -1,8 +1,8 @@
 -- tools/tests/armatoste_rules — reglas del ARMATOSTE, el jefe final (docs/design/flappy-zone-6-ocean.md, docs/bosses/armatoste.md), en
 -- una sala Flappy con mar y la cantera debajo hecha aquí, tras la entrada del jefe:
---   vida        20 de vida con un jugador; la dificultad la escala (`bossHp`)
+--   vida        14 de vida con un jugador; la dificultad la escala (`bossHp`)
 --   chapa       con el motor en marcha, la ráfaga se para y no le hace nada (clang)
---   bomba       una por ronda, hacia el jugador; devuelta, −2 y se le para el motor, esté haciendo lo que esté haciendo
+--   bomba       una ronda de cada dos, hacia el jugador; devuelta, NO le quita vida y se le para el motor, esté haciendo lo que esté haciendo
 --   ocasion     en las cinco dificultades: quien se pone debajo de la bomba y sube la devuelve
 --   ventana     parado, la ráfaga le quita su carga; un golpe por ventana; dura lo del diseño; no hace daño
 --   raqueta     una bala suya devuelta: −1, también con el motor en marcha
@@ -10,12 +10,20 @@
 --   carga       avisa con la franja; cruza y se gira una vez; −1 dentro; por el otro lado de la franja, nada
 --   aspira      fase 2: tira (con ancla, la mitad), se le gana volando, y vienen tablones de detrás
 --   foco        fase 3: te sigue más despacio de lo que vuelas; a quien alumbra le dispara
---   fases       cada tercio, una plancha menos y su baraja; 3 cuadros de casco
+--   fases       cada tercio, una plancha menos y su baraja (4, 6 y 8 ataques); 3 cuadros de casco
+--   redes       avisa y dispara 2 o 3 a tu altura; moviéndote siempre hacia el mismo lado se esquivan; quieto, −1
+--   troncos     caen donde dicen sus marcas, uno encima de ti, y al lado siempre hay un hueco; él no se para
+--   vendaval    fase 2: empuja hacia abajo y lejos de él, menos de lo que se vuela; con balas
+--   duelo       sin vida no muere: máquina a la cantera, silencio, y vuelve él con otra barra y otra música; nadie le hace daño mientras
+--   paragolpe   en el duelo la ráfaga da en el paraguas; mareado, le quita vida
+--   peloteo     te devuelve la bomba (1 vez; con media vida, 2), más rápida; la siguiente lo marea sin quitarle vida; en cada dificultad se puede
+--   estocada    la línea se fija antes de salir; quien se aparta no recibe; quieto, −1; acaba en el otro lado
+--   lanzado     el paraguas sigue el camino dibujado y vuelve; −1 en el camino, nada fuera; la baraja del duelo, entera
 --   marca       con la bomba en el aire: azul en el motor, dorada en la bomba si está a mano; en la entrada también
 --   caras       nunca con la cara en blanco; parado y derrotado, mareado
 --   contacto    casco, puesto y sierra −1; parado, nada
 --   entrada     llega, se ríe, la bomba le cae a él, sacude el puño; nadie sale herido
---   derrota     cae a la cantera: dying_hold → fleeing → dead, dentro de la arena; sin balas; la zona se abre
+--   derrota     (en el duelo) cae a la cantera: dying_hold → fleeing → dead, dentro de la arena; sin balas; la zona se abre
 --   paquete · risa   como los otros jefes Flappy
 -- Y su etapa (assets/levels/oceano_armatoste.json, el nivel de verdad):
 --   etapa_jefe  un piloto sencillo llega a la arena sin morir; vencido a la fuerza, vuela a la meta
@@ -134,8 +142,22 @@ local function attack(boss, side, name, ph)
     for i, a in ipairs(boss.T.DECK[ph or 1]) do if a == name then boss.step = i - 1 end end
     boss.holdT = 0
 end
+local FLYING = { cannonball = true, glowbomb = true, netshot = true, loglob = true, junklob = true }
+-- Directo al duelo (sin la caída ni la vuelta), quieto en su sitio
+local function duel(level, es, boss, pa, half)
+    boss:onFakeDefeat()
+    run(level, es, 12, function() return boss.state == 'd_idle' end, nil, holdAt(pa, 11 * T, 5 * T))
+    if half then boss.hp = math.floor(boss.hpMax / 2) end
+    boss.holdT, boss.inv = 99, 0
+end
+local function duelAttack(boss, name)
+    boss:toIdle()
+    local deck = boss.T.D_DECK[boss:duelRage() and 2 or 1]
+    for i = #deck, 1, -1 do if deck[i] == name then boss.step = i - 1 end end
+    boss.holdT, boss.inv = 0, 0
+end
 local function clear(es)
-    for _, e in ipairs(es) do if e.def.name == 'cannonball' or e.def.name == 'glowbomb' then e.alive = false; e.state = 'reserve' end end
+    for _, e in ipairs(es) do if FLYING[e.def.name] then e.alive = false; e.state = 'reserve' end end
 end
 local function balls(es) local n = {}; for _, e in ipairs(liveOf(es, 'cannonball')) do if e.state == 'fly' then n[#n + 1] = e end end; return n end
 -- Una ráfaga del jugador en (x, y) hacia dir, con potencia p: los pasos de PlayerFlight hasta que se acaba
@@ -151,9 +173,9 @@ local cases = {}
 
 function cases.vida()
     local _, _, boss, _, _, z = fight(nil)
-    check('vida', z.state == 'fight' and boss.hpMax == 20 and boss.hp == 20 and boss:isActive(), ('20 de vida con un jugador: zona %s, vida %d/%d, estado %s'):format(z.state, boss.hp, boss.hpMax, boss.state))
+    check('vida', z.state == 'fight' and boss.hpMax == 14 and boss.hp == 14 and boss:isActive(), ('14 de vida con un jugador: zona %s, vida %d/%d, estado %s'):format(z.state, boss.hp, boss.hpMax, boss.state))
     local _, _, b2 = fight('extreme')
-    local want = math.max(1, math.floor(20 * Difficulty.k('bossHp') + 0.5))
+    local want = math.max(1, math.floor(14 * Difficulty.k('bossHp') + 0.5))
     check('vida', b2.hpMax == want, ('extremo: %d (esperado %d)'):format(b2.hpMax, want))
     Difficulty.bind(nil)
 end
@@ -177,6 +199,11 @@ function cases.bomba()
     local n, seen, tx = 0, {}, nil
     run(level, es, 3, function() for _, b in ipairs(liveOf(es, 'glowbomb')) do if not seen[b] then seen[b] = true; n = n + 1; tx = tx or b.tx end end end, nil, holdAt(pa, 13 * T, 9 * T))
     check('bomba', n == 1 and tx and math.abs(tx - 13 * T) < T, ('una por ronda: %d, hacia el jugador'):format(n))
+    -- y una ronda sí y otra no
+    clear(es); boss.round = 0
+    local with = {}
+    for i = 1, 4 do boss:toStand(); boss.holdT = 99; with[i] = boss.thrown and 0 or 1 end
+    check('bomba', table.concat(with) == '1010', 'rondas con bomba: ' .. table.concat(with))
     -- devuelta en cualquier estado
     for _, a in ipairs({ { 'volley', 1 }, { 'charge', 1 }, { 'suck', 2 }, { 'light', 3 } }) do
         for _, side in ipairs({ 1, -1 }) do
@@ -187,7 +214,7 @@ function cases.bomba()
             b:appearAt(18 * T, 5 * T); b.owner = boss; b:lob(18 * T, 8 * T)
             b:onReflect(pa)
             run(level, es, 2, function() return boss.state == 'stalled' end, nil, holdAt(pa, 18 * T, 9 * T))
-            check('bomba', boss.state == 'stalled' and boss.hp == hp0 - 2, ('%s (lado %d): %d → %d, %s'):format(st, side, hp0, boss.hp, boss.state))
+            check('bomba', boss.state == 'stalled' and boss.hp == hp0, ('%s (lado %d): %d → %d, %s'):format(st, side, hp0, boss.hp, boss.state))
         end
     end
 end
@@ -240,7 +267,7 @@ function cases.ventana()
     check('ventana', boss.hp == hp1, ('un golpe por ventana: %d → %d'):format(hp1, boss.hp))
     check('ventana', run(level, es, 1.0, function() return boss.state ~= 'stalled' end, nil, holdAt(pa, 11 * T, 2 * T)), 'tras el golpe arranca pronto: ' .. boss.state)
     for ph = 1, 3 do
-        calm(boss); boss.hp = ({ 20, 13, 6 })[ph]; boss.ph = ph
+        calm(boss); boss.hp = ({ 14, 9, 4 })[ph]; boss.ph = ph
         boss:stall()
         local open = 0
         run(level, es, 8, function() if boss:canHurt() then open = open + DT end; return boss.state ~= 'stalled' end, nil, holdAt(pa, 11 * T, 3 * T))
@@ -366,7 +393,7 @@ function cases.fases()
     local im = love.image.newImageData('assets/images/bosses/armatoste/hull-Sheet.png')
     local frames, snd, saw = im:getWidth() / 64, 0, {}
     snd = heard(function()
-        for _, hp in ipairs({ 14, 7 }) do
+        for _, hp in ipairs({ 10, 5 }) do
             calm(boss); boss.hp = hp; boss:stall(); boss.inv = 0
             boss:onSpecialHit(1, pa)
         end
@@ -374,14 +401,15 @@ function cases.fases()
     check('fases', frames == 3 and snd == 2 and boss:phase() == 3, ('%d cuadros de casco; al bajar a cada tercio cae una plancha: %d; fase %d'):format(frames, snd, boss:phase()))
     for ph = 1, 3 do
         local got = {}
-        calm(boss); boss.hp = ({ 20, 13, 6 })[ph]; boss.ph = ph; boss.step = 0
+        calm(boss); boss.hp = ({ 14, 9, 4 })[ph]; boss.ph = ph; boss.step = 0
         for _ = 1, #boss.T.DECK[ph] do
             clear(es); boss.holdT = 0
             run(level, es, 12, function() return boss.state ~= 'stand' end, nil, holdAt(pa, 18 * T, 6 * T))
             got[#got + 1] = boss.state
             run(level, es, 14, function() return boss.state == 'stand' end, nil, holdAt(pa, 18 * T, 6 * T))
         end
-        local want = { 'volley_warn charge_warn', 'suck volley_warn charge_warn', 'light charge_warn suck volley_warn' }
+        local want = { 'volley_warn logs charge_warn nets_warn', 'suck nets_warn gale charge_warn logs volley_warn',
+                       'light logs charge_warn gale volley_warn suck nets_warn charge_warn' }
         check('fases', table.concat(got, ' ') == want[ph], ('fase %d: %s'):format(ph, table.concat(got, ' ')))
     end
 end
@@ -408,7 +436,7 @@ function cases.caras()
     local Evil = require 'src/world/entities/base/EvilMonster'
     local bad, poses = {}, {}
     local level, es, boss, pa = fight(nil, nil, function(b) if b.state == 'intro' or b.state == 'ready' then poses[b:pilotPose() or 'nada'] = true end end)
-    for _, st in ipairs({ 'stand', 'volley_warn', 'volley', 'charge_warn', 'charge', 'suck', 'light', 'stalled', 'recover', 'dying_hold' }) do
+    for _, st in ipairs({ 'stand', 'volley_warn', 'volley', 'charge_warn', 'charge', 'suck', 'light', 'nets_warn', 'nets', 'logs', 'gale', 'stalled', 'recover', 'dying_hold' }) do
         boss.state, boss.deadTimer = st, 0.5
         local p = boss:pilotPose()
         if not p then bad[#bad + 1] = st end
@@ -449,7 +477,7 @@ function cases.entrada()
         end)
         hp, hp1 = pa.hp, boss.hp
     end)
-    check('entrada', seen.bomb and seen.broken and (seen.d or 999) < 40 and (snd.engineHit or 0) >= 1 and (snd.mirrorLaugh or 0) >= 1 and hp == 3 and hp1 == 20,
+    check('entrada', seen.bomb and seen.broken and (seen.d or 999) < 40 and (snd.engineHit or 0) >= 1 and (snd.mirrorLaugh or 0) >= 1 and hp == 3 and hp1 == 14,
           ('la bomba acaba a %.0f px de su motor y se lo para; nadie sale herido (%d, jefe %d)'):format(seen.d or -1, hp, hp1))
 end
 
@@ -458,6 +486,9 @@ function cases.derrota()
     pa.invT = 999
     attack(boss, 1, 'volley')
     run(level, es, 1.0, nil, ctrl, holdAt(pa, 11 * T, 5 * T))
+    duel(level, es, boss, pa)
+    duelAttack(boss, 'spin')
+    run(level, es, 1.2, nil, ctrl, holdAt(pa, 11 * T, 5 * T))
     boss:stall(); boss.inv = 0
     boss:damage(boss.hp)
     run(level, es, 0.5, nil, ctrl, holdAt(pa, 11 * T, 5 * T))
@@ -488,6 +519,217 @@ function cases.paquete()
         ('cliente: ángulo %.2f, franja %s, mira %d'):format(cl.ang, tostring(cl.laneY), cl:face()))
 end
 
+function cases.redes()
+    local level, es, boss, pa = fight(nil)
+    for ph = 1, 3 do
+        local function go(move)
+            clear(es); attack(boss, 1, 'nets', ph); pa.hp, pa.invT, pa.hurtT = 3, 0, 0
+            local seen, n, warn, y = {}, 0, 0, move and 1.4 * T or 6 * T
+            run(level, es, 4.2, function()
+                if boss.state == 'nets_warn' then warn = warn + DT elseif boss.state == 'stand' and n > 0 then boss.holdT, boss.thrown = 99, true end
+                for _, e in ipairs(liveOf(es, 'netshot')) do if not seen[e] then seen[e] = true; n = n + 1 end end
+            end, nil, function()
+                if move and n > 0 then y = math.min(10 * T, y + 260 * DT) end
+                pa.x, pa.y, pa.vy = 13 * T, y, 0
+            end)
+            return n, 3 - pa.hp, warn
+        end
+        local n, still, warn = go(false)
+        local _, moved = go(true)
+        local want = boss.T.NETS[ph] + (ph == 3 and 2 or 0)
+        check('redes', n == want and still >= 1 and moved == 0 and warn > 0.5, ('fase %d: %d redes, aviso %.2f s; quieto −%d; bajando sin parar −%d'):format(ph, n, warn, still, moved))
+    end
+end
+
+function cases.troncos()
+    local level, es, boss, pa = fight(nil)
+    pa.invT = 999
+    local bad, over, free = 0, true, true
+    for i = 1, 14 do
+        clear(es); attack(boss, i % 2 == 0 and 1 or -1, 'logs', 1 + i % 3)
+        local px = (10 + i * 1.25) * T
+        run(level, es, 0.6, nil, nil, holdAt(pa, px, 6 * T))
+        local xs = {}
+        for _, e in ipairs(liveOf(es, 'loglob')) do xs[#xs + 1] = e.x0 end
+        if #xs ~= boss.T.LOGS[1 + i % 3] then bad = bad + 1 end
+        local near, gap = 1e9, 1e9
+        for _, x in ipairs(xs) do near = math.min(near, math.abs(x - px)) end
+        for x = 9.4 * T, 27.6 * T, 8 do
+            local ok = true
+            for _, lx in ipairs(xs) do if math.abs(lx - x) < 44 + 34 then ok = false end end
+            if ok then gap = math.min(gap, math.abs(x - px)) end
+        end
+        if near > 1.7 * T then over = false end
+        if gap > 2.6 * T then free = false end
+    end
+    clear(es); attack(boss, 1, 'logs')
+    local busy = run(level, es, 3, function() return boss.state == 'stand' and #liveOf(es, 'loglob') > 0 end, nil, holdAt(pa, 18 * T, 6 * T))
+    clear(es); attack(boss, 1, 'logs'); pa.invT, pa.hp = 0, 3
+    run(level, es, 4, function() if boss.state == 'stand' and boss.fired == 1 then boss.holdT = 99; boss.thrown = true end end, nil, function() pa.x, pa.y, pa.vy = 13 * T, 6 * T, 0 end)
+    check('troncos', bad == 0 and over and free and busy and pa.hp == 2, ('los que tocan=%s, uno encima de ti=%s, un hueco a menos de 2,6 casillas=%s; él sigue=%s; quieto −%d'):format(tostring(bad == 0), tostring(over), tostring(free), tostring(busy), 3 - pa.hp))
+end
+
+function cases.vendaval()
+    local level, es, boss, pa = fight(nil)
+    pa.invT = 999
+    for _, side in ipairs({ 1, -1 }) do
+        clear(es); attack(boss, side, 'gale', 2)
+        local early
+        run(level, es, 0.4, function() if boss.state == 'gale' and early == nil then early = boss:pullAt(18 * T, 6 * T) or false end end, nil, holdAt(pa, 18 * T, 6 * T))
+        run(level, es, 0.8, nil, nil, holdAt(pa, 18 * T, 6 * T))
+        local vx, vy = boss:pullAt(18 * T, 6 * T)
+        local seen, n = {}, 0
+        run(level, es, 5, function() for _, b in ipairs(balls(es)) do if not seen[b] then seen[b] = true; n = n + 1 end end; return boss.state == 'stand' end, nil, holdAt(pa, 18 * T, 6 * T))
+        check('vendaval', early == false and vx * side < 0 and vy > 0 and math.abs(vx) < PlayerAdventure.FLY_SPD / 2 and vy < -PlayerAdventure.FLY_FLAP / 2 and n == 3,
+              ('lado %d: avisa, empuja %.0f, %.0f px/s; %d balas'):format(side, vx or 0, vy or 0, n))
+    end
+end
+
+function cases.duelo()
+    local level, es, boss, pa, ctrl, z = fight(nil)
+    attack(boss, 1, 'volley')
+    run(level, es, 1.0, nil, ctrl, holdAt(pa, 11 * T, 5 * T))
+    boss:stall(); boss.inv = 0; pa.hp, pa.invT = 3, 0
+    boss:damage(boss.hp)
+    local seen, order, music, tag, open = {}, {}, {}, nil, true
+    local during = boss:damage(3) == false and not boss:canHurt()
+    run(level, es, 12, function()
+        if not seen[boss.state] then order[#order + 1] = boss.state; music[#music + 1] = tostring(BossZones.music(level)) end
+        seen[boss.state] = true
+        if z.state ~= 'fight' then open = false end
+        if boss.state ~= 'd_idle' and boss:canHurt() then during = false end
+        return boss.state == 'd_idle'
+    end, ctrl, holdAt(pa, 18 * T, 5 * T))
+    check('duelo', table.concat(order, ' ') == 'p2_break p2_fall p2_rise d_idle' and open and during and pa.hp == 3, table.concat(order, ' → ') .. ('; la zona sigue en pelea=%s, no se le toca=%s, nadie sale herido=%s'):format(tostring(open), tostring(during), tostring(pa.hp == 3)))
+    check('duelo', music[1] == 'tuffi' and music[2] == BossZones.SILENCE and music[3] == 'evil_monster_boss' and boss.hp == 9 and boss.hpMax == 9 and boss.outerW < 100, ('música %s; otra barra: %d/%d; su cuerpo, %.0fx%.0f'):format(table.concat(music, ' → '), boss.hp, boss.hpMax, boss.outerW, boss.outerH))
+    -- la baraja entera, sin quedarse atascado, y siempre dentro de la arena
+    for _, half in ipairs({ false, true }) do
+        clear(es); boss.hp = half and 4 or 9; boss.step = 0; boss:toIdle(); pa.invT = 999
+        local got, last, inside = {}, 'd_idle', true
+        run(level, es, 60, function()
+            pa.invT = 999
+            if boss.state ~= last then
+                if last == 'd_idle' then got[#got + 1] = boss.state:match('^d_(%a+)') end
+                last = boss.state
+            end
+            if boss.x < z.x0 + 60 or boss.x > z.x1 - 60 or boss.y < 40 or boss.y > z.y1 - 60 then inside = false end
+            return #got == #boss.T.D_DECK[half and 2 or 1] + 1
+        end, ctrl, holdAt(pa, 18 * T, 6 * T))
+        got[#got] = nil
+        check('duelo', table.concat(got, ' ') == table.concat(boss.T.D_DECK[half and 2 or 1], ' ') and inside, (half and 'media vida: ' or 'entero: ') .. table.concat(got, ' ') .. '; dentro de la arena=' .. tostring(inside))
+    end
+    -- el cliente ve al duelista
+    duelAttack(boss, 'throw')
+    run(level, es, 1.5, nil, nil, holdAt(pa, 18 * T, 6 * T))
+    local _, _, cl = fight(nil)
+    cl.x, cl.y, cl.state, cl.deadTimer = boss.x, boss.y, boss.state, boss.deadTimer
+    local pk = boss:netPack()
+    cl:netApply(pk, pk, 1)
+    local ax, ay = boss:brollyAt(0.4); local bx, by = cl:brollyAt(0.4)
+    check('duelo', cl.duel and math.abs(ax - bx) < 2 and math.abs(ay - by) < 2 and cl.outerW == boss.outerW and cl:title() == boss:title(), 'el cliente: el mismo camino del paraguas y el mismo cuerpo')
+end
+
+function cases.paragolpe()
+    local level, es, boss, pa = fight(nil)
+    duel(level, es, boss, pa)
+    for _, side in ipairs({ 1, -1 }) do
+        boss.side = side; boss:toIdle(); boss.holdT, boss.inv, boss.x = 99, 0, boss:duelRestX(side)
+        local hp0 = boss.hp
+        local snd = heard(function() burst(level, pa, boss.x - side * 4 * T, boss.y, side, 3) end)
+        check('paragolpe', boss.hp == hp0 and snd.clang == 1 and (boss.shieldT or 0) > 0 and not boss:canHurt(), ('lado %d, en guardia: %d → %d'):format(side, hp0, boss.hp))
+        run(level, es, 0.6, nil, nil, holdAt(pa, 18 * T, 9 * T))
+        boss:stall(); boss.inv = 0
+        burst(level, pa, boss.x - side * 4 * T, boss.y, side, 3)
+        check('paragolpe', boss.hp == hp0 - 3, ('lado %d, mareado: %d → %d'):format(side, hp0, boss.hp))
+    end
+end
+
+function cases.peloteo()
+    for _, d in ipairs({ 'easy', 'normal', 'hard', 'extreme', 'xtra' }) do
+        local level, es, boss, pa = fight(d)
+        local n, all, harm, speeds = 0, 0, 0, {}
+        duel(level, es, boss, pa)
+        for _, half in ipairs({ false, true }) do
+            for _, side in ipairs({ 1, -1 }) do
+                for _, x in ipairs({ 13 * T, 18 * T, 24 * T }) do
+                    clear(es); boss.side = side; boss.hp = half and math.floor(boss.hpMax / 2) or boss.hpMax
+                    boss.x, boss.y = boss:duelRestX(side), boss:midY()
+                    duelAttack(boss, 'serve'); pa.hp = pa.hpMax
+                    if math.abs(x - boss.x) > 4 * T then
+                        all = all + 1
+                        pa.x, pa.y = x, 8 * T
+                        local hp0, bats = boss.hp, 0
+                        local snd = heard(function() if returns(level, es, boss, pa, 9) then n = n + 1 end end)
+                        bats = snd.racketHit or 0
+                        if boss.hp ~= hp0 or bats ~= (half and 2 or 1) then harm = harm + 1 end
+                    end
+                end
+            end
+        end
+        check('peloteo', n == all and harm == 0, ('%s: lo marea %d de %d; los paraguazos que tocan y sin quitarle vida=%s'):format(d, n, all, tostring(harm == 0)))
+    end
+    Difficulty.bind(nil)
+end
+
+function cases.estocada()
+    local level, es, boss, pa = fight(nil)
+    duel(level, es, boss, pa)
+    for _, side in ipairs({ 1, -1 }) do
+        local function go(dodge)
+            clear(es); boss.side = side; boss.x, boss.y = boss:duelRestX(side), boss:midY()
+            duelAttack(boss, 'dash'); pa.hp, pa.invT, pa.hurtT = 3, 0, 0
+            local y, lock, moved = 5 * T, nil, false
+            run(level, es, 4, function()
+                if boss.state == 'd_dash_warn' and boss.deadTimer >= boss.T.DASH_TRACK then
+                    if lock and lock ~= boss.path[4] then moved = true end
+                    lock = lock or boss.path[4]
+                end
+                if boss.state == 'd_idle' and lock then boss.holdT = 99 return true end
+            end, nil, function() if dodge and lock then y = y + 300 * DT end; pa.x, pa.y, pa.vy = 18 * T, y, 0 end)
+            return 3 - pa.hp, moved, boss.side
+        end
+        local still, moved, to = go(false)
+        local dodge = go(true)
+        check('estocada', still == 1 and dodge == 0 and not moved and to == -side, ('lado %d: quieto −%d; apartándose −%d; la línea no se mueve ya=%s; acaba en el otro lado'):format(side, still, dodge, tostring(not moved)))
+    end
+end
+
+function cases.lanzado()
+    local level, es, boss, pa = fight(nil)
+    duel(level, es, boss, pa)
+    for _, side in ipairs({ 1, -1 }) do
+        clear(es); boss.side = side; boss.x, boss.y = boss:duelRestX(side), boss:midY()
+        duelAttack(boss, 'throw'); pa.hp, pa.invT, pa.hurtT = 3, 0, 0
+        local far, off, hit, back = 0, 0, nil, nil
+        run(level, es, 6, function()
+            if boss.state == 'd_throw' then
+                local x, y = boss:brollyAt(boss:throwK())
+                far = math.max(far, math.abs(x - boss.x)); back = math.abs(x - boss.x)
+                if pa.hp < 3 and not hit then hit = math.sqrt((x - pa.x) ^ 2 + (y - pa.y) ^ 2) end
+            end
+            return boss.state == 'd_idle' and far > 0
+        end, nil, holdAt(pa, 18 * T, 5 * T))
+        -- en una esquina del lado de él, abajo del todo: no pasa por allí
+        clear(es); duelAttack(boss, 'throw'); boss.holdT = 0
+        local hp = 3
+        pa.hp, pa.invT, pa.hurtT = 3, 0, 0
+        run(level, es, 6, function() if boss.state == 'd_throw' and pa.hp < 3 then hp = pa.hp end; return boss.state == 'd_throw' and boss:throwK() > 0.97 end, nil, function()
+            local on = boss.state == 'd_throw' and boss.path
+            pa.x, pa.y, pa.vy = 18 * T, on and (boss.path[4] > 5 * T and 1.2 * T or 10 * T) or 5 * T, 0
+            if on and not off then off = 1 end
+        end)
+        check('lanzado', far > 11 * T and back < 1.5 * T, ('lado %d: llega a %.0f px y vuelve a su mano (%.0f)'):format(side, far, back))
+    end
+    -- alguien en su camino recibe −1
+    clear(es); boss.side = 1; boss.x, boss.y = boss:duelRestX(1), boss:midY(); duelAttack(boss, 'throw'); pa.hp, pa.invT = 3, 0
+    run(level, es, 6, function() return pa.hp < 3 end, nil, function()
+        local x, y = 18 * T, 1.2 * T
+        if boss.state == 'd_throw' then x, y = boss:brollyAt(0.3) end
+        pa.x, pa.y, pa.vy = x, y, 0
+    end)
+    check('lanzado', pa.hp == 2, ('en su camino, −%d'):format(3 - pa.hp))
+end
+
 function cases.risa()
     local level, es, boss, pa = fight(nil)
     calm(boss)
@@ -500,8 +742,9 @@ local AutoScroll = require 'src/world/systems/AutoScroll'
 local Sim = require 'src/world/systems/Sim'
 local PILLAR = 59
 local STAGE = 'assets/levels/oceano_armatoste.json'
-local function stageLevel()
+local function stageLevel(diff)
     local level = Level.new(STAGE)
+    if diff then level.difficulty = diff end
     Difficulty.bind(level)
     local es = {}
     for _, pl in ipairs(level.entities) do es[#es + 1] = Entities.create(pl) end
@@ -569,6 +812,9 @@ function cases.etapa_jefe()
             phase, reached = 'pelea', t
             boss:stall(); boss.inv = 0
             boss:damage(boss.hp)
+        elseif phase == 'pelea' and boss.state == 'd_idle' then
+            boss:stall(); boss.inv = 0
+            boss:damage(boss.hp)
         elseif phase == 'pelea' and z.state == 'cleared' then
             phase = 'meta'
         end
@@ -593,49 +839,88 @@ end
 
 -- LA PELEA ENTERA en la arena de verdad: un piloto que solo aletea y se mueve. A la bomba le va por debajo y sube contra ella; parado el jefe, se
 -- aparta y le suelta la ráfaga; de la franja se sale por el lado con más sitio; de las balas se aparta lo justo
+-- Lo que hará daño en (x, y) dentro de `s` segundos: el riesgo que ve el piloto de «pelea»
+local function danger(boss, es, x, y, s)
+    local d = 0
+    local function near(hx, hy, rx, ry) if math.abs(x - hx) < rx and math.abs(y - hy) < ry then d = d + 1 end end
+    for _, e in ipairs(es) do
+        local n = e.def.name
+        if e.alive and e.state ~= 'reserve' then
+            if n == 'cannonball' and e.state == 'fly' then near(e.x + e.vx * s, e.y + e.vy * s, 72, 82)
+            elseif n == 'netshot' and e.state == 'fly' then near(e.x + e.facing * e.props.speed * s, (e.ty or e.y) + (e.drift or 0) * s, 95, 105)
+            elseif (n == 'loglob' or n == 'junklob') and e.state ~= 'spent' then
+                local left = e.state == 'up' and e.upT - e.deadTimer + e.WARN_T or e.state == 'warn' and e.WARN_T - e.deadTimer or 0
+                if left < s + 0.35 then near(e.x0, y, 105, 999) end
+            end
+        end
+    end
+    local st, T0 = boss.state, boss.T
+    if st == 'charge_warn' or st == 'charge' then
+        if boss.laneY and y > boss.laneY - T0.LANE_UP - 45 and y < boss.laneY + T0.LANE_DOWN + 45 then d = d + 2 end
+    elseif st ~= 'stalled' then near(boss.x, boss.y, boss.duel and 120 or 260, boss.duel and 130 or 210) end
+    local p = boss.path
+    if p and (st == 'd_dash_warn' or st == 'd_dash') then
+        local dx, dy = p[3] - p[1], p[4] - p[2]
+        local L = math.max(1, math.sqrt(dx * dx + dy * dy))
+        if math.abs((x - p[1]) * dy - (y - p[2]) * dx) / L < 130 then d = d + 1 end
+    elseif p and st == 'd_throw' then
+        local bx, by = boss:brollyAt(math.min(1, boss:throwK() + s / T0.THROW_T[boss:duelRage() and 2 or 1]))
+        near(bx, by, 135, 145)
+    end
+    return d
+end
+-- La pelea entera, jugada: un piloto que esquiva lo que ve venir, va a por la bomba y le da cuando se para. No es un jugador: sirve para
+-- ver que se gana, cuánto dura y que hace daño (SEED= otra partida; DIFF= otra dificultad; TRACE=1 la cuenta)
 function cases.pelea()
-    local level, es, boss, pa, ctrl, z = stageLevel()
+    local level, es, boss, pa, ctrl, z = stageLevel(os.getenv('DIFF'))
     pa.x, pa.y = z.x0 + 3 * T, 5 * T
     level.autoScroll.x = z.x0
-    math.randomseed(7)
-    local rounds, stalls, last, t, dead, losses, hp, shot = 0, 0, nil, 0, 0, 0, pa.hp, false
-    for _ = 1, 240 * 60 do
+    math.randomseed(tonumber(os.getenv('SEED') or 7))
+    local rounds, stalls, last, t, dead, losses, hp, shot, gx, gy = 0, 0, nil, 0, 0, 0, pa.hp, false, pa.x, pa.y
+    local duelAt, by = nil, {}
+    for i = 1, 360 * 60 do
         t = t + DT
         for k in pairs(stub.state) do stub.state[k] = false end
         if boss.state == 'stalled' and last ~= 'stalled' then stalls, shot = stalls + 1, false end
-        if boss.state == 'stand' and last ~= 'stand' then rounds = rounds + 1 end
+        if (boss.state == 'stand' or boss.state == 'd_idle') and last ~= boss.state then rounds = rounds + 1 end
+        if boss.duel and not duelAt then duelAt = t end
         last = boss.state
-        local tx, ty = boss.x - boss.side * 9 * T, 5.5 * T
+        local wx, wy, flapNow = boss.x - boss.side * 9 * T, 5.5 * T, false
         local b = boss:flyingBomb()
         if boss.state == 'stalled' then
             local d = pa.x < boss.x and -1 or 1
-            tx, ty = boss.x + d * 5 * T, boss.y + 40
-            if not shot and boss.inv <= 0 and math.abs(pa.y - boss.y) < 90 and math.abs(pa.x - tx) < 1.5 * T then
+            wx, wy = boss.x + d * 5 * T, boss.y + (boss.duel and 0 or 40)
+            if not shot and boss.inv <= 0 and math.abs(pa.y - boss.y) < (boss.duel and 45 or 90) and math.abs(pa.x - wx) < 1.5 * T then
                 shot = true
                 pa.bursts = { { x = pa.x, y = pa.y, dir = -d, power = 2, dist = 0, hit = {} } }
             end
-        elseif boss.laneY then ty = boss.laneY > (z.y0 + z.y1) / 2 and 1.9 * T or 8.6 * T
         elseif b then
-            tx, ty = b.tx or b.x, 8 * T
+            wx, wy = b.tx or b.x, 8 * T
             -- (cuando cae cerca, sube a por ella: un aleteo sube 75 px)
-            if b.vy > 0 and math.abs(b.x - pa.x) < 60 and pa.y > b.y and pa.y - b.y < 190 then ty = -99 end
+            flapNow = b.vy > 0 and math.abs(b.x - pa.x) < 60 and pa.y > b.y and pa.y - b.y < 190
         end
-        if ty > 0 then
-            for _, l in ipairs(balls(es)) do
-                local vx = l.vx ~= 0 and l.vx or 1
-                local s = (pa.x - l.x) / vx
-                if s > -0.15 and s < 0.9 then
-                    local y = l.y + l.vy * s
-                    if math.abs(y - pa.y - 10) < 90 then ty = pa.y + (y > pa.y + 10 and -100 or 100) end
+        wx = math.max(z.x0 + T, math.min(z.x1 - T, wx))
+        -- cada 0,1 s mira a dónde ir: lo más cerca de donde quiere estar sin que nada le dé por el camino
+        if i % 6 == 1 then
+            local best
+            for ox = -2, 2 do
+                for oy = -4, 4 do
+                    local cx = math.max(z.x0 + 40, math.min(z.x1 - 40, pa.x + ox * 130))
+                    local cy = math.max(1.6 * T, math.min(8.8 * T, pa.y + oy * 75))
+                    local cost = (math.abs(cx - wx) + math.abs(cy - wy) * 0.8) / 1000
+                    for s = 0.1, 1.0, 0.15 do
+                        local x = pa.x + math.max(-300 * s, math.min(300 * s, cx - pa.x))
+                        local y = pa.y + math.max(-260 * s, math.min(300 * s, cy - pa.y))
+                        cost = cost + danger(boss, es, x, y, s) * (1.3 - s)
+                    end
+                    if not best or cost < best then best, gx, gy = cost, cx, cy end
                 end
             end
         end
-        tx = math.max(z.x0 + T, math.min(z.x1 - T, tx))
-        ty = ty < 0 and ty or math.max(1.8 * T, math.min(8.8 * T, ty))
-        stub.state.left, stub.state.right = pa.x > tx + 12, pa.x < tx - 12
-        if pa.y > ty + 20 and pa.vy > -60 then stub.state.jump_pressed = true end
+        stub.state.left, stub.state.right = pa.x > gx + 12, pa.x < gx - 12
+        if (flapNow or pa.y > gy + 20) and pa.vy > -60 then stub.state.jump_pressed = true end
         if stageStep(level, es, ctrl, pa) == 'respawn' then dead = dead + 1 end
-        if pa.hp < hp then losses = losses + 1 end
+        if pa.hp < hp then losses = losses + 1; by[boss.state] = (by[boss.state] or 0) + 1 end
         hp = pa.hp
         if os.getenv('TRACE') and math.floor(t * 4) ~= math.floor((t - DT) * 4) then
             print(('%6.2f %-11s hp%2d boss %4.0f,%3.0f  pa %4.0f,%3.0f hp%d bomba %s'):format(t, boss.state, boss.hp, boss.x - z.x0, boss.y, pa.x - z.x0, pa.y, pa.hp, b and ('%.0f,%.0f'):format(b.x - z.x0, b.y) or '-'))
@@ -643,11 +928,14 @@ function cases.pelea()
         if z.state == 'cleared' then break end
     end
     for k in pairs(stub.state) do stub.state[k] = false end
-    check('pelea', z.state == 'cleared' and stalls >= 4 and stalls >= rounds * 0.5, ('vencido en %.0f s: %d rondas, %d veces parado, %d golpes, %d muertes'):format(t, rounds, stalls, losses, dead))
+    local list = {}
+    for k, n in pairs(by) do list[#list + 1] = k .. ' ' .. n end
+    table.sort(list)
+    check('pelea', z.state == 'cleared' and duelAt ~= nil and stalls >= 6 and losses >= 1, ('vencido=%s en %.0f s (el duelo, desde %.0f): %d rondas, %d veces parado, %d golpes, %d muertes [%s]'):format(tostring(z.state == 'cleared'), t, duelAt or -1, rounds, stalls, losses, dead, table.concat(list, ', ')))
     Difficulty.bind(nil)
 end
 
-local ORDER = { 'vida', 'chapa', 'bomba', 'ocasion', 'ventana', 'raqueta', 'salva', 'carga', 'aspira', 'foco', 'fases', 'marca', 'caras', 'contacto', 'entrada', 'derrota',
+local ORDER = { 'vida', 'chapa', 'bomba', 'ocasion', 'ventana', 'raqueta', 'salva', 'carga', 'aspira', 'foco', 'fases', 'redes', 'troncos', 'vendaval', 'duelo', 'paragolpe', 'peloteo', 'estocada', 'lanzado', 'marca', 'caras', 'contacto', 'entrada', 'derrota',
                 'paquete', 'risa', 'etapa_jefe', 'pelea' }
 function love.load()
     local only = os.getenv('CASE')

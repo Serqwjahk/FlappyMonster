@@ -274,6 +274,17 @@ while Adventure is locked, its saves do not count.
   `flappy_campaign zonas` checks every wall SHUTS something: the cell behind its top row cannot be reached from in
   front of it without breaking it (a search through non-solid cells, pillars passable, up to two columns behind).
 
+## Exit gates (0.6.45)
+
+`exitgate` ("Reja de salida", Flappy only, `types/mechanisms/exitgate.lua`): bars that close the FAR END of every optional route with a cage.
+- **Why** (the user, 2026-12-23): "si vas por el camino de abajo (mas facil y donde no esta el flappy) y llegas rapido al otro lado, puedes, desde atras y al lado de la jaula dispararla y abrirla sin pasar por todo su
+  camino desafiante. Propongo ponerle una pared de salida que se abre sola cuando pasar por toda la zona".
+- **Rule:** shut, it is solid and stops bursts. It opens by itself, for good, when a player is INSIDE the route: to its left, within `reach` (5) tiles, at the height of its `rows` (4). From outside it never opens, and a bubble
+  says why (`flappy.gate_hint`). The lock turns from red to green. It slides up, or down in a lower gallery.
+- **Where:** `Course.gates(width)` of `tools/levelgen/flappy_lib.py` puts them by itself, on the last column of the route's stone: 26 in 15 stages (not in `valle_pilares_1` and `_3`, `pantano_1`: their cages have no such route).
+  They go after the cages in `entities` (saves keep the cages' index).
+- **Tests:** `flappy_flight CASE=reja` (the rule), `flappy_campaign CASE=rejas` (every cage: no way to it from behind).
+
 ## The Valley's stages (Plan 5b)
 
 Redesigned 2026-11-11 (see Decisions). Generator `tools/levelgen/levels_flappy_valle.py` (ids kept: `valle_pilares_1/2` since Plan 3, `valle_pilares_3` since
@@ -651,7 +662,9 @@ the only gift is in the cage that needs the most charge. The sky: [ocean](../art
 | `oceano_2` the waterspouts | 481 cols · 222 px/s · ~139 s | A one alone, then one that comes at you · B short ones, over them · C blind spray with planks · D pairs that close and open · E ledge in the spray · F tail wind and tide · G the one that chases · H the cage of 3 (heart), blind · I the sky opens |
 | `oceano_3` the fleet | 469 cols · 240 px/s · ~125 s | A one boat alone · B fans · C mortars riding the swell · D ledge with a searchlight, boats under it · E the harbour: something different in each gap · F battle fog · G treasure tunnel (wall 2, cage 3: racket) · H the last tide · I everything together |
 
-- **Harder than the Tundra by numbers** (`flappy_campaign CASE=escala`): 16.3, 13.8 and 18.3 hazards per 100 columns against 15, 13 and 15; faster; and 3-row mouths in all three.
+- **Harder than the Tundra by numbers** (`flappy_campaign CASE=escala`): 14.8, 13.2 and 16.4 hazards per 100 columns on the MAIN route against 14, 12 and 13; faster; and 3-row mouths in all three.
+- **Cage routes eased in 0.6.45** (the user: "increiblemente dificil de pasar sin perder vidas, balacealo un poco"): the slalom bends every 6 columns, not 4; fewer saws, slower and on shorter rails; no spray, hail or second
+  searchlight on them. They are still harder than the main route. `escala` no longer counts them, so that easing them cannot hide an easy main route.
 - The pilot of `flappy_flight` finishes the three without spending charges and with 1 HP of 3 left. It knows every clock, so it says nothing about how hard they are to read: only a person can judge that.
   `oceano_2` is the longest stage of the campaign.
 

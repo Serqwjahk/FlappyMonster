@@ -9,6 +9,9 @@
 # (2, 37), que tapa una plancha hasta la fase 2; el foco (lamp-Sheet, 2 cuadros 11x11) en (33, 49), tapado hasta la 3; la sierra (saw-Sheet,
 # 2 cuadros 17x17) en (17, 47), detrás del casco; rotor-Sheet, 4 cuadros 64x56: parado y tres girando.
 # hull-Sheet: un cuadro por fase. pilot_fall-Sheet: 3 cuadros 28x32 (con el paraguas; con el paraguas del revés ×2; el centro del cuerpo en (14, 22)).
+# EL DUELO (su segunda parte, 0.6.45; armatoste_duel.lua): pack-Sheet, 4 cuadros 29x27 (el rotor a la espalda: parado y tres girando; va DETRÁS del
+# piloto, que tiene su esquina en (10, 10)); brolly-Sheet, 7 cuadros 33x33 con la mano en (16, 16): el paraguas en guardia, echado atrás,
+# golpeando, de lanza, abierto de escudo y, abierto de frente, dos girando.
 import math, os, sys
 from PIL import Image
 
@@ -161,9 +164,79 @@ def falling(f):
     return im
 
 
+def pack(f):
+    im = new(29, 27)
+    rect(im, 18, 17, 22, 23, STEEL[0]); rect(im, 19, 18, 21, 22, RED[2]); rect(im, 19, 18, 21, 18, RED[3]); px(im, 20, 20, FIRE[2])     # la mochila
+    for (x, y) in ((13, 18), (14, 18), (15, 18), (16, 18), (17, 19), (14, 21), (15, 21), (16, 21), (17, 21)): px(im, x, y, WOOD[1])    # las correas
+    for (x, y) in ((20, 16), (20, 15), (20, 14), (20, 13), (20, 12), (20, 11), (20, 10), (19, 9), (18, 8), (17, 7), (16, 6), (15, 5)): # el mástil, por detrás de la cabeza
+        px(im, x, y, STEEL[2]); px(im, x + 1, y, STEEL[0])
+    if f == 0:
+        for x in range(1, 28):
+            d = abs(x - 14) / 13
+            y = 3 + int(d * d * 5); px(im, x, y, WOOD[0]); px(im, x, y + 1, WOOD[3] if x % 7 else WOOD[1])
+    else:
+        w = (14, 10, 12)[f - 1]
+        for x in range(14 - w, 15 + w):
+            d = abs(x - 14) / w
+            px(im, x, 3, (WOOD[3] if (x + f * 3) % 7 < 4 else WOOD[2])[:3] + (int(255 * (1 - d * .4)),)); px(im, x, 4, WOOD[1][:3] + (int(230 * (1 - d * .5)),))
+    rect(im, 12, 2, 16, 5, RED[0]); rect(im, 13, 3, 15, 4, RED[3] if f else RED[2])
+    return im
+
+
+def closed(dx, dy, n=16):
+    """el paraguas cerrado, desde la mano (16, 16) hacia (dx, dy): mango curvo detrás, tela enrollada y punta"""
+    im = new(33, 33)
+    L = math.hypot(dx, dy); ux, uy = dx / L, dy / L
+    def dab(t, k, c): px(im, 16 + round(ux * t - uy * k), 16 + round(uy * t + ux * k), c)
+    for t in range(-4, n + 1): dab(t, 0, WOOD[1])
+    for k in (1, 2): dab(-4, k, WOOD[1])
+    dab(-3, 2, WOOD[1])
+    for i in range((n - 3) * 2):
+        t = 3 + i / 2; w = 2.2 * (1 - (t - 3) / (n - 1)) + .6
+        for j in range(-6, 7):
+            k = j / 2
+            if abs(k) <= w + .8: dab(t, k, RED[0])
+    for i in range((n - 4) * 2):
+        t = 3.5 + i / 2; w = 2.2 * (1 - (t - 3) / (n - 1)) + .6
+        for j in range(-6, 7):
+            k = j / 2
+            if abs(k) <= w - .3: dab(t, k, RED[3] if int(t + k) // 3 % 2 else CREAM[2])
+    dab(n, 0, STEEL[3]); dab(n + 1, 0, STEEL[2])
+    return im
+
+
+def shield():
+    """abierto hacia la izquierda, de perfil: la tela en arco y el mango hasta la mano"""
+    im = new(33, 33)
+    for x in range(6, 17): px(im, x, 16, WOOD[1])
+    for y in range(3, 30):
+        d = abs(y - 16) / 13
+        x0 = 3 + int(8 * d * d); x1 = 7 + int(6 * d * d) - (1 if y % 6 in (2, 3) else 0)
+        for x in range(x0, x1 + 1): px(im, x, y, RED[0] if x in (x0, x1) or y in (3, 29) else RED[3] if (y // 4) % 2 else CREAM[2])
+    px(im, 2, 16, STEEL[3]); px(im, 1, 16, STEEL[2])
+    return im
+
+
+def spinning(f):
+    """abierto, visto de frente: ocho gajos"""
+    im = new(33, 33)
+    for y in range(33):
+        for x in range(33):
+            a = math.atan2(y - 16, x - 16) + f * math.pi / 8
+            r = math.hypot(x - 16, y - 16); g = (a / (math.pi / 4)) % 1
+            R = 14 - 2.2 * math.sin(g * math.pi)
+            if r <= R:
+                seg = int(math.floor(a / (math.pi / 4))) % 2
+                px(im, x, y, RED[0] if r > R - 1.2 or (r > 3 and min(g, 1 - g) * r * .78 < .5) else RED[3] if seg else CREAM[2])
+    ellipse(im, 16.5, 16.5, 2, 2, STEEL)
+    return im
+
+
 def build():
     return {'hull-Sheet.png': sheet([hull(1), hull(2), hull(3)]), 'engine-Sheet.png': sheet([engine(0), engine(1), engine(2)]),
             'rotor-Sheet.png': sheet([rotor(f) for f in range(4)]), 'saw-Sheet.png': sheet([saw(0), saw(1)]), 'lamp-Sheet.png': sheet([lamp(False), lamp(True)]),
+            'pack-Sheet.png': sheet([pack(f) for f in range(4)]),
+            'brolly-Sheet.png': sheet([closed(-7, -10), closed(8, -10), closed(-12, 1), closed(-1, 0, 16), shield(), spinning(0), spinning(1)]),
             'parts.png': parts(), 'pilot_fall-Sheet.png': sheet([falling(0), falling(1), falling(2)])}
 
 
@@ -172,6 +245,13 @@ def whole(phase=1, stalled=False):
     im.alpha_composite(saw(0), (9, 39)); im.alpha_composite(N.pilot('pedal1'), (35, 8)); im.alpha_composite(hull(phase))
     im.alpha_composite(rotor(0 if stalled else 1)); im.alpha_composite(engine(2 if stalled else 1), (39, 26))
     if phase == 3: im.alpha_composite(lamp(True), (28, 44))
+    return im
+
+
+def duelist(p, b, dx=0, dy=0):
+    im = new(48, 40)
+    im.alpha_composite(pack(p), (10, 6)); im.alpha_composite(N.pilot('pedal1'), (20, 16))
+    im.alpha_composite((closed(-7, -10), closed(8, -10), closed(-12, 1), closed(-1, 0), shield(), spinning(0), spinning(1))[b], (20 - 16 + dx, 26 - 16 + dy))
     return im
 
 
@@ -185,6 +265,7 @@ def main():
     for n in ('parts.png', 'pilot_fall-Sheet.png', 'engine-Sheet.png', 'saw-Sheet.png', 'lamp-Sheet.png'):
         w = up(A[n], 5); out.alpha_composite(w, (x, 400)); x += w.width + 12
         if x > 1000: x = 10
+    for i, (a, b) in enumerate(((1, 0), (2, 1), (3, 2), (1, 3), (2, 4), (0, 0))): out.alpha_composite(up(duelist(a, b), 4), (10 + i * 200, 575))
     p = os.path.join(OUT, 'vista_previa.png'); out.convert('RGB').save(p); print('vista previa:', p)
     if '--apply' in sys.argv:
         os.makedirs(DEST, exist_ok=True)

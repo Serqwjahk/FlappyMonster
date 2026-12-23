@@ -46,7 +46,7 @@ local BOSSES = {
     { 'sandblaster', 'desierto_sopladunas', open = { 'cool' }, shut = { 'hover', 'blow' }, prep = function(b) b.deadTimer = 1; b.copies = {} end },
     { 'pinechopper', 'taiga_talapinos', open = { 'jam' }, shut = { 'stand', 'saw' } },
     { 'icebreaker', 'tundra_rompehielos', open = { 'dazzled' }, shut = { 'stand', 'seek', 'ram' } },
-    { 'armatoste', 'oceano_armatoste', open = { 'stalled' }, shut = { 'stand', 'volley', 'charge', 'suck', 'light' } },
+    { 'armatoste', 'oceano_armatoste', open = { 'stalled' }, shut = { 'stand', 'volley', 'charge', 'suck', 'light', 'nets', 'logs', 'gale', 'd_idle', 'd_serve', 'd_dash', 'd_throw', 'd_spin', 'd_junk' } },
 }
 
 local fails = 0

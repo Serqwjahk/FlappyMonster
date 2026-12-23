@@ -94,7 +94,7 @@ the diff before committing anything they write.
   draws `fx/racket-Sheet.png` and `fx/float-Sheet.png`. Not hand-edited.
 - `tools/art/world/make_ocean_sky.py` (0.6.44): the OCEAN sky (three layers; gradients appended as frames 36-38). `--apply` never overwrites. See [sky-and-biomes](sky-and-biomes.md#ocean-biome-0644).
 - `tools/art/ui/make_flappy_map_ocean.py` (0.6.44): the Ocean's zone map (`flappy/map/oceano_*`). `--apply` never overwrites without `--force`. Not hand-edited.
-- `tools/art/bosses/make_armatoste.py` (0.6.44): the Contraption ([armatoste](../bosses/armatoste.md)): `assets/images/bosses/armatoste/`; preview in `FlappyMonster_pruebas/armatoste/`. Not hand-edited.
+- `tools/art/bosses/make_armatoste.py` (0.6.44; 0.6.45: `pack`, `brolly`): the Contraption ([armatoste](../bosses/armatoste.md)): `assets/images/bosses/armatoste/`; preview in `FlappyMonster_pruebas/armatoste/`. Not hand-edited.
 - `tools/art/world/make_flappy_swamp.py` (0.5.338): the Swamp's mud, gas bubble, vent, rotten trunk, vine, spark lamp (`world/flappy/`) and trunk
   pillars (`tiles/pillar_swamp*.png`), provisional. Safe to
   re-run (nothing hand-edited yet).

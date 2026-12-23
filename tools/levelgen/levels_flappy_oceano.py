@@ -29,7 +29,8 @@ def upper(s, length, under, wall=None, **slalom):
         solids, air = ledge(c0, c0 + length, low, 5)
     s.solids += solids
     s.air += air
-    s.slalom(c0 + 2, c0 + length - 2, **slalom)
+    slalom.setdefault('step', 6)                 # (el usuario, 2026-12-23, de estas rutas: «increíblemente difícil de pasar sin perder vidas»: un tocón cada
+    s.slalom(c0 + 2, c0 + length - 2, **slalom)  #  6 columnas, no 4, y las sierras —menos, más lentas y de raíl corto—, a mitad de camino entre dos)
     s.c = c0 + length + 6
     return c0, low
 
@@ -55,7 +56,7 @@ s.fish(c[3][0] + 4, 8, 2, first=1); s.mid('flapcharge', c[1])
 # D la CORNISA: arriba, tocones y sierras; abajo, huecos junto al agua, que sube
 s.skip(2)
 D0, low = upper(s, 25, [(4, 7, 4), (13, 7, 4), (22, 7, 4)])
-s.saw(D0 + 8, 1, 2, first=0.2); s.saw(D0 + 16, 1, 2, first=2); s.saw(D0 + 20, 1, 2, first=0.8)
+s.saw(D0 + 11, 1, 2, speed=90)
 s.put('flapcharge', D0 + 4, 2); s.put('flapcharge', D0 + 12, 2); s.cage(D0 + 24, 2, 2, 'none')
 s.tide(D0 - 2, D0 + 26, 1.5, period=4.5); s.fish(low[0][0] + 5, 4, 1); s.fish(low[1][0] + 5, 4, 1, first=1.5); s.mid('apple', low[1])
 # E las OLAS: lomas que vienen de frente: por encima de la cresta, o por el valle; y peces que salen de ellas
@@ -81,8 +82,8 @@ s.mid('flapcharge', g_[3])
 # H el túnel del tesoro: un muro de 2; tocones y sierras; la jaula que más pide
 s.skip(3)
 H0, low = upper(s, 30, [(5, 7, 4), (15, 7, 4), (25, 7, 4)], wall=2)
-s.saw(H0 + 8, 1, 3); s.saw(H0 + 16, 1, 3, first=0.8); s.saw(H0 + 24, 2, 3, first=1.6)
-for k, r in ((4, 2), (12, 2), (20, 2)): s.put('flapcharge', H0 + k, r)
+s.saw(H0 + 11, 1, 2, speed=80); s.saw(H0 + 23, 1, 2, speed=90)
+for k, r in ((4, 2), (14, 3), (20, 2)): s.put('flapcharge', H0 + k, r)
 s.cage(H0 + 28, 2, 3, 'float')
 s.rollers(H0 - 2, H0 + 31, 1.5, period=4); s.fish(low[0][0] + 5, 4, 1); s.fish(low[1][0] + 5, 4, 1, first=1.5); s.mid('apple', low[1])
 # I el final: zigzag del cielo al agua, con la última marea
@@ -115,14 +116,13 @@ s.mid('flapcharge', c[1]); s.mid('flapcharge', c[3]); s.mid('apple', c[4])
 s.skip(4)
 d = s.pillars(16, [(5, 4), (3, 4), (6, 4), (4, 4)])
 for k, g in enumerate(d[:3]): s.spout(g[0] + 4, 2, first=k * 1.2, rest=2.4); s.spout(g[0] + 12, -2, first=3 + k * 1.2, rest=2.4)
-s.fish(c[1][0] + 5, 6, 1, first=2); s.fish(d[0][0] + 8, 7, 0.5, first=1); s.fish(d[2][0] + 8, 7, 0.5, first=2); s.mid('flapcharge', d[1]); s.mid('apple', d[2])
-# E la CORNISA en la espuma: arriba, tocones, sierras y un foco; abajo, trombas que tocan la piedra
+s.fish(c[1][0] + 5, 6, 1, first=2); s.fish(a[0][0] + 4, 5, 1, first=0.5); s.fish(a[1][0] + 4, 6, 1, first=1); s.fish(d[1][0] + 8, 7, 0.5); s.fish(d[0][0] + 8, 7, 0.5, first=1); s.fish(d[2][0] + 8, 7, 0.5, first=2); s.mid('flapcharge', d[1]); s.mid('apple', d[2])
+# E la CORNISA: arriba, tocones y sierras; abajo, trombas que tocan la piedra (sin espuma: a ciegas, la ruta de la jaula era demasiado)
 s.skip(2)
 E0, low = upper(s, 30, [(4, 7, 4), (15, 7, 4), (26, 7, 4)])
-s.spray(E0 - 2, E0 + 31)
-s.saw(E0 + 8, 1, 3); s.saw(E0 + 16, 2, 3, first=1); s.saw(E0 + 24, 1, 3, first=0.5); s.saw(E0 + 20, 1, 3, first=1.5)
+s.saw(E0 + 11, 1, 1); s.saw(E0 + 23, 1, 2, speed=90)
 s.put('flapcharge', E0 + 4, 2); s.put('flapcharge', E0 + 12, 2); s.cage(E0 + 29, 2, 2, 'none')
-s.spout(low[0][0] + 8, -3, 5, first=0.5, rest=2.2); s.spout(low[1][0] + 8, -3, 5, first=2, rest=2.2); s.mid('apple', low[1])
+s.fish(low[0][0] + 3, 4, 1); s.fish(low[1][0] + 3, 4, 1, first=1.2); s.spout(low[0][0] + 8, -3, 5, first=0.5, rest=2.2); s.spout(low[1][0] + 8, -3, 5, first=2, rest=2.2); s.mid('apple', low[1])
 # F la espuma de COLA, con marea debajo: huecos junto al agua
 s.skip(5)
 f = s.pillars(11, [(6, 4), (7, 3), (5, 4), (3, 4)])
@@ -133,17 +133,17 @@ s.skip(4)
 g_ = s.pillars(15, [(4, 4), (6, 3), (3, 4)])
 s.spout(g_[0][0] + 4, 5, first=1, rest=2.2); s.spout(g_[1][0] + 11, -6, first=0.4, rest=2.2); s.fish(g_[0][0] + 6, 7, 1, first=1); s.fish(g_[1][0] + 5, 7, 1)
 s.fish(g_[2][0] + 5, 8, 1, first=1); s.mid('flapcharge', g_[1]); s.mid('apple', g_[2])
-# H la jaula de tres, pegada al agua, entre una tromba y un banco de peces, y a ciegas
+# H la jaula de tres, pegada al agua, detrás de una tromba, y a ciegas
 s.skip(4)
 h = s.pillars(14, [(5, 4), (6, 4), (4, 4)])
-s.spray(h[0][0] - 5, h[2][0] + 3, hail=1.0)
-s.spout(h[0][0] + 9, -3, first=1.5, rest=2.2); s.cage(h[1][0] + 6, 9, 3, 'heart'); s.fish(h[1][0] + 4, 5, 1, first=0.4); s.fish(h[1][0] + 9, 6, -1, first=1.9)
+s.spray(h[0][0] - 5, h[2][0] + 3)
+s.spout(h[0][0] + 9, -3, first=1.5, rest=2.2); s.cage(h[1][0] + 6, 9, 3, 'heart'); s.fish(h[1][0] + 9, 6, -1, first=1.9)
 s.fish(h[0][0] + 5, 6, 1); s.mid('flapcharge', h[0]); s.fish(h[2][0] + 5, 7, 1, first=1)
 # I el final: se abre el cielo; una tromba en cada claro
 s.skip(4)
 i = s.pillars(13, [(3, 3), (6, 3), (3, 4), (5, 4)])
 for k, g in enumerate(i[:3]): s.spout(g[0] + 9, -4, first=k * 1.6, rest=2.2)
-s.fish(i[0][0] + 3, 6, 1); s.fish(i[3][0] + 5, 7, 1, first=1)
+s.fish(i[0][0] + 3, 6, 1); s.fish(i[1][0] + 3, 7, 1, first=0.6); s.fish(i[2][0] + 3, 6, 1, first=1.4); s.fish(i[3][0] + 5, 7, 1, first=1)
 s.mid('flapcharge', i[1]); s.put('apple', i[-1][0] + 5, 5)
 s.motes(f[3], g_[0], 1); s.motes(b[3], c[0], 1)
 s.write('oceano_2', "El Océano 2", "The Ocean 2", 222)
@@ -167,10 +167,10 @@ c = s.pillars(12, [(5, 4), (4, 4), (6, 3), (3, 4)])
 s.rollers(c[0][0] - 5, c[3][0] + 4, 2, period=4)
 s.boat(c[0][0] + 6, 'lob', every=1.8); s.boat(c[1][0] + 6, 'lob', every=1.8, first=0.9); s.boat(c[2][0] + 6, every=2.1)
 s.fish(c[0][0] + 9, 6, -1, first=1); s.fish(c[1][0] + 9, 7, -1); s.fish(c[2][0] + 3, 7, 1, first=2); s.mid('flapcharge', c[2])
-# D la CORNISA: arriba, tocones, sierras y un foco de pie; abajo, dos barcos bajo la piedra
+# D la CORNISA: arriba, tocones y sierras; abajo, dos barcos bajo la piedra
 s.skip(2)
 D0, low = upper(s, 30, [(4, 7, 4), (15, 7, 4), (26, 7, 4)])
-s.saw(D0 + 8, 1, 3); s.saw(D0 + 19, 2, 3, first=1); s.saw(D0 + 24, 1, 3, first=0.4); s.put('searchlight', D0 + 12, 4, mount='down', swing=45)
+s.saw(D0 + 11, 1, 1); s.saw(D0 + 23, 1, 2, speed=100)
 s.put('flapcharge', D0 + 4, 2); s.put('flapcharge', D0 + 21, 2); s.cage(D0 + 29, 2, 2, 'none')
 s.boat(low[0][0] + 6, every=2.1); s.boat(low[1][0] + 6, every=2.1, first=1); s.mid('apple', low[2])
 # E el PUERTO: a paso corto, la columnata; en cada claro, algo distinto
@@ -184,11 +184,11 @@ f = s.pillars(13, [(5, 4), (3, 4), (6, 4), (4, 4)])
 s.spray(f[0][0] - 6, f[3][0] + 4, hail=1.7)
 s.boat(f[0][0] + 7, every=2.1); s.boat(f[2][0] + 7, 'lob', first=1, every=2.2); s.fish(f[1][0] + 5, 7, 1); s.fish(f[0][0] + 3, 6, 1, first=1.5); s.fish(f[3][0] + 5, 7, 1)
 s.mid('flapcharge', f[1]); s.mid('apple', f[2])
-# G el túnel del tesoro: un muro de 2; tocones, sierras y dos focos; la jaula que más pide
+# G el túnel del tesoro: un muro de 2; tocones, dos sierras y un foco; la jaula que más pide
 s.skip(3)
 G0, low = upper(s, 34, [(5, 7, 4), (17, 7, 4), (29, 7, 4)], wall=2)
-s.put('searchlight', G0 + 8, 4, mount='down', swing=45); s.put('searchlight', G0 + 24, 4, mount='down', swing=45, first=2)
-s.saw(G0 + 12, 1, 3); s.saw(G0 + 20, 1, 3, first=1); s.saw(G0 + 29, 2, 3, first=0.5)
+s.put('searchlight', G0 + 17, 4, mount='down', swing=45, first=1)
+s.saw(G0 + 11, 1, 2, speed=100); s.saw(G0 + 23, 1, 2, speed=100, first=1)
 for k, r in ((4, 2), (16, 2), (26, 2)): s.put('flapcharge', G0 + k, r)
 s.cage(G0 + 32, 2, 3, 'racket')
 s.boat(low[0][0] + 6, every=2.1); s.boat(low[1][0] + 6, every=2.1, first=1); s.fish(low[1][0] + 9, 4, -1, first=1); s.mid('flapcharge', low[2])

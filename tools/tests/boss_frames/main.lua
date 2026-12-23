@@ -206,6 +206,8 @@ function love.load()
             if boss.state == 'dazzled' and boss.deadTimer > 2 and boss.inv <= 0 and not os.getenv('NOBOMB') then boss:onSpecialHit(3, pa) end
         end
         -- Armatoste: a los 0,8 s de lanzarla, su bomba vuelve; parado, una ráfaga de 3 a los 2 s (NOBOMB=1: ni una ni otra)
+        -- (DUEL=1: directo a su segunda parte)
+        if boss.def.name == 'armatoste' and boss:isActive() and os.getenv('DUEL') and not boss.duel then boss:onFakeDefeat() end
         if boss.def.name == 'armatoste' and boss:isActive() and not os.getenv('NOBOMB') then
             local b = boss:flyingBomb()
             if b and b.deadTimer > 0.8 and boss.state ~= 'stalled' then b:onReflect(pa) end

@@ -1,4 +1,4 @@
-# Flappy zone 6: the Ocean (the last zone; built whole in 0.6.44, waiting for the user's review)
+# Flappy zone 6: the Ocean (the last zone; built whole in 0.6.44, reviewed by the user, changed in 0.6.45)
 
 Zone 5 (the [Tundra](flappy-zone-5-tundra.md)) was approved on 2026-12-23 ("Todo ok, empieza con la zona 6 de la misma forma que hiciste la zona 5"). Zone 6 of the
 [campaign](flappy-prequel.md) is the arrival: open sea, waves, spray, the Evil Monster's fleet, the archipelago on the horizon, and the final boss over the quarry (food: a coconut).
@@ -42,7 +42,7 @@ Shop: special `racket` 650; rotating `float` 450, `full_charge` 550, `heart` 400
 
 1. It flies at one side of the arena and crosses only when it charges.
 2. **The opening** (`stalled`): it keeps throwing ONE glowing bomb per round. Returned (rise into it), it goes into the engine, which glows in the same colour. The rotor stops, it hangs tilted,
-   smoking and harmless for 4.6 s (4.0 in the last phase). Hp 20. The bomb takes 2, and the burst lands once per opening.
+   smoking and harmless for about 4 s. The burst lands once per opening. (0.6.45: the bomb itself takes no life.)
 3. A mark shows it: blue on the engine, gold on the bomb when it is within reach. Its intro is the lesson: a bomb falls on its own engine.
 4. Each third of its life is a phase, and at each change one piece breaks off and falls.
    - **Phase 1, the fleet's guns:** a `volley` of cannonballs in a fan with a hole in it, and the `charge` with the Pine-Chopper's saw, with its line drawn.
@@ -59,6 +59,13 @@ Music: `tuffi`, which the user reserved for this fight.
 - Sky `ocean`: bright day, big clouds, rolling water, and the archipelago on the horizon.
 - Pillars, food (coconut), map (the archipelago seen from the sea), merchant lines about the end of the trip.
 - Music for the stages and the map: by a fresh agent, standard and hummable, chip lead.
+
+## The user's review (2026-12-23) → 0.6.45
+
+1. The cage's route could be entered from its far end, in every zone → the [exit gate](../gameplay/flappy-campaign.md#exit-gates-0645).
+2. "el camino para liberar al flappy enjaulado es increiblemente dificil de pasar sin perder vidas, balacealo un poco" → the three stages' cage routes eased
+   ([stages](../gameplay/flappy-campaign.md#the-oceans-stages)).
+3. The final boss was the easiest of the game → no damage from the bomb, more attacks and a second part, the duel ([armatoste](../bosses/armatoste.md)). The boss section above is the first design.
 
 ## Decisions and limits
 

@@ -322,7 +322,10 @@ zone's sides stop it. The same boss throws false `glowbomb`s (`fake`): they trem
 ### Tossed log (`traps/loglob.lua`, Flappy campaign only)
 Reserve minion of the [Pine-Chopper](../bosses/pinechopper.md): a `base/Dropper.lua` that is thrown up out of the screen (`toss`), marks its column on the snow for 0.8 s and falls
 once: −1, the umbrella sheds it, the burst breaks it.
-The [Ice-Breaker](../bosses/icebreaker.md) has its own version, `snowlob`: another look (`look()`, `MARK`) and it freezes instead of hurting.
+The [Ice-Breaker](../bosses/icebreaker.md) has its own version, `snowlob`: another look (`look()`, `MARK`) and it freezes instead of hurting. The [Contraption](../bosses/armatoste.md) throws `loglob`s and, in its duel, `junklob`: pieces of its own machine (same rules, another look).
+
+### Exit gate (`mechanisms/exitgate.lua`, Flappy campaign only)
+Closes the far end of a cage's route; opens only from inside. Rule, reason and tests: [flappy-campaign](../gameplay/flappy-campaign.md#exit-gates-0645).
 
 ### Avalanche (`traps/avalanche.lua`, "Alud", Trampas)
 

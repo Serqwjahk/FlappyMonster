@@ -51,7 +51,8 @@ local TYPES = { 'enemies/gummy', 'enemies/crabby', 'traps/spikefall', 'traps/glo
                 'traps/icespike', 'traps/frostjet', 'traps/iceshot', 'traps/searchlight', 'mechanisms/whiteout',
                 'mechanisms/lightcrystal', 'traps/snowlob', 'bosses/icebreaker',   -- (la Tundra, Flappy zona 5: 2026-12-23)
                 'mechanisms/swell', 'mechanisms/quarry', 'traps/leapfish', 'traps/waterspout', 'traps/cannonball', 'traps/gunboat',
-                'bosses/armatoste' }   -- (el Océano, Flappy zona 6: 2026-12-23)
+                'bosses/armatoste',   -- (el Océano, Flappy zona 6: 2026-12-23)
+                'mechanisms/exitgate', 'traps/junklob' }   -- (la reja de salida, Flappy: 2026-12-23)
                           --          -- (el Desierto, Flappy zona 3: 2026-12-23)
                           --       -- (el jefe del Pantano, Flappy: Plan 6)
                     -- (el pez globo que se monta y su inflador: 2026-12-21)

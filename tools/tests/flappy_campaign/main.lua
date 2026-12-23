@@ -402,6 +402,59 @@ function cases.premios()
            os.getenv('VERBOSE') and ('\n  ' .. table.concat(msgs, '\n  ')) or ''))
 end
 
+-- LAS REJAS (el usuario, 2026-12-23: por el camino fácil se llegaba detrás de la jaula y se abría desde fuera): donde una piedra larga parte
+-- la pantalla en dos y la jaula va en una de las dos rutas, desde detrás de la piedra no se llega a la jaula sin cruzar una reja cerrada
+function cases.rejas()
+    local Zones, Level = require 'src/flappy/Zones', require 'src/world/level/Level'
+    local bad, seen, gates = {}, 0, 0
+    for z = 1, Zones.count() do
+        for _, node in ipairs(Zones.nodes(z)) do
+            local lv = Level.new(Zones.path(node.id))
+            local shut, H = {}, lv.tileH
+            local function solid(c, r) return lv:getDef(c, r).collision == 'solid' end
+            for _, e in ipairs(lv.entities) do
+                if e.type == 'exitgate' then
+                    gates = gates + 1
+                    for r = e.row - (e.props.rows or 4) + 1, e.row do
+                        shut[e.col .. ',' .. r] = true
+                        if lv:getDef(e.col, r).name ~= 'empty' then bad[#bad + 1] = ('%s: la reja %d pisa algo en la fila %d'):format(node.id, e.col, r) end
+                    end
+                    local top, bot = e.row - (e.props.rows or 4), e.row + 1
+                    if not ((top == 0 or solid(e.col, top)) and (bot > H or solid(e.col, bot))) then bad[#bad + 1] = ('%s: la reja %d no llega de piedra a borde'):format(node.id, e.col) end
+                end
+            end
+            for _, e in ipairs(lv.entities) do
+                if e.type == 'cage' then
+                    for r = 3, H - 1 do
+                        if solid(e.col, r) and ((r <= 5 and e.row < r) or (r >= 7 and e.row > r)) then
+                            local c0, c1 = e.col, e.col
+                            while solid(c0 - 1, r) do c0 = c0 - 1 end
+                            while solid(c1 + 1, r) do c1 = c1 + 1 end
+                            if c1 - c0 >= 8 then
+                                seen = seen + 1
+                                local stack, was, reached = {}, {}, false
+                                for rr = 1, H do stack[#stack + 1] = { c1 + 1, rr } end
+                                while #stack > 0 do
+                                    local p = table.remove(stack)
+                                    local c, rr = p[1], p[2]
+                                    local k = c .. ',' .. rr
+                                    if not was[k] and c >= c0 and c <= c1 + 1 and rr >= 1 and rr <= H and not solid(c, rr) and not shut[k] then
+                                        was[k] = true
+                                        if c == e.col and rr == e.row then reached = true break end
+                                        for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do stack[#stack + 1] = { c + d[1], rr + d[2] } end
+                                    end
+                                end
+                                if reached then bad[#bad + 1] = ('%s: a la jaula %d,%d se llega por detrás'):format(node.id, e.col, e.row) end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    check('rejas', seen >= 20 and #bad == 0, ('%d jaulas en una ruta partida, %d rejas; fallos: %s'):format(seen, gates, #bad > 0 and table.concat(bad, ' · ') or 'ninguno'))
+end
+
 -- LA TUNDRA (docs/design/flappy-zone-5-tundra.md): nada flota — pinchos y chorros salen de su pilar y nada les tapa el paso, los focos cuelgan
 -- o están de pie en algo —, cada etapa trae lo suyo y un solo regalo, el de la jaula que más carga pide
 function cases.tundra()
@@ -453,7 +506,7 @@ function cases.oceano()
     local J, Zones = require 'libs/json', require 'src/flappy/Zones'
     local Level = require 'src/world/level/Level'
     local bad, msgs = {}, {}
-    local want = { oceano_1 = { { swell = 9, leapfish = 28, sawblade = 6 }, 'float' }, oceano_2 = { { waterspout = 17, whiteout = 4, leapfish = 18 }, 'heart' },
+    local want = { oceano_1 = { { swell = 9, leapfish = 28, sawblade = 3 }, 'float' }, oceano_2 = { { waterspout = 17, whiteout = 3, leapfish = 18 }, 'heart' },
                    oceano_3 = { { gunboat = 20, leapfish = 18, waterspout = 2 }, 'racket' } }
     for _, id in ipairs({ 'oceano_1', 'oceano_2', 'oceano_3', 'oceano_armatoste' }) do
         local Z = Zones.zoneOf(id)
@@ -505,12 +558,18 @@ end
 -- etapa de la Tundra va más deprisa que la misma de la Taiga (y la del Océano, que la de la Tundra), con más bocas de 3 filas y con algo que evitar en más pilares
 function cases.escala()
     local J, Zones, Level = require 'libs/json', require 'src/flappy/Zones', require 'src/world/level/Level'
-    local SAFE = { flapcharge = true, apple = true, cage = true, mote = true, crackwall = true, extralife = true, whiteout = true }
+    local SAFE = { flapcharge = true, apple = true, cage = true, mote = true, crackwall = true, extralife = true, whiteout = true, exitgate = true }
+    -- (cuenta el camino PRINCIPAL: el usuario, 2026-12-23, quiso más suaves las rutas de las jaulas del Océano; de ellas cuida `premios`)
     local function measure(id)
         local d = J.decode(love.filesystem.read(Zones.path(id)))
         local lv, n, narrow = Level.new(Zones.path(id)), 0, 0
+        local prize = {}
+        for _, B in ipairs(routeBands(lv)) do if B.opt.prize > 0 then prize[#prize + 1] = B end end
+        local function aside(e)
+            for _, B in ipairs(prize) do if e.col >= B.c0 and e.col <= B.c1 and e.row >= B.opt.r0 and e.row <= B.opt.r1 then return true end end
+        end
         for _, e in ipairs(d.entities) do
-            if not SAFE[e.type] then n = n + 1 end
+            if not SAFE[e.type] and not aside(e) then n = n + 1 end
             -- (un barco dispara unas dos veces mientras se le pasa: su casco y un disparo de más; las olas, una por cada 11 columnas)
             if e.type == 'gunboat' then n = n + 1 elseif e.type == 'swell' then n = n - 1 + (e.props.corner.col - e.col) / 11 end
             -- (el granizo de una ventisca: los que caen mientras se cruza, que sopla la mitad del tiempo)
@@ -1043,7 +1102,7 @@ function cases.migrar()
            tostring(d and d.wallet), tostring(d and d.version), tostring(kept), tostring(d4 and d4.wallet), tostring(fresh)))
 end
 
-local ORDER = { 'archivo', 'progreso', 'zonas', 'premios', 'desierto', 'taiga', 'tundra', 'oceano', 'escala', 'comida', 'musica', 'partida', 'motas', 'nota', 'premio', 'jaulas', 'inventario', 'regalos', 'monedero', 'tienda', 'migrar' }
+local ORDER = { 'archivo', 'progreso', 'zonas', 'premios', 'rejas', 'desierto', 'taiga', 'tundra', 'oceano', 'escala', 'comida', 'musica', 'partida', 'motas', 'nota', 'premio', 'jaulas', 'inventario', 'regalos', 'monedero', 'tienda', 'migrar' }
 function love.load()
     local only = os.getenv('CASE')
     for _, name in ipairs(ORDER) do

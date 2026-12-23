@@ -243,6 +243,7 @@ v178: the balloon fish is 3 tiles wide and flies off (state `back`, `outDir` pac
 v194: new types `pinechopper`, `loglob` (the Taiga's boss) and a netPack for every `Dropper` (where its load landed) (Flappy only) (0.6.35).
 v195: new types `icespike`, `frostjet`, `iceshot`, `searchlight`, `whiteout`, `lightcrystal`, `snowlob`, `icebreaker` (the Tundra) and the damage cause `cold` (Flappy only) (0.6.41).
 v196: new types `swell`, `quarry`, `leapfish`, `waterspout`, `cannonball`, `gunboat`, `armatoste` (the Ocean) and the power-ups `racket` and `float` (Flappy only) (0.6.44).
+v197: new types `exitgate` and `junklob`; `armatoste` packs 8 more numbers (its duel) (0.6.45).
 v193: new types `snowbranch`, `resin`, `logchute`, `sawblade` (Flappy only, same reason as v190) (0.6.32).
 v192: the damage source `sink` shifts the encoded registry; stronger `sandstorm` and `sandfall` pushes (predicted) (0.6.30).
 v191: new types `sandblaster`, `sandshot` (the Desert's boss) and a 4th field, `fake`, in `glowbomb`'s netPack (Flappy only) (0.6.28).

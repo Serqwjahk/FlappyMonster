@@ -144,7 +144,8 @@ function Boss:init()
     self:initBoss()
 end
 
-function Boss:startFight(nPlayers)
+-- La vida con la que empieza (o sigue, en otra parte de la pelea): la suya, por los jugadores y la dificultad
+function Boss:scaleHp(nPlayers)
     local p = self.props
     local hp, hpPer = self:fightHp()
     self.hpMax = (hp or 1) + (hpPer or 0) * math.max(0, (nPlayers or 1) - 1)
@@ -154,6 +155,10 @@ function Boss:startFight(nPlayers)
     if p.fixedHp then k = 1 end                                        -- (el evento: la misma en todas las dificultades)
     self.hpMax = math.max(1, math.floor(self.hpMax * k + 0.5))
     self.hp    = self.hpMax
+end
+
+function Boss:startFight(nPlayers)
+    self:scaleHp(nPlayers)
     self.inv   = 0
     self.state, self.deadTimer = 'fight', 0
     self:onFightStart(nPlayers or 1)

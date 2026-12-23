@@ -84,6 +84,7 @@
     {"type":"cage","col":57,"row":9,"props":{"minCharge":1,"gift":"none"}},
     {"type":"cage","col":209,"row":2,"props":{"minCharge":2,"gift":"none"}},
     {"type":"cage","col":364,"row":10,"props":{"minCharge":3,"gift":"decoy"}},
+    {"type":"exitgate","col":210,"row":4,"props":{"rows":4}},
     {"type":"mote","col":24,"row":4,"props":{}},
     {"type":"mote","col":25,"row":3,"props":{}},
     {"type":"mote","col":26,"row":1,"props":{}},

@@ -57,6 +57,8 @@
     {"type":"cage","col":92,"row":2,"props":{"minCharge":2,"gift":"none"}},
     {"type":"cage","col":143,"row":2,"props":{"minCharge":2,"gift":"magnet_all"}},
     {"type":"cage","col":201,"row":2,"props":{"minCharge":1,"gift":"none"}},
+    {"type":"exitgate","col":146,"row":4,"props":{"rows":4}},
+    {"type":"exitgate","col":205,"row":4,"props":{"rows":4}},
     {"type":"mote","col":59,"row":7,"props":{}},
     {"type":"mote","col":60,"row":7,"props":{}},
     {"type":"mote","col":61,"row":8,"props":{}},

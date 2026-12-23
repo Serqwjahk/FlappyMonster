@@ -1144,6 +1144,50 @@ function cases.lanzarredes_techo()
            snagAfter1, minY, pillarBottom, tostring(spent), minY2, tostring(clean), waitBefore, firedAt or -1, NL.T.FIRST, tostring(fair and true or false)))
 end
 
+-- LA REJA DE SALIDA (mechanisms/exitgate.lua; el usuario, 2026-12-23: por detrás se abría la jaula sin pasar por su camino): una cornisa de
+-- piedra (fila 5, columnas 10 a 30) con una jaula en la 28 y la reja en la 30
+function cases.reja()
+    local function route()
+        local lv = stage(60, nil, nil, true, { { type = 'cage', col = 28, row = 2, props = { minCharge = 1 } },
+                                               { type = 'exitgate', col = 30, row = 4, props = { rows = 4 } } })
+        for c = 10, 30 do lv:setTileRaw(c, 5, 1) end
+        return lv, lv.liveEntities[1], lv.liveEntities[2]
+    end
+    -- por detrás: ni la ráfaga llega a la jaula ni él entra; la reja sigue cerrada
+    local lv, cage, gate = route()
+    local pa = player(lv, 34 * T, 2.4 * T)
+    stub.state.left = true
+    step(lv, 0.1, function() hover(pa, 2.4 * T) end)
+    clearInput()
+    pa.facing = -1
+    shoot(lv, pa, 5, 2.4 * T)
+    local held = cage.state == 'closed' and #(pa.bursts or {}) == 0
+    stub.state.left = true
+    step(lv, 2, function() hover(pa, 2.4 * T) end)
+    clearInput()
+    local out = pa.x > gate.x1 and gate:isSolidBody()
+    -- por debajo de la piedra, a la altura de la reja: no cuenta
+    local lv2, cage2, gate2 = route()
+    local pb = player(lv2, 28 * T, 8 * T)
+    step(lv2, 1, function() hover(pb, 8 * T) end)
+    local under = gate2:isSolidBody()
+    -- por dentro: al llegar al final se abre sola, la jaula se abre como siempre, se sale, y no se cierra más
+    local lv3, cage3, gate3 = route()
+    local pc = player(lv3, 20 * T, 2.4 * T)
+    step(lv3, 0.5, function() hover(pc, 2.4 * T) end)
+    local early = gate3:isSolidBody()
+    pc.facing = 1
+    shoot(lv3, pc, 1, 2.4 * T)
+    local freed = cage3.state == 'open'
+    stub.state.right = true
+    step(lv3, 3, function() hover(pc, 2.4 * T) end)
+    clearInput()
+    local passed = pc.x > gate3.x1 and not gate3:isSolidBody() and pc.hp == pc.hpMax
+    check('reja', held and out and under and early and freed and passed,
+          ('por detrás: la ráfaga se para en ella=%s, no se entra=%s; por debajo de la piedra no se abre=%s; por dentro: lejos sigue cerrada=%s, la jaula se abre=%s, y se sale sin daño=%s'):format(
+           tostring(held), tostring(out), tostring(under), tostring(early), tostring(freed), tostring(passed)))
+end
+
 function cases.muro()
     -- muro de 7 casillas de alto (filas 3..9) en la columna 12, carga mínima 3
     local lv = stage(40, nil, nil, true, { { type = 'crackwall', col = 12, row = 9, props = { minCharge = 3, rows = 7 } } })
@@ -2531,7 +2575,7 @@ function cases.flotador()
     check('flotador', ok and pa.hp == pa.hpMax - 1, ('rebotes en 4 s: %s; sin fondo que rebote (el Valle), quita 1=%s'):format(table.concat(out, ', '), tostring(pa.hp == pa.hpMax - 1)))
 end
 
-local ORDER = { 'aleteo', 'ventana', 'pilar', 'fondo', 'soporte', 'reaparece', 'exclusivo', 'normal', 'carga', 'ataque', 'jaula', 'lanzarredes', 'lanzarredes_techo', 'muro', 'lodo', 'hundirse', 'burbuja', 'explosion', 'movedizas', 'tormenta', 'racha', 'cortina', 'suave', 'espejismo', 'nieve', 'resina', 'goteron', 'serreria', 'paraguas', 'jabon', 'nieve_honda', 'hielo', 'pinchos', 'costra', 'ventisca', 'granizo', 'foco', 'senuelo', 'carga_plena', 'tundra_apoyada', 'mar', 'pez', 'tromba', 'barco', 'espuma', 'raqueta', 'flotador', 'liana', 'farol', 'powerups', 'etapa', 'etapa_arriba', 'motas', 'cargas' }
+local ORDER = { 'aleteo', 'ventana', 'pilar', 'fondo', 'soporte', 'reaparece', 'exclusivo', 'normal', 'carga', 'ataque', 'jaula', 'lanzarredes', 'lanzarredes_techo', 'muro', 'reja', 'lodo', 'hundirse', 'burbuja', 'explosion', 'movedizas', 'tormenta', 'racha', 'cortina', 'suave', 'espejismo', 'nieve', 'resina', 'goteron', 'serreria', 'paraguas', 'jabon', 'nieve_honda', 'hielo', 'pinchos', 'costra', 'ventisca', 'granizo', 'foco', 'senuelo', 'carga_plena', 'tundra_apoyada', 'mar', 'pez', 'tromba', 'barco', 'espuma', 'raqueta', 'flotador', 'liana', 'farol', 'powerups', 'etapa', 'etapa_arriba', 'motas', 'cargas' }
 function love.load()
     local only = os.getenv('CASE')
     if os.getenv('SEED') then math.randomseed(tonumber(os.getenv('SEED'))) end
