@@ -9,6 +9,8 @@
 --   sinchart   sin notas: acaba enseguida, sin castigo (nadie se queda esperando)
 --   poses      el monstruo: acertar pone la pose de su flecha, dejarla pasar la de fallo; cada una se avisa (online:
 --              rhythm_pose) y la de otro jugador se guarda (R.remotePose)
+--   notas      las cuatro valoraciones (perfecto, bien, mal, fatal) y sus bordes (src/ui/RhythmJudge.lua)
+--   entrada    la cola de pulsaciones (src/ui/RhythmInput.lua): cada tecla, botón y dedo cuenta; WASD; la palanca que tiembla
 --   jugadores  (informa) jugadores simulados con distinto error de tiempo: % que falla y % que noquea por dificultad
 --   tools/tests/run.sh rhythm_duel   (CASE=nombre)
 io.stdout:setvbuf('no')
@@ -182,6 +184,38 @@ function CASES.vacio()
     for l = 1, 4 do R.press(l) end
     check('vacio', c.meter == m and c.misses == 0, 'pulsar sin nota no castiga')
 end
+function CASES.notas()                       -- las cuatro valoraciones y sus bordes
+    local J = require 'src/ui/RhythmJudge'
+    local ok = true
+    for _, c in ipairs({ { 0, 'perfect', 1 }, { 0.045, 'perfect', 1 }, { -0.046, 'good', 1 }, { 0.09, 'good', 1 },
+                         { 0.091, 'bad', 0.5 }, { -0.135, 'bad', 0.5 }, { 0.136, 'awful', 0.25 }, { 0.16, 'awful', 0.25 } }) do
+        local n, v = J.rate(c[1]); ok = ok and n == c[2] and v == c[3]
+    end
+    check('notas', ok and J.rate(0.161) == nil, 'perfecto / bien / mal / fatal / fuera')
+end
+function CASES.entrada()
+    local I = require 'src/ui/RhythmInput'
+    local pad = {}
+    local isPad = Input.isPad
+    Input.isPad = function(j) return j == pad end
+    local function lanes() local s = ''; for _, p in ipairs(I.take()) do s = s .. p.lane end; return s end
+    I.clear()
+    I.key('left'); I.key('a'); I.key('d'); I.key('s'); I.key('w'); I.key('j')
+    check('entrada', lanes() == '11423', 'dos teclas del mismo carril cuentan las dos; WASD bien; J no es nada')
+    I.button(pad, 'a'); I.button(pad, 'b'); I.button(pad, 'x'); I.button(pad, 'y'); I.button({}, 'a')
+    check('entrada', lanes() == '2413', 'botones por su posición; lo que no es un mando, nada')
+    for _, v in ipairs({ 0.4, 0.55, 0.45, 0.52, 0.2, 0.6 }) do I.axis(pad, 'leftx', v) end
+    check('entrada', lanes() == '44', 'palanca temblando junto al umbral: una pulsación por empujón')
+    I.touch('a', WINDOW_W * 0.1, 50); I.touch('b', WINDOW_W * 0.1, 600); I.touch('c', WINDOW_W * 0.9, 300); I.touch('d', -20, 300)
+    check('entrada', lanes() == '1141', 'cada dedo cuenta, en toda la altura; en la banda, el carril de su lado')
+    local real, now = love.timer.getTime, 100
+    love.timer.getTime = function() return now end
+    I.key('left'); now = now + 0.05; I.key('up'); now = now + 0.07
+    local got = I.take()
+    love.timer.getTime = real
+    check('entrada', #got == 1 and got[1].lane == 3 and math.abs(got[1].age - 0.07) < 1e-6, 'lo de hace más de 0,1 s se tira; lo demás dice su edad')
+    Input.isPad = isPad
+end
 local function gauss(s) return s * math.sqrt(-2 * math.log(1 - math.random())) * math.cos(2 * math.pi * math.random()) end
 function CASES.jugadores()
     math.randomseed(1101)
@@ -225,7 +259,7 @@ end
 function love.load()
     if os.getenv('SHOT') then CASES.shot(); love.event.quit(0); return end
     local only = os.getenv('CASE')
-    for _, name in ipairs({ 'chart', 'facil', 'perfecto', 'nada', 'margen', 'vacio', 'revive', 'sinchart', 'poses', 'jugadores' }) do
+    for _, name in ipairs({ 'chart', 'facil', 'perfecto', 'nada', 'margen', 'vacio', 'revive', 'sinchart', 'poses', 'notas', 'entrada', 'jugadores' }) do
         if not only or only == name then CASES[name]() end
     end
     print(fails == 0 and 'RESULTADO: OK' or ('RESULTADO: ' .. fails .. ' FALLOS'))
