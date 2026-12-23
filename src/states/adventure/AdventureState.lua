@@ -86,6 +86,7 @@ end
 function AdventureState:enter(args)
     HitStop.reset()                                -- (sin un hit-stop a medias de otra partida)
     args = args or {}
+    if not args.demo then RhythmDuel.reset() end
     if not args.demo then require('src/audio/Hurry').reset(self) end      -- (reintentar: la música a su velocidad)
     self.enterArgs = args                         -- (REINTENTAR desde la pausa: el mismo nivel con lo mismo — retryNow —)
     -- DEMO (el fondo de los menús, src/ui/menu/MenuScene.lua): el nivel de verdad, jugado por un bot
@@ -326,6 +327,7 @@ function AdventureState:pause() if self.bossTest then self.bossTest:pause(true) 
 -- Al volver de la pausa la música sigue donde estaba (no se reinicia)
 function AdventureState:resume()
     require('src/ui/RhythmInput').clear()          -- (la pulsación que cierra la pausa no es una nota del duelo de ritmo)
+    TouchControls.clearTaps()
     if self.bossTest then self.bossTest:pause(false) end
     if not Sound.resumeAll() then Sound.playMusic('level') end
 end

@@ -9,6 +9,9 @@
 --              una diagonal abajo-izq da agachado + izquierda
 --   correr     (0.5.352) la cruceta A FONDO a un lado corre; en el brazo, anda; en los niveles Flappy no corre; a
 --              fondo + el salto a la vez, las dos cosas
+--   toques     (0.6.16) ningún salto perdido con el dedo: un toque más corto que un fotograma salta, y tocar con otro
+--              dedo mientras el primero sigue puesto, también; mantener no repite; fuera del nivel no se guarda
+--   pulsadas   (0.6.16) lo mismo con teclas y botones (input.lua: Input.event)
 -- Cada pantalla, con la vista PANORÁMICA de un jugador (src/ui/View.lua: el ancho lógico sigue a la pantalla; los
 -- controles van encima del juego) y con la FIJA a 1280×720 (en línea: bandas negras). La rejilla, la panorámica.
 -- Guarda <save>/touch_layout.png: una rejilla con cada pantalla (bandas negras,
@@ -173,6 +176,55 @@ function love.load()
         check('propia', okC and okA, 'la disposición propia pone cada botón en su sitio, con su tamaño y la opacidad' .. (#why > 0 and (': ' .. table.concat(why, ', ')) or ''))
         check('propia_zonas', okZ, 'cada botón responde donde está ahora (no donde estaba); la cruceta a los dos lados')
         check('colocar', okL, 'colocados: dentro, bajo la franja del HUD y sin pisarse')
+    end
+    -- TOQUES: los eventos (TC.tap) y los dedos puestos (love.touch), como en el juego
+    do
+        local fingers = {}
+        local realG, realP, realD = love.touch.getTouches, love.touch.getPosition, love.graphics.getDimensions
+        love.touch.getTouches = function() local l = {}; for id in pairs(fingers) do l[#l + 1] = id end; return l end
+        love.touch.getPosition = function(id) return fingers[id][1], fingers[id][2] end
+        love.graphics.getDimensions = function() return 1280, 720 end
+        local L = TC.layout(1280, 720)
+        local VP = Input.VirtualPad
+        local function frame(on) VP.pressed = {}; TC.update(on ~= false, nil, true); return VP.pressed.jump == true end
+        frame()
+        TC.tap(L.jumpX, L.jumpY)                                   -- (tocó y soltó entre dos fotogramas: ya no hay dedo)
+        check('toques', frame() and not frame(), 'un toque más corto que un fotograma salta, una vez')
+        fingers.a = { L.jumpX, L.jumpY }; TC.tap(L.jumpX, L.jumpY)
+        local one, held = frame(), frame()
+        fingers.b = { L.jumpX + 20, L.jumpY }; TC.tap(L.jumpX + 20, L.jumpY)
+        check('toques', one and not held and frame() and not frame(), 'otro dedo con el primero puesto salta; mantener no repite')
+        fingers = {}
+        frame(); TC.tap(L.padX, L.padY + L.padW * 0.36); frame()
+        check('toques', VP.pressed.crouch == true and not VP.pressed.jump, 'un toque corto en ABAJO de la cruceta: abajo')
+        TC.tap(L.jumpX, L.jumpY); frame(false)
+        check('toques', not frame(), 'tocar con los controles apagados no salta después')
+        love.touch.getTouches, love.touch.getPosition, love.graphics.getDimensions = realG, realP, realD
+    end
+    -- PULSADAS: input.lua de verdad, con un teclado simulado
+    do
+        local I = require 'input'
+        local down = {}
+        local realK = love.keyboard.isDown
+        love.keyboard.isDown = function(k) return down[k] == true end
+        I.load(); I.update(1 / 60)
+        I.event('key:space'); I.update(1 / 60)
+        local short = I.pressed('jump') and I.pressed('flap')
+        I.update(1 / 60)
+        check('pulsadas', short and not I.pressed('jump'), 'una tecla pulsada y soltada en el mismo fotograma cuenta, una vez')
+        down.space = true; I.event('key:space'); I.update(1 / 60)
+        local a = I.pressed('jump'); I.update(1 / 60)
+        check('pulsadas', a and not I.pressed('jump'), 'mantenida no repite')
+        down.space = nil; down.down = true; I.event('key:down'); I.update(1 / 60); I.update(1 / 60)
+        I.event('key:s'); down.s = true; I.update(1 / 60)
+        check('pulsadas', I.pressed('crouch'), 'otra tecla de la misma acción con la primera puesta cuenta')
+        I.update(1 / 60); I.event('key:return'); I.update(1 / 60)
+        check('pulsadas', not I.pressed('confirm'), 'los menús, como siempre')
+        I.setSwapAB(true); I.event('button:a'); I.update(1 / 60)
+        local sw = I.pressed('jump')
+        I.setSwapAB(false); I.update(1 / 60)
+        check('pulsadas', sw, 'con A / B al revés, el botón que salta es el otro')
+        love.keyboard.isDown = realK
     end
     canvas:newImageData():encode('png', 'touch_layout.png')
     print('captura: ' .. love.filesystem.getSaveDirectory() .. '/touch_layout.png')

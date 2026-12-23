@@ -11,6 +11,13 @@ is the screen shape, the input device and how updates reach the device.
 Actions (`input.lua`): `move_left`, `move_right`, `jump`, `crouch`, `light` (levels); `nav_up/down/left/right`,
 `confirm`, `back`, `pause`, `resume` (menus); `flap` (Flappy mode). The game uses the Nintendo layout natively (on an Xbox pad A / B are swapped: a known open item).
 
+**No lost presses** (0.6.16): `jump`, `flap`, `crouch`, `grab`, `light` and `special` also count from LÖVE's EVENTS
+(`game.lua` → `Input.event`), not only from how the key is at each frame. Before, a press shorter than one frame (slow
+devices, a quick tap) was lost, and a second key of the same action did nothing while the first was held. On the touch
+screen a finger that lands and lifts between two frames presses its button too (`TouchControls.tap`, stale after
+0.1 s, not on the pause button nor from the pause menu). Menus and sticks stay polled. The event and the polled edge fall
+in the same frame, so a normal press is never doubled. Harness `touch_layout` (`toques`, `pulsadas`).
+
 ## Details
 
 - The game draws in a LOGICAL resolution: height 720, width `WINDOW_W` = 720 ×

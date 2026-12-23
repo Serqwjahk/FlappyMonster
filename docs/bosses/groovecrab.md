@@ -259,6 +259,9 @@ Friday Night Funkin' style. The player stands still, invulnerable; the crab keep
 
 **Result:** a meter starts at 50 %; hits and misses are scaled so "empties below" is the break-even accuracy, whatever the note count. Empty: the duel ends, −1 HP (at most 1 per duel). From "Hit from": he loses 1 HP right away, ONE PER PLAYER who did it (two players → −2; `GC:duelHit`, kind `duel`: no knockout, not counted as a stunned hit). Until 0.5.148 it knocked him out for one free hit, lost if you were far from him. In between: nothing.
 
+**Feedback** (0.6.16): a BAD or AWFUL also says which side it fell on, LATE or EARLY (`c.side`), so the player knows how to
+correct; when the duel ends, the ACCURACY stays on screen 2.5 s (`R.result`), even if the boss is already gone.
+
 **Sync:** judged against the music's real position (`Sound.musicPosition`), falling back to `songT`. Settings → AUDIO has a rhythm delay (±300 ms) for audio latency, by hand or MEASURED: CALIBRATE RHYTHM plays 20 clicks (one track, 100 BPM, 4 of lead-in), the player taps 16, and the median error is saved; fewer than 12 taps or too uneven (median deviation above 40 ms) changes nothing, and neither does a delay above 250 ms (near half a click it cannot tell late from early).
 
 **Single player, server, client:** the freeze comes from the song clock through `freezesPlayers` (`BossZones.frozenAt`): same in all three. **The judging is the exception to the rule that the server decides:** each client plays against its own music and sends `rhythm_result` (a modified client could fake it, accepted). Each player's good result is one hit. No result: nothing happens.

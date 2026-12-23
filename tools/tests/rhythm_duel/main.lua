@@ -8,6 +8,8 @@
 --   vacio      pulsar sin nota cerca no castiga; con una cerca, medio fallo
 --   rebote     la tecla que rebota justo tras acertar no castiga
 --   aporrear   pulsar las cuatro sin parar nunca gana, en ninguna dificultad
+--   aviso      TARDE / PRONTO en los MAL y FATAL; al acabar, el resultado con su precisión un rato a la vista
+--   compas     el retardo medido adelanta la música y los pitidos de los niveles al compás (BeatClock), no su reloj
 --   carriles   dónde va cada flecha, con el dedo y sin él
 --   medio      la pulsación se juzga medio fotograma antes del reloj
 --   pausa      con el menú de pausa abierto (online) las flechas no tocan notas
@@ -285,6 +287,45 @@ function CASES.ultima()
     end
     check('ultima', c.hits == 1 and result ~= nil and c.misses == 0, 'la última, tarde y pasado el final: cuenta')
 end
+function CASES.aviso()                       -- hacia qué lado corregir, y el resultado a la vista al acabar
+    for _, k in ipairs({ { 0.11, 'late' }, { -0.11, 'early' }, { 0.15, 'late' }, { 0.03, nil }, { -0.08, nil } }) do
+        local c, n = at(1)
+        R.press(n.lane, n.t + k[1])
+        check('aviso', c.side == k[2], ('a %+.0f ms: %s'):format(k[1] * 1000, tostring(c.side)))
+    end
+    local r, c = play('normal', function(n) return n.t end)
+    local res = R.result()
+    check('aviso', res and res.acc == r.acc and res.msg == 'rhythm.ko', 'al acabar: el resultado con su precisión')
+    for _ = 1, 30 do R.update(DT, { bossZones = {} }, nil) end
+    check('aviso', R.current() == nil and R.result() ~= nil, 'sigue a la vista medio segundo después de quitarse el duelo')
+    for _ = 1, 180 do R.update(DT, { bossZones = {} }, nil) end
+    check('aviso', R.result() == nil, 'y luego se va')
+end
+function CASES.compas()                      -- el retardo medido adelanta la música y los pitidos, no el reloj del nivel
+    local BC = require 'src/world/systems/BeatClock'
+    local S = require 'src/core/Settings'
+    local keep, realS = S.rhythmOffset, Sound
+    local function run(ms)
+        S.rhythmOffset = ms
+        local syncs, beeps = {}, {}
+        local lv = { beat = { t = 0, period = 4, base = 4, start = 'pink' }, bossZones = {}, canBreak = false }
+        Sound = setmetatable({ syncMusic = function(_, t, tol) syncs[#syncs + 1] = { t - lv.beat.t, tol } end,
+                               musicPosition = function() return 'level', 0 end,
+                               play = function(id) beeps[#beeps + 1] = { id, lv.beat.t } end }, { __index = realS })
+        local st = {}
+        for _ = 1, 60 * 5 do BC.update(lv, DT); BC.audio(lv, st, DT) end
+        Sound = realS
+        return syncs, beeps, lv.beat.t
+    end
+    local s0, b0, t0 = run(0)
+    check('compas', s0[1][1] == 0 and s0[1][2] == BC.SYNC_TOL and #b0 == 4 and math.abs(b0[4][2] - 4) < 0.02, 'sin retardo, como siempre')
+    local s1, b1, t1 = run(200)
+    check('compas', math.abs(s1[1][1] - 0.2) < 1e-6 and s1[1][2] < 0.01 and s1[2][2] == BC.SYNC_TOL, 'con 200 ms, la música va 200 ms por delante')
+    check('compas', #b1 == 4 and math.abs(b1[4][2] - 3.8) < 0.02 and t1 == t0, 'y los pitidos; el reloj del nivel, igual')
+    local s2, b2 = run(-100)
+    check('compas', math.abs(s2[1][1] + 0.1) < 1e-6 and #b2 == 4 and math.abs(b2[4][2] - 4.1) < 0.02, 'con -100 ms, por detrás')
+    S.rhythmOffset = keep
+end
 function CASES.carriles()
     local TC = require 'src/ui/TouchControls'
     local vis = TC.visible
@@ -415,6 +456,7 @@ function CASES.shot()
         love.graphics.setCanvas(cv)
         love.graphics.clear(0.35, 0.5, 0.7, 1)
         R.drawDim()
+        c.side = 'late'; c.text = 'rhythm.bad'
         R.draw({ { me = true }, { id = 2, color = { 1, 0.3, 0.3 } }, { id = 3, color = { 0.3, 1, 0.4 } } })
         if touch then Input.isMobile = true; require('src/ui/CornerButtons').drawPause() end
         love.graphics.setCanvas()
@@ -425,7 +467,7 @@ end
 function love.load()
     if os.getenv('SHOT') then CASES.shot(); love.event.quit(0); return end
     local only = os.getenv('CASE')
-    for _, name in ipairs({ 'chart', 'facil', 'perfecto', 'nada', 'margen', 'valor', 'vacio', 'rebote', 'aporrear', 'carriles', 'medio', 'pausa', 'ultima', 'revive', 'sinchart', 'poses', 'notas', 'entrada', 'calibrar', 'jugadores' }) do
+    for _, name in ipairs({ 'chart', 'facil', 'perfecto', 'nada', 'margen', 'valor', 'vacio', 'rebote', 'aporrear', 'aviso', 'compas', 'carriles', 'medio', 'pausa', 'ultima', 'revive', 'sinchart', 'poses', 'notas', 'entrada', 'calibrar', 'jugadores' }) do
         if not only or only == name then CASES[name]() end
     end
     print(fails == 0 and 'RESULTADO: OK' or ('RESULTADO: ' .. fails .. ' FALLOS'))

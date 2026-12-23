@@ -189,6 +189,10 @@ and the clock (animated tiles are detected and stay live by themselves); if its 
   `beepSwitch` on beat 1 (pitch × the hurry rate), and ties the level music to the clock (`Sound.syncMusic`, 0.05 s
   tolerance every 0.5 s; online this replaces the generic tick-based sync). Sounds: `tools/sounds/beep_blocks.py`
   (2290 Hz sine, 70 ms; a crystal clink).
+- **Audio delay** (0.6.16): on a device whose sound arrives late (Bluetooth), the beeps and the level music play AHEAD by
+  `Settings.rhythmOffset` (the RHYTHM SYNC option, or measured with CALIBRATE RHYTHM), so they are heard with the switch
+  that is seen. The clock itself never moves: collisions and the online game are identical. Harness `rhythm_duel`, case
+  `compas`. Never checked by ear.
 - **The warning** (the user, 2026-11-14): on each warning beep, for `BLINK` (0.18 s of music) every Beep Block is drawn
   with its WARNING look (`warnLook` in the tile def: `beep_<colour>_warn.png` / `beep_<colour>_x_warn.png`, from
   `make_beep_blocks.py`): a MIX of the two states — the solid one keeps its full dark frame with a light checker on

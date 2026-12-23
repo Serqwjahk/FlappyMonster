@@ -22,6 +22,8 @@ local R = {}
 local cur                                   -- el duelo en curso
 local chartData
 local sprites
+local result                                -- el último duelo jugado: { msg, acc, t = s que le quedan a la vista }
+local RESULT_T = 2.5
 local wasBlocked = false                    -- el fotograma anterior estaba el menú de pausa abierto (`blocked` en R.update)
 local BOUNCE = 0.06                         -- s tras acertar en que la misma flecha no castiga (teclas gastadas que rebotan)
 local SPLASH_T = 0.16                       -- s del impacto al acertar
@@ -67,6 +69,7 @@ function R.start(boss, info, diff, playing)
     local notes = R.build(boss, cfg.chart, info.bar, info.bars)
     local n = math.max(1, #notes)
     local lose = SWING / n
+    result = nil
     cur = { diff = diff, boss = boss, bar = info.bar, bars = info.bars, cfg = cfg, notes = notes, n = n, first = 1, meter = 50,
             lose = lose, gain = lose * (1 - cfg.failAt) / cfg.failAt, hits = 0, misses = 0, score = 0, strays = 0, hitAt = {}, playing = playing, remote = {},
             clock = boss.songT or 0, endT = (info.bar + info.bars) * boss.BAR, lit = { 0, 0, 0, 0 }, hit = { 0, 0, 0, 0 }, text = nil, textT = 0 }
@@ -104,7 +107,8 @@ function R.hides(level, x, y)
     return cur ~= nil and cur.boss.duelLive ~= nil and cur.boss:duelLive()
         and require('src/world/systems/BossZones').frozenAt(level, x, y) == true
 end
-function R.reset() cur = nil; wasBlocked = false; RhythmInput.clear() end
+function R.result() return result end
+function R.reset() cur, result = nil, nil; wasBlocked = false; RhythmInput.clear() end
 
 -- El reloj: la posición real de la música si suena (y cuadra con el del jefe); si no, el del jefe
 local function audioTime(c)
@@ -159,6 +163,7 @@ function R.press(lane, t)
             c.meter = math.min(100, c.meter + v * c.gain - (1 - v) * c.lose)
             setPose(c, lane, true)
             c.text, c.textT = 'rhythm.' .. name, 0.5
+            c.side = (v < 1 or name == 'bad') and (t > n.t and 'late' or 'early') or nil      -- (hacia dónde corregir)
             return true
         end
     end
@@ -182,6 +187,11 @@ end
 -- `blocked`: el menú de pausa está abierto (online el duelo sigue detrás): las pulsaciones son del menú, también la que
 -- lo cierra. Es un argumento, no un estado: así no se queda puesto al salir de la partida
 function R.update(dt, level, who, report, press, onPose, blocked)
+    -- (el resultado sigue a la vista aunque el jefe ya haya quitado el duelo: en un jugador lo quita al momento)
+    if result then
+        result.t = result.t - dt
+        if result.t <= 0 then result = nil end
+    end
     local boss, info
     for _, z in ipairs(level and level.bossZones or {}) do
         for _, b in ipairs(z.bosses or {}) do
@@ -237,7 +247,7 @@ function R.update(dt, level, who, report, press, onPose, blocked)
                 c.misses = c.misses + 1
                 c.meter = c.meter - c.lose
                 setPose(c, n.lane, false)
-                c.text, c.textT = 'rhythm.miss', 0.5
+                c.text, c.textT, c.side = 'rhythm.miss', 0.5, nil
             else break end
         end
         local endless = boss.duelOnly and boss:duelOnly()            -- (nivel de prueba: toda la canción, aunque se vacíe)
@@ -246,6 +256,7 @@ function R.update(dt, level, who, report, press, onPose, blocked)
             c.done, c.failed = true, c.meter <= 0
             c.acc = math.max(0, math.min(1, (c.score - 0.5 * c.strays) / c.n))
             c.ko = not c.failed and c.acc >= c.cfg.koAt
+            result = { msg = c.failed and 'rhythm.fail' or (c.ko and 'rhythm.ko' or 'rhythm.ok'), acc = c.acc, t = RESULT_T }
             logLine(c, 'acaba')
             if report then report(c.bar, c.acc, c.failed) end
         end
@@ -334,9 +345,33 @@ local function drawCast(c, cast, x, feet)
     love.graphics.setColor(1, 1, 1, 1)
 end
 
+local function centered(text, cx, y, r, gr, b)
+    local g = love.graphics
+    g.setColor(0, 0, 0, 0.85)
+    g.printf(text, cx - 298, y + 2, 600, 'center')
+    g.setColor(r, gr, b, 1)
+    g.printf(text, cx - 300, y, 600, 'center')
+end
+local function drawResult()
+    local L = require 'src/core/Lang'
+    local cx = math.floor(WINDOW_W / 2)
+    love.graphics.setFont(FONT_BIG)
+    centered(L(result.msg), cx, 200, 1, 0.95, 0.4)
+    love.graphics.setFont(FONT_MED)
+    centered(L('rhythm.accuracy', { n = math.floor(result.acc * 100 + 0.5) }), cx, 246, 1, 1, 1)
+end
+
 function R.draw(cast)
     local c = cur
-    if not c then return end
+    if not c then
+        if result then
+            local font = love.graphics.getFont()
+            drawResult()
+            love.graphics.setColor(1, 1, 1, 1)
+            love.graphics.setFont(font)
+        end
+        return
+    end
     load()
     local g = love.graphics
     local font = g.getFont()
@@ -410,18 +445,16 @@ function R.draw(cast)
     local L = require 'src/core/Lang'
     g.setFont(FONT_MED)
     local msg
-    if c.empty then msg = nil
-    elseif c.done then msg = c.failed and 'rhythm.fail' or (c.ko and 'rhythm.ko' or 'rhythm.ok')
+    if c.empty or c.done then msg = nil
     elseif c.clock < c.bar * c.boss.BAR then msg = 'rhythm.ready'
     elseif not c.playing then msg = 'rhythm.watch'
     elseif c.textT > 0 then msg = c.text end
     if msg then
         local ty = wide and y0 + mh + 30 or y0 + 70                        -- (con el dedo, bajo el medidor)
-        g.setColor(0, 0, 0, 0.85)
-        g.printf(L(msg), cx - 298, ty + 2, 600, 'center')
-        g.setColor(1, 0.95, 0.4, 1)
-        g.printf(L(msg), cx - 300, ty, 600, 'center')
+        centered(L(msg), cx, ty, 1, 0.95, 0.4)
+        if msg == c.text and c.side then centered(L('rhythm.' .. c.side), cx, ty + 24, 1, 0.6, 0.45) end
     end
+    if c.done and result then drawResult() end
     g.setColor(1, 1, 1, 1)
     g.setFont(font)
 end

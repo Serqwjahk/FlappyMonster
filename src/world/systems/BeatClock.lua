@@ -174,15 +174,23 @@ end
 -- ── Sonido (un jugador y el cliente; el servidor no suena) ───────────────────────────────────────────────────
 -- Los beeps y el golpe del cambio, por los instantes que el reloj cruzó desde la última llamada; y la música del
 -- nivel, atada al reloj. `st` = una tabla del estado (guarda lo suyo).
+-- RETARDO DEL SONIDO (0.6.16, Settings.rhythmOffset: el que mide CALIBRAR EL RITMO): lo que suena va por DELANTE del reloj
+-- lo que el aparato tarda en sacarlo, para que se oiga a la vez que se ve. El reloj no se toca: el mundo es el mismo
+-- en un jugador, el servidor y el cliente.
 function BeatClock.audio(level, st, dt)
     local bc = level.beat
     if not bc then return end
-    local prev = st.beatPrev
-    st.beatPrev = bc.t
-    if prev and bc.t > prev and bc.t - prev < 1 then
+    local S = package.loaded['src/core/Settings']
+    local off = (S and S.rhythmOffset or 0) / 1000 * (bc.rate or 1)     -- (en s de música)
+    local now, prev = bc.t + off, st.beatPrev
+    st.beatPrev = now
+    -- (al empezar, al volver a empezar la música o al cambiar el ajuste: la música, justo en su sitio)
+    if off ~= 0 and (not prev or now < prev or st.beatOff ~= off) then st.beatAlign = true end
+    st.beatOff = off
+    if prev and now > prev and now - prev < 1 then
         local beat = bc.period / BeatClock.BEATS
-        local k0, k1 = math.floor(prev / beat), math.floor(bc.t / beat)
-        for k = k0 + 1, k1 do
+        local k0, k1 = math.floor(prev / beat), math.floor(now / beat)
+        for k = math.max(1, k0 + 1), k1 do
             local i = k % BeatClock.BEATS                     -- (0 = el pulso 1 de la frase: el cambio)
             local pitch = bc.rate or 1                        -- (con la música acelerada, también más agudo)
             if i == 0 then Sound.play('beepSwitch', pitch)
@@ -190,9 +198,12 @@ function BeatClock.audio(level, st, dt)
         end
     end
     st.beatSyncT = (st.beatSyncT or 0) - (dt or 0)
-    if st.beatSyncT <= 0 then
+    if st.beatAlign and now >= 0 and Sound.musicPosition() then
+        st.beatAlign, st.beatSyncT = nil, BeatClock.SYNC_EVERY
+        Sound.syncMusic('level', now, 0.005)
+    elseif st.beatSyncT <= 0 then
         st.beatSyncT = BeatClock.SYNC_EVERY
-        Sound.syncMusic('level', bc.t, BeatClock.SYNC_TOL)
+        Sound.syncMusic('level', now, BeatClock.SYNC_TOL)
     end
 end
 

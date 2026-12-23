@@ -120,6 +120,19 @@ local STICK_DEBOUNCE = 0.15
 local AXIS_OF = { nav_left = { 'leftx', -1 }, nav_right = { 'leftx', 1 }, nav_up = { 'lefty', -1 }, nav_down = { 'lefty', 1 } }
 local suppress, releasedAt, clock = {}, {}, 0
 
+-- PULSACIONES POR EVENTOS (0.6.16): lo que manda en el nivel también cuenta por el evento de LÖVE (game.lua →
+-- Input.event), no solo por cómo está la tecla en cada fotograma: un toque más corto que un fotograma (aparatos lentos)
+-- se perdía, y otra tecla de la misma acción con la primera puesta no contaba. Los menús y las palancas, como siempre
+local FAST = { jump = true, flap = true, crouch = true, grab = true, light = true, special = true }
+local queued, fresh = {}, {}            -- acciones pulsadas: desde el último Input.update / en este fotograma
+function Input.event(source)            -- 'key:space', 'button:b'
+    for action in pairs(FAST) do
+        for _, c in ipairs(controls[action]) do
+            if c == source then queued[action] = true end
+        end
+    end
+end
+
 -- A / B al revés (opción, mandos de Xbox: el de abajo confirma y salta). Los rótulos no cambian: en esos mandos ya dicen A y B
 local swapped = false
 function Input.setSwapAB(on)
@@ -143,6 +156,7 @@ function Input.update(dt)
     if not player.joystick or not player.joystick:isConnected() then player.joystick = Input.firstPad() end
     player:update()
     clock = clock + (dt or 0)
+    fresh, queued = queued, {}
     local js = player.joystick
     local ax, ay = 0, 0
     if js and js:isConnected() and js:isGamepad() then ax, ay = js:getGamepadAxis('leftx'), js:getGamepadAxis('lefty') end
@@ -204,7 +218,7 @@ function Input.pressed(action)
         return true
     end
     if suppress[action] then return false end
-    return player:pressed(action) or repeatNow[action] == true
+    return player:pressed(action) or repeatNow[action] == true or fresh[action] == true
 end
 
 function Input.down(action)

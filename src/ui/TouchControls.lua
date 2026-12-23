@@ -210,6 +210,16 @@ function TC.read(L, touches, ex, run)
     return s
 end
 
+-- Un dedo que ACABA de tocar (game.lua, píxeles de pantalla). Con solo mirar los dedos puestos en cada fotograma, un
+-- toque más corto se perdía y el de un segundo dedo sobre el mismo botón no contaba (0.6.16)
+local taps = {}
+function TC.tap(x, y)
+    if #taps < 10 then taps[#taps + 1] = { x, y, love.timer.getTime() } end
+end
+function TC.clearTaps() taps = {} end                -- (al cerrar la pausa: ese toque era del menú)
+local TAP_ACTION = { j = 'jump', d = 'crouch', f = 'light', u = 'grab', x = 'special' }
+local TAP_STALE = 0.1                                -- s: los de antes (el nivel no leía) no cuentan
+
 -- Cada frame: lee los dedos y pone las acciones del jugador. `active` = el
 -- estado quiere controles (nivel en marcha, no muerto / espectador)
 function TC.update(active, ex, run)
@@ -219,6 +229,7 @@ function TC.update(active, ex, run)
     if not (active and Input.isMobile) then
         state = OFF                                   -- (nada pulsado: la misma tabla, nadie la cambia)
         VP.down['run'] = false
+        taps = {}
         prev.d, prev.j, prev.f, prev.u, prev.x = false, false, false, false, false
         return
     end
@@ -239,6 +250,13 @@ function TC.update(active, ex, run)
     if state.f and not prev.f then VP.pressed['light'] = true end
     if state.u and not prev.u then VP.pressed['grab'] = true end
     if state.x and not prev.x then VP.pressed['special'] = true end
+    for _, t in ipairs(taps) do
+        if love.timer.getTime() - t[3] <= TAP_STALE then
+            local s = TC.read(L, { t }, extra, runOn)
+            for k, action in pairs(TAP_ACTION) do if s[k] then VP.pressed[action] = true end end
+        end
+    end
+    taps = {}
     VP.down['grab'] = state.u
     prev.d, prev.j, prev.f, prev.u, prev.x = state.d, state.j, state.f, state.u, state.x
 end

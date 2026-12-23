@@ -67,6 +67,7 @@ local StartupState                = require 'src/states/menu/StartupState'
 local Settings                    = require 'src/core/Settings'
 local RhythmInput                 = require 'src/ui/RhythmInput'         -- (las pulsaciones del duelo de ritmo, evento a evento)
 local CornerButtons               = require 'src/ui/CornerButtons'
+local TouchControls               = require 'src/ui/TouchControls'
 
 DEBUG_HITBOX = DEBUG_HITBOX or false   -- F1 para activar/desactivar hitboxes (FM_HITBOX=1: ya encendidas — settings.lua —, para las pruebas)
 
@@ -209,7 +210,7 @@ function love.touchpressed(id, x, y, dx, dy, pressure)
 
     if Notify.touch(lx, ly) then return end
     if Transition.blocking() then return end       -- (tapando la pantalla: no se pulsa nada)
-    if not CornerButtons.hitPause(lx, ly) then RhythmInput.touch(id, lx, ly) end
+    if not CornerButtons.hitPause(lx, ly) then RhythmInput.touch(id, lx, ly); TouchControls.tap(x, y) end
     local state = gStateMachine:_top()
     if state and state.touchpressed then
         state:touchpressed(id, lx, ly, dx, dy, pressure)
@@ -244,7 +245,7 @@ function love.focus(f)
 end
 
 function love.keypressed(k, scancode, isrepeat)
-    if not isrepeat then RhythmInput.key(k) end
+    if not isrepeat then RhythmInput.key(k); Input.event('key:' .. k) end
     if k == 'f1' then DEBUG_HITBOX = not DEBUG_HITBOX end
     if k == 'f3' then PerfOverlay.toggle() end
     -- (el botón / gesto ATRÁS de Android llega como escape: no es usar un teclado — escondía los controles táctiles)
@@ -261,7 +262,10 @@ function love.textinput(t)
     if state and state.textinput then state:textinput(t) end
 end
 
-function love.gamepadpressed(joystick, button) RhythmInput.button(joystick, button) end
+function love.gamepadpressed(joystick, button)
+    RhythmInput.button(joystick, button)
+    if Input.isPad(joystick) then Input.event('button:' .. button) end
+end
 function love.gamepadaxis(joystick, axis, value) RhythmInput.axis(joystick, axis, value) end
 
 function love.joystickpressed(joystick, button)

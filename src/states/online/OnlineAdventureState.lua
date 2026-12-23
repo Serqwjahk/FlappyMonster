@@ -248,6 +248,7 @@ function OnlineAdventureState:_buildWorld(data, difficulty)
 end
 
 function OnlineAdventureState:exit()
+    RhythmDuel.reset()
     require('src/audio/Hurry').reset(self)                               -- (la música a su velocidad)
     require('src/fx/Edge').level = nil
     require('src/ui/View').unlock()
