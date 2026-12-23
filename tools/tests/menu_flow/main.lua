@@ -359,19 +359,6 @@ local function run()
         local inMap = name(m) == 'FlappyMapState'
         local nodesOk = inMap and #m.nodes == #require('src/flappy/Zones').nodes(1) and FlappyRun.state(1, 1) == 'open' and FlappyRun.state(1, 2) == 'locked'
         for _, w in ipairs({ 960, 1600, 1280 }) do resize(w, 720); wait(0.3); shot('flappy_map_' .. w) end
-        -- (la zona EN OBRAS, si ya tiene mapa: se pone un momento en la lista para ver su mapa — flappy_map_obras —)
-        local Zs = require 'src/flappy/Zones'
-        if Zs.PENDING and Zs.PENDING.map then
-            Zs.LIST[#Zs.LIST + 1] = Zs.PENDING
-            gStateMachine:change('flappy_map', { world = #Zs.LIST, node = 1 }); wait(0.6)
-            local pm = top()
-            local pOk = name(pm) == 'FlappyMapState' and #pm.nodes == #Zs.nodes(#Zs.LIST)
-            shot('flappy_map_obras')
-            Zs.LIST[#Zs.LIST] = nil
-            check('flappy_map_obras', pOk, ('el mapa de la zona en obras (%s): %s, %d nodos'):format(Zs.PENDING.id, name(pm), pm.nodes and #pm.nodes or 0))
-            gStateMachine:change('flappy_map', { world = 1, node = 1 }); wait(0.6)
-            m = top()
-        end
         -- la TIENDA en el mapa (el nido del mercader): un sitio más, no un nodo; ← desde la etapa 1 la elige y → vuelve;
         -- con el dedo, tocarla la elige y tocar la etapa 1 vuelve a ella
         local shopOk = false
@@ -441,6 +428,56 @@ local function run()
         check('mapa', inMap and nodesOk and shopOk and plays and left and fin,
             ('mapa=%s; nodos abierto/cerrado=%s; la tienda, un sitio más (← →, con el dedo)=%s; jugar → nivel Flappy que vuelve al mapa=%s; salir a medias guarda la vida perdida y nada más=%s; terminar → resultados → mapa con la 2 abierta y REINTENTAR → la misma, con sus vidas cogidas=%s'):format(
              tostring(inMap), tostring(nodesOk), tostring(shopOk), tostring(plays), tostring(left), tostring(fin)))
+        -- DE ZONA EN ZONA (0.6.18): con el jefe sin vencer, → desde él no pasa (aviso); vencerlo la 1ª vez abre la zona 2 y
+        -- lleva a su mapa; ← la devuelve y → otra vez a ella; con el dedo, el cartel del lado; vencerlo otra vez se queda;
+        -- REINTENTAR al jefe desde el mapa nuevo juega al jefe, no la zona 2
+        do
+            local z = {}
+            local Zs = require 'src/flappy/Zones'
+            local last = #zn
+            local function at(w, k) local m = top(); return name(m) == 'FlappyMapState' and m.world == w and not m.onShop and m.sel == k end
+            local function win()
+                press('confirm', 1.8)
+                local a = top()
+                if name(a) ~= 'AdventureState' or not a.onFinish then return false end
+                a.onFinish({ time = 60, width = 100, score = 300, lives = FlappyRun.data.lives, deaths = 0, hits = 0 }); wait(0.3)
+                return name(top()) == 'StoryResultsState'
+            end
+            z.dos = Zs.count() == 2 and Zs.get(2).id == 'pantano'
+            press('nav_right', 0.6)
+            z.cerrada = at(1, last) and top().noticeT > 0; shot('flappy_zona_cerrada')
+            if win() then
+                top().t = 999; top():_continue(false); wait(0.6)
+                z.abre = at(2, 1) and FlappyRun.state(2, 1) == 'open' and FlappySave.load(1).world == 2
+                shot('flappy_zona_2')
+                for _, w in ipairs({ 960, 1600, 1280 }) do resize(w, 720); wait(0.2); shot('flappy_zona_2_' .. w) end
+                press('nav_left', 0.1); press('nav_left', 0.8)
+                z.vuelve = at(1, last)
+                press('nav_right', 0.8)
+                z.va = at(2, 1)
+                local r = top():_layout().prev
+                if r then top():touchpressed('d', r.x + 10, r.y + 10); wait(0.8) end
+                z.dedo = r ~= nil and at(1, last)
+                r = top():_layout().next
+                if r then top():touchpressed('d', r.x + 10, r.y + 10); wait(0.8) end
+                z.dedo = z.dedo and r ~= nil and at(2, 1)
+                gStateMachine:change('flappy_map', { world = 1, node = last }); wait(0.6)
+                if win() then
+                    top().t = 999; top():_continue(false); wait(0.6)
+                    z.otra = at(1, last)
+                    FlappyRun.data.done[zn[last].id] = nil
+                    if win() then
+                        top().t = 999; top():_continue(true); wait(2)
+                        z.reintenta = name(top()) == 'AdventureState' and top().levelPath == Zs.path(zn[last].id)
+                    end
+                end
+            end
+            local all, txt = true, {}
+            for _, k in ipairs({ 'dos', 'cerrada', 'abre', 'vuelve', 'va', 'dedo', 'otra', 'reintenta' }) do
+                all = all and z[k] == true; txt[#txt + 1] = k .. '=' .. tostring(z[k] == true)
+            end
+            check('zonas_mapa', all, table.concat(txt, ' · '))
+        end
         FlappyRun.close()
         for i = 1, FlappySave.SLOTS do FlappySave.delete(i) end
         gStateMachine:change('main_menu', { select = 'classic' }); wait(0.6)

@@ -22,7 +22,8 @@
 # Reparto: clarinete y fagot, banjo, cuerdas en pizzicato y güiro GM (gm.py) SOBRE el reparto de la casa (N163, pulso,
 # triángulo, DPCM, ruido). Acento: LA BURBUJA (N163 redonda que sube a su nota: 5ª · raíz · 3ª), solo notas del acorde y
 # solo donde la melodía descansa.
-# Dos variantes de cada pista (misma composición):  A "clarinete" (instalada) · B "chip" (la voz es solo de consola)
+# Dos variantes de cada pista (misma composición):  A "clarinete" · B "chip" (la voz es solo de consola;
+# la INSTALADA por defecto: la eligió el usuario, 2026-12-22)
 # Todo a tiempo: el driver va a una cadencia en la que la semicorchea son frames justos, y cada capa GM se adelanta su
 # propio ataque medido. NO se ha escuchado: solo números.
 #
@@ -506,7 +507,7 @@ def mide_ogg(ruta, compases, bpm):
 LEEME = '''MUSICA DEL PANTANO (zona 2 de la campana Flappy). NO se ha escuchado: solo numeros.
 
 flappy_pantano "Burbujas en el Lodo" (los niveles) y map_flappy_pantano "Niebla Verde" (el mapa de la zona).
-A = clarinete y fagot sobre los chips de la casa (instalada).   B = la misma composicion con la voz solo de consola.
+A = clarinete y fagot sobre los chips de la casa.   B = la misma composicion con la voz solo de consola (instalada: la eligio el usuario).
 
   <pista>_<variante>.ogg          intro (si tiene) + el bucle dos veces
   <pista>_<variante>_costura.ogg  los ultimos 8 s del bucle y los primeros 8 s, dos veces (con 1 s de silencio en medio)
@@ -530,7 +531,7 @@ if __name__ == '__main__':
             base = os.path.join(PRUEBAS, f'{track}_{v}')
             J.enc(np.concatenate([y, y[at:]]), base + '.ogg')
             J.enc(np.concatenate([y[-8 * SR:], y[at:at + 8 * SR], np.zeros((SR, 2))] * 2), base + '_costura.ogg')
-            if os.environ.get('INSTALL') and os.environ.get(TRACKS[track]['env'], 'A') == v:
+            if os.environ.get('INSTALL') and os.environ.get(TRACKS[track]['env'], 'B') == v:
                 GN.export(track, y, at)
                 J.write_mid(F.out(track, 'mid'), sg, R)
                 sal = F.out(track, 'ogg')[:-4]

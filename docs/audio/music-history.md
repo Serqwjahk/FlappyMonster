@@ -1021,7 +1021,8 @@ The user's verdict is pending.
 - **La llamada** once in each, in B♭ (F-B♭-D-F) on its own chord: the level's bar 8 of B, in the zone's rhythm (loop 0:43.8); the map's bar 3 of B (0:24.0).
 - **Cast:** GM clarinet with an N163 reed under it, bassoon, banjo (low-passed), pizzicato and güiro (the frog) over triangle, DPCM, noise and the N163 pad. The accent is the BUBBLE (a round N163 note that slides up into
   5th · root · 3rd, chord tones, only where the melody rests). On time: the driver runs at a rate where a 16th is whole frames (as in `tutorial`) and each GM layer is advanced by its own measured attack.
-- **Two variants, same composition:** A "clarinete" (installed provisionally) and B "chip" (the lead is the 2A03 pulse, chip bassoon). `INSTALL=1 PANTANO=B MAPA_PANTANO=B` installs the other.
+- **Two variants, same composition:** A "clarinete" and B "chip" (the lead is the 2A03 pulse, chip bassoon). `INSTALL=1 PANTANO=A MAPA_PANTANO=A` installs the other.
+- **Verdict (the user, 2026-12-22, after listening): "Me gusta la música B".** B installed in both tracks (0.6.18).
 - Numbers of A (**verified by numbers only, NOT listened to**), level / map: melody chord tones 82 / 85 %, by step 44 / 43 %, repeated 2 / 2 %, long 33 / 55 %, off the beat 62 / 31 % (the map calmer on purpose: `map_flappy` has 25);
   no loose or long non-chord note, no clash with any voice. Energy: lead 16 / 37 % (`map_flappy` 36), drums 44 / 12, bass 26 / 32. Ogg −10.9 / −11.4 LUFS, no clipped sample, exact lengths; −14.5 in game.
   Attacks of phrase A shared with the other themes: at most 71 % (`pradera_2`), 45 % on average, 29 % with `jungla_1`.

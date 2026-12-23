@@ -1,4 +1,4 @@
-# Flappy zone 2: the Swamp (the three stages built and played; background and harder prize routes 0.5.341; the boss played OK; the map 0.5.343; its music 0.6.17, not listened to)
+# Flappy zone 2: the Swamp (the three stages built and played; background and harder prize routes 0.5.341; the boss played OK; the map 0.5.343; its music, version B, and in the campaign 0.6.18: FINISHED)
 
 Zone 1 (the Valley) is finished: its three stages were redesigned on 2026-11-11 ("quite good", the user) and the Net-Copter is approved.
 Next in the [campaign](flappy-prequel.md): the Swamp (twisted trunks, rising gas, vines; food: mushroom).
@@ -33,7 +33,7 @@ the ice and the Carnivorous Plant (`T.HOLD` = 8 presses, same prompt above the m
 
 ## The three stages (0.5.339)
 
-`pantano_1`, `pantano_2`, `pantano_3` (`tools/levelgen/levels_flappy_pantano.py`), listed in `Zones.PENDING`: not in the campaign yet (it needs its boss,
+`pantano_1`, `pantano_2`, `pantano_3` (`tools/levelgen/levels_flappy_pantano.py`), at first in `Zones.PENDING`, in the campaign since 0.6.18: then not yet (it needs its boss,
 map, food and background first), playable from Free Play. Sections and rules: [flappy-campaign](../gameplay/flappy-campaign.md#the-swamps-stages-05339).
 Changed from the plan: a leaning trunk is three or more trunks side by side whose gap is a diagonal (tiles stay on the grid), and the hollow trunk is a corridor whose
 floor is the mud. New: `vine`, `sparklamp`, trunk look for the pillars of a level with mud. Valley music for now.
@@ -48,6 +48,6 @@ Boss: built in 0.5.342 (`pantano_chupacienagas`, [swampsucker](../bosses/swampsu
 Map: built in 0.5.343 ([flappy-campaign § The zone map](../gameplay/flappy-campaign.md#the-zone-map-plan-5b)), with a shop (`strength`, `small`, `magnet_items`).
 Food: a mushroom (`food_pantano.png`, 0.5.344).
 Music (0.6.17, fresh-context composer): `flappy_pantano` "Burbujas en el Lodo" in the three stages and the boss's approach (the fight keeps
-`tuffi`), `map_flappy_pantano` "Niebla Verde" on the map ([music-history](../audio/music-history.md)); **verified by numbers only, waiting for
-the user to listen**; a second version (B, console-only lead) is in `FlappyMonster_pruebas/musica/pantano/`.
-Next: the zone moves from `Zones.PENDING` to `Zones.LIST` (into the campaign) when the user says so. Order: bubble + mud in one test stage → the user judges the feel → stages → boss → look and music.
+`tuffi`), `map_flappy_pantano` "Niebla Verde" on the map ([music-history](../audio/music-history.md)); **the user
+listened and chose version B** (console-only lead), installed in 0.6.18.
+**In the campaign since 0.6.18** (the user: "mete el Swamp en la campaña"): the zone is finished. Next: zone 3. Order: bubble + mud in one test stage → the user judges the feel → stages → boss → look and music.

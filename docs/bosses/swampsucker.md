@@ -1,6 +1,6 @@
 # The Swamp-Sucker (`swampsucker`)
 
-The Swamp's boss, the second boss of the Flappy campaign (zone 2, still `Zones.PENDING`): a junk vacuum cleaner on a log
+The Swamp's boss, the second boss of the Flappy campaign (zone 2, in the campaign since 0.6.18): a junk vacuum cleaner on a log
 raft floating in the mud — a riveted tank, a patched burlap bag and a long hose with a funnel NOZZLE — that the Evil
 Monster steers standing on the raft. Names: «CHUPACIÉNAGAS» in Spanish, «SWAMP-SUCKER» in English (`boss.swampsucker`).
 Flappy levels with mud only (`flappyOnly`, category `Flappy`): the player flies

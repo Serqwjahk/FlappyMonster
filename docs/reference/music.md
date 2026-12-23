@@ -73,7 +73,7 @@ plays the intro once and then repeats the loop. `level` = offered as level music
 | `map_jungla` | Rumbo a la Jungla | `map/map_jungla.ogg` | 0.71 |  |
 | `map_estelar` | Rumbo a la Isla Estelar | `map/map_estelar.ogg` | 0.71 |  |
 | `map_flappy` | Cielo Abierto | `map/map_flappy.ogg` | 0.71 |  |
-| `map_flappy_pantano` | Niebla Verde | `map/map_flappy_pantano.ogg` | 0.7 |  |
+| `map_flappy_pantano` | Niebla Verde | `map/map_flappy_pantano.ogg` | 0.71 |  |
 | `story_intro` | Érase una Vez | `story/story_intro.ogg` | 0.9 | plays once |
 | `story_ending` | El Final del Viaje | `story/story_ending.ogg` | 0.89 | plays once |
 | `story_chase` | La Emboscada | `story/story_chase.ogg` | 0.9 | plays once |

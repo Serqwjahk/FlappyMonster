@@ -6,14 +6,15 @@
 -- etapa: no cuenta para el progreso, CONTINUAR ni el final). Caminos de puntos (los del mapa de la historia) en arco
 -- de un nido al siguiente; la ficha de lo elegido abajo y las vidas arriba a la derecha. Arte:
 -- assets/images/flappy/map/<art>_*.png (tools/art/ui/make_flappy_map.py); sitios: src/flappy/Zones.lua `map`.
---   ← → ir de un sitio al de al lado (en orden de izquierda a derecha, la tienda incluida) · ENTER jugar / entrar en
+--   ← → ir de un sitio al de al lado (en orden de izquierda a derecha, la tienda incluida); pasado el último, a la zona
+--   de al lado si está abierta (con el dedo, el cartel de ese lado) · ENTER jugar / entrar en
 --   la tienda · ATRÁS a las partidas · tocar un sitio: elegirlo (el elegido: jugar / la tienda)
 -- Jugar = el mismo contrato que el mapa de la historia (StoryMapState:_start): AdventureState con las vidas de la
 -- partida, `onLeave` (las PERDIDAS se guardan salga como salga), `onGameOver` (al principio de la zona) y `onFinish`
 -- (FlappyRun.complete y los resultados, que vuelven aquí). Lo ganado en una etapa solo se guarda al terminarla.
 --   args = { world = zona, node = etapa elegida, shop = true (la tienda elegida: al volver de ella),
 --            notice = clave de idioma (aviso arriba),
---            replay = true + cleared = etapa: REINTENTAR desde los resultados — esa etapa otra vez en cuanto el mapa está listo — }
+--            cleared + clearedWorld = la etapa que se acaba de superar y su zona; replay = true: REINTENTAR desde los resultados — esa etapa otra vez en cuanto el mapa está listo — }
 local BaseState     = require 'src/core/BaseState'
 local CornerButtons = require 'src/ui/CornerButtons'
 local MenuKit       = require 'src/ui/menu/MenuKit'
@@ -59,7 +60,8 @@ end
 function FlappyMapState:enter(args)
     args = args or {}
     local d = FlappyRun.data
-    self.world = args.world or (d and d.world) or 1
+    self.world = (args.replay and args.clearedWorld) or args.world or (d and d.world) or 1
+    self.world = math.max(1, math.min(Zones.count(), self.world))
     self.nodes = Zones.nodes(self.world)
     self.spots = self:_spots()
     self.sel = math.max(1, math.min(#self.nodes, args.node or (d and d.node) or 1))
@@ -122,16 +124,42 @@ function FlappyMapState:_layout()
     end
     local cw = math.min(WINDOW_W - 80, 640)
     return { spots = pts, nodes = nodes, shop = shop, ground = WINDOW_H - GROUND * S,
-             card = { x = math.floor((WINDOW_W - cw) / 2), y = WINDOW_H - 200, w = cw, h = 112 } }
+             card = { x = math.floor((WINDOW_W - cw) / 2), y = WINDOW_H - 200, w = cw, h = 112 },
+             prev = self.world > 1 and self:_zoneRect(-1, cw) or nil, next = self.world < Zones.count() and self:_zoneRect(1, cw) or nil }
+end
+
+-- El cartel de la zona de al lado, a un lado de la ficha (d = -1 / 1)
+function FlappyMapState:_zoneRect(d, cw)
+    local side = math.floor((WINDOW_W - cw) / 2)
+    local w = math.min(side - 24, 210)
+    return { x = d < 0 and 12 or WINDOW_W - 12 - w, y = WINDOW_H - 184, w = w, h = 80 }
 end
 
 function FlappyMapState:_state(k) return FlappyRun.state(self.world, k) end
 
 function FlappyMapState:_move(d)
-    local i = math.max(1, math.min(#self.spots, self:_cur() + d))
-    if i == self:_cur() then return end
+    local i = self:_cur() + d
+    if i < 1 or i > #self.spots then return self:_zone(d) end
     self:_select(i)
     Sound.play('select', d > 0 and 1.08 or 0.94)
+end
+
+-- A la zona de al lado: a la siguiente, por su primera etapa; a la anterior, por la última. Cerrada: un aviso
+function FlappyMapState:_zone(d)
+    local w = self.world + d
+    if w < 1 or w > Zones.count() then return end
+    if not FlappyRun.worldOpen(w) then
+        Sound.play('headBump')
+        self.notice, self.noticeT = 'flappy.zone_locked', 2.5
+        return
+    end
+    Sound.play('select', d > 0 and 1.15 or 0.9)
+    local node = d > 0 and 1 or #Zones.nodes(w)
+    self.anim:leave(function()
+        FlappyRun.data.world, FlappyRun.data.node = w, node
+        FlappyRun.save()
+        gStateMachine:change('flappy_map', { world = w, node = node })
+    end, 4)
 end
 
 function FlappyMapState:_select(i)
@@ -175,13 +203,19 @@ function FlappyMapState:_play()
             gStateMachine:change('flappy_map', { world = z, node = 1, notice = 'flappy.go_notice' })
         end,
         onFinish = function(result)
+            local first = not FlappyRun.isDone(id)
             local summary = FlappyRun.complete(id, result)
             -- (de vuelta al mapa: en la siguiente si se abrió, si no en la misma)
             local nk = (node < #Zones.nodes(world) and FlappyRun.state(world, node + 1) ~= 'locked') and node + 1 or node
-            FlappyRun.data.world, FlappyRun.data.node = world, nk
+            -- (y la 1ª vez que se vence al jefe, en el mapa de la zona que se abre)
+            local nw, notice = world, nil
+            if first and node == #Zones.nodes(world) and world < Zones.count() then
+                nw, nk, notice = world + 1, 1, 'flappy.zone_new'
+            end
+            FlappyRun.data.world, FlappyRun.data.node = nw, nk
             FlappyRun.save()
             gStateMachine:change('story_results', { level = id, result = result, summary = summary, color = COLOR,
-                                                    returnTo = 'flappy_map', map = { world = world, node = nk, cleared = node } })
+                                                    returnTo = 'flappy_map', map = { world = nw, node = nk, cleared = node, clearedWorld = world, notice = notice } })
         end,
     }, p.x, p.y - 8 * S, { style = 'level' })
 end
@@ -348,6 +382,29 @@ function FlappyMapState:render()
             end
         end
     end
+    -- la zona de al lado, a cada lado de la ficha: su nombre y una flecha (cerrada: gris y con candado)
+    for d = -1, 1, 2 do
+        local r = Ly[d < 0 and 'prev' or 'next']
+        if r then
+            local w = self.world + d
+            local open = FlappyRun.worldOpen(w)
+            MenuKit.box('card', r.x, r.y, r.w, r.h, a)
+            local col = open and { 1, 0.86, 0.36 } or { 0.6, 0.62, 0.72 }
+            local ax = d < 0 and r.x + 26 or r.x + r.w - 26
+            if open then MenuKit.arrow(ax + d * math.floor(math.sin(self.t * 4) * 1.5 + 0.5) * 2, r.y + r.h / 2, 20, d, a, col)
+            else
+                local iw, ih = PixelIcons.size('lock')
+                PixelIcons.draw('lock', math.floor(ax - iw), math.floor(r.y + r.h / 2 - ih), 2, a)
+            end
+            local name = L('flappy.zone.' .. Zones.get(w).id)
+            local tw = r.w - 60
+            local _, lines = FONT_SMALL:getWrap(name, tw)
+            for i, line in ipairs(lines) do
+                MenuKit.text(FONT_SMALL, line, d < 0 and r.x + 48 or r.x + 12, r.y + math.floor((r.h - #lines * 16) / 2) + (i - 1) * 16 + 3, tw,
+                             d < 0 and 'left' or 'right', col, a)
+            end
+        end
+    end
     -- vidas y aviso
     -- (debajo del rótulo, a la derecha: en pantallas estrechas el rótulo llega al borde)
     if FlappyRun.data then
@@ -356,7 +413,12 @@ function FlappyMapState:render()
         PixelFont.shadow('x' .. FlappyRun.data.lives, WINDOW_W - 130, 150, 5, 1)
     end
     if self.noticeT > 0 and self.notice then
-        MenuKit.text(FONT_MED, L(self.notice), 0, 200, WINDOW_W, 'center', { 1, 0.4, 0.35 }, math.min(1, self.noticeT))
+        local na = math.min(1, self.noticeT)
+        local nw = FONT_MED:getWidth(L(self.notice)) + 40              -- (sobre una franja oscura: detrás hay nidos y banderines)
+        love.graphics.setColor(0.08, 0.08, 0.16, 0.8 * na)
+        love.graphics.rectangle('fill', math.floor((WINDOW_W - nw) / 2), 190, nw, 36)
+        MenuKit.text(FONT_MED, L(self.notice), 0, 200, WINDOW_W, 'center',
+                     self.notice == 'flappy.zone_new' and { 1, 0.9, 0.3 } or { 1, 0.4, 0.35 }, na)
     end
     MenuKit.hint(L(self.onShop and 'flappy.map_hint_shop' or 'flappy.map_hint'), self.anim, 4)
     CornerButtons.drawBack(self.backHover)
@@ -375,6 +437,11 @@ function FlappyMapState:mousemoved(x, y) self.backHover = CornerButtons.hitBack(
 function FlappyMapState:touchpressed(id, x, y)
     if self.anim:busy() then return end
     if CornerButtons.hitBack(x, y) then return self:_back() end
+    local Ly = self:_layout()
+    for d = -1, 1, 2 do
+        local r = Ly[d < 0 and 'prev' or 'next']
+        if r and x >= r.x and x <= r.x + r.w and y >= r.y and y <= r.y + r.h then return self:_zone(d) end
+    end
     local i = self:_spotAt(x, y)
     if not i then return end
     if i == self:_cur() then return self:_activate() end

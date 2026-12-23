@@ -24,16 +24,20 @@ Zones.LIST = {
       map = { art = 'valle', music = 'map_flappy', shop = { 0.08, 0.60 },
               at = { valle_pilares_1 = { 0.27, 0.52 }, valle_pilares_2 = { 0.46, 0.38 }, valle_pilares_3 = { 0.66, 0.50 },
                      valle_redcoptero = { 0.88, 0.44 } } } },
+    -- 2 El Pantano (docs/design/flappy-zone-2-swamp.md; en la campaña desde 0.6.18): el lodo que atrapa y las burbujas de gas
+    --   que te suben (tools/levelgen/levels_flappy_pantano.py) y su jefe, el Chupaciénagas (types/bosses/swampsucker.lua);
+    --   comida, una seta; mapa, tools/art/ui/make_flappy_map_swamp.py; música, tools/music/pantano.py
+    { id = 'pantano', stages = { 'pantano_1', 'pantano_2', 'pantano_3' }, boss = 'pantano_chupacienagas',
+      food = 'pantano',
+      map = { art = 'pantano', music = 'map_flappy_pantano', shop = { 0.08, 0.58 },
+              at = { pantano_1 = { 0.27, 0.48 }, pantano_2 = { 0.47, 0.56 }, pantano_3 = { 0.66, 0.40 },
+                     pantano_chupacienagas = { 0.87, 0.50 } } } },
 }
 
--- EN OBRAS: la zona siguiente, etapa a etapa (el Pantano; docs/design/flappy-zone-2-swamp.md). Aún no sale en la campaña: pasa a
--- LIST cuando tenga su jefe, su mapa, su comida y su fondo. Las pruebas (flappy_flight, flappy_campaign) ya la miran.
-Zones.PENDING = { id = 'pantano', stages = { 'pantano_1', 'pantano_2', 'pantano_3' }, boss = 'pantano_chupacienagas',
-    food = 'pantano',                                    -- (una seta: types/items/apple.lua)
-    -- (el mapa: tools/art/ui/make_flappy_map_swamp.py; la música, tools/music/pantano.py)
-    map = { art = 'pantano', music = 'map_flappy_pantano', shop = { 0.08, 0.58 },
-            at = { pantano_1 = { 0.27, 0.48 }, pantano_2 = { 0.47, 0.56 }, pantano_3 = { 0.66, 0.40 },
-                   pantano_chupacienagas = { 0.87, 0.50 } } } }
+-- EN OBRAS: la zona siguiente, etapa a etapa (Zones.PENDING = una zona como las de arriba; nil = ninguna). No sale en la
+-- campaña: pasa a LIST cuando tenga su jefe, su mapa, su comida, su fondo y su música. flappy_flight y flappy_campaign ya
+-- la miran.
+Zones.PENDING = nil
 
 function Zones.count() return #Zones.LIST end
 function Zones.get(z) return Zones.LIST[z] end

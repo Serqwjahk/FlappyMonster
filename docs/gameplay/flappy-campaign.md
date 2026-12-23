@@ -81,13 +81,18 @@ tap the selected one to play / enter. The state keeps `sel` (stage index) and `o
 node (and the shop, if the zone sells something) has a position on screen that does not overlap another.
 Not judged by the user yet: the look of the map, the merchant and the machine icon (art applied provisionally).
 
-**The Swamp's map (0.5.343):** `Zones.PENDING.map` (art `pantano`, music `map_flappy_pantano`, 0.6.17), by
+**The Swamp's map (0.5.343):** `Zones.LIST[2].map` (art `pantano`, music `map_flappy_pantano`, 0.6.17), by
 `tools/art/ui/make_flappy_map_swamp.py` (imports `make_flappy_map.py` for the nest, the merchant and the sign): the `swamp`
 sky's day with its three layers and a MUD strip from the ground row down; the pillar is a cut mossy TRUNK whose roots
 sink into the mud; nests and the merchant's nest with moss; the boss icon is the Swamp-Sucker small (raft, tank, bag,
-hose and brass nozzle; beaten: torn bag, nozzle down in the mud). While the zone is pending the campaign never shows it:
-`flappy_campaign zonas` checks its map like the others' and `menu_flow` captures it (`menu_flappy_map_obras.png`, the
-zone put in the list for a moment).
+hose and brass nozzle; beaten: torn bag, nozzle down in the mud). In the campaign since 0.6.18.
+
+**From zone to zone (0.6.18):** a zone opens when the boss of the previous one is beaten (`RunCore.worldOpen`). The first time,
+the results screen returns to the NEW zone's map ("NEW ZONE!"); beating the boss again stays where it was. ← → past the first or last
+spot goes to the neighbouring zone (forward to its stage 1, back to its boss), and a sign at each side of the card names it (tap it on a touch
+screen; grey with a lock while closed, and trying it gives a notice). The zone you are in is saved. RETRY from the
+results plays the stage just finished (`clearedWorld`), even if the map had moved on. A save that had already finished the Valley finds
+the Swamp open. Harness `menu_flow` (`zonas_mapa`).
 
 **Playing a stage:** the map calls `AdventureState` with the same contract as the story map: `lives`, `onLeave` (lives
 LOST are saved however the stage ends), `onGameOver` (`FlappyRun.gameOver()`: the zone starts again, lives back to the
@@ -331,7 +336,7 @@ Test stage `_flappy_pantano.json` and [three stages](#the-swamps-stages-05339) (
 ## The Swamp's stages (0.5.339)
 
 Generator `tools/levelgen/levels_flappy_pantano.py` (the `Course` builder now lives in `flappy_lib.py`, shared with the Valley's). The same rules as the
-Valley's, plus one: at least 5 columns from a vent to the next trunk (mashing out takes about 1 s, some 3 columns). In `Zones.PENDING`: the
+Valley's, plus one: at least 5 columns from a vent to the next trunk (mashing out takes about 1 s, some 3 columns). In the campaign since 0.6.18: the
 tests check them (`flappy_flight etapa`, `etapa_arriba`, `cargas`; `flappy_campaign zonas`, `premios`) but the campaign does not show them yet.
 Background: `swamp` since 0.5.341 ([sky-and-biomes](../art/sky-and-biomes.md#swamp-biome-05341)). Prize routes: slalom stubs in the upper galleries and
 on the ledge, lamps and vines in the lower gallery (see the rule in [The Valley's stages](#the-valleys-stages-plan-5b)).
@@ -352,6 +357,6 @@ on the ledge, lamps and vines in the lower gallery (see the rule in [The Valley'
 
 ### The Swamp's boss stage (0.5.342)
 
-`pantano_chupacienagas` (`Zones.PENDING.boss`; generator `tools/levelgen/levels_flappy_pantano_boss.py`): a run-up of 7 trunk gaps with 3 charges, an
+`pantano_chupacienagas` (zone 2's `boss`; generator `tools/levelgen/levels_flappy_pantano_boss.py`): a run-up of 7 trunk gaps with 3 charges, an
 apple and 2 vents, then the `swampsucker` arena (music `tuffi`) with 2 more vents feeding it gas. `flappy_campaign zonas` checks it as a boss node of the
 pending zone (zone, boss inside, no cage needed). The fight: [swampsucker](../bosses/swampsucker.md).
