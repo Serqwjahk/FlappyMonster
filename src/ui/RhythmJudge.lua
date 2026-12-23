@@ -27,4 +27,24 @@ function J.follow(clock, target, dt)
     return clock + (target - clock) * math.min(1, dt * 8)
 end
 
+local function median(t)
+    table.sort(t)
+    local n = #t
+    return n % 2 == 1 and t[(n + 1) / 2] or (t[n / 2] + t[n / 2 + 1]) / 2
+end
+J.MIN_TAPS, J.MAX_SPREAD = 12, 0.04
+
+-- CALIBRAR: `taps` = momentos (s de la pista) en que se tocó, con un clic cada `beat` s → el retardo en ms enteros
+-- (Settings.rhythmOffset: + = se oye o se pulsa tarde); o nil y por qué: 'few' (pocos toques), 'uneven' (muy irregulares).
+-- Con la mediana, un par de toques perdidos no lo mueven
+function J.calibrate(taps, beat)
+    if #taps < J.MIN_TAPS then return nil, 'few' end
+    local errs, devs = {}, {}
+    for i, t in ipairs(taps) do errs[i] = t - math.floor(t / beat + 0.5) * beat end
+    local m = median(errs)
+    for i, e in ipairs(errs) do devs[i] = math.abs(e - m) end
+    if median(devs) > J.MAX_SPREAD then return nil, 'uneven' end
+    return math.max(-300, math.min(300, math.floor(m * 1000 + 0.5)))
+end
+
 return J

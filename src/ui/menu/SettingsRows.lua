@@ -51,6 +51,10 @@ wheel.go = function() wheel.step(1) end
 local rhythm = { id = 'rhythmOffset', kind = 'number', label = 'settings.row_rhythmOffset', desc = 'settings.desc_rhythmOffset',
     value = function() return Settings.rhythmOffset or 0 end,
     step = function(d) Settings.setRhythmOffset((Settings.rhythmOffset or 0) + d * 10); beep(d) end }
+-- (y MEDIRLO con toques: src/states/menu/RhythmCalibrateState.lua)
+local calibrate = { id = 'rhythmCalibrate', kind = 'action', label = 'settings.row_rhythmCalibrate', desc = 'settings.desc_rhythmCalibrate',
+    value = function() return nil end,
+    go = function() Sound.play('select', 1.15); gStateMachine:change('rhythm_calibrate') end }
 
 -- (el EDITOR de los controles táctiles: src/states/menu/TouchEditorState.lua)
 local touchEdit = { id = 'touchEdit', kind = 'action', label = 'settings.row_touchEdit', desc = 'settings.desc_touchEdit',
@@ -73,7 +77,7 @@ local credits = { id = 'credits', kind = 'action', label = 'settings.row_credits
     value = function() return nil end, go = function(state) return state:_credits() end }
 
 R.TABS = {
-    { id = 'audio',    label = 'settings.tab_audio',    rows = { volume('musicVol'), volume('sfxVol'), switch('muted'), rhythm } },
+    { id = 'audio',    label = 'settings.tab_audio',    rows = { volume('musicVol'), volume('sfxVol'), switch('muted'), rhythm, calibrate } },
     { id = 'controls', label = 'settings.tab_controls', rows = { switch('swapAB'), switch('rumble'), wheel, touchEdit } },
     { id = 'game',     label = 'settings.tab_game',     rows = { language, switch('hitStop'), switch('deathCause'),
                                                                switch('showPerf', function(v) Settings.setShowPerf(v) end) } },

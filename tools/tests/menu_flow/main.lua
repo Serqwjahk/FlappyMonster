@@ -510,7 +510,7 @@ local function run()
     -- LAS OPCIONES como datos (src/ui/menu/SettingsRows.lua): cada una una vez, con sus textos en todos los idiomas
     do
         local okR, Rows = pcall(require, 'src/ui/menu/SettingsRows')
-        local want = { 'musicVol', 'sfxVol', 'muted', 'rhythmOffset', 'swapAB', 'rumble', 'wheelToggle', 'touchEdit', 'language', 'hitStop', 'deathCause', 'showPerf', 'shake', 'flashes', 'signText', 'cbSymbols', 'credits' }
+        local want = { 'musicVol', 'sfxVol', 'muted', 'rhythmOffset', 'rhythmCalibrate', 'swapAB', 'rumble', 'wheelToggle', 'touchEdit', 'language', 'hitStop', 'deathCause', 'showPerf', 'shake', 'flashes', 'signText', 'cbSymbols', 'credits' }
         local seen, missing, bad = {}, {}, {}
         if okR then
             for _, tab in ipairs(Rows.TABS) do
@@ -647,6 +647,41 @@ local function run()
         local L3 = st:layout()
         check('cfg_scroll', L2.scroll ~= nil and inside and L3.scroll == nil,
             ('14 filas: barra=%s, la elegida dentro=%s · 4 filas: barra=%s'):format(tostring(L2.scroll ~= nil), tostring(inside), tostring(L3.scroll ~= nil)))
+    end
+    -- CALIBRAR EL RITMO (src/states/menu/RhythmCalibrateState.lua): desde AUDIO; salir sin acabar no cambia el ajuste y
+    -- vuelve a su fila; acabando con toques a +80 ms lo guarda; silenciado, avisa y no empieza
+    do
+        local S = require 'src/core/Settings'
+        local RowsM = require 'src/ui/menu/SettingsRows'
+        local RI = require 'src/ui/RhythmInput'
+        local keepO, keepM = S.rhythmOffset, S.muted
+        S.rhythmOffset, S.muted = 30, false
+        local function onRow() local st = top(); local t = st.tab and RowsM.TABS[st.tab]; local r = t and t.rows[st.row]; return r and r.id == 'rhythmCalibrate' end
+        gStateMachine:change('settings', { tab = 'audio', row = 'rhythmCalibrate' }); wait(0.4)
+        local fromRow, opened, back, saved, quiet = onRow(), false, false, false, false
+        if fromRow then
+            top():_go(); wait(0.5)
+            local c = top()
+            opened = name(c) == 'RhythmCalibrateState' and c.phase == 'play'
+            if opened then
+                shot('calibrar')
+                c:leave(); wait(0.4)
+                back = onRow() and S.rhythmOffset == 30
+                top():_go(); wait(0.2)
+                c = top()
+                for i = 1, 16 do c.taps[i] = (i + 3) * 0.6 + 0.08 end
+                c:finish(); shot('calibrar_hecho')
+                saved = c.phase == 'done' and S.rhythmOffset == 80
+                c:leave(); wait(0.4)
+                S.muted = true
+                top():_go(); wait(0.2)
+                quiet = top().phase == 'muted' and #RI.take() == 0
+                top():leave(); wait(0.4)
+            end
+        end
+        S.muted, S.rhythmOffset = keepM, keepO; S.save()
+        check('calibrar', fromRow and opened and back and saved and quiet, ('fila=%s abre=%s · salir no cambia nada=%s · acabar guarda=%s · silenciado avisa=%s'):format(
+            tostring(fromRow), tostring(opened), tostring(back), tostring(saved), tostring(quiet)))
     end
     -- EL EDITOR DE LOS CONTROLES TÁCTILES (0.5.207, docs/design/touch-editor.md): desde CONTROLES; arrastrar la cruceta la
     -- mueve, la barra de TAMAÑO la agranda, la de OPACIDAD baja; LISTO guarda (options.cfg) y vuelve a esa fila;

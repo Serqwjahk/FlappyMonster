@@ -102,6 +102,7 @@ function love.load()
         difficulty         = function() return DifficultySelectionState:new() end,
         settings           = function() return SettingsState:new() end,
         touch_editor       = function() return TouchEditorState:new() end,   -- (los controles táctiles a su gusto)
+        rhythm_calibrate   = function() return require('src/states/menu/RhythmCalibrateState'):new() end,   -- (medir el retardo del sonido, duelo de ritmo)
         debug_menu         = function() return require('src/states/menu/DebugMenuState'):new() end,   -- (secreto: ver TitleState)
         flappy_campaign    = function() return require('src/states/flappy/FlappyCampaignState'):new() end, -- FLAPPY: la campaña
         flappy_map         = function() return require('src/states/flappy/FlappyMapState'):new() end,      -- FLAPPY: el mapa de zonas

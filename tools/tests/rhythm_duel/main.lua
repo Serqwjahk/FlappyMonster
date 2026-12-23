@@ -18,6 +18,7 @@
 --              rhythm_pose) y la de otro jugador se guarda (R.remotePose)
 --   notas      las cuatro valoraciones (perfecto, bien, mal, fatal) y sus bordes (src/ui/RhythmJudge.lua)
 --   entrada    la cola de pulsaciones (src/ui/RhythmInput.lua): cada tecla, botón y dedo cuenta; WASD; la palanca que tiembla
+--   calibrar   el retardo medido con toques: constante, con despistes, adelantado, al azar (no vale), pocos (no vale)
 --   jugadores  (informa) jugadores simulados con distinto error de tiempo: % que falla y % que noquea por dificultad
 --   tools/tests/run.sh rhythm_duel   (CASE=nombre)
 io.stdout:setvbuf('no')
@@ -334,6 +335,26 @@ function CASES.entrada()
     check('entrada', #got == 1 and got[1].lane == 3 and math.abs(got[1].age - 0.07) < 1e-6, 'lo de hace más de 0,1 s se tira; lo demás dice su edad')
     Input.isPad = isPad
 end
+function CASES.calibrar()
+    local J = require 'src/ui/RhythmJudge'
+    math.randomseed(7)
+    local function taps(n, off, noise)
+        local t = {}
+        for i = 1, n do t[i] = (i + 3) * 0.6 + off + (math.random() * 2 - 1) * noise end
+        return t
+    end
+    local a = J.calibrate(taps(16, 0.085, 0.015), 0.6)
+    check('calibrar', a and math.abs(a - 85) <= 10 and a == math.floor(a), 'tarde 85 ms → ' .. tostring(a))
+    local t = taps(16, 0.085, 0.015); t[3] = t[3] + 0.25; t[9] = t[9] - 0.25
+    a = J.calibrate(t, 0.6)
+    check('calibrar', a and math.abs(a - 85) <= 10, 'con dos toques perdidos → ' .. tostring(a))
+    a = J.calibrate(taps(16, -0.04, 0.015), 0.6)
+    check('calibrar', a and math.abs(a + 40) <= 10, 'adelantado 40 ms → ' .. tostring(a))
+    local v, why = J.calibrate(taps(16, 0, 0.3), 0.6)
+    check('calibrar', v == nil and why == 'uneven', 'al azar: ' .. tostring(why))
+    v, why = J.calibrate(taps(8, 0, 0.01), 0.6)
+    check('calibrar', v == nil and why == 'few', 'ocho toques: ' .. tostring(why))
+end
 local function gauss(s) return s * math.sqrt(-2 * math.log(1 - math.random())) * math.cos(2 * math.pi * math.random()) end
 function CASES.jugadores()
     math.randomseed(1101)
@@ -381,7 +402,7 @@ end
 function love.load()
     if os.getenv('SHOT') then CASES.shot(); love.event.quit(0); return end
     local only = os.getenv('CASE')
-    for _, name in ipairs({ 'chart', 'facil', 'perfecto', 'nada', 'margen', 'valor', 'vacio', 'rebote', 'aporrear', 'carriles', 'medio', 'pausa', 'ultima', 'revive', 'sinchart', 'poses', 'notas', 'entrada', 'jugadores' }) do
+    for _, name in ipairs({ 'chart', 'facil', 'perfecto', 'nada', 'margen', 'valor', 'vacio', 'rebote', 'aporrear', 'carriles', 'medio', 'pausa', 'ultima', 'revive', 'sinchart', 'poses', 'notas', 'entrada', 'calibrar', 'jugadores' }) do
         if not only or only == name then CASES[name]() end
     end
     print(fails == 0 and 'RESULTADO: OK' or ('RESULTADO: ' .. fails .. ' FALLOS'))
