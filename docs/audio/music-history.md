@@ -1388,7 +1388,7 @@ number of bars (about 6-8 s).
 ### `flappy_taiga` "Mira Arriba", `map_flappy_taiga` "Nieve Honda" and `pinechopper_boss` "¡Árbol Va!" (2026-12-23): the Taiga, Flappy zone 4
 
 - Brief: the zone's level theme, its calm map in the same musical world, and the Pine-Chopper's theme. The zone's idea is LOOK UP; no sleigh bells or "Russian folk" as the only idea, and
-  not a repeat of the snow and mountain tracks. Composed by a fresh agent (`tools/music/taiga.py`, `tools/music/talapinos.py`), verified by numbers only. **Verdict of the user: pending.**
+  not a repeat of the snow and mountain tracks. Composed by a fresh agent (`tools/music/taiga.py`, `tools/music/talapinos.py`), verified by numbers only. **Verdict (the user, 2026-12-23): "Me gusta la versión chip"**: B stays, as installed (the third zone in a row with the chip lead).
 - **What makes it this place:**
   1. **What hangs, falls:** the melody jumps up and stays on a 4th (a suspension: `sus` chords that resolve in mid-bar). The chord has already changed under it; at step 10 it lets go and rolls
      down by step, and bass and kick land with it. Every note held over a chord change resolves down by step (the generator checks it).

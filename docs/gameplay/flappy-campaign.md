@@ -107,7 +107,7 @@ shop art (`map.window = { x, y }` picks another 50x50 piece of it: the Desert's 
 | Valley | shield 300 | heart 400, points magnet 150 (250 until 0.6.24, the user), item magnet 300 |
 | Swamp | strength 450 | small 350, ghost 500, super magnet 500 |
 | Desert | glasses 400 | anchor 450, item magnet 300, heart 400 |
-| Taiga (0.6.36, not in the campaign yet) | umbrella 500 | soap 350, small 350, heart 400 |
+| Taiga | umbrella 500 | soap 350, small 350, heart 400 |
 
 - **Getting in and out:** the pixel iris closes on the merchant's nest and opens on him, and the other way round
   ([menus](../architecture/menus.md)), with the music fading out and the next one fading in.
@@ -181,7 +181,7 @@ nests; the boss icon is the Sand-Blaster small (beaten: hopper cracked, fan on t
 its own. `flappy_campaign` checks the pending zone's map and shop, and asks for its own music only when it moves to `LIST`; `menu_flow` puts it in the
 campaign for a moment and captures `menu_flappy_map_desierto*.png` and `menu_flappy_shop_desierto.png`. The merchant has 28 lines of its own there.
 
-**The Taiga's map (0.6.36):** `Zones.PENDING.map` (art `taiga`), by `tools/art/ui/make_flappy_map_taiga.py`: the `taiga` sky's day with deep snow in front; the pillar is a
+**The Taiga's map (0.6.36; in the campaign since 0.6.38):** art `taiga`, by `tools/art/ui/make_flappy_map_taiga.py`: the `taiga` sky's day with deep snow in front; the pillar is a
 felled PINE in the bark of the level's own trunks (rings and snow on the cut, snowy branch stubs, roots); snow and icicles on the nests; the sawmill through the shop's window. The
 boss icon is the Pine-Chopper small (beaten: no stilts, saw on the ground, boiler full of snow). It walks, so it STANDS on its trunk (`map.bossStands`) instead of
 bobbing like the flying machines; the beaten machines of every zone now rest on their pillar too (they hung 1 art px above it). The merchant has 28 lines of
@@ -526,11 +526,12 @@ tailwind, 3 charges, one food and 6 motes, then the `sandblaster` arena (music `
 - 2026-12-23 (0.6.30), the user: curtains and storms must push harder "para que representen realmente una amenaza", and mud and quicksand must hurt "si te
   hundes lo suficiente, de esta forma no será solo un retraso". Both done as above. The pilot still ends every Swamp and Desert stage; the feel is for a person to judge.
 - 2026-12-23 (0.6.31), the user: "Todo ok, mete el Desierto en la campaña" (after 0.6.30's indicator, sand and mud). Zone 3 joins `Zones.LIST` with its food and music.
+- 2026-12-23 (0.6.38), the user: "Me gusta la versión chip, mete la Taiga en la campaña". Zone 4 joins `Zones.LIST`; its button leaves the debug menu.
 
 ## The Taiga: branches, resin and the sawmill (0.6.32)
 
-Zone 4, under construction. Its test stage, `_flappy_taiga.json` ([flappy-zone-4-taiga](../design/flappy-zone-4-taiga.md)), is entered from the debug menu with practice
-power-ups (`DebugMenuState`). Flappy only; `Protocol.VERSION` 193 for the new types.
+Zone 4. Its test stage, `_flappy_taiga.json` ([flappy-zone-4-taiga](../design/flappy-zone-4-taiga.md)), had a button in the debug menu until 0.6.38; now only
+`menu_flow` opens it, with practice power-ups. Flappy only; `Protocol.VERSION` 193 for the new types.
 
 - **Deep snow** (level key `"mud": "snow"`; editor: Nivel → "Lodo en el fondo" → "…de nieve honda"): the mud's rule with its own image, splash and sounds
   (`FlightMud.LOOKS`; `FlightMud.kind` reads the key for `Level` and the editor). The pillars are pines; the mouth that hangs has its own image.
@@ -549,7 +550,7 @@ power-ups (`DebugMenuState`). Flappy only; `Protocol.VERSION` 193 for the new ty
 
 ## The Taiga's stages (0.6.33)
 
-Generator `tools/levelgen/levels_flappy_taiga.py`; in `Zones.PENDING`, so they are played from Free Play → FLAPPY tab, not in the campaign. Its own `taiga` sky since 0.6.34,
+Generator `tools/levelgen/levels_flappy_taiga.py`; in the campaign since 0.6.38. Its own `taiga` sky since 0.6.34,
 food (pine nuts) and music (`flappy_taiga`) since 0.6.37. The rules of the other zones, plus these, checked by `flappy_campaign CASE=taiga`: branches and resin touch their trunk, chutes
 hang from the ceiling or the stone, the rails of the saws are free, and the only gift is in the cage that needs the most charge.
 
@@ -564,5 +565,5 @@ hang from the ceiling or the stone, the rails of the saws are free, and the only
 
 ### The Taiga's boss stage (0.6.35)
 
-`taiga_talapinos` (the pending zone's `boss`; generator `tools/levelgen/levels_flappy_taiga_boss.py`): 6 gaps with two branches, a drip, a chute and a saw, 3 charges, one food and
+`taiga_talapinos` (the zone's `boss`; generator `tools/levelgen/levels_flappy_taiga_boss.py`): 6 gaps with two branches, a drip, a chute and a saw, 3 charges, one food and
 6 motes, then the `pinechopper` arena, with two hanging pines and their branches (music `pinechopper_boss` since 0.6.37). The fight: [pinechopper](../bosses/pinechopper.md).

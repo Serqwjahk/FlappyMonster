@@ -212,7 +212,7 @@ local function run()
         -- Flappy, en la pestaña FLAPPY del Juego Libre — free_play `pestanas` —) con el jugador volando y la cámara automática; aletear sube
         local ids = {}
         for _, it in ipairs((function() gStateMachine:change('debug_menu'); wait(0.6); return top().list.items end)()) do ids[#ids + 1] = it.id end
-        local noTests = table.concat(ids, ',') == 'classic,adventure,free,taiga,sound,film'
+        local noTests = table.concat(ids, ',') == 'classic,adventure,free,sound,film'
         gStateMachine:change('adventure', { level = 'assets/levels/_flappy_vuelo.json', returnTo = 'debug_menu' })
         for _ = 1, 80 do if name(top()) == 'AdventureState' and not top().startCd then break end; wait(0.1) end
         wait(0.3)
@@ -295,9 +295,9 @@ local function run()
             spent = pa:hasEffect('anchor') and ds.powerups.items()[2].count == 2
         end
         check('desierto', kit == 'sight3 anchor3 ' and storm and spent, ('etapa de prueba → %s; lleva %s; la tormenta sopla=%s; el atajo gasta un ancla=%s'):format(name(ds), kit, tostring(storm), tostring(spent)))
-        -- LA TAIGA: su etapa de prueba, desde el menú de depuración, con paraguas y jabones de práctica; capturas de cada cosa nueva
-        gStateMachine:change('debug_menu'); wait(0.6)
-        pickDbg('taiga')
+        -- LA TAIGA: su etapa de prueba, con paraguas y jabones de práctica; capturas de cada cosa nueva
+        gStateMachine:change('adventure', { level = 'assets/levels/_flappy_taiga.json', returnTo = 'debug_menu',
+                                            powerups = practice({ { id = 'umbrella', count = 3 }, { id = 'soap', count = 3 } }) })
         for _ = 1, 80 do if name(top()) == 'AdventureState' and top().level.mud == 'snow' and not top().startCd then break end; wait(0.1) end
         local tg = top()
         local tkit, tspent, snowed, stuckR, hung = '', false, false, false, false
@@ -335,7 +335,7 @@ local function run()
             tspent = pa:hasEffect('soap') and tg.powerups.items()[2].count == 2
             hold(178, 5, 0.3, 9); shot('taiga_all')
         end
-        check('taiga', tkit == 'umbrella3 soap3 ' and snowed and hung and stuckR and tspent, ('depuración → %s; lleva %s; la rama le echa la nieve=%s; con paraguas no=%s; la resina lo pega=%s; el atajo gasta un jabón=%s'):format(
+        check('taiga', tkit == 'umbrella3 soap3 ' and snowed and hung and stuckR and tspent, ('etapa de prueba → %s; lleva %s; la rama le echa la nieve=%s; con paraguas no=%s; la resina lo pega=%s; el atajo gasta un jabón=%s'):format(
               name(tg), tkit, tostring(snowed), tostring(hung), tostring(stuckR), tostring(tspent)))
         check('vuelo', flies and up and noTests, ('menú de depuración sin las etapas de prueba (%s)=%s; → %s; nivel Flappy y jugador volando=%s; aletear sube=%s'):format(table.concat(ids, ','), tostring(noTests), name(adv), tostring(flies), tostring(up)))
         check('depuracion', toDiff and backDbg and toAdv,
@@ -537,7 +537,7 @@ local function run()
                 a.onFinish({ time = 60, width = 100, score = 300, lives = FlappyRun.data.lives, deaths = 0, hits = 0 }); wait(0.3)
                 return name(top()) == 'StoryResultsState'
             end
-            z.dos = Zs.count() == 3 and Zs.get(2).id == 'pantano' and Zs.get(3).id == 'desierto'
+            z.dos = Zs.count() == 4 and Zs.get(2).id == 'pantano' and Zs.get(3).id == 'desierto' and Zs.get(4).id == 'taiga'
             press('nav_right', 0.6)
             z.cerrada = at(1, last) and top().noticeT > 0 and not Transition.active(); shot('flappy_zona_cerrada')
             if win() then
@@ -577,7 +577,8 @@ local function run()
                     end
                 end
             end
-            -- (y del Pantano al Desierto, la última: vencer a su jefe se queda en su mapa)
+            -- (y las demás, de una en una: cada jefe lleva al mapa de la siguiente, con su música; el de la última se queda en el suyo)
+            z.tres, z.canta = true, true
             for k = 2, Zs.count() do
                 local ns = Zs.nodes(k)
                 for i = 1, #ns - 1 do FlappyRun.complete(ns[i].id, { time = 40, width = 114, score = 300, lives = FlappyRun.data.lives, deaths = 0, hits = 0 }) end
@@ -586,9 +587,12 @@ local function run()
                 local final = k == Zs.count()
                 if win() then
                     top().t = 999; top():_continue(false); wait(0.6)
-                    z[final and 'final' or 'tres'] = final and at(k, #ns) or at(k + 1, 1)
-                    if not final then z.canta = Sound.isMusicPlaying(Zs.get(k + 1).map.music) end
-                end
+                    if final then z.final = at(k, #ns)
+                    else
+                        z.tres = z.tres and at(k + 1, 1)
+                        z.canta = z.canta and Sound.isMusicPlaying(Zs.get(k + 1).map.music)
+                    end
+                elseif not final then z.tres = false end
             end
             local all, txt = true, {}
             for _, k in ipairs({ 'dos', 'cerrada', 'abre', 'viaje', 'apaga', 'suena', 'vuelve', 'va', 'dedo', 'otra', 'reintenta', 'tres', 'canta', 'final' }) do
