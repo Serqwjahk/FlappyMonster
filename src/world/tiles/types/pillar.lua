@@ -31,7 +31,15 @@ local function closed(ctx, dr)
     return n == nil or n.name == 'pillar' or n.collision == 'solid'
 end
 
+-- La piedra de los pilares de ese nivel (el espejismo la usa: traps/mirage.lua) → cuerpo, boca (rutas)
+local function art(level)
+    local mud = level and level.mud
+    if mud == 'sand' then return DESERT_BODY, DESERT_CAP elseif mud then return SWAMP_BODY, SWAMP_CAP end
+    return BODY.image, CAP.image
+end
+
 return {
+    bodyImage = function(level) return img((art(level))) end,
     id = 59, name = 'pillar', label = 'Pilar (Flappy)', category = 'Flappy',
     flappyOnly = true,
     collision = 'none', material = 'hurtful', enemySolid = true,
@@ -40,9 +48,7 @@ return {
     texture = BODY,
     draw = function(t, ctx)
         local up, down = not closed(ctx, -1), not closed(ctx, 1)
-        local mud = ctx.level and ctx.level.mud
-        local body, cap = BODY.image, CAP.image
-        if mud == 'sand' then body, cap = DESERT_BODY, DESERT_CAP elseif mud then body, cap = SWAMP_BODY, SWAMP_CAP end
+        local body, cap = art(ctx.level)
         local im = img((up or down) and cap or body)
         if not im then return end
         local s = ctx.size / im:getHeight()

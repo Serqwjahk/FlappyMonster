@@ -466,7 +466,7 @@ pending zone (zone, boss inside, no cage needed). The fight: [swampsucker](../bo
 
 ## The Desert: storm, sandfalls and mirages (0.6.24)
 
-Zone 3, only its test stage so far, `_flappy_desierto.json` ([flappy-zone-3-desert](../design/flappy-zone-3-desert.md)), entered from the debug menu with practice
+Zone 3. Its test stage, `_flappy_desierto.json` ([flappy-zone-3-desert](../design/flappy-zone-3-desert.md)), is entered from the debug menu with practice
 power-ups (`DebugMenuState`, `args.powerups`). Flappy only; `Protocol.VERSION` 190 for the new types.
 
 - **Quicksand** (level key `"mud": "sand"`; editor: Nivel → "Lodo en el fondo" → "…de arenas movedizas"): the mud's rule with its own image, splash
@@ -479,8 +479,24 @@ power-ups (`DebugMenuState`, `args.powerups`). Flappy only; `Protocol.VERSION` 1
   the gravity). The sand falls in from the top and its end falls too (`span()`, 1100 px/s); it pushes only where there is sand (0.6.25). Not wind: no shelter, and the anchor does not stop it.
 - **Mirage** (`traps/mirage.lua`): `look` = `pillar` (a false piece of column, `rows` cells) or `charge`. Harmless, gives nothing, and dissolves when touched; the
   burst goes through. The tell: it trembles and has no shaded side; a false charge does not spin. It also covers the mouths of the real pieces it
-  touches, so a plugged gap looks like a whole column.
+  touches, so a plugged gap looks like a whole column (those mouths stay still: they are real).
 - **Glasses / anchor:** [powerups](powerups.md). What hides or deceives asks `src/fx/Sight.lua`, only while drawing.
 - Art `tools/art/world/make_flappy_desert.py`, sounds `tools/sounds/desert.py` (not listened to). Tests: `flappy_flight` `movedizas`, `tormenta`,
   `cortina`, `suave`, `espejismo`, `etapa`; `menu_flow` `desierto` (captures `menu_desert_*.png`).
 - Lesson: the `flappy_flight` harness did not collect what blows (`Push.collect`, as `Sim.bodies` does), so its pilot crossed the storm without wind and passed.
+
+## The Desert's stages (0.6.26)
+
+Generator `tools/levelgen/levels_flappy_desierto.py`; in `Zones.PENDING`, played from Free Play (FLAPPY tab). Valley background, music and food for now. The
+Swamp's rules, plus these, checked by `flappy_campaign CASE=desierto`: no mirage covers a real cell, and the only gift is in the cage that needs the most charge.
+
+| Stage | Width · speed · time | Sections |
+|---|---|---|
+| `desierto_1` "Ruined columns" | 350 cols · 205 px/s · ~103 s | A a first curtain in the open · B halls: corridors with a curtain inside · C slides: it helps you dive and makes you wait to climb · D ledge · E a cage at row 10 · F colonnade, a column every 5 · G a waterfall 8 columns wide · H treasure tunnel (wall 2, cage 3: glasses) · I zigzag. 4 cages |
+| `desierto_2` "Mirages" | 323 cols · 210 px/s · ~92 s | A a false column alone, then a plugged gap · B four "walls" · C forest: one real column in four · D false charges in bad places · E half-false gaps · F secret ledge behind a false column, real and false stubs · G plugged canyon · H a curtain before a "wall" · I the cage of 3 (anchor) · J final. 3 cages |
+| `desierto_3` "The storm" | 372 cols · 215 px/s · ~105 s | A tailwind in the open · B headwind · C upwards over low gaps · D ledge in the wind · E downwards, with a curtain · F windy canyon · G tunnel without wind (wall 2, cage 3: shield) · H gusts to either side or down, announced each time. 4 cages |
+
+- **What trembles is not there; what does not tremble is.** A plug used to make the mouths of the real pieces tremble too, so you could clip real stone that
+  looked false (found while building these; fixed in 0.6.26: those cells are drawn as still, plain stone).
+- The pilot of `flappy_flight` finishes the three with 3 HP and reaches almost every mote. It does not see mirages, so it says nothing about
+  how confusing stage 2 is: only a person can judge that.

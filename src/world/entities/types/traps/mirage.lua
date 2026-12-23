@@ -113,12 +113,16 @@ function Mirage:render(camX, camY)
     local function goesOn(r) return lv == nil or r < 1 or r > lv.tileH or lv:getTile(self.col, r) == PILLAR end
     local up, down = goesOn(self.row - 1), goesOn(self.row + n)
     love.graphics.setColor(1, 1, 1, a)
-    -- (tapa también las bocas de los trozos de verdad que toca: si no, delatarían el hueco)
+    -- (tapa también las bocas de los trozos de verdad que toca, con su piedra lisa: si no, delatarían el hueco)
     local r0 = (not sight and up and self.row > 1) and -1 or 0
     local r1 = (not sight and down and lv and self.row + n <= lv.tileH) and n or n - 1
     for i = r0, r1 do
         local y = y0 + i * T
         if sight then love.graphics.draw(img, quads[3], x, y, 0, S, S)
+        elseif i < 0 or i >= n then
+            -- (la boca del trozo de VERDAD: piedra lisa y QUIETA — hace daño: lo que tiembla no está, lo que está no tiembla)
+            local im = require('src/world/tiles/types/pillar').bodyImage(lv)
+            if im then love.graphics.draw(im, x, y, 0, T / im:getWidth(), T / im:getHeight()) end
         elseif i == 0 and not up then wavy(2, x, y, t)
         elseif i == n - 1 and not down then wavy(2, x, y, t, true)
         else wavy(1, x, y, t) end

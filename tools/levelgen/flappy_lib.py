@@ -285,6 +285,28 @@ class Course:
         """un TRONCO PODRIDO (solo lo abre una explosión), de `rows` filas hacia arriba desde `row`"""
         self.put('crackwall', col, row, breakBy='blast', rows=rows)
 
+    # ── El Desierto (docs/design/flappy-zone-3-desert.md) ──
+    def curtain(self, col, cols=2, row=1, rows=H, **props):
+        """una CORTINA de arena de `cols` columnas desde (col, row)"""
+        self.put('sandfall', col, row, cols=cols, rows=rows, **props)
+
+    def fake(self, col, row=1, rows=H):
+        """un trozo de columna FALSA (espejismo) de `rows` filas; entera por defecto"""
+        self.put('mirage', col, row, look='pillar', rows=rows)
+
+    def plug(self, gap):
+        """tapa con un espejismo el hueco de verdad `gap`: la columna parece entera"""
+        self.fake(*gap)
+
+    def lie(self, col, row):
+        """una carga FALSA"""
+        self.put('mirage', col, row, look='charge')
+
+    def storm(self, c0, c1, to='right', **props):
+        """una TORMENTA de c0 a c1, toda la altura, que sopla hacia `to` (una dirección o varias: al azar entre ellas)"""
+        dirs = [to] if isinstance(to, str) else to
+        self.put('sandstorm', c0, 1, corner={'col': c1, 'row': H}, **{'dir_' + d: d in dirs for d in ('right', 'left', 'up', 'down')}, **props)
+
     def entities(self):
         """la lista final: las jaulas heredadas en su índice de siempre (1 = el primero), lo demás en orden"""
         rest = list(self.ents)

@@ -1,4 +1,4 @@
-# Flappy zone 3: the Desert (the test stage is played and OK, 0.6.25; next, the three stages)
+# Flappy zone 3: the Desert (the three stages are built, 0.6.26; waiting for the user to play them)
 
 Zone 2 (the [Swamp](flappy-zone-2-swamp.md)) is finished. Next in the [campaign](flappy-prequel.md): the Desert (sandstorms that push, ruined columns,
 mirages; food: cactus fig). The user approved the direction and the zone's two power-ups on 2026-12-23
@@ -37,6 +37,12 @@ What was up for judging:
 - the glasses (20 s) and the anchor (15 s): whether they are worth carrying;
 - quicksand with the same rule as the mud: enough, or does it need its own?
 
+## The three stages (0.6.26)
+
+`desierto_1`, `desierto_2`, `desierto_3`, in `Zones.PENDING`: sections and rules in [flappy-campaign](../gameplay/flappy-campaign.md#the-deserts-stages-0626).
+To judge: whether each one is fair and fun, whether stage 2 confuses without annoying, whether the last storm of stage 3 (random direction, always announced) is too
+much, and whether the prize routes are harder than the main one but worth it.
+
 ## Decisions and limits
 
 - **Everything false is harmless.** The concept also listed false gaps (a gap that is really a wall). Left out: an invisible obstacle that takes a heart is
@@ -47,5 +53,5 @@ What was up for judging:
 
 ## What is left
 
-The three stages, with their motes and cages → the Desert sky → the boss (its design first) → map, shop, merchant's lines, food → music → into the
+The user's verdict on the stages → the Desert sky → the boss (its design first) → map, shop, merchant's lines, food → music → into the
 campaign.

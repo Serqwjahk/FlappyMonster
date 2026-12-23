@@ -52,7 +52,8 @@
 --               vivo; el piloto que va a lo suyo se deja al menos un tercio (hay que desviarse)
 --   cargas      cada jaula y cada muro del Valle se abre con las cargas cogidas desde el disparo anterior
 --
---   tools/tests/run.sh flappy_flight   (CASE=nombre: solo ese)
+--   tools/tests/run.sh flappy_flight   (CASE=nombre: solo ese; STAGE=etapa: solo esa; SEED=n: otro azar — la
+--   tormenta del final de desierto_3 elige hacia dónde sopla —)
 io.stdout:setvbuf('no')
 love.filesystem.setSymlinksEnabled(true)
 require 'settings'
@@ -134,6 +135,7 @@ local function allStages()
     local Z, out = require 'src/flappy/Zones', {}
     for z = 1, Z.count() do for _, id in ipairs(Z.get(z).stages) do out[#out + 1] = id end end
     for _, id in ipairs(Z.PENDING and Z.PENDING.stages or {}) do out[#out + 1] = id end
+    if os.getenv('STAGE') then return { os.getenv('STAGE') } end
     return out
 end
 
@@ -1451,6 +1453,7 @@ end
 local ORDER = { 'aleteo', 'ventana', 'pilar', 'fondo', 'soporte', 'reaparece', 'exclusivo', 'normal', 'carga', 'ataque', 'jaula', 'lanzarredes', 'lanzarredes_techo', 'muro', 'lodo', 'burbuja', 'explosion', 'movedizas', 'tormenta', 'cortina', 'suave', 'espejismo', 'liana', 'farol', 'powerups', 'etapa', 'etapa_arriba', 'motas', 'cargas' }
 function love.load()
     local only = os.getenv('CASE')
+    if os.getenv('SEED') then math.randomseed(tonumber(os.getenv('SEED'))) end
     for _, name in ipairs(ORDER) do
         if not only or only == name then
             local ok, err = pcall(cases[name])

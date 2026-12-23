@@ -38,7 +38,9 @@ Zones.LIST = {
 -- EN OBRAS: la zona siguiente, etapa a etapa (Zones.PENDING = una zona como las de arriba; nil = ninguna). No sale en la
 -- campaña: pasa a LIST cuando tenga su jefe, su mapa, su comida, su fondo y su música. flappy_flight y flappy_campaign ya
 -- la miran.
-Zones.PENDING = nil
+-- 3 El Desierto (docs/design/flappy-zone-3-desert.md): cortinas de arena, espejismos y la tormenta
+--   (tools/levelgen/levels_flappy_desierto.py). La comida, la del Valle hasta que tenga la suya (el higo chumbo)
+Zones.PENDING = { id = 'desierto', stages = { 'desierto_1', 'desierto_2', 'desierto_3' }, food = 'valle' }
 
 function Zones.count() return #Zones.LIST end
 function Zones.get(z) return Zones.LIST[z] end

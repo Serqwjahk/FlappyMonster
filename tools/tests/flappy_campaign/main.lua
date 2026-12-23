@@ -304,7 +304,7 @@ function cases.zonas()
 end
 
 -- Los obstáculos de las dos bandas de cada tramo de piedra de una etapa → { {c0, c1, row, opt = {n, prize}, main = {n}} }
-local HAZARD = { sparklamp = true, vine = true, gasvent = true, netlauncher = true, gasbubble = true }
+local HAZARD = { sparklamp = true, vine = true, gasvent = true, netlauncher = true, gasbubble = true, sandfall = true }
 local PRIZE = { cage = true, flapcharge = true, apple = true }
 local function routeBands(lv)
     local H = lv.tileH
@@ -427,12 +427,54 @@ end
 -- LA NOTA de la campaña Flappy (Score.flight; el usuario, 2026-12-22: "casi siempre se saca pura S"): la cámara
 -- automática no da tiempo que ganar y en las etapas no hay enemigos ni estrellas → cuentan los golpes, las vidas, los
 -- flappies liberados y lo recogido; en la del jefe, golpes, vidas y tiempo
+-- EL DESIERTO (docs/design/flappy-zone-3-desert.md): los espejismos son justos (ninguno tapa ni toca algo que hace daño: si tiembla, no
+-- está), cada etapa trae lo suyo, un solo regalo por etapa —el de la jaula que más carga pide— y cada una enseña lo de la siguiente
+function cases.desierto()
+    local J, Zones = require 'libs/json', require 'src/flappy/Zones'
+    local Level = require 'src/world/level/Level'
+    local bad, msgs = {}, {}
+    local want = { desierto_1 = { 'sandfall', 8, 'sight' }, desierto_2 = { 'mirage', 20, 'anchor' }, desierto_3 = { 'sandstorm', 5, 'shield' } }
+    for _, id in ipairs({ 'desierto_1', 'desierto_2', 'desierto_3' }) do
+        local Z = Zones.zoneOf(id)
+        if not (Z and Z.id == 'desierto') then bad[#bad + 1] = id .. ' no está en su zona' end
+        local lv = Level.new(Zones.path(id))
+        local placed = J.decode(love.filesystem.read(Zones.path(id))).entities
+        local n, gifts, top, giftCharge = {}, {}, 0, 0
+        for _, e in ipairs(placed) do
+            n[e.type] = (n[e.type] or 0) + 1
+            local p = e.props or {}
+            if e.type == 'cage' then
+                top = math.max(top, p.minCharge or 1)
+                if (p.gift or 'none') ~= 'none' then gifts[#gifts + 1] = p.gift; giftCharge = p.minCharge or 1 end
+            elseif e.type == 'mirage' then
+                for r = e.row, e.row + (p.look == 'charge' and 1 or p.rows) - 1 do
+                    if lv:getDef(e.col, r).name ~= 'empty' then bad[#bad + 1] = ('%s: el espejismo de la columna %d tapa algo de verdad en la fila %d'):format(id, e.col, r) end
+                end
+            end
+        end
+        if lv.mud ~= 'sand' then bad[#bad + 1] = id .. ' sin arenas movedizas' end
+        if (n[want[id][1]] or 0) < want[id][2] then bad[#bad + 1] = ('%s: %d de %s'):format(id, n[want[id][1]] or 0, want[id][1]) end
+        if #gifts ~= 1 or gifts[1] ~= want[id][3] or giftCharge < top then bad[#bad + 1] = ('%s: regalos %s (jaula de %d, la que más pide %d)'):format(id, table.concat(gifts, ','), giftCharge, top) end
+        msgs[#msgs + 1] = ('%s: %d jaulas, %d cortinas, %d espejismos, %d tormentas'):format(id, n.cage or 0, n.sandfall or 0, n.mirage or 0, n.sandstorm or 0)
+    end
+    check('desierto', #bad == 0, #bad == 0 and table.concat(msgs, ' · ') or table.concat(bad, ' · '))
+end
+
 function cases.motas()
     local Zones, Level = require 'src/flappy/Zones', require 'src/world/level/Level'
     local EntityTypes = require 'src/world/entities/Entities'.types
     local bad, counts = {}, {}
-    for z = 1, Zones.count() do
-        for _, node in ipairs(Zones.nodes(z)) do
+    -- (también la zona EN OBRAS)
+    local lists = {}
+    for z = 1, Zones.count() do lists[z] = Zones.nodes(z) end
+    if Zones.PENDING then
+        local l = {}
+        for _, id in ipairs(Zones.PENDING.stages) do l[#l + 1] = { id = id } end
+        if Zones.PENDING.boss then l[#l + 1] = { id = Zones.PENDING.boss, boss = true } end
+        lists[#lists + 1] = l
+    end
+    for z = 1, #lists do
+        for _, node in ipairs(lists[z]) do
             local lv, n, at = Level.new(Zones.path(node.id)), 0, {}
             -- (el archivo, no lv.entities: el nivel añade detrás las de reserva — redes, burbujas —)
             local placed = require('libs/json').decode(love.filesystem.read(Zones.path(node.id))).entities
@@ -748,7 +790,7 @@ function cases.migrar()
            tostring(d and d.wallet), tostring(d and d.version), tostring(kept), tostring(d4 and d4.wallet), tostring(fresh)))
 end
 
-local ORDER = { 'archivo', 'progreso', 'zonas', 'premios', 'partida', 'motas', 'nota', 'premio', 'jaulas', 'inventario', 'regalos', 'monedero', 'tienda', 'migrar' }
+local ORDER = { 'archivo', 'progreso', 'zonas', 'premios', 'desierto', 'partida', 'motas', 'nota', 'premio', 'jaulas', 'inventario', 'regalos', 'monedero', 'tienda', 'migrar' }
 function love.load()
     local only = os.getenv('CASE')
     for _, name in ipairs(ORDER) do
