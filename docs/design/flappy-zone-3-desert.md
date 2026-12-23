@@ -1,4 +1,4 @@
-# Flappy zone 3: the Desert (the test stage is built, 0.6.24; waiting for the user to play it)
+# Flappy zone 3: the Desert (the test stage is played and OK, 0.6.25; next, the three stages)
 
 Zone 2 (the [Swamp](flappy-zone-2-swamp.md)) is finished. Next in the [campaign](flappy-prequel.md): the Desert (sandstorms that push, ruined columns,
 mirages; food: cactus fig). The user approved the direction and the zone's two power-ups on 2026-12-23
@@ -25,7 +25,11 @@ judges it, with 3 glasses and 3 anchors to try (they belong to no save). About o
 3 the storm, to the right and then upwards (108-154), 4 all together (160-192). How each piece works:
 [flappy-campaign](../gameplay/flappy-campaign.md#the-desert-storm-sandfalls-and-mirages-0624). Valley background, Valley music and provisional art.
 
-To judge:
+**Verdict (the user, 2026-12-23): "solo hay pequeñísimos problemas"**: the storms and the curtains appeared and vanished at once, and a storm was cut
+dead when you left its area. Fixed in 0.6.25: the sand falls in from the top and drains away, the storm rises with its warning and settles after the gust, and its
+area fades out over 6 tiles on each side. Rule for the zone: nothing made of sand pops in or out (`flappy_flight` `suave`).
+
+What was up for judging:
 
 - the storm: its strength (330 px/s to the right, a softer one upwards), the 1.2 s warning, how much the veil covers;
 - the curtains: how hard they push down, and their rhythm;
@@ -43,5 +47,5 @@ To judge:
 
 ## What is left
 
-The user's verdict → the three stages, with their motes and cages → the Desert sky → the boss (its design first) → map, shop, merchant's lines, food → music → into the
+The three stages, with their motes and cages → the Desert sky → the boss (its design first) → map, shop, merchant's lines, food → music → into the
 campaign.

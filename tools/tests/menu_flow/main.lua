@@ -266,12 +266,16 @@ local function run()
             local function ent(kind, col) for _, e in ipairs(ds.enemies) do if e.def.name == kind and e.col == col then return e end end end
             local f = ent('sandfall', 32)
             hold(28, 4, 8, 4, function() return f.state == 'pour' and f.deadTimer > 0.6 end); shot('desert_curtain')
+            hold(28, 4, 8, 4, function() return f.state == 'rest' and f.deadTimer > 0.2 and f.deadTimer < 0.35 end); shot('desert_curtain_end')
             hold(75, 5, 0.6, 5); shot('desert_mirage')
             pa:grantEffect('sight'); hold(75, 5, 0.3, 5); shot('desert_mirage_glasses')
             pa.effects = {}
             local w = ent('sandstorm', 108)
             hold(117, 5, 8, 7, function() return w.state == 'warn' and w.deadTimer > 0.5 end); shot('desert_warn')
             storm = hold(117, 5, 8, 7, function() return w.state == 'blow' and w.deadTimer > 0.9 end) == true; shot('desert_storm')
+            hold(117, 5, 8, 7, function() return w.state == 'calm' and w.deadTimer > 0.3 end); shot('desert_storm_end')
+            hold(117, 5, 8, 7, function() return w.state == 'blow' and w.deadTimer > 0.8 end); hold(136, 5, 0.1, 9); shot('desert_storm_edge')
+            hold(117, 5, 8, 7, function() return w.state == 'blow' and w.deadTimer > 0.9 end)
             pa:grantEffect('sight'); hold(117, 5, 0.1, 7); shot('desert_storm_glasses')
             pa.effects = {}
             for _, it in ipairs(ds.powerups.items()) do if it.id == 'anchor' then ds:usePowerupAt(2) end end

@@ -2,7 +2,9 @@
 -- el aviso con flechas, las rachas y el empujón, todo suyo) que
 --   · ESPERA a que entre un jugador: el primer aviso es siempre al llegar, no a mitad de una racha que empezó sin él;
 --   · sopla solo hacia donde dice el nivel (por defecto, la derecha): se puede aprender;
---   · TAPA la vista con un velo de arena mientras sopla (las GAFAS lo aclaran: src/fx/Sight.lua).
+--   · TAPA la vista con un velo de arena (las GAFAS lo aclaran: src/fx/Sight.lua). Nada de golpe (el usuario, 2026-12-23): `amount`
+--     (0-1, solo dibujo) asoma con el aviso, crece al soplar y se va posando después; y por los lados del área se desvanece
+--     a lo largo de EDGE px (`edgeK`), en vez de cortarse.
 -- Es viento: el ANCLA lo para y un bloque sólido cubre. Arte: assets/images/world/flappy/sandgust-Sheet.png (3 cuadros de 32x8) y
 -- sandveil.png (32x32, se repite); tools/art/world/make_flappy_desert.py.
 local Entity  = require 'src/world/entities/base/Entity'
@@ -13,7 +15,31 @@ local Bliz    = blizzard.class
 local Storm = Entity.extend(Bliz, { debugColor = { 0.95, 0.8, 0.5 } })
 Storm.GUST = 'assets/images/world/flappy/sandgust-Sheet.png'
 
+Storm.EDGE = 6 * TILE_PX                                  -- px de desvanecido a cada lado del área
+local HAZE, UP, DOWN = 0.3, 1 / 0.8, 1 / 1.2              -- velo durante el aviso; lo que sube y lo que baja por segundo
+
+function Storm:init()
+    Bliz.init(self)
+    self.amount, self.windT = 0, 0
+end
+
+-- 1 dentro del área; fuera, baja hasta 0 a EDGE px (suave en los dos extremos)
+function Storm:edgeK(x)
+    local d = math.max(self.x0 - x, x - self.x1, 0)
+    local k = math.max(0, 1 - d / Storm.EDGE)
+    return k * k * (3 - 2 * k)
+end
+
+function Storm:tickLook(dt)
+    -- (acaba de posarse un poco después de la racha, no a la vez)
+    local want = (self.state == 'blow' and 1) or (self.state == 'warn' and HAZE) or 0
+    if self.amount < want then self.amount = math.min(want, self.amount + UP * dt)
+    else self.amount = math.max(want, self.amount - DOWN * dt) end
+    self.windT = self.amount > 0 and self.windT + dt or 0
+end
+
 function Storm:updateCustom(dt, level)
+    self:tickLook(dt)
     if self.state == 'calm' then
         local inside = false
         for _, pa in ipairs(level.players or {}) do if not pa.dying and self:inside(pa.x, pa.y) then inside = true end end
@@ -22,35 +48,43 @@ function Storm:updateCustom(dt, level)
     return Bliz.updateCustom(self, dt, level)
 end
 
-local veil
-function Storm:renderVeil(camX, camY)
-    if self.state ~= 'blow' then return end
+local veil, quad
+local STEP = 16                                           -- px de cada escalón del desvanecido
+function Storm:renderVeil(vx0, vy0, vx1, vy1, camX, camY, k)
     if not veil then
         veil = love.graphics.newImage('assets/images/world/flappy/sandveil.png')
         veil:setFilter('nearest', 'nearest')
+        veil:setWrap('repeat', 'repeat')
+        quad = love.graphics.newQuad(0, 0, 1, 1, veil:getDimensions())
     end
-    local x0, y0 = math.max(self.x0 - camX, 0), math.max(self.y0 - camY, 0)
-    local x1, y1 = math.min(self.x1 - camX, WINDOW_W), math.min(self.y1 - camY, WINDOW_H)
-    local t = self.deadTimer or 0
-    local k = math.max(0, math.min(1, t / 0.5, ((self.blowT or 2) - t) / 0.5)) * Sight.veil(self.levelRef)
-    if x1 <= x0 or y1 <= y0 or k <= 0 then return end
-    local vx = self:pushDir()
-    local W = veil:getWidth() * 4
-    -- (pegado al mundo y corriendo con el viento; casillas enteras: el borde de la tormenta es recto)
-    local off = math.floor(((vx < 0 and -1 or 1) * t * 700 - camX) / 4) * 4
-    love.graphics.setColor(1, 1, 1, k)
-    local C = require 'src/ui/Clip'
-    C.push(x0, y0, x1 - x0, y1 - y0)
-    for y = y0 - (y0 + math.floor(camY)) % W, y1, W do
-        for x = x0 + (off - x0) % W - W, x1, W do love.graphics.draw(veil, math.floor(x), math.floor(y), 0, 4, 4) end
+    local dx, dy = self:pushDir()
+    -- (pegado al nivel y corriendo con el viento, a píxeles de arte enteros)
+    local run = math.floor(self.windT * 700 / 4)
+    local function piece(x0, x1, a)
+        if x1 <= x0 or a <= 0 then return end
+        quad:setViewport(x0 / 4 - dx * run, vy0 / 4 - dy * run, (x1 - x0) / 4, (vy1 - vy0) / 4)
+        love.graphics.setColor(1, 1, 1, k * a)
+        love.graphics.draw(veil, quad, x0 - camX, vy0 - camY, 0, 4, 4)
     end
-    C.pop()
+    piece(math.max(vx0, self.x0), math.min(vx1, self.x1), 1)
+    -- los lados: escalones de STEP px, cada uno más claro
+    for i = 0, Storm.EDGE / STEP - 1 do
+        local a = self:edgeK(self.x1 + (i + 0.5) * STEP)
+        piece(math.max(vx0, self.x1 + i * STEP), math.min(vx1, self.x1 + (i + 1) * STEP), a)
+        piece(math.max(vx0, self.x0 - (i + 1) * STEP), math.min(vx1, self.x0 - i * STEP), a)
+    end
     love.graphics.setColor(1, 1, 1, 1)
 end
 
 function Storm:render(camX, camY)
-    self:renderVeil(camX, camY)
-    Bliz.render(self, camX, camY)
+    camX, camY = math.floor(camX), math.floor(camY)
+    local vx0, vy0 = math.max(self.x0 - Storm.EDGE, camX), math.max(self.y0, camY)
+    local vx1, vy1 = math.min(self.x1 + Storm.EDGE, camX + WINDOW_W), math.min(self.y1, camY + WINDOW_H)
+    if self.amount > 0 and vx1 > vx0 and vy1 > vy0 then
+        self:renderVeil(vx0, vy0, vx1, vy1, camX, camY, self.amount * Sight.veil(self.levelRef))
+        self:drawGusts(vx0, vy0, vx1, vy1, camX, camY, self.windT, self.amount, function(x) return self:edgeK(x) end)
+    end
+    if self.state == 'warn' then Bliz.render(self, camX, camY) end      -- (las flechas del aviso)
 end
 
 -- Las props de la Ventisca con otros valores de fábrica

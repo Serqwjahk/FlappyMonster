@@ -38,6 +38,7 @@
 --   tormenta    la tormenta de arena: espera a que entre un jugador, avisa siempre antes de soplar (>= 1 s), solo hacia donde dice, y
 --               empuja al que vuela; el ANCLA lo deja donde está (ni estorba ni ayuda) y a un jefe que aspira le quita la mitad
 --   cortina     la cortina de arena: avisa, cae y empuja hacia abajo a quien está dentro; el ancla no la quita (no es viento)
+--   suave       ni la cortina ni la tormenta aparecen, desaparecen ni se cortan de golpe
 --   espejismo   una columna falsa no hace daño y se deshace al tocarla; una carga falsa no da nada; la ráfaga los atraviesa; las
 --               GAFAS los marcan (src/fx/Sight.lua) sin cambiar nada de la partida
 --   normal      en un nivel normal el jugador NO vuela (salto de plataformas de siempre)
@@ -1387,6 +1388,40 @@ function cases.cortina()
           ('en 0,25 s cae %.0f px fuera y %.0f dentro (con el ancla %.0f: no es viento); avisa %.2f s; no quita vida=%s'):format(free, under, anch, warned, tostring(unhurt)))
 end
 
+-- Nada de arena aparece ni desaparece DE GOLPE (el usuario, 2026-12-23): ni al empezar, ni al acabar, ni en el borde del área
+function cases.suave()
+    -- la cortina: lo que cubre crece y se vacía como mucho a su velocidad, y empuja justo donde se ve
+    local Fall = require('src/world/entities/base/EntityTypes').get('sandfall').class
+    local lv = stage(60, nil, nil, true, { { type = 'sandfall', col = 12, row = 1, props = { cols = 2 } } })
+    local e = lv.liveEntities[1]
+    player(lv, 5 * T, 5 * T)
+    local jump, full, gone, match, pt, pb = 0, false, false, true, nil, nil
+    step(lv, 9, function()
+        local a, b = e:span()
+        if pt and b > a and pb > pt then jump = math.max(jump, math.abs(a - pt), math.abs(b - pb)) elseif b > a then jump = math.max(jump, b - a) end
+        if b - a >= 11 * T - 1 then full = true elseif full and b <= a then gone = true end
+        for _, y in ipairs({ 1.5 * T, 5.5 * T, 10.5 * T }) do match = match and ((e:pushAt(12.5 * T, y) ~= nil) == (y >= a and y < b)) end
+        pt, pb = a, b
+    end)
+    local okFall = full and gone and match and jump <= Fall.RUN * DT + 1
+    -- la tormenta: el velo sube y baja poco a poco, también si el jugador se va a mitad de la racha; el borde del área, en rampa
+    local ls = stage(80, nil, nil, true, { { type = 'sandstorm', col = 10, row = 1, props = { corner = { col = 40, row = 11 } } } })
+    local s = ls.liveEntities[1]
+    local pa = player(ls, 20 * T, 5 * T)
+    local big, top, prev, left, after = 0, 0, 0, false, nil
+    step(ls, 12, function()
+        hover(pa, 5 * T)
+        big, top, prev = math.max(big, math.abs(s.amount - prev)), math.max(top, s.amount), s.amount
+        if not left and s.state == 'blow' and s.deadTimer > 1 then pa.x = 60 * T; left = true end
+    end)
+    after = s.amount
+    local edge, last = 0, s:edgeK(0)
+    for x = 0, 80 * T, 16 do local k = s:edgeK(x); edge = math.max(edge, math.abs(k - last)); last = k end
+    local okStorm = left and top > 0.99 and after == 0 and big <= 0.05 and s:edgeK(20 * T) == 1 and s:edgeK(0) == 0 and s:edgeK(60 * T) == 0 and edge <= 0.1
+    check('suave', okFall and okStorm, ('cortina: salto mayor %.0f px, llena=%s, se vacía=%s, empuja donde se ve=%s; tormenta: llega a %.2f, salto mayor %.3f, al irse queda %.2f, borde a pasos de %.2f'):format(
+          jump, tostring(full), tostring(gone), tostring(match), top, big, after, edge))
+end
+
 function cases.espejismo()
     local Sight = require 'src/fx/Sight'
     local ents = { { type = 'mirage', col = 12, row = 1, props = { look = 'pillar', rows = 11 } },
@@ -1413,7 +1448,7 @@ function cases.espejismo()
           tostring(t1), tostring(c1), tostring(f1), tostring(m1), tostring(m2), tostring(math.abs(x1 - x2) < 0.01)))
 end
 
-local ORDER = { 'aleteo', 'ventana', 'pilar', 'fondo', 'soporte', 'reaparece', 'exclusivo', 'normal', 'carga', 'ataque', 'jaula', 'lanzarredes', 'lanzarredes_techo', 'muro', 'lodo', 'burbuja', 'explosion', 'movedizas', 'tormenta', 'cortina', 'espejismo', 'liana', 'farol', 'powerups', 'etapa', 'etapa_arriba', 'motas', 'cargas' }
+local ORDER = { 'aleteo', 'ventana', 'pilar', 'fondo', 'soporte', 'reaparece', 'exclusivo', 'normal', 'carga', 'ataque', 'jaula', 'lanzarredes', 'lanzarredes_techo', 'muro', 'lodo', 'burbuja', 'explosion', 'movedizas', 'tormenta', 'cortina', 'suave', 'espejismo', 'liana', 'farol', 'powerups', 'etapa', 'etapa_arriba', 'motas', 'cargas' }
 function love.load()
     local only = os.getenv('CASE')
     for _, name in ipairs(ORDER) do

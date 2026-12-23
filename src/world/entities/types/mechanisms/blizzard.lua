@@ -143,21 +143,26 @@ function Bliz:render(camX, camY)
         return
     end
     if self.state ~= 'blow' then return end
+    self:drawGusts(vx0, vy0, vx1, vy1, camX, camY, t, math.min(1, t / FADE, ((self.blowT or 2.5) - t) / FADE))
+end
+
+-- Las rachas en ese trozo del nivel, con opacidad `a`; `fade(x)` (opcional) = × la opacidad según la x del nivel
+function Bliz:drawGusts(vx0, vy0, vx1, vy1, camX, camY, t, a, fade)
+    local d = DIRS[self.dir] or DIRS[1]
     -- las RACHAS: cruzan lo que se ve del área (solo dependen de deadTimer: igual online)
     -- (GUST: un tipo que la extiende con sus propias rachas — la tormenta de arena, sandstorm.lua —)
     local g = strip(self.GUST or ('assets/images/mechanisms/wind/' .. Isles.of(self.levelRef, self.props.isle) .. '-gust-Sheet.png'), 32)
-    local a = math.min(1, t / FADE, ((self.blowT or 2.5) - t) / FADE)
     local W, H = vx1 - vx0, vy1 - vy0
     local along = (d[2] ~= 0) and W or H
     local across = (d[2] ~= 0) and H or W
     local v = SPEED[d[1]] * 1.6
-    love.graphics.setColor(1, 1, 1, a * 0.9)
     for n = 0, 17 do
         local u = (t * v + n * 211) % (along + 128) - 64
         local w = (n * 97 + 31) % 1000 / 1000 * across
         local px, py
         if d[2] ~= 0 then px, py = (d[2] > 0) and (vx0 + u) or (vx1 - u), vy0 + w
         else px, py = vx0 + w, (d[3] > 0) and (vy0 + u) or (vy1 - u) end
+        love.graphics.setColor(1, 1, 1, a * 0.9 * (fade and fade(px) or 1))
         g:draw(1 + (n + math.floor(t * 12)) % 3, math.floor(px - camX), math.floor(py - camY), ROT[d[1]], S, S)
     end
     love.graphics.setColor(1, 1, 1, 1)

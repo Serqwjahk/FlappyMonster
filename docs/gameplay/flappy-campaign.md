@@ -473,13 +473,14 @@ power-ups (`DebugMenuState`, `args.powerups`). Flappy only; `Protocol.VERSION` 1
   and sounds (`FlightMud.LOOKS`). The pillars of these levels are drawn as ruined columns (`tiles/types/pillar.lua`).
 - **Air in flight:** `PlayerFlight` now adds `Push.player`, the same air pushes as Adventure. No earlier Flappy stage has anything that blows.
 - **Sandstorm** (`mechanisms/sandstorm.lua`, extends the Blizzard): an area; stays calm until a player is inside, then warns 1.2 s and blows 2 s, with 2 s of
-  calm; only to the right by default. Covers the view with a veil (`renderVeil`).
+  calm; only to the right by default. Covers the view with a veil (`renderVeil`) whose strength, `amount`, rises with the warning and
+  settles after the gust, and fades out over `EDGE` (6 tiles) at both sides (`edgeK`) (0.6.25; only the look, the push is unchanged).
 - **Sandfall** (`traps/sandfall.lua`): a curtain of `cols` × `rows` cells: `rest` → `warn` (a trickle, 0.7 s) → `pour`, which pushes down (`pushAt`, 500: about 1.7×
-  the gravity). Not wind: no shelter, and the anchor does not stop it.
+  the gravity). The sand falls in from the top and its end falls too (`span()`, 1100 px/s); it pushes only where there is sand (0.6.25). Not wind: no shelter, and the anchor does not stop it.
 - **Mirage** (`traps/mirage.lua`): `look` = `pillar` (a false piece of column, `rows` cells) or `charge`. Harmless, gives nothing, and dissolves when touched; the
   burst goes through. The tell: it trembles and has no shaded side; a false charge does not spin. It also covers the mouths of the real pieces it
   touches, so a plugged gap looks like a whole column.
 - **Glasses / anchor:** [powerups](powerups.md). What hides or deceives asks `src/fx/Sight.lua`, only while drawing.
 - Art `tools/art/world/make_flappy_desert.py`, sounds `tools/sounds/desert.py` (not listened to). Tests: `flappy_flight` `movedizas`, `tormenta`,
-  `cortina`, `espejismo`, `etapa`; `menu_flow` `desierto` (captures `menu_desert_*.png`).
+  `cortina`, `suave`, `espejismo`, `etapa`; `menu_flow` `desierto` (captures `menu_desert_*.png`).
 - Lesson: the `flappy_flight` harness did not collect what blows (`Push.collect`, as `Sim.bodies` does), so its pilot crossed the storm without wind and passed.
