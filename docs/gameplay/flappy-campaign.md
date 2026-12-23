@@ -69,7 +69,7 @@ twice. `RunCore` only knows the optional hook `R.rate(id, result)`: the story do
 
 A scene, not a menu: the player is inside the merchant's stall, the SAME one in every zone, with its own music
 (`flappy_shop`, "Trato Hecho"). Through the round window the zone's map background is seen (`<art>_bg.png`), so a new zone needs no
-shop art. The room is 288 art px wide at ×6, centred: 960 px of width show its 160 middle ones; wider than 1728 it repeats.
+shop art (`map.window = { x, y }` picks another 50x50 piece of it: the Desert's centre was only sky). The room is 288 art px wide at ×6, centred: 960 px of width show its 160 middle ones; wider than 1728 it repeats.
 
 - **The merchant talks** in a bubble that comes out of his mouth (it hugs its text, sits right by his head at a fixed height and grows upwards;
   `_bubble().tip`), letter by letter, with his voice (`merchantTalk`). He greets, says what the chosen item does (`powerup.<id>.desc`) with a quip (`shop.pitch.<id>.*`), comments on purchases and refusals, and
@@ -106,6 +106,7 @@ shop art. The room is 288 art px wide at ×6, centred: 960 px of width show its 
 |---|---|---|
 | Valley | shield 300 | heart 400, points magnet 150 (250 until 0.6.24, the user), item magnet 300 |
 | Swamp | strength 450 | small 350, ghost 500, super magnet 500 |
+| Desert (0.6.29, not in the campaign yet) | glasses 400 | anchor 450, item magnet 300, heart 400 |
 
 - **Getting in and out:** the pixel iris closes on the merchant's nest and opens on him, and the other way round
   ([menus](../architecture/menus.md)), with the music fading out and the next one fading in.
@@ -172,6 +173,12 @@ Not judged by the user yet: the look of the map, the merchant and the machine ic
 sky's day with its three layers and a MUD strip from the ground row down; the pillar is a cut mossy TRUNK whose roots
 sink into the mud; nests and the merchant's nest with moss; the boss icon is the Swamp-Sucker small (raft, tank, bag,
 hose and brass nozzle; beaten: torn bag, nozzle down in the mud). In the campaign since 0.6.18.
+
+**The Desert's map (0.6.29):** `Zones.PENDING.map` (art `desierto`), by `tools/art/ui/make_flappy_map_desert.py`: the `desert` sky's day with
+quicksand in front; the pillar is a ruined, fluted COLUMN in the stone of the level's own columns, with sand piled against it; sand in the
+nests; the boss icon is the Sand-Blaster small (beaten: hopper cracked, fan on the ground). Music: the Valley's (`map_flappy`) until it has
+its own. `flappy_campaign` checks the pending zone's map and shop, and asks for its own music only when it moves to `LIST`; `menu_flow` puts it in the
+campaign for a moment and captures `menu_flappy_map_desierto*.png` and `menu_flappy_shop_desierto.png`. The merchant has 28 lines of its own there.
 
 **From zone to zone (0.6.18):** a zone opens when the boss of the previous one is beaten (`RunCore.worldOpen`). The first time,
 the results screen returns to the NEW zone's map ("NEW ZONE!"); beating the boss again stays where it was. ← → past the first or last

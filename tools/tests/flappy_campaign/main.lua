@@ -240,16 +240,19 @@ function cases.zonas()
     local maps = {}
     for z = 1, Zones.count() do maps[#maps + 1] = { Z = Zones.get(z), nodes = Zones.nodes(z), sells = #require('src/flappy/Shops').forZone(z) > 0 } end
     local PZ = Zones.PENDING
+    if PZ and not PZ.map then bad[#bad + 1] = PZ.id .. ' (en obras, sin mapa)' end
     if PZ and PZ.map then
         local nodes = {}
         for _, id in ipairs(PZ.stages) do nodes[#nodes + 1] = { id = id } end
         if PZ.boss then nodes[#nodes + 1] = { id = PZ.boss, boss = true } end
-        maps[#maps + 1] = { Z = PZ, nodes = nodes, sells = #(require('src/flappy/Shops').LIST[PZ.id] or {}) > 0 }
+        maps[#maps + 1] = { Z = PZ, nodes = nodes, pending = true, sells = #(require('src/flappy/Shops').LIST[PZ.id] or {}) > 0 }
     end
     -- (la MÚSICA: cada zona tiene la suya, en todas sus etapas — también la de su jefe, antes de la pelea — y en su
-    --  mapa; están en el catálogo y ninguna zona suena como otra)
-    local musicOf = {}
-    for _, mz in ipairs(maps) do
+    --  mapa; están en el catálogo y ninguna zona suena como otra. La zona EN OBRAS puede llevarla prestada: se le pide al
+    --  pasar a LIST)
+    local musicOf, own = {}, {}
+    for _, mz in ipairs(maps) do if not mz.pending then own[#own + 1] = mz end end
+    for _, mz in ipairs(own) do
         local ids = { mz.Z.map and mz.Z.map.music or '?' }
         for _, node in ipairs(mz.nodes) do ids[#ids + 1] = Level.new(Zones.path(node.id)).music or '?' end
         for i, id in ipairs(ids) do
@@ -262,7 +265,7 @@ function cases.zonas()
     end
     -- (la de cada JEFE: suya, de nadie más y del catálogo de jefes; `tuffi` es solo del jefe FINAL de la campaña)
     local bossOf = {}
-    for _, mz in ipairs(maps) do
+    for _, mz in ipairs(own) do
         for _, node in ipairs(mz.nodes) do
             for _, z in ipairs(node.boss and Level.new(Zones.path(node.id)).bossZones or {}) do
                 if z.music == 'tuffi' or z.music == require('src/world/systems/BossZones').DEFAULT_MUSIC or z.music == 'level' then
@@ -704,8 +707,16 @@ function cases.tienda()
         for _, it in ipairs(Shops.forZone(z, turn)) do t[#t + 1] = it.id end
         return t
     end
+    -- (la zona EN OBRAS, como si ya estuviera en la campaña: se quita al acabar)
+    local PZ = Zs.PENDING
+    if PZ then
+        if Shops.LIST[PZ.id] then Zs.LIST[#Zs.LIST + 1] = PZ else bad[#bad + 1] = PZ.id .. ': en obras, sin tienda' end
+    end
     for z = 1, Zs.count() do
         local zid, seen, n = Zs.get(z).id, {}, #Shops.LIST[Zs.get(z).id].pool
+        for _, it in ipairs({ Shops.LIST[zid].special, unpack(Shops.LIST[zid].pool) }) do
+            if not Powerups.get(it.id) then bad[#bad + 1] = zid .. ': no existe ' .. it.id end
+        end
         for turn = 0, n do
             local list, dup = Shops.forZone(z, turn), {}
             if #list ~= 3 then bad[#bad + 1] = zid .. ': ' .. #list .. ' artículos' end
@@ -729,6 +740,7 @@ function cases.tienda()
             end
         end
     end
+    if PZ and Zs.LIST[#Zs.LIST] == PZ then Zs.LIST[#Zs.LIST] = nil end
     local list = Shops.forZone(1, 0)
     local items = {}
     for _, it in ipairs(list) do

@@ -310,6 +310,7 @@ menu.desc_settings,Idioma y opciones,Language and options,
 menu.hint,{move} elegir      {ok} aceptar      {back} volver,{move} choose      {ok} select      {back} back,
 flappy.zone.valle,Valle de los Pilares,Valley of the Pillars,"Zona 1 de la campaña Flappy (src/flappy/Zones.lua)"
 flappy.zone.pantano,El Pantano,The Swamp,"Zona 2 de la campaña Flappy (src/flappy/Zones.lua)"
+flappy.zone.desierto,El Desierto,The Desert,Zona 3 de la campaña Flappy (src/flappy/Zones.lua)
 flappy.zone_locked,¡Vence al jefe para abrir la siguiente zona!,Beat the boss to open the next zone!,"Mapa de zona Flappy: → pasado el jefe con la zona siguiente cerrada"
 flappy.zone_new,¡ZONA NUEVA!,NEW ZONE!,"Mapa de zona Flappy: la primera vez que se vence al jefe de la anterior"
 flappy.go_zone,Te quedaste sin vidas: vuelves al inicio de esta zona,Out of lives: you'll go back to the start of this zone,"Campaña Flappy (src/states/flappy/FlappyMapState.lua)"
@@ -933,6 +934,7 @@ shop.hello.back.4,"Mírate, de vuelta y con otra planta. La primera vez que te v
 shop.hello.back.5,Has venido desde tan lejos solo para verme. ¿O es por lo que solo vendo aquí? No contestes.,You came all this way just to see me. Or is it for the thing I only sell here? Don't answer that.,
 shop.hello.won.valle,¡Ya no hay Redcóptero! He oído el estallido del globo desde aquí. Se me han caído dos estantes. Ha valido la pena.,No more Net-Copter! I heard that balloon pop from here. Two shelves fell down. Worth it.,Saludo la primera visita tras vencer al jefe de esa zona
 shop.hello.won.pantano,¡Has parado la aspiradora! Lo he notado enseguida: vuelvo a oír a los sapos. Qué mal cantan. Qué alegría.,You stopped the vacuum cleaner! I could tell at once: I can hear the toads again. They sing so badly. I'm so happy.,
+shop.hello.won.desierto,¿Has apagado el Sopladunas? ¡Por fin puedo abrir la ventana! He sacado cuatro cubos de arena. Y un cactus.,You switched off the Sand-Blaster? At last I can open the window! I've swept out four buckets of sand. And a cactus.,
 shop.thanks.5,"¿Te lo envuelvo? Es broma, no tengo papel.","Shall I wrap it? Just kidding, I have no paper.",
 shop.thanks.6,Lo echaré de menos. Ya está. Ya se me ha pasado.,I'll miss it. There. I'm over it.,
 shop.thanks.7,Con esto pago medio alquiler. El otro medio me lo pagas mañana.,That covers half the rent. You can cover the other half tomorrow.,
@@ -1023,6 +1025,29 @@ shop.talk.pantano.boss.3,"Si oyes un zumbido, es el Chupaciénagas. Si notas que
 shop.talk.pantano.boss.4,"El Chupaciénagas se me llevó el felpudo. Y a la semana siguiente, el felpudo de repuesto.","The Swamp-Sucker took my doormat. And the week after that, my spare doormat.",
 shop.talk.pantano.boss.5,"Con esa aspiradora suelta, he atado el mostrador con tres cuerdas. Y a mí con otra.","With that vacuum on the loose, I've tied the counter down with three ropes. And myself with another.",
 shop.talk.pantano.boss.6,"Cuando pares al Chupaciénagas, mira en la bolsa. Si hay un felpudo, es mío.","When you stop the Swamp-Sucker, look in the bag. If there's a doormat, it's mine.",
+shop.talk.desierto.1,Aquí nada es lo que parece. Mis precios sí. Lo siento.,Nothing here is what it seems. Except my prices. Sorry.,
+shop.talk.desierto.2,"Si una columna tiembla, no está. Si tiemblas tú, bebe agua.","If a column trembles, it isn't there. If you tremble, drink some water.",
+shop.talk.desierto.3,Barro la tienda cada mañana. Cada mañana. Mira el suelo. No sirve de nada.,I sweep the shop every morning. Every morning. Look at the floor. It's no use.,
+shop.talk.desierto.4,"Ayer atendí a un cliente una hora entera. Era un espejismo. Aun así, regateaba.",Yesterday I served a customer for a whole hour. He was a mirage. He still haggled.,
+shop.talk.desierto.5,"Las cortinas de arena descansan cada poco. Pasa entonces. Yo también descanso cada poco, y no por eso me empujan.","The sand curtains take a break every so often. Go through then. I take breaks too, and nobody pushes me.",
+shop.talk.desierto.6,El viento siempre avisa con flechas. Es más educado que mis clientes.,The wind always warns you with arrows. It has better manners than my customers.,
+shop.talk.desierto.7,Las gafas solo las vendo aquí. En otras zonas la gente prefiere no ver.,I only sell the glasses here. In other zones people would rather not see.,
+shop.talk.desierto.8,"El ancla para el viento, no la arena que cae. No admito devoluciones por no escuchar.","The anchor stops the wind, not falling sand. No refunds for not listening.",
+shop.talk.desierto.9,Estas columnas eran un palacio. O un establo. Los libros de historia también se los llevó el viento.,These columns used to be a palace. Or a stable. The wind took the history books too.,
+shop.talk.desierto.10,"En las arenas movedizas, aletea sin parar. Es el mismo consejo que en el lodo, pero más seco.","In quicksand, keep flapping. Same advice as for mud, only drier.",
+shop.talk.desierto.11,Pedí arena para decorar la entrada. En el Desierto. No fue mi mejor compra.,I once ordered sand to decorate the entrance. In the Desert. Not my best purchase.,
+shop.talk.desierto.12,¿Ves esa pirámide? La pusieron torcida y le hicieron otra al lado para disimular.,"See that pyramid? They built it crooked, then put up another one beside it to hide it.",
+shop.talk.desierto.done.1,"¡Sin el Sopladunas, las dunas se están quietas! Una ha venido a darte las gracias. Muy despacio.","With the Sand-Blaster gone, the dunes stay put! One of them came to thank you. Very slowly.",
+shop.talk.desierto.done.2,"He colgado un aspa del Sopladunas en el techo. Ahora tengo ventilador. No funciona, pero acompaña.","I hung one of the Sand-Blaster's blades from the ceiling. Now I have a fan. It doesn't work, but it's company.",
+shop.talk.desierto.done.3,"Se acabó la tormenta de la máquina. Las otras son naturales, y con esas no me meto.","The machine's storm is over. The others are natural, and I don't argue with those.",
+shop.talk.desierto.done.4,Dicen que se fue volando agarrado al ventilador. No me pagó ni la arena.,They say he flew off holding on to the fan. He didn't even pay me for the sand.,
+shop.talk.desierto.done.5,Ahora se ve hasta el horizonte. Resulta que era más Desierto.,Now you can see all the way to the horizon. Turns out it was more Desert.,
+shop.talk.desierto.boss.1,Un ventilador en el Desierto. Por fin una máquina con sentido. Lástima de quien la conduce.,"A fan in the Desert. At last, a machine that makes sense. Shame about the driver.","En esa zona, con su jefe sin vencer"
+shop.talk.desierto.boss.2,"Cuando el ventilador del Sopladunas se ponga rojo, es tu momento. Antes, solo harás ruido.","When the Sand-Blaster's fan turns red, that's your moment. Before that, you'll only make noise.",
+shop.talk.desierto.boss.3,¿Ves varios Sopladunas? Solo uno es de verdad. Busca al que no tiembla.,Seeing several Sand-Blasters? Only one is real. Look for the one that isn't trembling.,
+shop.talk.desierto.boss.4,"Si no te queda carga, sube contra su bomba y se la devuelves. Si se deshace, era de mentira.","Out of charge? Fly up into his bomb and send it back. If it crumbles, it was a fake.",
+shop.talk.desierto.boss.5,El Sopladunas me ha cambiado las dunas de sitio tres veces. Ya no sé ni mi dirección.,The Sand-Blaster has moved my dunes around three times. I don't even know my own address any more.,
+shop.talk.desierto.boss.6,"Desde que sopla esa máquina, vendo relojes de arena sin reloj. Se llaman sacos.","Since that machine started blowing, I've been selling hourglasses without the glass. They're called sacks.",
 shop.talk.back.1,"Como vas tan adelante, aquí presumo de conocerte. He subido el precio de la anécdota.","Now that you've got so far, I boast about knowing you. I've raised the price of the story.",En una zona que ya se ha dejado atrás
 shop.talk.back.2,Los de por aquí ya no me preguntan por los precios. Me preguntan por ti.,The folks around here don't ask me about prices any more. They ask about you.,
 shop.talk.back.3,"Aquí ya has ganado. Puedes volar despacio y mirar el paisaje. El paisaje soy yo, sobre todo.",You've already won here. You can fly slowly and enjoy the view. The view is mostly me.,
@@ -1039,6 +1064,10 @@ shop.news.pantano.1,En el Pantano vuelve a haber lodo por todas partes. Nadie sa
 shop.news.pantano.2,"Los sapos del Pantano preguntan por ti. Uno, además, pregunta por su cuenta.",The Swamp toads are asking about you. One of them is also asking about his tab.,
 shop.news.pantano.3,Han abierto un restaurante en la balsa del Chupaciénagas. Especialidad: setas. No hay otra cosa.,They've opened a restaurant on the Swamp-Sucker's raft. Speciality: mushrooms. There's nothing else.,
 shop.news.pantano.4,"Me he quedado con la manguera del Chupaciénagas. Le he puesto etiqueta, por si acaso.","I kept the Swamp-Sucker's hose. I've put a price tag on it, just in case.",
+shop.news.desierto.1,"En el Desierto ya no sopla el Sopladunas. Han encontrado tres casas, un pozo y a mi primo.","The Sand-Blaster isn't blowing in the Desert any more. They've found three houses, a well and my cousin.",
+shop.news.desierto.2,Los espejismos del Desierto preguntan por ti. O eso me pareció oír.,The Desert mirages are asking about you. Or so I thought I heard.,
+shop.news.desierto.3,Con la lona del Sopladunas han montado un mercado en el Desierto. Competencia. Muchas gracias.,They've set up a market in the Desert with the Sand-Blaster's canvas. Competition. Thanks a lot.,
+shop.news.desierto.4,Te han hecho una estatua de arena en el Desierto. Date prisa si quieres verla.,They made a sand statue of you in the Desert. Hurry if you want to see it.,
 shop.pitch.shield.1,"Un golpe, cero reclamaciones.","One hit, zero complaints.",Coletilla tras powerup.<id>.desc al elegir el artículo (2 por artículo)
 shop.pitch.shield.2,Lo probé con mi primo. El escudo está bien.,I tested it on my cousin. The shield is fine.,
 shop.pitch.heart.1,Late solo. En la trastienda da un poco de cosa.,It beats on its own. A bit creepy in the back room.,

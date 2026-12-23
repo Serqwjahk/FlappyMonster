@@ -111,4 +111,5 @@ def mirage():
     save(im, OUT + 'mirage-Sheet.png')
 
 
-quicksand(); sandfall(); sandgust(); sandveil(); pillars(); mirage()
+if __name__ == '__main__':                                 # (tools/art/ui/make_flappy_map_desert.py toma su paleta)
+    quicksand(); sandfall(); sandgust(); sandveil(); pillars(); mirage()

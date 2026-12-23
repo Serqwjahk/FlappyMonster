@@ -18,6 +18,9 @@ Shops.LIST = {
     -- 2 El Pantano (0.5.343): los siguientes, algo más caros
     pantano = { special = { id = 'strength', price = 450 },
                 pool = { { id = 'small', price = 350 }, { id = 'ghost', price = 500 }, { id = 'magnet_all', price = 500 } } },
+    -- 3 El Desierto (0.6.29; precios de la lista aprobada por el usuario, docs/design/flappy-powerups-zones-3-6.md)
+    desierto = { special = { id = 'sight', price = 400 },
+                 pool = { { id = 'anchor', price = 450 }, { id = 'magnet_items', price = 300 }, { id = 'heart', price = 400 } } },
 }
 
 -- Lo que vende la tienda de la zona z (su índice en Zones) en la vuelta `turn` (0, 1, 2…) → { { id, price, special }, ... },

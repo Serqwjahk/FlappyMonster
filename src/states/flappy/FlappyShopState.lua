@@ -40,8 +40,8 @@ local FlappyShopState = BaseState:new()
 -- Saludos: moved = la última tienda visitada fue la de otra zona · new = el género ha rotado · fall = tras un game over ·
 -- back = de vuelta desde más adelante · eve = solo falta el jefe · won.<id> = recién vencido · pitch = coletillas de cada artículo
 local LINES = { hello = 10, moved = 6, new = 4, fall = 5, helloBack = 5, eve = 5, thanks = 10, poor = 5, talk = 44, story = 10, pitch = 2,
-                back = 8, zone = { valle = 9, pantano = 12 }, boss = { valle = 7, pantano = 6 }, done = { valle = 5, pantano = 5 },
-                news = { valle = 4, pantano = 4 } }
+                back = 8, zone = { valle = 9, pantano = 12, desierto = 12 }, boss = { valle = 7, pantano = 6, desierto = 6 },
+                done = { valle = 5, pantano = 5, desierto = 5 }, news = { valle = 4, pantano = 4, desierto = 4 } }
 local TALK_CPS = 42                      -- letras por segundo
 local VOICE_EVERY = 0.085                -- s entre sílabas de su voz
 local DESC_AFTER = 2.5                   -- s tras el saludo: cuenta qué hace lo elegido
@@ -416,8 +416,8 @@ function FlappyShopState:_drawRoom(Ly)
     local x = Ly.cx - ROOM_W * S / 2
     love.graphics.setColor(1, 1, 1, 1)
     if self.view then                                           -- por la ventana, el mapa de la zona
-        local vw = self.view:getWidth() * MAP_S
-        self.viewQ = self.viewQ or love.graphics.newQuad(math.floor((self.view:getWidth() - 50) / 2), 62, 50, 50, self.view:getDimensions())
+        local at = Zones.get(self.zone).map.window or { math.floor((self.view:getWidth() - 50) / 2), 62 }
+        self.viewQ = self.viewQ or love.graphics.newQuad(at[1], at[2], 50, 50, self.view:getDimensions())
         love.graphics.draw(self.view, self.viewQ, Ly.cx + HIM_DX - 100, 101, 0, MAP_S, MAP_S)
     end
     -- (pantallas más anchas que el cuarto: sus bordes, repetidos)

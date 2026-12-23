@@ -594,9 +594,9 @@ local function run()
                 local k = type(key) == 'string' and (key:match('^shop%.talk%.(%a+)%.') or key:match('^shop%.(%a+)')) or '-'
                 count[k] = (count[k] or 0) + 1
             end
-            if (count.talk or 0) < 40 or (count.valle or 0) < 12 or (count.pantano or 0) < 12 or (count.story or 0) < 8 or (count.hello or 0) < 15 then
-                fitBad[#fitBad + 1] = ('pocas frases (%s charla, %s valle, %s pantano, %s historia, %s saludos)'):format(
-                    tostring(count.talk), tostring(count.valle), tostring(count.pantano), tostring(count.story), tostring(count.hello))
+            if (count.talk or 0) < 40 or (count.valle or 0) < 12 or (count.pantano or 0) < 12 or (count.desierto or 0) < 12 or (count.story or 0) < 8 or (count.hello or 0) < 15 then
+                fitBad[#fitBad + 1] = ('pocas frases (%s charla, %s valle, %s pantano, %s desierto, %s historia, %s saludos)'):format(
+                    tostring(count.talk), tostring(count.valle), tostring(count.pantano), tostring(count.desierto), tostring(count.story), tostring(count.hello))
             end
             -- todo lo que puede decir cabe en su sitio, en cada idioma y en la pantalla más estrecha
             resize(960, 720); wait(0.1)
@@ -631,6 +631,21 @@ local function run()
                     fitBad[#fitBad + 1] = 'no comenta que está en otra zona: ' .. tostring(other.speech.key)
                 end
                 other.speech.shown = other.speech.n
+                -- (y la zona EN OBRAS, como si ya estuviera en la campaña: su mapa y su tienda, con lo que el mercader cuenta allí)
+                local Zs = require 'src/flappy/Zones'
+                local PZ = Zs.PENDING
+                if PZ and PZ.map then
+                    Zs.LIST[#Zs.LIST + 1] = PZ
+                    local z = Zs.count()
+                    gStateMachine:change('flappy_map', { world = z, node = 1 }); wait(1.5); shot('flappy_map_' .. PZ.id)
+                    if #top().spots ~= #Zs.nodes(z) + 1 then fitBad[#fitBad + 1] = PZ.id .. ': el mapa sin su tienda' end
+                    for _, w in ipairs({ 960, 1600, 1280 }) do resize(w, 720); wait(0.3); shot('flappy_map_' .. PZ.id .. '_' .. w) end
+                    gStateMachine:change('flappy_shop', { zone = z }); wait(4); shot('flappy_shop_' .. PZ.id)
+                    local ctx = table.concat(top():contextLines(), ' ')
+                    if not ctx:find('shop.talk.' .. PZ.id .. '.boss.', 1, true) then fitBad[#fitBad + 1] = PZ.id .. ': no habla de su jefe' end
+                    if #top().items ~= 3 then fitBad[#fitBad + 1] = PZ.id .. ': ' .. #top().items .. ' artículos' end
+                    Zs.LIST[z] = nil
+                end
                 L.set(lang0); d.shopTurn = d0
                 gStateMachine:change('flappy_shop', { zone = 1 }); wait(0.6)
                 sh = top()

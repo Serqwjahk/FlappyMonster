@@ -82,4 +82,4 @@ pour from, pour to, flee x, flee y, number of copies, then post and fade of each
 ## History
 
 - 0.6.28: first version. The captures showed what no rule did: the veil was never drawn (its bounds were passed in the wrong order; now checked by `suave`), and the
-  first copies were so pale that they gave themselves away in a still image (toned down). Waiting for the user's verdict.
+  first copies were so pale that they gave themselves away in a still image (toned down). The user played it (2026-12-23): "Todo ok".

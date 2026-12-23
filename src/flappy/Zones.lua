@@ -13,6 +13,7 @@
 --           { x, y } de la boca del pilar de ese nodo (normalizados: x en el ancho del mapa —la pantalla, 1280 como
 --           mucho, centrado—, y en el alto); `shop` = el de la TIENDA (el nido del mercader: no es una etapa, no cuenta
 --           para el progreso). Un nodo sin sitio se reparte solo a lo ancho
+--           `window` = { x, y } (px del fondo del mapa) del trozo de 50x50 que se ve por la ventana de la tienda (sin él, el centro)
 -- Los ids de las etapas van en las partidas: nunca se renombran.
 local Zones = {}
 
@@ -39,8 +40,12 @@ Zones.LIST = {
 -- campaña: pasa a LIST cuando tenga su jefe, su mapa, su comida, su fondo y su música. flappy_flight y flappy_campaign ya
 -- la miran.
 -- 3 El Desierto (docs/design/flappy-zone-3-desert.md): cortinas de arena, espejismos y la tormenta
---   (tools/levelgen/levels_flappy_desierto.py). La comida, la del Valle hasta que tenga la suya (el higo chumbo)
-Zones.PENDING = { id = 'desierto', stages = { 'desierto_1', 'desierto_2', 'desierto_3' }, boss = 'desierto_sopladunas', food = 'valle', bossPar = 100 }
+--   (tools/levelgen/levels_flappy_desierto.py); mapa, tools/art/ui/make_flappy_map_desert.py. La comida (el higo chumbo) y la
+--   música, también la del mapa, son las del Valle hasta que tenga las suyas
+Zones.PENDING = { id = 'desierto', stages = { 'desierto_1', 'desierto_2', 'desierto_3' }, boss = 'desierto_sopladunas', food = 'valle', bossPar = 100,
+                  map = { art = 'desierto', music = 'map_flappy', shop = { 0.08, 0.56 }, window = { 122, 98 },
+                          at = { desierto_1 = { 0.27, 0.44 }, desierto_2 = { 0.46, 0.56 }, desierto_3 = { 0.66, 0.42 },
+                                 desierto_sopladunas = { 0.88, 0.50 } } } }
 
 function Zones.count() return #Zones.LIST end
 function Zones.get(z) return Zones.LIST[z] end
