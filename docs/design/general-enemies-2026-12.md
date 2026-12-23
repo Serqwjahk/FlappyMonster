@@ -1,6 +1,6 @@
 # Two new general enemies and a redistribution (2026-12-22)
 
-Status: **both enemies BUILT in 0.6.1** (`rollbug`, `balloon`: [entities/enemies](../entities/enemies.md) § Rodillo and Globo). **Redistribution changed by the user (2026-12-22):** the first islands keep the old enemies (players learn them first, and their signs teach them); the new ones appear only in later levels, placed where they can even HELP. World 1 reverted in 0.6.3. The Rodillo was too close to the jungle's Rhino Beetle: redesigned in 0.6.4 as a ball you kick.
+Status: **both enemies BUILT in 0.6.1** (`rollbug`, `balloon`: [entities/enemies](../entities/enemies.md) § Rodillo and Globo). **Redistribution changed by the user (2026-12-22):** the first islands keep the old enemies (players learn them first, and their signs teach them); the new ones appear only in later levels, placed where they can even HELP. **The user closed the redistribution after worlds 4-7 (2026-12-22): nothing left to do.** World 1 reverted in 0.6.3. The Rodillo was too close to the jungle's Rhino Beetle: redesigned in 0.6.4 as a ball you kick.
 
 ## The request
 
@@ -88,7 +88,10 @@ It spins and travels in straight lines, rebounding off walls (and off other enem
 vertical one. They also read clearly at a glance and work on every island. C is the strongest alternative to B, but
 it overlaps with springs and trampolines.
 
-## Redistribution (after the two enemies exist)
+## Redistribution (CLOSED by the user, 2026-12-22)
+
+**Do not continue it.** The new enemies stay where they are: `rollbug` in 8 levels and `balloon` in 1, worlds 4 to 7. World 1 was
+reverted (0.6.3); the Starway and final worlds keep the old enemies. The rules below are kept as history.
 
 Rules, per level:
 1. At most **two** of the four old general families in one level, never all four.
@@ -195,3 +198,5 @@ the solver), and the boss and flappy levels are left alone.
     the level's signs say only the tide gets you up there (it would bypass the mechanic).
   - `tempanos_a_la_deriva`: its two Hoppers → an Ice Gummy and an Ice Crabby (three old families instead of four).
   - `bajo_el_hielo` left as it is (only Hoppers and Crabbies already).
+- 2026-12-22, the user: "cerramos con el spread de enemigos". The redistribution is closed after worlds 4-7; the Starway and
+  final worlds are not touched.
