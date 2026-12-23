@@ -7,7 +7,7 @@
 --   CABIN        lo que hace daño al tocarlo: cajas { x, y, w, h } en px de ARTE de su cuadro, mirando a la izquierda
 --   ART          { cx, cy, s }: el centro del cuadro (px de arte) y la escala
 --   PARTS        los trozos que se caen: { dx, dy, vx, vy, giro }
---   HURT_STATES  estados en los que el piloto está dolido; REST_POSE su postura de siempre
+--   HURT_STATES  estados en los que el piloto está MAREADO (sus ventanas, la derrota): ojos en espiral; REST_POSE su postura de siempre
 -- Simulación compartida: el dibujo, solo en los draw*.
 local Entity = require 'src/world/entities/base/Entity'
 local Boss   = require 'src/world/entities/base/Boss'
@@ -95,7 +95,7 @@ function Machine:hitAge()
     return nil
 end
 function Machine:pilotPose()
-    if self.HURT_STATES[self.state] then return 'hurt' end
+    if self.HURT_STATES[self.state] then return 'dizzy' end
     local a = self:hitAge()
     if a and a < self.T.HURT_T then return 'hurt' end
     if a and a < self.T.HURT_T + self.T.ANGRY_T then return 'angry' end
@@ -112,7 +112,9 @@ function Machine:drawPilotAt(px, py, s, rest)
     local pose = self:pilotPose()
     if pose == 'laugh' then EvilMonster.drawLaugh(px, py, s, self:laughTime() or 0)
     elseif pose == 'angry' then love.graphics.draw(angry.image, angry.quads[1], px - 2 * s, py, 0, s, s)     -- (el puño, 2 columnas a la izquierda)
-    elseif pose == 'hurt' then love.graphics.draw(pilot.image, pilot.quads[4], px, py, 0, s, s)
+    elseif EvilMonster.EYES[pose] then
+        love.graphics.draw(pilot.image, pilot.quads[4], px, py, 0, s, s)                                     -- (la cara en blanco: los ojos, aparte)
+        EvilMonster.drawEyes(pose, px, py, s, self.deadTimer)
     else rest(px, py) end
 end
 

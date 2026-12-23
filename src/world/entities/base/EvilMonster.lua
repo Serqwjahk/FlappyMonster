@@ -10,6 +10,9 @@
 --   EvilMonster.drawLaugh(px, py, S, t)  lo dibuja; px, py = la esquina del cuadro del piloto (9x16), S = su escala
 -- Arte: assets/images/bosses/netcopter/pilot_laugh-Sheet.png (9x16 ×4: brazos abajo, brazos arriba, cabeza arriba, cabeza
 -- abajo) y joy_eyes.png (6x4: UN ojo, a media densidad), sacados de los del Espejo (tools/art/bosses/make_netcopter.py).
+-- LOS OJOS de su cara dolida, que va en blanco (el usuario, 2026-12-23: «muchas veces queda con la cara en blanco»):
+--   EvilMonster.drawEyes(kind, px, py, S, t)   'dizzy' (dos espirales que giran) · 'blind' (dos destellos: lo acaban de deslumbrar)
+--                                              · 'hurt' («> <»: un golpe); pilot_eyes-Sheet.png, 7 cuadros de 14x8 a media densidad
 local EvilMonster = {}
 
 EvilMonster.LAUGH_FRAME = 1 / 6
@@ -52,6 +55,23 @@ function EvilMonster.drawLaugh(px, py, S, t)
         love.graphics.draw(eye, math.floor(cx + side * 1.2 * S + 0.5) - math.floor(ew * cell / 2),
             math.floor(cy + 0.5) - math.floor(eh * cell / 2), 0, cell, cell)
     end
+end
+
+EvilMonster.EYES = { dizzy = { 1, 4, 10 }, blind = { 5, 2, 12 }, hurt = { 7, 1, 1 } }        -- primer cuadro, cuántos, por segundo
+local eyes, eyeQuads
+local EW, EH = 14, 8
+function EvilMonster.drawEyes(kind, px, py, S, t)
+    local e = EvilMonster.EYES[kind]
+    if not e then return end
+    if not eyes then
+        eyes = love.graphics.newImage('assets/images/bosses/netcopter/pilot_eyes-Sheet.png')
+        eyes:setFilter('nearest', 'nearest')
+        eyeQuads = {}
+        for i = 1, math.floor(eyes:getWidth() / EW) do eyeQuads[i] = love.graphics.newQuad((i - 1) * EW, 0, EW, EH, eyes:getDimensions()) end
+    end
+    local cell = math.max(1, math.floor(S / 2 + 0.5))
+    love.graphics.draw(eyes, eyeQuads[e[1] + math.floor((t or 0) * e[3]) % e[2]],
+        math.floor(px + FW * S / 2 + 0.5) - EW / 2 * cell, math.floor(py + 5.5 * S + 0.5) - EH / 2 * cell, 0, cell, cell)
 end
 
 return EvilMonster

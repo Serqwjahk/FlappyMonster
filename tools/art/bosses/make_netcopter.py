@@ -450,6 +450,39 @@ def laugh_big(k, down):
     return im
 
 
+# ══ LOS OJOS DE LA CARA DOLIDA (el cuadro `hurt` la tiene en blanco; el usuario, 2026-12-23: «muchas veces queda con la cara en blanco»)
+# 7 cuadros de 14x8 a MEDIA densidad (los dos ojos juntos, DENTRO de la cara; el usuario prefirió estos a unos saltones, más grandes que
+# la cabeza): 1-4 MAREADO, dos espirales que giran, cada una a un lado; 5-6 CEGADO, dos destellos que parpadean; 7 DOLIDO, «> <». Se
+# escribe suelto con --eyes
+SPIRAL = ['.####..', '#....#.', '#.##..#', '#.#.#.#', '#...#.#', '.###.#.', '.......']
+GLARE = (['.......', '..YYY..', '.YLLLY.', '.YLLLY.', '.YLLLY.', '..YYY..', '.......'],
+         ['.......', '...Y...', '..YLY..', '.YLLLY.', '..YLY..', '...Y...', '.......'])
+WINCE = ['.......', '..#....', '..###..', '....##.', '..###..', '..#....', '.......']
+
+
+def pilot_eyes():
+    im = new(14 * 7, 8)
+    pal = {'#': BLACK, 'Y': hx('ffc83c'), 'L': hx('fff0a0')}
+
+    def eye(rows, f, side, turns=0):
+        e = new(7, 7)
+        for y, r in enumerate(rows):
+            for x, ch in enumerate(r):
+                if ch in pal:
+                    px(e, x, y, pal[ch])
+        for _ in range(turns):
+            e = e.transpose(Image.ROTATE_270)
+        if side:
+            e = e.transpose(Image.FLIP_LEFT_RIGHT)
+        im.alpha_composite(e, (f * 14 + side * 7, 0))
+    for f in range(4):
+        eye(SPIRAL, f, 0, f); eye(SPIRAL, f, 1, f)
+    for f in range(2):
+        eye(GLARE[f], 4 + f, 0); eye(GLARE[f], 4 + f, 1)
+    eye(WINCE, 6, 0); eye(WINCE, 6, 1)
+    return im
+
+
 # ══ ENFADADO (11x16: el piloto con 2 columnas de más a la izquierda; el puño de delante en alto) ═════════════════════
 ANGRY_DX = 2
 
@@ -572,6 +605,7 @@ def build():
         'pilot-Sheet.png': sheet([pilot('pedal1'), pilot('pedal2'), pilot('laugh'), pilot('hurt')]),
         'pilot_laugh-Sheet.png': sheet([mirror_piece(n) for n in LAUGH_PIECES]),
         'joy_eyes.png': mirror_piece('JoyEyes'),
+        'pilot_eyes-Sheet.png': pilot_eyes(),
         'pilot_angry.png': pilot_angry(),
         'pilot_flee-Sheet.png': sheet([pilot_flee(0), pilot_flee(1)]),
         'net.png': net(),
@@ -653,6 +687,9 @@ def preview(files):
 
 
 def main():
+    if '--eyes' in sys.argv:
+        pilot_eyes().save(os.path.join(DEST, 'pilot_eyes-Sheet.png'))
+        return print('escrito pilot_eyes-Sheet.png')
     files = build()
     os.makedirs(OUT, exist_ok=True)
     preview(files).convert('RGB').save(os.path.join(OUT, 'vista_previa.png'))

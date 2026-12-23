@@ -361,6 +361,44 @@ function cases.ventana()
     end
 end
 
+-- La luz devuelta se ve: un rayo del cristal a sus ojos; cegado mientras dura y mareado hasta el final; y nunca con la cara en blanco
+function cases.rayo()
+    local Evil = require 'src/world/entities/base/EvilMonster'
+    for _, side in ipairs({ 1, -1 }) do
+        local level, es, boss, pa = fight(nil)
+        calm(boss, side)
+        for i, c in ipairs(crystals(es)) do
+            for _, o in ipairs(crystals(es)) do o:relight() end
+            calm(boss, side); boss:startSeek()
+            c:feed(1); boss:dazzle(c)
+            local x0, y0, x1, y1 = boss:reflection()
+            local ex, ey = boss:eyesAt()
+            local ok = x0 == c.x and y0 == c.y and x1 == ex and y1 == ey and math.abs(ex - boss.x) < 120 and ey < boss.y
+            local seq, beamT, last = {}, 0, nil
+            run(level, es, 6, function()
+                if boss.state ~= 'dazzled' then return true end
+                local p = boss:pilotPose()
+                if p ~= last then seq[#seq + 1] = p; last = p end
+                if boss:reflection() then beamT = beamT + DT end
+            end, nil, holdAt(pa, 11 * T, 2 * T))
+            check('rayo', ok and table.concat(seq, ' ') == 'blind dizzy' and beamT > 0.7 and beamT < 1.1 and not boss:reflection(),
+                  ('lado %d, cristal %d: del cristal a sus ojos=%s; %.2f s; su cara: %s'):format(side, i, tostring(ok), beamT, table.concat(seq, ' > ')))
+        end
+        boss.state, boss.deadTimer = 'dying_hold', 0.1
+        check('rayo', boss:pilotPose() == 'dizzy', 'derrotado, mareado')
+    end
+    local im = love.image.newImageData('assets/images/bosses/netcopter/pilot_eyes-Sheet.png')
+    local blank = 0
+    for f = 0, im:getWidth() / 14 - 1 do
+        for half = 0, 1 do
+            local n = 0
+            for x = 0, 6 do for y = 0, 7 do if select(4, im:getPixel(f * 14 + half * 7 + x, y)) > 0.5 then n = n + 1 end end end
+            if n < 6 then blank = blank + 1 end
+        end
+    end
+    check('rayo', blank == 0 and im:getWidth() == 14 * 7 and Evil.EYES.hurt and Evil.EYES.dizzy and Evil.EYES.blind, ('ojos vacíos: %d'):format(blank))
+end
+
 function cases.bombas()
     local level, es, boss, pa = fight(nil)
     blinded(boss)
@@ -715,7 +753,7 @@ function cases.pelea()
     Difficulty.bind(nil)
 end
 
-local ORDER = { 'vida', 'chapa', 'foco', 'cristal', 'alternar', 'ocasion', 'marca', 'senuelo', 'ventana', 'bombas', 'embestida', 'mortero', 'persiana', 'contacto',
+local ORDER = { 'vida', 'chapa', 'foco', 'cristal', 'alternar', 'ocasion', 'marca', 'senuelo', 'ventana', 'rayo', 'bombas', 'embestida', 'mortero', 'persiana', 'contacto',
                 'entrada', 'huye', 'paquete', 'risa', 'etapa_jefe', 'pelea' }
 function love.load()
     local only = os.getenv('CASE')

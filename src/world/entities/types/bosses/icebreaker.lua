@@ -5,7 +5,7 @@
 --   1. Navega por el mar helado, abajo; descansa a un lado y nunca sale del agua. El mástil llega a media pantalla.
 --   2. En la arena cuelgan dos CRISTALES de hielo (mechanisms/lightcrystal.lua): paran sus tiros y se beben la luz.
 --   3. FOCO ('seek'): el haz te sigue, más despacio de lo que vuelas; mientras te alumbra, dispara hielo a donde estás.
---   4. LA VENTANA ('dazzled'): con un cristal ENTRE tú y el foco, la luz se mete en él; en 1 s está lleno y se la devuelve: ciego, parado,
+--   4. LA VENTANA ('dazzled'): con un cristal ENTRE tú y el foco, la luz se mete en él; en 1 s está lleno y se la devuelve (un RAYO del cristal a su cara): ciego, parado,
 --      sin hacer daño. Solo entonces la ráfaga le quita su carga y su bomba devuelta 2; un golpe por ventana. El resto, chapa.
 --      Una marca detrás de cada cristal dice dónde ponerse (azul) y que se está llenando (dorada).
 --   5. El cristal usado sigue oscuro en el foco siguiente: toca el otro. Si se acaba el foco sin cegarlo, vuelven los dos.
@@ -51,6 +51,7 @@ local T = {
     COVER = 26,                             -- px de más, arriba y abajo, que tapa el cristal
     MARK_D = 150,                           -- del cristal a su marca
     OPEN = 1.7, SHUT = 0.6,                 -- la persiana (fase 2)
+    BEAM_T = 0.9, BEAM_GROW = 0.14,         -- el rayo que devuelve el cristal: lo que dura y lo que tarda en llegarle a la cara
     DAZ = { 4.5, 4.0 }, COUGH = 1.0, AFTER_HIT = 0.9, RECOVER = 0.6,
     -- la embestida
     WARN = 1.3, RAM_SPD = 390, CRACK = 130, SAIL_SPD = 240,
@@ -58,7 +59,7 @@ local T = {
     HIT_BODY = { 1, 380, -300, 0.3, 0 },
     -- el mortero
     MORTAR_AT = 0.45, MORTAR_T = 1.2, BALLS = { 3, 5 }, BALL_GAP = 190, BALL_DELAY = { 0.35, 0.25 },
-    INTRO = 5.0, SAIL_IN = 1.9, LAMP_AT = 2.0, FLASH_T = 1.0, SHAKE_AT = 3.9, FIST_AT = 4.0,
+    INTRO = 5.8, SAIL_IN = 1.9, LAMP_AT = 2.0, FLASH_T = 1.0, SHAKE_AT = 4.7, FIST_AT = 4.8,
     LAUGH_AT = math.huge, LAUGH_T = 0,      -- (en su entrada no se ríe: le sale mal)
     LAUGH_DEATH = 1.2,
     HURT_T = 0.2, ANGRY_T = 0.6,
@@ -446,9 +447,30 @@ function IB:blind()
     if self.state == 'intro' then return self.deadTimer >= T.LAMP_AT + T.FLASH_T and self.deadTimer < T.SHAKE_AT end
     return self.state == 'dazzled'
 end
+-- s desde que el cristal le devolvió la luz (solo mientras está ciego), o nil
+function IB:blindTime()
+    if not self:blind() then return nil end
+    return self.state == 'intro' and self.deadTimer - T.LAMP_AT - T.FLASH_T or self.deadTimer
+end
+-- Dónde tiene los ojos
+function IB:eyesAt() return self.x + self:face() * (CX - PILOT_X - 4.5) * S, self.y + (PILOT_Y + 5.5 - CY) * S end
+-- EL RAYO DE VUELTA (el usuario, 2026-12-23: «agrega el rayo al boss… que quede más claro»): del cristal que se acaba de descargar a sus
+-- ojos → x0, y0, x1, y1, cuánto ha recorrido (0-1), cuánto brilla (0-1); nil si no hay. Sale de lo que viaja (los estados y sus tiempos)
+function IB:reflection()
+    local t = self:blindTime()
+    if not t or t >= T.BEAM_T then return nil end
+    local c
+    for _, e in ipairs(self:myCrystals()) do
+        if not e:usable() and e.deadTimer < T.BEAM_T + 0.5 and (not c or e.deadTimer < c.deadTimer) then c = e end
+    end
+    if not c then return nil end
+    local x, y = self:eyesAt()
+    return c.x, c.y, x, y, clamp(t / T.BEAM_GROW, 0, 1), clamp((T.BEAM_T - t) / 0.25, 0, 1)
+end
 function IB:pilotPose()
+    local bt = self:blindTime()
+    if bt then return bt < T.BEAM_T and 'blind' or 'dizzy' end
     if self.state == 'intro' or self.state == 'ready' then
-        if self:blind() then return 'hurt' end
         if self.state == 'ready' or self.deadTimer >= T.FIST_AT then return 'angry' end
         return self.REST_POSE
     end
@@ -497,6 +519,33 @@ function IB:drawBeam(camX, camY)
             love.graphics.rectangle('fill', math.floor(lx + f * d - camX) - (f < 0 and 8 or 0), y0, 8, y1 - y0)
             local m = math.floor((y1 - y0) / 4 / 4) * 4
             love.graphics.rectangle('fill', math.floor(lx + f * d - camX) - (f < 0 and 8 or 0), y0 + m, 8, y1 - y0 - m * 2)
+        end
+    end
+    love.graphics.setColor(1, 1, 1, 1)
+end
+-- El rayo de vuelta: tiras de 8 px, ancho en el cristal y cerrándose sobre su cara; allí, el destello
+function IB:drawReflection(camX, camY)
+    local x0, y0, x1, y1, k, a = self:reflection()
+    if not x0 then return end
+    local n = math.max(1, math.floor(math.abs(x1 - x0) / 8))
+    local dir = x1 > x0 and 1 or -1
+    local flick = math.floor(love.timer.getTime() * 20) % 2
+    for i = 0, math.floor(n * k) do
+        local x, y = x0 + dir * i * 8, y0 + (y1 - y0) * i / n
+        local h = 44 - 24 * i / n
+        for j, c in ipairs({ { 1, 0.85, 0.35, 0.35, 1 }, { 1, 0.95, 0.6, 0.55, 0.62 }, { 1, 1, 0.94, 0.9, 0.28 } }) do
+            local hh = math.max(4, math.floor((h * c[5] + (j == 1 and flick * 4 or 0)) / 4) * 4)
+            love.graphics.setColor(c[1], c[2], c[3], c[4] * a)
+            love.graphics.rectangle('fill', math.floor((x - camX) / 4) * 4 - (dir < 0 and 8 or 0), math.floor((y - camY) / 4) * 4 - hh, 8, hh * 2)
+        end
+    end
+    if k >= 1 then
+        local x, y = math.floor((x1 - camX) / 4) * 4, math.floor((y1 - camY) / 4) * 4
+        for i = 1, 3 do
+            local r = 28 + i * 20 + flick * 8
+            love.graphics.setColor(1, 0.95, 0.6, 0.28 * a)
+            love.graphics.rectangle('fill', x - r, y - 28 + i * 8, r * 2, 56 - i * 16)
+            love.graphics.rectangle('fill', x - 28 + i * 8, y - r, 56 - i * 16, r * 2)
         end
     end
     love.graphics.setColor(1, 1, 1, 1)
@@ -562,6 +611,7 @@ function IB:render(camX, camY)
     end
     self:drawLane(camX, camY)
     self:drawBeam(camX, camY)
+    self:drawReflection(camX, camY)
     self:drawShip(x, y, now)
     local a = self:hitAge()
     if a and a < 0.24 then

@@ -269,7 +269,7 @@ Online camera freezes while the local player is dying (same as single player).
 
 `src/world/entities/base/EvilMachine.lua` (0.6.28, extends `Boss`) holds what the Net-Copter, the Swamp-Sucker, the Sand-Blaster, the Pine-Chopper and the Ice-Breaker share: never stomped,
 contact boxes from `CABIN` + `ART = {cx, cy, s}` mirrored by `face()`, the `clang` of a hit that does nothing, the pilot (`tickPilot`, `pilotPose`,
-`drawPilotAt`: laugh, anger, `HURT_STATES`), the falling parts and the escape (`onDeathFall`, `fleeStep`). A new machine extends it and keeps only its own fight.
+`drawPilotAt`: laugh, anger; the hurt face is drawn blank, so its EYES go on top, `EvilMonster.drawEyes`: `dizzy` spirals in `HURT_STATES` (openings, defeat), `hurt` "> <" at a hit, `blind`; no pose may leave the face empty, the user, 0.6.43), the falling parts and the escape (`onDeathFall`, `fleeStep`). A new machine extends it and keeps only its own fight.
 
 ## Adding a boss
 

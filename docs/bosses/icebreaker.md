@@ -36,6 +36,8 @@ Hp 12 + 4 per extra player (`bossHp` scales it). Phase 2 at ≤ 50 %. States: `d
 - **The opening** (`dazzled`, 4.5 / 4 s): with a clear crystal BETWEEN you and the lamp (26 px of margin above and below it), the crystal drinks the light and there are
   no shots. It fills in 1 s (1.5 in phase 2), flashes back and leaves the machine blind, still and harmless. Only now can it be hurt: the burst deals its charge, a returned
   bomb 2, one hit per opening (0.9 s later it recovers). Otherwise it clangs. Without light a crystal empties slowly (0.35/s).
+- **The light comes back, and you see it** (`reflection`, 0.9 s, 0.6.43): a beam from the crystal to his eyes. His face: `blind` (eyes ablaze) while it lasts, then `dizzy` (spirals) until he recovers. It is
+  only drawing, worked out from the states and times that already travel; the opening counts from the first instant.
 - **Two crystals:** the one that flashed is dark during the NEXT light, so you use the other; then it comes back. If a light runs out, both come back.
 - **The mark** (`useMarks`, [system](system.md#what-opens-it-0639)): 150 px behind each clear crystal, on the lamp's line: blue = hide here, gold = this one is filling. Also in the intro.
 - At 1 s of the opening it coughs a bomb at the player: with no charge left there is still a way.
@@ -45,7 +47,7 @@ Hp 12 + 4 per extra player (`bossHp` scales it). Phase 2 at ≤ 50 %. States: `d
 - **Shutter** (phase 2): the lamp opens for 1.7 s and closes for 0.6. Closed, it neither lights, shoots nor fills.
 - **A `decoy`** left behind a crystal opens it alone: the light goes for the snowman. That is the use the power-up's design promised.
 - **Contact:** hull, bridge and lamp −1 and a push; harmless while dazzled and recovering. Never stomped.
-- **Intro** (5 s): it sails in, turns the light on, catches a crystal and dazzles itself: it coughs, shakes it off, and the Evil Monster shakes his fist. That is the lesson.
+- **Intro** (5.8 s): it sails in, turns the light on, catches a crystal, the beam comes back and dazzles him: it coughs, shakes it off, and the Evil Monster shakes his fist. That is the lesson.
   **Defeat:** the lamp bursts and he FLEES rowing on an ice floe. No death sprite.
 
 The arena needs `lightcrystal` entities inside the boss zone: without them it cannot be hurt.
@@ -64,6 +66,7 @@ Shared simulation. Drawn from `state`, `deadTimer`, `x, y` and `netPackExtra` = 
 - `run.sh icebreaker_rules` (`CASE=name`): one case per rule above. `ocasion`: from three places, both sides and both crystals, someone who takes 0.6 s to react and flies at
   300 px/s always gets there, in the five difficulties, with 3.3 s or more of light left. Plus `etapa_jefe` (a simple pilot reaches the arena without dying; once beaten, the
   goal) and `pelea` (a pilot that only flaps beats it on the real arena; `TRACE=1`): 72 s, 6 lights, 6 openings, 1 hit taken. It says that it can be won, not that it is fun.
+- `CASE=rayo`: beam from the crystal to his eyes on both sides, `blind` then `dizzy`, no empty eyes.
 - `run.sh boss_intro LEVEL=tools/levelgen/arenas/IcebreakerArena.json SECS=40`.
 - `run.sh boss_frames LEVEL=tools/levelgen/arenas/IcebreakerArena.json FX=1 ZONE=1 HOVER=1 STATES=intro,stand,seek,dazzled,recover,ram_warn,ram,mortar` (the player hides behind a
   crystal and bursts it; `NOBOMB=1`, no bursts); `RAGE=1` phase 2.
@@ -79,4 +82,6 @@ Shared simulation. Drawn from `state`, `deadTimer`, `x, y` and `netPackExtra` = 
 
 - 0.6.41: first version, built without stops at the user's request (2026-12-23: "procede con la tundra enteramente tu solo al final lo revisare todo en conjunto"). The user's verdict (2026-12-23): "Me gusta el boss, pero no entiendo muy bien qué se supone que son
   esos 2 trozos de hielo y por qué iluminarlos haría vulnerable al evil monster". The idea: crystals that store his own light and flash it back in his eyes. Explained in the chat; making the fight show it
-  better (the flash visibly travelling from the crystal to his cabin) was offered, not done.
+  better was offered.
+- 0.6.43: the user: "Sí, agrega el rayo al boss", and "no tiene ojos dizzy y muchas veces queda con la cara en blanco": the returning beam and the eyes above. Bulging eyes, bigger than the head, were tried and rejected ("no me termina
+  de convencer que se vean tan saltones"): they stay inside the face.
