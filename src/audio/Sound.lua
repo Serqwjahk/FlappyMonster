@@ -49,6 +49,7 @@ local worldRate, worldMusic = 1, true
 local function mRate() return musicRate * (worldMusic and worldRate or 1) end
 local matchN = 0             -- (cuántas veces se dejó una partida: GravityAudio se reinicia sin sonar)
 function Sound.setVolumes(mus, sfx)
+    if Sound.endFade then Sound.endFade() end               -- (si estaba subiendo, al volumen que iba)
     if music and musicK > 0 then music:setVolume(music:getVolume() / musicK * mus)
     elseif music then music:setVolume(mus * 0.7) end        -- (estaba a 0: su volumen se perdió; el de casi todas)
     musicK, sfxK = mus, sfx
@@ -312,12 +313,14 @@ end
 Sound.resolveMusic = resolve
 
 local musicName = nil
+local mf                      -- (la música que se apaga o se enciende poco a poco: Sound.fadeOutMusic / fadeInMusic)
 local musicStarts = 0        -- (Sound.musicStartCount)
 function Sound.playMusic(name, volume)
     name = resolve(name)
     volume = volume or trackVol[name]
     local src = sources[name]
     if not src then return end
+    mf = nil
     -- Pista con intro que ya está en su bucle: sigue sonando
     local lp = loops[name]
     if lp and music == lp and lp:isPlaying() then
@@ -351,9 +354,11 @@ function Sound.musicStartCount() return musicStarts end
 -- Cambio intro → bucle de las pistas con intro (llamar cada frame).
 local paused = nil
 local xf, xfadeStep                        -- (el fundido cruzado de Sound.switchMusic: abajo)
+local fadeStep                             -- (Sound.fadeOutMusic / fadeInMusic: abajo)
 local INTRO_LEAD = 0.009
 function Sound.update(dt)
     if xfadeStep then xfadeStep(dt or 0) end                -- (el fundido cruzado de switchMusic)
+    if fadeStep then fadeStep(dt or 0) end
     if echoes[1] then                                      -- ecos pendientes
         local now = love.timer.getTime()
         for i = #echoes, 1, -1 do
@@ -462,6 +467,35 @@ function xfadeStep(dt)
         xf = nil
     end
 end
+
+-- La música SE APAGA en `dur` s y para (cambiar a OTRA canción sin corte: Transition con `opts.music`), y la que acaba de
+-- empezar SUBE desde el silencio en `dur` s. Otra música pedida entre medias manda
+function Sound.fadeOutMusic(dur)
+    if music and music:isPlaying() then mf = { from = music:getVolume(), to = 0, t = 0, dur = math.max(0.01, dur), stop = true } end
+end
+function Sound.fadeInMusic(dur)
+    if not (music and music:isPlaying()) then return end
+    mf = { from = 0, to = music:getVolume(), t = 0, dur = math.max(0.01, dur) }
+    music:setVolume(0)
+end
+function fadeStep(dt)
+    if not mf or paused or not music then return end
+    mf.t = mf.t + dt
+    local k = math.min(1, mf.t / mf.dur)
+    if k >= 1 then
+        local stop, to = mf.stop, mf.to
+        mf = nil
+        if stop then Sound.stopMusic() else music:setVolume(to) end
+        return
+    end
+    -- (de igual potencia, como el fundido cruzado)
+    music:setVolume(mf.stop and mf.from * math.cos(k * math.pi / 2) or mf.to * math.sin(k * math.pi / 2))
+end
+function Sound.endFade()
+    if mf and not mf.stop and music then music:setVolume(mf.to); mf = nil end
+end
+-- El volumen de una pista (el de su catálogo, sin el de las opciones)
+function Sound.trackVolume(name) return trackVol[resolve(name)] or 0.7 end
 
 -- Pista que suena y su posición (s) dentro del archivo actual (intro o bucle)
 function Sound.musicPosition()
@@ -617,6 +651,7 @@ end
 -- Para la música (también si estaba en PAUSA: si no, al volver a pedirla
 -- seguía desde donde se quedó) y olvida lo pausado
 function Sound.stopMusic()
+    mf = nil
     if music then music:stop() end
     if xf then xf.src:stop(); xf = nil end
     local lp = musicName and loops[musicName]

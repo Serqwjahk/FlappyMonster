@@ -35,6 +35,8 @@ a Flappy that plays like a platformer; Flappy-only content leaking into Adventur
   monster's innate magic, it wants to capture it and use that magic as a power source for its machines. It has also
   tested its machines on other flappies, whose magic is not strong enough for what it wants; it leaves them caged
   along the route (the collectible, below).
+- **The merchant** of the map shops *(Claude's proposal, 0.6.21, waiting for the user)*: grew up next to the Evil Monster and sold him the junk of his
+  first machines; he hangs his only shop along the route as an apology ([the shop](../gameplay/flappy-campaign.md#the-shop-0619)).
 - **The prequel:** the Evil Monster hunts the monster from the Valley across five more lands, with machines that get
   bigger and better at each boss — all without magic yet: cruder, held together with junk.
 - **The ending:** over the sea, the archipelago appears; the monster beats the Evil Monster (almost) for good above

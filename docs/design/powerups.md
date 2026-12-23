@@ -116,6 +116,7 @@ resumes the game. A greyed-out segment (see above) cannot be picked. Cancelling 
 
 ### Shops on the world maps (later)
 
+- **Since 0.6.21 (the user):** the list is not fixed: one special per shop, sold nowhere else, plus two items that rotate with every finished stage.
 - A shop node on the map (Flappy's zone map first, then Adventure's world map) sells a fixed list per zone, at prices
   in points. Later zones sell the rarer power-ups.
 - **Points as money:** today `Run.complete` keeps the *total points* as a record, and it feeds the rewards. Spending

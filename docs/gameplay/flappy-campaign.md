@@ -39,7 +39,7 @@ playTime, points, gameOvers, rescued, inventory, wallet }` (version 4; [save-dat
 **Wallet and shops (Plan 5b):** `wallet` is a points purse separate from the `points` record. `FlappyRun.complete` adds
 the finished stage's points (`summary.points`, with the difficulty's `scoreMult`) plus the grade reward's points to it;
 leaving halfway and Game Over never touch it (rule 7); buying lowers only the wallet, never `points` or `best`. Each
-zone's shop (`Shops.LIST`, keyed by zone id: the Valley sells `shield` 300, `heart` 400, `magnet_points` 250; the Swamp, since 0.5.343, `strength` 450, `small` 350, `magnet_items` 300 — Claude's call, not judged by the user) is the
+zone's shop (`Shops.LIST`, keyed by zone id; stock and prices in [§ The shop](#the-shop-0619), Claude's call, not judged by the user) is the
 `flappy_shop` screen: the items on the merchant's counter, each with its tag (name, price, owned of 3), unaffordable ones greyed; ENTER / a tap on the
 selected card asks BUY / CANCEL; `FlappyRun.buy(id, price)` → `'ok'` (spends and saves at once) | `'poor'` | `'full'` |
 `'type_full'` (nothing spent, a notice). Refusals are noticed before the confirmation. The map's merchant nest opens it
@@ -71,14 +71,35 @@ A scene, not a menu: the player is inside the merchant's stall, the SAME one in 
 (`flappy_shop`, "Trato Hecho"). Through the round window the zone's map background is seen (`<art>_bg.png`), so a new zone needs no
 shop art. The room is 288 art px wide at ×6, centred: 960 px of width show its 160 middle ones; wider than 1728 it repeats.
 
-- **The merchant talks** in a bubble, letter by letter, with his voice (`merchantTalk`): he greets (his first meeting has its own
-  line, `shopMet` in the slot), says what the chosen item does (`powerup.<id>.desc`), comments on purchases and refusals,
-  and tells things when talked to or after 14 s without input. No story is repeated until all of the zone's have been told.
-- **To add a line:** a row `shop.talk.<n>` (or `shop.talk.<zone id>.<n>`, `shop.hello.<n>`, `shop.thanks.<n>`) in the translations and
-  its count in `LINES` (`FlappyShopState.lua`). `menu_flow` checks that every line fits above the items at 960 px, in every language.
+- **The merchant talks** in a bubble that comes out of his mouth (it hugs its text, sits at a fixed height and grows upwards;
+  `_bubble().tip`), letter by letter, with his voice (`merchantTalk`). He greets — his first meeting (`shopMet`), having just been seen in
+  ANOTHER zone's shop (`shopLast` → `shop.hello.moved.*`), new stock since the last visit (`shopSeen` → `shop.hello.new.*`) or a normal
+  one —, says what the chosen item does (`powerup.<id>.desc`) with a quip (`shop.pitch.<id>.*`), comments on purchases and refusals, and
+  tells things when talked to or after 14 s without input. Each deck of lines is shuffled and never repeats until it is used up.
+- **How is he in every shop with no staff?** A running joke with contradictory answers (the greetings above, `shop.talk.13-22`); the scene plays
+  along: it IS the same shop, only the view through the window changes.
+- **His story** (`shop.story.1-10`, one chapter every three chats asked for, in order, progress in the slot: `shopStory`): the worst flyer of
+  the Valley became a merchant; his only customer was the neighbour who could not flap and bought an umbrella, screws, half a balloon… the
+  Evil Monster. Claude's lore, NOT judged by the user yet; it fits [flappy-prequel](../design/flappy-prequel.md) (born without the flap, machines of junk).
+- **To add a line:** a row `shop.talk.<n>` (or `shop.talk.<zone id>.<n>`; `shop.talk.<zone id>.done.<n>` = after its boss is beaten) in the
+  translations and its count in `LINES` (`FlappyShopState.lua`). A new zone needs its own 12 or so. `menu_flow` checks that every line fits between the sign and the items
+  at 960 px, in every language.
+- **Stock** (`src/flappy/Shops.lua`, 0.6.21): each shop has its SPECIAL — always there, sold nowhere else, with the ONLY HERE badge — and two
+  items that ROTATE out of its `pool`: every stage FINISHED takes one away and brings another (`shopTurn` in the slot; leaving and coming back
+  changes nothing). `flappy_campaign CASE=tienda` checks the rules; two shops may not share a special.
+
+| Zone | Special | Rotating (2 of) |
+|---|---|---|
+| Valley | shield 300 | heart 400, points magnet 250, item magnet 300 |
+| Swamp | strength 450 | small 350, ghost 500, super magnet 500 |
+
+- **Getting in and out:** the pixel iris closes on the merchant's nest and opens on him, and the other way round
+  ([menus](../architecture/menus.md)), with the music fading out and the next one fading in.
 - **Input:** ← → (or ↑ ↓) along the counter, the merchant to the left of the first item (`sel = 0`); ENTER buys, or talks to him (halfway
   through a sentence it completes it). Touch: an item selects it, again buys; the merchant talks.
-- Art: `room`, `counter`, `merchant-Sheet` (30x30 ×6: idle, blink, talk, show, happy, sad), `sack`, `bubble`, `bubble_tail`, `tag`.
+- Art: `room`, `counter`, `merchant-Sheet` (30x30 ×6: idle, blink, talk, show, happy, sad), `sack`, `bubble`, `bubble_tail`, `tag`, `stand` (each item's
+  cushion), `halo` (the light behind it). The items are the wheel's icons at ×12, the grain of the merchant's body, resting on their cushion.
+  The room is kept PLAIN on purpose (few big boards, dull colours, nothing behind the items): what must catch the eye is him, his bubble and the goods.
 - Sounds: `shopBell` on entering, `merchantTalk` (`tools/sounds/ui.py`).
 
 ## The zone map (Plan 5b)
@@ -126,7 +147,7 @@ hose and brass nozzle; beaten: torn bag, nozzle down in the mud). In the campaig
 
 **From zone to zone (0.6.18):** a zone opens when the boss of the previous one is beaten (`RunCore.worldOpen`). The first time,
 the results screen returns to the NEW zone's map ("NEW ZONE!"); beating the boss again stays where it was. ← → past the first or last
-spot goes to the neighbouring zone (forward to its stage 1, back to its boss), and a sign at each side of the card names it (tap it on a touch
+spot goes to the neighbouring zone (forward to its stage 1, back to its boss; a TRIP through a bank of clouds that the monster crosses flapping, `Transition` style `travel`, while the music fades from one zone's to the other's), and a sign at each side of the card names it (tap it on a touch
 screen; grey with a lock while closed, and trying it gives a notice). The zone you are in is saved. RETRY from the
 results plays the stage just finished (`clearedWorld`), even if the map had moved on. A save that had already finished the Valley finds
 the Swamp open. Harness `menu_flow` (`zonas_mapa`).
@@ -335,6 +356,12 @@ the air inside the zone with full HP), `touch_layout` (`especial`), `menu_flow` 
   Plan 5d decisions: no floor row in any Flappy level; one generic bottom-edge rule; mounts are solid tiles; the
   bomb bursts at the zone bottom; the hover is generic in the flight code; the sign's text is translated and drawn with
   the game's font. All art and the music are provisional until the user judges them.
+- 2026-12-22 (0.6.21), the user on the shop scene: (1) "a LOT more funny, interesting messages, and of the merchant's own story, and per zone too", like
+  how he manages to be in every shop at once without employees -> about 110 lines more, the running joke, his story in chapters; (2) the bubble "should look
+  like it really comes out of him" -> next to his mouth, sized to its text; (3) lower the shop's detail "A BIT, it is very good but maybe too good, and
+  distracts the eye from where it should be" -> the plain room; (4) the items on the counter must be seen better (text and sign were fine) -> twice the size,
+  cushion and light; (5) "do the items rotate and differ per shop? they should, so each shop has its special value" -> they differed but did not
+  rotate: special + rotating pool; (6) no audio or visual transition between zones or into the shop -> the iris and the trip through the clouds.
 - 2026-12-22 (0.6.19), the user after playing both zones: (1) rewards "incredibly unbalanced": stages last a bit over a minute and
   the target was over three, "the same with points and enemies, so you almost always get a pure S" -> grades of their own;
   (2) "rescued flappies give far too many items (...) it would be too broken" -> one gift per stage; (4) at the end of a stage it let you

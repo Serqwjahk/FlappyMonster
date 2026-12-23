@@ -1343,7 +1343,7 @@ number of bars (about 6-8 s).
   → 16-18 %) and buried in the evil climax; the walking bass clashed with three melodies.
 - NOT listened to by the author.
 
-#### v2 of the zone bosses and the Evil Monster (2026-12-22, 0.6.20, A installed, waiting for the user's verdict)
+#### v2 of the zone bosses and the Evil Monster (2026-12-22, 0.6.20, A installed, APPROVED: "Sí, ya están bien")
 
 - **The user on v1, after listening:** "Sobre los temas se me hacen muy buenos, me gustan, el unico problema que hay secciones donde se
   sienten algo LIGERAMENTE desordenados o que hay pequeños problemas para mantener la melodia "cuerda" son pequeños cambios y ajustes."

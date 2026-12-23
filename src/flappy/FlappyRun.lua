@@ -52,6 +52,7 @@ function FlappyRun.complete(id, result)
     -- récord `points` (que solo sube con lo que mejora): comprar gasta el monedero y el récord no baja
     local d = FlappyRun.data
     d.wallet = (d.wallet or 0) + (out.points or 0) + ((out.reward and out.reward.points) or 0)
+    d.shopTurn = (d.shopTurn or 0) + 1        -- (el género de las tiendas rota con cada etapa terminada: src/flappy/Shops.lua)
     -- los FLAPPIES ENJAULADOS liberados en la etapa (types/items/cage.lua): solo ahora, al terminarla (golden rule 7).
     -- No todos regalan (el usuario, 2026-12-22): UNO por etapa, el de la jaula que más carga pide (`gift`; las demás, 'none').
     -- Lo da al liberarlo POR PRIMERA VEZ en esta partida; con el inventario lleno se pierde

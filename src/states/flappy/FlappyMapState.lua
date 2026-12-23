@@ -154,12 +154,12 @@ function FlappyMapState:_zone(d)
         return
     end
     Sound.play('select', d > 0 and 1.15 or 0.9)
+    Sound.play('zoneTravel')
     local node = d > 0 and 1 or #Zones.nodes(w)
-    self.anim:leave(function()
-        FlappyRun.data.world, FlappyRun.data.node = w, node
-        FlappyRun.save()
-        gStateMachine:change('flappy_map', { world = w, node = node })
-    end, 4)
+    FlappyRun.data.world, FlappyRun.data.node = w, node
+    FlappyRun.save()
+    -- (el VIAJE entre nubes, con la música que se apaga y la de la otra zona que sube)
+    Transition.go('flappy_map', { world = w, node = node }, nil, nil, { style = 'travel', dir = d, music = true })
 end
 
 function FlappyMapState:_select(i)
@@ -177,8 +177,13 @@ end
 
 function FlappyMapState:_openShop()
     Sound.play('select')
-    local zone = self.world
-    self.anim:leave(function() gStateMachine:change('flappy_shop', { zone = zone }) end, 4)
+    local x, y = self:transitionPoint()
+    Transition.go('flappy_shop', { zone = self.world }, x, y, { music = true })      -- (el iris se cierra sobre su nido)
+end
+-- (de vuelta de la tienda, el iris se abre desde su nido: src/ui/menu/Transition.lua)
+function FlappyMapState:transitionPoint()
+    local p = self.onShop and self:_layout().shop
+    if p then return p.x, p.y - 8 * S end
 end
 
 function FlappyMapState:_play()

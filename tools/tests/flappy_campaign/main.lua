@@ -626,7 +626,39 @@ end
 function cases.tienda()
     local FlappyRun, FlappySave = require 'src/flappy/FlappyRun', require 'src/flappy/FlappySave'
     local Shops, Powerups = require 'src/flappy/Shops', require 'src/world/powerups/Powerups'
-    local list = Shops.LIST.valle or {}
+    -- LO QUE VENDE cada tienda: su ESPECIAL (solo ahí, siempre) y lo que ROTA (de su lista, con cada etapa terminada)
+    local Zs, bad, specials, sets = require 'src/flappy/Zones', {}, {}, {}
+    local function ids(z, turn)
+        local t = {}
+        for _, it in ipairs(Shops.forZone(z, turn)) do t[#t + 1] = it.id end
+        return t
+    end
+    for z = 1, Zs.count() do
+        local zid, seen, n = Zs.get(z).id, {}, #Shops.LIST[Zs.get(z).id].pool
+        for turn = 0, n do
+            local list, dup = Shops.forZone(z, turn), {}
+            if #list ~= 3 then bad[#bad + 1] = zid .. ': ' .. #list .. ' artículos' end
+            if not (list[1] and list[1].special) then bad[#bad + 1] = zid .. ': sin su especial en la vuelta ' .. turn end
+            for i, it in ipairs(list) do
+                if dup[it.id] then bad[#bad + 1] = zid .. ': repite ' .. it.id end
+                if i > 1 and it.special then bad[#bad + 1] = zid .. ': dos especiales' end
+                dup[it.id], seen[it.id] = true, true
+            end
+            if table.concat(ids(z, turn), ',') ~= table.concat(ids(z, turn), ',') then bad[#bad + 1] = zid .. ': cambia sola' end
+            local a, b = ids(z, turn), ids(z, turn + 1)
+            table.sort(a); table.sort(b)
+            if table.concat(a, ',') == table.concat(b, ',') then bad[#bad + 1] = zid .. ': no rota tras la vuelta ' .. turn end
+        end
+        for _, it in ipairs(Shops.LIST[zid].pool) do if not seen[it.id] then bad[#bad + 1] = zid .. ': nunca sale ' .. it.id end end
+        local sp = Shops.LIST[zid].special.id
+        for oz, other in pairs(Shops.LIST) do
+            if oz ~= zid then
+                if other.special.id == sp then bad[#bad + 1] = zid .. ' y ' .. oz .. ': el mismo especial' end
+                for _, it in ipairs(other.pool) do if it.id == sp then bad[#bad + 1] = oz .. ' vende el especial de ' .. zid end end
+            end
+        end
+    end
+    local list = Shops.forZone(1, 0)
     local items = {}
     for _, it in ipairs(list) do
         local def = Powerups.get(it.id)
@@ -635,7 +667,7 @@ function cases.tienda()
         items[#items + 1] = it.id .. '=' .. tostring(it.price) .. (flappy and '' or '(?)')
     end
     local dataOk = table.concat(items, ',') == 'shield=300,heart=400,magnet_points=250'
-                   and Shops.forZone(1) == list
+                   and #bad == 0
     FlappySave.delete(3)
     FlappyRun.open(3, 'normal')
     local d = FlappyRun.data
@@ -653,7 +685,14 @@ function cases.tienda()
     d.inventory = { heart = 3, strength = 3 }
     local r4 = FlappyRun.buy('magnet_points', 250)
     local full = r4 == 'full' and d.wallet == 5000 and d.inventory.magnet_points == nil and FlappyRun.inventoryCount() == 6
+    -- (terminar una etapa pasa la vuelta del género, y se guarda; salir a medias no)
+    local t0 = d.shopTurn or 0
+    FlappyRun.complete('valle_pilares_1', { time = 60, score = 10, lives = 3, deaths = 0, hits = 0 })
+    local turned = (d.shopTurn or 0) == t0 + 1 and FlappySave.load(3).shopTurn == t0 + 1
+    if not turned then bad[#bad + 1] = 'terminar una etapa no rota el género' end
+    dataOk = dataOk and turned
     FlappyRun.close(); FlappySave.delete(3)
+    if #bad > 0 then print('   género: ' .. table.concat(bad, ' · ')) end
     check('tienda', dataOk and okBuy and poor and tfull and full,
           ('Valle: %s; comprar=%s (%s); sin puntos=%s (%s); 3 de ese tipo=%s (%s); inventario lleno=%s (%s)'):format(
            table.concat(items, ','), tostring(okBuy), tostring(r1), tostring(poor), tostring(r2), tostring(tfull), tostring(r3),

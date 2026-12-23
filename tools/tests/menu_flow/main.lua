@@ -445,21 +445,32 @@ local function run()
             end
             z.dos = Zs.count() == 2 and Zs.get(2).id == 'pantano'
             press('nav_right', 0.6)
-            z.cerrada = at(1, last) and top().noticeT > 0; shot('flappy_zona_cerrada')
+            z.cerrada = at(1, last) and top().noticeT > 0 and not Transition.active(); shot('flappy_zona_cerrada')
             if win() then
                 top().t = 999; top():_continue(false); wait(0.6)
                 z.abre = at(2, 1) and FlappyRun.state(2, 1) == 'open' and FlappySave.load(1).world == 2
                 shot('flappy_zona_2')
                 for _, w in ipairs({ 960, 1600, 1280 }) do resize(w, 720); wait(0.2); shot('flappy_zona_2_' .. w) end
-                press('nav_left', 0.1); press('nav_left', 0.8)
-                z.vuelve = at(1, last)
-                press('nav_right', 0.8)
+                -- (el VIAJE: nubes que tapan, la música se apaga poco a poco y al otro lado suena la de la zona)
+                press('nav_left', 0.1)
+                local v0 = Sound.musicVolume()
+                press('nav_left', 0.05)
+                z.viaje = Transition.active() and Transition.style() == 'travel' and top().world == 2
+                wait(0.3); shot('flappy_viaje_1')
+                local v1 = Sound.musicVolume()
+                z.apaga = v1 > 0 and v1 < v0 * 0.9 and Sound.isMusicPlaying('map_flappy_pantano')
+                wait(0.35); shot('flappy_viaje_2'); wait(0.35); shot('flappy_viaje_3')
+                local v2 = Sound.musicVolume()
+                z.suena = at(1, last) and Sound.isMusicPlaying('map_flappy') and v2 < Sound.trackVolume('map_flappy') * 0.98
+                wait(1)
+                z.vuelve = at(1, last) and not Transition.active() and math.abs(Sound.musicVolume() - Sound.trackVolume('map_flappy')) < 0.01
+                press('nav_right', 1.8)
                 z.va = at(2, 1)
                 local r = top():_layout().prev
-                if r then top():touchpressed('d', r.x + 10, r.y + 10); wait(0.8) end
+                if r then top():touchpressed('d', r.x + 10, r.y + 10); wait(1.8) end
                 z.dedo = r ~= nil and at(1, last)
                 r = top():_layout().next
-                if r then top():touchpressed('d', r.x + 10, r.y + 10); wait(0.8) end
+                if r then top():touchpressed('d', r.x + 10, r.y + 10); wait(1.8) end
                 z.dedo = z.dedo and r ~= nil and at(2, 1)
                 gStateMachine:change('flappy_map', { world = 1, node = last }); wait(0.6)
                 if win() then
@@ -473,7 +484,7 @@ local function run()
                 end
             end
             local all, txt = true, {}
-            for _, k in ipairs({ 'dos', 'cerrada', 'abre', 'vuelve', 'va', 'dedo', 'otra', 'reintenta' }) do
+            for _, k in ipairs({ 'dos', 'cerrada', 'abre', 'viaje', 'apaga', 'suena', 'vuelve', 'va', 'dedo', 'otra', 'reintenta' }) do
                 all = all and z[k] == true; txt[#txt + 1] = k .. '=' .. tostring(z[k] == true)
             end
             check('zonas_mapa', all, table.concat(txt, ' · '))
@@ -495,7 +506,15 @@ local function run()
         d.wallet = 1000
         -- se entra desde el MAPA: ← (de la etapa 1 al nido del mercader) y ENTER
         gStateMachine:change('flappy_map', { world = 1, node = 1 }); wait(0.6)
-        press('nav_left', 0.1); press('confirm', 0.9)
+        press('nav_left', 0.1)
+        local fromMap, v0 = top(), Sound.musicVolume()
+        press('confirm', 0.05)
+        -- (el iris se cierra sobre el nido del mercader mientras la música del mapa se apaga; dentro, la suya)
+        local irisIn = Transition.active() and top() == fromMap
+        wait(0.25); shot('flappy_shop_entrada')
+        local v1 = Sound.musicVolume()
+        irisIn = irisIn and top() == fromMap and v1 > 0 and v1 < v0 * 0.9
+        wait(0.9)
         local sh = top()
         local inShop = name(sh) == 'FlappyShopState' and #sh.items == 3 and sh.zone == 1
         local buyOk, cancelOk, poorOk, fullOk, touchOk, backOk = false, false, false, false, false, false
@@ -513,15 +532,33 @@ local function run()
             press('nav_right', 0.1)
             local descOk = sh.sel == 2 and sh.speech and sh.speech.text:find(L('powerup.' .. sh.items[2].id .. '.desc'), 1, true) ~= nil and sh.speech.text ~= hello
             press('nav_left', 0.1); press('nav_left', 0.1)
-            local onHim, said, again = sh.sel == 0, {}, 0
+            local onHim, said, again, tales = sh.sel == 0, {}, 0, {}
             for _ = 1, 6 do
                 press('confirm', 0.05); press('confirm', 0.05)     -- (la 1ª acaba la frase que estaba diciendo)
                 local tx = sh.speech and sh.speech.text or ''
                 if said[tx] then again = again + 1 end
                 said[tx] = true
+                if type(sh.speech.key) == 'string' then tales[#tales + 1] = sh.speech.key:match('^shop%.story%.(%d+)$') end
             end
+            sh.speech.shown = sh.speech.n; wait(0.3)
             shot('flappy_shop_charla')
+            -- (y su HISTORIA, por capítulos y en orden: hasta dónde va, en la partida)
             talkOk = descOk and onHim and again == 0 and sh.confirm == nil and d.wallet == 1000
+                     and tales[1] == '1' and tales[2] == '2' and FlappySave.load(1).shopStory == #tales
+            -- el bocadillo sale DE ÉL: la punta, a un paso de su boca
+            local b0, m = sh:_bubble(sh.speech.text), sh:_layout().mouth
+            local gap = math.sqrt((b0.tip.x - m.x) ^ 2 + (b0.tip.y - m.y) ^ 2)
+            if gap > 60 then fitBad[#fitBad + 1] = ('la punta a %d px de la boca'):format(gap) end
+            -- mucho que contar (el usuario): para todas las zonas y para cada una
+            local count = {}
+            for _, key in ipairs(sh:allLines()) do
+                local k = type(key) == 'string' and (key:match('^shop%.talk%.(%a+)%.') or key:match('^shop%.(%a+)')) or '-'
+                count[k] = (count[k] or 0) + 1
+            end
+            if (count.talk or 0) < 40 or (count.valle or 0) < 12 or (count.pantano or 0) < 12 or (count.story or 0) < 8 or (count.hello or 0) < 15 then
+                fitBad[#fitBad + 1] = ('pocas frases (%s charla, %s valle, %s pantano, %s historia, %s saludos)'):format(
+                    tostring(count.talk), tostring(count.valle), tostring(count.pantano), tostring(count.story), tostring(count.hello))
+            end
             -- todo lo que puede decir cabe en su sitio, en cada idioma y en la pantalla más estrecha
             resize(960, 720); wait(0.1)
             local lang0 = L.current()
@@ -529,7 +566,10 @@ local function run()
                 L.set(lang)
                 for _, key in ipairs(sh:allLines()) do
                     local b = sh:_bubble(sh:_lineText(key))
-                    if b.y + b.h > sh:_layout().cards[1].y - 8 or b.x + b.w > WINDOW_W then fitBad[#fitBad + 1] = lang .. ':' .. key end
+                    if b.y < 122 or b.y + b.h > sh:_layout().cards[1].y - 8 or b.x + b.w > WINDOW_W then
+                        fitBad[#fitBad + 1] = lang .. ':' .. (type(key) == 'table' and table.concat(key, '+') or key)
+                    end
+                    if sh:_lineText(key):find('%f[%w]%l+%.[%l_]+%.%w') then fitBad[#fitBad + 1] = 'sin traducir: ' .. lang .. ':' .. tostring(key) end
                 end
             end
             L.set(lang0)
@@ -537,6 +577,25 @@ local function run()
             press('nav_right', 0.1)
             resize(1280, 720); wait(0.1)
             for _, w in ipairs({ 960, 1600, 1280 }) do resize(w, 720); wait(0.3); shot('flappy_shop_' .. w) end
+            -- (y la del Pantano, otra vuelta del género: capturas en español)
+            do
+                local d0 = d.shopTurn
+                d.shopTurn = 1; L.set('es')
+                local other
+                gStateMachine:change('flappy_shop', { zone = 2 }); wait(4); shot('flappy_shop_pantano')
+                other = top()
+                local a, b = {}, {}
+                for _, it in ipairs(sh.items) do a[it.id] = true end
+                for _, it in ipairs(other.items) do if a[it.id] then b[#b + 1] = it.id end end
+                if #b > 0 then fitBad[#fitBad + 1] = 'las dos tiendas venden ' .. table.concat(b, ',') end
+                if not (other.speech.key and tostring(other.speech.key):find('shop.hello.moved.', 1, true)) and type(other.speech.key) == 'string' then
+                    fitBad[#fitBad + 1] = 'no comenta que está en otra zona: ' .. tostring(other.speech.key)
+                end
+                other.speech.shown = other.speech.n
+                L.set(lang0); d.shopTurn = d0
+                gStateMachine:change('flappy_shop', { zone = 1 }); wait(0.6)
+                sh = top()
+            end
             -- comprar el 1º (escudo, 300): confirmar y COMPRAR
             press('confirm', 0.1)
             local asked = sh.confirm ~= nil
@@ -570,14 +629,16 @@ local function run()
             local _, rects = require('src/ui/menu/MenuKit').optionsLayout(2, { note = true })
             sh:touchpressed('d', rects[1].x + 20, rects[1].y + 20); wait(0.05)
             touchOk = picked and opened and outCancel and d.wallet == 4700 and d.inventory.shield == 1
-            press('back', 0.9)
-            backOk = name(top()) == 'FlappyMapState' and top().world == 1 and top().onShop == true
+            press('back', 0.05)
+            local irisOut = Transition.active() and top() == sh
+            wait(1.3)
+            backOk = irisIn and irisOut and name(top()) == 'FlappyMapState' and top().world == 1 and top().onShop == true and Sound.isMusicPlaying('map_flappy')
         end
         check('tienda_escena', sceneOk and talkOk and #fitBad == 0,
             ('su música, sin el fondo de los menús y saluda=%s; describe lo elegido y charla sin repetirse=%s; frases que no caben: %s'):format(
              tostring(sceneOk), tostring(talkOk), #fitBad == 0 and 'ninguna' or table.concat(fitBad, ' ')))
         check('tienda', inShop and buyOk and cancelOk and poorOk and fullOk and touchOk and backOk,
-            ('mapa → ← → ENTER → tienda=%s; comprar con confirmación (monedero 1000 → 700, guardado)=%s; cancelar=%s; sin puntos: aviso sin gastar=%s; inventario lleno: aviso sin gastar=%s; con el dedo=%s; atrás → mapa con la tienda elegida=%s'):format(
+            ('mapa → ← → ENTER → tienda=%s; comprar con confirmación (monedero 1000 → 700, guardado)=%s; cancelar=%s; sin puntos: aviso sin gastar=%s; inventario lleno: aviso sin gastar=%s; con el dedo=%s; con el iris y la música que se apaga al entrar y al salir, atrás → mapa con la tienda elegida=%s'):format(
              tostring(inShop), tostring(buyOk), tostring(cancelOk), tostring(poorOk), tostring(fullOk), tostring(touchOk), tostring(backOk)))
         FlappyRun.close()
         for i = 1, FlappySave.SLOTS do FlappySave.delete(i) end

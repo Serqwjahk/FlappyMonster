@@ -8,6 +8,9 @@ local Difficulty = require 'src/core/Difficulty'
 -- VERSION 2 (Plan 4): `rescued[etapa] = { [colocación] = true }`, los flappies enjaulados liberados (al terminar la etapa)
 -- VERSION 3 (Plan 4b): `inventory = { [power-up] = cuántos }`, los POWER-UPS de la partida (src/flappy/FlappyRun.lua)
 -- VERSION 4 (Plan 5b): `wallet`, el MONEDERO de puntos para las tiendas (aparte del récord `points`: comprar no lo baja)
+-- (sin versión propia, faltan en las de antes: `shopTurn` = la vuelta del género de las tiendas, Shops.lua; y del mercader,
+-- FlappyShopState: `shopMet` = ya se conocen, `shopStory` = capítulos contados, `shopLast` = zona de la última tienda,
+-- `shopSeen[zona]` = la vuelta que se vio allí)
 local FlappySave = { SLOTS = 3, VERSION = 4, DIFFICULTIES = { 'easy', 'normal', 'hard' } }
 
 function FlappySave.file(i) return 'flappy' .. i .. '.sav' end

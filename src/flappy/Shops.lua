@@ -1,21 +1,37 @@
 -- src/flappy/Shops.lua
 -- Las TIENDAS de los mapas de zona de la campaña Flappy (docs/design/powerups.md § Shops on the world maps), como datos:
 -- lo que vende la tienda de cada zona y a qué precio, en puntos del MONEDERO (FlappyRun.buy). Clave = id de la zona
--- (src/flappy/Zones.lua; va en las partidas: nunca se renombra). Las zonas de más adelante venden los power-ups más
--- raros; los precios, altos para que las jaulas sigan valiendo la pena. La pantalla: src/states/flappy/FlappyShopState.lua
-local Shops = {}
+-- (src/flappy/Zones.lua; va en las partidas: nunca se renombra).
+--   special  el artículo de ESA tienda: siempre está y no se vende en ninguna otra (el usuario, 2026-12-22: que cada tienda
+--            tenga su valor especial)
+--   pool     los que ROTAN: SLOTS de ellos a la vez; con cada etapa TERMINADA se va uno y entra otro (`shopTurn` de la
+--            partida: salir y volver a entrar no los cambia)
+-- Las zonas de más adelante venden los power-ups más raros; los precios, altos para que las jaulas sigan valiendo la
+-- pena. La pantalla: src/states/flappy/FlappyShopState.lua
+local Shops = { SLOTS = 2 }
 
 Shops.LIST = {
     -- 1 El Valle de los Pilares (Plan 5b): lo básico
-    valle = { { id = 'shield', price = 300 }, { id = 'heart', price = 400 }, { id = 'magnet_points', price = 250 } },
+    valle = { special = { id = 'shield', price = 300 },
+              pool = { { id = 'heart', price = 400 }, { id = 'magnet_points', price = 250 }, { id = 'magnet_items', price = 300 } } },
     -- 2 El Pantano (0.5.343): los siguientes, algo más caros
-    pantano = { { id = 'strength', price = 450 }, { id = 'small', price = 350 }, { id = 'magnet_items', price = 300 } },
+    pantano = { special = { id = 'strength', price = 450 },
+                pool = { { id = 'small', price = 350 }, { id = 'ghost', price = 500 }, { id = 'magnet_all', price = 500 } } },
 }
 
--- Lo que vende la tienda de la zona z (su índice en Zones) → { { id, price }, ... } (vacía si no tiene)
-function Shops.forZone(z)
+-- Lo que vende la tienda de la zona z (su índice en Zones) en la vuelta `turn` (0, 1, 2…) → { { id, price, special }, ... },
+-- el especial el primero (vacía si no tiene tienda)
+function Shops.forZone(z, turn)
     local Z = require('src/flappy/Zones').get(z)
-    return (Z and Shops.LIST[Z.id]) or {}
+    local shop = Z and Shops.LIST[Z.id]
+    if not shop then return {} end
+    local out = { { id = shop.special.id, price = shop.special.price, special = true } }
+    local n = #shop.pool
+    for i = 0, math.min(Shops.SLOTS, n) - 1 do
+        local it = shop.pool[((turn or 0) + i) % n + 1]
+        out[#out + 1] = { id = it.id, price = it.price }
+    end
+    return out
 end
 
 return Shops
