@@ -42,4 +42,4 @@ ents += [log(117), saw(126, 2, 8), log(135, first=0.7), log(138, first=1.9), saw
 ents += [branch(162, 2), log(166, first=0.5), resin(171, 'up', 3), branch(171, 2, 'left'), saw(176, 3, 7), resin(180, 'down', 3), log(184), branch(189, 3)]
 ents += [ent('flapcharge', c, r) for c, r in [(37, 6), (72, 4), (100, 4), (131, 8), (171, 8)]]
 ents += [ent('apple', c, r) for c, r in [(59, 5), (107, 5), (156, 5)]]
-write('assets/levels/_flappy_taiga.json', "Taiga de prueba", "Test taiga", 205, GAPS, entities=ents, background='snow', mud='snow')
+write('assets/levels/_flappy_taiga.json', "Taiga de prueba", "Test taiga", 205, GAPS, entities=ents, background='taiga', mud='snow')

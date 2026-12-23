@@ -77,6 +77,11 @@ the diff before committing anything they write.
 - `tools/art/world/make_flappy_pillars.py` (0.5.164): the Flappy PILLAR tile (`pillar.png` body, `pillar_cap.png` cap
   facing up), 16x16 ×4 in the old pipe's colours. Safe to re-run (nothing hand-edited yet).
 - `tools/art/world/make_flappy_desert.py` (0.6.24): the Desert's quicksand, sandfall, gusts, veil, mirage (`world/flappy/`) and ruined columns (`world/tiles/pillar_desert*`).
+- `tools/art/world/make_taiga_sky.py` (0.6.34): the TAIGA sky (surface `taiga`: firs, sawmill, stacked logs; gradients appended to `gradients.png` as frames 30-32,
+  after the Desert's). Without flags = previews in `FlappyMonster_pruebas/taiga/fondo/`; `--apply` never overwrites. Nothing of it is hand-edited yet. See
+  [sky-and-biomes](sky-and-biomes.md#taiga-biome-0634).
+- `tools/art/bosses/make_pinechopper.py`: CONCEPT of the Pine-Chopper (Taiga boss, [plan 8](../design/flappy-plan-8-pine-chopper.md), waiting for approval): preview only,
+  in `FlappyMonster_pruebas/talapinos/`; writes nothing in `assets/`.
 - `tools/art/world/make_flappy_taiga.py` (0.6.32): the Taiga's deep snow, branch, falling snow, resin and its drip (`resindrip-Sheet.png`, 0.6.33), chute, log, saw and rail (`world/flappy/`), pines (`world/tiles/pillar_taiga*`) and the snow on the player (`fx/snowload.png`). `make_powerups.py` draws `fx/umbrella-Sheet.png` and `fx/soap-Sheet.png`.
 - `tools/art/world/make_flappy_swamp.py` (0.5.338): the Swamp's mud, gas bubble, vent, rotten trunk, vine, spark lamp (`world/flappy/`) and trunk
   pillars (`tiles/pillar_swamp*.png`), provisional. Safe to

@@ -542,8 +542,8 @@ power-ups (`DebugMenuState`). Flappy only; `Protocol.VERSION` 193 for the new ty
 
 ## The Taiga's stages (0.6.33)
 
-Generator `tools/levelgen/levels_flappy_taiga.py`; in `Zones.PENDING`, so they are played from Free Play → FLAPPY tab, not in the campaign. Sky (`snow`), music and
-food (the Valley's) are provisional. The rules of the other zones, plus these, checked by `flappy_campaign CASE=taiga`: branches and resin touch their trunk, chutes
+Generator `tools/levelgen/levels_flappy_taiga.py`; in `Zones.PENDING`, so they are played from Free Play → FLAPPY tab, not in the campaign. Its own `taiga` sky since 0.6.34;
+music and food (the Valley's) are provisional. The rules of the other zones, plus these, checked by `flappy_campaign CASE=taiga`: branches and resin touch their trunk, chutes
 hang from the ceiling or the stone, the rails of the saws are free, and the only gift is in the cage that needs the most charge.
 
 | Stage | Width · speed · time | Sections |

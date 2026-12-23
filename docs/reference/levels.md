@@ -77,9 +77,9 @@ Every file in `assets/levels/` (88). **Story** = world number, world id and posi
 | `ruta_del_espejo` | Ruta del Espejo / Mirror Route | 134x28 | 9 final · boss |  | `volcan_2` | `mirror` | volcano night |
 | `santuario_del_compas` | El Santuario del Compás / Sanctuary of the Beat | 130x32 | 8 estelar · boss | race | `estelar_pulsar` | `orrery` | starway night |
 | `senda_del_dosel` | Senda del Dosel / The Canopy Trail | 170x28 | 3 jungla · 1 | race | `jungla_1` |  | jungle day |
-| `taiga_1` | La Taiga 1 / The Taiga 1 | 351x11 |  |  | `flappy` |  | snow · auto-scroll |
-| `taiga_2` | La Taiga 2 / The Taiga 2 | 333x11 |  |  | `flappy` |  | snow · auto-scroll |
-| `taiga_3` | La Taiga 3 / The Taiga 3 | 352x11 |  |  | `flappy` |  | snow · auto-scroll |
+| `taiga_1` | La Taiga 1 / The Taiga 1 | 351x11 |  |  | `flappy` |  | taiga · auto-scroll |
+| `taiga_2` | La Taiga 2 / The Taiga 2 | 333x11 |  |  | `flappy` |  | taiga · auto-scroll |
+| `taiga_3` | La Taiga 3 / The Taiga 3 | 352x11 |  |  | `flappy` |  | taiga · auto-scroll |
 | `taller_trampas` | Taller de Trampas / Trap Workshop | 60x17 | 4 fortaleza · 3 |  | `fortaleza_1` |  | fortress · depth cave |
 | `tejados_del_tifon` | Tejados del Tifón / Typhoon's Rooftops | 60x17 |  |  | `fortaleza_2` | `tifon` | fortress night |
 | `tempanos_a_la_deriva` | Témpanos a la Deriva / Drifting Floes | 166x24 | 6 costa_helada · 2 | race, hide | `nieve_1` |  | frozen_coast day · snowfall |

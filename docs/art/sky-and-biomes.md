@@ -136,6 +136,18 @@ Own gradients: turquoise day with a cream haze, violet-to-peach dusk, blue night
   has false columns, and the background must not look like one more.
 - Used by `desierto_1-3` and the `_flappy_desierto` fixture. Not judged by a person yet.
 
+## Taiga biome (0.6.34)
+
+The TAIGA (zone 4 of the Flappy campaign, [design](../design/flappy-zone-4-taiga.md)) gets its own surface sky, **`taiga`** ("Taiga" in the editor). Art from
+`tools/art/world/make_taiga_sky.py` (same pattern as the Desert's; preview by default in `FlappyMonster_pruebas/taiga/fondo/`; `--apply` never overwrites and
+APPENDS frames 30-32 `taiga_day/dusk/night` to `gradients.png`). Own gradients: cold blue day over a cream horizon, violet-to-orange dusk, blue-green night.
+- `taiga_far` (0.08): a pale range and two ridges covered in firs.
+- `taiga_mid` (0.2): big firs, and the Evil Monster's sawmill in a clearing full of stumps.
+- `taiga_near` (0.38): young firs, stacked logs, stumps, and pine cones (the zone's food).
+- **Muted blue-green, no pure white:** brown, white, amber and dark green belong to what you play with (trunks, falling snow, resin, branches). And **no bare
+  standing trunk and no lone snowy branch**: the background must not look like a pillar or a trap.
+- Used by `taiga_1-3` and the `_flappy_taiga` fixture. Not judged by a person yet.
+
 ## Starway sky (2026-11-14)
 
 The sky of the special level Starway / Vía Estelar (the [beep blocks](../design/beep-blocks.md) level): surface biome

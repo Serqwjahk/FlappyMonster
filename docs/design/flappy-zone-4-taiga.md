@@ -1,4 +1,4 @@
-# Flappy zone 4: the Taiga (the three stages are built, 0.6.33; waiting for the user to play them)
+# Flappy zone 4: the Taiga (stages approved; sky built, 0.6.34; the boss waits for its design to be approved)
 
 Zone 3 (the [Desert](flappy-zone-3-desert.md)) is in the campaign. Next in the [campaign](flappy-prequel.md): the Taiga (pines, snow falling from branches,
 logging machines; food: pine nuts). The user approved the direction and the zone's two power-ups on 2026-12-23
@@ -13,7 +13,7 @@ logging machines; food: pine nuts). The user approved the direction and the zone
 | 1 Snowy branches | they drop their load when you pass under: go fast, or make them drop and wait | `soap` |
 | 2 Resin | sticky patches on the trunks and drips inside the gaps: precision | `umbrella` |
 | 3 The sawmill | saws on rails, logs falling from chutes: timing | `strength` |
-| Boss | a logging machine: logs from above, saws from the side (not designed yet) | — |
+| Boss | the Pine-Chopper: logs from above, a saw from the side ([design](flappy-plan-8-pine-chopper.md)) | — |
 
 Shop: special `umbrella` 500; rotating `soap` 350, `small` 350, `heart` 400.
 
@@ -22,7 +22,7 @@ Shop: special `umbrella` 500; rotating `soap` 350, `small` 350, `heart` 400.
 **Played by the user on 2026-12-23: "Todo ok, sigue con las tres etapas de la Taiga".** ONLY the new pieces: `assets/levels/_flappy_taiga.json` (`tools/levelgen/levels_flappy_taiga_test.py`), in the debug menu (FLAPPY TAIGA (TEST)) until the zone
 enters the campaign, with 3 umbrellas and 3 soaps to try (they belong to no save). About one minute: 1 branches (columns 21-53), 2 resin (65-100), 3 the sawmill
 (113-150), 4 all together (162-189). How each piece works: [flappy-campaign](../gameplay/flappy-campaign.md#the-taiga-branches-resin-and-the-sawmill-0632).
-Provisional: the art, the sounds (not listened to), the sky (the snowy one of the Frozen Mountains) and the music (the Valley's).
+Its own `taiga` sky since 0.6.34. Provisional: the art, the sounds (not listened to) and the music (the Valley's).
 
 What was up for judging:
 
@@ -36,7 +36,8 @@ What was up for judging:
 ## The three stages (0.6.33)
 
 `taiga_1`, `taiga_2`, `taiga_3`, in `Zones.PENDING` (Free Play → FLAPPY tab): sections and rules in
-[flappy-campaign](../gameplay/flappy-campaign.md#the-taigas-stages-0633). Sky, music and food are still provisional. To judge: whether each one is fair and fun;
+[flappy-campaign](../gameplay/flappy-campaign.md#the-taigas-stages-0633). Its own sky since 0.6.34; music and food are still
+provisional. **Verdict (the user, 2026-12-23): "Todo ok, sigue con el fondo de la Taiga y el boss".** What was up for judging: whether each one is fair and fun;
 whether the resin drips of stage 2 are seen in time; whether the snow on stage 1's ledges and the saws on stage 3's are too much; whether the prizes are worth it.
 
 - **Resin drips** were added while building stage 2. With resin only on the faces of the trunks, a pilot flying through the middle of the gaps never touched it
@@ -54,4 +55,4 @@ whether the resin drips of stage 2 are seen in time; whether the snow on stage 1
 
 ## Next, when the user says so
 
-The user's verdict on the stages → the sky → the boss's design → the boss and its stage → map and shop → food and music → campaign.
+The user's look at the sky → the boss (its [design](flappy-plan-8-pine-chopper.md) waits for approval) and its stage → map and shop → food and music → campaign.

@@ -8,7 +8,7 @@
 #   2 «Resina» (210 px/s): la cara de los troncos pega y los huecos gotean por dentro: el centro ya no es el sitio
 #   3 «La serrería» (215 px/s): sierras en su raíl y troncos que caen: ritmo; al final, todo junto
 # Todo toca algo: ramas y resina su tronco, las rampas el techo o la piedra (flappy_campaign `taiga`).
-# Fondo `snow`, música y comida del Valle, provisionales.
+# Fondo `taiga`; música y comida del Valle, provisionales.
 #   python3 tools/levelgen/levels_flappy_taiga.py
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -44,7 +44,7 @@ def hanging(s, step, tops):
 
 # ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 # 1 «RAMAS NEVADAS»
-s = Course(background='snow', mud='snow')
+s = Course(background='taiga', mud='snow')
 # A bienvenida: la primera rama, sola; una jaula fácil a la vista
 a = s.pillars(9, [(4, 4), (5, 4), (3, 4), (6, 4)])
 s.mid('flapcharge', a[0]); s.branch(a[1], 3); s.cage(a[1][0] + 5, 9, 1, 'none')
@@ -98,7 +98,7 @@ s.write('taiga_1', "La Taiga 1", "The Taiga 1", 205)
 
 # ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 # 2 «RESINA»
-s = Course(background='snow', mud='snow')
+s = Course(background='taiga', mud='snow')
 # A la primera mancha, en la cara de un tronco; luego, el primer goterón, solo: el centro del hueco ya no es el sitio
 a = s.pillars(9, [(4, 4), (5, 4), (3, 5), (5, 4)])
 s.mid('flapcharge', a[0]); s.resin(a[1], down=3); s.drip(a[2], up=2); s.mid('flapcharge', a[2], 1)
@@ -154,7 +154,7 @@ s.write('taiga_2', "La Taiga 2", "The Taiga 2", 210)
 
 # ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 # 3 «LA SERRERÍA»
-s = Course(background='snow', mud='snow')
+s = Course(background='taiga', mud='snow')
 # A la primera rampa y la primera sierra, cada una sola y en claro
 a = s.pillars(11, [(4, 4), (5, 4), (4, 4)])
 s.log(a[0][0] + 5); s.mid('flapcharge', a[1]); s.saw(a[1][0] + 5, 2, 9); s.mid('flapcharge', a[2])
