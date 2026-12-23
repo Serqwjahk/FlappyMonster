@@ -7,7 +7,7 @@ Next in the [campaign](flappy-prequel.md): the Swamp (twisted trunks, rising gas
 you and carries you up, for free but without control; flap to pop it. A spark or your burst makes it explode, which opens rotten
 trunks and hurts whatever is near, you included.
 
-**The mud** replaces the empty bottom edge: touching it costs no health, it traps you; flap several times to get out before the window reaches you.
+**The mud** replaces the empty bottom edge: touching it costs no health, it traps you; flap several times to get out before the window reaches you or you sink all the way (−1 since 0.6.30).
 
 | Stage | Idea |
 |---|---|

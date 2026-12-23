@@ -13,6 +13,8 @@
 --     al jugador), centrada en ella; los planos como en el juego (Entity:drawsInFront: por delante del jugador)
 --   Rey Gummy: LEVEL=tools/levelgen/arenas/jefe_gummy.json FX=1 ZONE=1
 --     STATES=intro,chase,flop_wind,flop_air,flop_land,dazed,phase_up,split,parts,dying_daze
+--   HUD=1: con su barra de vida (src/ui/BossHud.lua: acero = ahora no se le puede dar); la flecha de «¡ahora!» sale siempre
+--   OUT=nombre: guarda <nombre>.png en vez de boss_frames.png (varios a la vez)
 io.stdout:setvbuf('no')
 love.filesystem.setSymlinksEnabled(true)
 require 'settings'
@@ -35,6 +37,7 @@ if FX then love.timer.getTime = function() return simT end end   -- (el dibujo s
 function love.load()
     love.graphics.setDefaultFilter('nearest', 'nearest')
     FONT_SMALL = love.graphics.newFont('assets/fonts/PressStart2P.ttf', 10)
+    FONT_MED = love.graphics.newFont('assets/fonts/PressStart2P.ttf', 20)
     math.randomseed(3)
     local data = json.decode(love.filesystem.read(os.getenv('LEVEL') or 'assets/levels/guarida_cangrejo_rey.json'))
     local level = Level.fromData(data)
@@ -226,9 +229,10 @@ function love.load()
             end
             love.graphics.setColor(1, 1, 1, 1)
             -- (los planos como en el juego: detrás del jugador, él, y lo que va por delante — Entity:drawsInFront —)
-            for _, e in ipairs(ents) do if e.alive and not e:drawsInFront() then e:render(camX, camY) end end
+            for _, e in ipairs(ents) do if e.alive and not e:drawsInFront() then (e.renderLive or e.render)(e, camX, camY) end end
             pa:render(camX, camY)
-            for _, e in ipairs(ents) do if e.alive and e:drawsInFront() then e:render(camX, camY) end end
+            for _, e in ipairs(ents) do if e.alive and e:drawsInFront() then (e.renderLive or e.render)(e, camX, camY) end end
+            require('src/world/systems/FlightMud').render(level, camX, camY)      -- (el lodo o las arenas movedizas)
             WINDOW_W, WINDOW_H = ww, wh          -- (también las entidades: el velo del Sopladunas se recorta a la ventana)
             if FX then Particles.render(camX, camY) end
             if os.getenv('BOXES') then       -- cajas reales: cuerpo (azul), contacto (amarillo), mata (rojo)
@@ -244,6 +248,12 @@ function love.load()
                 for _, hb in ipairs(boss:getHazardBoxes() or {}) do box(hb, 1, 0.1, 0.1) end
                 love.graphics.setLineWidth(1)
             end
+            if os.getenv('HUD') then
+                local ww2 = WINDOW_W
+                WINDOW_W = math.ceil(CW * zoom)
+                require('src/ui/BossHud').drawBoss(boss, 30 * zoom, 1)
+                WINDOW_W = ww2
+            end
             love.graphics.pop()
             love.graphics.setScissor()
             love.graphics.setColor(0, 0, 0, 0.7); love.graphics.rectangle('fill', col * CW, row * CH, CW - 2, 14)
@@ -254,7 +264,7 @@ function love.load()
         end
         if not boss.alive then break end
     end
-    canvas:newImageData():encode('png', 'boss_frames.png')
+    canvas:newImageData():encode('png', (os.getenv('OUT') or 'boss_frames') .. '.png')
     print('capturas: ' .. n .. '  -> ' .. love.filesystem.getSaveDirectory() .. '/boss_frames.png')
     love.event.quit()
 end

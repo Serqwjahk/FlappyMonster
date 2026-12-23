@@ -1,9 +1,10 @@
 -- src/world/systems/FlightMud.lua
 -- El LODO de los niveles Flappy (nivel con `"mud": true`; docs/design/flappy-zone-2-swamp.md): ocupa el sitio del borde
--- de abajo. Caer en él NO quita vida: ATRAPA. Dentro no se avanza (la ventana de la cámara sí, así que se va quedando
+-- de abajo. Caer en él no quita vida: ATRAPA. Dentro no se avanza (la ventana de la cámara sí, así que se va quedando
 -- atrás) y se hunde despacio; cada aleteo tira hacia arriba PULL px y al sacar los pies sale de un bote. Si el borde
 -- izquierdo de la ventana llega con el jugador dentro, lo escupe hacia arriba y le quita 1 (por la vía de siempre: nunca
--- una cadena). Una burbuja de gas (traps/gasbubble.lua) también lo saca. Lo usa PlayerFlight.lua (la misma simulación
+-- una cadena). HUNDIRSE DEL TODO, lo mismo (el usuario, 2026-12-23: «que no sea solo un retraso»): hay ~1,4 s para
+-- reaccionar, y desde WARN el monstruo tiembla y parpadea en rojo y suena un aviso (`pa.mudK`, 0-1: PlayerRender). Una burbuja de gas (traps/gasbubble.lua) también lo saca. Lo usa PlayerFlight.lua (la misma simulación
 -- en todas partes); aquí, las medidas, el paso dentro del lodo y el dibujo (delante del jugador).
 -- ARENAS MOVEDIZAS (`"mud": "sand"`, el Desierto: docs/design/flappy-zone-3-desert.md): la misma regla con otro aspecto y otro
 -- sonido (Mud.LOOKS); los pilares de esos niveles son columnas en ruinas (tiles/types/pillar.lua).
@@ -11,10 +12,12 @@
 local Mud = {
     SURFACE = 48,      -- px de la superficie por encima del borde de abajo del nivel
     FEET = 12,         -- px que se meten los pies antes de quedarse atrapado
-    DEPTH = 56,        -- px que se hunde como mucho desde ahí (la cabeza siempre se ve)
-    SINK = 26,         -- px/s que se hunde solo
-    PULL = 17,         -- px que sube cada aleteo
-    ENTRY = 0.05,      -- px de más que se hunde al entrar por cada px/s de caída
+    DEPTH = 56,        -- px que se hunde como mucho desde ahí (la cabeza siempre se ve): al llegar, -1
+    WARN = 0.6,        -- parte de DEPTH desde la que avisa
+    SINK = 18,         -- px/s que se hunde solo
+    PULL = 14,         -- px que sube cada aleteo
+    ENTRY = 0.05,      -- px de más que se hunde al entrar por cada px/s de caída…
+    ENTRY_MAX = 30,    -- …y como mucho (caer de lo más alto no puede dejar sin tiempo de reaccionar)
     OUT_VY = -520,     -- px/s del bote al salir
 }
 Mud.LOOKS = {
@@ -33,14 +36,15 @@ function Mud.catch(pa, level)
     local top = Mud.catchY(level)
     if pa.inMud or pa.vy < 0 or pa.y < top then return end
     pa.inMud = true
-    pa.y = top + math.min(Mud.DEPTH, 4 + pa.vy * Mud.ENTRY)
+    pa.y = top + math.min(Mud.ENTRY_MAX, 4 + pa.vy * Mud.ENTRY)
+    pa.mudK = (pa.y - top) / Mud.DEPTH
     pa.vx, pa.vy = 0, 0
     Sound.play(Mud.look(level).splat)
     require('src/world/entities/base/Entity').emitFx(Mud.look(level).fx, pa.x, Mud.surfaceY(level))
 end
 
 local function free(pa, level)
-    pa.inMud = nil
+    pa.inMud, pa.mudK = nil, nil
     pa.y, pa.vy = math.min(pa.y, Mud.catchY(level)), Mud.OUT_VY
     Sound.play(Mud.look(level).free)
     require('src/world/entities/base/Entity').emitFx(Mud.look(level).fx, pa.x, Mud.surfaceY(level))
@@ -57,10 +61,15 @@ function Mud.step(pa, level, dt, flap, minX)
         pa.y = math.min(top + Mud.DEPTH, pa.y + Mud.SINK * dt)
     end
     if pa.y <= top then return free(pa, level) end
-    if minX and pa.x <= minX then
-        pa.x = minX
+    local k0 = pa.mudK or 0
+    pa.mudK = (pa.y - top) / Mud.DEPTH
+    if k0 < Mud.WARN and pa.mudK >= Mud.WARN then Sound.play('waterWarning') end
+    local edge = minX and pa.x <= minX
+    if edge then pa.x = minX end
+    -- (hundido del todo e invulnerable: espera en el fondo; aún puede salir aleteando)
+    if edge or (pa.mudK >= 1 and not pa:isInvulnerable()) then
         free(pa, level)
-        if not pa:isInvulnerable() then pa:hurt(1, require('src/player/DamageSource').make('fall')) end
+        if not pa:isInvulnerable() then pa:hurt(1, require('src/player/DamageSource').make('sink')) end
     end
 end
 

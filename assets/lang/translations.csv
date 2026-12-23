@@ -10,6 +10,7 @@ death.spikes,Te pinchaste,Spiked,La causa de la muerte al reaparecer (0.5.200)
 death.lava,Te quemaste en la lava,Burned in lava,
 death.drown,Te ahogaste,Drowned,
 death.fall,Te caíste,You fell,
+death.sink,Te hundiste,You sank,El lodo del Pantano y las arenas movedizas del Desierto (0.6.30)
 death.time,Se acabó el tiempo,Out of time,
 death.hit,Recibiste demasiados golpes,Too many hits,
 death.enemy,Te derrotó: {name},Defeated by: {name},
@@ -896,7 +897,7 @@ shop.talk.12,De pequeño quería ser explorador. Luego vi un pilar de cerca.,Whe
 shop.talk.valle.boss.1,"Antes, en este valle solo se oía el viento entre los pilares. Ahora hay un tipo pedaleando colgado de un globo.",This valley used to be just the wind between the pillars. Now there's a guy pedalling under a balloon.,
 shop.talk.valle.2,Nadie sabe quién puso los pilares. Yo digo que fue un vecino muy aburrido.,Nobody knows who put the pillars there. I say it was a very bored neighbour.,
 shop.talk.valle.boss.2,"Si te lanza una bomba que brilla, dale desde abajo, subiendo: se vuelve con su dueño.","If he throws you a glowing bomb, hit it from below, going up: it goes back to its owner.",
-shop.talk.pantano.1,"El lodo no muerde, pero agarra. Aletea sin parar y te suelta.","The mud doesn't bite, but it does grab. Keep flapping and it lets go.",
+shop.talk.pantano.1,"El lodo agarra. Aletea sin parar y te suelta. Si te hundes del todo, te mastica y te escupe.","The mud grabs. Keep flapping and it lets go. Sink all the way and it chews you up and spits you out.",
 shop.talk.pantano.2,Esas burbujas verdes arden con nada. Tú verás si eso es bueno o malo.,Those green bubbles catch fire at the slightest thing. Whether that's good or bad is up to you.,
 shop.talk.pantano.boss.1,"Una aspiradora en un pantano. Hay que tener poco que hacer. Cuando se trague el gas, dale fuego.","A vacuum cleaner in a swamp. Some people have too much free time. Once it swallows gas, give it fire.",
 shop.talk.pantano.boss.2,"¿Te quedas atrapado detrás de la aspiradora? Pásale por encima: si no te ve, baja la boquilla.","Stuck behind the vacuum? Fly over it: when it can't see you, it lowers the nozzle.",

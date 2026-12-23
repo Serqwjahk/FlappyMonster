@@ -15,7 +15,7 @@
 --     bote (EDGE_HOP).
 --   · Posarse en algo SÓLIDO (el soporte de un lanzarredes, el suelo de un túnel) también quita 1 y bota; el techo y
 --     las paredes solo paran.
---   · Con LODO (nivel con `"mud": true`), el fondo no quita vida: atrapa (src/world/systems/FlightMud.lua).
+--   · Con LODO (nivel con `"mud": true`), el fondo atrapa, y hundirse del todo quita 1 (src/world/systems/FlightMud.lua).
 --   · Dentro de una BURBUJA DE GAS (`gasBubble`, traps/gasbubble.lua) sube solo, sin control; se sale MACHACANDO.
 -- Es simulación compartida (golden rule 1): lee el Input del paso como el resto del jugador y nada de dibujo.
 local Mud = require 'src/world/systems/FlightMud'
@@ -155,7 +155,7 @@ function PlayerAdventure:updateFlight(dt, level, pJump, inX)
     local minX = a and a.state == 'run' and a.x + OUTER_W / 2 or nil
     if (self.gasT or 0) > 0 then self.gasT = self.gasT - dt end
     if self.inMud then
-        if self.frozen then self.inMud = nil else
+        if self.frozen then self.inMud, self.mudK = nil, nil else
             local flap = pJump and not stunned
             if flap then self.puff = PUFF_SCALE end
             if Input.pressed('special') and not stunned then self:fireSpecial() end

@@ -19,6 +19,7 @@ local FADE = 0.25
 local DIRS = { { 'right', 1, 0 }, { 'left', -1, 0 }, { 'up', 0, -1 }, { 'down', 0, 1 } }
 local SPEED = { right = 330, left = 330, up = 520, down = 330 }      -- px/s del aire (× power)
 local GUST_SND = 1.15
+Bliz.FORCE = 1                   -- × esa velocidad (un tipo que la extiende y sopla más: sandstorm.lua)
 
 Bliz.wantsLevel = true
 function Bliz.sizePx() return TILE_PX, TILE_PX end
@@ -66,7 +67,7 @@ function Bliz:pushAt(x, y)
     local k = math.min(1, t / FADE, ((self.blowT or 2.5) - t) / FADE)
     if k <= 0 then return nil end
     local d = DIRS[self.dir] or DIRS[1]
-    local v = SPEED[d[1]] * (self.props.power or 1) * k
+    local v = SPEED[d[1]] * self.FORCE * (self.props.power or 1) * k
     return d[2] * v, d[3] * v
 end
 
@@ -155,7 +156,7 @@ function Bliz:drawGusts(vx0, vy0, vx1, vy1, camX, camY, t, a, fade)
     local W, H = vx1 - vx0, vy1 - vy0
     local along = (d[2] ~= 0) and W or H
     local across = (d[2] ~= 0) and H or W
-    local v = SPEED[d[1]] * 1.6
+    local v = SPEED[d[1]] * self.FORCE * 1.6
     for n = 0, 17 do
         local u = (t * v + n * 211) % (along + 128) - 64
         local w = (n * 97 + 31) % 1000 / 1000 * across

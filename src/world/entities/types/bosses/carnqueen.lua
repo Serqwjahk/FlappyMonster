@@ -138,6 +138,10 @@ function Q:rollStart(r) self.mouthT, self.spitT, self.vineT = r(0.8, 2.2), r(3, 
 function Q:isActive() return Boss.isActive(self) and not DEATH[self.state] end
 function Q:isDying() return DEATH[self.state] == true or Boss.isDying(self) end
 function Q:isVulnerable() return self:isActive() and self.state == 'stun' end
+function Q:weakPoint()                                       -- (la flecha, sobre la flor: lo único que se pisa)
+    local fx, fy = self:flowerPos()
+    return fx, fy - FLOWER_R
+end
 function Q:releasesZone() return self.state == 'dying_flee' or self.state == 'dead' end
 function Q:isSolidBody() return false end
 function Q:isObstacle() return false end

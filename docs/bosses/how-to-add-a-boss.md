@@ -120,6 +120,9 @@ return { name = 'x', label = 'Nombre', category = 'Jefes', class = X, boss = { t
          editor = { sprite = 'assets/images/bosses/x/body-Sheet.png', frameW = 16 } }
 ```
 
+The arrow, the bar and the shield of a blocked hit come from that (`Boss:canHurt`, [system](system.md#can-it-be-hurt-now-what-the-player-is-shown-0630)): if your `damage` decides
+anything else, override `canHurt` too, and add the boss to `tools/tests/boss_window`.
+
 Rules that can NOT be broken:
 
 - **The same in the 3 places** (single player, server, online client). The simulation (`updateBoss`) only runs in

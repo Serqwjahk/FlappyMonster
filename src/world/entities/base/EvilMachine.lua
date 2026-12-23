@@ -62,6 +62,7 @@ function Machine:clang()
     self.clangT = self.CLANG_T
     Sound.play('clang')
     Entity.emitFx('sparks', self.x, self.y)
+    self:blocked()
 end
 
 -- ── El piloto: la risa, el dolor, el enfado ───────────────────────────────────

@@ -237,6 +237,9 @@ function SS:ignite()
     self.coughN = 0
     return true
 end
+-- (lo que damage decide: ahogado, cualquier golpe; con gas dentro, el fuego — la ráfaga, su bomba devuelta —)
+function SS:hasWindow() return true end
+function SS:canHurt() return Boss.canHurt(self) and (self.state == 'choke' or (self.gas or 0) > 0) end
 function SS:damage(n, kind)
     if not self:isActive() then return false end
     if self.state == 'choke' then return Boss.damage(self, n, kind) end

@@ -13,7 +13,7 @@ local Fall = Entity.extend(Entity, { debugColor = { 0.95, 0.8, 0.5 },
 
 local S, FW = 4, 16
 Fall.WARN_T = 0.7                  -- s del hilillo antes de caer
-Fall.PUSH   = 500                  -- px/s del chorro (Push: acelera al doble de esto)
+Fall.PUSH   = 900                  -- px/s del chorro (Push: acelera al doble de esto; era 500: el usuario, 2026-12-23, que sea una amenaza)
 Fall.JAG_MAX = 56                  -- px que se retrasa como mucho la punta de una tira (solo dibujo)
 Fall.RUN    = 1100                 -- px/s a los que bajan el principio y el final del chorro
 local FLOW  = 460                  -- px/s a los que corre el dibujo

@@ -83,3 +83,5 @@ pour from, pour to, flee x, flee y, number of copies, then post and fade of each
 
 - 0.6.28: first version. The captures showed what no rule did: the veil was never drawn (its bounds were passed in the wrong order; now checked by `suave`), and the
   first copies were so pale that they gave themselves away in a still image (toned down). The user played it (2026-12-23): "Todo ok".
+- 0.6.30: the arrow of [can it be hurt now](system.md#can-it-be-hurt-now-what-the-player-is-shown-0630), also on the copies; the curtain pushes harder (it shares `Fall.PUSH`). Its own wind is unchanged.
+- 0.6.30, a bug the user found: past the middle of the curtain crossing he flipped left/right every step (the "already turned?" test was always true). He now turns once; `cortina` counts the turns.

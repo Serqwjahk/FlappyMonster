@@ -199,6 +199,36 @@ function Boss:isActive() return self.state ~= 'dormant' and not INTRO[self.state
 function Boss:isVulnerable() return self:isActive() end
 function Boss:isInvulnerable() return self.inv > 0 end
 
+-- ── ¿SE LE PUEDE DAR AHORA? (lo que se le ENSEÑA al jugador; el usuario, 2026-12-23: «puede que no se den cuenta porque a veces
+-- sus ataques hacen daño y a veces no») ────────────────────────────────────────────────────────────────────────────────────────
+-- canHurt(): lo mismo que decide damage(), sin darle. Sale de lo que viaja en las instantáneas (estado, `inv`): igual en el cliente.
+-- Un tipo que decide algo más dentro de su damage() lo dice también aquí. Lo comprueba tools/tests/boss_window con todos.
+-- Lo usan la barra de vida (src/ui/BossHud.lua: gris con escudo / roja y dorada) y la flecha (renderLive → BossFx.weak).
+function Boss:canHurt()
+    return not self.eventFrozen and self:isActive() and self:isVulnerable() and self.inv <= 0
+end
+-- ¿Aguanta los golpes salvo en su ventana? Esos llevan la flecha; a los que se les puede dar siempre (Redcóptero, Espejo), solo la barra
+function Boss:hasWindow() return self.isVulnerable ~= Boss.isVulnerable end
+-- Dónde van las flechas ahora: { { x, y } … } (el punto de arriba de lo que se golpea, px del nivel)
+function Boss:weakMarks()
+    if not self:hasWindow() or not self:canHurt() then return {} end
+    return { { self:weakPoint() } }
+end
+function Boss:weakPoint()
+    local b = self:getOuterBounds()
+    return b.x + b.w / 2, b.y
+end
+-- Un golpe que no le hace nada: el escudo que salta y chispas (una vez cada BLOCK_T s). Lo ven todos (Entity.emitFx)
+Boss.BLOCK_T = 0.4
+function Boss:blocked()
+    if (self.blockT or 0) > 0 then return end
+    self.blockT = self.BLOCK_T
+    local x, y = self:weakPoint()
+    Entity.emitFx('boss_block', x, y)
+end
+-- (rebotarle encima — Interactions: 'bounce' —: con su coraza puesta, lo avisa; recién golpeado ya parpadea)
+function Boss:onBounced(pa) if self:isActive() and self.inv <= 0 and not self:canHurt() then self:blocked() end end
+
 -- Daño. Devuelve true si le hizo daño (no estaba invulnerable).
 function Boss:damage(n, kind)
     if self.eventFrozen or self.offstage then return false end
@@ -259,7 +289,7 @@ function Boss:specialDamage(power, pa)
     return math.min(power * ((pa and pa.damageMult) and pa:damageMult() or 1), math.max(1, math.ceil((self.hpMax or 1) / 2)))
 end
 function Boss:onSpecialHit(power, pa)
-    if not self:isVulnerable() then return false end
+    if not self:isVulnerable() then self:blocked(); return false end
     self:damage(self:specialDamage(power, pa), 'special')
     return true
 end
@@ -349,6 +379,7 @@ end
 function Boss:update(dt, level)
     if self.downHitState and self.state ~= self.downHitState then self.downHitState = nil end   -- (salió de esa ventana)
     if self.inv > 0 then self.inv = math.max(0, self.inv - dt) end
+    if (self.blockT or 0) > 0 then self.blockT = self.blockT - dt end
     if self.inv <= 0 then self.ghost = false end
     if self.eventFrozen or self.offstage then                          -- (evento: quieto; sus animaciones siguen)
         self.deadTimer = (self.deadTimer or 0) + dt
@@ -628,6 +659,7 @@ function Boss:renderLive(camX, camY)
     else
         self:render(camX, camY)
     end
+    if not EDITOR_VIEW then require('src/fx/BossFx').weak(self:weakMarks(), camX, camY) end
 end
 
 -- ¿Suelta YA su fragmento del Espejo? (historia: src/story/Shards.lua). Lo normal, al caer o al soltar su zona;

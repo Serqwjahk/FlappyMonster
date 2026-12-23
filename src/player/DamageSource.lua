@@ -2,7 +2,7 @@
 -- LA FUENTE DEL DAÑO (0.5.205, docs/design/damage-sources.md; el usuario: que el aviso de la muerte diga EXACTAMENTE qué
 -- fue — el pincho del suelo, el que cae, el del Crabby, la espina del pez globo o su proyectil…). Cada golpe al jugador
 -- lleva { what, part }: QUÉ (un tipo de entidad, un tile — la lava es el tile `danger` — o una causa: fall, drown, time, crush, explosion,
--- spikes) y QUÉ PARTE
+-- sink, spikes) y QUÉ PARTE
 -- (body, spike, projectile…; nil en tiles y causas). El jugador guarda la del último golpe que ENTRÓ (pa.lastHit).
 -- Sin dibujo (lo comparten un jugador, el servidor y el cliente).
 --   DamageSource.make(what, part) → src          DamageSource.of(entity, part) → src (what = su tipo)
@@ -10,7 +10,7 @@
 --   DamageSource.text(src) → texto traducido | nil   (el aviso de la muerte: src/player/DeathCause.lua)
 local DS = {}
 
-DS.CAUSES = { 'crush', 'drown', 'explosion', 'fall', 'spikes', 'time' }   -- (spikes: los pinchos del suelo — subtiles —)
+DS.CAUSES = { 'crush', 'drown', 'explosion', 'fall', 'sink', 'spikes', 'time' }   -- (spikes: los pinchos del suelo — subtiles —; sink: hundirse en el lodo)
 -- (las partes: una más = una línea aquí + su texto `part.<parte>` en assets/lang/translations.csv)
 DS.PARTS = { 'beam', 'bite', 'blast', 'body', 'claw', 'dash', 'fire', 'gust', 'hazard', 'ice', 'pound', 'projectile',
              'shock', 'slam', 'spike', 'stomp', 'wave', 'shard' }        -- (shard: el escudo de fragmentos del Espejo, fase 2)

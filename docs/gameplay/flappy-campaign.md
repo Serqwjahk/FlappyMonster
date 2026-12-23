@@ -428,8 +428,10 @@ Test stage `_flappy_pantano.json` and [three stages](#the-swamps-stages-05339) (
 
 - **Mud** (level key `"mud": true`; `src/world/systems/FlightMud.lua`, called from `PlayerFlight.lua`; editor: Nivel → "Lodo en el fondo"):
   replaces the bottom-edge rule. Falling in costs no health: it traps (`pa.inMud`), you stop advancing while the window goes on, and
-  sink at `SINK` px/s down to `DEPTH`. Each flap pulls you up `PULL` px (about 4 flaps) and you leave with a hop. If the window's left edge
-  arrives first, it spits you out for 1 HP through the normal `hurt` (never a chain). Drawn in front of the player.
+  sink at `SINK` px/s down to `DEPTH`. Each flap pulls you up `PULL` px (about 4 flaps) and you leave with a hop. SINKING ALL THE WAY (0.6.30; about
+  1.4 s without a flap, the same from any height: `ENTRY_MAX`), or the window's left edge arriving first, costs 1 HP and spits you out through the normal
+  `hurt` (never a chain; while invulnerable you wait at the bottom, unhurt). `pa.mudK` (0-1) is how deep: from `WARN` the monster shakes and blinks red and
+  `waterWarning` sounds. Damage source `sink` (`death.sink`). Drawn in front of the player.
 - **Gas** (`types/traps/gasbubble.lua`): `gasvent` (props `every`, `first`; `pace = trapPace`) releases bubbles from its reserve of 4 while a player is
   within 20 tiles. `gasbubble`: rises at 110 px/s; touching it wraps you (`pa.gasBubble`) and lifts you at 190 px/s, no steering, with the
   window. You have to MASH `T.HOLD` (8) presses to pop it (`mashPresses`, `pa.gasMash`: any button and direction, the prompt of the ice and the
@@ -480,10 +482,10 @@ power-ups (`DebugMenuState`, `args.powerups`). Flappy only; `Protocol.VERSION` 1
   and sounds (`FlightMud.LOOKS`). The pillars of these levels are drawn as ruined columns (`tiles/types/pillar.lua`).
 - **Air in flight:** `PlayerFlight` now adds `Push.player`, the same air pushes as Adventure. No earlier Flappy stage has anything that blows.
 - **Sandstorm** (`mechanisms/sandstorm.lua`, extends the Blizzard): an area; stays calm until a player is inside, then warns 1.2 s and blows 2 s, with 2 s of
-  calm; only to the right by default. Covers the view with a veil (`renderVeil`) whose strength, `amount`, rises with the warning and
+  calm; only to the right by default. It blows `FORCE` 1.4 × the Blizzard (0.6.30): 462 px/s sideways at power 1, more than flying against it (330). Covers the view with a veil (`renderVeil`) whose strength, `amount`, rises with the warning and
   settles after the gust, and fades out over `EDGE` (6 tiles) at both sides (`edgeK`) (0.6.25; only the look, the push is unchanged).
-- **Sandfall** (`traps/sandfall.lua`): a curtain of `cols` × `rows` cells: `rest` → `warn` (a trickle, 0.7 s) → `pour`, which pushes down (`pushAt`, 500: about 1.7×
-  the gravity). The sand falls in from the top and its end falls too (`span()`, 1100 px/s); it pushes only where there is sand (0.6.25). Not wind: no shelter, and the anchor does not stop it.
+- **Sandfall** (`traps/sandfall.lua`): a curtain of `cols` × `rows` cells: `rest` → `warn` (a trickle, 0.7 s) → `pour`, which pushes down (`pushAt`, 900, 500 until 0.6.30: a little over twice
+  the gravity; six flaps per second still hold you up inside). The sand falls in from the top and its end falls too (`span()`, 1100 px/s); it pushes only where there is sand (0.6.25). Not wind: no shelter, and the anchor does not stop it.
 - **Mirage** (`traps/mirage.lua`): `look` = `pillar` (a false piece of column, `rows` cells) or `charge`. Harmless, gives nothing, and dissolves when touched; the
   burst goes through. The tell: it trembles and has no shaded side; a false charge does not spin. It also covers the mouths of the real pieces it
   touches, so a plugged gap looks like a whole column (those mouths stay still: they are real).
@@ -513,3 +515,6 @@ Swamp's rules, plus these, checked by `flappy_campaign CASE=desierto`: no mirage
 `desierto_sopladunas` (the pending zone's `boss`; generator `tools/levelgen/levels_flappy_desierto_boss.py`): 7 gaps with a curtain, a plugged gap and a
 tailwind, 3 charges, one food and 6 motes, then the `sandblaster` arena (music `netcopter_boss` until it has its own). The fight:
 [sandblaster](../bosses/sandblaster.md).
+
+- 2026-12-23 (0.6.30), the user: curtains and storms must push harder "para que representen realmente una amenaza", and mud and quicksand must hurt "si te
+  hundes lo suficiente, de esta forma no será solo un retraso". Both done as above. The pilot still ends every Swamp and Desert stage; the feel is for a person to judge.

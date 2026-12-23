@@ -535,6 +535,19 @@ local SPLIT = { split = true, parts = true }
 function MG:isActive() return Boss.isActive(self) and not DEATH[self.state] end
 function MG:isDying() return DEATH[self.state] == true or Boss.isDying(self) end
 function MG:isVulnerable() return self:isActive() and self.state == 'dazed' end
+-- Partido, se golpea a los trozos (hitPart): una flecha sobre cada uno que ahora admite el golpe
+local function partOpen(p) return (p.st == 1 or p.st == 2) and (p.inv or 0) <= 0 end
+function MG:canHurt()
+    if self.state ~= 'parts' then return Boss.canHurt(self) end
+    for _, p in ipairs(self.parts or {}) do if partOpen(p) then return true end end
+    return false
+end
+function MG:weakMarks()
+    if self.state ~= 'parts' then return Boss.weakMarks(self) end
+    local out = {}
+    for _, p in ipairs(self.parts or {}) do if partOpen(p) then out[#out + 1] = { p.x, p.y - p.outerH / 2 } end end
+    return out
+end
 function MG:releasesZone() return self.state == 'dying_flee' or self.state == 'dead' end
 -- (el fragmento lo suelta ya huyendo: Shards)
 function MG:shardDrop() return not self.alive or (self.state == 'dying_flee' and self.deadTimer >= KTHROW) end

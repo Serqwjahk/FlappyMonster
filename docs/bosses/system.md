@@ -160,6 +160,19 @@ Files: `src/world/systems/BossZones.lua` (zones + fight controller),
   `'bounce', vy, dirX` → `pa:bounce(vy, dirX)` pushes the player sideways
   (no riding bosses); predicted on the client via `recordBounce(vy, dir)`.
 
+## Can it be hurt now? What the player is shown (0.6.30)
+
+The user (2026-12-23): players may not notice when a boss can be hurt, "porque a veces sus ataques hacen daño y a veces no". One answer, asked by everything that draws it:
+
+- `Boss:canHurt()`: exactly what `damage()` would decide, without hitting. It comes from what travels in snapshots (state, `inv`), so it is the same online. A type that
+  decides more inside its own `damage` overrides it too (Swamp-Sucker: choking or with gas inside; Sand-Blaster: its opening; Gummy King in pieces).
+- `Boss:hasWindow()`: does it shrug hits off outside an opening? (it overrides `isVulnerable`, or a machine says so). Always hittable: Net-Copter, Mirror.
+- **Arrow** (`Boss:weakMarks()` → `BossFx.weak`, drawn by `renderLive`): a golden arrow bounces over what can be hit, only for bosses with a window. `weakPoint()` moves it
+  (the Queen's flower); the Gummy King has one per piece; the Sand-Blaster also puts it on its whole copies, or it would give the real one away.
+- **Bar** (`BossHud.drawBoss`): steel with a shield while hits do nothing; red with a pulsing golden rim and a broken shield when they do. Shared bars of an event stay as they were.
+- **Blocked hit** (`Boss:blocked()` → fx `boss_block`, at most every `BLOCK_T`): a shield pops up with steel shards when you bounce on its armour, your burst does nothing, or a machine clangs.
+- Art `tools/art/bosses/make_boss_marks.py`. `tools/tests/run.sh boss_window` checks, for every boss and state, that what it says is what happens. **A new boss gets a line there.**
+
 ## Fake defeat and second zone (a final boss's phase 2)
 
 Generic hooks, used first by the Mirror ([mirror](mirror.md), design [mirror-phase-2](../design/mirror-phase-2.md)):

@@ -2,6 +2,7 @@
 -- el aviso con flechas, las rachas y el empujón, todo suyo) que
 --   · ESPERA a que entre un jugador: el primer aviso es siempre al llegar, no a mitad de una racha que empezó sin él;
 --   · sopla solo hacia donde dice el nivel (por defecto, la derecha): se puede aprender;
+--   · puede MÁS QUE VOLAR EN CONTRA (FORCE; el usuario, 2026-12-23: «que representen realmente una amenaza»);
 --   · TAPA la vista con un velo de arena (las GAFAS lo aclaran: src/fx/Sight.lua). Nada de golpe (el usuario, 2026-12-23): `amount`
 --     (0-1, solo dibujo) asoma con el aviso, crece al soplar y se va posando después; y por los lados del área se desvanece
 --     a lo largo de EDGE px (`edgeK`), en vez de cortarse.
@@ -15,6 +16,7 @@ local Bliz    = blizzard.class
 local Storm = Entity.extend(Bliz, { debugColor = { 0.95, 0.8, 0.5 } })
 Storm.GUST = 'assets/images/world/flappy/sandgust-Sheet.png'
 
+Storm.FORCE = 1.4                                         -- × la Ventisca: a los lados 462 px/s (volar: 330)
 Storm.EDGE = 6 * TILE_PX                                  -- px de desvanecido a cada lado del área
 local HAZE, UP, DOWN = 0.3, 1 / 0.8, 1 / 1.2              -- velo durante el aviso; lo que sube y lo que baja por segundo
 

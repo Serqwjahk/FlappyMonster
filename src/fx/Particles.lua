@@ -251,6 +251,17 @@ EMIT['boss_hit'] = function(kind, x, y, opts)
     end
 end
 
+EMIT['boss_block'] = function(kind, x, y, opts)
+    -- Un golpe que no le hace nada a un jefe: el escudo salta y se va, con esquirlas de acero
+    add({ x = x, y = y - 26, vx = 0, vy = -70, drag = 3, life = 0.6, size = 0, col = {1, 1, 1}, fadeLast = 0.2,
+          sprite = 'assets/images/bosses/common/shield.png', sw = 11, sh = 13, scale = 5 })
+    for i = 1, 10 do
+        local ang = -math.pi * i / 11
+        add({ x = x, y = y, vx = math.cos(ang) * rnd(180, 320), vy = math.sin(ang) * rnd(140, 260), drag = 5,
+              life = rnd(0.2, 0.4), size = 6, star = (i % 2 == 0), col = (i % 3 == 0) and {1, 1, 1} or {0.6, 0.68, 0.8} })
+    end
+end
+
 EMIT['boss_blast'] = function(kind, x, y, opts)
     -- Explosión (secuencia de muerte de un jefe): bloques naranjas y humo
     for i = 1, 20 do
@@ -1197,6 +1208,19 @@ local function renderSpecial(p, camX, camY)
     love.graphics.setLineJoin('miter')
 end
 
+-- (una partícula con dibujo: `sprite` = la imagen; `sw`, `sh` = su primer cuadro; `scale`)
+local sprites = {}
+local function renderSprite(p, x, y)
+    local sp = sprites[p.sprite]
+    if not sp then
+        local im = love.graphics.newImage(p.sprite)
+        im:setFilter('nearest', 'nearest')
+        sp = { im, love.graphics.newQuad(0, 0, p.sw, p.sh, im:getDimensions()) }
+        sprites[p.sprite] = sp
+    end
+    love.graphics.draw(sp[1], sp[2], math.floor(x - p.sw * p.scale / 2), math.floor(y - p.sh * p.scale / 2), 0, p.scale, p.scale)
+end
+
 local function renderOne(p, camX, camY)
     local a = 1 - p.t / p.life
     local c = p.col
@@ -1212,7 +1236,8 @@ local function renderOne(p, camX, camY)
         a = math.min(1, (1 - p.t / p.life) / p.fadeLast)
     end
     love.graphics.setColor(c[1], c[2], c[3], a * (p.alpha or 1))      -- (`alpha`: una partícula más transparente)
-    if p.star then
+    if p.sprite then renderSprite(p, x, y)
+    elseif p.star then
         love.graphics.rectangle('fill', x - s / 2, y - 1, s, 2)
         love.graphics.rectangle('fill', x - 1, y - s / 2, 2, s)
     elseif p.chunk then

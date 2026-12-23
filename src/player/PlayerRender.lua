@@ -43,6 +43,11 @@ function PlayerAdventure:_renderBody(camX, camY)
     local mkx, mky = 1, 1
     if self.mm then mkx, mky = self:mirrorScale() end               -- (rompiéndose / en el espejo: PlayerMirror.lua)
     local r, g, b = PlayerAdventure.hurtTint(self.dying and 0 or self.hurtT)
+    -- (hundiéndose en el lodo: a punto de hacerle daño, tiembla y parpadea en rojo — systems/FlightMud.lua —)
+    if (self.mudK or 0) >= require('src/world/systems/FlightMud').WARN and not self.dying then
+        if require('src/fx/Flash').blink(8) then r, g, b = 1, 0.35, 0.3 end
+        camX = camX + ((math.floor(love.timer.getTime() * 24) % 2 == 0) and 3 or -3)
+    end
     local ghostA = (not self.dying and self.hasEffect and self:hasEffect('ghost')) and 0.5 or 1
     -- (en la VICTORIA es invulnerable pero se ve normal, sin parpadeo: el usuario, 2026-11-17)
     love.graphics.setColor(r, g, b, PlayerAdventure.invulnAlpha(not self.dying and not self.victory and self.invT or 0, nil, nil, self._lavaSeen) * ghostA)

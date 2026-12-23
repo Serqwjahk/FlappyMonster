@@ -9,6 +9,7 @@
 --   BossFx.fury(boss, camX, camY, render)          el ENFADO GENÉRICO (Xtra extremo, Boss:furyActive): lo dibuja
 --                                                  con `render` rojizo que late y un temblor leve, y le saca
 --                                                  símbolos de enfado sobre la cabeza
+--   BossFx.weak(marks, camX, camY)                  la FLECHA de «¡ahora!» que bota sobre lo que se puede golpear (Boss:weakMarks)
 --   BossFx.sleepZ(t, x, y, scale)    las "z" de DORMIDO que suben (la Planta carnívora tras comer)
 --   BossFx.target(t, x, y, sx, sy)    (t = reloj: parpadea a su ritmo)             la DIANA de "voy a caer aquí" (2 cuadros 16x4)
 -- Solo dibujo (cada cliente a su aire): nada de esto es simulación.
@@ -158,11 +159,33 @@ function BossFx.fury(boss, camX, camY, render)
     for i = #anchors + 1, #holders do holders[i] = nil end      -- (los de trozos que ya no están)
 end
 
+-- La flecha dorada, encima de cada punto de `marks` ({ { x, y } … }, px del nivel); si queda por arriba de la pantalla, se para
+-- bajo la barra de vida. Bota despacio: no es un destello
+local ARROW_S, ARROW_GAP, ARROW_TOP = 5, 46, 96
+local arrow
+function BossFx.weak(marks, camX, camY)
+    if #marks == 0 then return end
+    if not arrow then
+        arrow = love.graphics.newImage('assets/images/bosses/common/weak_arrow.png')
+        arrow:setFilter('nearest', 'nearest')
+    end
+    local w, h = arrow:getDimensions()
+    local bob = math.floor(math.abs(math.sin(love.timer.getTime() * 6)) * 4) * ARROW_S
+    for _, m in ipairs(marks) do
+        local x = math.floor(m[1] - camX - w * ARROW_S / 2)
+        local y = math.max(ARROW_TOP, math.floor(m[2] - camY) - ARROW_GAP - h * ARROW_S) - bob
+        love.graphics.setColor(0, 0, 0, 0.4)
+        love.graphics.draw(arrow, x + 4, y + 4, 0, ARROW_S, ARROW_S)
+        love.graphics.setColor(1, 1, 1, 1)
+        love.graphics.draw(arrow, x, y, 0, ARROW_S, ARROW_S)
+    end
+end
+
 -- (todo esto va SIN el borde de contraste — src/fx/Edge.lua —: estrellas, dianas, zetas y enfados no son el cuerpo; van
 -- ENCIMA de los personajes, menos las estrellas de detrás de la cabeza)
 local Edge = require 'src/fx/Edge'
 local starsRaw = BossFx.stars
-for _, k in ipairs({ 'stars', 'target', 'sleepZ', 'anger' }) do
+for _, k in ipairs({ 'stars', 'target', 'sleepZ', 'anger', 'weak' }) do
     local f = BossFx[k]
     BossFx[k] = function(...) return Edge.over(f, ...) end
 end

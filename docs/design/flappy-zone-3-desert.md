@@ -31,7 +31,7 @@ area fades out over 6 tiles on each side. Rule for the zone: nothing made of san
 
 What was up for judging:
 
-- the storm: its strength (330 px/s to the right, a softer one upwards), the 1.2 s warning, how much the veil covers;
+- the storm: its strength (330 px/s to the right; × 1.4 since 0.6.30, at the user's request, a softer one upwards), the 1.2 s warning, how much the veil covers;
 - the curtains: how hard they push down, and their rhythm;
 - the mirages: whether they fool you without being unfair, and whether the tell (they tremble, no shaded side) is enough;
 - the glasses (20 s) and the anchor (15 s): whether they are worth carrying;

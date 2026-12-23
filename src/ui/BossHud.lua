@@ -14,13 +14,13 @@ local lost = setmetatable({}, { __mode = 'k' })   -- [clave] = { hp, t } para el
 local function shade(c, k) return math.min(1, c[1] * k), math.min(1, c[2] * k), math.min(1, c[3] * k) end
 
 -- Fila de segmentos. x, y: esquina; devuelve el ancho total.
-local function segments(key, x, y, hp, hpMax, segW, segH, gap, col)
+local function segments(key, x, y, hp, hpMax, segW, segH, gap, col, rim)
     x, y = math.floor(x), math.floor(y)
     local w = hpMax * segW + (hpMax - 1) * gap
     -- Marco: sombra, anillo claro (se ve sobre cualquier fondo) y fondo negro
     love.graphics.setColor(0, 0, 0, 0.5)
     love.graphics.rectangle('fill', x - 5 + 4, y - 5 + 4, w + 10, segH + 10)
-    love.graphics.setColor(0.92, 0.92, 0.92, 1)
+    if rim then love.graphics.setColor(rim[1], rim[2], rim[3], 1) else love.graphics.setColor(0.92, 0.92, 0.92, 1) end
     love.graphics.rectangle('fill', x - 5, y - 5, w + 10, segH + 10)
     love.graphics.setColor(0, 0, 0, 1)
     love.graphics.rectangle('fill', x - 3, y - 3, w + 6, segH + 6)
@@ -62,6 +62,23 @@ local function outlined(text, x, y, c, a)
     love.graphics.print(text, x, y)
 end
 
+-- ¿SE LE PUEDE DAR AHORA? (Boss:canHurt; docs/bosses/system.md): si no, la barra va en ACERO con un escudo a su izquierda; si sí, en
+-- rojo, con el marco dorado que late y el escudo roto. Una barra sin `canHurt` (la de un evento) va como siempre
+local STEEL, RED = { 0.46, 0.52, 0.64 }, { 0.92, 0.16, 0.22 }
+local shield, shieldQ
+local function drawShield(x, y, open, s)
+    if not shield then
+        shield = love.graphics.newImage('assets/images/bosses/common/shield.png')
+        shield:setFilter('nearest', 'nearest')
+        shieldQ = {}
+        for i = 1, 2 do shieldQ[i] = love.graphics.newQuad((i - 1) * 11, 0, 11, 13, shield:getDimensions()) end
+    end
+    love.graphics.setColor(0, 0, 0, 0.5)
+    love.graphics.draw(shield, shieldQ[open and 2 or 1], x + 3, y + 3, 0, s, s)
+    love.graphics.setColor(1, 1, 1, 1)
+    love.graphics.draw(shield, shieldQ[open and 2 or 1], x, y, 0, s, s)
+end
+
 -- Barra del jefe centrada arriba. `boss` = entidad (hp, hpMax, title()).
 -- appear: 0..1 animación de entrada (se llena de izquierda a derecha).
 function BossHud.drawBoss(boss, y, appear)
@@ -83,7 +100,15 @@ function BossHud.drawBoss(boss, y, appear)
     local tw = FONT_MED:getWidth(title)
     require('src/ui/HudRects').add('boss', math.min(x, math.floor(WINDOW_W / 2 - tw / 2)), y, math.max(w, tw), 26 + segH)
     outlined(title, math.floor(WINDOW_W / 2 - FONT_MED:getWidth(title) / 2), y, { 1, 0.35, 0.35 })
-    segments(boss, x, y + 26, hp, hpMax, segW, segH, gap, { 0.92, 0.16, 0.22 })
+    local open                                                         -- (nil: esta barra no lo dice)
+    if boss.canHurt then open = boss:canHurt() end
+    local rim
+    if open and (not boss.hasWindow or boss:hasWindow()) then
+        local k = require('src/fx/Flash').on() and (0.5 + 0.5 * math.sin(love.timer.getTime() * 9)) or 0
+        rim = { 1, 0.8 + 0.18 * k, 0.2 + 0.5 * k }
+    end
+    segments(boss, x, y + 26, hp, hpMax, segW, segH, gap, (open == false) and STEEL or RED, rim)
+    if open ~= nil then drawShield(x - 52, y + 21, open, 3) end
     love.graphics.setColor(1, 1, 1, 1)
 end
 
@@ -117,6 +142,10 @@ function BossHud.drawZone(z, y, appear)
         for _, b in ipairs(pair) do
             bar.hpMax = bar.hpMax + math.max(1, b.hpMax or 1)
             if b.alive then bar.hp = bar.hp + math.max(0, b.hp or 0) end
+        end
+        bar.canHurt = function()                                       -- (a alguno de los dos)
+            for _, b in ipairs(pair) do if b.alive and b.canHurt and b:canHurt() then return true end end
+            return false
         end
         local name = duoName(pair)
         bar.title = function() return name end

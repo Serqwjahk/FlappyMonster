@@ -333,7 +333,9 @@ function cases.cortina()
     pa.invT = 0
     local hp0, seen, wet, wide, side0 = pa.hp, false, 0, 0, boss.side
     local jump, last = 0, 0
+    local turns, face = 0, boss:face()
     run(level, es, 8, function()
+        if boss:face() ~= face then turns, face = turns + 1, boss:face() end
         if boss.state == 'pour' then seen = true end
         local n, top, bottom = 0, nil, nil
         for r = 1, 40 do                                     -- cuánto cubre la cortina ahora, en 40 alturas
@@ -347,6 +349,7 @@ function cases.cortina()
         return seen and boss.state ~= 'pour'
     end, nil, holdAt(pa, 9.6 * T, 9 * T))
     check('cortina', seen and wide > 20 and last == 0 and jump <= 6, ('fase 2: cubre hasta %d de 40 alturas, sin saltos (máx. %d), acaba en %d'):format(wide, jump, last))
+    check('cortina', turns == 1, ('se gira una sola vez al cruzar: %d'):format(turns))      -- (0.6.30, el usuario: giraba sin parar desde la mitad)
     check('cortina', pa.hp == hp0 and boss.side == -side0 and boss.state == 'hover', ('sin daño %d → %d; al otro lado, %s'):format(hp0, pa.hp, boss.state))
     boss.hp = 12; boss.holdT, boss.poured = 0, false
     run(level, es, 0.1, nil, nil, holdAt(pa, 18 * T, 3 * T))
@@ -508,12 +511,14 @@ function cases.etapa_jefe()
         if (pa.y > target + 20 and pa.vy > -60) or pa.inMud then stub.state.jump_pressed = true end
         if pa.gasBubble then stub.state.jump_pressed = (math.floor(t * 30) % 2 == 0) end
         if phase == 'pilares' and z.state == 'fight' then
-            phase, reached, scroll = 'pelea', t, level.autoScroll.state
+            phase, reached = 'pelea', t
             boss:enter('cool'); boss.deadTimer, boss.inv = boss.T.FADE + 0.1, 0
             boss:damage(boss.hp)
         elseif phase == 'pelea' and z.state == 'cleared' then
             phase = 'meta'
         end
+        -- (la racha de antes lo mete en la zona un poco antes que la cámara: un segundo después ya está parada)
+        if reached and not scroll and t >= reached + 1 then scroll = level.autoScroll.state end
         stub.state.right = phase == 'meta'
         if stageStep(level, es, ctrl, pa) == 'respawn' then deaths = deaths + 1 end
         local ob = pa:getOuterBounds()

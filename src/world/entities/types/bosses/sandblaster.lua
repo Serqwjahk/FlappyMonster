@@ -267,6 +267,21 @@ end
 function SB:canBePushed() return false end
 
 -- ── Golpes: solo en la ventana; el resto, chapa ──
+function SB:hasWindow() return true end
+function SB:canHurt() return Boss.canHurt(self) and self:isOpen() end
+-- (la flecha, también sobre las copias que siguen enteras: solo sobre él lo delataría)
+function SB:weakMarks()
+    local out = Boss.weakMarks(self)
+    if #out > 0 then
+        for i, c in ipairs(self.copies) do
+            if not c.fadeT then
+                local x, y = self:postPos(c.post)
+                out[#out + 1] = { x, y + self:sway(i) + (out[1][2] - self.y) }
+            end
+        end
+    end
+    return out
+end
 function SB:damage(n, kind)
     if not self:isActive() or not self:isSolidNow() then return false end
     if not self:isOpen() then self:clang(); return false end
@@ -433,9 +448,9 @@ function SB:updateBoss(dt, level)
         self.x = self:pourX(t)
         self.y = self.pourY0 + (self:highY() - self.pourY0) * smooth(t / T.POUR_PRE)
         if t >= T.POUR_PRE and not self.pourSnd then self.pourSnd = true; Sound.play('sandPour') end
-        if t >= T.POUR_PRE + T.POUR_T / 2 and self.facing == -self.side then      -- (se gira a mitad)
-            self.side = -self.side
-            self.facing = -self.side
+        local to = (self.pourX1 > self.pourX0) and 1 or -1                        -- (el lado al que va)
+        if t >= T.POUR_PRE + T.POUR_T / 2 and self.side ~= to then                -- (se gira a mitad, UNA vez)
+            self.side, self.facing = to, -to
         end
         if t >= T.POUR_PRE + T.POUR_T + T.POUR_END then
             self.pourSnd = false

@@ -1040,9 +1040,9 @@ function cases.lodo()
     local out = not pa.inMud and pa.vy < -300 and pa.hp == hp0
     check('lodo', caught and held and out and flaps >= 3 and flaps <= 7,
           ('atrapa=%s sin avanzar ni quitar vida=%s; sale de un bote tras %d aleteos=%s'):format(tostring(caught), tostring(held), flaps, tostring(out)))
-    -- sin aletear: el borde de la ventana lo escupe con -1
+    -- sin aletear, cerca del borde de la ventana: el borde lo escupe con -1 antes de llegar al fondo
     local lv2 = muddy(stage(120, nil, 200))
-    local pb = player(lv2, 9 * T, 7 * T)
+    local pb = player(lv2, 3 * T, 8 * T)
     local deep, spat = 0, false
     step(lv2, 6, function()
         if pb.inMud then deep = math.max(deep, pb.y) end
@@ -1050,9 +1050,50 @@ function cases.lodo()
     end)
     local a = lv2.autoScroll
     local ok = spat and pb.hp == hp0 - 1 and not pb.inMud and pb.vy < 0 and pb.x >= a.x and not pb.dying
-    local shallow = deep <= Mud.catchY(lv2) + Mud.DEPTH + 0.01
+    local shallow = deep < Mud.catchY(lv2) + Mud.DEPTH - 1
     check('lodo', ok and shallow, ('sin aletear: el borde lo escupe con -1 y sigue vivo=%s; hundido como mucho a %.0f (tope %.0f)'):format(
           tostring(ok), deep, Mud.catchY(lv2) + Mud.DEPTH))
+end
+
+-- HUNDIRSE DEL TODO hace daño (el usuario, 2026-12-23: «si te tardas en reaccionar, también un daño directo»): lodo y arenas movedizas
+function cases.hundirse()
+    local Mud = require 'src/world/systems/FlightMud'
+    for _, kind in ipairs({ true, 'sand' }) do
+        local name = kind == 'sand' and 'arena' or 'lodo'
+        -- cae (desde abajo o desde lo más alto) y no aletea: cuánto tarda en doler, y que es un golpe y no una cadena
+        local function sink(y0, before)
+            local lv = stage(40, nil, nil, true); lv.mud = kind
+            local pa = player(lv, 10 * T, y0)
+            if before then before(pa) end
+            local hp0 = pa.hp
+            step(lv, 4, function() return pa.inMud end)
+            local t, k0, k1, steps = 0, pa.mudK or 0, 0, true
+            step(lv, 6, function()
+                if pa.hp < hp0 or not pa.inMud then return true end
+                t = t + DT
+                if (pa.mudK or 0) < k1 - 0.001 then steps = false end
+                k1 = math.max(k1, pa.mudK or 0)
+            end)
+            return pa, lv, t, hp0, k0, k1, steps
+        end
+        local pa, lv, t, hp0, k0, k1, grows = sink(8 * T)
+        local hurt = pa.hp == hp0 - 1 and not pa.inMud and pa.vy < 0 and not pa.dying and pa.lastHit and pa.lastHit.what == 'sink'
+        local calm = (pa.mudK or 0) == 0
+        step(lv, 1)
+        local once = pa.hp == hp0 - 1
+        local _, _, tHigh = sink(1.5 * T)
+        check('hundirse', hurt and once and t >= 1.3 and t <= 2 and tHigh >= 1.2 and tHigh <= t,
+              ('%s: sin aletear, a los %.2f s (%.2f s si cae de lo más alto) quita 1 y lo escupe=%s, una sola vez=%s'):format(name, t, tHigh, tostring(hurt), tostring(once)))
+        check('hundirse', k0 < 0.6 and k1 > 0.9 and grows and calm, ('%s: el aviso crece de %.2f a %.2f y se quita al salir=%s'):format(name, k0, k1, tostring(calm)))
+        -- invulnerable: en el fondo no le quita nada; al acabársele, sí
+        local pi, li, _, hpi = nil, nil, nil, nil
+        li = stage(40, nil, nil, true); li.mud = kind
+        pi = player(li, 10 * T, 8 * T); hpi = pi.hp; pi.invT = 4
+        step(li, 3.5)
+        local safe = pi.hp == hpi and pi.inMud
+        step(li, 1)
+        check('hundirse', safe and pi.hp == hpi - 1, ('%s: invulnerable no le hace nada=%s; al acabársele, -1=%s'):format(name, tostring(safe), tostring(pi.hp == hpi - 1)))
+    end
 end
 
 local function gasStage(ents, W)
@@ -1370,6 +1411,22 @@ function cases.tormenta()
           tostring(waits), warned, blew, moved, still, full, half))
 end
 
+-- LA RACHA PUEDE MÁS QUE VOLAR EN CONTRA (el usuario, 2026-12-23: «que representen realmente una amenaza»); la Ventisca de Aventura, igual que siempre
+function cases.racha()
+    local function against(kind)
+        local lv, go = pushStage({ { type = kind, col = 5, row = 1, props = { corner = { col = 55, row = 11 }, dir_right = false, dir_left = true, dir_up = false, dir_down = false, gapMin = 1, gapMax = 1, blowMin = 2.5, blowMax = 2.5 } } })
+        local e = lv.liveEntities[1]
+        local pa = player(lv, 40 * T, 5 * T)
+        go(9, function() hover(pa, 5 * T); pa.x = 40 * T; return e.state == 'blow' and e.deadTimer > 0.7 end)
+        clearInput()
+        go(1, function() hover(pa, 5 * T); stub.state.right, stub.state.move_right = true, true end)
+        clearInput()
+        return pa.x - 40 * T
+    end
+    local storm, bliz = against('sandstorm'), against('blizzard')
+    check('racha', storm < -80 and storm > -260 and math.abs(bliz) < 60, ('volando 1 s en contra: la tormenta lo lleva %.0f px; la Ventisca %.0f'):format(storm, bliz))
+end
+
 function cases.cortina()
     local function run(anchor, x)
         local lv, go = pushStage({ { type = 'sandfall', col = 12, row = 1, props = { cols = 3 } } })
@@ -1386,7 +1443,15 @@ function cases.cortina()
     local free = run(false, 5 * T)
     local under, warned, unhurt = run(false, 12.5 * T)
     local anch = run(true, 12.5 * T)
-    check('cortina', under > free * 1.4 and warned >= 0.5 and unhurt and math.abs(anch - under) < 1,
+    -- una amenaza de verdad (el usuario, 2026-12-23), pero no una pared: aleteando deprisa (6 por segundo) se aguanta dentro
+    local lv, go = pushStage({ { type = 'sandfall', col = 12, row = 1, props = { cols = 3, pour = 5 } } })
+    local e = lv.liveEntities[1]
+    local pa = player(lv, 12.5 * T, 7 * T)
+    go(6, function() pa.y, pa.vy = 7 * T, 0; return e.state == 'pour' and e.deadTimer > 1 end)
+    local n = 0
+    go(1, function() n = n + 1; if n % 10 == 0 then stub.state.jump_pressed = true end end)
+    check('cortina', pa.y < 7 * T + 20, ('aleteando 6 veces por segundo dentro, en 1 s se mueve %.0f px'):format(pa.y - 7 * T))
+    check('cortina', under > free * 2.1 and warned >= 0.5 and unhurt and math.abs(anch - under) < 1,
           ('en 0,25 s cae %.0f px fuera y %.0f dentro (con el ancla %.0f: no es viento); avisa %.2f s; no quita vida=%s'):format(free, under, anch, warned, tostring(unhurt)))
 end
 
@@ -1450,7 +1515,7 @@ function cases.espejismo()
           tostring(t1), tostring(c1), tostring(f1), tostring(m1), tostring(m2), tostring(math.abs(x1 - x2) < 0.01)))
 end
 
-local ORDER = { 'aleteo', 'ventana', 'pilar', 'fondo', 'soporte', 'reaparece', 'exclusivo', 'normal', 'carga', 'ataque', 'jaula', 'lanzarredes', 'lanzarredes_techo', 'muro', 'lodo', 'burbuja', 'explosion', 'movedizas', 'tormenta', 'cortina', 'suave', 'espejismo', 'liana', 'farol', 'powerups', 'etapa', 'etapa_arriba', 'motas', 'cargas' }
+local ORDER = { 'aleteo', 'ventana', 'pilar', 'fondo', 'soporte', 'reaparece', 'exclusivo', 'normal', 'carga', 'ataque', 'jaula', 'lanzarredes', 'lanzarredes_techo', 'muro', 'lodo', 'hundirse', 'burbuja', 'explosion', 'movedizas', 'tormenta', 'racha', 'cortina', 'suave', 'espejismo', 'liana', 'farol', 'powerups', 'etapa', 'etapa_arriba', 'motas', 'cargas' }
 function love.load()
     local only = os.getenv('CASE')
     if os.getenv('SEED') then math.randomseed(tonumber(os.getenv('SEED'))) end

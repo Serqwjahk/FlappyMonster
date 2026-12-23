@@ -11,6 +11,7 @@ tool_editors TOOL=enemy
 tool_editors TOOL=enemy KIND=boss
 tool_editors FLOW=runtime
 boss_intro
+boss_window
 startup_intro
 menu_flow
 flappy_flight
