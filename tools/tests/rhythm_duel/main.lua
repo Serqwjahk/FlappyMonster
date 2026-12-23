@@ -215,12 +215,20 @@ function CASES.rebote()
     check('rebote', c.strays == 1, 'otra a los 100 ms: medio fallo')
 end
 function CASES.valor()
-    local r = play('normal', function(n) return n.t + 0.11 end)
-    check('valor', math.abs(r.acc - 0.5) < 0.02 or r.failed, ('todas a +110 ms (MAL): %.2f'):format(r.acc))
-    local c, n = at(1)
-    local m = c.meter
-    R.press(n.lane, n.t + 0.11)
-    check('valor', c.score == 0.5 and math.abs(c.meter - (m + 0.5 * c.gain - 0.5 * c.lose)) < 1e-6 and c.text == 'rhythm.bad', 'un MAL vale media nota')
+    for _, d in ipairs({ 'easy', 'normal', 'hard', 'extreme', 'xtra' }) do
+        local want = (d == 'easy' or d == 'normal') and 1 or 0.5      -- (el usuario: en Fácil y Normal un MAL cuenta entero)
+        R.reset()
+        local boss, level = setup(d)
+        R.update(DT, level, { alive = true }, nil, function() end)
+        local c = R.current()
+        local n, m = c.notes[1], c.meter
+        R.press(n.lane, n.t - 0.11)
+        check('valor', c.score == want and math.abs(c.meter - (m + want * c.gain - (1 - want) * c.lose)) < 1e-6 and c.text == 'rhythm.bad',
+            ('%s: un MAL vale %.1f'):format(d, c.score))
+        n.judged, n.hit, c.score, c.hitAt = nil, nil, 0, {}
+        R.press(n.lane, n.t - 0.15)
+        check('valor', c.score == 0.25 and c.text == 'rhythm.awful', ('%s: un FATAL vale %.2f'):format(d, c.score))
+    end
     local x, cx = play('xtra', function(n2) return n2.t + 0.06 end)
     check('valor', x.acc > 0.99 and cx.ko, ('Xtra, todas a +60 ms (BIEN): %.2f'):format(x.acc))
 end

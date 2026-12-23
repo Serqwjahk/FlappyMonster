@@ -249,7 +249,7 @@ Friday Night Funkin' style. The player stands still, invulnerable; the crab keep
 | Extreme | `full` | 5.7 | 0.85 s | 70 % | 90 % | yes |
 | Xtra Extreme | `full` | 5.7 | 0.65 s | 75 % | 92 % | yes |
 
-**Judgement** (0.6.14, Friday Night Funkin's window and thresholds; [design](../design/rhythm-input-engine.md)): ±160 ms on every difficulty. PERFECT (≤ 45 ms) and GOOD (≤ 90) are worth a whole note, BAD (≤ 135) half, AWFUL (≤ 160) a quarter; accuracy = that sum over the notes. A press takes the oldest note of its arrow inside the window. **A stray press** (no note of that arrow, but some note within ±160 ms) costs half a miss in the meter and in the accuracy; it is free in rests and within 60 ms of a hit on the same arrow (worn keys that bounce). Without it, pressing the four arrows nonstop won every difficulty at 100 % (harness `aporrear`).
+**Judgement** (0.6.14, Friday Night Funkin's window and thresholds; [design](../design/rhythm-input-engine.md)): ±160 ms on every difficulty. PERFECT (≤ 45 ms) and GOOD (≤ 90) are worth a whole note, BAD (≤ 135) half (a whole one on Easy and Normal, `bad` in `GC.DUEL`: the user, 0.6.15), AWFUL (≤ 160) a quarter; accuracy = that sum over the notes. A press takes the oldest note of its arrow inside the window. **A stray press** (no note of that arrow, but some note within ±160 ms) costs half a miss in the meter and in the accuracy; it is free in rests and within 60 ms of a hit on the same arrow (worn keys that bounce). Without it, pressing the four arrows nonstop won every difficulty at 100 % (harness `aporrear`).
 
 **Input** (0.6.14): LÖVE's events, one press per key, button or finger, whatever else is held (`game.lua` → `RhythmInput`). Arrows and WASD; d-pad, face buttons by position (the A / B option does not touch them) and left stick. A press is judged half a frame before the clock: LÖVE does not say when inside the frame it came. Online, an open pause menu blocks it (`blocked` in `R.update`), and the press that closes it is not a note. **With a finger** each arrow sits in its own quarter of the screen and the whole height of it can be tapped; the level's on-screen controls are hidden (`R.playing`), pause stays.
 
@@ -267,13 +267,13 @@ Friday Night Funkin' style. The player stands still, invulnerable; the crab keep
 
 | | 30 ms | 50 ms | 70 ms | 100 ms | 140 ms |
 |---|---|---|---|---|---|
-| Easy | 0 / 100 | 0 / 100 | 0 / 92 | 0 / 25 | 2 / 0 |
-| Normal | 0 / 100 | 0 / 100 | 0 / 60 | 0 / 0 | 55 / 0 |
+| Easy | 0 / 100 | 0 / 100 | 0 / 100 | 0 / 60 | 2 / 2 |
+| Normal | 0 / 100 | 0 / 100 | 0 / 92 | 0 / 5 | 7 / 0 |
 | Hard | 0 / 100 | 0 / 100 | 0 / 30 | 0 / 0 | 60 / 0 |
 | Extreme | 0 / 100 | 0 / 85 | 0 / 5 | 0 / 0 | 85 / 0 |
 | Xtra | 0 / 100 | 0 / 70 | 0 / 0 | 0 / 0 | 92 / 0 |
 
-Before 0.6.14 (window by difficulty): Easy 100 ms 0 / 80, Normal 70 ms 0 / 87 and 140 ms 12 / 0, Extreme 50 ms 0 / 45, Xtra 50 ms 0 / 0, 100 ms 97 / 0. So the top difficulties became kinder, and Easy and Normal stricter for imprecise players (BAD is half a note); the simulation does not include the presses the old input lost.
+Before 0.6.14 (window by difficulty): Easy 100 ms 0 / 80, Normal 70 ms 0 / 87 and 140 ms 12 / 0, Extreme 50 ms 0 / 45, Xtra 50 ms 0 / 0, 100 ms 97 / 0. In 0.6.14 BAD was half a note on every difficulty and Easy and Normal got stricter for imprecise players (Easy 100 ms 0 / 25, Normal 140 ms 55 / 0), so since 0.6.15 it is a whole note there; the simulation does not include the presses the old input lost.
 
 **The song as MIDI:** `tools/music/mid/groove.mid` (slap bass and hook tracks, 92 bars with the intro), from `MIDI=1 tools/music/groove_mejora.py`; the installed song wrote none before 2026-11-01 because its scripts had no such step.
 

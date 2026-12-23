@@ -38,7 +38,7 @@ goal is that it plays well on a laptop keyboard, a phone, a gamepad and the Swit
 |---|---|---|
 | ¡PERFECTO! / SICK! | ≤ 45 ms | 1 |
 | BIEN / GOOD | ≤ 90 ms | 1 |
-| MAL / BAD | ≤ 135 ms | 0.5 |
+| MAL / BAD | ≤ 135 ms | 0.5 (1 on Easy and Normal: the user, 0.6.15) |
 | FATAL / AWFUL | ≤ 160 ms | 0.25 |
 
 - *Claude's call:* "accuracy" is the sum of those values over the notes. `failAt` and `koAt` do not change, so the hard

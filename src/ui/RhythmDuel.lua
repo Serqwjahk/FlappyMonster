@@ -11,7 +11,8 @@
 -- al servidor (`rhythm_pose`), que se lo pasa a los demás: R.remotePose.
 -- LA ENTRADA Y EL JUICIO (0.6.14; docs/design/rhythm-input-engine.md): las pulsaciones llegan evento a evento
 -- (src/ui/RhythmInput.lua) y se juzgan con el margen y las valoraciones de Friday Night Funkin' (crédito y licencia en
--- src/ui/RhythmJudge.lua): ±160 ms en todas las dificultades; PERFECTO y BIEN valen una nota, MAL media y FATAL un cuarto.
+-- src/ui/RhythmJudge.lua): ±160 ms en todas las dificultades; PERFECTO y BIEN valen una nota, MAL media (entera en
+-- Fácil y Normal) y FATAL un cuarto.
 -- Pulsar sin nota con otra cerca cuesta medio fallo (con ese margen, aporrear las cuatro ganaba siempre).
 -- Sin love.graphics fuera de draw.
 local json = require 'libs/json'
@@ -150,6 +151,7 @@ function R.press(lane, t)
         local name, v
         if not n.judged and n.lane == lane then name, v = RhythmJudge.rate(n.t - t) end
         if name then
+            if name == 'bad' then v = c.cfg.bad or v end        -- (por dificultad: GC.DUEL)
             n.judged, n.hit = true, true
             c.hit[lane], c.hitAt[lane] = SPLASH_T, t
             Sound.play('scorpionClick', 1, 1)            -- (el usuario: cada nota acertada suena con un clic)
