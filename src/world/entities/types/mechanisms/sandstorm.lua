@@ -23,6 +23,12 @@ function Storm:init()
     self.amount, self.windT = 0, 0
 end
 
+-- SOLO SU ASPECTO, para quien la levanta sin ser un área del nivel (el Sopladunas): quien la tiene le pone `state` ('calm', 'warn',
+-- 'blow'), `deadTimer` y `dir` (1 derecha, 2 izquierda), llama a tickLook(dt) y la dibuja con render. No empuja ni suena
+function Storm.look(x0, y0, x1, y1)
+    return setmetatable({ x0 = x0, y0 = y0, x1 = x1, y1 = y1, props = {}, state = 'calm', deadTimer = 0, dir = 1, amount = 0, windT = 0 }, { __index = Storm })
+end
+
 -- 1 dentro del área; fuera, baja hasta 0 a EDGE px (suave en los dos extremos)
 function Storm:edgeK(x)
     local d = math.max(self.x0 - x, x - self.x1, 0)

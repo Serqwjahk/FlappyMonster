@@ -14,6 +14,7 @@ Try it: `love . --editor tools/levelgen/arenas/NetcopterArena.json`, then play f
 | File | What |
 |---|---|
 | `src/world/entities/types/bosses/netcopter.lua` | the boss (tuning table `T` at the top: every number below) |
+| `src/world/entities/base/EvilMachine.lua` | what it shares with the other machines ([system](system.md#the-evil-monsters-machines)) |
 | `src/world/entities/types/traps/netshot.lua` | its net (`netshot`, a reserve minion) |
 | `src/world/entities/types/traps/glowbomb.lua` | its glowing bomb (`glowbomb`, a reserve minion; the `reflectable` trait) |
 | `tools/art/bosses/make_netcopter.py` | art (`--apply` → `assets/images/bosses/netcopter/`, all ×6) |

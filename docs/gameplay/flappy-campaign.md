@@ -500,3 +500,9 @@ Swamp's rules, plus these, checked by `flappy_campaign CASE=desierto`: no mirage
   looked false (found while building these; fixed in 0.6.26: those cells are drawn as still, plain stone).
 - The pilot of `flappy_flight` finishes the three with 3 HP and reaches almost every mote. It does not see mirages, so it says nothing about
   how confusing stage 2 is: only a person can judge that.
+
+### The Desert's boss stage (0.6.28)
+
+`desierto_sopladunas` (the pending zone's `boss`; generator `tools/levelgen/levels_flappy_desierto_boss.py`): 7 gaps with a curtain, a plugged gap and a
+tailwind, 3 charges, one food and 6 motes, then the `sandblaster` arena (music `netcopter_boss` until it has its own). The fight:
+[sandblaster](../bosses/sandblaster.md).

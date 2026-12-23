@@ -40,7 +40,7 @@ Zones.LIST = {
 -- la miran.
 -- 3 El Desierto (docs/design/flappy-zone-3-desert.md): cortinas de arena, espejismos y la tormenta
 --   (tools/levelgen/levels_flappy_desierto.py). La comida, la del Valle hasta que tenga la suya (el higo chumbo)
-Zones.PENDING = { id = 'desierto', stages = { 'desierto_1', 'desierto_2', 'desierto_3' }, food = 'valle' }
+Zones.PENDING = { id = 'desierto', stages = { 'desierto_1', 'desierto_2', 'desierto_3' }, boss = 'desierto_sopladunas', food = 'valle', bossPar = 100 }
 
 function Zones.count() return #Zones.LIST end
 function Zones.get(z) return Zones.LIST[z] end

@@ -67,6 +67,8 @@ function love.load()
         Floods.advance(level, dt)                -- (las inundaciones: la marea del Pez Globo Gigante)
         if level.beat then require('src/world/systems/BeatClock').update(level, dt, nil) end   -- (reloj de compás: el Gólem Metrónomo)
         for _, e in ipairs(ents) do if e.alive then e:update(dt, level) end end
+        if FX and boss.stormLook and boss.zone then boss:stormLook(dt) end      -- (el velo del Sopladunas crece en cada fotograma, no solo en los capturados)
+        if os.getenv('SIGHT') then pa.effects.sight = 9 end                      -- (con las gafas del Desierto)
         Entities.interactions.run(pa, ents, {})
         if pa.dying or not pa.alive then pa:respawn(); pa.hp = pa.hpMax end
         if boss.state == 'aim' and math.abs(pa.x - boss.x) < 3 * TILE_PX then
@@ -179,6 +181,10 @@ function love.load()
         if boss.def.name == 'swampsucker' and boss:isActive() and boss.inv <= 0 and not os.getenv('NOBOMB') then
             if (boss.gas or 0) > 0 or (boss.state == 'choke' and boss.deadTimer > 1.1) then boss:onSpecialHit(3, pa) end
         end
+        -- Sopladunas: en su ventana, una ráfaga de 3 al segundo y medio (NOBOMB=1: sin ráfagas, para ver la fase 2 con RAGE=1)
+        if boss.def.name == 'sandblaster' and boss:isActive() and boss.inv <= 0 and not os.getenv('NOBOMB') then
+            if boss.state == 'cool' and boss.deadTimer > 2.5 then boss:onSpecialHit(3, pa) end
+        end
         -- (FROM=s: no captura antes de esos s — p. ej. El Groove, su pista de baile a los 77 s —)
         local shotState = (os.getenv('FOCUS') == 'small' and boss.focusSmall) and boss.focusSmall.state or boss.state
         -- (ENTSTATE=tipo:estado: captura cuando una entidad de ese tipo está en ese estado, centrada en ella)
@@ -214,7 +220,6 @@ function love.load()
             local ww, wh = WINDOW_W, WINDOW_H
             WINDOW_W, WINDOW_H = math.max(ww, math.ceil(CW * zoom)), math.max(wh, math.ceil(CH * zoom))
             level:render(camX, camY)
-            WINDOW_W, WINDOW_H = ww, wh
             for _, f in ipairs(level.floods or {}) do          -- (el agua de las inundaciones, sin el efecto del juego)
                 love.graphics.setColor(0.2, 0.45, 0.85, 0.35)
                 love.graphics.rectangle('fill', f.x0 - camX, f.surf - camY, f.x1 - f.x0, f.y1 - f.surf)
@@ -224,6 +229,7 @@ function love.load()
             for _, e in ipairs(ents) do if e.alive and not e:drawsInFront() then e:render(camX, camY) end end
             pa:render(camX, camY)
             for _, e in ipairs(ents) do if e.alive and e:drawsInFront() then e:render(camX, camY) end end
+            WINDOW_W, WINDOW_H = ww, wh          -- (también las entidades: el velo del Sopladunas se recorta a la ventana)
             if FX then Particles.render(camX, camY) end
             if os.getenv('BOXES') then       -- cajas reales: cuerpo (azul), contacto (amarillo), mata (rojo)
                 local function box(b, r, g, bl)

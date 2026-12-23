@@ -9,6 +9,7 @@
 local Entity = require 'src/world/entities/base/Entity'
 local Boss   = require 'src/world/entities/base/Boss'
 local Sight  = require 'src/fx/Sight'
+local Shimmer = require 'src/fx/Shimmer'
 
 local Mirage = Entity.extend(Entity, { debugColor = { 0.6, 0.9, 1 },
     hitbox = { outerW = 1, outerH = 1, innerW = 1, innerH = 1 } })
@@ -25,8 +26,7 @@ function Mirage.loadAssets()
     quads, rows = {}, {}
     for i = 1, 3 do
         quads[i] = love.graphics.newQuad((i - 1) * FW, 0, FW, FW, img:getDimensions())
-        rows[i] = {}
-        for r = 0, 7 do rows[i][r] = love.graphics.newQuad((i - 1) * FW, r * 2, FW, 2, img:getDimensions()) end   -- (el temblor: de 2 en 2 px)
+        rows[i] = Shimmer.rows(img, (i - 1) * FW, FW, FW)
     end
     charge = love.graphics.newImage('assets/images/items/flapcharge.png')
     charge:setFilter('nearest', 'nearest')
@@ -80,14 +80,8 @@ function Mirage:debugBoxes()
     return { b }
 end
 
--- Una casilla que tiembla: cada tira de 2 px de arte se corre un píxel de arte a un lado u otro
-local function wavy(f, x, y, t, flip)
-    for r = 0, 7 do
-        local dx = S * math.floor(math.sin(t * 5 + (y + r * 8) * 0.035) * 0.9 + 0.5)
-        if flip then love.graphics.draw(img, rows[f][r], x + dx, y + (8 - r) * 8, 0, S, -S)
-        else love.graphics.draw(img, rows[f][r], x + dx, y + r * 8, 0, S, S) end
-    end
-end
+-- Una casilla que tiembla (src/fx/Shimmer.lua)
+local function wavy(f, x, y, t, flip) Shimmer.draw(img, rows[f], x, y, t, S, flip) end
 
 function Mirage:render(camX, camY)
     if not self.alive then return end

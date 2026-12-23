@@ -12,12 +12,16 @@
 --                Si le da (en toda su caja), el jefe pierde 2 (`owner:damage(2, 'reflect')`); un tile sólido o salir
 --                del nivel la revienta sin dañar a nadie
 --   'exploding'  fogonazo breve y desaparece. Una bomba devuelta NO hace daño a ningún jugador al explotar
+-- FALSA (`fake`, la pone quien la lanza: las copias del Sopladunas): un espejismo de bomba. Tiembla (src/fx/Shimmer.lua), no se
+-- devuelve ni hace daño: al tocar lo que sea se deshace en arena.
 -- Arte: assets/images/bosses/netcopter/bomb-Sheet.png (2 cuadros 14x18: la mecha) y mark-Sheet.png (la marca, 2 cuadros
 -- 12x12: cuatro esquinas de mira que laten); tools/art/bosses/make_netcopter.py. Lo que se dibuja sale de x, y, state,
 -- deadTimer (corre en el aire y de vuelta: la mecha nunca se congela) y la marca.
 local Entity     = require 'src/world/entities/base/Entity'
 local Boss       = require 'src/world/entities/base/Boss'
 local Explosions = require 'src/world/systems/Explosions'
+local Shimmer    = require 'src/fx/Shimmer'
+local Sight      = require 'src/fx/Sight'
 
 local GlowBomb = Entity.extend(Entity, { debugColor = { 1, 0.7, 0.2 },
     hitbox = { outerW = 0.8, outerH = 0.7, innerW = 0.6, innerH = 0.5 } })
@@ -31,13 +35,14 @@ local BLAST_R = 1              -- casillas del radio de la explosión
 local G = 900                  -- px/s² de la gravedad si nadie le da otra (lob)
 local MIN_FLIGHT = 0.35        -- s de vuelo como mínimo (un objetivo casi encima)
 local MW = 12                  -- la marca: 12x12
-local img, quads, markImg, markQuads
+local img, quads, markImg, markQuads, wavyRows
 function GlowBomb.loadAssets()
     if img then return end
     img = love.graphics.newImage('assets/images/bosses/netcopter/bomb-Sheet.png')
     img:setFilter('nearest', 'nearest')
     quads = {}
     for i = 1, 2 do quads[i] = love.graphics.newQuad((i - 1) * FW, 0, FW, FH, img:getDimensions()) end
+    wavyRows = { Shimmer.rows(img, 0, FW, FH), Shimmer.rows(img, FW, FW, FH) }
     markImg = love.graphics.newImage('assets/images/bosses/netcopter/mark-Sheet.png')
     markImg:setFilter('nearest', 'nearest')
     markQuads = {}
@@ -52,6 +57,7 @@ function GlowBomb:init()
     self.fuseT = 0
     self.g = G
     self.tx, self.ty = nil, nil    -- la marca: adónde va (nil = sin lanzar)
+    self.fake = nil                -- true = un espejismo de bomba
     self.owner = nil               -- el jefe que la lanzó (lo pone él al crearla)
 end
 
@@ -74,7 +80,7 @@ function GlowBomb:isGhost() return self.state == 'exploding' or Entity.isGhost(s
 function GlowBomb:interact(pa) return nil end
 
 -- Una bomba en el aire solo se devuelve estando entera
-function GlowBomb:canReflect() return self.alive and self.state == 'falling' end
+function GlowBomb:canReflect() return self.alive and self.state == 'falling' and not self.fake end
 
 -- La devuelve un jugador que vuela subiendo (Interactions.run): apunta a donde está AHORA el dueño (su aimPoint: el
 -- Redcóptero, la góndola) y sale en línea recta (si el jefe se mueve después, falla: se esquiva)
@@ -100,6 +106,12 @@ end
 
 function GlowBomb:explode(level, harmless)
     if self.state == 'exploding' then return end
+    if self.fake then                                      -- (falsa: se deshace en arena)
+        self:spend()
+        Sound.play('mirageGone')
+        Entity.emitFx('sand_splash', self.x, self.y)
+        return
+    end
     self.state, self.deadTimer, self.vx, self.vy, self.tx, self.ty = 'exploding', 0, 0, 0, nil, nil
     Sound.play('bombBlast')
     Entity.emitFx('bomb_blast', self.x, self.y)
@@ -140,7 +152,7 @@ function GlowBomb:updateCustom(dt, level)
             local b = self:getOuterBounds()
             for _, pa in ipairs(level.players or {}) do
                 -- (subiendo y volando: es la devolución, no el choque; lo decide Interactions.run con este mismo criterio)
-                if not pa.dying and pa.alive ~= false and not (pa.flight and (pa.vy or 0) < 0)
+                if not pa.dying and pa.alive ~= false and (self.fake or not (pa.flight and (pa.vy or 0) < 0))
                    and overlap(b, pa:getOuterBounds()) then
                     hit = true
                     break
@@ -165,12 +177,13 @@ end
 -- Red: el estado y la marca (adónde va) viajan; el cliente solo dibuja
 function GlowBomb:netPack()
     return { self.state == 'returning' and 1 or (self.state == 'exploding' and 2 or 0),
-             self.tx and math.floor(self.tx) or 0, self.ty and math.floor(self.ty) or 0 }
+             self.tx and math.floor(self.tx) or 0, self.ty and math.floor(self.ty) or 0, self.fake and 1 or 0 }
 end
 function GlowBomb:netApply(a, b, f)
     b = b or a
     if type(b) ~= 'table' or type(b[1]) ~= 'number' then return end
     self.state = (b[1] == 1) and 'returning' or ((b[1] == 2) and 'exploding' or 'falling')
+    self.fake = b[4] == 1 or nil
     local lobbed = b[1] == 0 and ((b[2] or 0) ~= 0 or (b[3] or 0) ~= 0)
     self.tx, self.ty = lobbed and b[2] or nil, lobbed and b[3] or nil
 end
@@ -191,6 +204,12 @@ function GlowBomb:render(camX, camY)
     if self.state == 'falling' and self.tx then
         love.graphics.draw(markImg, markQuads[blink], math.floor(self.tx - camX), math.floor(self.ty - camY), 0,
             SCALE, SCALE, MW / 2, MW / 2)
+    end
+    if self.fake then
+        love.graphics.setColor(1, 0.95, 0.8, Sight.on(self.owner and self.owner.levelRef) and 0.3 or 0.9)
+        Shimmer.draw(img, wavyRows[blink], x - FW * SCALE / 2, y - FH * SCALE / 2, love.timer.getTime(), SCALE)
+        love.graphics.setColor(1, 1, 1, 1)
+        return
     end
     love.graphics.draw(img, quads[blink], x, y, 0, SCALE, SCALE, FW / 2, FH / 2)
 end

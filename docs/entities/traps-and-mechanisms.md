@@ -309,6 +309,10 @@ Reserve minion of the Swamp-Sucker, spat from its nozzle while it blows: a mud b
 it and stops). Splats on pillars, solids, the mud and the zone's sides. Same section of the boss page: [swampsucker](../bosses/swampsucker.md). The
 generic PULL (`src/world/systems/Pull.lua`, an entity's `pullAt`) is described there and in [player § Flight](../gameplay/player.md#flight-flappy-levels).
 
+### Sand-Blaster ball (`traps/sandshot.lua`, Flappy campaign only)
+Reserve minion of the [Sand-Blaster](../bosses/sandblaster.md): extends `swampspit`; flies straight (460 px/s, slightly aimed), −1, the burst breaks it, columns and the
+zone's sides stop it. The same boss throws false `glowbomb`s (`fake`): they tremble, cannot be returned and dissolve without damage.
+
 ### Avalanche (`traps/avalanche.lua`, "Alud", Trampas)
 
 - A SNOW CHUTE: a band of `width` columns from the entity cell to the right, up to `length` tiles down. Placed on the

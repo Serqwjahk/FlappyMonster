@@ -1,4 +1,4 @@
-# Flappy zone 3: the Desert (stages approved; sky built, 0.6.27; the boss waits for its design to be approved)
+# Flappy zone 3: the Desert (stages approved; sky 0.6.27; boss built, 0.6.28, waiting for the user to play it)
 
 Zone 2 (the [Swamp](flappy-zone-2-swamp.md)) is finished. Next in the [campaign](flappy-prequel.md): the Desert (sandstorms that push, ruined columns,
 mirages; food: cactus fig). The user approved the direction and the zone's two power-ups on 2026-12-23
@@ -53,5 +53,5 @@ much, and whether the prize routes are harder than the main one but worth it.
 
 ## What is left
 
-The user's look at the sky → the boss (its [design](flappy-plan-7-sand-blaster.md) waits for approval) → map, shop, merchant's lines, food → music → into the
+The user's verdict on the sky and the boss ([sandblaster](../bosses/sandblaster.md)) → map, shop, merchant's lines, food → music → into the
 campaign.

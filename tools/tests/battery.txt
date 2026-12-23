@@ -16,6 +16,7 @@ menu_flow
 flappy_flight
 netcopter_rules
 swampsucker_rules
+sandblaster_rules
 flappy_campaign
 powerup_wheel
 flyers

@@ -26,6 +26,7 @@ later, NOT built: [future-secret-bosses](future-secret-bosses.md). The four crab
 | The Groove (El Groove, SECRET, after the game; fights to its music) | `groovecrab` | [groovecrab](groovecrab.md) | `isla_del_groove` (secret map node) | — |
 | Net-Copter (Redcóptero; Flappy campaign, zone 1 — the Evil Monster flees, it comes back) | `netcopter` | [netcopter](netcopter.md) | `valle_redcoptero` (Plan 5, task 5) | — |
 | Swamp-Sucker (Chupaciénagas; Flappy campaign, zone 2 — the Evil Monster flees, it comes back) | `swampsucker` | [swampsucker](swampsucker.md) | `pantano_chupacienagas` (Plan 6) | — |
+| Sand-Blaster (Sopladunas; Flappy campaign, zone 3, not in the campaign yet — the Evil Monster flees, it comes back) | `sandblaster` | [sandblaster](sandblaster.md) | `desierto_sopladunas` (Plan 7) | — |
 | The Orrery (El Planetario; the Star Island, world 8; fights to the beat clock) | `orrery` | [orrery](orrery.md) | `santuario_del_compas` | — |
 | Metronome Golem (Gólem Metrónomo; replaced by the Orrery in 0.5.305, unused) | `metrogolem` | [metrogolem](metrogolem.md) | — | — |
 | Crab Mega Mashup (EVENT: the four crabs in turns, adaptive music; Free Play) | `crabmashup` (director) | [crab-mashup](crab-mashup.md) | `mashup_cangrejos` | — |
@@ -242,6 +243,12 @@ already overlap). A body can use `solidAgainst(level)` instead (the mirror's
 body collides with `level.players`). The arena wall is looked up from the
 position BEFORE moving, so no push can carry anything out of a boss zone.
 Online camera freezes while the local player is dying (same as single player).
+
+## The Evil Monster's machines
+
+`src/world/entities/base/EvilMachine.lua` (0.6.28, extends `Boss`) holds what the Net-Copter, the Swamp-Sucker and the Sand-Blaster share: never stomped,
+contact boxes from `CABIN` + `ART = {cx, cy, s}` mirrored by `face()`, the `clang` of a hit that does nothing, the pilot (`tickPilot`, `pilotPose`,
+`drawPilotAt`: laugh, anger, `HURT_STATES`), the falling parts and the escape (`onDeathFall`, `fleeStep`). A new machine extends it and keeps only its own fight.
 
 ## Adding a boss
 

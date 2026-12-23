@@ -1,6 +1,4 @@
-# Flappy campaign — Plan 7: the Sand-Blaster, the Desert's boss (proposal; waiting for the user's approval)
-
-<!-- project_check: future-paths (this plan names files that do not exist yet) -->
+# Flappy campaign — Plan 7: the Sand-Blaster, the Desert's boss (approved; built in 0.6.28)
 
 The boss of zone 3 ([flappy-zone-3-desert](flappy-zone-3-desert.md)), after the user passed the three Desert stages ("Todo ok, sigue con el
 fondo del Desierto y el boss", 2026-12-23). From the approved draft ([flappy-powerups-zones-3-6](flappy-powerups-zones-3-6.md)): a machine that
@@ -12,7 +10,7 @@ Names: «SOPLADUNAS» (es) / «SAND-BLASTER» (en). Ids (stored, never renamed):
 
 **The idea in one line:** it blows a storm to hide, and when the sand settles there are several of it: find the real one while its fan cools.
 
-Concept art: `FlappyMonster_pruebas/sopladunas/vista_previa.png` (`tools/art/bosses/make_sandblaster.py`, preview only).
+Concept art: `FlappyMonster_pruebas/sopladunas/vista_previa.png` (`tools/art/bosses/make_sandblaster.py`).
 
 ## The boss (the design, 10 lines)
 
@@ -56,7 +54,13 @@ Concept art: `FlappyMonster_pruebas/sopladunas/vista_previa.png` (`tools/art/bos
   from one shared "false" drawing (tremble, no shade, outline with glasses) taken out of `mirage`, not copied.
 - The wind uses `pullAt` / `Pull.mouth`; the veil, the arrows and the curtain reuse the drawing and rules of `sandstorm` and `sandfall`.
 
-## Tasks (after approval)
+## As built (0.6.28)
+
+The user approved it on 2026-12-23 ("procede directamente con el boss y su nivel"). Page: [sandblaster](../bosses/sandblaster.md). Different from the lines above:
+the machine keeps 3 tiles from players, not 4 (with 4 there were not enough free posts for the copies); hovering lasts 2 s in phase 2; the last hit of an opening
+leaves it 0.9 s; the music is the Net-Copter's until `sandblaster_boss` is composed.
+
+## Tasks
 
 1. Final art, preview → the user's verdict. 2. The shared "false" drawing and the storm's veil for a boss. 3. The boss, `sandshot`, sounds,
 `sandblaster_rules` (one case per line above). 4. Arena, stage, the zone's `boss`, docs, battery, release. The user plays it.

@@ -43,10 +43,11 @@
 
 local Entity = require 'src/world/entities/base/Entity'
 local Boss   = require 'src/world/entities/base/Boss'
+local Machine = require 'src/world/entities/base/EvilMachine'       -- (lo común de las máquinas del Monstruo Malvado)
 local EvilMonster = require 'src/world/entities/base/EvilMonster'   -- (la risa)
 local BossFx = require 'src/fx/BossFx'
 
-local NC = Entity.extend(Boss, {
+local NC = Entity.extend(Machine, {
     ATTACKS = { aim_net = true, sweep_warn = true, sweep = true },
     debugColor = { 0.9, 0.3, 0.25 },
     hitbox = { outerW = 0.75, outerH = 0.9, innerW = 0.6, innerH = 0.75 },
@@ -115,7 +116,6 @@ local CANNON_OUT, CANNON_IN, CANNON_Y = -12, 14, 42        -- esquina del cañó
 local CANNON_W, CANNON_H = 18, 12
 local COLLAR_DX, PLATE_X, ARM_W = 12, 9, 3                 -- el brazo: abrazadera (desde el cañón), placa (fija)
 local PROP_X, PROP_Y, PROP_W, PROP_H = 32, 37, 12, 18      -- la hélice
-local ANGRY_DX, ANGRY_W = 2, 11                            -- el piloto enfadado: 2 columnas más a la izquierda
 local PUFF, SPARK = 8, 7
 local MOUTH_DY = (CANNON_Y + CANNON_H / 2 - CY) * S        -- altura de la boca del cañón (y la de la red)
 local CLAW_W, CLAW_H, CLAW_HEAD = 54, 14, 20               -- la garra: cabeza a la izquierda, brazo a la derecha
@@ -129,8 +129,10 @@ local PILOT_W, PILOT_H = 9, 16
 local FLEE_W, FLEE_H = 36, 30
 local PART = 14
 -- Trozos que se caen al huir: { dx, dy (px desde x, y), vx, vy, giro (rad/s) } — globo, tabla, pala, cañón
-local PARTS = { { 0, -112, 60, -260, 2 }, { -40, 138, -90, -120, -3 }, { 96, 108, 160, -300, 6 }, { -150, 126, -140, -180, -4 } }
-local PART_G = 1400
+NC.PARTS = { { 0, -112, 60, -260, 2 }, { -40, 138, -90, -120, -3 }, { 96, 108, 160, -300, 6 }, { -150, 126, -140, -180, -4 } }
+NC.PART = PART
+NC.ART = { cx = CX, cy = CY, s = S }
+NC.REST_POSE = 'pedal'
 
 local function rand(a, b) return a + math.random() * (b - a) end
 local function clamp(v, a, b) return math.max(a, math.min(b, v)) end
@@ -158,7 +160,6 @@ function NC.loadAssets()
     imgs.armBar = love.graphics.newQuad(ARM_W, 0, 1, CANNON_H, imgs.cannon_arm.image:getDimensions())  -- (1 columna)
     imgs.prop           = strip('propeller-Sheet', PROP_W, PROP_H)
     EvilMonster.loadAssets()                                -- (la risa)
-    imgs.angry          = strip('pilot_angry', ANGRY_W, PILOT_H)
     imgs.puff           = strip('puff-Sheet', PUFF, PUFF)
     imgs.spark          = strip('spark-Sheet', SPARK, SPARK)
 end
@@ -192,19 +193,7 @@ function NC:look()
 end
 
 -- ── Reglas de jefe ────────────────────────────────────────────────────────────
-local FLEE = { fleeing = true }
-function NC:isDying() return FLEE[self.state] == true or Boss.isDying(self) end
-function NC:isActive() return Boss.isActive(self) and not FLEE[self.state] end
-function NC:releasesZone() return self.state == 'fleeing' or self.state == 'dead' end
-function NC:isSolidBody() return false end              -- (vuela: el contacto lo resuelve él, con daño y empujón)
-function NC:isObstacle() return false end
-function NC:canBeKnocked() return false end
-function NC:canBeStomped() return false end
--- Nunca se le pisa: lo que toca su cuerpo lo hiere updateBoss (Boss.strike). Pura: el cliente predice igual
-function NC:interact(pa) return nil end
 
--- La zona (o un recuadro alrededor si no tiene)
-function NC:zb() return self:zoneBounds() end
 
 -- El suelo de la zona bajo x (el primer sólido desde arriba), o el fondo de la zona
 function NC:floorAt(level, x)
@@ -334,11 +323,6 @@ function NC:onDamaged(n, kind)
     end
 end
 
--- Cae un jugador: se ríe (como el Espejo) sin dejar de pelear; en la entrada o cayendo, no
-function NC:onPlayerDeath(pa)
-    if self:isDying() or Boss.INTRO[self.state] or self.state == 'dormant' then return end
-    self.laughT = T.LAUGH_DEATH
-end
 
 -- Lo que pega: la garra en su franja (sweep) y su cuerpo. La garra sale del borde delantero de la góndola hacia donde
 -- mira: `left` = la caja como si mirara a la izquierda (para dibujar en espejo)
@@ -380,19 +364,7 @@ local overlap = Boss.overlap
 -- Lo que hace daño al tocarlo: la CABINA — la góndola y el piloto de pie en ella — (en px de arte del cuadro de la
 -- máquina: x, y, ancho, alto, mirando a la izquierda); el globo, las cuerdas, la hélice y el cañón, no. Mirando a la
 -- derecha (drawFace: lo que se VE), en espejo alrededor de x
-local CABIN = { { 12, 43, 20, 10 }, { 18, 27, 9, 16 } }
-function NC:contactBoxes()
-    local out, f = self._cabin or {}, self:drawFace()
-    self._cabin = out
-    for i, c in ipairs(CABIN) do
-        local b = out[i] or {}
-        out[i] = b
-        local dx, w = (c[1] - CX) * S, c[3] * S
-        if f > 0 then dx = -dx - w end
-        b.x, b.y, b.w, b.h = self.x + dx, self.y + (c[2] - CY) * S, w, c[4] * S
-    end
-    return out
-end
+NC.CABIN = { { 12, 43, 20, 10 }, { 18, 27, 9, 16 } }
 -- Adónde apunta lo que se le devuelve (la bomba): el centro de la góndola
 local AIM_DY = ((43 + 53) / 2 - CY) * S
 function NC:aimPoint() return self.x, self.y + AIM_DY end
@@ -435,11 +407,7 @@ function NC:updateBoss(dt, level)
     if st == 'dormant' then return end
     self.deadTimer = self.deadTimer + dt
     local t = self.deadTimer
-    if self.laughT > 0 then
-        local lt = T.LAUGH_DEATH - self.laughT
-        self.laughT = math.max(0, self.laughT - dt)
-        EvilMonster.laughSounds(lt, T.LAUGH_DEATH - self.laughT)
-    end
+    self:tickPilot(dt)
     self.shotT = math.min(9, (self.shotT or 9) + dt)
     if st == 'fleeing' then return self:updateFlee(dt, level, t) end
     if not self:isActive() then return end
@@ -563,33 +531,9 @@ function NC:cannonK()
     if st == 'intro' then return clamp((self.deadTimer - T.UNFOLD_AT) / T.UNFOLD_T, 0, 1) end
     return 1
 end
--- Cuánto lleva riéndose (nil = no se ríe): en la entrada, desde LAUGH_AT; si cae un jugador, desde que cayó
-function NC:laughTime()
-    if self.state == 'intro' then
-        local lt = self.deadTimer - T.LAUGH_AT
-        if lt >= 0 and lt < T.LAUGH_T then return lt end
-        return nil
-    end
-    if (self.laughT or 0) > 0 then return math.max(0, T.LAUGH_DEATH - self.laughT) end
-    return nil
-end
 function NC:laughing() return self:laughTime() ~= nil end
 -- 1 = cabeza arriba (brazos abajo), 2 = cabeza abajo (brazos arriba): base/EvilMonster.lua
 function NC:laughFrame() return (EvilMonster.laughParts(self:laughTime() or 0)) end
--- Lo que lleva desde el último golpe (nil = ninguno reciente): sale de `inv`, que ya viaja
-function NC:hitAge()
-    if self.inv > 0 and not self.ghost then return Boss.INV_TIME - self.inv end
-    return nil
-end
--- Cómo está el Monstruo Malvado: 'hurt' (explotando o recién golpeado), 'angry', 'laugh' o 'pedal'
-function NC:pilotPose()
-    if self.state == 'dying_hold' then return 'hurt' end
-    local a = self:hitAge()
-    if a and a < T.HURT_T then return 'hurt' end
-    if a and a < T.HURT_T + T.ANGRY_T then return 'angry' end
-    if self:laughing() then return 'laugh' end
-    return 'pedal'
-end
 
 -- ── Derrota: explosiones (genéricas), se rompe y huye por la derecha ──────────
 function NC:onDefeat()
@@ -602,21 +546,9 @@ function NC:onDefeat()
         end
     end
 end
--- (al acabar la espera genérica, en vez de caer: huye)
-function NC:onDeathFall()
-    self.fleeX0, self.fleeY0 = math.floor(self.x), math.floor(self.y)
-    self:enter('fleeing')
-    Sound.play('bossExplode')
-    Sound.play('megaFlee')
-    Entity.emitFx('boss_big_blast', self.x, self.y)
-end
 function NC:updateFlee(dt, level, t)
-    self.x = self.x + T.FLEE_SPD * dt
     self.y = (self.fleeY0 or self.y) - math.min(1, t) * 20 + math.floor(math.sin(t * 9) * 6)
-    local _, zx1 = self:zb()
-    if self.x - self.sprW / 2 > zx1 and self:fleeOver(level, dt, t) then
-        self.state, self.alive = 'dead', false
-    end
+    self:fleeStep(level, dt, t, self.sprW / 2)
 end
 
 -- ── Red ───────────────────────────────────────────────────────────────────────
@@ -668,16 +600,6 @@ function NC:drawWarn(camX, camY)
     end
 end
 
-function NC:drawParts(camX, camY)
-    local t = self.deadTimer
-    if not self.fleeX0 or t > 2.5 then return end
-    for i, p in ipairs(PARTS) do
-        local x = self.fleeX0 + p[1] + p[3] * t
-        local y = self.fleeY0 + p[2] + p[4] * t + PART_G * t * t / 2
-        love.graphics.draw(imgs.parts.image, imgs.parts.quads[i], math.floor(x - camX), math.floor(y - camY),
-            math.floor(p[5] * t * 2) * math.pi / 2, S, S, PART / 2, PART / 2)        -- (gira a cuartos de vuelta)
-    end
-end
 
 -- El cañón con su brazo (detrás de la góndola: plegado queda tapado). `cx` = esquina del cañón en px de arte
 function NC:drawCannon(ox, oy, cx, glow)
@@ -725,6 +647,7 @@ end
 -- Hacia dónde se DIBUJA mirando (−1 izquierda, 1 derecha): `facing`, salvo al final del cruce, que se gira de golpe a
 -- mitad de TURN_T (sin estrecharse: un píxel de arte es siempre del mismo tamaño). Cruzando mira hacia donde va, así que
 -- girado mira al revés. Sale de state + deadTimer + facing, que viajan: el cliente lo dibuja igual
+function NC:face() return self:drawFace() end
 function NC:drawFace()
     local face = self.facing or -1
     if self.state == 'cross' and T.CROSS_T - (self.deadTimer or 0) < T.TURN_T / 2 then face = -face end
@@ -733,16 +656,10 @@ end
 
 -- El Monstruo Malvado de pie en la góndola: pedalea, se ríe (cabeza en blanco + ojos de risa), le duele o se enfada
 function NC:drawPilot(ox, oy, now, fast)
-    local pose = self:pilotPose()
-    local px, py = ox + PILOT_X * S, oy + PILOT_Y * S
-    if pose == 'laugh' then
-        EvilMonster.drawLaugh(px, py, S, self:laughTime() or 0)
-    elseif pose == 'angry' then
-        love.graphics.draw(imgs.angry.image, imgs.angry.quads[1], px - ANGRY_DX * S, py, 0, S, S)
-    else
-        local fr = (pose == 'hurt') and 4 or (math.floor(now * (fast and 12 or 6)) % 2 + 1)
+    self:drawPilotAt(ox + PILOT_X * S, oy + PILOT_Y * S, S, function(px, py)
+        local fr = math.floor(now * (fast and 12 or 6)) % 2 + 1
         love.graphics.draw(imgs.pilot.image, imgs.pilot.quads[fr], px, py, 0, S, S)
-    end
+    end)
 end
 
 function NC:render(camX, camY)
@@ -753,7 +670,7 @@ function NC:render(camX, camY)
     local ox, oy = x - CX * S, y - CY * S                               -- esquina del cuadro de la máquina
     if st == 'fleeing' or st == 'dead' then
         love.graphics.setColor(1, 1, 1, 1)
-        self:drawParts(camX, camY)
+        self:drawFallingParts(imgs.parts, camX, camY)
         local f = math.floor(now * 8) % 2 + 1
         love.graphics.draw(imgs.pilot_flee.image, imgs.pilot_flee.quads[f], x - FLEE_W / 2 * S,
             y + GONDOLA_B - FLEE_H * S, 0, S, S)

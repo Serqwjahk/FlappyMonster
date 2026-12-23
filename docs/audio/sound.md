@@ -177,6 +177,10 @@ sucking), `suckAir` (the suck, every 0.5 s), `gasGulp` (a bubble swallowed), `ch
 without gas, rate-limited 0.25 s), `blowRev`, `spitMud`, `spitLog`, `bagRip` (phase 2) and `motorPutt` (idle motor, every 0.45 s). Noise and
 sines (reuses netcopter.py's helpers); ≈ −12 dBFS (putt −16, suck air −15, cough −13). Never listened to by a person.
 
+`tools/sounds/sandblaster.py --apply` → `assets/sounds/bosses/sandblaster/`, the Sand-Blaster (0.6.28): `sandRev` (the fan spins up: the warning), `sandBlow` (the
+wind, every 0.9 s, −15 dBFS), `sandShot`, `fanCool` (the opening starts) and `hopperCrack` (phase 2), ≈ −12 dBFS. The rest is reused (`clang`, `cough`, `motorPutt`,
+`windWarn`, `sandPour`, `sandSplat`, `mirageGone`). Never listened to by a person.
+
 ## The 0.5.96 enemies' sounds
 
 `tools/sounds/jungle_enemies.py` → `assets/sounds/enemies/{mole,piranha,carnivoreplant}/`: `moleDig` (the mound moving:

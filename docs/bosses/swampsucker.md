@@ -14,6 +14,7 @@ Try it: Free Play → FLAPPY tab → `pantano_chupacienagas`, or `love . --edito
 | File | What |
 |---|---|
 | `src/world/entities/types/bosses/swampsucker.lua` | the boss (tuning table `T` at the top: every number below) |
+| `src/world/entities/base/EvilMachine.lua` | what it shares with the other machines ([system](system.md#the-evil-monsters-machines)) |
 | `src/world/entities/types/traps/swampspit.lua` | what it spits while blowing (`swampspit`, a reserve minion): mud blobs and logs |
 | `src/world/entities/types/traps/glowbomb.lua` | the Net-Copter's glowing bomb, reused (reserve minion) |
 | `src/world/systems/Pull.lua` | the generic PULL: what sucks or blows (see below) |

@@ -303,6 +303,11 @@
     {"id": "spitMud", "file": "assets/sounds/bosses/swampsucker/spit_mud.wav", "note": "Chupaciénagas: escupe una plasta de barro · no escuchado aún"},
     {"id": "spitLog", "file": "assets/sounds/bosses/swampsucker/spit_log.wav", "note": "Chupaciénagas: escupe un tronco · no escuchado aún"},
     {"id": "bagRip", "file": "assets/sounds/bosses/swampsucker/bag_rip.wav", "note": "Chupaciénagas: la bolsa se rasga (fase 2) · no escuchado aún"},
-    {"id": "motorPutt", "file": "assets/sounds/bosses/swampsucker/motor_putt.wav", "note": "Chupaciénagas: el motor al ralentí (limitado) · no escuchado aún"}
+    {"id": "motorPutt", "file": "assets/sounds/bosses/swampsucker/motor_putt.wav", "note": "Chupaciénagas: el motor al ralentí (limitado) · no escuchado aún"},
+    {"id": "sandRev", "file": "assets/sounds/bosses/sandblaster/sand_rev.wav", "note": "Sopladunas: el ventilador coge vueltas: aviso de soplar, de aspirar y de la cortina · no escuchado aún"},
+    {"id": "sandBlow", "file": "assets/sounds/bosses/sandblaster/sand_blow.wav", "note": "Sopladunas: un tramo de viento con arena (limitado) · no escuchado aún"},
+    {"id": "sandShot", "file": "assets/sounds/bosses/sandblaster/sand_shot.wav", "note": "Sopladunas: dispara una bola de arena · no escuchado aún"},
+    {"id": "fanCool", "file": "assets/sounds/bosses/sandblaster/fan_cool.wav", "note": "Sopladunas: el ventilador al rojo: siseo al empezar a enfriarse (la ventana) · no escuchado aún"},
+    {"id": "hopperCrack", "file": "assets/sounds/bosses/sandblaster/hopper_crack.wav", "note": "Sopladunas: la tolva se raja (fase 2) · no escuchado aún"}
   ]
 }

@@ -39,9 +39,10 @@ local Entity = require 'src/world/entities/base/Entity'
 local Boss   = require 'src/world/entities/base/Boss'
 local Pull   = require 'src/world/systems/Pull'
 local Mud    = require 'src/world/systems/FlightMud'
+local Machine = require 'src/world/entities/base/EvilMachine'       -- (lo común de las máquinas del Monstruo Malvado)
 local EvilMonster = require 'src/world/entities/base/EvilMonster'   -- (la risa)
 
-local SS = Entity.extend(Boss, {
+local SS = Entity.extend(Machine, {
     ATTACKS = { suck_warn = true, suck = true, blow_warn = true, blow = true },
     OPENINGS = { choke = true },
     debugColor = { 0.45, 0.6, 0.3 },
@@ -99,26 +100,21 @@ local BAG_X, BAG_Y, BAG_W, BAG_H = 38, 8, 18, 24
 local COLLAR_X, COLLAR_Y = 22, 24
 local NZ_W, NZ_H, NZ_MOUTH, NZ_NECK = 18, 14, 1, 17         -- la boquilla: la boca en x 1, el cuello en x 17 (y 7)
 local PILOT_X, PILOT_Y, PILOT_W, PILOT_H = 12, 16, 9, 16
-local ANGRY_DX, ANGRY_W = 2, 11
 local FLEE_W, FLEE_H = 40, 26
 local PART, PUFF, SPARK, SOOT = 16, 8, 7, 8
 -- Lo que hace daño al tocarlo (px de arte en el cuadro de la máquina, mirando a la izquierda): el depósito y el piloto
 local CABIN = { { 24, 12, 20, 20 }, { 12, 16, 9, 16 } }
 -- Trozos que se caen al huir: { dx, dy (px desde x, y), vx, vy, giro } — depósito, boquilla, jirón de bolsa, manómetro
-local PARTS = { { 30, -40, 80, -300, 2 }, { -150, -20, -120, -260, -3 }, { 110, -60, 150, -340, 5 }, { -20, -80, -60, -380, -4 } }
-local PART_G = 1400
+SS.PARTS = { { 30, -40, 80, -300, 2 }, { -150, -20, -120, -260, -3 }, { 110, -60, 150, -340, 5 }, { -20, -80, -60, -380, -4 } }
+SS.PART = PART
+SS.CABIN, SS.ART = CABIN, { cx = CX, cy = CY, s = S }
+SS.HURT_STATES = { dying_hold = true, choke = true }
 
 local function rand(a, b) return a + math.random() * (b - a) end
 local function clamp(v, a, b) return math.max(a, math.min(b, v)) end
 
 local imgs = {}
-local function strip(dir, name, fw, fh)
-    local im = love.graphics.newImage('assets/images/bosses/' .. dir .. '/' .. name .. '.png')
-    im:setFilter('nearest', 'nearest')
-    local q = {}
-    for i = 1, math.floor(im:getWidth() / fw) do q[i] = love.graphics.newQuad((i - 1) * fw, 0, fw, fh or im:getHeight(), im:getDimensions()) end
-    return { image = im, quads = q }
-end
+local strip = Machine.strip
 function SS.loadAssets()
     if imgs.machine then return end
     local D = 'swampsucker'
@@ -132,9 +128,7 @@ function SS.loadAssets()
     imgs.parts   = strip(D, 'parts', PART, PART)
     imgs.flee    = strip(D, 'pilot_flee-Sheet', FLEE_W, FLEE_H)
     local N = 'netcopter'                                  -- (el Monstruo Malvado: el piloto del Redcóptero)
-    imgs.pilot = strip(N, 'pilot-Sheet', PILOT_W, PILOT_H)
     EvilMonster.loadAssets()
-    imgs.angry = strip(N, 'pilot_angry', ANGRY_W, PILOT_H)
     imgs.puff  = strip(N, 'puff-Sheet', PUFF, PUFF)
     imgs.spark = strip(N, 'spark-Sheet', SPARK, SPARK)
 end
@@ -160,16 +154,6 @@ function SS:phase()
 end
 function SS:bossPhase() return self:phase() end
 function SS:angryPhase() return self:phase() == 2 end
-local FLEE = { fleeing = true }
-function SS:isDying() return FLEE[self.state] == true or Boss.isDying(self) end
-function SS:isActive() return Boss.isActive(self) and not FLEE[self.state] end
-function SS:releasesZone() return self.state == 'fleeing' or self.state == 'dead' end
-function SS:isSolidBody() return false end
-function SS:isObstacle() return false end
-function SS:canBeKnocked() return false end
-function SS:canBeStomped() return false end
-function SS:interact(pa) return nil end
-function SS:zb() return self:zoneBounds() end
 
 -- La y de la entidad con la balsa flotando en el lodo (la fila SURF_ROW del arte en la superficie)
 function SS:floatY(level)
@@ -189,7 +173,6 @@ function SS:respawnAvoidX()
 end
 
 -- ── La boquilla: dónde está la boca (nx, ny) y dónde quiere estar ─────────────
-function SS:face() return (self.facing or -1) < 0 and -1 or 1 end
 function SS:mouthTarget(level, pa)
     local _, _, zy0 = self:zb()
     local surf = level and Mud.surfaceY(level) or (self.y + (SURF_ROW - CY) * S)
@@ -216,19 +199,6 @@ function SS:nozzleBox()
     local x0 = (f < 0) and (self.nx - NZ_MOUTH * S) or (self.nx + NZ_MOUTH * S - w)
     return { x = x0, y = self.ny - h / 2, w = w, h = h }
 end
--- La cabina (depósito y piloto), en espejo si mira a la derecha
-function SS:contactBoxes()
-    local out, f = self._cabin or {}, self:face()
-    self._cabin = out
-    for i, c in ipairs(CABIN) do
-        local b = out[i] or {}
-        out[i] = b
-        local dx, w = (c[1] - CX) * S, c[3] * S
-        if f > 0 then dx = -dx - w end
-        b.x, b.y, b.w, b.h = self.x + dx, self.y + (c[2] - CY) * S, w, c[4] * S
-    end
-    return out
-end
 -- Lo que puede tocar el FUEGO (la ráfaga, una explosión): la cabina y la boquilla (PlayerFlight, Explosions)
 function SS:targetBoxes()
     local c = self:contactBoxes()
@@ -254,12 +224,6 @@ end
 
 -- ── EL FUEGO: sin gas, chapa; con gas, se enciende y se ahoga; ahogado, el daño de siempre ──
 local FIRE = { special = true, reflect = true, blast = true }
-function SS:clang()
-    if (self.clangT or 0) > 0 then return end
-    self.clangT = 0.25
-    Sound.play('clang')
-    Entity.emitFx('sparks', self.x, self.y)
-end
 -- (el estampido va ANTES de ahogarse: es un golpe normal, INV_TIME; así el ahogo aún admite su golpe — la regla de la base
 --  de UN GOLPE POR NOQUEO, Boss:isOpening — y cada ahogo da IGNITE + una ráfaga o una bomba devuelta)
 function SS:ignite()
@@ -360,10 +324,6 @@ function SS:onDamaged(n, kind)
         Entity.emitFx('shake_tick', self.x, self.y)
     end
 end
-function SS:onPlayerDeath(pa)
-    if self:isDying() or Boss.INTRO[self.state] or self.state == 'dormant' then return end
-    self.laughT = T.LAUGH_DEATH
-end
 
 local overlap = Boss.overlap
 function SS:hurtPlayers(level)
@@ -401,13 +361,8 @@ function SS:updateBoss(dt, level)
     if st == 'dormant' then return end
     self.deadTimer = self.deadTimer + dt
     local t = self.deadTimer
-    if self.laughT > 0 then
-        local lt = T.LAUGH_DEATH - self.laughT
-        self.laughT = math.max(0, self.laughT - dt)
-        EvilMonster.laughSounds(lt, T.LAUGH_DEATH - self.laughT)
-    end
-    if (self.clangT or 0) > 0 then self.clangT = self.clangT - dt end
-    if st == 'fleeing' then return self:updateFlee(dt, level, t) end
+    self:tickPilot(dt)
+    if st == 'fleeing' then return self:fleeStep(level, dt, t, FLEE_W * S / 2) end
     if not self:isActive() then return end
     local ph = self:phase()
     local pa = self:nearestPlayer(level)
@@ -522,29 +477,6 @@ function SS:updateIntro(dt, level, t)
 end
 
 -- ── La risa, el dolor, el enfado (como el Redcóptero) ────────────────────────
-function SS:laughTime()
-    if self.state == 'intro' then
-        local lt = self.deadTimer - T.LAUGH_AT
-        if lt >= 0 and lt < T.LAUGH_T then return lt end
-        return nil
-    end
-    if (self.laughT or 0) > 0 then return math.max(0, T.LAUGH_DEATH - self.laughT) end
-    return nil
-end
--- (s desde el último golpe normal; el golpe del ahogo deja más inv — un golpe por noqueo — y no cuenta: ahogado ya
---  está dolido y parpadea rojo)
-function SS:hitAge()
-    if self.inv > 0 and self.inv <= Boss.INV_TIME and not self.ghost then return Boss.INV_TIME - self.inv end
-    return nil
-end
-function SS:pilotPose()
-    if self.state == 'dying_hold' or self.state == 'choke' then return 'hurt' end
-    local a = self:hitAge()
-    if a and a < T.HURT_T then return 'hurt' end
-    if a and a < T.HURT_T + T.ANGRY_T then return 'angry' end
-    if self:laughTime() then return 'laugh' end
-    return 'hold'
-end
 
 -- ── Derrota: explosiones, se rompe y huye remando ─────────────────────────────
 function SS:onDefeat()
@@ -555,20 +487,6 @@ function SS:onDefeat()
             if e.alive and e.def.name == 'swampspit' then e:spend()
             elseif e.alive and e.def.name == 'glowbomb' and e.state == 'falling' then e:spend() end
         end
-    end
-end
-function SS:onDeathFall()
-    self.fleeX0, self.fleeY0 = math.floor(self.x), math.floor(self.y)
-    self:enter('fleeing')
-    Sound.play('bossExplode')
-    Sound.play('megaFlee')
-    Entity.emitFx('boss_big_blast', self.x, self.y)
-end
-function SS:updateFlee(dt, level, t)
-    self.x = self.x + T.FLEE_SPD * dt
-    local _, zx1 = self:zb()
-    if self.x - FLEE_W * S / 2 > zx1 and self:fleeOver(level, dt, t) then
-        self.state, self.alive = 'dead', false
     end
 end
 
@@ -606,19 +524,11 @@ function SS:nozzleFrame(now)
 end
 
 function SS:drawPilot(ox, oy, now)
-    local pose = self:pilotPose()
-    local px, py = ox + PILOT_X * S, oy + PILOT_Y * S
-    if pose == 'laugh' then
-        EvilMonster.drawLaugh(px, py, S, self:laughTime() or 0)
-    elseif pose == 'angry' then
-        love.graphics.draw(imgs.angry.image, imgs.angry.quads[1], px - ANGRY_DX * S, py, 0, S, S)
-    elseif pose == 'hurt' then
-        love.graphics.draw(imgs.pilot.image, imgs.pilot.quads[4], px, py, 0, S, S)
-    else
+    self:drawPilotAt(ox + PILOT_X * S, oy + PILOT_Y * S, S, function(px, py)
         local busy = self.state == 'suck' or self.state == 'blow'
         local fr = busy and (math.floor(now * 10) % 2 + 1) or 1
         love.graphics.draw(imgs.hold.image, imgs.hold.quads[fr], px, py, 0, S, S)
-    end
+    end)
 end
 
 -- La manguera: del collar al cuello de la boquilla, en curva (sale hacia delante y sube), trozos cada 3 px de arte
@@ -662,16 +572,6 @@ function SS:drawAir(camX, camY)
     end
 end
 
-function SS:drawParts(camX, camY)
-    local t = self.deadTimer
-    if not self.fleeX0 or t > 2.5 then return end
-    for i, p in ipairs(PARTS) do
-        local x = self.fleeX0 + p[1] + p[3] * t
-        local y = self.fleeY0 + p[2] + p[4] * t + PART_G * t * t / 2
-        love.graphics.draw(imgs.parts.image, imgs.parts.quads[i], math.floor(x - camX), math.floor(y - camY),
-            math.floor(p[5] * t * 2) * math.pi / 2, S, S, PART / 2, PART / 2)
-    end
-end
 
 -- Humo: el escape suelta bocanadas al ralentí; ahogado, hollín negro por la boquilla y el escape
 function SS:drawSmoke(ox, oy, camX, camY, now)
@@ -693,7 +593,7 @@ function SS:render(camX, camY)
     local x, y = math.floor(self.x - camX), math.floor(self.y - camY)
     love.graphics.setColor(1, 1, 1, 1)
     if st == 'fleeing' or st == 'dead' then
-        self:drawParts(camX, camY)
+        self:drawFallingParts(imgs.parts, camX, camY)
         local f = math.floor(now * 4) % 2 + 1
         love.graphics.draw(imgs.flee.image, imgs.flee.quads[f], x - FLEE_W / 2 * S, y + (SURF_ROW - CY) * S - 22 * S, 0, S, S)
         return

@@ -46,7 +46,7 @@ local TYPES = { 'enemies/gummy', 'enemies/crabby', 'traps/spikefall', 'traps/glo
                 'mechanisms/balloonfish', 'items/pump',
                 'traps/gasbubble', 'traps/vine', 'traps/sparklamp',   -- (el gas del Pantano, Flappy: 2026-12-21)
                 'traps/swampspit', 'bosses/swampsucker', 'items/mote',
-                'mechanisms/sandstorm', 'traps/sandfall', 'traps/mirage' }   -- (el Desierto, Flappy zona 3: 2026-12-23)
+                'mechanisms/sandstorm', 'traps/sandfall', 'traps/mirage', 'traps/sandshot', 'bosses/sandblaster' }   -- (el Desierto, Flappy zona 3: 2026-12-23)
                           --       -- (el jefe del Pantano, Flappy: Plan 6)
                     -- (el pez globo que se monta y su inflador: 2026-12-21)
                   -- (el agujero que se congela y la Campana del Eco: 2026-12-20) (el vacío: 2026-12-19) (la sombra del monstruo, la Mente del Espejo: 2026-12-18)   -- (la llave, el bloque de pinchos y la tubería: 2026-12-16)
