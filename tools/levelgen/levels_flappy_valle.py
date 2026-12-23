@@ -32,7 +32,7 @@ s = Course()
 # A bienvenida: 5 pilares cada 8, alturas tranquilas; dos cargas y la jaula fácil de siempre (fila 3, justo encima)
 a = s.pillars(8, [(4, 4), (5, 4), (4, 4), (3, 4), (4, 4)])
 s.mid('flapcharge', a[1]); s.mid('flapcharge', a[3])
-s.cage(a[2][0] + 4, 3, 1, 'shield', legacy=8)
+s.cage(a[2][0] + 4, 3, 1, 'none', legacy=8)
 # B escalera: cada 6, el hueco sube de 2 en 2 hasta arriba del todo, baja hasta abajo y vuelve a subir
 b = s.pillars(6, [(6, 4), (4, 4), (2, 4), (2, 4), (4, 4), (6, 4), (7, 4), (5, 4), (3, 4)])
 s.mid('flapcharge', b[2]); s.mid('apple', b[4]); s.mid('flapcharge', b[6])
@@ -44,7 +44,7 @@ s.mid('flapcharge', c[6])
 #   arriba del hueco anterior (la ráfaga atraviesa los pilares) y luego hay que bajar
 d = s.pillars(6, [(3, 4), (3, 4), (6, 4)])
 s.mid('flapcharge', d[0])
-s.cage(d[2][0], 2, 1, 'small')
+s.cage(d[2][0], 2, 1, 'none')
 # E huecos de 3: cada 7, saltos de 2-3 filas
 s.skip(2)
 e = s.pillars(7, [(5, 3), (3, 3), (6, 3), (4, 3), (2, 3), (5, 3), (7, 3), (4, 3)])
@@ -72,7 +72,7 @@ s.mid('flapcharge', a[0]); s.mid('flapcharge', a[3])
 #   rompió el muro y se quedó sin carga para la jaula). Debajo, la ruta de los huecos
 b = s.pillars(7, [(3, 3), (5, 3), (3, 3)])          # (el 3º, alto: desde su hueco se entra en la galería)
 s.mid('flapcharge', b[0])
-s.cage(b[0][0] + 4, 2, 2, 'heart', legacy=11)
+s.cage(b[0][0] + 4, 2, 2, 'none', legacy=11)
 s.mid('flapcharge', b[1]); s.mid('flapcharge', b[2])
 G0 = b[2][0] + 4
 G1 = G0 + 12
@@ -81,7 +81,7 @@ ge, gs, ga = tunnel(G0, G1, under, min_charge=2, floor=5)
 s.ents += ge; s.solids += gs; s.air += ga
 s.slalom(G0 + 3, G1 - 1)                             # (tocones alternos: la ruta de la jaula no es más fácil que la de abajo)
 s.put('flapcharge', G0 + 2, 3)
-s.cage(G0 + 8, 2, 1, 'magnet_points', legacy=10)
+s.cage(G0 + 8, 2, 1, 'none', legacy=10)
 s.put('flapcharge', G1 - 1, 3)
 s.c = G1 + 5
 # C el cañón: 20 columnas de pasillo de 3 que serpentea (cuestas de una fila cada dos o tres columnas)
@@ -156,7 +156,7 @@ e = s.pillars(6, [(5, 3), (4, 3), (5, 3), (4, 3)])
 for k in range(3):
     s.launcher(e[k][0] + 3)
 s.mid('flapcharge', e[0]); s.mid('flapcharge', e[1])
-s.cage(e[3][0], 10, 1, 'shield')
+s.cage(e[3][0], 10, 1, 'none')
 # F la cornisa del Malvado: piedra en la fila 5. Abajo, huecos de 3 con dos lanzarredes (fila 10; las redes paran en
 #   la piedra); arriba, sin redes pero con estalactitas de una fila (filas 2-4 libres: 130 px para el centro del
 #   monstruo, un aleteo sube 75) alternas con tocones sobre la piedra (las dos cosas obligan a subir y bajar) y una carga
@@ -190,7 +190,7 @@ s.mid('flapcharge', q[6])
 #   bajo, en la fila 3 (subir, disparar y bajar a la fila 8 en 4 columnas)
 k = s.pillars(5, [(2, 3), (4, 2), (6, 3), (8, 2), (6, 3), (4, 2), (2, 3)])
 s.mid('flapcharge', k[1]); s.mid('flapcharge', k[2])
-s.cage(k[3][0], 3, 2, 'magnet_all')
+s.cage(k[3][0], 3, 2, 'none')
 s.skip(1)
 # J el final: agujas y lanzarredes entre ellas
 j = s.at([(s.c, 4, 3), (s.c + 5, 7, 3), (s.c + 11, 3, 3), (s.c + 16, 6, 2), (s.c + 22, 3, 3), (s.c + 27, 5, 2),

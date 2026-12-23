@@ -216,7 +216,7 @@ Projects 2 (online unlock rules) and 3 (online Flappy) come after.
 
 ## Plans
 
-**The user, 2026-11-08:** the first boss is the Net-Copter (Redcóptero) as proposed in [flappy-plan-5-netcopter](flappy-plan-5-netcopter.md). `tuffi` is the FINAL battle's theme (it may be reworked later with Evil Monster motifs); until Flappy bosses have music of their own, they all use it.
+**The user, 2026-11-08:** the first boss is the Net-Copter (Redcóptero) as proposed in [flappy-plan-5-netcopter](flappy-plan-5-netcopter.md). `tuffi` is the FINAL battle's theme (it may be reworked later with Evil Monster motifs); until Flappy bosses have music of their own, they all use it. **Since 0.6.19 (the user, 2026-12-22) it is RESERVED for the final Flappy boss:** each zone's boss has its own theme with references to `tuffi`; a new zone's boss needs one too.
 
 One implementation plan per build step, each written (superpowers `writing-plans`) when the step before it is done
 and judged, so it builds on what really exists. Each must leave the game playable and the battery green.

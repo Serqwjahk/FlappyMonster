@@ -62,6 +62,8 @@
     {"id": "decimal", "file": "assets/sounds/flappy/decimal.ogg"},
     {"id": "select", "file": "assets/sounds/ui/select.ogg"},
     {"id": "levelEnter", "file": "assets/sounds/ui/level_enter.wav"},
+    {"id": "merchantTalk", "file": "assets/sounds/ui/merchant_talk.wav", "note": "el mercader de la tienda Flappy: una sílaba · no escuchado aún"},
+    {"id": "shopBell", "file": "assets/sounds/ui/shop_bell.wav", "note": "la campanilla de la tienda Flappy al entrar · no escuchado aún"},
     {"id": "countTick", "file": "assets/sounds/ui/count_tick.wav"},
     {"id": "countGo", "file": "assets/sounds/ui/count_go.wav"},
     {"id": "jump", "file": "assets/sounds/player/jump.ogg", "gain": 0.75, "echo": 0.4, "note": "el usuario: algo menos"},

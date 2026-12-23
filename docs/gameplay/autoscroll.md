@@ -22,6 +22,11 @@ Respawn: `AutoScroll.respawnPoint(level)` (lowest safe ground near the window
 centre; in a Flappy level, in the air at a third of the window: `Level:flightSpot`) — set `pa.spawnX/Y` right before
 `pa:respawn()` (SP + server). A Flappy boss stage sets `endCol` to its boss zone's last column: the window stops over
 the zone ([flappy-campaign § Boss stages](flappy-campaign.md#boss-stages-plan-5)).
+**After the stop there is no way back (0.6.19, the user: "at the end of a level it lets you go back, it should NOT happen,
+and the same for every auto-scroll level"):** the window's left edge stays as a wall (`AutoScroll.arena`; whoever was a little behind
+it, within `margin`, keeps the room they had), the right side is open to walk to the goal, the camera does not go left of it
+(`AutoScroll.cameraFloor`, SP and online client) and whoever dies comes back inside it (`AutoScroll.stopSpawn`). It is derived from
+`sc`, already in the snapshots: same protocol. Harness: `mechanics CASE=camara_sin_vuelta`.
 Camera X = window centre ONLY (never the player: on screens narrower than the
 window it is cropped equally both sides; no lerp), keeps moving while you die. Net: snapshot `sc`,
 client extrapolates with `AutoScroll.clientUpdate`. Race-only (hunt rejects

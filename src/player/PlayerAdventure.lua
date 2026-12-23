@@ -116,6 +116,7 @@ local OUTER_W    = 9  * PLAYER_SCALE * 0.72
 local OUTER_H    = SPRITE_H * 0.78
 local OUTER_YOFF = SPRITE_H / 2 - OUTER_H / 2
 local INNER_W    = OUTER_W * 0.60
+PlayerAdventure.OUTER_W = OUTER_W                 -- (AutoScroll.arena)
 local INNER_H    = OUTER_H * 0.65
 
 -- Hitbox agachado: más baja, misma anchura

@@ -499,7 +499,43 @@ local function run()
         local sh = top()
         local inShop = name(sh) == 'FlappyShopState' and #sh.items == 3 and sh.zone == 1
         local buyOk, cancelOk, poorOk, fullOk, touchOk, backOk = false, false, false, false, false, false
+        local sceneOk, talkOk, fitBad = false, false, {}
         if inShop then
+            -- LA ESCENA (el usuario, 2026-12-22): su música, ni la de los menús ni su fondo; el mercader saluda, con el
+            -- artículo elegido cuenta qué hace, y ← hasta él (sel 0) y ENTER: cuenta algo, cada vez otra cosa
+            local L = require 'src/core/Lang'
+            local MenuScene, scenes = require 'src/ui/menu/MenuScene', 0
+            local draw0 = MenuScene.draw
+            MenuScene.draw = function(...) scenes = scenes + 1; return draw0(...) end
+            wait(0.2)
+            sceneOk = Sound.isMusicPlaying('flappy_shop') and scenes == 0 and sh.speech ~= nil and #sh.speech.text > 0
+            local hello = sh.speech and sh.speech.text
+            press('nav_right', 0.1)
+            local descOk = sh.sel == 2 and sh.speech and sh.speech.text:find(L('powerup.' .. sh.items[2].id .. '.desc'), 1, true) ~= nil and sh.speech.text ~= hello
+            press('nav_left', 0.1); press('nav_left', 0.1)
+            local onHim, said, again = sh.sel == 0, {}, 0
+            for _ = 1, 6 do
+                press('confirm', 0.05); press('confirm', 0.05)     -- (la 1ª acaba la frase que estaba diciendo)
+                local tx = sh.speech and sh.speech.text or ''
+                if said[tx] then again = again + 1 end
+                said[tx] = true
+            end
+            shot('flappy_shop_charla')
+            talkOk = descOk and onHim and again == 0 and sh.confirm == nil and d.wallet == 1000
+            -- todo lo que puede decir cabe en su sitio, en cada idioma y en la pantalla más estrecha
+            resize(960, 720); wait(0.1)
+            local lang0 = L.current()
+            for _, lang in ipairs({ 'es', 'en' }) do
+                L.set(lang)
+                for _, key in ipairs(sh:allLines()) do
+                    local b = sh:_bubble(sh:_lineText(key))
+                    if b.y + b.h > sh:_layout().cards[1].y - 8 or b.x + b.w > WINDOW_W then fitBad[#fitBad + 1] = lang .. ':' .. key end
+                end
+            end
+            L.set(lang0)
+            MenuScene.draw = draw0
+            press('nav_right', 0.1)
+            resize(1280, 720); wait(0.1)
             for _, w in ipairs({ 960, 1600, 1280 }) do resize(w, 720); wait(0.3); shot('flappy_shop_' .. w) end
             -- comprar el 1º (escudo, 300): confirmar y COMPRAR
             press('confirm', 0.1)
@@ -537,6 +573,9 @@ local function run()
             press('back', 0.9)
             backOk = name(top()) == 'FlappyMapState' and top().world == 1 and top().onShop == true
         end
+        check('tienda_escena', sceneOk and talkOk and #fitBad == 0,
+            ('su música, sin el fondo de los menús y saluda=%s; describe lo elegido y charla sin repetirse=%s; frases que no caben: %s'):format(
+             tostring(sceneOk), tostring(talkOk), #fitBad == 0 and 'ninguna' or table.concat(fitBad, ' ')))
         check('tienda', inShop and buyOk and cancelOk and poorOk and fullOk and touchOk and backOk,
             ('mapa → ← → ENTER → tienda=%s; comprar con confirmación (monedero 1000 → 700, guardado)=%s; cancelar=%s; sin puntos: aviso sin gastar=%s; inventario lleno: aviso sin gastar=%s; con el dedo=%s; atrás → mapa con la tienda elegida=%s'):format(
              tostring(inShop), tostring(buyOk), tostring(cancelOk), tostring(poorOk), tostring(fullOk), tostring(touchOk), tostring(backOk)))

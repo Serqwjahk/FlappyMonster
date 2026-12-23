@@ -4,6 +4,7 @@
 --   id      identificador de la zona (su nombre: clave de idioma `flappy.zone.<id>`)
 --   stages  etapas (nombre del archivo de assets/levels sin .json; niveles con "flappy": true), en orden
 --   boss    la etapa del jefe (falta mientras no exista: la zona acaba en su última etapa)
+--   bossPar s de referencia de la etapa del jefe (Score.flight: hasta ahí, el tiempo entero): ~22 s de vuelo + la pelea
 --   food    la COMIDA de la zona (types/items/apple.lua: el aspecto 'auto' en sus etapas)
 --   map     su MAPA (src/states/flappy/FlappyMapState.lua): `art` = prefijo del arte en assets/images/flappy/map/
 --           (<art>_bg, _pillar, _nest-Sheet, _boss-Sheet, _shop-Sheet, _sign: tools/art/ui/make_flappy_map.py)
@@ -20,7 +21,7 @@ Zones.LIST = {
     --   tools/levelgen/levels_flappy_valle.py: 1 aletear, cargas y comida; 2 jaulas y muros; 3 el lanzarredes) y su
     --   jefe, el Redcóptero (Plan 5: types/bosses/netcopter.lua)
     { id = 'valle', stages = { 'valle_pilares_1', 'valle_pilares_2', 'valle_pilares_3' }, boss = 'valle_redcoptero',
-      food = 'valle',
+      food = 'valle', bossPar = 75,
       map = { art = 'valle', music = 'map_flappy', shop = { 0.08, 0.60 },
               at = { valle_pilares_1 = { 0.27, 0.52 }, valle_pilares_2 = { 0.46, 0.38 }, valle_pilares_3 = { 0.66, 0.50 },
                      valle_redcoptero = { 0.88, 0.44 } } } },
@@ -28,7 +29,7 @@ Zones.LIST = {
     --   que te suben (tools/levelgen/levels_flappy_pantano.py) y su jefe, el Chupaciénagas (types/bosses/swampsucker.lua);
     --   comida, una seta; mapa, tools/art/ui/make_flappy_map_swamp.py; música, tools/music/pantano.py
     { id = 'pantano', stages = { 'pantano_1', 'pantano_2', 'pantano_3' }, boss = 'pantano_chupacienagas',
-      food = 'pantano',
+      food = 'pantano', bossPar = 90,
       map = { art = 'pantano', music = 'map_flappy_pantano', shop = { 0.08, 0.58 },
               at = { pantano_1 = { 0.27, 0.48 }, pantano_2 = { 0.47, 0.56 }, pantano_3 = { 0.66, 0.40 },
                      pantano_chupacienagas = { 0.87, 0.50 } } } },

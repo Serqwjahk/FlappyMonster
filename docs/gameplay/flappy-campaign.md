@@ -17,7 +17,8 @@ Plans 4–7 (roadmap: [flappy-prequel § Plans](../design/flappy-prequel.md#plan
 | `src/flappy/FlappySave.lua` | slots `flappy1..3.sav` (separate from Adventure's `story<n>.sav`), `DIFFICULTIES` |
 | `src/flappy/FlappyRun.lua` | the open slot: RunCore + `complete` (score, the WALLET; the last stage of the last zone → `Campaign.finished`), `buy` (the shop) and `gameOver` (back to the start of the zone) |
 | `src/flappy/Shops.lua` | the zone SHOPS as data: `LIST[zoneId] = { { id, price }, ... }`, `forZone(z)` |
-| `src/states/flappy/FlappyShopState.lua` | a zone's shop (`flappy_shop { zone = z }`, back to `flappy_map { shop = true }`) |
+| `src/states/flappy/FlappyShopState.lua` | a zone's shop, a scene INSIDE the merchant's stall ([§ The shop](#the-shop-0619); `flappy_shop { zone = z }`, back to `flappy_map { shop = true }`) |
+| `tools/art/ui/make_flappy_shop.py` | its art, `assets/images/flappy/shop/` |
 | `src/story/RunCore.lua` | progress rules SHARED with the story (`Run.lua`): open / save / state / frontier / setLives / score / restartWorld |
 | `src/core/SaveFile.lua` | save files as Lua tables with a `.bak` copy (shared with `Save.lua`) |
 | `src/story/Campaigns.lua` | per-campaign descriptors (`story`, `flappy`) read by the slot screen and CONTINUE |
@@ -39,10 +40,46 @@ playTime, points, gameOvers, rescued, inventory, wallet }` (version 4; [save-dat
 the finished stage's points (`summary.points`, with the difficulty's `scoreMult`) plus the grade reward's points to it;
 leaving halfway and Game Over never touch it (rule 7); buying lowers only the wallet, never `points` or `best`. Each
 zone's shop (`Shops.LIST`, keyed by zone id: the Valley sells `shield` 300, `heart` 400, `magnet_points` 250; the Swamp, since 0.5.343, `strength` 450, `small` 350, `magnet_items` 300 — Claude's call, not judged by the user) is the
-`flappy_shop` screen: one card per item (icon, name, price, owned of 3), unaffordable ones greyed; ENTER / a tap on the
+`flappy_shop` screen: the items on the merchant's counter, each with its tag (name, price, owned of 3), unaffordable ones greyed; ENTER / a tap on the
 selected card asks BUY / CANCEL; `FlappyRun.buy(id, price)` → `'ok'` (spends and saves at once) | `'poor'` | `'full'` |
 `'type_full'` (nothing spent, a notice). Refusals are noticed before the confirmation. The map's merchant nest opens it
 and BACK returns to the map with the shop selected.
+
+## Grades (0.6.19)
+
+A Flappy stage scrolls by itself, so the story's weights (time against a par by width, kills, stars) gave their points
+away: almost every run was an S. `Score.flight(st)` has its own, used by `FlappyRun.rate`:
+
+| Stage | Points | Boss stage | Points |
+|---|---|---|---|
+| Hits taken | 35, −1/7 each | Hits taken | 40, −1/8 each |
+| Lives lost | 20, −1/2 each | Lives lost | 25, −1/3 each |
+| Caged flappies freed | 25, in proportion | Time | 35 against `bossPar`, 0 at double |
+| Items picked up | 20, full at 75 % of them | | |
+
+`Zones.LIST[z].bossPar` = 75 s in the Valley, 90 s in the Swamp (Claude's call). Same letters as the story (S ≥ 95). So a perfect stage is 100, one hit
+95 (S), one cage left behind 92 (A), a sloppy run C or D. The results screen shows those rows (`FlappyRun.resultRows`:
+hits, lives, cages, items; the boss: hits, lives, time).
+
+**Old grades:** a `best` entry carries the version of the rules it was graded with (`rv`, `FlappyRun.RATE_V` = 2). Finishing
+a stage again replaces a grade of older rules even if the new one is lower; the grade reward already given is not given
+twice. `RunCore` only knows the optional hook `R.rate(id, result)`: the story does not use it.
+
+## The shop (0.6.19)
+
+A scene, not a menu: the player is inside the merchant's stall, the SAME one in every zone, with its own music
+(`flappy_shop`, "Trato Hecho"). Through the round window the zone's map background is seen (`<art>_bg.png`), so a new zone needs no
+shop art. The room is 288 art px wide at ×6, centred: 960 px of width show its 160 middle ones; wider than 1728 it repeats.
+
+- **The merchant talks** in a bubble, letter by letter, with his voice (`merchantTalk`): he greets (his first meeting has its own
+  line, `shopMet` in the slot), says what the chosen item does (`powerup.<id>.desc`), comments on purchases and refusals,
+  and tells things when talked to or after 14 s without input. No story is repeated until all of the zone's have been told.
+- **To add a line:** a row `shop.talk.<n>` (or `shop.talk.<zone id>.<n>`, `shop.hello.<n>`, `shop.thanks.<n>`) in the translations and
+  its count in `LINES` (`FlappyShopState.lua`). `menu_flow` checks that every line fits above the items at 960 px, in every language.
+- **Input:** ← → (or ↑ ↓) along the counter, the merchant to the left of the first item (`sel = 0`); ENTER buys, or talks to him (halfway
+  through a sentence it completes it). Touch: an item selects it, again buys; the merchant talks.
+- Art: `room`, `counter`, `merchant-Sheet` (30x30 ×6: idle, blink, talk, show, happy, sad), `sack`, `bubble`, `bubble_tail`, `tag`.
+- Sounds: `shopBell` on entering, `merchantTalk` (`tools/sounds/ui.py`).
 
 ## The zone map (Plan 5b)
 
@@ -118,7 +155,8 @@ while Adventure is locked, its saves do not count.
   it (`rescuedNow`), less is absorbed. `AdventureState` returns `result.rescued` (placement indices) only when the stage
   is FINISHED; `FlappyRun.complete` stores `rescued[stage]`; replays pass `rescued` and those cages are empty. The map
   card shows "Flappies freed n/m". What freeing ALL of them gives is still PENDING (the user); each one will give a
-  power-up: its `gift`, given when the stage is finished ([powerups](powerups.md), Plan 4b, 0.5.172).
+  power-up: its `gift`, given when the stage is finished ([powerups](powerups.md), Plan 4b, 0.5.172). Since 0.6.19 only
+  ONE cage per stage has a gift — the one that needs the most charge —; the rest are `none` (the default).
 - **The cage's look and prompt (0.5.196):** art from `tools/art/items/make_cage.py` in `assets/images/items/cage/`:
   `cage-Sheet.png` (23x24 ×4 = 92x96 px: closed with the padlock on the door's latch · open, the door swung out),
   `flappies-Sheet.png` (one row per VARIANT, 9x16 frames: arms down · arms up — the monster's own body, box head with
@@ -229,7 +267,7 @@ the camera; once the boss is beaten the zone opens and the player flies on to th
 Inside the fight the boss director (`bossdrops`) hands out charges / food. Dying in the fight respawns IN THE AIR in
 the zone's left third (`BossZones.respawnPoint` → `Level:flightSpot`, the same rule as the auto-scroll's Flappy respawn):
 falling out of the bottom edge would cost 1 HP. `valle_redcoptero`: pillars at columns 18-60 (3 charges, 1 food), zone
-66-85 with the `netcopter` at (81, 5) and music `tuffi`, finish at column 93, the Valley sky (`background: valley`).
+66-85 with the `netcopter` at (81, 5) and music `netcopter_boss`, finish at column 93, the Valley sky (`background: valley`).
 No floor, like every Flappy stage since Plan 5d (before: grass on the last row, `floor=H`, after the user's "too high"
 of 2026-11-08). 11 rows is the most the fixed 720-px camera shows whole.
 
@@ -297,11 +335,20 @@ the air inside the zone with full HP), `touch_layout` (`especial`), `menu_flow` 
   Plan 5d decisions: no floor row in any Flappy level; one generic bottom-edge rule; mounts are solid tiles; the
   bomb bursts at the zone bottom; the hover is generic in the flight code; the sign's text is translated and drawn with
   the game's font. All art and the music are provisional until the user judges them.
+- 2026-12-22 (0.6.19), the user after playing both zones: (1) rewards "incredibly unbalanced": stages last a bit over a minute and
+  the target was over three, "the same with points and enemies, so you almost always get a pure S" -> grades of their own;
+  (2) "rescued flappies give far too many items (...) it would be too broken" -> one gift per stage; (4) at the end of a stage it let you
+  go back, "it must NOT happen, and the same for every auto-scroll level" -> [autoscroll](autoscroll.md); (5) entering the shop
+  switched to the menu's music and background -> the shop scene, their proposal ("inside the seller's establishment, the stall, the flappy
+  seller and his items, even with generic shop music for every zone, and that he can comment or tell you things");
+  (6) "the current boss music should be the FINAL theme (...) the zone bosses must each have a different theme with references to
+  tuffi" -> `netcopter_boss`, `swampsucker_boss`. Weights, `bossPar`, which cage keeps its gift and the merchant's lines are Claude's calls,
+  not judged yet.
 - 2026-11-08, the user: approved the Plan 5b proposal (Valley look, 3 stages, map, shop + wallet) unchanged.
 - Plan 5b: the grade-reward points also enter the wallet; replaying a finished stage adds its points again (farming
   is allowed, prices are high) - FLAGGED for the user to confirm. All 5b art (sky, map, merchant, net-launcher) is
   provisional until the user plays it.
-- 2026-11-08, the user: the first boss is the Net-Copter as proposed; `tuffi` music for all Flappy bosses for now
+- 2026-11-08, the user: the first boss is the Net-Copter as proposed; `tuffi` music for all Flappy bosses for now (until 0.6.19: now each has its own and `tuffi` waits for the final one)
   (details in [netcopter](../bosses/netcopter.md#history)).
 - 2026-11-07, the user: FLAPPY first in the main menu, CONTINUE = the last mode played, Free Play only in the debug menu.
 - Plan 5b: inserting `valle_pilares_3` before the boss means an old slot with stages 1-2 done must clear stage 3 before the boss; no data is lost and a beaten boss stays done.
@@ -358,5 +405,5 @@ on the ledge, lamps and vines in the lower gallery (see the rule in [The Valley'
 ### The Swamp's boss stage (0.5.342)
 
 `pantano_chupacienagas` (zone 2's `boss`; generator `tools/levelgen/levels_flappy_pantano_boss.py`): a run-up of 7 trunk gaps with 3 charges, an
-apple and 2 vents, then the `swampsucker` arena (music `tuffi`) with 2 more vents feeding it gas. `flappy_campaign zonas` checks it as a boss node of the
+apple and 2 vents, then the `swampsucker` arena (music `swampsucker_boss`) with 2 more vents feeding it gas. `flappy_campaign zonas` checks it as a boss node of the
 pending zone (zone, boss inside, no cage needed). The fight: [swampsucker](../bosses/swampsucker.md).

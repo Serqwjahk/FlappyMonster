@@ -215,6 +215,7 @@ function FlappyMapState:_play()
             FlappyRun.data.world, FlappyRun.data.node = nw, nk
             FlappyRun.save()
             gStateMachine:change('story_results', { level = id, result = result, summary = summary, color = COLOR,
+                                                    rows = FlappyRun.resultRows(id, result, summary),
                                                     returnTo = 'flappy_map', map = { world = nw, node = nk, cleared = node, clearedWorld = world, notice = notice } })
         end,
     }, p.x, p.y - 8 * S, { style = 'level' })

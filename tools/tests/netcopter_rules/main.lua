@@ -381,7 +381,7 @@ function cases.ultima_vida()
 end
 
 -- ── El Redcóptero ────────────────────────────────────────────────────────────────────────────────────────────────
--- Sala Flappy de 36 x 11 (suelo en las filas 10-11), zona de jefe en las columnas 9-28 (toda la altura, música tuffi),
+-- Sala Flappy de 36 x 11 (suelo en las filas 10-11), zona de jefe en las columnas 9-28 (toda la altura, música netcopter_boss),
 -- el jefe en (24, 5) y un jugador volando dentro (12, 5). Pasa la entrada con el controlador de zonas de verdad y
 -- vuelve con la pelea empezada. El jugador NO se mueve solo (se le coloca a mano: si no, caería al suelo)
 local Difficulty = require 'src/core/Difficulty'
@@ -396,7 +396,7 @@ local function fight(diff)
     end
     local level = Level.fromData({ name = 'redcoptero', width = NW, height = H, playerStart = { 3, 5 }, tiles = tiles,
         flappy = true, difficulty = diff,
-        bossZones = { { id = 1, col = 9, row = 1, w = 20, h = 11, music = 'tuffi' } },
+        bossZones = { { id = 1, col = 9, row = 1, w = 20, h = 11, music = 'netcopter_boss' } },
         entities = { { type = 'netcopter', col = 24, row = 5 } } })
     level.difficulty = diff
     Difficulty.bind(level)
@@ -855,7 +855,7 @@ end
 
 function cases.etapa_jefe()
     local level, es, boss, pa, ctrl, z = stageLevel()
-    check('etapa_jefe', boss and z and level.autoScroll and boss.zone == z and z.music == 'tuffi',
+    check('etapa_jefe', boss and z and level.autoScroll and boss.zone == z and z.music == 'netcopter_boss',
         ('el nivel: jefe %s en su zona, música %s'):format(boss and boss.def.name or '-', z and z.music or '-'))
     if not (boss and z) then return end
     local deaths, phase, finished, t = 0, 'pilares', false, 0
@@ -884,7 +884,9 @@ function cases.etapa_jefe()
     check('etapa_jefe', reached and scroll == 'stop' and deaths == 0,
         ('llega a la arena sin morir (%s s), cámara %s, zona en pelea; muertes %d'):format(
         reached and ('%.1f'):format(reached) or 'no', tostring(scroll), deaths))
-    check('etapa_jefe', z.state == 'cleared' and level:arenaAt(pa.x, pa.y) == nil, 'vencido: zona ' .. z.state .. ', sin paredes')
+    local box = level:arenaAt(pa.x, pa.y)
+    check('etapa_jefe', z.state == 'cleared' and (not box or (box.x1 == math.huge and box.x0 <= level.autoScroll.x)),
+        'vencido: zona ' .. z.state .. ', abierta hacia la meta')
     check('etapa_jefe', finished, ('vuela a la derecha y toca la meta (→ onFinish) en %.1f s; x=%.0f'):format(t, pa.x))
     Difficulty.bind(nil)
 end
@@ -1185,6 +1187,29 @@ function cases.risa()
         return shot and not boss:laughing()
     end, ctrl, hold)
     check('risa', frames[1] and frames[2], ('la cabeza sube y baja: cuadros %s %s'):format(tostring(frames[1]), tostring(frames[2])))
+    -- las PIEZAS son las del Espejo (el usuario, 2026-12-22): cabeza arriba con los brazos ABAJO, cabeza abajo con los
+    -- brazos ARRIBA, y los ojos de alegría sueltos, uno a cada lado; suena una carcajada cada vez que baja la cabeza
+    local EM = require 'src/world/entities/base/EvilMonster'
+    local sheet = love.image.newImageData('assets/images/bosses/netcopter/pilot_laugh-Sheet.png')
+    local same = sheet:getWidth() == 36
+    for i, name in ipairs({ 'Body_ArmsDown', 'Body_ArmsUp', 'Head_Up', 'Head_Down' }) do
+        local m = love.image.newImageData('assets/images/bosses/mirror/' .. name .. '.png')
+        for y = 0, 15 do for x = 0, 8 do
+            if same and (select(4, sheet:getPixel((i - 1) * 9 + x, y)) > 0) ~= (select(4, m:getPixel(x, y)) > 0) then same = false end
+        end end
+    end
+    check('risa', same, 'las piezas (brazos abajo, brazos arriba, cabeza arriba, cabeza abajo) son las del Espejo')
+    local bA, hA = EM.laughParts(0)
+    local bB, hB = EM.laughParts(EM.LAUGH_FRAME * 1.5)
+    check('risa', bA == 1 and hA == 3 and bB == 2 and hB == 4, ('cuadro A: brazos %d, cabeza %d; cuadro B: brazos %d, cabeza %d'):format(bA, hA, bB, hB))
+    local _, _, b2, p2 = fight(nil)
+    b2.bombT, b2.netT = 99, 99
+    local ha, play = 0, Sound.play
+    Sound.play = function(n) if n == 'mirrorLaugh' then ha = ha + 1 end end
+    b2:onPlayerDeath(p2)
+    for _ = 1, 90 do b2:update(DT, b2.levelRef) end
+    Sound.play = play
+    check('risa', ha == 4, ('carcajadas en una risa de %.1f s: %d'):format(b2.T and b2.T.LAUGH_DEATH or 0, ha))
     check('risa', shot and states.aim_net and not boss:laughing() and boss:isActive(),
         ('la pelea sigue: red disparada %s, apunta %s, activo %s'):format(tostring(shot), tostring(states.aim_net), tostring(boss:isActive())))
 end

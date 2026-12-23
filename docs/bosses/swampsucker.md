@@ -19,7 +19,7 @@ Try it: Free Play → FLAPPY tab → `pantano_chupacienagas`, or `love . --edito
 | `src/world/systems/Pull.lua` | the generic PULL: what sucks or blows (see below) |
 | `tools/art/bosses/make_swampsucker.py` | art (`--apply` → `assets/images/bosses/swampsucker/`, all ×6; preview with the Swamp sky) |
 | `tools/sounds/swampsucker.py` | its 11 sounds (`--apply` → `assets/sounds/bosses/swampsucker/`) |
-| `tools/levelgen/arenas/SwampsuckerArena.json` | test arena: 40x11 Flappy with mud, zone columns 17-36, music `tuffi`, Swamp sky, two gas vents; by `make_swampsucker_arena.py` |
+| `tools/levelgen/arenas/SwampsuckerArena.json` | test arena: 40x11 Flappy with mud, zone columns 17-36, music `swampsucker_boss`, Swamp sky, two gas vents; by `make_swampsucker_arena.py` |
 | `assets/levels/pantano_chupacienagas.json` | its campaign stage (zone 2's `boss`), by `tools/levelgen/levels_flappy_pantano_boss.py`: 7 trunk gaps, 3 charges, an apple and 2 vents in the run-up, then the arena with 2 more vents |
 
 Art (`assets/images/bosses/swampsucker/`, all ×6, facing LEFT; frame size, frames):
@@ -36,7 +36,7 @@ Art (`assets/images/bosses/swampsucker/`, all ×6, facing LEFT; frame size, fram
 | `parts` | 16x16 ×4 | tank, nozzle, bag rag, gauge: the pieces that fall on defeat |
 | `pilot_flee-Sheet` | 40x26 ×2 | the escape paddling half a log with the nozzle |
 
-Its laughing, angry and hurt poses, the joy eyes, smoke puffs and sparks are the Net-Copter's
+Its laugh ([netcopter § The fight](netcopter.md#the-fight), `base/EvilMonster.lua`), its angry and hurt poses, the joy eyes, smoke puffs and sparks are the Net-Copter's
 (`assets/images/bosses/netcopter/`). Anchors in the 56x40 machine frame (its centre = the entity's x, y): raft y 32..39
 (row 36 at the mud surface), tank (24, 12) 20x20, bag (38, 8), hose collar (22, 24), pilot (12, 16). The machine, the bag
 and the pilot are mirrored around x when it faces right; the hose and the nozzle are drawn in the world.
@@ -51,6 +51,9 @@ fleeing → dead`.
   `HOLD` s (10, 8 in phase 2; the first 8-11 by `rollStart`), then CROSSES (`cross`, 2.6 s, smooth, no attacks) and turns
   halfway. The NOZZLE follows the nearest player's height with a lag (`LAG` 0.8 / 0.5 s), always in front of the raft,
   between 1.2 tiles under the top and 0.9 tiles over the mud.
+- **Room to get round it (0.6.19):** the nozzle only follows a player IN FRONT of it (`T.AHEAD` 1.5 tiles). With everyone behind,
+  while crossing and while choking it RESTS low over the mud (`SS:resting`, `REST_UP`, `REST_LAG`), which leaves the way over the machine
+  open. Hiding behind is not a refuge: after `BEHIND_T` 4 s it crosses early and turns.
 - **Suck** (`suck_warn` 0.8 s: the motor revs, the nozzle shakes; then `suck` 3 s): a PULL towards the mouth —
   `Pull.mouth`, 230 px/s at the mouth falling to 0 at 9 tiles (√ curve), only in front of it — always weaker than flying
   (330). Gas BUBBLES get more (×1.6, 14 tiles): there is always gas to swallow. A bubble that reaches the mouth (0.8
@@ -70,7 +73,7 @@ fleeing → dead`.
   Spits splat on pillars, solids, the mud and the zone's sides.
 - **Contact:** the nozzle −1 (pushed forwards; not while choking); the CABIN — the tank and the pilot — −1 and a push.
   The bag and the raft do nothing. Never stomped (`interact` → nil).
-- **Intro** (3.5 s): the raft drifts in from the right, the motor coughs and starts (`cough`, `suckRev`), the nozzle
+- **Intro** (4 s): the raft drifts in from the right, the motor coughs and starts (`cough`, `suckRev`), the nozzle
   rises, the Evil Monster laughs.
 - **Defeat:** explosions (`dying_hold`), spits and falling bombs are spent, the tank, nozzle, bag rag and gauge fall into
   the mud and the Evil Monster FLEES right paddling half a log (`fleeing`); the zone is cleared. No death sprite.
@@ -92,7 +95,7 @@ The `bossdrops` director gives charges and food as in every Flappy boss fight.
 
 - `run.sh swampsucker_rules` (`CASE=name`): `vida`, `tiron`, `traga`, `chapa`, `enciende` (incl. one hit per choke),
   `boquilla`, `devuelta`, `explosion`, `soplar`, `plasta` (incl. heavy flight), `tronco`, `contacto`, `fase2`, `huye`,
-  `paquete`, `risa`, `cruza`, `etapa_jefe` (a simple pilot reaches the arena on the real stage without dying, the forced
+  `paquete`, `risa`, `rodear` (the nozzle rests with the player behind, one can fly over it, and it crosses if one stays there), `cruza`, `etapa_jefe` (a simple pilot reaches the arena on the real stage without dying, the forced
   win opens the walls, the goal is reached).
 - `run.sh boss_intro LEVEL=assets/levels/pantano_chupacienagas.json SECS=40` (order, frozen, silence, sounds, respawns).
 - `run.sh boss_frames LEVEL=assets/levels/pantano_chupacienagas.json FX=1 ZONE=1 HOVER=1 STATES=intro,idle,suck_warn,suck,choke,dying_hold,fleeing`
@@ -117,5 +120,9 @@ Numbers live in `T`. A new fire source only needs to call `damage(n, kind)` with
 - The minion id is `swampspit` (the design called it `mudblob`): one type for the blob and the log.
 
 ## History
+
+- 0.6.19, the user: "the vacuum's mouth, always following the monster, makes it impossible, if it ends up behind, to get in front or to
+  manoeuvre around the machine, which is awkward and somewhat unfair" -> the nozzle rests while nobody is in front of it. And the
+  Evil Monster's laugh is animated like the Mirror's; its own theme `swampsucker_boss`.
 
 - 0.5.342: first version (art approved by the user from the preview). The user played it: "todo ok".

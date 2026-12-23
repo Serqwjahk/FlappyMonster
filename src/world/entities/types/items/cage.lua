@@ -3,7 +3,7 @@
 -- no llega, la jaula aguanta y para la ráfaga). Libre, sale volando a casa (por magia: sin alas).
 -- Estados: 'closed' · 'open' (liberado AHORA: `rescuedNow`, que AdventureState junta al TERMINAR la etapa en
 -- `result.rescued`; FlappyRun lo guarda — golden rule 7 —) · 'empty' (`freed`: liberado en una partida ya terminada).
--- Cada uno REGALA un power-up (`gift`, docs/design/powerups.md) al terminar la etapa: src/flappy/FlappyRun.lua.
+-- Algunos REGALAN un power-up (`gift`, docs/design/powerups.md) al terminar la etapa: src/flappy/FlappyRun.lua.
 -- Arte (0.5.196, más grande y con un flappy distinto en cada jaula): assets/images/items/cage/ (tools/art/items/
 -- make_cage.py): cage-Sheet (23x24: cerrada · abierta), flappies-Sheet (9x16: una fila por variante, brazos abajo ·
 -- arriba; el cuerpo del monstruo con otros colores y detalles), lamp (las luces de la carga que pide, en la base).
@@ -170,13 +170,13 @@ return {
     props = {
         { key = 'minCharge', kind = 'int', label = 'Carga mínima', group = 'Jaula', default = 1, min = 1, max = 5, step = 1,
           help = 'Potencia del ataque especial que hace falta para abrirla (1..5)' },
-        { key = 'gift', kind = 'enum', label = 'Regala', group = 'Jaula', default = 'shield', options = (function()
-              local o = {}
+        { key = 'gift', kind = 'enum', label = 'Regala', group = 'Jaula', default = 'none', options = (function()
+              local o = { { value = 'none', label = 'nada' } }
               for _, p in ipairs(require('src/world/powerups/Powerups').forMode('flappy')) do
                   o[#o + 1] = { value = p.id, label = p.id }
               end
               return o
-          end)(), help = 'El power-up que da al liberarlo (al terminar la etapa, una vez por partida)' },
+          end)(), help = 'El power-up que da al liberarlo (al terminar la etapa, una vez por partida). En la campaña, solo una jaula por etapa: la que más carga pide' },
         { key = 'look', kind = 'int', label = 'Flappy', group = 'Jaula', default = 0, min = 0, max = 8, step = 1,
           help = 'Qué flappy va dentro: 0 = según su casilla (cada jaula uno distinto), 1..8 = ese' },
     },

@@ -339,7 +339,7 @@ function OnlineAdventureState:_updateCamera(dt)
     targetY = targetY + CameraLook.offset(self._look, me, dt, lookOn)
     targetX = targetX + CameraLook.lead(self._look, me, dt, lookOn)
 
-    targetX = math.max(0, math.min(self.level.widthPx  - WINDOW_W, targetX))
+    targetX = math.max(AutoScroll.cameraFloor(self.level), math.min(self.level.widthPx  - WINDOW_W, targetX))
     targetY = math.max(0, math.min(self.level:viewMaxY(followY), targetY))
     -- Dentro de una zona de jefe (o cayendo por debajo de ella en plena
     -- pelea) la cámara se queda fija en ella; también para el espectador

@@ -4,7 +4,7 @@
 # online_boss; docs/bosses/netcopter.md). Hasta el Plan 5d se editaba a mano; ahora sale de aquí: una sala Flappy de 40 x
 # 11 SIN SUELO (como las etapas: los pilares de abajo llegan al borde de abajo; caer por él quita 1 y bota), con el fondo
 # del Valle (`valley`), un pilar colgando del techo (columna 9, filas 1-3), otro que sube desde abajo (columna 13, filas
-# 8-11), la zona del jefe (columnas 17-36, toda la altura, música tuffi) y el Redcóptero en (32, 5). Escribe SOLO ese
+# 8-11), la zona del jefe (columnas 17-36, toda la altura, música netcopter_boss) y el Redcóptero en (32, 5). Escribe SOLO ese
 # archivo.
 #   python3 tools/levelgen/arenas/make_netcopter_arena.py
 import json, os, sys
@@ -27,7 +27,7 @@ lvl = [
     ('playerStart', [3, 5]),
     ('tiles', tiles),
     ('entities', [flappy_lib.ent('netcopter', 32, 5)]),
-    ('bossZones', [{"id": 1, "col": 17, "row": 1, "w": 20, "h": H, "music": "tuffi"}]),
+    ('bossZones', [{"id": 1, "col": 17, "row": 1, "w": 20, "h": H, "music": "netcopter_boss"}]),
     ('music', 'flappy'),
     ('flappy', True),
     ('background', 'valley'),

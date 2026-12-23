@@ -46,6 +46,34 @@ function Score.level(st)
     return { rating = rating, grade = Score.grade(rating), parts = parts }
 end
 
+-- CAMPAÑA FLAPPY (el usuario, 2026-12-22: "casi siempre se saca pura S"): la cámara automática pone el tiempo y en las
+-- etapas no hay enemigos ni estrellas — con el reparto de arriba, 65 de los 100 puntos salían solos —. Cuenta:
+--   ETAPA     golpes 35 (-1/7 cada uno) · vidas 20 (-1/2 cada una) · flappies liberados 25 (los de antes también) ·
+--             recogido 20 (cargas y comida: entero con FLIGHT_ITEMS de lo que hay; hay ramas que se excluyen)
+--   JEFE      golpes 40 (-1/8 cada uno) · vidas 25 (-1/3 cada una) · tiempo 35 (entero hasta su `par` — bossPar en
+--             src/flappy/Zones.lua —; baja hasta 0 al doble)
+-- stats: { boss, hits, deaths, freed, cages, items, itemsTotal, time, par }
+Score.FLIGHT_WEIGHTS = { hits = 35, lives = 20, cages = 25, items = 20 }
+Score.FLIGHT_BOSS_WEIGHTS = { hits = 40, lives = 25, time = 35 }
+Score.FLIGHT_ITEMS = 0.75
+function Score.flight(st)
+    local parts
+    if st.boss then
+        local W, par = Score.FLIGHT_BOSS_WEIGHTS, st.par or 90
+        parts = { hits = W.hits * clamp(1 - (st.hits or 0) / 8), lives = W.lives * clamp(1 - (st.deaths or 0) / 3),
+                  time = W.time * clamp(1 - ((st.time or 0) - par) / par) }
+    else
+        local W = Score.FLIGHT_WEIGHTS
+        local function share(n, total, full) return (total or 0) > 0 and clamp((n or 0) / (total * full)) or 1 end
+        parts = { hits = W.hits * clamp(1 - (st.hits or 0) / 7), lives = W.lives * clamp(1 - (st.deaths or 0) / 2),
+                  cages = W.cages * share(st.freed, st.cages, 1), items = W.items * share(st.items, st.itemsTotal, Score.FLIGHT_ITEMS) }
+    end
+    local total = 0
+    for _, v in pairs(parts) do total = total + v end
+    local rating = math.floor(total + 0.5)
+    return { rating = rating, grade = Score.grade(rating), parts = parts }
+end
+
 -- BONUS (Rey de la Colina contra el bot): la misma idea con otro reparto.
 --   duelo     50   × tus puntos / (BONUS_LEAD × los del bot): doblarle = entero
 --   objetos   15   × los cogidos de los que hay (sin objetos: entero)

@@ -71,6 +71,7 @@ the diff before committing anything they write.
   `valle_pillar`, `valle_nest-Sheet`, `valle_boss-Sheet`, `valle_shop-Sheet`; it imports `make_valley_sky.py` for the
   background). Preview in `FlappyMonster_pruebas/valle/mapa_*.png`; `--apply` skips existing files, `--apply --force`
   rewrites them. Safe to re-run (nothing hand-edited yet: if the user retouches one, drop `--force`).
+- `tools/art/ui/make_flappy_shop.py` (0.6.19): the merchant's stall, `assets/images/flappy/shop/` (`room` 288x120 with the window's hole transparent, `counter`, `merchant-Sheet` 30x30 ×6, `sack`, `bubble`, `bubble_tail`, `tag`), all ×6 but the panels (nine-patch, ×4). Preview `FlappyMonster_pruebas/tienda/arte.png`; `--apply` writes. Not hand-edited.
 - `tools/art/world/make_flappy_pillars.py` (0.5.164): the Flappy PILLAR tile (`pillar.png` body, `pillar_cap.png` cap
   facing up), 16x16 ×4 in the old pipe's colours. Safe to re-run (nothing hand-edited yet).
 - `tools/art/world/make_flappy_swamp.py` (0.5.338): the Swamp's mud, gas bubble, vent, rotten trunk, vine, spark lamp (`world/flappy/`) and trunk

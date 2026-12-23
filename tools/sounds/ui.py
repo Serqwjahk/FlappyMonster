@@ -5,6 +5,9 @@
 #                sobre el monstruo y una campanita que cae al cerrarse
 #   count_tick   la cuenta atrás del principio de cada nivel (3, 2, 1): un "bip" de chip seco
 #   count_go     ¡YA!: el mismo bip una octava más alto, más largo y con un acorde que sube
+#   merchant_talk  la voz del mercader de la tienda Flappy: una sílaba de chip, redonda y corta (el juego la repite mientras
+#                  salen las letras, cada una a su altura)
+#   shop_bell    la campanilla de la puerta al entrar en la tienda: dos toques
 #   python3 tools/sounds/ui.py [nombres...]
 import os, sys
 import numpy as np
@@ -49,7 +52,21 @@ def count_go():
     return mix(*parts)
 
 
-ALL = {'level_enter': level_enter, 'count_tick': count_tick, 'count_go': count_go}
+def merchant_talk():
+    d = 0.075
+    tt = t_(d)
+    f = 430 + 90 * np.sin(np.pi * tt / d)                  # sube y baja un poco: una sílaba
+    ph = np.cumsum(f) / SR
+    tri = (2 / np.pi) * np.arcsin(np.sin(2 * np.pi * ph))
+    sq = np.where(ph % 1.0 < 0.5, 1.0, -1.0) * 0.22
+    return lowpass(tri + sq, 3200) * np.clip(tt / 0.006, 0, 1) * np.clip((d - tt) / 0.03, 0, 1)
+
+
+def shop_bell():
+    return mix(story.tink(2093, 0.5, 0.7), story.tink(2637, 0.4, 0.35), at(story.tink(2093, 0.6, 0.5), 0.13), at(story.tink(3136, 0.5, 0.25), 0.13))
+
+
+ALL = {'merchant_talk': merchant_talk, 'shop_bell': shop_bell, 'level_enter': level_enter, 'count_tick': count_tick, 'count_go': count_go}
 
 if __name__ == '__main__':
     for name in (sys.argv[1:] or list(ALL)):

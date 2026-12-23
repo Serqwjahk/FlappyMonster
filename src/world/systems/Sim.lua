@@ -35,6 +35,7 @@ end
 function Sim.respawnPoint(level, pa)
     local rx, ry = AutoScroll.respawnPoint(level)
     if not rx then rx, ry = BossZones.respawnPoint(level, pa) end
+    if not rx then rx, ry = AutoScroll.stopSpawn(level, pa.spawnX) end      -- (cámara automática ya parada: no se vuelve atrás)
     if rx then pa.spawnX, pa.spawnY = rx, ry end
 end
 

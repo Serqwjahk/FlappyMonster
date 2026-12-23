@@ -31,7 +31,7 @@
   "autoScroll": {"startCol":1,"endCol":91,"speed":200,"width":20,"margin":0.6,"countdown":0},
   "music": "flappy_pantano",
   "flappy": true,
-  "bossZones": [{"id":1,"col":72,"row":1,"w":20,"h":11,"music":"tuffi"}],
+  "bossZones": [{"id":1,"col":72,"row":1,"w":20,"h":11,"music":"swampsucker_boss"}],
   "mud": true,
   "background": "swamp"
 }

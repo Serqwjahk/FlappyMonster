@@ -3,7 +3,7 @@
 The Fortress boss: a ship piloted by the Evil Monster that patrols waypoints and slams down with spikes.
 **File:** `src/world/entities/types/bosses/miniboss1.lua`. **Art:** `assets/images/bosses/miniboss1/`.
 **Level:** `fortaleza_malvada` (with a boss-controlled flood); test arena `tools/levelgen/arenas/MiniBossArena.json`.
-**Music:** `evil_ship_boss`. **Harnesses:** `boss_sim`, `boss_intro`, `online_boss LEVEL=tools/tests/online_boss/fortaleza_flood.json`.
+**Music:** `evil_monster_boss` in the story since 0.6.19 (the user: remix the Evil Monster's fight theme with references to `tuffi`); the original `evil_ship_boss` stays in the catalog and is `BossZones.DEFAULT_MUSIC`. **Harnesses:** `boss_sim`, `boss_intro`, `online_boss LEVEL=tools/tests/online_boss/fortaleza_flood.json`.
 
 ## Behaviour
 

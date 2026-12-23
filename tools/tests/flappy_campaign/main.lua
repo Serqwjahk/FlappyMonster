@@ -12,6 +12,8 @@
 --              de piedra (cornisa, túnel, galería de arriba o de abajo) la banda SIN los huecos de los pilares, si guarda
 --              una jaula, una carga o comida, tiene al menos tantos obstáculos como la de los huecos (columnas con pilar
 --              —tocón, estalactita— y faroles, lianas, respiraderos, lanzarredes) y alguno
+--   nota       la NOTA de la campaña (Score.flight): golpes, vidas, jaulas y lo recogido en las etapas; golpes, vidas y
+--              tiempo en las de jefe; las líneas de los resultados suman la nota; las notas de antes se rehacen al repetir
 --   premio     el premio de la nota (S: +1 vida; A: +500 puntos) se DA y se guarda, no solo sale en los resultados
 --   partida    FlappyRun: abrir un hueco escribe flappy<n>.sav (no story<n>.sav), las etapas se abren en orden, vidas de
 --              Fácil al empezar, gameOver vuelve al principio de la zona
@@ -256,6 +258,18 @@ function cases.zonas()
             musicOf[id] = musicOf[id] or mz.Z.id
         end
     end
+    -- (la de cada JEFE: suya, de nadie más y del catálogo de jefes; `tuffi` es solo del jefe FINAL de la campaña)
+    local bossOf = {}
+    for _, mz in ipairs(maps) do
+        for _, node in ipairs(mz.nodes) do
+            for _, z in ipairs(node.boss and Level.new(Zones.path(node.id)).bossZones or {}) do
+                if z.music == 'tuffi' or z.music == require('src/world/systems/BossZones').DEFAULT_MUSIC or z.music == 'level' then
+                    bad[#bad + 1] = node.id .. ': la pelea sin música propia (' .. z.music .. ')'
+                elseif bossOf[z.music] then bad[#bad + 1] = node.id .. ': la pelea suena como ' .. bossOf[z.music] end
+                bossOf[z.music] = node.id
+            end
+        end
+    end
     for _, mz in ipairs(maps) do
         local M, Z = mz.Z.map, mz.Z
         if not M then bad[#bad + 1] = Z.id .. ' (sin mapa)'
@@ -408,6 +422,52 @@ function cases.partida()
            tostring(files), lives0, tostring(o0), tostring(o1), tostring(z), tostring(back), tostring(notYet)))
 end
 
+-- LA NOTA de la campaña Flappy (Score.flight; el usuario, 2026-12-22: "casi siempre se saca pura S"): la cámara
+-- automática no da tiempo que ganar y en las etapas no hay enemigos ni estrellas → cuentan los golpes, las vidas, los
+-- flappies liberados y lo recogido; en la del jefe, golpes, vidas y tiempo
+function cases.nota()
+    local Score = require 'src/story/Score'
+    local function stage(hits, deaths, freed, items) return Score.flight({ hits = hits, deaths = deaths, freed = freed, cages = 3, items = items, itemsTotal = 12, time = 80 }) end
+    local perfect, oneHit, twoCages = stage(0, 0, 3, 12), stage(1, 0, 3, 12), stage(0, 0, 2, 12)
+    local lazy, rough = stage(0, 0, 0, 0), stage(3, 1, 1, 6)
+    check('nota', perfect.rating == 100 and perfect.grade == 'S' and oneHit.grade == 'S' and twoCages.grade == 'A',
+        ('perfecto %d %s · un golpe %d %s · una jaula sin abrir %d %s'):format(perfect.rating, perfect.grade, oneHit.rating, oneHit.grade, twoCages.rating, twoCages.grade))
+    check('nota', (lazy.grade == 'C' or lazy.grade == 'D') and (rough.grade == 'C' or rough.grade == 'D'),
+        ('sin abrir ni recoger nada %d %s · 3 golpes, 1 vida, 1 jaula, media recogida %d %s'):format(lazy.rating, lazy.grade, rough.rating, rough.grade))
+    check('nota', stage(0, 0, 3, 9).rating == 100 and stage(0, 0, 3, 5).rating < 95,
+        ('lo recogido: con 9 de 12 ya entero (%d); con 5, %d'):format(stage(0, 0, 3, 9).rating, stage(0, 0, 3, 5).rating))
+    local fast = Score.flight({ boss = true, hits = 0, deaths = 0, time = 70, par = 80 })
+    local slow = Score.flight({ boss = true, hits = 2, deaths = 0, time = 130, par = 80 })
+    check('nota', fast.rating == 100 and slow.rating < 85 and slow.parts.time < fast.parts.time and not slow.parts.cages,
+        ('jefe: rápido y limpio %d · lento y con 2 golpes %d %s'):format(fast.rating, slow.rating, slow.grade))
+    -- en la campaña de verdad: la etapa y el jefe usan la suya; cada parte sale en los resultados
+    local FlappyRun, FlappySave = require 'src/flappy/FlappyRun', require 'src/flappy/FlappySave'
+    local Zones = require 'src/flappy/Zones'
+    FlappySave.delete(3); FlappyRun.open(3, 'normal')
+    local r1 = { time = 79, width = 260, hits = 3, deaths = 1, items = 5, itemsTotal = 12, freed = 0, cages = 3, killable = 0, starsTotal = 0, lives = 3 }
+    local s1 = FlappyRun.complete('valle_pilares_1', r1)
+    local pars, partsOk = true, s1.parts.cages ~= nil and s1.parts.time == nil
+    for z = 1, Zones.count() do if (Zones.get(z).bossPar or 0) < 40 then pars = false end end
+    local rows = FlappyRun.resultRows('valle_pilares_1', r1, s1)
+    local sum, max = 0, 0
+    for _, r in ipairs(rows) do sum, max = sum + r[3], max + r[4]; if type(r[2](1)) ~= 'string' then partsOk = false end end
+    check('nota', s1.grade ~= 'S' and s1.grade ~= 'A' and partsOk and pars and math.abs(sum - s1.rating) <= 0.5 and max == 100,
+        ('una etapa floja en la campaña: %d %s; las líneas suman %.1f de %d; cada jefe con su tiempo=%s'):format(s1.rating, s1.grade, sum, max, tostring(pars)))
+    -- una nota de ANTES (con el reparto de los niveles de plataformas) se cambia por la nueva al repetir la etapa, aunque baje
+    FlappyRun.data.best.valle_pilares_2 = { rating = 100, grade = 'S', score = 150 }
+    FlappyRun.data.done.valle_pilares_2 = true
+    r1.lives = FlappyRun.data.lives
+    local lives = r1.lives
+    local s2 = FlappyRun.complete('valle_pilares_2', r1)
+    local b = FlappyRun.data.best.valle_pilares_2
+    local r2, g2 = b.rating, b.grade
+    local down = r2 == s2.rating and g2 == s2.grade and r2 < 100
+    local s3 = FlappyRun.complete('valle_pilares_2', { time = 90, hits = 6, deaths = 2, items = 0, itemsTotal = 12, freed = 0, cages = 3, lives = lives })
+    check('nota', down and s3.rating < s2.rating and FlappyRun.data.best.valle_pilares_2.rating == r2 and FlappyRun.data.lives == lives,
+        ('la nota de antes (100) pasa a %d; luego solo mejora (%d no la baja); sin premio repetido=%s'):format(r2, s3.rating, tostring(FlappyRun.data.lives == lives)))
+    FlappyRun.close(); FlappySave.delete(3)
+end
+
 -- El premio de la nota (Score.LEVEL_REWARD: S +1 vida, A +500 puntos), la primera vez: se DA, no solo se enseña
 function cases.premio()
     local FlappyRun, FlappySave = require 'src/flappy/FlappyRun', require 'src/flappy/FlappySave'
@@ -415,7 +475,8 @@ function cases.premio()
     FlappySave.delete(3)
     FlappyRun.open(3, 'normal')
     local l0, p0 = FlappyRun.data.lives, FlappyRun.data.points
-    local out = FlappyRun.complete('valle_pilares_1', { time = 1, width = 400, deaths = 0, hits = 0, score = 0, lives = l0 })
+    local out = FlappyRun.complete('valle_pilares_1', { time = 80, width = 260, deaths = 0, hits = 0, score = 0, lives = l0,
+        items = 12, itemsTotal = 12, freed = 3, cages = 3 })
     local rw = out and out.reward
     local given = rw ~= nil and ((rw.lives and FlappyRun.data.lives == l0 + rw.lives) or (rw.points and FlappyRun.data.points == p0 + (out.gain or 0) + rw.points))
     local saved = FlappySave.load(3)
@@ -485,7 +546,13 @@ function cases.regalos()
     local FlappyRun, FlappySave = require 'src/flappy/FlappyRun', require 'src/flappy/FlappySave'
     local ents = require('libs/json').decode(love.filesystem.read('assets/levels/valle_pilares_1.json')).entities
     local cageIdx, gift
-    for i, e in ipairs(ents) do if e.type == 'cage' then cageIdx, gift = i, (e.props or {}).gift or 'shield' end end
+    local plain
+    for i, e in ipairs(ents) do
+        if e.type == 'cage' then
+            local g = (e.props or {}).gift
+            if g and g ~= 'none' then cageIdx, gift = i, g else plain = i end
+        end
+    end
     FlappySave.delete(3)
     FlappyRun.open(3, 'normal')
     local s1 = FlappyRun.complete('valle_pilares_1', { time = 20, width = 120, rescued = { cageIdx } })
@@ -502,6 +569,28 @@ function cases.regalos()
     check('regalos', cageIdx and got and once and lost,
           ('la jaula %s regala %s=%s; una sola vez=%s; con el inventario lleno se pierde y se avisa=%s'):format(
            tostring(cageIdx), tostring(gift), tostring(got), tostring(once), tostring(lost)))
+    -- NO todos regalan (el usuario, 2026-12-22: "estaría demasiado roto"): UNO por etapa, el de la jaula que más carga pide
+    FlappyRun.open(3, 'normal')
+    local sp = plain and FlappyRun.complete('valle_pilares_1', { time = 20, width = 120, rescued = { plain } })
+    local none = sp and not sp.gifts and not sp.lostGifts and FlappyRun.inventoryCount() == 0 and FlappyRun.rescuedCount('valle_pilares_1') == 1
+    FlappyRun.close(); FlappySave.delete(3)
+    check('regalos', none, ('la jaula %s se libera sin regalo=%s'):format(tostring(plain), tostring(none)))
+    local Zones, bad, list = require 'src/flappy/Zones', {}, {}
+    for z = 1, Zones.count() do
+        for _, id in ipairs(Zones.get(z).stages) do
+            local n, top, best, what = 0, 0, 0, '-'
+            for _, e in ipairs(require('libs/json').decode(love.filesystem.read(Zones.path(id))).entities) do
+                if e.type == 'cage' then
+                    local pr = e.props or {}
+                    top = math.max(top, pr.minCharge or 1)
+                    if pr.gift and pr.gift ~= 'none' then n, best, what = n + 1, pr.minCharge or 1, pr.gift end
+                end
+            end
+            list[#list + 1] = what
+            if n ~= 1 or best ~= top then bad[#bad + 1] = id end
+        end
+    end
+    check('regalos', #bad == 0, ('un regalo por etapa, en la jaula más difícil: %s; mal: %s'):format(table.concat(list, ' '), table.concat(bad, ' ')))
 end
 
 -- El MONEDERO (docs/design/powerups.md § Shops): se llena con los puntos de cada etapa TERMINADA (golden rule 7); salir
@@ -591,7 +680,7 @@ function cases.migrar()
            tostring(d and d.wallet), tostring(d and d.version), tostring(kept), tostring(d4 and d4.wallet), tostring(fresh)))
 end
 
-local ORDER = { 'archivo', 'progreso', 'zonas', 'premios', 'partida', 'premio', 'jaulas', 'inventario', 'regalos', 'monedero', 'tienda', 'migrar' }
+local ORDER = { 'archivo', 'progreso', 'zonas', 'premios', 'partida', 'nota', 'premio', 'jaulas', 'inventario', 'regalos', 'monedero', 'tienda', 'migrar' }
 function love.load()
     local only = os.getenv('CASE')
     for _, name in ipairs(ORDER) do

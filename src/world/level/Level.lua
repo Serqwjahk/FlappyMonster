@@ -396,7 +396,7 @@ function Level:arenaAt(wx, wy)
         local z = BossZones.arenaAt(self, wx, wy)
         if z then return z end
     end
-    if self.autoScroll then return AutoScroll.arena(self) end
+    if self.autoScroll then return AutoScroll.arena(self, wx) end
     return nil
 end
 

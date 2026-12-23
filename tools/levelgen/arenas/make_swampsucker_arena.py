@@ -3,7 +3,7 @@
 # La ARENA DE PRUEBA del Chupaciénagas (tools/levelgen/arenas/SwampsuckerArena.json: la usan swampsucker_rules, boss_intro,
 # boss_frames; docs/bosses/swampsucker.md): una sala Flappy de 40 x 11 con LODO en el fondo (`"mud": true`) y el fondo del
 # Pantano (`swamp`), un tronco colgando del techo (columna 9, filas 1-3) y otro que sube desde abajo (columna 13, filas
-# 8-11), la zona del jefe (columnas 17-36, toda la altura, música tuffi) con DOS respiraderos de gas a los tercios
+# 8-11), la zona del jefe (columnas 17-36, toda la altura, música swampsucker_boss) con DOS respiraderos de gas a los tercios
 # (columnas 23 y 30: siempre hay burbujas que tragar) y el Chupaciénagas en (32, 5). Escribe SOLO ese archivo.
 #   python3 tools/levelgen/arenas/make_swampsucker_arena.py
 import json, os, sys
@@ -27,7 +27,7 @@ lvl = [
     ('tiles', tiles),
     ('entities', [flappy_lib.ent('swampsucker', 32, 5), flappy_lib.ent('gasvent', 23, H, every=2.2),
                   flappy_lib.ent('gasvent', 30, H, every=2.2, first=1.1)]),
-    ('bossZones', [{"id": 1, "col": 17, "row": 1, "w": 20, "h": H, "music": "tuffi"}]),
+    ('bossZones', [{"id": 1, "col": 17, "row": 1, "w": 20, "h": H, "music": "swampsucker_boss"}]),
     ('music', 'flappy'),
     ('flappy', True),
     ('background', 'swamp'),

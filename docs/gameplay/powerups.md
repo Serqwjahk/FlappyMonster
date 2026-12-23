@@ -31,7 +31,8 @@ per type (`FlappyRun.MAX_TOTAL`, `MAX_TYPE`).
 | `fire_resist` | 20 s: lava and fire do no damage. Adventure only, picked up in levels (below) |
 | `ghost` | 12 s: Flappy-only hurting tiles (pillars) do not touch it; ending inside one gives 1 s of invulnerability instead of a hit; machines, shots and bosses still hurt |
 
-**Getting and spending:** a CAGE gives its `gift` (a prop) when the stage is FINISHED, once per slot (rule 7); with a
+**Getting and spending:** a CAGE with a `gift` (a prop, `none` by default; since 0.6.19 only one cage per stage has one, the one that needs the
+most charge) gives it when the stage is FINISHED, once per slot (rule 7); with a
 full inventory it is lost with a line on the results screen (the design proposed offering a swap: simplified, for the
 user to revisit). A zone's SHOP sells them for wallet points (`FlappyRun.buy`: refused with `'poor'` / `'full'` /
 `'type_full'` without spending; a purchase writes the save at once). SPENDING writes the save at once, whatever happens next (the user). `AdventureState` gets
@@ -70,5 +71,7 @@ types held). Plan 4b rulings: the small sprite at
 ×4 (density rule of 2026-11-08); a full inventory loses a cage's gift with a notice.
 
 ## History
+
+- 0.6.19, the user: "rescued flappies give far too many items, I think 1 always gives 1 (...) make them not always give presents, it would be too broken". One gift per stage: `heart`, `ghost`, `strength` in the Valley, `small`, `heart`, `magnet_all` in the Swamp (before, every cage: 3 per stage). Fixed, not random, so replaying cannot fish for a better one. Harness `flappy_campaign` `regalos`.
 
 - 0.5.196, the user: "once you are in the wheel and move to see your items I have no idea how to leave, and I almost always end up spending one by accident". Now a line at the bottom always says how to use and how to leave without spending (`wheel.foot*`); moving back to the centre deselects, the mouse too (before, the last item the mouse touched stayed chosen); and releasing only uses an item pointed at for at least `PICK_HOLD` 0.3 s, so passing over one spends nothing. Harness `powerup_wheel` `de_paso`, `centro_raton`.

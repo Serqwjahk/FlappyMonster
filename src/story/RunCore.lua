@@ -95,6 +95,8 @@ function RunCore.install(R, saves, worlds)
     -- Nivel superado: se apunta, se guardan las vidas, se calcula su NOTA (src/story/Score.lua), su mejor marca y los
     -- puntos (solo lo que MEJORA el récord del nivel). NO guarda: quien llama añade lo suyo y guarda una vez.
     --   → { rating, grade, parts, points, record, par, reward (premio de la letra, la primera vez), gain, first }
+    -- (`R.rate(id, result)` → { rating, grade, parts, v }: el reparto de la campaña — la Flappy tiene el suyo —. `v` = la
+    -- versión de sus reglas: una mejor nota sacada con otras se cambia por la nueva al repetir el nivel, aunque sea peor)
     function R.score(id, result)
         local d = R.data
         if not d then return nil end
@@ -104,20 +106,22 @@ function RunCore.install(R, saves, worlds)
         local first = not d.done[id]
         d.done[id] = true
         if result.lives then d.lives = result.lives end      -- (las vidas se llevan al nivel siguiente)
-        local sc = Score.level({ time = result.time, par = result.par or Score.par(result.width), deaths = result.deaths, hits = result.hits,
-                                 kills = result.kills, killable = result.killable, stars = result.stars, starsTotal = result.starsTotal })
+        local sc = R.rate and R.rate(id, result)
+                   or Score.level({ time = result.time, par = result.par or Score.par(result.width), deaths = result.deaths, hits = result.hits,
+                                    kills = result.kills, killable = result.killable, stars = result.stars, starsTotal = result.starsTotal })
         local points = math.floor((result.score or 0) * Difficulty.of(d.difficulty, 'scoreMult', 1) + 0.5)
         local b = d.best[id] or {}
+        local old = b.rating ~= nil and b.rv ~= sc.v           -- (nota de otras reglas)
         -- (`record`: solo si MEJORA una nota que ya tenía en ESTA partida; la primera vez no hay récord que batir)
-        local out = { rating = sc.rating, grade = sc.grade, parts = sc.parts, points = points, record = b.rating ~= nil and sc.rating > b.rating,
-                      par = result.par or Score.par(result.width), first = first }
+        local out = { rating = sc.rating, grade = sc.grade, parts = sc.parts, points = points, record = b.rating ~= nil and not old and sc.rating > b.rating,
+                      par = sc.par or result.par or Score.par(result.width), first = first }
         -- premio del nivel: solo la primera vez que se llega a esa letra
         local order = { S = 4, A = 3, B = 2, C = 1, D = 0 }
         if (order[sc.grade] or 0) > (order[b.grade or ''] or -1) then out.reward = Score.LEVEL_REWARD[sc.grade] end
         out.gain = math.max(0, points - (b.score or 0))
         if points > (b.score or -1) then b.score = points end
         if result.time and (not b.time or result.time < b.time) then b.time = math.floor(result.time * 100) / 100 end
-        if sc.rating > (b.rating or -1) then b.rating, b.grade = sc.rating, sc.grade end
+        if old or sc.rating > (b.rating or -1) then b.rating, b.grade, b.rv = sc.rating, sc.grade, sc.v end
         d.best[id] = b
         d.points = (d.points or 0) + out.gain
         d.playTime = (d.playTime or 0) + (result.time or 0)

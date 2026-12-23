@@ -1310,3 +1310,35 @@ number of bars (about 6-8 s).
   - Mastered at a 0.74 ceiling: at 0.8 the ogg overshot to 1.047 (three clipped samples). Now the loop's ogg peaks at 0.980.
   - Sections vs A: A' +0.6, B +1.0, bridge −5.2, rise −2.5, A'' +3.4, M1 +4.4, M2 +6.2, climax +5.4, closing +1.4.
 - Loop: 72 bars (102.857 s = 4 536 000 samples). NOT LISTENED.
+
+### `flappy_shop` "Trato Hecho" (`tools/music/tienda.py`, 2026-12-22): the shop of the Flappy campaign
+
+- **Brief** (the user: "a generic shop music for every zone"): one track, cosy, playful, hummable; composed by a fresh agent.
+- **Idea:** the haggling is in the HARMONY, a wheel of dominants (A · F♯7 · B7 · E7); A major was only used by `pradera_bonus`. Tune, "the
+  patter": a 2-bar phrase (E-C♯-E, F♯-E, C♯, A) repeated a tone lower.
+- **Form:** a rondo of six 8-bar phrases: A · A' · B gossip (N163 voice, F = ♭VI in bar 6) · A'' · H the haggle (the merchant comes down
+  B-A♯-A-G♯-G-F♯, the customer climbs G♯-A♯-B-D-E-F♯, coins fall) · B' (music box). La llamada once, in bar 5 of B' (1:33.9); the
+  accent = the coin's bell. 16th = 5880 samples, no swing.
+- **Numbers of A:** chord tones 87 %, by step 43 %, repeated 6 %, long 18 %, off-beat 61 %; lead 37 % of the energy, drums 15, bass 18;
+  −11.6 LUFS, volume 0.71 → −14.5 in game. Fixed on the way: bass and kick too heavy (36 → 23 % at 63-125 Hz), 40 ms silences in H.
+- NOT listened to by the author. Waiting for the user's verdict, A or B.
+
+### The zone bosses of the Flappy campaign and the Evil Monster (`tools/music/jefes_flappy.py`, 2026-12-22, A installed, waiting for the user's verdict)
+
+- **Brief** (the user's idea): `tuffi` is from now on the FINAL theme, for the last boss of the campaign. Each zone boss gets its own theme
+  with recognisable references to tuffi: hints, not a cover. The user's melody never plays complete in a zone boss. Composed by a fresh agent.
+- **What is quoted:** the CELL (root-3rd-7th), the CHORDS (VI-V-i-VII) and the user's walking BASS (3-2-1-7-6-5).
+- **`netcopter_boss` "Cacharro Volador"** (B minor, 160): the propeller is a 2+1+1 gallop; a stop-time laugh; the balloon bursts in C major.
+  tuffi: the cell in the propeller's quiet 16ths, in long notes in the crossing, and its chords in the crossing and the chorus.
+  B "circo": the same tune as a 12/8 tarantella (xylophone, accordion, tuba).
+- **`swampsucker_boss` "Tragalodos"** (G minor, 12/8 at 135): a lurch 2+1+2+4+2+1, a blues riff with the flat fifth on slap and bassoon, an
+  engine that coughs. tuffi: the "mouth" has its chords and the cell SWALLOWED (upside down), upright in triplets on the reed.
+  B "lodazal": the same tune in 4/4 at 140, snare only on 3, baritone sax and clavinet.
+- **`evil_monster_boss` "Ajuste de Cuentas"** (C minor, 168; Persecución is 160): Persecución's A and B note for note; tuffi's arpeggio as a
+  counter-melody, its first two bars literal in the middle, its bass under the alarm, and a fusion (Persecución's tune over tuffi's chords).
+  B "duelo": the two themes alternate bar by bar. `evil_ship_boss` is untouched.
+- **Numbers:** loops −10.0 LUFS, volume 0.63 → −14 in game; 0 clashes; longest run shared with the user's melody: 3 notes in the zone bosses,
+  17 in evil (the two literal bars).
+- **Fixed on the way:** the swamp theme was too stepwise (62 % → 36 %); the voice was too loud in the zone bosses (up to 27 % of the energy
+  → 16-18 %) and buried in the evil climax; the walking bass clashed with three melodies.
+- NOT listened to by the author.

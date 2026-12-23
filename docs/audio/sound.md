@@ -32,7 +32,8 @@ of its own rate (`musicRate`: Hurry, Timer button) unless `withMusic` is false (
 ## UI sounds (0.5.36)
 
 `tools/sounds/ui.py` → `assets/sounds/ui/`: `levelEnter` (entering a level from the world map: falling sweep +
-bells as the iris closes), `countTick` / `countGo` (the start countdown). At ≈ −12 dBFS, no GAIN entry. Not listened
+bells as the iris closes), `countTick` / `countGo` (the start countdown), `shopBell` (the shop's door) and `merchantTalk` (one
+syllable of the merchant, pitched at random) (0.6.19). At ≈ −12 dBFS, no GAIN entry. Not listened
 to by anyone yet.
 
 ## Hurry up! (0.5.215)

@@ -54,9 +54,9 @@
     {"type":"vine","col":237,"row":1,"props":{"rows":5,"swing":35,"phase":0.25}},
     {"type":"flapcharge","col":221,"row":7,"props":{}},
     {"type":"apple","col":247,"row":5,"props":{}},
-    {"type":"cage","col":92,"row":2,"props":{"minCharge":2,"gift":"strength"}},
+    {"type":"cage","col":92,"row":2,"props":{"minCharge":2,"gift":"none"}},
     {"type":"cage","col":143,"row":2,"props":{"minCharge":2,"gift":"magnet_all"}},
-    {"type":"cage","col":201,"row":2,"props":{"minCharge":1,"gift":"shield"}}
+    {"type":"cage","col":201,"row":2,"props":{"minCharge":1,"gift":"none"}}
   ],
   "autoScroll": {"startCol":1,"endCol":0,"speed":220,"width":20,"margin":0.6,"countdown":0},
   "music": "flappy_pantano",

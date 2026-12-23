@@ -272,7 +272,7 @@ def crop(sh, i, w, h):
     return sh.crop((i * w, 0, (i + 1) * w, h))
 
 
-def assemble(f, bagk=0, nozk=0, worn=False, pilot=None, noz_at=(-22, 6), hosek=0, eyes=None):
+def assemble(f, bagk=0, nozk=0, worn=False, pilot=None, noz_at=(-22, 6), hosek=0):
     """La máquina montada (arte a 1x) en un lienzo de 96x56 con la máquina en (34, 14); la boquilla relativa al collar"""
     cv = new(120, 80)
     ox, oy = 58, 38
@@ -294,8 +294,6 @@ def assemble(f, bagk=0, nozk=0, worn=False, pilot=None, noz_at=(-22, 6), hosek=0
     cv.alpha_composite(crop(f['nozzle-Sheet.png'], nozk, 18, 14), (nx, ny))
     p = pilot or crop(f['pilot_hold-Sheet.png'], 0, 9, 16)
     cv.alpha_composite(p, (ox + PILOT_AT[0], oy + PILOT_AT[1]))
-    if eyes is not None:
-        cv.alpha_composite(eyes, (ox + PILOT_AT[0] + 2, oy + PILOT_AT[1] + 4))
     return cv
 
 
@@ -319,8 +317,6 @@ def preview(f):
     def put(im, x, y, k=6):
         pv.alpha_composite(im.resize((im.width * k, im.height * k), Image.NEAREST), (x, y))
     nc = os.path.join(ROOT, 'assets', 'images', 'bosses', 'netcopter')
-    laugh = Image.open(os.path.join(nc, 'pilot_laugh-Sheet.png')).convert('RGBA')
-    joy = Image.open(os.path.join(nc, 'joy_eyes.png')).convert('RGBA')
     angry = Image.open(os.path.join(nc, 'pilot_angry.png')).convert('RGBA')
     psheet = Image.open(os.path.join(nc, 'pilot-Sheet.png')).convert('RGBA')
     # la escena: la máquina aspirando a la izquierda, arriba (boquilla a la altura del jugador), sobre el lodo
@@ -336,7 +332,7 @@ def preview(f):
     put(assemble(f, bagk=1, nozk=1, noz_at=(-26, -6)), -150, y2, 3)
     put(assemble(f, bagk=2, nozk=3, noz_at=(-18, 4), pilot=crop(psheet, 3, 9, 16)), 140, y2, 3)
     put(assemble(f, bagk=3, nozk=2, worn=True, noz_at=(-26, -2)), 430, y2, 3)
-    put(assemble(f, pilot=crop(laugh, 0, 9, 16), eyes=joy), 720, y2, 3)
+    put(assemble(f, pilot=N.pilot_laugh(0, 2)), 720, y2, 3)
     put(assemble(f, pilot=angry), 1010, y2, 3)
     # piezas sueltas (a ×6)
     put(f['mudblob-Sheet.png'], 1300, 20); put(f['log-Sheet.png'], 1300, 100); put(f['soot-Sheet.png'], 1300, 170)

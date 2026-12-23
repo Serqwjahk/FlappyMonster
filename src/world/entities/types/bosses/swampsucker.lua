@@ -3,8 +3,9 @@
 -- Malvado, de pie en la balsa, mueve la manguera y su BOQUILLA de embudo. Solo niveles Flappy (el jugador vuela).
 -- El diseño (10 líneas):
 --   1. Se mueve: la balsa flota en el lodo y guarda un LADO (un tercio de la zona) `HOLD` s; luego CRUZA al otro a la deriva
---      ('cross', sin atacar) y se gira a la mitad. La BOQUILLA sigue la altura del jugador con retraso (LAG), del lodo al techo,
---      siempre por delante de la balsa, mirando al centro.
+--      ('cross', sin atacar) y se gira a la mitad. La BOQUILLA sigue la altura del jugador que tiene DELANTE con
+--      retraso (LAG), del lodo al techo; si le queda detrás, o mientras cruza, descansa baja junto al lodo: se le rodea por
+--      encima. Quien se esconde detrás BEHIND_T s lo hace cruzar antes.
 --   2. ASPIRAR (fase 1+): aviso 0,8 s ('suck_warn': el motor se revoluciona, la boquilla tiembla), luego 3 s ('suck') de
 --      TIRÓN hacia la boquilla (src/world/systems/Pull.lua: fuerte cerca, nada lejos; siempre menos que volar en contra). Las
 --      burbujas de gas también van; la que llega a la boca se la TRAGA: la bolsa se hincha verde (`gas`). Tocar la boquilla: −1
@@ -38,6 +39,7 @@ local Entity = require 'src/world/entities/base/Entity'
 local Boss   = require 'src/world/entities/base/Boss'
 local Pull   = require 'src/world/systems/Pull'
 local Mud    = require 'src/world/systems/FlightMud'
+local EvilMonster = require 'src/world/entities/base/EvilMonster'   -- (la risa)
 
 local SS = Entity.extend(Boss, {
     ATTACKS = { suck_warn = true, suck = true, blow_warn = true, blow = true },
@@ -58,6 +60,10 @@ local T = {
     HOLD_FIRST = { 8, 11 },         -- rollStart: el primer lado
     CROSS_T = 2.6,                  -- s que tarda en cruzar a la deriva
     LAG = { 0.8, 0.5 },             -- retraso de la boquilla siguiendo la altura del jugador
+    AHEAD = 1.5,                    -- casillas por delante de la boca a las que vuelve a ver a quien quedó detrás
+    REST_UP = 0.9,                  -- casillas sobre el lodo a las que descansa la boquilla (no ve a nadie, cruza, ahogado)
+    REST_LAG = 0.25,                -- s: baja deprisa (que se pueda pasar por encima)
+    BEHIND_T = 4.0,                 -- s con alguien escondido detrás tras los que cruza antes de tiempo
     MOUTH_DX = 40,                  -- px de ARTE de x a la boca de la boquilla, por delante
     FIRST = { 1.5, 3.0 },           -- rollStart: el primer ataque
     GAP = { { 2.2, 3.2 }, { 1.6, 2.4 } },   -- s entre ataques
@@ -75,8 +81,8 @@ local T = {
     BOMB_G = 900, BOMB_APEX = 2.5,
     HIT_NOZZLE = { 1, 420, -200, 0.35, 0 },
     HIT_BODY = { 1, 380, -260, 0.3, 0 },
-    INTRO = 3.5, ENTER_T = 2.2, MOTOR_AT = 2.3, LAUGH_AT = 2.6, LAUGH_T = 0.8,
-    LAUGH_DEATH = 1.2, LAUGH_F = 1 / 6,
+    INTRO = 4.0, ENTER_T = 2.2, MOTOR_AT = 2.3, LAUGH_AT = 2.6, LAUGH_T = 4 / 3,
+    LAUGH_DEATH = 1.2,
     HURT_T = 0.2, ANGRY_T = 0.6,
     PUTT_EVERY = 0.45, AIR_EVERY = 0.5,     -- ruidos de ambiente (limitados)
     FLEE_SPD = 220,
@@ -93,7 +99,7 @@ local BAG_X, BAG_Y, BAG_W, BAG_H = 38, 8, 18, 24
 local COLLAR_X, COLLAR_Y = 22, 24
 local NZ_W, NZ_H, NZ_MOUTH, NZ_NECK = 18, 14, 1, 17         -- la boquilla: la boca en x 1, el cuello en x 17 (y 7)
 local PILOT_X, PILOT_Y, PILOT_W, PILOT_H = 12, 16, 9, 16
-local JOY_X, JOY_Y, ANGRY_DX, ANGRY_W = 2, 4, 2, 11
+local ANGRY_DX, ANGRY_W = 2, 11
 local FLEE_W, FLEE_H = 40, 26
 local PART, PUFF, SPARK, SOOT = 16, 8, 7, 8
 -- Lo que hace daño al tocarlo (px de arte en el cuadro de la máquina, mirando a la izquierda): el depósito y el piloto
@@ -127,8 +133,7 @@ function SS.loadAssets()
     imgs.flee    = strip(D, 'pilot_flee-Sheet', FLEE_W, FLEE_H)
     local N = 'netcopter'                                  -- (el Monstruo Malvado: el piloto del Redcóptero)
     imgs.pilot = strip(N, 'pilot-Sheet', PILOT_W, PILOT_H)
-    imgs.laugh = strip(N, 'pilot_laugh-Sheet', PILOT_W, PILOT_H)
-    imgs.joy   = strip(N, 'joy_eyes', 5, 2)
+    EvilMonster.loadAssets()
     imgs.angry = strip(N, 'pilot_angry', ANGRY_W, PILOT_H)
     imgs.puff  = strip(N, 'puff-Sheet', PUFF, PUFF)
     imgs.spark = strip(N, 'spark-Sheet', SPARK, SPARK)
@@ -190,8 +195,19 @@ function SS:mouthTarget(level, pa)
     local surf = level and Mud.surfaceY(level) or (self.y + (SURF_ROW - CY) * S)
     local tx = self.x + self:face() * T.MOUTH_DX * S
     local ty = (pa and pa.y or (zy0 + surf) / 2) + (self.yOff or 0)
-    if self.state == 'choke' then ty = surf - 0.9 * TP end            -- (ahogado: la boquilla cae)
-    return tx, clamp(ty, zy0 + 1.2 * TP, surf - 0.9 * TP)
+    if self:resting() then ty = surf - T.REST_UP * TP end
+    return tx, clamp(ty, zy0 + 1.2 * TP, surf - T.REST_UP * TP)
+end
+-- La boquilla DESCANSA junto al lodo, sin seguir a nadie: ahogado (se cae), cruzando y cuando el jugador le ha quedado
+-- detrás. El usuario (2026-12-22): siempre a su altura, era un muro y no dejaba rodear la máquina
+function SS:resting() return self.state == 'choke' or self.state == 'cross' or self.behind == true end
+-- ¿Tiene al jugador detrás? Desde que pasa de la boca hasta que vuelve a estar AHEAD casillas por delante de ella
+function SS:lookBehind(pa, dt)
+    if not pa then self.behind, self.behindT = false, 0; return end
+    local ahead = (pa.x - self.nx) * self:face()
+    if ahead < 0 then self.behind = true
+    elseif ahead > T.AHEAD * TP then self.behind = false end
+    self.behindT = self.behind and (self.behindT or 0) + dt or 0
 end
 -- La caja de la boquilla (en el mundo): la boca hacia donde mira
 function SS:nozzleBox()
@@ -319,6 +335,7 @@ function SS:startCross()
     self.crossX0 = self.x
     self.side = -(self.side or 1)
     self.crossX1 = self:sideX()
+    self.behind, self.behindT = false, 0
     self:enter('cross')
 end
 function SS:onFightStart(n)
@@ -346,7 +363,6 @@ end
 function SS:onPlayerDeath(pa)
     if self:isDying() or Boss.INTRO[self.state] or self.state == 'dormant' then return end
     self.laughT = T.LAUGH_DEATH
-    Sound.play('mirrorLaugh')
 end
 
 local overlap = Boss.overlap
@@ -385,7 +401,11 @@ function SS:updateBoss(dt, level)
     if st == 'dormant' then return end
     self.deadTimer = self.deadTimer + dt
     local t = self.deadTimer
-    if self.laughT > 0 then self.laughT = math.max(0, self.laughT - dt) end
+    if self.laughT > 0 then
+        local lt = T.LAUGH_DEATH - self.laughT
+        self.laughT = math.max(0, self.laughT - dt)
+        EvilMonster.laughSounds(lt, T.LAUGH_DEATH - self.laughT)
+    end
     if (self.clangT or 0) > 0 then self.clangT = self.clangT - dt end
     if st == 'fleeing' then return self:updateFlee(dt, level, t) end
     if not self:isActive() then return end
@@ -408,13 +428,14 @@ function SS:updateBoss(dt, level)
         end
         self.holdT = (self.holdT or 0) - dt
     end
-    -- la boquilla sigue al jugador (en el aviso, tiembla; cruzando, se queda delante de la balsa)
+    -- la boquilla sigue al jugador que tiene DELANTE (en el aviso, tiembla); si no, baja junto al lodo
+    if st ~= 'cross' and st ~= 'choke' then self:lookBehind(pa, dt) end
     local tx, ty = self:mouthTarget(level, pa)
     self.nx = self.nx + (tx - self.nx) * math.min(1, dt * 3)
-    self.ny = self.ny + (ty - self.ny) * math.min(1, dt / T.LAG[ph])
+    self.ny = self.ny + (ty - self.ny) * math.min(1, dt / (self:resting() and T.REST_LAG or T.LAG[ph]))
 
     if st == 'idle' then
-        if self.holdT <= 0 then
+        if self.holdT <= 0 or (self.behindT or 0) >= T.BEHIND_T then
             self:startCross()
         else
             self.attackT = self.attackT - dt
@@ -497,7 +518,7 @@ function SS:updateIntro(dt, level, t)
     self.ny = Mud.surfaceY(level) - TP - up * 2 * TP
     if self.introStep < 1 then self.introStep = 1; Sound.play('miniAppear') end
     if t >= T.MOTOR_AT and self.introStep < 2 then self.introStep = 2; Sound.play('cough'); Sound.play('suckRev') end
-    if t >= T.LAUGH_AT and self.introStep < 3 then self.introStep = 3; Sound.play('mirrorLaugh') end
+    if t >= T.LAUGH_AT and t < T.LAUGH_AT + T.LAUGH_T then EvilMonster.laughSounds(math.max(0, t - dt - T.LAUGH_AT), t - T.LAUGH_AT) end
 end
 
 -- ── La risa, el dolor, el enfado (como el Redcóptero) ────────────────────────
@@ -588,9 +609,7 @@ function SS:drawPilot(ox, oy, now)
     local pose = self:pilotPose()
     local px, py = ox + PILOT_X * S, oy + PILOT_Y * S
     if pose == 'laugh' then
-        local f = math.floor((self:laughTime() or 0) / T.LAUGH_F) % 2 + 1
-        love.graphics.draw(imgs.laugh.image, imgs.laugh.quads[f], px, py, 0, S, S)
-        love.graphics.draw(imgs.joy.image, imgs.joy.quads[1], px + JOY_X * S, py + (JOY_Y + (f == 2 and 1 or 0)) * S, 0, S, S)
+        EvilMonster.drawLaugh(px, py, S, self:laughTime() or 0)
     elseif pose == 'angry' then
         love.graphics.draw(imgs.angry.image, imgs.angry.quads[1], px - ANGRY_DX * S, py, 0, S, S)
     elseif pose == 'hurt' then

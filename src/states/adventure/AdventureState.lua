@@ -511,7 +511,7 @@ function AdventureState:updateCamera(dt)
     self._pull = (self._pull or 0) + (pull - (self._pull or 0)) * math.min(1, 2.2 * dt)
     targetX = targetX + self._pull * TILE_PX
 
-    targetX = math.max(0, math.min(self.level.widthPx  - WINDOW_W, targetX))
+    targetX = math.max(AutoScroll.cameraFloor(self.level), math.min(self.level.widthPx  - WINDOW_W, targetX))
     targetY = math.max(0, math.min(self.level:viewMaxY(self.player.y), targetY))
     -- Dentro de una zona de jefe la cámara se queda fija en ella
     local zx, zy = BossZones.cameraTarget(self.level, self.player.x, self.player.y)
@@ -633,8 +633,10 @@ function AdventureState:result()
     for i in pairs(self.takenNow or {}) do taken[#taken + 1] = i end
     local rescued = {}
     for _, e in ipairs(self.enemies or {}) do if e.rescuedNow and e.placeIdx then rescued[#rescued + 1] = e.placeIdx end end
+    local _, _, freed, cages = self:collectedCounts()
     return { score = self.score, time = self.levelTime, lives = self.player.lives, width = self.level.tileW, par = self.level.parTime, taken = taken, rescued = rescued,
              kills = st.kills, killable = st.killable, stars = st.stars, starsTotal = st.starsTotal,
+             items = st.items, itemsTotal = st.itemsTotal, freed = freed, cages = cages,                 -- (la nota de la campaña Flappy)
              deaths = st.deaths, hits = st.hits, secretExit = self.secretExit or nil }
 end
 

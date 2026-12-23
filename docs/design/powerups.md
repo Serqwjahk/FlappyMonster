@@ -103,6 +103,7 @@ resumes the game. A greyed-out segment (see above) cannot be picked. Cancelling 
 
 ### Caged flappies (Flappy campaign)
 
+- **Changed in 0.6.19 (the user: too many items):** only one cage per stage, the hardest, carries a power-up.
 - Each cage gives a fixed power-up chosen by the level designer (a field on the cage entity), so a cage in a hard spot
   can give a better one *(Claude's call)*.
 - **Saved only when the level is finished** (rule 7). If the player dies before the end of the level, the cage closes

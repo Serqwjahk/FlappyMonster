@@ -54,8 +54,8 @@
     {"type":"gasvent","col":236,"row":11,"props":{}},
     {"type":"gasvent","col":250,"row":11,"props":{}},
     {"type":"apple","col":266,"row":5,"props":{}},
-    {"type":"cage","col":68,"row":2,"props":{"minCharge":1,"gift":"magnet_points"}},
-    {"type":"cage","col":132,"row":9,"props":{"minCharge":1,"gift":"ghost"}},
+    {"type":"cage","col":68,"row":2,"props":{"minCharge":1,"gift":"none"}},
+    {"type":"cage","col":132,"row":9,"props":{"minCharge":1,"gift":"none"}},
     {"type":"cage","col":229,"row":9,"props":{"minCharge":2,"gift":"heart"}}
   ],
   "autoScroll": {"startCol":1,"endCol":0,"speed":210,"width":20,"margin":0.6,"countdown":0},

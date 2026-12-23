@@ -2616,6 +2616,61 @@ function cases.persecucion_cuerpo()
          early, tostring(frames[3]), tostring(frames[2]), tostring(frames[6]), doubles))
 end
 
+-- CÁMARA AUTOMÁTICA PARADA (el usuario, 2026-12-22): al llegar al final no se puede VOLVER atrás — la ventana se queda con
+-- su borde izquierdo de pared, hacia delante se sigue libre —, la cámara no retrocede y quien muere reaparece dentro
+function cases.camara_sin_vuelta()
+    local AutoScroll = require 'src/world/systems/AutoScroll'
+    local Sim = require 'src/world/systems/Sim'
+    for _, flappy in ipairs({ false, true }) do
+        local tiles = {}
+        for r = 1, 11 do
+            tiles[r] = {}
+            for c = 1, 80 do tiles[r][c] = (r == 11 and not flappy) and 1 or 0 end
+        end
+        local level = Level.fromData({ name = 'fin', width = 80, height = 11, playerStart = { 5, 9 }, tiles = tiles, entities = {},
+            flappy = flappy or nil, autoScroll = { startCol = 1, endCol = 60, speed = 200, width = 20, margin = 0.6, countdown = 0 } })
+        level.liveEntities = {}
+        local pa = playerAt(level, 50, 10)
+        pa.flight = flappy or nil
+        pa.spawnX, pa.spawnY = 5 * T, 9 * T
+        local a = level.autoScroll
+        a.state, a.x, a.cdSkip = 'run', a.endX - 40, nil
+        for _ = 1, 30 do AutoScroll.update(level, 1 / 60, function() end) end
+        local stopped = a.state == 'stop'
+        local function go(key, secs)
+            for _ = 1, secs * 60 do
+                stub.state.left, stub.state.right = key == 'left', key == 'right'
+                stub.state.jump_pressed = flappy and pa.y > 5 * T
+                pa.hp, pa.invT = 3, 1
+                pa:update(1 / 60, level)
+            end
+            stub.state.left, stub.state.right, stub.state.jump_pressed = false, false, false
+        end
+        pa.x = a.x + 6 * T
+        go('left', 4)
+        local left = pa.x
+        local camL = AutoScroll.cameraFloor(level)
+        go('right', 6)
+        local right = pa.x
+        -- muerto después: reaparece dentro de la ventana, no al principio del nivel
+        Sim.respawnPoint(level, pa)
+        local back = pa.spawnX
+        -- (con un punto de control ya dentro, ese)
+        pa.spawnX, pa.spawnY = a.x + 3 * T, 9 * T
+        Sim.respawnPoint(level, pa)
+        local keep = pa.spawnX == a.x + 3 * T
+        check('camara_sin_vuelta', stopped and left >= a.x and left < a.x + T and right > a.x + a.W and back > a.x and back < a.x + a.W and keep
+            and camL == math.max(0, math.min(level.widthPx - WINDOW_W, a.x + a.W / 2 - WINDOW_W / 2)),
+            ('%s: parada=%s; a la izquierda llega a %.1f casillas de su borde, a la derecha sigue hasta la %.0f (la ventana acaba en la %.0f); reaparece en la %.0f; punto de control de dentro=%s'):format(
+             flappy and 'volando' or 'andando', tostring(stopped), (left - a.x) / T, right / T, (a.x + a.W) / T, back / T, tostring(keep)))
+        -- quien quedó un poco atrás al pararse no salta: solo no retrocede más
+        pa.x, pa.vx = a.x - 0.3 * T, 0
+        local x0 = pa.x
+        go('left', 0.2)
+        check('camara_sin_vuelta', math.abs(pa.x - x0) < 4, ('a %.1f casillas detrás del borde al pararse: se queda ahí (%.0f px)'):format(0.3, pa.x - x0))
+    end
+end
+
 function cases.persecucion()
     -- (su propia semilla: con la que dejaban los casos de antes, añadir uno cambiaba el resultado)
     math.randomseed(tonumber(os.getenv('PSEED')) or 1)   -- (con 4, 5, 7, 8 el Espejo no llega a tocar sin dañar: el toque es de azar)
@@ -8907,7 +8962,7 @@ function love.load()
                          'puffer_through', 'puffer_concave', 'puffer_cycle', 'puffer_dry', 'flyer_anim', 'vuelo_libre', 'boxed_in',
                          'bloque_roto', 'activador', 'tramp_avanza', 'tramp_pinchos', 'tramp_enfriado', 'ping_icono',
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto', 'bomba_objeto_patada',
-                         'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'de_mano', 'peaje', 'caldera_sala', 'inflador', 'arrecife_globo', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'espejo', 'espejo_escala', 'espejo_fondo', 'islas_escenas', 'roca_bomba', 'cartel_viento', 'tramp_saltos', 'llave', 'nieve_esconde', 'deco_soporte', 'fabrica', 'editor_pinchos', 'tapa_base', 'manzana', 'meta', 'ladron', 'ladron_canon', 'giro_centro', 'muro_embestida', 'templo_muros', 'eco', 'dosel_semilla', 'vacio_entidades', 'hielo_cierra', 'geoda',
+                         'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'de_mano', 'peaje', 'caldera_sala', 'inflador', 'arrecife_globo', 'camara_sin_vuelta', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'despertar', 'espejo', 'espejo_escala', 'espejo_fondo', 'islas_escenas', 'roca_bomba', 'cartel_viento', 'tramp_saltos', 'llave', 'nieve_esconde', 'deco_soporte', 'fabrica', 'editor_pinchos', 'tapa_base', 'manzana', 'meta', 'ladron', 'ladron_canon', 'giro_centro', 'muro_embestida', 'templo_muros', 'eco', 'dosel_semilla', 'vacio_entidades', 'hielo_cierra', 'geoda',
                          'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'cryo_hielo', 'hielo_empuje', 'cryo_power', 'minicinematica', 'lava', 'lava_nadar', 'resistencia_fuego', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
                          'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'techo_bump', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_inercia', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'cinta_subirse', 'cinta_despegarse', 'cinta_red', 'cinta_colgado', 'cinta_banda', 'cinta_editor', 'cinta_jefe_cuerpo', 'cinta_cliente', 'cinta_banda_firme', 'cinta_cliente_base', 'cinta_enemigos_bajan', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'soplon_cobijo', 'caja_contra', 'metronomo_salto', 'cargar_encendida', 'bomba_en_manos', 'vacio', 'proyectil_huerfano', 'impulso', 'apretado', 'traspasable_espejo', 'aire_tiempo_real', 'nave_techo', 'jefes_equilibrio', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'rodillo', 'globo', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
                          'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_paso', 'planta_come', 'planta_bomba',

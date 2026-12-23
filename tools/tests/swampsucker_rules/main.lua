@@ -72,7 +72,7 @@ local function fight(diff, extra)
     for _, e in ipairs(extra or {}) do ents[#ents + 1] = e end
     local level = Level.fromData({ name = 'chupa', width = W, height = H, playerStart = { 3, 5 }, tiles = tiles,
         flappy = true, mud = true, difficulty = diff,
-        bossZones = { { id = 1, col = 9, row = 1, w = 20, h = 11, music = 'tuffi' } },
+        bossZones = { { id = 1, col = 9, row = 1, w = 20, h = 11, music = 'swampsucker_boss' } },
         entities = ents })
     level.difficulty = diff
     Difficulty.bind(level)
@@ -467,9 +467,12 @@ end
 function cases.risa()
     local level, es, boss, pa = fight(nil)
     calm(boss)
-    local snd = heard(function() boss:onPlayerDeath(pa) end)
-    check('risa', (boss.laughT or 0) > 0 and boss:pilotPose() == 'laugh' and (snd.mirrorLaugh or 0) == 1 and boss.state == 'idle',
+    boss:onPlayerDeath(pa)
+    check('risa', (boss.laughT or 0) > 0 and boss:pilotPose() == 'laugh' and boss.state == 'idle',
         ('muere un jugador: laughT %.2f, pose %s, estado %s'):format(boss.laughT or 0, boss:pilotPose(), boss.state))
+    pa.invT = 99
+    local snd = heard(function() run(level, es, 1.5, nil, nil, holdAt(pa, 14 * T, 3 * T)) end)
+    check('risa', snd.mirrorLaugh == 4 and boss:pilotPose() ~= 'laugh', ('una carcajada por cabezada: %d'):format(snd.mirrorLaugh or 0))
 end
 
 function cases.cruza()
@@ -490,6 +493,52 @@ function cases.cruza()
         ('lado %d → %d, x %.0f → %.0f, sin atacar %s'):format(side0, boss.side, x0, boss.x, tostring(not attacked)))
     check('cruza', boss.facing == -boss.side and flipT and math.abs(flipT - boss.T.CROSS_T / 2) < 0.05,
         ('mira al centro (%d), se gira a %.2f s'):format(boss.facing, flipT or -1))
+end
+
+-- RODEARLO (el usuario, 2026-12-22: la boquilla, siempre a su altura, no dejaba pasar a quien quedaba detrás): solo sigue
+-- a quien tiene DELANTE; con el jugador detrás, o cruzando, se queda baja, junto al lodo, y se pasa por encima
+function cases.rodear()
+    for _, h in ipairs({ 2, 4, 6 }) do
+        local level, es, boss, pa = fight(nil)
+        calm(boss)
+        pa.invT = 0
+        local hp0 = pa.hp
+        local x, y = boss.x + 2.6 * T, h * T                       -- detrás de la máquina, a esa altura
+        local surf = Mud.surfaceY(level)
+        run(level, es, 1.5, nil, nil, holdAt(pa, x, y))
+        local b = boss:nozzleBox()
+        local low = b.y > surf - 2 * T
+        -- y vuelve a ponerse delante, volando por encima a su velocidad (FLY_SPD), sin prisa por esquivar nada
+        local yy = math.min(y, 5 * T)
+        for _ = 1, 5 * 60 do
+            x = x - PlayerAdventure.FLY_SPD * DT
+            run(level, es, DT, nil, nil, holdAt(pa, x, yy))
+            if x < boss.nx - 3 * T then break end
+        end
+        check('rodear', low and pa.hp == hp0 and x < boss.nx - 3 * T,
+            ('detrás en la fila %d: boquilla baja %s; pasa delante por encima, vida %d → %d'):format(h, tostring(low), hp0, pa.hp))
+        -- delante otra vez: la boquilla vuelve a seguirlo
+        run(level, es, 3, nil, nil, holdAt(pa, boss.nx - 4 * T, 4 * T))
+        check('rodear', math.abs(boss.ny - 4 * T) < T / 2, ('delante, lo sigue: boquilla a %.1f casillas (él a 4)'):format(boss.ny / T))
+    end
+    -- cruzando hacia el jugador: también baja (se le pasa por encima)
+    local level, es, boss, pa = fight(nil)
+    calm(boss)
+    local hp0, zx0 = pa.hp, boss:zb()
+    run(level, es, 1, nil, nil, holdAt(pa, zx0 + 4 * T, 3.5 * T))
+    boss.holdT = 0
+    local top = math.huge
+    run(level, es, 3, function()
+        if boss.state == 'cross' and boss.deadTimer > 0.9 then top = math.min(top, boss:nozzleBox().y) end
+        return boss.state == 'idle' and boss.side == -1
+    end, nil, holdAt(pa, zx0 + 4 * T, 3.5 * T))
+    check('rodear', pa.hp == hp0 and top > 6 * T, ('cruza por debajo del jugador: vida %d → %d, lo más alto de la boquilla, fila %.1f'):format(hp0, pa.hp, top / T))
+    -- escondido detrás no se está a salvo para siempre: a los BEHIND_T s cruza y se gira hacia él
+    level, es, boss, pa = fight(nil)
+    calm(boss)
+    pa.invT = 99
+    local crossed = run(level, es, boss.T.BEHIND_T + 0.5, function() return boss.state == 'cross' end, nil, holdAt(pa, boss.x + 2.6 * T, 3 * T))
+    check('rodear', crossed, ('detrás más de %.1f s: cruza'):format(boss.T.BEHIND_T))
 end
 
 -- ── La etapa del jefe (assets/levels/pantano_chupacienagas.json) ─────────────
@@ -550,7 +599,7 @@ end
 
 function cases.etapa_jefe()
     local level, es, boss, pa, ctrl, z = stageLevel()
-    check('etapa_jefe', boss and z and level.autoScroll and boss.zone == z and z.music == 'tuffi' and level.mud,
+    check('etapa_jefe', boss and z and level.autoScroll and boss.zone == z and z.music == 'swampsucker_boss' and level.mud,
         ('el nivel: jefe %s en su zona, música %s, lodo %s'):format(boss and boss.def.name or '-', z and z.music or '-', tostring(level.mud)))
     if not (boss and z) then return end
     local deaths, phase, finished, t = 0, 'pilares', false, 0
@@ -579,13 +628,15 @@ function cases.etapa_jefe()
     check('etapa_jefe', reached and scroll == 'stop' and deaths == 0,
         ('llega a la arena sin morir (%s s), cámara %s; muertes %d'):format(reached and ('%.1f'):format(reached) or 'no',
         tostring(scroll), deaths))
-    check('etapa_jefe', z.state == 'cleared' and level:arenaAt(pa.x, pa.y) == nil, 'vencido: zona ' .. z.state .. ', sin paredes')
+    local box = level:arenaAt(pa.x, pa.y)
+    check('etapa_jefe', z.state == 'cleared' and (not box or (box.x1 == math.huge and box.x0 <= level.autoScroll.x)),
+        'vencido: zona ' .. z.state .. ', abierta hacia la meta')
     check('etapa_jefe', finished, ('vuela a la derecha y toca la meta en %.1f s; x=%.0f'):format(t, pa.x))
     Difficulty.bind(nil)
 end
 
 local ORDER = { 'vida', 'tiron', 'traga', 'chapa', 'enciende', 'boquilla', 'devuelta', 'explosion', 'soplar', 'plasta',
-                'tronco', 'contacto', 'fase2', 'huye', 'paquete', 'risa', 'cruza', 'etapa_jefe' }
+                'tronco', 'contacto', 'fase2', 'huye', 'paquete', 'risa', 'cruza', 'rodear', 'etapa_jefe' }
 function love.load()
     local only = os.getenv('CASE')
     for _, name in ipairs(ORDER) do

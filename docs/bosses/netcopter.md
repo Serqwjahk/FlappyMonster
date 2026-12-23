@@ -17,7 +17,7 @@ Try it: `love . --editor tools/levelgen/arenas/NetcopterArena.json`, then play f
 | `src/world/entities/types/traps/netshot.lua` | its net (`netshot`, a reserve minion) |
 | `src/world/entities/types/traps/glowbomb.lua` | its glowing bomb (`glowbomb`, a reserve minion; the `reflectable` trait) |
 | `tools/art/bosses/make_netcopter.py` | art (`--apply` → `assets/images/bosses/netcopter/`, all ×6) |
-| `tools/levelgen/arenas/NetcopterArena.json` | test arena: 40x11 Flappy, zone columns 17-36 (full height), music `tuffi`, Valley sky; no floor (Plan 5d: a pillar hangs at column 9, rows 1-3, another rises from the bottom edge at column 13, rows 8-11); by `tools/levelgen/arenas/make_netcopter_arena.py` (hand-made before Plan 5d) |
+| `tools/levelgen/arenas/NetcopterArena.json` | test arena: 40x11 Flappy, zone columns 17-36 (full height), music `netcopter_boss`, Valley sky; no floor (Plan 5d: a pillar hangs at column 9, rows 1-3, another rises from the bottom edge at column 13, rows 8-11); by `tools/levelgen/arenas/make_netcopter_arena.py` (hand-made before Plan 5d) |
 | `assets/levels/valle_redcoptero.json` | its campaign stage (zone 1's `boss`), by `tools/levelgen/levels_flappy_valle_boss.py` ([flappy-campaign § Boss stages](../gameplay/flappy-campaign.md#boss-stages-plan-5)); no floor and the Valley sky, like the other Valley stages (Plan 5d) |
 
 Art lives in `assets/images/bosses/netcopter/` (all drawn at ×6, the player's pixel). Sheets (frame size, frames):
@@ -30,8 +30,8 @@ Art lives in `assets/images/bosses/netcopter/` (all drawn at ×6, the player's p
 | `cannon_arm-Sheet` | 3x12 ×3 | the iron arm bolted to the gondola: clamp (12 px from the cannon corner), bar (1 column, repeated), plate at x 9..11 |
 | `claw-Sheet` | 54x14 ×3 | closed, half open, open; claw head on the left; the arm is lengthened by repeating its 9-px slice from x 36 (was the single-frame `claw` until round 2) |
 | `pilot-Sheet` | 9x16 ×4 | pedal1, pedal2, (3 = an old laugh frame, no longer drawn, see History), hurt |
-| `pilot_laugh-Sheet` | 9x16 ×2 | blank head, hands up (A) / head 1 px lower, hands down (B) |
-| `joy_eyes` | 5x2 | the «^ ^» laughing eyes painted over the blank head (see below) |
+| `pilot_laugh-Sheet` | 9x16 ×4 | the laugh in PIECES, like the Mirror's: body with the arms down, body with the arms up, blank head up, blank head down |
+| `joy_eyes` | 6x4 | ONE laughing eye «^», drawn twice over the blank head (see below) |
 | `pilot_angry` | 11x16 | fist raised, 2 columns wider to the left |
 | `pilot_flee-Sheet` | 36x30 ×2 | the escape on the plank with a broken propeller |
 | `net-Sheet` | 24x24 ×5 | ball, half-open, open, open turned 30° and 60° |
@@ -89,9 +89,10 @@ Hp 12 + 4 per extra player (`bossHp` scales it: 11 at Normal, 14 at Extreme). Ph
 - **Alive** (all derived from `state`, `deadTimer`, x, y, `facing`, `netPackExtra`): the propeller spins (4 frames,
   faster crossing), the balloon sways, the legs pedal at their own rate; after a hit: sparks, hurt 0.2 s then ANGRY
   (raised fist) 0.6 s; phase 2: smoke leaves the burst balloon; each hit shakes the screen (fx `shake_tick`, 0.15 s).
-- **Laugh** (intro, and 1.2 s whenever a player dies, without stopping the fight): like the Mirror's — the head
-  turns blank (`pilot_laugh-Sheet`) and `joy_eyes` «^ ^» are drawn over it; the head goes up and down every 1/6 s.
-  The eyes are drawn at the BOSS pixel size (×6, a 5x2 sprite), not the Mirror's half-size cell (pixel-density rule).
+- **Laugh** (intro, and 4/3 s whenever a player dies, without stopping the fight): the Mirror's, piece by piece —
+  `src/world/entities/base/EvilMonster.lua`, shared by every machine the Evil Monster drives: the body (arms) and the head are two
+  sprites that change on their own beat every 1/6 s (`laughParts`), the eyes ride on the head (`drawLaugh`) and each bob of the
+  head has its «ha» (`laughSounds`). A new machine calls those three and draws nothing of its own.
 - **Vulnerable always** while fighting (no stun windows): the special attack (damage = the charge spent; it hits the
   whole outer box, balloon included) and returned bombs (they fly at `aimPoint()` = the gondola's centre and hit the
   whole outer box); `Boss.INV_TIME` after each hit. **Never stomped:** `interact` returns nil. **Only the CABIN hurts
@@ -162,7 +163,7 @@ fight in the `T` table of `netcopter.lua`. A new reflectable projectile: the `re
 
 - 2026-11-08, the user approved the Net-Copter as proposed ([plan](../design/flappy-plan-5-netcopter.md)).
 - 2026-11-08, the user: `tuffi` is really the FINAL battle's theme and may later be reworked with Evil Monster motifs;
-  until the Flappy bosses have music of their own, all use it.
+  until the Flappy bosses have music of their own, all use it. (0.6.19: each has its own; `tuffi` waits for the final boss.)
 - 2026-11-08, the user on the first art: the design is good, but (1) the balloon's patches must look like patches
   without raising the sprite's resolution → each patch is a different fabric (denim, burlap) with a dark border and
   alternating light thread stitches, a little crooked; (2) the Evil Monster must have the WHOLE body → he is the
@@ -234,3 +235,6 @@ fight in the `T` table of `netcopter.lua`. A new reflectable projectile: the `re
   The boss stage got the Valley background (the user's extra point).
 - `pilot-Sheet` frame 3 (the old laugh with an open mouth) is no longer drawn by the boss; it stays in the sheet
   because the hurt frame is read by index (4) by the game and the generator preview.
+- 0.6.19, the user: "when the evil monster laughs it is not animated correctly, look at how the mirror laughs (how its body is divided,
+  its sprites and how it is animated)". The old one was two whole frames with small eyes; now the pieces above (`risa` checks the beat).
+  Its own theme, `netcopter_boss`.

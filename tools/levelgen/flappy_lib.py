@@ -180,12 +180,14 @@ def slalom(c0, c1, floor, step=4, first='floor'):
     return out
 
 
-def boss_arena(col, boss, w=20, music='tuffi', boss_at=(15, 5), stubs=()):
+def boss_arena(col, boss, w=20, music=None, boss_at=(15, 5), stubs=()):
     """La ARENA del jefe de una etapa Flappy: una zona de jefe de `w` columnas (una pantalla, toda la altura) que empieza en
     la columna `col`, con el jefe `boss` en (col + boss_at[0], boss_at[1]); la cámara automática se PARA justo en ella
     (endCol = su última columna: la ventana queda encima de la zona, AutoScroll 'stop' y la zona se queda la cámara).
     `stubs` = pilares cortos de dentro (paran la red y la bomba del Redcóptero, enemySolid: sirven para cubrirse), como huecos de build() [(columna relativa, fila de arriba, alto)].
+    La música, si no se dice otra: la SUYA, `<jefe>_boss` ('tuffi' es solo del jefe FINAL de la campaña).
     Vencido el jefe, la zona se abre y se sigue volando a la meta (la de build(), al final del nivel). → dict para write()"""
+    music = music or boss + '_boss'
     return {
         "zone": {"id": 1, "col": col, "row": 1, "w": w, "h": H, "music": music},
         "endCol": col + w - 1,
@@ -235,7 +237,7 @@ class Course:
         c, top, h = gap
         self.put(kind, c, top + (h - 1) // 2 + dy, **props)
 
-    def cage(self, col, row, min_charge, gift, legacy=None):
+    def cage(self, col, row, min_charge, gift, legacy=None):     # (gift: 'none' salvo UNA por etapa, la que más carga pide)
         self.cages.append((ent('cage', col, row, minCharge=min_charge, gift=gift), legacy))
 
     def launcher(self, col, row=9):

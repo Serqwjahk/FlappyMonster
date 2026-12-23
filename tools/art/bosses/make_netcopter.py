@@ -412,44 +412,41 @@ def net_frame(k):
     return im
 
 
-# ══ LA RISA (como la del Espejo: cabeza en blanco + ojos de risa encima, la cabeza sube y baja) ═══════════════════════
-# pilot_laugh-Sheet (9x16 ×2): A = cabeza arriba (antenas tiesas) + brazos arriba; B = cabeza 1 px abajo (antenas
-# abiertas) + brazos abajo. La cabeza, sin ojos ni boca. joy_eyes.png (5x2): los ojos de risa «^ ^», se pintan encima
-# (en la columna 2, fila 4 del piloto; + 1 fila en el cuadro B).
-LAUGH_BODY = {
-    'up':   ['A...A...A', '.A.EAA.A.', '..AAAAA..', '...AAA...', '....A....'],              # filas 8..12
-    'down': ['....A....', '...EAA...', '..AAAAA..', '.A.AAA.A.', 'A...A...A'],
-}
-JOY_AT = (2, 4)
+# ══ LA RISA: las piezas de la del Espejo (assets/images/bosses/mirror/), con los colores del piloto ═══════════════════
+# pilot_laugh-Sheet (9x16 ×4): brazos ABAJO · brazos ARRIBA · cabeza ARRIBA · cabeza ABAJO, cuerpo y cabeza aparte: el
+# juego los junta al revés uno de otra (cabeza arriba con brazos abajo: src/world/entities/base/EvilMonster.lua).
+# joy_eyes.png (6x4): UN ojo de alegría «^» a media densidad (se dibuja dos veces). Antes (hasta 0.6.18) eran dos cuadros
+# enteros con los brazos cambiados y los dos ojos pegados en zigzag: el usuario lo vio mal.
+LAUGH_PIECES = ('Body_ArmsDown', 'Body_ArmsUp', 'Head_Up', 'Head_Down')
 
 
-def blank_head(down):
-    h = head('Idle1')
-    px(h, 3, 5, WHITE); px(h, 5, 5, WHITE)          # sin ojos
-    im = new(9, 9)
-    if down:
-        im.alpha_composite(h, (0, 1))
-    else:
-        rect(h, 0, 0, 8, 1, (0, 0, 0, 0))            # antenas tiesas, hacia arriba
-        for (x, y) in ((2, 0), (6, 0), (3, 1), (5, 1)):
-            px(h, x, y, BLACK)
-        im.alpha_composite(h, (0, 0))
+def mirror_piece(name):
+    """Una pieza del Espejo con la paleta del piloto: contorno y cuerpo negros, la sombra del torso, la cara blanca."""
+    src = Image.open(os.path.join(ROOT, 'assets', 'images', 'bosses', 'mirror', name + '.png')).convert('RGBA')
+    im = new(*src.size)
+    for y in range(src.height):
+        for x in range(src.width):
+            r, g, b, a = src.getpixel((x, y))
+            if a:
+                lum = (r + g + b) / 3
+                px(im, x, y, WHITE if lum > 140 else (SHADE if lum > 35 else BLACK))
     return im
 
 
-def pilot_laugh(down):
-    im = new(9, 16)
-    draw_rows(im, 8, LAUGH_BODY['down' if down else 'up']); draw_rows(im, 13, LEGS['stand'])
-    im.alpha_composite(blank_head(down), (0, 0))
+def pilot_laugh(body, head):
+    """La risa montada (sin ojos), para las vistas previas: cuadro A = (0, 2), cuadro B = (1, 3)."""
+    im = mirror_piece(LAUGH_PIECES[body])
+    im.alpha_composite(mirror_piece(LAUGH_PIECES[head]), (0, 0))
     return im
 
 
-def joy_eyes():
-    """Los ojos de risa (5x2, sobre la cabeza en blanco, como los del Espejo): dos arcos cerrados «^ ^» que comparten el
-    pie del medio; los de fuera tocan el contorno de la cabeza."""
-    im = new(5, 2)
-    for (x, y) in ((1, 0), (3, 0), (0, 1), (2, 1), (4, 1)):
-        px(im, x, y, BLACK)
+def laugh_big(k, down):
+    """La risa a escala k con sus ojos, como la dibuja el juego."""
+    im = up(pilot_laugh(1, 3) if down else pilot_laugh(0, 2), k)
+    c, bob = max(1, int(k / 2 + 0.5)), (k // 2 if down else 0)
+    eye = up(mirror_piece('JoyEyes'), c)
+    for side in (-1, 1):
+        im.alpha_composite(eye, (int(4.5 * k + side * 1.2 * k + 0.5) - eye.width // 2, int(8 * k + bob - 2.5 * k + 0.5) - eye.height // 2))
     return im
 
 
@@ -573,8 +570,8 @@ def build():
         'propeller-Sheet.png': sheet([propeller(i) for i in range(4)]),
         'claw-Sheet.png': sheet([claw(0), claw(1), claw(2)]),
         'pilot-Sheet.png': sheet([pilot('pedal1'), pilot('pedal2'), pilot('laugh'), pilot('hurt')]),
-        'pilot_laugh-Sheet.png': sheet([pilot_laugh(False), pilot_laugh(True)]),
-        'joy_eyes.png': joy_eyes(),
+        'pilot_laugh-Sheet.png': sheet([mirror_piece(n) for n in LAUGH_PIECES]),
+        'joy_eyes.png': mirror_piece('JoyEyes'),
         'pilot_angry.png': pilot_angry(),
         'pilot_flee-Sheet.png': sheet([pilot_flee(0), pilot_flee(1)]),
         'net.png': net(),
@@ -600,7 +597,7 @@ def crop(sh, i, w, h):
     return sh.crop((i * w, 0, (i + 1) * w, h))
 
 
-def assemble(files, look='machine', mf=0, pilot=None, pdx=0, prop=0, glow=False, recoil=0, eyes=None):
+def assemble(files, look='machine', mf=0, pilot=None, pdx=0, prop=0, glow=False, recoil=0):
     """La máquina montada (mirando a la izquierda) en un lienzo con 14 px de margen a la izquierda."""
     L = 14
     im = new(MW + L, MH)
@@ -616,8 +613,6 @@ def assemble(files, look='machine', mf=0, pilot=None, pdx=0, prop=0, glow=False,
     im.alpha_composite(crop(files['propeller-Sheet.png'], prop, PROP_W, PROP_H), (L + PROP_AT[0], PROP_AT[1]))
     if pilot is not None:
         im.alpha_composite(pilot, (L + PILOT_AT[0] - pdx, PILOT_AT[1]))
-    if eyes is not None:
-        im.alpha_composite(files['joy_eyes.png'], (L + PILOT_AT[0] + JOY_AT[0], PILOT_AT[1] + JOY_AT[1] + eyes))
     return im
 
 
@@ -636,16 +631,16 @@ def preview(files):
     put(b, 380, 10)
     put(a.transpose(Image.FLIP_LEFT_RIGHT), 750, 10)
     # fila 2: se ríe (dos cuadros con los ojos de risa), enfadado, fase 2
-    put(assemble(files, pilot=crop(pl, 0, 9, 16), eyes=0, prop=2, mf=1), 10, 360)
-    put(assemble(files, pilot=crop(pl, 1, 9, 16), eyes=1, prop=3, mf=2), 380, 360)
+    for i, down in enumerate((False, True)):
+        put(assemble(files, prop=2 + i, mf=1 + i), 10 + 370 * i, 360)
+        pv.alpha_composite(laugh_big(K, down), (10 + 370 * i + (14 + PILOT_AT[0]) * K, 360 + PILOT_AT[1] * K))
     put(assemble(files, pilot=files['pilot_angry.png'], pdx=ANGRY_DX, prop=0), 750, 360)
     put(assemble(files, look='machine_popped', mf=1, pilot=crop(ps, 3, 9, 16), prop=1), 1120, 360)
     # el piloto: monstrito1 junto a sus cuadros, al doble (para ver los píxeles)
     mon = Image.open(os.path.join(ROOT, 'assets', 'images', 'player', 'monstrito1.png')).convert('RGBA')
     put(mon, 1130, 20, 8); put(ps, 1220, 20, 8)
-    put(pl, 1130, 170, 8); put(files['pilot_angry.png'], 1290, 170, 8)
-    lj = new(9, 16); lj.alpha_composite(crop(pl, 0, 9, 16)); lj.alpha_composite(files['joy_eyes.png'], JOY_AT)
-    put(lj, 1400, 170, 8)
+    put(pl, 1130, 170, 8); put(files['pilot_angry.png'], 1420 - 70, 20, 8)
+    pv.alpha_composite(laugh_big(8, False), (1450, 170)); pv.alpha_composite(laugh_big(8, True), (1540, 170))
     # fila 3: piezas
     put(files['propeller-Sheet.png'], 10, 720); put(files['cannon-Sheet.png'], 340, 720)
     put(files['cannon_arm-Sheet.png'], 580, 720); put(files['claw-Sheet.png'], 10, 1250, 4)

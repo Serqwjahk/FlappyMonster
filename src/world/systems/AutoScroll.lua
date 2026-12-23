@@ -12,7 +12,9 @@
 --  * 'run': avanza `speed` px/s. No se puede adelantar a la cámara (pared a la
 --    derecha); quien se queda atrás más de `margin` casillas por la izquierda
 --    MUERE y reaparece en el centro de la ventana (respawnPoint).
---  * 'stop': al llegar a `endCol` o cuando alguien toca la meta. Sin paredes.
+--  * 'stop': al llegar a `endCol` o cuando alguien toca la meta. Hacia delante, libre; hacia ATRÁS NO SE VUELVE (el
+--    usuario, 2026-12-22): el borde izquierdo de la ventana se queda de pared, la cámara no retrocede de ahí
+--    (cameraFloor) y quien muere con su punto de reaparición detrás vuelve dentro de la ventana (stopSpawn).
 --
 -- En el JSON:  "autoScroll": { "startCol":1, "endCol":200, "speed":90,
 --               "width":20, "margin":0.6, "countdown":3 }
@@ -76,12 +78,19 @@ function AutoScroll.window(level)
     return a.x, a.x + a.W
 end
 
--- Paredes que ve la física del jugador (Level:arenaAt)
-function AutoScroll.arena(level)
+-- Paredes que ve la física del jugador (Level:arenaAt); wx = dónde está
+function AutoScroll.arena(level, wx)
     local a = level.autoScroll
-    if not a or a.state == 'stop' then return nil end
+    if not a then return nil end
     local box = a._box or {}
     a._box = box
+    if a.state == 'stop' then
+        -- (a quien se quedó un poco atrás al pararse — menos de `margin`: más, y habría muerto — no se le mete de golpe,
+        --  quizá en un bloque: su pared es donde está)
+        box.x0 = math.min(a.x, math.max(a.x - a.margin * TILE_PX, (wx or a.x + a.W) - require('src/player/PlayerAdventure').OUTER_W / 2))
+        box.x1, box.y0 = math.huge, -math.huge
+        return box
+    end
     box.x0 = (a.state == 'run') and -math.huge or a.x    -- corriendo: atrás no hay pared (se muere)
     box.x1 = a.x + a.W
     box.y0 = -math.huge
@@ -164,13 +173,24 @@ end
 function AutoScroll.respawnPoint(level)
     local a = level.autoScroll
     if not a or a.state == 'stop' then return nil end
-    local T  = TILE_PX
+    return AutoScroll.windowSpot(level)
+end
+function AutoScroll.windowSpot(level)
+    local a, T = level.autoScroll, TILE_PX
     -- Nivel FLAPPY (se vuela: src/player/PlayerFlight.lua): en el aire, a un tercio de la ventana (Level:flightSpot)
     if level.flappy then return level:flightSpot(a.x + a.W / 3) end
     local cc = math.floor((a.x + a.W / 2) / T) + 1
     local x, y = level:findGround(cc, math.floor(a.x / T) + 1, math.floor((a.x + a.W) / T), 2, level.tileH - 1)
     if x then return x, y end
     return a.x + a.W / 2, T * 2
+end
+
+-- Con la cámara ya PARADA: quien reaparecería detrás de la ventana (el principio del nivel, un punto de control que
+-- quedó atrás) vuelve dentro de ella. nil = donde le tocaba
+function AutoScroll.stopSpawn(level, sx)
+    local a = level.autoScroll
+    if not a or a.state ~= 'stop' or (sx or 0) >= a.x then return nil end
+    return AutoScroll.windowSpot(level)
 end
 
 -- ── Red ───────────────────────────────────────────────────────────────────────
@@ -203,6 +223,12 @@ function AutoScroll.cameraX(level)
     if not a then return nil end
     local t = a.x + a.W / 2 - WINDOW_W / 2
     return math.max(0, math.min(level.widthPx - WINDOW_W, t))
+end
+-- Con la ventana PARADA, lo más a la izquierda que puede ponerse la cámara (que vuelve a seguir al jugador); 0 = sin tope
+function AutoScroll.cameraFloor(level)
+    local a = level.autoScroll
+    if not a or a.state ~= 'stop' then return 0 end
+    return AutoScroll.cameraX(level)
 end
 
 return AutoScroll

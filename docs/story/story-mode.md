@@ -240,6 +240,7 @@ the map opens with `replay` and enters the node by itself). Also RETRY in the si
   eyes, jumps and falls out, then drops back in sad) — visual only. Confetti and fireworks are a shared module, `src/ui/Celebration.lua` (also used by
   the online results). The map shows each cleared node's grade and the world grade.
 
+- The Flappy campaign grades with its own weights since 0.6.19 (`Score.flight`): [flappy-campaign § Grades](../gameplay/flappy-campaign.md#grades-0619).
 - (2) TIME TARGET PER LEVEL: JSON `"parTime"` (s; editor Nivel → General → "Tiempo objetivo (s)", 0 = automatic by width as before) → `level.parTime` → `result.par` → `Run.complete`; the results row shows "time / target". laberinto_submarino = 300 s.
 
 ## The mirror shards

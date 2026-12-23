@@ -29,7 +29,7 @@
 -- pedalean a su ritmo; al final del cruce se GIRA de golpe a mitad de TURN_T (drawFace: sin estrecharse); el cañón
 -- cuelga de su BRAZO de hierro atornillado a la góndola y retrocede 1 px al disparar (humo y hebras en la boca:
 -- `shotT`); tras un golpe, chispas, le duele HURT_T s y luego se ENFADA (puño en alto) ANGRY_T s; se RÍE como el
--- Espejo (cabeza en blanco + ojos de risa, la cabeza sube y baja cada LAUGH_F s) en la entrada y cuando cae un
+-- Espejo (cabeza en blanco + ojos de risa, la cabeza sube y baja cada 1/6 s: base/EvilMonster.lua) en la entrada y cuando cae un
 -- jugador, sin parar la pelea; fase 2: humo saliendo del globo roto.
 -- Estados: dormant → intro → ready → hover ↔ aim_net (la bomba sale con su reloj) → [fase 2] sweep_warn → sweep → … ↔
 -- cross (cambia de lado) … → dying_hold → fleeing → dead. Todo lo que se dibuja sale de state + deadTimer + x, y +
@@ -43,6 +43,7 @@
 
 local Entity = require 'src/world/entities/base/Entity'
 local Boss   = require 'src/world/entities/base/Boss'
+local EvilMonster = require 'src/world/entities/base/EvilMonster'   -- (la risa)
 local BossFx = require 'src/fx/BossFx'
 
 local NC = Entity.extend(Boss, {
@@ -88,12 +89,11 @@ local T = {
     HIT_CLAW = { 2, 300, -220, 0.4, 0 },
     HIT_BODY = { 1, 420, -200, 0.3, 0 },
     HIT_CROSS = { 1, 160, 380, 0.3, 0 },  -- cruzando: hacia abajo, fuera de su camino (nunca contra una pared)
-    INTRO = 3.5, ENTER_T = 2.0, LAUGH_AT = 2.1, LAUGH_T = 0.8, UNFOLD_AT = 2.6, UNFOLD_T = 0.5,
+    INTRO = 3.5, ENTER_T = 2.0, LAUGH_AT = 2.1, LAUGH_T = 4 / 3, UNFOLD_AT = 2.6, UNFOLD_T = 0.5,
     PEDAL_EVERY = { 0.7, 0.4 },     -- s entre chirridos de pedal: [hover/ataque], [cruzando] (limite de ruido)
     WHIR_EVERY = { 0.55, 0.35 },    -- s entre tics de hélice: [hover/ataque], [cruzando]
     LEAK_EVERY = 1.8,               -- fase 2: s entre siseos de la fuga del globo
     LAUGH_DEATH = 1.2,              -- se ríe cuando cae un jugador
-    LAUGH_F = 1 / 6,                -- s por cuadro de la risa (cabeza arriba / abajo, como el Espejo)
     TURN_T = 0.2,                   -- s que tarda en girarse al final del cruce
     HURT_T = 0.2, ANGRY_T = 0.6,    -- tras un golpe: le duele, luego se enfada (puño en alto)
     RECOIL_T = 0.12, SHOT_FX_T = 0.3,  -- el cañón retrocede / humo y hebras en la boca tras disparar
@@ -115,7 +115,6 @@ local CANNON_OUT, CANNON_IN, CANNON_Y = -12, 14, 42        -- esquina del cañó
 local CANNON_W, CANNON_H = 18, 12
 local COLLAR_DX, PLATE_X, ARM_W = 12, 9, 3                 -- el brazo: abrazadera (desde el cañón), placa (fija)
 local PROP_X, PROP_Y, PROP_W, PROP_H = 32, 37, 12, 18      -- la hélice
-local JOY_X, JOY_Y = 2, 4                                  -- los ojos de risa, en el cuadro del piloto
 local ANGRY_DX, ANGRY_W = 2, 11                            -- el piloto enfadado: 2 columnas más a la izquierda
 local PUFF, SPARK = 8, 7
 local MOUTH_DY = (CANNON_Y + CANNON_H / 2 - CY) * S        -- altura de la boca del cañón (y la de la red)
@@ -158,8 +157,7 @@ function NC.loadAssets()
     imgs.cannon_arm     = strip('cannon_arm-Sheet', ARM_W, CANNON_H)
     imgs.armBar = love.graphics.newQuad(ARM_W, 0, 1, CANNON_H, imgs.cannon_arm.image:getDimensions())  -- (1 columna)
     imgs.prop           = strip('propeller-Sheet', PROP_W, PROP_H)
-    imgs.laugh          = strip('pilot_laugh-Sheet', PILOT_W, PILOT_H)
-    imgs.joy            = strip('joy_eyes', 5, 2)
+    EvilMonster.loadAssets()                                -- (la risa)
     imgs.angry          = strip('pilot_angry', ANGRY_W, PILOT_H)
     imgs.puff           = strip('puff-Sheet', PUFF, PUFF)
     imgs.spark          = strip('spark-Sheet', SPARK, SPARK)
@@ -340,7 +338,6 @@ end
 function NC:onPlayerDeath(pa)
     if self:isDying() or Boss.INTRO[self.state] or self.state == 'dormant' then return end
     self.laughT = T.LAUGH_DEATH
-    Sound.play('mirrorLaugh')
 end
 
 -- Lo que pega: la garra en su franja (sweep) y su cuerpo. La garra sale del borde delantero de la góndola hacia donde
@@ -438,7 +435,11 @@ function NC:updateBoss(dt, level)
     if st == 'dormant' then return end
     self.deadTimer = self.deadTimer + dt
     local t = self.deadTimer
-    if self.laughT > 0 then self.laughT = math.max(0, self.laughT - dt) end
+    if self.laughT > 0 then
+        local lt = T.LAUGH_DEATH - self.laughT
+        self.laughT = math.max(0, self.laughT - dt)
+        EvilMonster.laughSounds(lt, T.LAUGH_DEATH - self.laughT)
+    end
     self.shotT = math.min(9, (self.shotT or 9) + dt)
     if st == 'fleeing' then return self:updateFlee(dt, level, t) end
     if not self:isActive() then return end
@@ -553,8 +554,8 @@ function NC:updateIntro(dt, level, t)
     self.x = (self.introX0 or to[1]) + (to[1] - (self.introX0 or to[1])) * (1 - (1 - k) ^ 3)
     self.y = to[2]
     if self.introStep < 1 then self.introStep = 1; Sound.play('miniAppear') end
-    if t >= T.LAUGH_AT and self.introStep < 2 then self.introStep = 2; Sound.play('mirrorLaugh') end
-    if t >= T.UNFOLD_AT and self.introStep < 3 then self.introStep = 3; Sound.play('cannonLoad') end
+    if t >= T.LAUGH_AT and t < T.LAUGH_AT + T.LAUGH_T then EvilMonster.laughSounds(math.max(0, t - dt - T.LAUGH_AT), t - T.LAUGH_AT) end
+    if t >= T.UNFOLD_AT and self.introStep < 2 then self.introStep = 2; Sound.play('cannonLoad') end
 end
 -- Cuánto está desplegado el cañón (0..1): en la entrada, se despliega; luego, siempre
 function NC:cannonK()
@@ -573,10 +574,8 @@ function NC:laughTime()
     return nil
 end
 function NC:laughing() return self:laughTime() ~= nil end
--- 1 = cabeza arriba (brazos arriba), 2 = cabeza abajo (brazos abajo)
-function NC:laughFrame()
-    return math.floor((self:laughTime() or 0) / T.LAUGH_F) % 2 + 1
-end
+-- 1 = cabeza arriba (brazos abajo), 2 = cabeza abajo (brazos arriba): base/EvilMonster.lua
+function NC:laughFrame() return (EvilMonster.laughParts(self:laughTime() or 0)) end
 -- Lo que lleva desde el último golpe (nil = ninguno reciente): sale de `inv`, que ya viaja
 function NC:hitAge()
     if self.inv > 0 and not self.ghost then return Boss.INV_TIME - self.inv end
@@ -737,9 +736,7 @@ function NC:drawPilot(ox, oy, now, fast)
     local pose = self:pilotPose()
     local px, py = ox + PILOT_X * S, oy + PILOT_Y * S
     if pose == 'laugh' then
-        local f = self:laughFrame()
-        love.graphics.draw(imgs.laugh.image, imgs.laugh.quads[f], px, py, 0, S, S)
-        love.graphics.draw(imgs.joy.image, imgs.joy.quads[1], px + JOY_X * S, py + (JOY_Y + (f == 2 and 1 or 0)) * S, 0, S, S)
+        EvilMonster.drawLaugh(px, py, S, self:laughTime() or 0)
     elseif pose == 'angry' then
         love.graphics.draw(imgs.angry.image, imgs.angry.quads[1], px - ANGRY_DX * S, py, 0, S, S)
     else
