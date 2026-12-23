@@ -28,6 +28,8 @@ per type (`FlappyRun.MAX_TOTAL`, `MAX_TYPE`).
 | `strength` | 12 s: `damageMult()` = 2 — the burst's damage to bosses ×2, at most HALF of the boss's full HP per burst (`Boss:specialDamage`, 0.6.23); the charge a cage or wall needs does not change |
 | `magnet_points` / `magnet_items` / `magnet_all` | 20 s: pickups within 4 tiles fly to the player (points = only `score`: the campaign's [magic motes](flappy-campaign.md#magic-motes-0623); items = `lives`, `heal`, `charge`); no single magnet under `magnet_all` |
 | `small` | 15 s: half hitbox (`sizeK` 0.5); the sprite is drawn at ×4 (the items' density) instead of ×3 |
+| `sight` | 20 s: mirages become an outline and storms or sandfalls stop hiding things (`src/fx/Sight.lua`). Drawing only: the simulation never changes. In the Desert's test stage only (0.6.24) |
+| `anchor` | 15 s: wind (what declares `windShelter`) does not move you, for or against (`Push.anchored`); a boss's suction or blowing is halved in `PlayerFlight`. Falling sand and gas bubbles are not wind. In the Desert's test stage only (0.6.24) |
 | `fire_resist` | 20 s: lava and fire do no damage. Adventure only, picked up in levels (below) |
 | `ghost` | 12 s: Flappy-only hurting tiles (pillars) do not touch it; ending inside one gives 1 s of invulnerability instead of a hit; machines, shots and bosses still hurt |
 

@@ -55,7 +55,7 @@ def write(out, name, name_en, width, gaps, speed=200, music=None, entities=None,
           air=None, mounts=None, background=None, mud=False, stubs=None):
     """arena = lo que devuelve boss_arena(): la cámara automática se para en ella y el nivel lleva su zona de jefe;
     solids, air, mounts = los de build(); background = el fondo del nivel (un bioma de src/fx/Sky.lua, p. ej. 'valley');
-    mud = LODO en el borde de abajo (src/world/systems/FlightMud.lua); music = su pista (sin ella, la de la zona de ese fondo)"""
+    mud = LODO en el borde de abajo (src/world/systems/FlightMud.lua), o 'sand', las arenas movedizas; music = su pista (sin ella, la de la zona de ese fondo)"""
     music = music or ZONE_MUSIC.get(background, 'flappy')
     lvl = {
         "name": name,
@@ -75,7 +75,7 @@ def write(out, name, name_en, width, gaps, speed=200, music=None, entities=None,
         gaps = gaps + arena["gaps"]
         lvl["tiles"] = build(width, gaps, solids, air, mounts, stubs)
     if mud:
-        lvl["mud"] = True
+        lvl["mud"] = mud                 # (True = lodo; 'sand' = arenas movedizas)
     if background:
         lvl["background"] = background
     with open(out, 'w') as f:

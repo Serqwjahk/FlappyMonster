@@ -5,7 +5,9 @@
 -- izquierdo de la ventana llega con el jugador dentro, lo escupe hacia arriba y le quita 1 (por la vía de siempre: nunca
 -- una cadena). Una burbuja de gas (traps/gasbubble.lua) también lo saca. Lo usa PlayerFlight.lua (la misma simulación
 -- en todas partes); aquí, las medidas, el paso dentro del lodo y el dibujo (delante del jugador).
--- Arte: assets/images/world/flappy/mud.png (tools/art/world/make_flappy_swamp.py), 2 cuadros de 16x16, ×4.
+-- ARENAS MOVEDIZAS (`"mud": "sand"`, el Desierto: docs/design/flappy-zone-3-desert.md): la misma regla con otro aspecto y otro
+-- sonido (Mud.LOOKS); los pilares de esos niveles son columnas en ruinas (tiles/types/pillar.lua).
+-- Arte: assets/images/world/flappy/mud.png (tools/art/world/make_flappy_swamp.py) y quicksand.png (make_flappy_desert.py), 2 cuadros de 16x16, ×4.
 local Mud = {
     SURFACE = 48,      -- px de la superficie por encima del borde de abajo del nivel
     FEET = 12,         -- px que se meten los pies antes de quedarse atrapado
@@ -15,6 +17,11 @@ local Mud = {
     ENTRY = 0.05,      -- px de más que se hunde al entrar por cada px/s de caída
     OUT_VY = -520,     -- px/s del bote al salir
 }
+Mud.LOOKS = {
+    mud  = { image = 'mud', below = { 44 / 255, 36 / 255, 30 / 255 }, fx = 'mud_splash', splat = 'mudSplat', pull = 'mudPull', free = 'mudFree' },
+    sand = { image = 'quicksand', below = { 158 / 255, 104 / 255, 52 / 255 }, fx = 'sand_splash', splat = 'sandSplat', pull = 'sandPull', free = 'sandFree' },
+}
+function Mud.look(level) return level.mud == 'sand' and Mud.LOOKS.sand or Mud.LOOKS.mud end
 local HALF = 48        -- del centro del monstruo a sus pies (px)
 
 function Mud.surfaceY(level) return level.heightPx - Mud.SURFACE end
@@ -28,15 +35,15 @@ function Mud.catch(pa, level)
     pa.inMud = true
     pa.y = top + math.min(Mud.DEPTH, 4 + pa.vy * Mud.ENTRY)
     pa.vx, pa.vy = 0, 0
-    Sound.play('mudSplat')
-    require('src/world/entities/base/Entity').emitFx('mud_splash', pa.x, Mud.surfaceY(level))
+    Sound.play(Mud.look(level).splat)
+    require('src/world/entities/base/Entity').emitFx(Mud.look(level).fx, pa.x, Mud.surfaceY(level))
 end
 
 local function free(pa, level)
     pa.inMud = nil
     pa.y, pa.vy = math.min(pa.y, Mud.catchY(level)), Mud.OUT_VY
-    Sound.play('mudFree')
-    require('src/world/entities/base/Entity').emitFx('mud_splash', pa.x, Mud.surfaceY(level))
+    Sound.play(Mud.look(level).free)
+    require('src/world/entities/base/Entity').emitFx(Mud.look(level).fx, pa.x, Mud.surfaceY(level))
 end
 
 -- Un paso atrapado. `flap` = ha aleteado; `minX` = el borde izquierdo de la ventana (nil: la cámara no corre)
@@ -45,7 +52,7 @@ function Mud.step(pa, level, dt, flap, minX)
     pa.vx, pa.vy = 0, 0
     if flap then
         pa.y = pa.y - Mud.PULL
-        if pa.y > top then Sound.play('mudPull') end
+        if pa.y > top then Sound.play(Mud.look(level).pull) end
     else
         pa.y = math.min(top + Mud.DEPTH, pa.y + Mud.SINK * dt)
     end
@@ -58,13 +65,15 @@ function Mud.step(pa, level, dt, flap, minX)
 end
 
 -- ── Dibujo ────────────────────────────────────────────────────────────────────
-local img, quads
+local imgs, quads = {}, nil
 function Mud.render(level, camX, camY)
     if not level.mud then return end
+    local look = Mud.look(level)
+    local img = imgs[look.image]
     if not img then
-        img = love.graphics.newImage('assets/images/world/flappy/mud.png')
+        img = love.graphics.newImage('assets/images/world/flappy/' .. look.image .. '.png')
         img:setFilter('nearest', 'nearest')
-        quads = {}
+        imgs[look.image], quads = img, {}
         for i = 1, 2 do quads[i] = love.graphics.newQuad((i - 1) * 16, 0, 16, 16, img:getDimensions()) end
     end
     local T = TILE_PX
@@ -78,7 +87,7 @@ function Mud.render(level, camX, camY)
     -- (por debajo de la imagen, si la pantalla ve más abajo: el mismo color del fondo)
     local below = y + T
     if below < WINDOW_H then
-        love.graphics.setColor(44 / 255, 36 / 255, 30 / 255, 1)
+        love.graphics.setColor(look.below[1], look.below[2], look.below[3], 1)
         love.graphics.rectangle('fill', 0, below, WINDOW_W, WINDOW_H - below)
         love.graphics.setColor(1, 1, 1, 1)
     end

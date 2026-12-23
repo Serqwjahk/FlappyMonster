@@ -10,7 +10,8 @@
 --     los IMANES (atraen lo coleccionable a IMAN_R casillas), PEQUEÑO (sizeK 0.5: media caja y medio sprite),
 --     FANTASMA (los tiles exclusivos de Flappy que hacen daño — los pilares — no le tocan; si se acaba dentro de uno,
 --     queda invulnerable un momento en vez de recibir el golpe), RESISTENCIA AL FUEGO (`fire_resist`: ni la lava ni el
---     fuego le quitan vida; se coge en los niveles, también online — viaja en el estado propio —).
+--     fuego le quitan vida; se coge en los niveles, también online — viaja en el estado propio —), GAFAS (`sight`: solo dibujo,
+--     src/fx/Sight.lua), ANCLA (`anchor`: el viento no lo mueve, systems/Push; el tirón de un jefe, la mitad).
 return function(PlayerAdventure, P)
 local OUTER_YOFF, INNER_W, INNER_H, HURT_FLASH = P.OUTER_YOFF, P.INNER_W, P.INNER_H, P.HURT_FLASH
 

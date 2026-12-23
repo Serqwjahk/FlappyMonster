@@ -8,6 +8,9 @@ local CAP  = { image = 'assets/images/world/tiles/pillar_cap.png' }
 -- En el Pantano (nivel con lodo) los pilares son TRONCOS (tools/art/world/make_flappy_swamp.py)
 local SWAMP_BODY = 'assets/images/world/tiles/pillar_swamp.png'
 local SWAMP_CAP  = 'assets/images/world/tiles/pillar_swamp_cap.png'
+-- En el Desierto (arenas movedizas), COLUMNAS en ruinas (tools/art/world/make_flappy_desert.py)
+local DESERT_BODY = 'assets/images/world/tiles/pillar_desert.png'
+local DESERT_CAP  = 'assets/images/world/tiles/pillar_desert_cap.png'
 local imgs = {}
 local function img(path)
     if imgs[path] == nil then
@@ -37,8 +40,10 @@ return {
     texture = BODY,
     draw = function(t, ctx)
         local up, down = not closed(ctx, -1), not closed(ctx, 1)
-        local swamp = ctx.level and ctx.level.mud
-        local im = img((up or down) and (swamp and SWAMP_CAP or CAP.image) or (swamp and SWAMP_BODY or BODY.image))
+        local mud = ctx.level and ctx.level.mud
+        local body, cap = BODY.image, CAP.image
+        if mud == 'sand' then body, cap = DESERT_BODY, DESERT_CAP elseif mud then body, cap = SWAMP_BODY, SWAMP_CAP end
+        local im = img((up or down) and cap or body)
         if not im then return end
         local s = ctx.size / im:getHeight()
         love.graphics.setColor(1, 1, 1, 1)

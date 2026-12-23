@@ -11,9 +11,10 @@
 local Shops = { SLOTS = 2 }
 
 Shops.LIST = {
-    -- 1 El Valle de los Pilares (Plan 5b): lo básico
+    -- 1 El Valle de los Pilares (Plan 5b): lo básico (el imán de puntos, 150 desde el 2026-12-23 —el usuario—: a 250 casi no se
+    -- pagaba solo; una etapa da como mucho 300 puntos en motas)
     valle = { special = { id = 'shield', price = 300 },
-              pool = { { id = 'heart', price = 400 }, { id = 'magnet_points', price = 250 }, { id = 'magnet_items', price = 300 } } },
+              pool = { { id = 'heart', price = 400 }, { id = 'magnet_points', price = 150 }, { id = 'magnet_items', price = 300 } } },
     -- 2 El Pantano (0.5.343): los siguientes, algo más caros
     pantano = { special = { id = 'strength', price = 450 },
                 pool = { { id = 'small', price = 350 }, { id = 'ghost', price = 500 }, { id = 'magnet_all', price = 500 } } },

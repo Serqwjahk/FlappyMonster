@@ -1,0 +1,47 @@
+# Flappy zone 3: the Desert (the test stage is built, 0.6.24; waiting for the user to play it)
+
+Zone 2 (the [Swamp](flappy-zone-2-swamp.md)) is finished. Next in the [campaign](flappy-prequel.md): the Desert (sandstorms that push, ruined columns,
+mirages; food: cactus fig). The user approved the direction and the zone's two power-ups on 2026-12-23
+([flappy-powerups-zones-3-6](flappy-powerups-zones-3-6.md)) and then said "empieza con el Desierto".
+
+**The zone's idea: do not trust what you see, or the air.** The Valley is about gaps, the Swamp about bubbles. In the Desert some of the columns
+are not there, and the air moves you.
+
+**Quicksand** takes the place of the bottom edge: the Swamp's mud rule, already approved, with another look and sound.
+
+| Stage | Idea | Gift in the hardest cage |
+|---|---|---|
+| 1 Ruined columns | curtains of falling sand between the columns: wait for the pause or flap harder | `sight` |
+| 2 Mirages | false columns, plugged gaps, false charges: find the tell | `anchor` |
+| 3 The sandstorm | gusts, always announced, that push you between columns and cover the view | `shield` |
+| Boss | a machine that blows sand (to be designed; the anchor halves its push) | — |
+
+Shop: special `sight` 400; rotating `anchor` 450, `magnet_items` 300, `heart` 400.
+
+## The test stage (0.6.24)
+
+ONLY the new pieces: `assets/levels/_flappy_desierto.json` (`tools/levelgen/levels_flappy_desert_test.py`), in the debug menu while the user
+judges it, with 3 glasses and 3 anchors to try (they belong to no save). About one minute: 1 curtains (columns 20-52), 2 mirages (64-103),
+3 the storm, to the right and then upwards (108-154), 4 all together (160-192). How each piece works:
+[flappy-campaign](../gameplay/flappy-campaign.md#the-desert-storm-sandfalls-and-mirages-0624). Valley background, Valley music and provisional art.
+
+To judge:
+
+- the storm: its strength (330 px/s to the right, a softer one upwards), the 1.2 s warning, how much the veil covers;
+- the curtains: how hard they push down, and their rhythm;
+- the mirages: whether they fool you without being unfair, and whether the tell (they tremble, no shaded side) is enough;
+- the glasses (20 s) and the anchor (15 s): whether they are worth carrying;
+- quicksand with the same rule as the mud: enough, or does it need its own?
+
+## Decisions and limits
+
+- **Everything false is harmless.** The concept also listed false gaps (a gap that is really a wall). Left out: an invisible obstacle that takes a heart is
+  a trap you cannot read. What there is instead is the reverse: a real gap that looks closed.
+- The storm waits for the player, so its first warning always comes on arrival, and it blows only where the level says.
+- The storm and the curtains never take health themselves; the columns do.
+- An anchor does not stop falling sand: it is not wind (the Taiga's umbrella will).
+
+## What is left
+
+The user's verdict → the three stages, with their motes and cages → the Desert sky → the boss (its design first) → map, shop, merchant's lines, food → music → into the
+campaign.

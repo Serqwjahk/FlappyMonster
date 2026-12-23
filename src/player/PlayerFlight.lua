@@ -28,6 +28,7 @@ local FLY_FLAP    = -450    -- px/s del aleteo (el Flappy de siempre: -480)
 local FLY_ACC    = 12       -- lo rápido que llega a esa velocidad (1/s)
 local MAX_FALL   = 900      -- px/s cayendo como mucho
 local HEAVY_G, HEAVY_FLAP = 1.35, 0.8   -- pesado (pa.heavyT, una plasta de barro): ×gravedad, ×aleteo
+local ANCHOR_PULL = 0.5     -- × el tirón de un jefe con el power-up ANCLA
 local EDGE_HOP   = -560     -- px/s del bote al caer por el borde de abajo o posarse en algo sólido
 local GLIDE_FPS  = 6
 local HOVER_FLAP = -170     -- px/s del aleteo pequeño con que se queda en su sitio sin control (entrada de un jefe)
@@ -195,8 +196,15 @@ function PlayerAdventure:updateFlight(dt, level, pJump, inX)
     if self.gasBubble then self.vy = -self.gasBubble.T.LIFT end
 
     -- TIRÓN de lo que aspira o sopla (src/world/systems/Pull.lua): se suma a lo que se mueve este paso, sin quedarse en vx/vy
+    -- y los EMPUJONES de aire y de arena (src/world/systems/Push.lua, los mismos que en Aventura). Con el ANCLA, el viento
+    -- no lo mueve y el tirón de un jefe es la mitad
     local pvx, pvy = 0, 0
-    if level and not self.frozen and not self.gasBubble then pvx, pvy = require('src/world/systems/Pull').at(level, self.x, self.y, self) end
+    if level and not self.frozen and not self.gasBubble then
+        local Push = require 'src/world/systems/Push'
+        pvx, pvy = require('src/world/systems/Pull').at(level, self.x, self.y, self)
+        if Push.anchored(self) then pvx, pvy = pvx * ANCHOR_PULL, pvy * ANCHOR_PULL end
+        pvx = pvx + Push.player(self, level, dt)
+    else self.windVx = 0 end
     self:moveSteps(level, (self.vx + pvx) * dt, (self.vy + pvy) * dt)
     if self.dying then return end
 

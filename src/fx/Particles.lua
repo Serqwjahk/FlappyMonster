@@ -306,6 +306,14 @@ EMIT['mud_splash'] = function(kind, x, y, opts)
     end
 end
 
+EMIT['sand_splash'] = function(kind, x, y, opts)
+    -- Salpicón de arena: las arenas movedizas y una columna falsa que se deshace (Flappy, el Desierto)
+    for _ = 1, 12 do
+        add({ x = x + rnd(-34, 34), y = y, vx = rnd(-150, 150), vy = -rnd(90, 320), g = 1000, life = rnd(0.35, 0.65),
+              size = math.random(1, 3) * 4, col = ({ {0.93, 0.78, 0.47}, {0.79, 0.58, 0.31} })[math.random(2)] })
+    end
+end
+
 EMIT['smoke'] = function(kind, x, y, opts)
     -- Humo negro de algo dañado
     add({ x = x + rnd(-10, 10), y = y, vx = rnd(-25, 25), vy = -rnd(40, 90), g = -20, life = rnd(0.6, 1.1),

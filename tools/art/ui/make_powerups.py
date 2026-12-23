@@ -2,7 +2,7 @@
 # tools/art/ui/make_powerups.py
 # Los POWER-UPS (docs/design/powerups.md, src/world/powerups/), mapas de caracteres de 12x12 (se dibujan ×4):
 #   assets/images/ui/powerups/icons-Sheet.png  un icono por power-up, en el orden del catálogo (Powerups.LIST):
-#       escudo · corazón extra · fuerza · imán de puntos · imán de objetos · súper imán · pequeño · fantasma · resistencia al fuego
+#       escudo · corazón extra · fuerza · imán de puntos · imán de objetos · súper imán · pequeño · fantasma · resistencia al fuego · gafas · ancla
 #   assets/images/items/powerup_<id>.png       los que se cogen en un nivel (12x12)
 #   assets/images/fx/fireproof-Sheet.png       el halo de brasas de la resistencia al fuego (2 cuadros de 28x28)
 #   /usr/bin/python3 tools/art/ui/make_powerups.py      (nada de esto está retocado a mano: se puede volver a generar)
@@ -41,8 +41,12 @@ ICONS = {
               '...pPPPPp...', '...pppppp...', '....pPPp....', '...pPppPp...', '...pp..pp...', '............'],
     'fire_resist': ['.....oo.....', '....ono.....', '....onno....', '...onnnno...', '..onnynno...', '..onyynnno..',
                     '.onnyYynno..', '.onyYYYyno..', '.onyYwYyNo..', '..onyYynNo..', '...onnNNo...', '....oooo....'],
+    'sight': ['............', '............', '............', '.ooo....ooo.', 'owcco..owcco', 'occcooooccco',
+              'occbo..occbo', '.ooo....ooo.', '............', '............', '............', '............'],
+    'anchor': ['....oooo....', '....osso....', '..oossssoo..', '..ooossooo..', '....osso....', '.oo.osso.oo.',
+               '.osoossooso.', '.ossossosso.', '..osssssso..', '...osssso...', '....oooo....', '............'],
 }
-ORDER = ['shield', 'heart', 'strength', 'magnet_points', 'magnet_items', 'magnet_all', 'small', 'ghost', 'fire_resist']
+ORDER = ['shield', 'heart', 'strength', 'magnet_points', 'magnet_items', 'magnet_all', 'small', 'ghost', 'fire_resist', 'sight', 'anchor']
 
 
 def save(rows, path):

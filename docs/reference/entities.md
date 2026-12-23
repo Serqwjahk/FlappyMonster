@@ -158,10 +158,13 @@ and the network use; **Label** is the (Spanish) name in the editor. Own props = 
 | `gasbubble` | Burbuja de gas | `types/traps/gasbubble.lua` |  |  |
 | `gasvent` | Respiradero de gas | `types/traps/gasbubble.lua` |  | `every`: number = 2.4 · `first`: number = 0 |
 | `glowbomb` | Bomba luminosa | `types/traps/glowbomb.lua` |  | `fuse`: number = 4 |
+| `mirage` | Espejismo | `types/traps/mirage.lua` |  | `look`: enum = pillar · `rows`: int = 4 |
 | `mote` | Mota de magia | `types/items/mote.lua` | pickup |  |
 | `netcopter` | Redcóptero | `types/bosses/netcopter.lua` | boss | `zone`: int = 0 · `hp`: int = 12 · `hpPerPlayer`: int = 4 · `title`: text =  · `title_en`: text =  · `event`: bool = false · `mashupRole`: enum = none · `fixedHp`: bool = false · `rageMode`: enum = auto |
 | `netlauncher` | Lanzarredes | `types/traps/netlauncher.lua` |  |  |
 | `netshot` | Red del Redcóptero | `types/traps/netshot.lua` |  | `speed`: number = 520 |
+| `sandfall` | Cortina de arena | `types/traps/sandfall.lua` |  | `cols`: int = 2 · `rows`: int = 11 · `pour`: number = 1.8 · `rest`: number = 1.6 · `first`: number = 0 |
+| `sandstorm` | Tormenta de arena | `types/mechanisms/sandstorm.lua` |  | `corner`: point = … · `dir_right`: bool = true · `dir_left`: bool = false · `dir_up`: bool = false · `dir_down`: bool = false · `warn`: number = 1.2 · `blowMin`: number = 2 · `blowMax`: number = 2 · `gapMin`: number = 2 · `gapMax`: number = 2 · `firstDelay`: number = 0.2 · `power`: number = 1 |
 | `sparklamp` | Farol de chispas | `types/traps/sparklamp.lua` |  | `every`: number = 3 · `first`: number = 0 |
 | `swampspit` | Escupitajo del Chupaciénagas | `types/traps/swampspit.lua` |  |  |
 | `swampsucker` | Chupaciénagas | `types/bosses/swampsucker.lua` | boss | `zone`: int = 0 · `hp`: int = 12 · `hpPerPlayer`: int = 4 · `title`: text =  · `title_en`: text =  · `event`: bool = false · `mashupRole`: enum = none · `fixedHp`: bool = false · `rageMode`: enum = auto |

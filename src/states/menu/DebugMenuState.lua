@@ -3,6 +3,7 @@
 -- o cruceta) o tocando 7 veces seguidas la versión (abajo a la derecha). Lleva a lo que el jugador normal no ve:
 --   · CLÁSICO (infinito): el Flappy de siempre con sus 3 dificultades (sin acceso normal cuando exista la campaña)
 --   · AVENTURA sin candado: abre Aventura durante esta sesión aunque no se haya terminado la campaña Flappy
+--   · DESIERTO FLAPPY (prueba): la etapa de prueba de la zona 3 — tormenta, cortinas, espejismos —, mientras el usuario la juzga
 --   · JUEGO LIBRE (con su pestaña FLAPPY: las etapas de la campaña, también las de la zona en obras; antes había aquí dos etapas de
 --     prueba, quitadas el 2026-12-21 a propuesta del usuario), SOUND TEST y FILM TEST (antes el film test se abría desde el sound test con ◀)
 -- Como todas las pantallas de menú (docs/architecture/menus.md): fondo vivo, rótulo, botones escalonados.
@@ -16,7 +17,23 @@ local Campaign      = require 'src/flappy/Campaign'
 local L = require 'src/core/Lang'
 local DebugMenuState = BaseState:new()
 
-local N = 7      -- elementos animados: rótulo + 5 botones + pie
+local N = 8      -- elementos animados: rótulo + 6 botones + pie
+local DESERT_LEVEL = 'assets/levels/_flappy_desierto.json'     -- (tools/levelgen/levels_flappy_desert_test.py)
+
+-- Power-ups de práctica para la etapa de prueba (no salen de ninguna partida): la forma de FlappyRun.powerupInventory
+local function practice(list)
+    return {
+        items = function()
+            local out = {}
+            for _, it in ipairs(list) do if it.count > 0 then out[#out + 1] = { id = it.id, count = it.count } end end
+            return out
+        end,
+        spend = function(id)
+            for _, it in ipairs(list) do if it.id == id and it.count > 0 then it.count = it.count - 1; return true end end
+            return false
+        end,
+    }
+end
 
 function DebugMenuState:enter(args)
     self.anim = MenuAnim.new({ n = N })
@@ -30,6 +47,12 @@ function DebugMenuState:enter(args)
           go = function() Campaign.debugOpen = true; self:_leave('adv_mode_select') end },
         { id = 'free',      text = 'dbg.free',      color = 'teal',   desc = 'dbg.desc_free',
           go = function() Campaign.debugOpen = true; self:_iris('free_play') end },
+        { id = 'desert',    text = 'dbg.desert',    color = 'yellow', desc = 'dbg.desc_desert',
+          go = function()
+              self.anim:leave(function() end, N)
+              Transition.go('adventure', { level = DESERT_LEVEL, returnTo = 'debug_menu',
+                                           powerups = practice({ { id = 'sight', count = 3 }, { id = 'anchor', count = 3 } }) })
+          end },
         { id = 'sound',     text = 'dbg.sound',     color = 'blue',   desc = 'dbg.desc_sound',   go = iris('sound_test') },
         { id = 'film',      text = 'dbg.film',      color = 'purple', desc = 'dbg.desc_film',    go = iris('film_test') },
     } })

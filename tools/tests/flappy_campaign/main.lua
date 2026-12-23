@@ -564,7 +564,7 @@ function cases.inventario()
     for _, p in ipairs(Powerups.forMode('flappy')) do ids[#ids + 1] = p.id end
     check('inventario', codes == 'ok,ok,ok,type_full,ok,ok,ok,full' and spent and inFile == 2 and not missing and total == 5
           and old and type(old.inventory) == 'table' and next(old.inventory) == nil and FlappySave.VERSION >= 3
-          and table.concat(ids, ',') == 'shield,heart,strength,magnet_points,magnet_items,magnet_all,small,ghost',
+          and table.concat(ids, ',') == 'shield,heart,strength,magnet_points,magnet_items,magnet_all,small,ghost,sight,anchor',
           ('añadir: %s; gastar un escudo=%s (en el archivo: %s); gastar uno que no hay=%s; total %d; v2 → inventario vacío=%s; catálogo Flappy: %s'):format(
            codes, tostring(spent), tostring(inFile), tostring(missing), total, tostring(old and old.inventory and next(old.inventory) == nil), table.concat(ids, ',')))
 end
@@ -695,7 +695,7 @@ function cases.tienda()
         for _, m in ipairs(def and def.modes or {}) do if m == 'flappy' then flappy = true end end
         items[#items + 1] = it.id .. '=' .. tostring(it.price) .. (flappy and '' or '(?)')
     end
-    local dataOk = table.concat(items, ',') == 'shield=300,heart=400,magnet_points=250'
+    local dataOk = table.concat(items, ',') == 'shield=300,heart=400,magnet_points=150'
                    and #bad == 0
     FlappySave.delete(3)
     FlappyRun.open(3, 'normal')
@@ -712,7 +712,7 @@ function cases.tienda()
     local r3 = FlappyRun.buy('shield', 300)
     local tfull = r3 == 'type_full' and d.wallet == 5000 and d.inventory.shield == 3
     d.inventory = { heart = 3, strength = 3 }
-    local r4 = FlappyRun.buy('magnet_points', 250)
+    local r4 = FlappyRun.buy('magnet_points', 150)
     local full = r4 == 'full' and d.wallet == 5000 and d.inventory.magnet_points == nil and FlappyRun.inventoryCount() == 6
     -- (terminar una etapa pasa la vuelta del género, y se guarda; salir a medias no)
     local t0 = d.shopTurn or 0

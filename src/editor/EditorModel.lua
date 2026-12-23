@@ -143,7 +143,7 @@ function Model.fromData(lvl, path)
     m.mirrorPlayer = lvl.mirrorPlayer == true or nil      -- (la pelea al revés: el jugador tiene los ataques del Espejo)
     m.peaceful  = lvl.peaceful == true or nil             -- (enemigos inofensivos: niveles de prueba)
     m.flappy    = lvl.flappy == true or nil               -- (nivel FLAPPY: se vuela; docs/design/flappy-prequel.md)
-    m.mud       = lvl.mud == true or nil                  -- (LODO en el fondo de un nivel Flappy: systems/FlightMud)
+    m.mud       = lvl.mud == 'sand' and 'sand' or lvl.mud == true or nil                  -- (LODO en el fondo de un nivel Flappy: systems/FlightMud)
     m.dark      = lvl.dark == true or nil                 -- (nivel a oscuras, con linterna)
     m.coldWater = (tonumber(lvl.coldWater) or 0) > 0 and tonumber(lvl.coldWater) or nil   -- (agua helada: s hasta congelarse)
     m.openTop   = lvl.openTop == true or nil              -- (sin techo encima del nivel: escenarios de los créditos)
@@ -257,7 +257,7 @@ function Model:encode()
     if d.mirrorPlayer then tail[#tail+1] = function(last) line('"mirrorPlayer": true', last) end end
     if d.peaceful then tail[#tail+1] = function(last) line('"peaceful": true', last) end end
     if d.flappy then tail[#tail+1] = function(last) line('"flappy": true', last) end end
-    if d.mud then tail[#tail+1] = function(last) line('"mud": true', last) end end
+    if d.mud then tail[#tail+1] = function(last) line('"mud": ' .. (d.mud == 'sand' and '"sand"' or 'true'), last) end end
     if d.dark then tail[#tail+1] = function(last) line('"dark": true', last) end end
     if d.coldWater then tail[#tail+1] = function(last) line('"coldWater": ' .. json.encode(d.coldWater), last) end end
     if d.openTop then tail[#tail+1] = function(last) line('"openTop": true', last) end end

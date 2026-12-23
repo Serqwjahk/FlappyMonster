@@ -197,6 +197,8 @@ listened to by anyone yet.
 
 ## Door sounds (2026-10-29)
 
+`tools/sounds/desert.py` (`--apply`; 0.6.24, not listened to): `sandSplat`, `sandPull`, `sandFree`, `sandPour`, `mirageGone` (`flappy/*.wav`): the Flappy Desert.
+
 `tools/sounds/swamp.py` (`--apply`; 0.5.338, not listened to): `mudSplat`, `mudPull`, `mudFree`, `gasWrap`, `gasPop`, `vineCut`, `lampSpark` (0.5.339) (`flappy/*.wav`, 0.17-0.4 s,
 −12 dBFS): the mud and the gas bubbles of the Flappy Swamp.
 

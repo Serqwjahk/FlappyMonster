@@ -56,6 +56,9 @@ local function rnd(a, b) return a + math.random() * (b - a) end
 
 function Bliz:inside(x, y) return x >= self.x0 and x < self.x1 and y >= self.y0 and y < self.y1 end
 
+-- hacia dónde sopla (−1, 0, 1 en cada eje)
+function Bliz:pushDir() local d = DIRS[self.dir] or DIRS[1]; return d[2], d[3] end
+
 Bliz.windShelter = true          -- (a cubierto no llega: systems/Push)
 function Bliz:pushAt(x, y)
     if self.state ~= 'blow' or not self:inside(x, y) then return nil end
@@ -141,7 +144,8 @@ function Bliz:render(camX, camY)
     end
     if self.state ~= 'blow' then return end
     -- las RACHAS: cruzan lo que se ve del área (solo dependen de deadTimer: igual online)
-    local g = strip('assets/images/mechanisms/wind/' .. Isles.of(self.levelRef, self.props.isle) .. '-gust-Sheet.png', 32)
+    -- (GUST: un tipo que la extiende con sus propias rachas — la tormenta de arena, sandstorm.lua —)
+    local g = strip(self.GUST or ('assets/images/mechanisms/wind/' .. Isles.of(self.levelRef, self.props.isle) .. '-gust-Sheet.png'), 32)
     local a = math.min(1, t / FADE, ((self.blowT or 2.5) - t) / FADE)
     local W, H = vx1 - vx0, vy1 - vy0
     local along = (d[2] ~= 0) and W or H

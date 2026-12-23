@@ -104,7 +104,7 @@ shop art. The room is 288 art px wide at ×6, centred: 960 px of width show its 
 
 | Zone | Special | Rotating (2 of) |
 |---|---|---|
-| Valley | shield 300 | heart 400, points magnet 250, item magnet 300 |
+| Valley | shield 300 | heart 400, points magnet 150 (250 until 0.6.24, the user), item magnet 300 |
 | Swamp | strength 450 | small 350, ghost 500, super magnet 500 |
 
 - **Getting in and out:** the pixel iris closes on the merchant's nest and opens on him, and the other way round
@@ -463,3 +463,23 @@ on the ledge, lamps and vines in the lower gallery (see the rule in [The Valley'
 `pantano_chupacienagas` (zone 2's `boss`; generator `tools/levelgen/levels_flappy_pantano_boss.py`): a run-up of 7 trunk gaps with 3 charges, an
 apple and 2 vents, then the `swampsucker` arena (music `swampsucker_boss`) with 2 more vents feeding it gas. `flappy_campaign zonas` checks it as a boss node of the
 pending zone (zone, boss inside, no cage needed). The fight: [swampsucker](../bosses/swampsucker.md).
+
+## The Desert: storm, sandfalls and mirages (0.6.24)
+
+Zone 3, only its test stage so far, `_flappy_desierto.json` ([flappy-zone-3-desert](../design/flappy-zone-3-desert.md)), entered from the debug menu with practice
+power-ups (`DebugMenuState`, `args.powerups`). Flappy only; `Protocol.VERSION` 190 for the new types.
+
+- **Quicksand** (level key `"mud": "sand"`; editor: Nivel → "Lodo en el fondo" → "…de arenas movedizas"): the mud's rule with its own image, splash
+  and sounds (`FlightMud.LOOKS`). The pillars of these levels are drawn as ruined columns (`tiles/types/pillar.lua`).
+- **Air in flight:** `PlayerFlight` now adds `Push.player`, the same air pushes as Adventure. No earlier Flappy stage has anything that blows.
+- **Sandstorm** (`mechanisms/sandstorm.lua`, extends the Blizzard): an area; stays calm until a player is inside, then warns 1.2 s and blows 2 s, with 2 s of
+  calm; only to the right by default. Covers the view with a veil (`renderVeil`).
+- **Sandfall** (`traps/sandfall.lua`): a curtain of `cols` × `rows` cells: `rest` → `warn` (a trickle, 0.7 s) → `pour`, which pushes down (`pushAt`, 500: about 1.7×
+  the gravity). Not wind: no shelter, and the anchor does not stop it.
+- **Mirage** (`traps/mirage.lua`): `look` = `pillar` (a false piece of column, `rows` cells) or `charge`. Harmless, gives nothing, and dissolves when touched; the
+  burst goes through. The tell: it trembles and has no shaded side; a false charge does not spin. It also covers the mouths of the real pieces it
+  touches, so a plugged gap looks like a whole column.
+- **Glasses / anchor:** [powerups](powerups.md). What hides or deceives asks `src/fx/Sight.lua`, only while drawing.
+- Art `tools/art/world/make_flappy_desert.py`, sounds `tools/sounds/desert.py` (not listened to). Tests: `flappy_flight` `movedizas`, `tormenta`,
+  `cortina`, `espejismo`, `etapa`; `menu_flow` `desierto` (captures `menu_desert_*.png`).
+- Lesson: the `flappy_flight` harness did not collect what blows (`Push.collect`, as `Sim.bodies` does), so its pilot crossed the storm without wind and passed.

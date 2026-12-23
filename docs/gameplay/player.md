@@ -347,6 +347,7 @@ ground pound):
   half a sprite = `heightPx` + 46 px in the standard view (it stays inside a boss zone that reaches the bottom). Tests:
   `flappy_flight fondo`, `netcopter_rules fondo_pelea`. Landing on anything SOLID (a
   net-launcher's `mount`, a tunnel's floor) does the same. Ceiling and walls only stop it.
+- AIR (0.6.24, the Desert): `Push.player` also moves whoever flies (storms, sandfalls), except wind with the ANCHOR power-up, which also halves `Pull`.
 - MUD and GAS BUBBLES (0.5.338, the Swamp): with `level.mud` the bottom traps instead of hurting (`pa.inMud`), and a gas bubble carries the
   player up without control (`pa.gasBubble`): [flappy-campaign](flappy-campaign.md#the-swamp-mud-and-gas-05338).
 - PULL (0.5.342, `src/world/systems/Pull.lua`): what sucks or blows (an entity with `pullAt`, the Swamp-Sucker's nozzle) adds a speed to that

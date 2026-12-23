@@ -35,7 +35,7 @@ The stages of zones 3–6 are not designed yet: the stage and boss ideas below a
 
 | Id | Limits | In a boss fight | Where it hooks in the code |
 |---|---|---|---|
-| `sight` | Mirages have a tell without it (they shimmer and cast no shadow) | Marks the false copies, if a boss makes any; no damage | Drawing only: nothing in the simulation changes |
+| `sight` | Mirages have a tell without it (they shimmer and have no shaded side) | Marks the false copies, if a boss makes any; no damage | Drawing only: nothing in the simulation changes |
 | `anchor` | Gas bubbles still carry you: they are not wind | A boss's wind or suction is halved, never cancelled | `systems/Push`, per player; what blows wind already declares it (`windShelter`) |
 | `umbrella` | Only from above; pillars, sides and shots still hurt | A bomb dropped by a machine bounces off, and closes it | A trait on falling things, asked where damage is taken |
 | `soap` | Not the gas bubbles: they carry you, and popping them by accident would be worse than not having it | The same | The shared "mash to get out" rule (`mashPresses`): one press is enough |
@@ -100,7 +100,7 @@ final battle: the Evil Monster falls into the quarry holding that old umbrella.
 
 | Zone | Special (only there) | Rotating (2 of 3) |
 |---|---|---|
-| 1 Valley *(built)* | `shield` 300 | `heart` 400, `magnet_points` 250, `magnet_items` 300 |
+| 1 Valley *(built)* | `shield` 300 | `heart` 400, `magnet_points` 150, `magnet_items` 300 |
 | 2 Swamp *(built)* | `strength` 450 | `small` 350, `ghost` 500, `magnet_all` 500 |
 | 3 Desert | `sight` 400 | `anchor` 450, `magnet_items` 300, `heart` 400 |
 | 4 Taiga | `umbrella` 500 | `soap` 350, `small` 350, `heart` 400 |
@@ -121,7 +121,7 @@ Found while checking the code for this proposal. **Both fixed in 0.6.23**, as pr
    zones 3–6 from the start and in the eight current stages as an addition. It also raises the income: a Normal stage holds at most 150–240 points in
    pickups today, plus 500 once for an A (an S gives a life, not points), so a 500-point item takes about three stages.
    **Built** in the eight current stages: 10–12 per stage, 6 before each boss (300 and 150 points at most); they do not count for the grade. How:
-   [flappy-campaign § Magic motes](../gameplay/flappy-campaign.md#magic-motes-0623). Still open: at 250 points, a points magnet barely pays for itself.
+   [flappy-campaign § Magic motes](../gameplay/flappy-campaign.md#magic-motes-0623). At 250 points a points magnet barely paid for itself: **150 since 0.6.24** (the user).
 2. **Strength plus a full charge almost kills a boss in one hit:** 5 × 2 = 10 of the 12 HP on Normal, and on Easy it is enough to beat it alone. The
    [design](powerups.md#strength-and-the-special-attack-designed-together) said no more than about half. **Proposal:** cap one burst at half of the boss's total HP. It must be done
    before `full_charge` exists, which would make it worse.
@@ -140,7 +140,7 @@ Found while checking the code for this proposal. **Both fixed in 0.6.23**, as pr
 ## Order of work, once approved
 
 Each zone brings its two new power-ups, built with its stages and tested there: `sight` + `anchor` (Desert), `umbrella` + `soap` (Taiga), `decoy` + `full_charge`
-(Tundra), `racket` + `float` (Ocean). The motes and the burst cap are done. Steps for each one: [powerups § How to add](../gameplay/powerups.md).
+(Tundra), `racket` + `float` (Ocean). The motes and the burst cap are done. **`sight` and `anchor` built in 0.6.24**, with the Desert's test stage ([flappy-zone-3-desert](flappy-zone-3-desert.md)). Steps for each one: [powerups § How to add](../gameplay/powerups.md).
 
 ## Decisions
 

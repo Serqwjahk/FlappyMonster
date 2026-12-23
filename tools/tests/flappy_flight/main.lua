@@ -34,6 +34,12 @@
 --   farol       avisa y chispea: enciende el gas cercano, quita 1 al que está al lado; la ráfaga lo revienta
 --   explosion   la ráfaga hace explotar la burbuja: enciende la de al lado, abre el tronco podrido (que la ráfaga sola no),
 --               no toca un muro agrietado normal, quita 1 a quien va dentro y nada a quien está lejos
+--   movedizas   las arenas movedizas del Desierto (`mud = 'sand'`): la misma regla que el lodo, y el editor guarda cuál es
+--   tormenta    la tormenta de arena: espera a que entre un jugador, avisa siempre antes de soplar (>= 1 s), solo hacia donde dice, y
+--               empuja al que vuela; el ANCLA lo deja donde está (ni estorba ni ayuda) y a un jefe que aspira le quita la mitad
+--   cortina     la cortina de arena: avisa, cae y empuja hacia abajo a quien está dentro; el ancla no la quita (no es viento)
+--   espejismo   una columna falsa no hace daño y se deshace al tocarla; una carga falsa no da nada; la ráfaga los atraviesa; las
+--               GAFAS los marcan (src/fx/Sight.lua) sin cambiar nada de la partida
 --   normal      en un nivel normal el jugador NO vuela (salto de plataformas de siempre)
 --   etapa       la etapa de prueba (assets/levels/_flappy_vuelo.json) y las del Valle (src/flappy/Zones.lua, con sus
 --               lanzarredes) se pueden pasar: un piloto sencillo (aletea cuando está por debajo del centro del hueco
@@ -110,6 +116,7 @@ end
 local function step(level, secs, each)
     for _ = 1, math.max(1, math.floor(secs * 60 + 0.5)) do
         level.solidBodies = Entities.solidBodies(level.liveEntities)
+        level.pushers = require('src/world/systems/Push').collect(level.liveEntities, level.pushers)      -- (como Sim.bodies)
         for _, pa in ipairs(level.players) do pa:update(DT, level) end
         level:update(DT)
         for _, e in ipairs(level.liveEntities) do e:update(DT, level) end       -- (también las de reserva, como Sim)
@@ -634,6 +641,7 @@ end
 function cases.etapa()
     runStage('assets/levels/_flappy_vuelo.json')
     runStage('assets/levels/_flappy_pantano.json')
+    runStage('assets/levels/_flappy_desierto.json')
     for _, id in ipairs(allStages()) do runStage('assets/levels/' .. id .. '.json') end
 end
 
@@ -1296,7 +1304,116 @@ function cases.powerups()
     check('powerups', a1 and a2 and a3 and a4 and a5 and a6 and a7 and a8 and a9 and a10 and a11 and a12 and a13, table.concat(out, '; '))
 end
 
-local ORDER = { 'aleteo', 'ventana', 'pilar', 'fondo', 'soporte', 'reaparece', 'exclusivo', 'normal', 'carga', 'ataque', 'jaula', 'lanzarredes', 'lanzarredes_techo', 'muro', 'lodo', 'burbuja', 'explosion', 'liana', 'farol', 'powerups', 'etapa', 'etapa_arriba', 'motas', 'cargas' }
+-- ── EL DESIERTO (docs/design/flappy-zone-3-desert.md) ──
+function cases.movedizas()
+    local Mud = require 'src/world/systems/FlightMud'
+    local lv = Level.fromData({ name = 't', width = 30, height = 11, playerStart = { 4, 5 }, flappy = true, mud = 'sand', entities = {},
+                                tiles = (function() local t = {}; for r = 1, 11 do t[r] = {}; for c = 1, 30 do t[r][c] = 0 end end; return t end)() })
+    lv.liveEntities, lv.players = {}, {}
+    local pa = player(lv, 10 * T, 6 * T)
+    local hp0 = pa.hp
+    step(lv, 3, function() return pa.inMud end)
+    local caught = pa.inMud == true and pa.hp == hp0
+    local n = 0
+    for _ = 1, 12 do if pa.inMud then stub.state.jump_pressed = true; n = n + 1; step(lv, 0.1) end end
+    local J = require 'libs/json'
+    local function saved(id) return J.decode(Model.load('assets/levels/' .. id .. '.json'):encode()).mud end
+    check('movedizas', saved('_flappy_desierto') == 'sand' and saved('_flappy_pantano') == true and lv.mud == 'sand' and caught and not pa.inMud and n >= 3 and n <= 7 and Mud.look(lv) ~= Mud.look({ mud = true }),
+          ('el nivel dice %s; atrapa sin quitar vida=%s; %d aleteos lo sacan; aspecto propio=%s'):format(tostring(lv.mud), tostring(caught), n,
+          tostring(Mud.look(lv) ~= Mud.look({ mud = true }))))
+end
+
+local function pushStage(ents)
+    local lv = stage(60, nil, nil, true, ents)
+    return lv, function(secs, each) return step(lv, secs, each) end
+end
+
+function cases.tormenta()
+    local storm = { type = 'sandstorm', col = 10, row = 1, props = { corner = { col = 50, row = 11 }, dir_right = true } }
+    local function run(anchor)
+        local lv, go = pushStage({ storm })
+        local e = lv.liveEntities[1]
+        local pa = player(lv, 5 * T, 5 * T)
+        go(4, function() hover(pa, 5 * T) end)
+        local waits = e.state == 'calm'
+        pa.x = 14 * T
+        if anchor then pa:usePowerup('anchor') end
+        local warned, blew, x0 = 0, 0, nil
+        go(5, function()
+            hover(pa, 5 * T)
+            if e.state == 'warn' then warned = warned + DT; x0 = pa.x end
+            if e.state == 'blow' then blew = blew + DT end
+            return blew > 0 and e.state == 'calm'
+        end)
+        return waits, warned, blew, pa.x - (x0 or 0), pa
+    end
+    local waits, warned, blew, moved = run(false)
+    local _, _, blew2, still = run(true)
+    -- un jefe que aspira: con el ancla, la mitad
+    local function pulled(anchor)
+        local lv, go = pushStage({})
+        lv.liveEntities = { { alive = true, x = 0, y = 0, update = function() end, pullAt = function() return 200, 0 end, getOuterBounds = function() return { x = 0, y = 0, w = 1, h = 1 } end,
+                              interact = function() end, isGhost = function() return true end } }
+        setmetatable(lv.liveEntities[1], { __index = require('src/world/entities/base/Entity') })
+        local pa = player(lv, 10 * T, 5 * T)
+        if anchor then pa:usePowerup('anchor') end
+        for _ = 1, 60 do pa:update(DT, lv); hover(pa, 5 * T) end
+        clearInput()
+        return pa.x - 10 * T
+    end
+    local full, half = pulled(false), pulled(true)
+    check('tormenta', waits and warned >= 1 and blew > 1 and moved > 200 and blew2 > 1 and math.abs(still) < 4 and full > 150 and math.abs(half / full - 0.5) < 0.05,
+          ('espera a que entren=%s; avisa %.2f s y sopla %.2f s: lo mueve %.0f px; con el ancla %.0f px; un jefe que aspira: %.0f px, con el ancla %.0f'):format(
+          tostring(waits), warned, blew, moved, still, full, half))
+end
+
+function cases.cortina()
+    local function run(anchor, x)
+        local lv, go = pushStage({ { type = 'sandfall', col = 12, row = 1, props = { cols = 3 } } })
+        local e = lv.liveEntities[1]
+        local pa = player(lv, x, 2 * T)
+        if anchor then pa:usePowerup('anchor') end
+        local warned = 0
+        go(6, function() pa.y, pa.vy = 2 * T, 0; if e.state == 'warn' then warned = warned + DT end; return e.state == 'pour' and e.deadTimer > 0.3 end)
+        pa.y, pa.vy = 2 * T, 0
+        local hp = pa.hp
+        go(0.25)
+        return pa.y - 2 * T, warned, pa.hp == hp
+    end
+    local free = run(false, 5 * T)
+    local under, warned, unhurt = run(false, 12.5 * T)
+    local anch = run(true, 12.5 * T)
+    check('cortina', under > free * 1.4 and warned >= 0.5 and unhurt and math.abs(anch - under) < 1,
+          ('en 0,25 s cae %.0f px fuera y %.0f dentro (con el ancla %.0f: no es viento); avisa %.2f s; no quita vida=%s'):format(free, under, anch, warned, tostring(unhurt)))
+end
+
+function cases.espejismo()
+    local Sight = require 'src/fx/Sight'
+    local ents = { { type = 'mirage', col = 12, row = 1, props = { look = 'pillar', rows = 11 } },
+                   { type = 'mirage', col = 20, row = 5, props = { look = 'charge' } },
+                   { type = 'gummy', col = 16, row = 5, props = { movement = 'fly', speed = 0 } } }
+    local function run(sight)
+        local lv = stage(60, nil, nil, true, ents)
+        local col, ch, gum = lv.liveEntities[1], lv.liveEntities[2], lv.liveEntities[3]
+        local pa = player(lv, 9 * T, 4.5 * T)
+        if sight then pa:usePowerup('sight') end
+        local marks = Sight.on(lv)
+        shoot(lv, pa, 2, 4.5 * T)
+        local through = col.alive and col.state == 'idle' and (not gum.alive or tostring(gum.state):find('dead') ~= nil)
+        local hp0 = pa.hp
+        stub.state.right = true
+        step(lv, 3, function() hover(pa, 4.5 * T) end)
+        clearInput()
+        return through, pa.hp == hp0 and not col.alive, pa.charge == 0 and not ch.alive, marks, pa.x
+    end
+    local t1, c1, f1, m1, x1 = run(false)
+    local t2, c2, f2, m2, x2 = run(true)
+    check('espejismo', t1 and c1 and f1 and not m1 and t2 and c2 and f2 and m2 and math.abs(x1 - x2) < 0.01,
+          ('la ráfaga la atraviesa=%s; no hace daño y se deshace=%s; la carga falsa no da nada=%s; las gafas marcan %s → %s y la partida es la misma=%s'):format(
+          tostring(t1), tostring(c1), tostring(f1), tostring(m1), tostring(m2), tostring(math.abs(x1 - x2) < 0.01)))
+end
+
+local ORDER = { 'aleteo', 'ventana', 'pilar', 'fondo', 'soporte', 'reaparece', 'exclusivo', 'normal', 'carga', 'ataque', 'jaula', 'lanzarredes', 'lanzarredes_techo', 'muro', 'lodo', 'burbuja', 'explosion', 'movedizas', 'tormenta', 'cortina', 'espejismo', 'liana', 'farol', 'powerups', 'etapa', 'etapa_arriba', 'motas', 'cargas' }
 function love.load()
     local only = os.getenv('CASE')
     for _, name in ipairs(ORDER) do

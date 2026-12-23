@@ -212,7 +212,7 @@ local function run()
         -- Flappy, en la pestaña FLAPPY del Juego Libre — free_play `pestanas` —) con el jugador volando y la cámara automática; aletear sube
         local ids = {}
         for _, it in ipairs((function() gStateMachine:change('debug_menu'); wait(0.6); return top().list.items end)()) do ids[#ids + 1] = it.id end
-        local noTests = table.concat(ids, ',') == 'classic,adventure,free,sound,film'
+        local noTests = table.concat(ids, ',') == 'classic,adventure,free,desert,sound,film'
         gStateMachine:change('adventure', { level = 'assets/levels/_flappy_vuelo.json', returnTo = 'debug_menu' })
         for _ = 1, 80 do if name(top()) == 'AdventureState' and not top().startCd then break end; wait(0.1) end
         wait(0.3)
@@ -245,6 +245,39 @@ local function run()
             wait(0.2); shot('swamp_gas')
         end
         check('pantano', stuck and wrapped, ('depuración → %s; cae en el lodo=%s; una burbuja lo envuelve=%s'):format(name(sw), tostring(stuck), tostring(wrapped)))
+        -- EL DESIERTO: su etapa de prueba, desde el menú de depuración, con gafas y anclas de práctica; capturas de cada cosa nueva
+        gStateMachine:change('debug_menu'); wait(0.6)
+        pickDbg('desert')
+        for _ = 1, 80 do if name(top()) == 'AdventureState' and top().level.mud == 'sand' and not top().startCd then break end; wait(0.1) end
+        local ds = top()
+        local kit, spent, storm, veiled = '', false, false, false
+        if name(ds) == 'AdventureState' and ds.level.mud == 'sand' then
+            for _, it in ipairs(ds.powerups and ds.powerups.items() or {}) do kit = kit .. it.id .. it.count .. ' ' end
+            local pa, a = ds.player, ds.level.autoScroll
+            -- quieto en (col, fila) durante `secs`, con la ventana `back` columnas por detrás
+            local function hold(col, row, secs, back, done)
+                for _ = 1, math.floor(secs / 0.05) do
+                    a.x = (col - (back or 6)) * TILE_PX
+                    pa.x, pa.y, pa.vx, pa.vy, pa.windVx, pa.inMud, pa.hp, pa.invT = col * TILE_PX, row * TILE_PX, 0, 0, 0, nil, pa.hpMax, 0
+                    wait(0.05)
+                    if done and done() then return true end
+                end
+            end
+            local function ent(kind, col) for _, e in ipairs(ds.enemies) do if e.def.name == kind and e.col == col then return e end end end
+            local f = ent('sandfall', 32)
+            hold(28, 4, 8, 4, function() return f.state == 'pour' and f.deadTimer > 0.6 end); shot('desert_curtain')
+            hold(75, 5, 0.6, 5); shot('desert_mirage')
+            pa:grantEffect('sight'); hold(75, 5, 0.3, 5); shot('desert_mirage_glasses')
+            pa.effects = {}
+            local w = ent('sandstorm', 108)
+            hold(117, 5, 8, 7, function() return w.state == 'warn' and w.deadTimer > 0.5 end); shot('desert_warn')
+            storm = hold(117, 5, 8, 7, function() return w.state == 'blow' and w.deadTimer > 0.9 end) == true; shot('desert_storm')
+            pa:grantEffect('sight'); hold(117, 5, 0.1, 7); shot('desert_storm_glasses')
+            pa.effects = {}
+            for _, it in ipairs(ds.powerups.items()) do if it.id == 'anchor' then ds:usePowerupAt(2) end end
+            spent = pa:hasEffect('anchor') and ds.powerups.items()[2].count == 2
+        end
+        check('desierto', kit == 'sight3 anchor3 ' and storm and spent, ('depuración → %s; lleva %s; la tormenta sopla=%s; el atajo gasta un ancla=%s'):format(name(ds), kit, tostring(storm), tostring(spent)))
         check('vuelo', flies and up and noTests, ('menú de depuración sin las etapas de prueba (%s)=%s; → %s; nivel Flappy y jugador volando=%s; aletear sube=%s'):format(table.concat(ids, ','), tostring(noTests), name(adv), tostring(flies), tostring(up)))
         check('depuracion', toDiff and backDbg and toAdv,
             ('clásico infinito → dificultad=%s, atrás → depuración=%s; aventura sin candado → %s (sesión abierta=%s)'):format(
