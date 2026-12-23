@@ -60,7 +60,7 @@ the diff before committing anything they write.
   — new files beside the bosses' hand-edited sprites, which it never touches). Character maps, outline added in each
   material's dark tone. Without flags = previews in `FlappyMonster_pruebas/coleccion/`; `--apply` writes only its own
   files. Safe to re-run (nothing of it is hand-edited yet). See [story-mode](../story/story-mode.md#the-collection).
-- `tools/art/items/make_flappy_items.py` (0.5.169): the Flappy charge item (`items/flapcharge.png`), the burst
+- `tools/art/items/make_flappy_items.py` (0.5.169): the Flappy charge item (`items/flapcharge.png`), the magic mote (`items/mote.png`, 0.6.23), the burst
   (`fx/flapburst-Sheet.png`) and the cracked wall (`world/flappy/crackwall.png`) (until 0.5.195 also the old 16x16 cage,
   now `make_cage.py`).
   `tools/art/ui/make_flappy_hud.py`: the Flappy HUD (`ui/flappy/hud-Sheet.png`) and the touch special button

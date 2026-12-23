@@ -5,7 +5,7 @@
 # arriba abajo con su hueco (los de abajo llegan al borde de abajo del nivel), la meta al final y la cámara automática. Caer por
 # el borde de abajo quita 1 y bota (src/player/PlayerFlight.lua). Lo que antes se apoyaba en el suelo va en un SOPORTE
 # (tile 60 `mount`, hasta el borde: launcher()). Solo escribe el archivo que se le pide.
-import json, os
+import json, math, os
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 H = 11
@@ -180,6 +180,25 @@ def slalom(c0, c1, floor, step=4, first='floor'):
     return out
 
 
+def mote_arc(ga, gb, peak):
+    """Un ARCO de MOTAS (25 puntos cada una) entre dos pilares seguidos `ga` y `gb` (huecos de build()): sale del centro del
+    primero, se va hasta la fila `peak` (arriba del todo o junto al borde de abajo) y vuelve al centro del segundo: hay que
+    DESVIARSE a por ellas y llegar a tiempo al hueco siguiente. Como mucho 6 (en el centro). → entidades"""
+    ra, rb = (g[1] + (g[2] - 1) / 2 for g in (ga, gb))
+    cols = list(range(ga[0] + 1, gb[0]))
+    while len(cols) > 6:
+        cols.pop() if len(cols) % 2 else cols.pop(0)
+    span, out = gb[0] - ga[0], []
+    for c in cols:
+        t = (c - ga[0]) / span
+        base = ra + (rb - ra) * t
+        k = math.sin(math.pi * t) ** 2         # (suave a la salida y a la llegada: da tiempo a caer y a volver)
+        out.append(ent('mote', c, max(1, min(H, int(base + (peak - base) * k + 0.5)))))
+    for a, b in zip(out, out[1:]):
+        assert abs(a['row'] - b['row']) <= 3, ('arco de motas demasiado empinado', a, b)
+    return out
+
+
 def boss_arena(col, boss, w=20, music=None, boss_at=(15, 5), stubs=()):
     """La ARENA del jefe de una etapa Flappy: una zona de jefe de `w` columnas (una pantalla, toda la altura) que empieza en
     la columna `col`, con el jefe `boss` en (col + boss_at[0], boss_at[1]); la cámara automática se PARA justo en ella
@@ -204,6 +223,7 @@ class Course:
         self.background, self.mud = background, mud
         self.gaps, self.ents, self.solids, self.air, self.mounts, self.stubs = [], [], [], [], [], []
         self.cages = []                       # (entidad, índice heredado o None)
+        self.arcs = []                        # motas: SIEMPRE al final de la lista (las partidas guardan el índice de cada jaula)
 
     def skip(self, n):
         self.c += n
@@ -239,6 +259,9 @@ class Course:
 
     def cage(self, col, row, min_charge, gift, legacy=None):     # (gift: 'none' salvo UNA por etapa, la que más carga pide)
         self.cages.append((ent('cage', col, row, minCharge=min_charge, gift=gift), legacy))
+
+    def motes(self, ga, gb, peak):
+        self.arcs += mote_arc(ga, gb, peak)
 
     def launcher(self, col, row=9):
         e, m = launcher(col, row)
@@ -281,7 +304,7 @@ class Course:
         cols = [g[0] for g in self.gaps]
         assert len(cols) == len(set(cols)), ('dos huecos en la misma columna', sorted(c for c in cols if cols.count(c) > 1))
         width = max(cols) + 14
-        ents = self.entities()
+        ents = self.entities() + self.arcs
         write(os.path.join(ROOT, 'assets', 'levels', name + '.json'), title, title_en, width, self.gaps, speed=speed, entities=ents,
                          solids=self.solids, air=self.air, mounts=self.mounts, background=self.background, mud=self.mud, stubs=self.stubs)
         kinds = {}

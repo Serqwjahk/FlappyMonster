@@ -23,7 +23,8 @@
 --               la ráfaga la revienta; `trapPace` acelera su reloj
 --   muro        muro agrietado: sólido; una ráfaga más floja que su mínimo no lo rompe (y se para); con bastante, se rompe
 --               y se pasa
---   powerups    escudo (para un golpe; no una muerte forzada), corazón, fuerza (×2 a jefes, no abre jaulas de más), imanes,
+--   powerups    escudo (para un golpe; no una muerte forzada), corazón, fuerza (×2 a jefes, no abre jaulas de más; con tope: una
+--               ráfaga, la mitad de la vida entera del jefe como mucho, en todos), imanes (el de puntos, las motas),
 --               pequeño, fantasma (atraviesa pilares; acabarse dentro = invulnerable), lo que no se puede usar
 --   lodo        el lodo del Pantano: caer no quita vida y atrapa (no avanza, se hunde solo hasta su tope); 3-7 aleteos lo
 --               sacan de un bote; sin aletear, el borde de la ventana lo escupe con −1 una vez, sin morir
@@ -40,6 +41,8 @@
 --               no cura con la comida: eso lo hace AdventureState) llega a la meta sin morir
 --   etapa_arriba la RUTA DE ARRIBA de cada cornisa / túnel / galería (sin los muros) se vuela por encima de la piedra,
 --               con sitio para un aleteo + 30 px, y se llega a la meta sin morir
+--   motas       las MOTAS (puntos) de cada etapa se pueden coger: un piloto que se desvía a por ellas las coge casi todas y sigue
+--               vivo; el piloto que va a lo suyo se deja al menos un tercio (hay que desviarse)
 --   cargas      cada jaula y cada muro del Valle se abre con las cargas cogidas desde el disparo anterior
 --
 --   tools/tests/run.sh flappy_flight   (CASE=nombre: solo ese)
@@ -516,7 +519,7 @@ end
 -- upper = la ruta de ARRIBA de cada cornisa / túnel (sin muros: se quitan, como si los hubiera roto la ráfaga): el
 -- piloto sube antes de llegar (mira 6 casillas por delante) y vuela por encima de la piedra, a ras de lo más bajo que
 -- puede (un aleteo le sube 75 px desde allí)
-local function runStage(path, upper)
+local function runStage(path, upper, motes)
     local level = Level.new(path)
     local es = {}
     for _, pl in ipairs(level.entities) do
@@ -569,6 +572,19 @@ local function runStage(path, upper)
                 if pa.y + OUT_DN <= (L.row - 1) * T then L.above = L.above + 1 end
             end
         end
+        -- (motes = 'busca': se desvía a por la mota siguiente, si no tiene un pilar encima)
+        if motes == 'busca' then
+            local near, best = false, nil
+            -- (aquí solo se juzgan los arcos; lo de lejos de ellos ya lo prueba `etapa`: allí, vida llena)
+            local onArc = false
+            for _, e in ipairs(level.entities) do if e.type == 'mote' and math.abs(e.col - c) <= 4 then onArc = true end end
+            if not onArc then pa.hp = pa.hpMax end
+            for cc = math.floor((pa.x - 40) / T) + 1, math.floor((pa.x + 100) / T) + 1 do if gapAt(level, cc) then near = true end end
+            for _, e in ipairs(es) do
+                if e.def.name == 'mote' and e.alive and e.state ~= 'dead' and e.x > pa.x - 10 and e.x < pa.x + 3 * T and (not best or e.x < best.x) then best = e end
+            end
+            if best and not near then target = best.y + 30 end
+        end
         local plan = 0
         -- (el Pantano, ruta de arriba: aquí solo se juzgan las cornisas; lo de fuera de ellas ya lo prueba `etapa`: fuera, vida llena)
         local onLedge = false
@@ -588,6 +604,19 @@ local function runStage(path, upper)
         if level:triggerInBox(ob.x, ob.y, ob.w, ob.h, 'finish') then done = true; return true end
     end)
     clearInput()
+    if motes then
+        local got, all = 0, 0
+        for _, e in ipairs(es) do
+            if e.def.name == 'mote' then all = all + 1; if not e.alive or e.state == 'dead' then got = got + 1 end end
+        end
+        local onArc = {}
+        for _, h in ipairs(hits) do
+            for _, e in ipairs(level.entities) do
+                if e.type == 'mote' and math.abs(e.col - tonumber(h:match('^%d+'))) <= 4 then onArc[#onArc + 1] = h; break end
+            end
+        end
+        return got, all, deaths, #onArc
+    end
     local over, lmsg = true, {}
     for _, L in ipairs(Ls) do
         local ok = L.inside > 0 and L.above == L.inside and L.band >= ARC + 30
@@ -615,6 +644,17 @@ function cases.etapa_arriba()
     for _, id in ipairs(allStages()) do
         local lv = Level.new('assets/levels/' .. id .. '.json')
         if #ledges(lv) > 0 then runStage('assets/levels/' .. id .. '.json', true) end
+    end
+end
+
+-- Las MOTAS: se cogen desviándose, sin morir
+function cases.motas()
+    for _, id in ipairs(allStages()) do
+        local path = 'assets/levels/' .. id .. '.json'
+        local got, all, deaths, hits = runStage(path, nil, 'busca')
+        local passing = runStage(path, nil, 'pasa')
+        check('motas', all > 0 and got >= all * 0.8 and deaths == 0 and hits == 0 and passing <= all * 2 / 3,
+              ('%s: yendo a por ellas %d de %d (muertes %d, golpes en los arcos %d); sin desviarse %d'):format(id, got, all, deaths, hits, passing))
     end
 end
 
@@ -1180,7 +1220,7 @@ function cases.powerups()
     local a4 = ok('corazón', pc.hpMax == 4 and pc.hp == 3)
     -- FUERZA: un jefe recibe 2 × la potencia; una jaula de mínimo 4 NO se abre con potencia 3
     local Boss = require 'src/world/entities/base/Boss'
-    local boss = { alive = true, x = 13 * T, y = 4.5 * T, dmg = 0, isVulnerable = function() return true end,
+    local boss = { alive = true, x = 13 * T, y = 4.5 * T, dmg = 0, hpMax = 40, specialDamage = Boss.specialDamage, isVulnerable = function() return true end,
                    damage = function(self, n) self.dmg = self.dmg + n end,
                    getOuterBounds = function(self) return { x = self.x - 32, y = self.y - 64, w = 64, h = 128 } end }
     boss.onSpecialHit = Boss.onSpecialHit
@@ -1198,7 +1238,30 @@ function cases.powerups()
     table.remove(lv4.liveEntities, 1)
     shoot(lv4, pd, 3, 4.5 * T)
     local a6 = ok('la fuerza no abre jaulas de más', cage.state == 'closed')
+    -- TOPE: una ráfaga, la mitad de la vida entera del jefe como mucho (12 → 6; Fácil, 9 → 5), con el mismo método en los dos jefes
+    local strong = { damageMult = function() return 2 end }
+    local function burst(class, hpMax, power, pa)
+        local d
+        local b = setmetatable({ hpMax = hpMax, hp = hpMax, inv = 0, state = 'fight', isVulnerable = function() return true end, isActive = function() return true end,
+                                 damage = function(_, n) d = n; return true end }, { __index = class })
+        b:onSpecialHit(power, pa)
+        return d
+    end
+    local a12 = true
+    for _, nm in ipairs({ 'netcopter', 'swampsucker' }) do
+        local C = require('src/world/entities/base/EntityTypes').get(nm).class
+        a12 = a12 and burst(C, 12, 5, strong) == 6 and burst(C, 9, 5, strong) == 5 and burst(C, 12, 5) == 5 and burst(C, 12, 2, strong) == 4
+    end
+    a12 = ok('tope de una ráfaga: media vida', a12)
     -- IMANES: el de objetos atrae una carga a 3 casillas en 1 s; el de puntos no
+    local function moteTest(id)
+        local lv5 = stage(40, nil, nil, true, { { type = 'mote', col = 12, row = 3, props = {} } })
+        local pe = player(lv5, 8 * T, 4.5 * T)
+        pe:usePowerup(id)
+        step(lv5, 1.2, function() hover(pe, 4.5 * T) end)
+        return lv5.liveEntities[1] and (not lv5.liveEntities[1].alive or lv5.liveEntities[1].state == 'dead')
+    end
+    local a13 = ok('imán de puntos: motas', moteTest('magnet_points') and moteTest('magnet_all') and not moteTest('magnet_items'))
     local function magnetTest(id)
         local lv5 = stage(40, nil, nil, true, { { type = 'flapcharge', col = 12, row = 3, props = {} } })
         local pe = player(lv5, 8 * T, 4.5 * T)
@@ -1230,10 +1293,10 @@ function cases.powerups()
     local ph = player(lv3, 8 * T, 4.5 * T)
     ph:usePowerup('magnet_all')
     local a11 = ok('imán bajo súper imán no', not ph:canUse('magnet_points') and not ph:usePowerup('magnet_items'))
-    check('powerups', a1 and a2 and a3 and a4 and a5 and a6 and a7 and a8 and a9 and a10 and a11, table.concat(out, '; '))
+    check('powerups', a1 and a2 and a3 and a4 and a5 and a6 and a7 and a8 and a9 and a10 and a11 and a12 and a13, table.concat(out, '; '))
 end
 
-local ORDER = { 'aleteo', 'ventana', 'pilar', 'fondo', 'soporte', 'reaparece', 'exclusivo', 'normal', 'carga', 'ataque', 'jaula', 'lanzarredes', 'lanzarredes_techo', 'muro', 'lodo', 'burbuja', 'explosion', 'liana', 'farol', 'powerups', 'etapa', 'etapa_arriba', 'cargas' }
+local ORDER = { 'aleteo', 'ventana', 'pilar', 'fondo', 'soporte', 'reaparece', 'exclusivo', 'normal', 'carga', 'ataque', 'jaula', 'lanzarredes', 'lanzarredes_techo', 'muro', 'lodo', 'burbuja', 'explosion', 'liana', 'farol', 'powerups', 'etapa', 'etapa_arriba', 'motas', 'cargas' }
 function love.load()
     local only = os.getenv('CASE')
     for _, name in ipairs(ORDER) do

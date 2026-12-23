@@ -303,8 +303,7 @@ function AdventureState:enter(args)
         Entity.onKill = self.onKill
     end
     for _, e in ipairs(self.level.entities) do
-        local def = require('src/world/entities/base/EntityTypes').get(e.type)
-        if def and def.pickup then self.stats.itemsTotal = self.stats.itemsTotal + 1 end
+        if require('src/world/entities/base/EntityTypes').graded(e.type) then self.stats.itemsTotal = self.stats.itemsTotal + 1 end
     end
     self.prevHp = self.player.hp
     self.levelTime  = 0   -- segundos transcurridos
@@ -561,7 +560,7 @@ function AdventureState:_makeHitHandlers()
             local player = self.player
             if pk.lives and not e.taken and e.placeIdx then self.takenNow[e.placeIdx] = true end
             pk = Entities.interactions.pickupEffect(player, pk, e)
-            self.stats.items = self.stats.items + 1
+            if e.def.graded ~= false then self.stats.items = self.stats.items + 1 end
             if pk.heal then
                 player.hp = player.hp + pk.heal
                 self.prevHp = player.hp

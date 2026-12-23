@@ -283,7 +283,7 @@ end
 -- La ráfaga: siempre se para en él (con o sin daño)
 function SS:onSpecialHit(power, pa)
     if not self:isActive() then return false end
-    self:damage(power * ((pa and pa.damageMult) and pa:damageMult() or 1), 'special')
+    self:damage(self:specialDamage(power, pa), 'special')
     return true
 end
 -- Una explosión a su lado (una burbuja en la boquilla): fuego

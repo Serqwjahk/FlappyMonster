@@ -53,7 +53,7 @@ How "twice as many hits" works for `big` *(Claude's call)*: while big, a hit shr
 instead of taking HP, with the usual flash and invulnerability. A second hit then takes HP as normal. This is easier to
 read than half-HP hits.
 
-**The next ones, for zones 3–6 and their shops (2026-12-23):** [flappy-powerups-zones-3-6](flappy-powerups-zones-3-6.md) (concepts, waiting for the user).
+**The next ones, for zones 3–6 and their shops (2026-12-23):** [flappy-powerups-zones-3-6](flappy-powerups-zones-3-6.md) (approved 2026-12-23, not built).
 
 Ideas for later, not decided:
 - Flappy: `full_charge` (fills the special attack charge to the cap at once, designed together with the charge
@@ -72,7 +72,7 @@ The user wants each one to work on its own and both to work well together *(the 
 - Strength does not fill the charge. Saving up a full charge and firing it under Strength is the intended big combo,
   and it costs two things: the charge saved during the stage and a power-up.
 - Boss tuning: a full charge under Strength must not take more than about half of a boss's HP in one hit (cap it if
-  needed).
+  needed). **Capped since 0.6.23 (the user):** `Boss:specialDamage`, half of the boss's full HP, rounded up.
 
 ### Several at once
 

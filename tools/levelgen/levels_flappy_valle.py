@@ -57,6 +57,8 @@ s.cage(f[0][0] + 3, 10, 2, 'heart')
 s.skip(2)
 g = s.pillars(5, [(2, 4), (6, 4), (2, 4), (6, 4), (3, 4)])
 s.put('apple', g[-1][0] + 4, 5)
+# MOTAS (puntos): dos arcos que piden desviarse
+s.motes(e[1], e[2], 10); s.motes(e[5], e[6], 2)
 s.write('valle_pilares_1', "Valle de los Pilares 1", "Valley of the Pillars 1", 200)
 
 
@@ -121,6 +123,8 @@ s.mid('flapcharge', h[13])
 # I final: cada 6, saltos grandes
 i = s.pillars(6, [(4, 3), (7, 3), (3, 3), (6, 3), (4, 3)])
 s.put('apple', i[-1][0] + 4, 5)
+# MOTAS (puntos): dos arcos que piden desviarse
+s.motes(d[1], d[2], 2); s.motes(d[5], d[6], 10)
 s.write('valle_pilares_2', "Valle de los Pilares 2", "Valley of the Pillars 2", 210)
 
 
@@ -197,4 +201,6 @@ j = s.at([(s.c, 4, 3), (s.c + 5, 7, 3), (s.c + 11, 3, 3), (s.c + 16, 6, 2), (s.c
           (s.c + 32, 3, 2), (s.c + 37, 5, 3)])
 s.launcher(j[1][0] + 3); s.launcher(j[3][0] + 3)
 s.mid('apple', j[2])
+# MOTAS (puntos): dos arcos que piden desviarse
+s.motes(hh[1], hh[2], 8); s.motes(hh[2], q[0], 8)
 s.write('valle_pilares_3', "Valle de los Pilares 3", "Valley of the Pillars 3", 225)

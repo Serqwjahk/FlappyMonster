@@ -18,6 +18,7 @@
 --   class       clase (derivada de Entity) con su comportamiento y dibujo
 --   editor      { sprite='assets/...png', scale=4, tint={...} } miniatura
 --   pickup      coleccionable: { score=25 } / { lives=1 } (se recoge al tocarlo)
+--   graded      false: coleccionable que NO cuenta para la nota del nivel (EntityTypes.graded)
 --   checkpoint  true: al tocarlo pasa a ser el punto de reaparición del jugador
 --   placement   'sub': se coloca en subceldas (como los pinchos); guarda `sub`
 --   ceilingOnly true: solo se puede colocar justo debajo de un bloque sólido
@@ -498,6 +499,12 @@ end
 
 function EntityTypes.get(name)
     return EntityTypes.byName[name]
+end
+
+-- ¿Cogerlo cuenta para la nota del nivel? (lo coleccionable, salvo lo que diga `graded = false`: las motas de magia)
+function EntityTypes.graded(name)
+    local def = EntityTypes.byName[name]
+    return def ~= nil and def.pickup ~= nil and def.graded ~= false
 end
 
 -- Quita un tipo del registro (solo herramientas: el editor de enemigos vuelve a registrar el que está editando)

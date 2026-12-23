@@ -11,6 +11,7 @@ function decides what collecting does, for single player and server alike: `Inte
 | `apple` ("Comida") | `apple.lua` | heals 1 HP if any is missing, else points. Looks different per island |
 | `checkpoint` | `checkpoint.lua` | becomes the respawn point |
 | `flapcharge` | `flapcharge.lua` | Flappy levels only: +1 charge for the special attack (`pickup.charge`, applied in `Interactions.run`) |
+| `mote` | `mote.lua` | Flappy levels only: +25 points, never part of the grade (`graded = false`, `EntityTypes.graded`): [flappy-campaign](flappy-campaign.md#magic-motes-0623) |
 | `powerup` | `powerup.lua` | a hand item since 0.5.333: carried, used by holding crouch: [powerups](powerups.md), [hand items](carry-and-push.md#hand-items-one-at-a-time-2026-12-21-the-user) |
 | `bombobject` | `bombobject.lua` | not a pickup: a physical bomb (see [enemies](../entities/enemies.md)) |
 

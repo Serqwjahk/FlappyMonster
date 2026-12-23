@@ -1,7 +1,8 @@
 # Flappy power-ups for zones 3–6, and their shops (concepts, 2026-12-23)
 
-Status: **proposal, nothing built.** The user asked for "all the concepts of useful and important items / power-ups for the next zones and
-levels, how to use them there, and which ones each zone's shop would have". Everything here is Claude's proposal unless marked *(user)*.
+Status: **APPROVED by the user on 2026-12-23** ("aprobado todo"): the eight power-ups, each zone's shop, the motes and the burst cap. The motes and the cap
+are built (0.6.23); the power-ups come with their zones (Order of work, below). The user asked for "all the concepts of useful and important items / power-ups for the next zones and
+levels, how to use them there, and which ones each zone's shop would have". Everything here was Claude's proposal unless marked *(user)*.
 Rules and existing catalog: [powerups](powerups.md); how the shop works: [flappy-campaign](../gameplay/flappy-campaign.md#the-shop-0619);
 the zones: [flappy-prequel](flappy-prequel.md#zones). Icon sketches (12x12, the wheel's size):
 `~/FlappyMonster_pruebas/powerups_zonas/vista_previa.png` (yellow frame = the shop's special, green star = new).
@@ -112,14 +113,15 @@ final battle: the Evil Monster falls into the quarry holding that old umbrella.
 
 ## Two problems found in what is already built
 
-Found while checking the code for this proposal. Nothing has been changed; both need the user's decision.
+Found while checking the code for this proposal. **Both fixed in 0.6.23**, as proposed (the user).
 
 1. **The points magnet does nothing in the campaign.** It only attracts pickups that give points and nothing else (the stars), and none of the eight
    current stages has one: they only contain charges and food. So `magnet_points` (250) is wasted money, and `magnet_all` (500) does the same as
    `magnet_items` (300). **Proposal:** add *magic motes*, a points pickup laid in arcs along the risky line of each stage (25 points each, 4–6 per arc), in
    zones 3–6 from the start and in the eight current stages as an addition. It also raises the income: a Normal stage holds at most 150–240 points in
    pickups today, plus 500 once for an A (an S gives a life, not points), so a 500-point item takes about three stages.
-   Until then, the alternative is to take both magnets out of the shops and out of the cage in `pantano_3`.
+   **Built** in the eight current stages: 10–12 per stage, 6 before each boss (300 and 150 points at most); they do not count for the grade. How:
+   [flappy-campaign § Magic motes](../gameplay/flappy-campaign.md#magic-motes-0623). Still open: at 250 points, a points magnet barely pays for itself.
 2. **Strength plus a full charge almost kills a boss in one hit:** 5 × 2 = 10 of the 12 HP on Normal, and on Easy it is enough to beat it alone. The
    [design](powerups.md#strength-and-the-special-attack-designed-together) said no more than about half. **Proposal:** cap one burst at half of the boss's total HP. It must be done
    before `full_charge` exists, which would make it worse.
@@ -138,12 +140,10 @@ Found while checking the code for this proposal. Nothing has been changed; both 
 ## Order of work, once approved
 
 Each zone brings its two new power-ups, built with its stages and tested there: `sight` + `anchor` (Desert), `umbrella` + `soap` (Taiga), `decoy` + `full_charge`
-(Tundra), `racket` + `float` (Ocean). The motes and the burst cap come before the Desert. Steps for each one: [powerups § How to add](../gameplay/powerups.md).
+(Tundra), `racket` + `float` (Ocean). The motes and the burst cap are done. Steps for each one: [powerups § How to add](../gameplay/powerups.md).
 
-## For the user to decide
+## Decisions
 
-1. The eight power-ups and the shop of each zone: approved, or which ones change?
-2. The motes: also in the eight current stages, or only from zone 3 on?
-3. The burst cap at half of a boss's HP: yes or no?
+Approved as proposed, the three questions (2026-12-23): the eight power-ups and the shops, the motes (also in the eight current stages), the cap at half of a boss's HP.
 
 Only playing can tell whether the durations and the prices are right.

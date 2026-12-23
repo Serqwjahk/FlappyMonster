@@ -419,18 +419,27 @@ function BossZones.safeSpawn(level, z)
     return bx, by, best
 end
 
--- La x donde reaparece VOLANDO en una zona Flappy: a un tercio de un borde o del otro, el más lejos de donde está (o va)
+-- La x donde reaparece VOLANDO en una zona Flappy: a un tercio de un borde o del otro, el más lejos de donde está y de donde va
 -- cada jefe vivo de la zona (Boss:respawnAvoidX; los mismos que mira safeSpawn). Sin jefes: el tercio izquierdo
 function BossZones.flightX(z)
     local w = z.x1 - z.x0
-    local bestX, bestD
-    for _, cx in ipairs({ z.x0 + w / 3, z.x1 - w / 3 }) do
+    local function far(cx)
         local d = math.huge
         for _, b in ipairs(z.bosses or {}) do
-            if b.alive and not (b.isDying and b:isDying()) then d = math.min(d, math.abs(cx - b:respawnAvoidX())) end
+            if b.alive and not (b.isDying and b:isDying()) then
+                d = math.min(d, math.abs(cx - b:respawnAvoidX()))
+                -- (y de donde ESTÁ: parado a medio camino — el Chupaciénagas ahogándose — se reaparecía encima; cruzando no,
+                --  que pasa de largo antes de que se acabe la invulnerabilidad)
+                if b.state ~= 'cross' then d = math.min(d, math.abs(cx - b.x)) end
+            end
         end
-        if not bestD or d > bestD then bestX, bestD = cx, d end
+        return d
     end
+    local bestX, bestD
+    local function try(cx) local d = far(cx); if not bestD or d > bestD then bestX, bestD = cx, d end end
+    try(z.x0 + w / 3); try(z.x1 - w / 3)
+    -- (los dos le quedan cerca: parado en medio, un borde; con el cuerpo en un lado y el destino en el otro, el centro)
+    if bestD < w / 4 then try(z.x0 + w / 8); try(z.x1 - w / 8); try(z.x0 + w / 2) end
     return bestX
 end
 

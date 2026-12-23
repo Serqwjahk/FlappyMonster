@@ -3,6 +3,7 @@
 # Los OBJETOS de los niveles Flappy (docs/design/flappy-plan-4-attack-and-cages.md), dibujados como mapas de caracteres
 # a tamaño de arte (16 px de lado, se dibujan ×4). Sin alas en nada (golden rule 6).
 #   assets/images/items/flapcharge.png       la CARGA DE ALETEO: un remolino de magia de aleteo
+#   assets/images/items/mote.png             la MOTA DE MAGIA: una chispa dorada de cuatro puntas (25 puntos)
 #   assets/images/fx/flapburst-Sheet.png     la RÁFAGA del ataque especial: una media luna de magia que avanza (4 cuadros)
 #   (la jaula del flappy enjaulado salía de aquí hasta 0.5.195: ahora tools/art/items/make_cage.py)
 #   assets/images/world/flappy/crackwall.png el MURO AGRIETADO: un bloque de piedra del Valle con grietas (se repite)
@@ -25,6 +26,8 @@ PAL = {
     'S': (185, 170, 150, 255),     # su brillo
     'r': (100, 88, 78, 255),       # su sombra
     'x': (40, 32, 30, 255),        # grieta
+    'O': (122, 66, 20, 255),       # contorno de la mota
+    'Y': (255, 180, 50, 255),      # su dorado oscuro
 }
 
 # (DENSIDAD: la de la manzana del usuario — unos 8 píxeles de arte de ancho en un lienzo de 16, dibujada ×4 —;
@@ -55,6 +58,19 @@ def save(rows, path):
 
 
 save(CHARGE, 'assets/images/items/flapcharge.png')
+
+# La mota: más pequeña que la carga (6 píxeles de dibujo) y dorada, el color de los puntos: no se confunden
+MOTE = ['................'] * 4 + [
+    '.......OO.......',
+    '......OyyO......',
+    '.....OywwyO.....',
+    '....OywwwwyO....',
+    '....OYywwyYO....',
+    '.....OYyyYO.....',
+    '......OYYO......',
+    '.......OO.......',
+] + ['................'] * 4
+save(MOTE, 'assets/images/items/mote.png')
 
 # La ráfaga: una media luna que mira a la derecha con su estela (12x12, se dibuja ×4); los 4 cuadros mueven la estela
 BURST = [

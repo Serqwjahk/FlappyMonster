@@ -29,6 +29,7 @@ ents.append(ent('gasvent', gaps[4][0] + 3, H, first=1))
 a0 = col - 8 + 6
 arena = flappy_lib.boss_arena(a0, 'swampsucker', stubs=[(9, 3, H - 2)])
 arena['entities'] += [ent('gasvent', a0 + 6, H, every=2.2), ent('gasvent', a0 + 13, H, every=2.2, first=1.1)]
+arena['entities'] += flappy_lib.mote_arc(gaps[5], gaps[6], 2)      # motas (puntos), al final de la lista
 width = a0 + 20 + 9
 flappy_lib.write(os.path.join(flappy_lib.ROOT, 'assets', 'levels', 'pantano_chupacienagas.json'), "El Chupaciénagas",
                  "The Swamp-Sucker", width, gaps, entities=ents, arena=arena, background='swamp', mud=True)

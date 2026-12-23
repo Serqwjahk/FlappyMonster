@@ -252,10 +252,15 @@ end
 
 -- Interactions: pisotón (1) y ground pound (2)
 function Boss:stomp() self:damage(1, 'stomp') end
--- La ráfaga del ataque especial (niveles Flappy): daño = la carga gastada (las máquinas del Evil Monster, Plan 5)
+-- La ráfaga del ataque especial (niveles Flappy): daño = la carga gastada (las máquinas del Evil Monster, Plan 5), el doble
+-- con el power-up FUERZA. TOPE (el usuario, 2026-12-23): una ráfaga quita como mucho la MITAD de su vida entera (hacia
+-- arriba) — con la carga llena y fuerza eran 10 de 12, y en Fácil lo mataba de una —
+function Boss:specialDamage(power, pa)
+    return math.min(power * ((pa and pa.damageMult) and pa:damageMult() or 1), math.max(1, math.ceil((self.hpMax or 1) / 2)))
+end
 function Boss:onSpecialHit(power, pa)
     if not self:isVulnerable() then return false end
-    self:damage(power * ((pa and pa.damageMult) and pa:damageMult() or 1), 'special')     -- (power-up FUERZA: ×2)
+    self:damage(self:specialDamage(power, pa), 'special')
     return true
 end
 function Boss:pound(pa)

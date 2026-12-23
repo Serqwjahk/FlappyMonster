@@ -75,6 +75,8 @@ s.cage(h[1][0], 2, 1, 'none')
 i = s.pillars(7, [(3, 4), (7, 4), (3, 4), (7, 4), (4, 4)])
 s.vent(i[1][0] + 2); s.vent(i[3][0] + 2, first=1)
 s.put('apple', i[-1][0] + 4, 5)
+# MOTAS (puntos): dos arcos que piden desviarse
+s.motes(a[0], a[1], 2); s.motes(a[3], a[4], 3)
 s.write('pantano_1', "El Pantano 1", "The Swamp 1", 200)
 
 
@@ -131,6 +133,8 @@ s.skip(9)
 h = s.pillars(7, [(6, 3), (2, 3), (7, 3), (3, 3), (5, 3)])
 s.vent(h[0][0] + 2); s.vent(h[2][0] + 2)
 s.put('apple', h[-1][0] + 4, 5)
+# MOTAS (puntos): dos arcos que piden desviarse
+s.motes(a[2], a[3], 3); s.motes(g[1], g[2], 9)
 s.write('pantano_2', "El Pantano 2", "The Swamp 2", 210)
 
 
@@ -186,4 +190,6 @@ h = s.pillars(11, [(4, 3), (6, 3), (3, 3), (5, 3)])
 s.vine(h[0][0] + 5, 6, swing=30); s.lamp(h[1][0] + 5, 5); s.vent(h[1][0] + 6, first=0.5); s.vine(h[2][0] + 5, 5, swing=35, phase=0.25)
 s.mid('flapcharge', h[1])
 s.put('apple', h[-1][0] + 4, 5)
+# MOTAS (puntos): dos arcos que piden desviarse
+s.motes(b[0], b[1], 9); s.motes((a[0][0] + 2, 6, 3), (a[0][0] + 9, 6, 3), 9)      # (el 2º, por debajo de la primera liana)
 s.write('pantano_3', "El Pantano 3", "The Swamp 3", 220)

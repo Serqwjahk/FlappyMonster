@@ -25,8 +25,8 @@ per type (`FlappyRun.MAX_TOTAL`, `MAX_TYPE`).
 |---|---|
 | `shield` | absorbs the next hit of any kind (`hurt`, `takeDamage`, `die` without `force`: spikes, lava, drowning), then breaks with an invulnerability; forced deaths (left behind by the camera, the time limit) are not stopped. Drawn as a bubble (`fx/shield.png`, ×4) |
 | `heart` | +1 max HP (and +1 HP) for the rest of the stage; they stack |
-| `strength` | 12 s: `damageMult()` = 2 — the burst's damage to bosses ×2; the charge a cage or wall needs does not change |
-| `magnet_points` / `magnet_items` / `magnet_all` | 20 s: pickups within 4 tiles fly to the player (points = only `score`; items = `lives`, `heal`, `charge`); no single magnet under `magnet_all` |
+| `strength` | 12 s: `damageMult()` = 2 — the burst's damage to bosses ×2, at most HALF of the boss's full HP per burst (`Boss:specialDamage`, 0.6.23); the charge a cage or wall needs does not change |
+| `magnet_points` / `magnet_items` / `magnet_all` | 20 s: pickups within 4 tiles fly to the player (points = only `score`: the campaign's [magic motes](flappy-campaign.md#magic-motes-0623); items = `lives`, `heal`, `charge`); no single magnet under `magnet_all` |
 | `small` | 15 s: half hitbox (`sizeK` 0.5); the sprite is drawn at ×4 (the items' density) instead of ×3 |
 | `fire_resist` | 20 s: lava and fire do no damage. Adventure only, picked up in levels (below) |
 | `ghost` | 12 s: Flappy-only hurting tiles (pillars) do not touch it; ending inside one gives 1 s of invulnerability instead of a hit; machines, shots and bosses still hurt |
@@ -72,6 +72,7 @@ types held). Plan 4b rulings: the small sprite at
 
 ## History
 
+- 0.6.23, the user approved both: the points magnet had NOTHING to attract in the campaign (no stage had a points pickup) → the magic motes; and strength + a full charge took 10 of a boss's 12 HP (it killed it outright on Easy) → the cap.
 - 0.6.19, the user: "rescued flappies give far too many items, I think 1 always gives 1 (...) make them not always give presents, it would be too broken". One gift per stage: `heart`, `ghost`, `strength` in the Valley, `small`, `heart`, `magnet_all` in the Swamp (before, every cage: 3 per stage). Fixed, not random, so replaying cannot fish for a better one. Harness `flappy_campaign` `regalos`.
 
 - 0.5.196, the user: "once you are in the wheel and move to see your items I have no idea how to leave, and I almost always end up spending one by accident". Now a line at the bottom always says how to use and how to leave without spending (`wheel.foot*`); moving back to the centre deselects, the mouse too (before, the last item the mouse touched stayed chosen); and releasing only uses an item pointed at for at least `PICK_HOLD` 0.3 s, so passing over one spends nothing. Harness `powerup_wheel` `de_paso`, `centro_raton`.

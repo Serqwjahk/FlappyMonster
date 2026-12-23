@@ -27,6 +27,7 @@ ents.append(flappy_lib.ent('apple', c, top + (h - 1) // 2))
 # desde el borde de abajo (filas 8-11)
 a0 = col - 7 + 6
 arena = flappy_lib.boss_arena(a0, 'netcopter', stubs=[(4, 3, flappy_lib.H - 2), (9, 1, 7)])
+arena['entities'] += flappy_lib.mote_arc(gaps[5], gaps[6], 2)      # motas (puntos), al final de la lista
 width = a0 + 20 + 9                      # 8 columnas después de la zona hasta la meta (columna width - 2)
 flappy_lib.write('assets/levels/valle_redcoptero.json', "El Redcóptero", "The Net-Copter", width, gaps,
                  entities=ents, arena=arena, background='valley')

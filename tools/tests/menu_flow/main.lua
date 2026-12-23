@@ -384,7 +384,9 @@ local function run()
         -- salir a medias tras perder una vida: se guarda la vida perdida, la etapa no
         if plays then adv.stats.deaths = 1; adv.player.lives = lives0 - 1 end
         gStateMachine:change('flappy_map'); wait(0.3)
-        local left = FlappyRun.data.lives == lives0 - 1 and FlappySave.load(1).lives == lives0 - 1 and not FlappyRun.isDone('valle_pilares_1')
+        -- (lo que cuenta para la nota: las 9 cargas y 3 comidas de la etapa, no sus motas)
+        local graded = plays and adv.stats.itemsTotal == 12
+        local left = graded and FlappyRun.data.lives == lives0 - 1 and FlappySave.load(1).lives == lives0 - 1 and not FlappyRun.isDone('valle_pilares_1')
         -- terminarla: resultados y, al seguir, el mapa con la etapa 2 abierta
         press('confirm', 1.6)
         local adv2 = top()

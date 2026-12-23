@@ -12,6 +12,8 @@
 --              de piedra (cornisa, túnel, galería de arriba o de abajo) la banda SIN los huecos de los pilares, si guarda
 --              una jaula, una carga o comida, tiene al menos tantos obstáculos como la de los huecos (columnas con pilar
 --              —tocón, estalactita— y faroles, lianas, respiraderos, lanzarredes) y alguno
+--   motas      las MOTAS (puntos: types/items/mote.lua) de cada etapa: 10-12 (6 en las de jefe), en casillas libres y sin pisar
+--              nada, al FINAL de la lista de entidades (las partidas guardan el índice de cada jaula) y no cuentan para la nota
 --   nota       la NOTA de la campaña (Score.flight): golpes, vidas, jaulas y lo recogido en las etapas; golpes, vidas y
 --              tiempo en las de jefe; las líneas de los resultados suman la nota; las notas de antes se rehacen al repetir
 --   premio     el premio de la nota (S: +1 vida; A: +500 puntos) se DA y se guarda, no solo sale en los resultados
@@ -425,6 +427,33 @@ end
 -- LA NOTA de la campaña Flappy (Score.flight; el usuario, 2026-12-22: "casi siempre se saca pura S"): la cámara
 -- automática no da tiempo que ganar y en las etapas no hay enemigos ni estrellas → cuentan los golpes, las vidas, los
 -- flappies liberados y lo recogido; en la del jefe, golpes, vidas y tiempo
+function cases.motas()
+    local Zones, Level = require 'src/flappy/Zones', require 'src/world/level/Level'
+    local EntityTypes = require 'src/world/entities/Entities'.types
+    local bad, counts = {}, {}
+    for z = 1, Zones.count() do
+        for _, node in ipairs(Zones.nodes(z)) do
+            local lv, n, at = Level.new(Zones.path(node.id)), 0, {}
+            -- (el archivo, no lv.entities: el nivel añade detrás las de reserva — redes, burbujas —)
+            local placed = require('libs/json').decode(love.filesystem.read(Zones.path(node.id))).entities
+            for _, e in ipairs(placed) do if e.type ~= 'mote' then at[e.col .. ',' .. e.row] = true end end
+            for _, e in ipairs(placed) do
+                if e.type == 'mote' then
+                    n = n + 1
+                    local k = e.col .. ',' .. e.row
+                    if at[k] or lv:getDef(e.col, e.row).name ~= 'empty' then bad[#bad + 1] = ('%s: la mota de %s pisa algo'):format(node.id, k) end
+                    at[k] = true
+                elseif n > 0 then bad[#bad + 1] = node.id .. ': algo detrás de las motas (' .. e.type .. ')'; break end
+            end
+            if (node.boss and n ~= 6) or (not node.boss and (n < 10 or n > 12)) then bad[#bad + 1] = ('%s: %d motas'):format(node.id, n) end
+            counts[#counts + 1] = n
+        end
+    end
+    local g = EntityTypes.graded
+    if not g or g('mote') or not (g('flapcharge') and g('apple')) or g('cage') then bad[#bad + 1] = 'la nota: cuentan cargas y comida, no las motas' end
+    check('motas', #bad == 0, #bad == 0 and ('por etapa: ' .. table.concat(counts, ' ')) or table.concat(bad, ' · '))
+end
+
 function cases.nota()
     local Score = require 'src/story/Score'
     local function stage(hits, deaths, freed, items) return Score.flight({ hits = hits, deaths = deaths, freed = freed, cages = 3, items = items, itemsTotal = 12, time = 80 }) end
@@ -719,7 +748,7 @@ function cases.migrar()
            tostring(d and d.wallet), tostring(d and d.version), tostring(kept), tostring(d4 and d4.wallet), tostring(fresh)))
 end
 
-local ORDER = { 'archivo', 'progreso', 'zonas', 'premios', 'partida', 'nota', 'premio', 'jaulas', 'inventario', 'regalos', 'monedero', 'tienda', 'migrar' }
+local ORDER = { 'archivo', 'progreso', 'zonas', 'premios', 'partida', 'motas', 'nota', 'premio', 'jaulas', 'inventario', 'regalos', 'monedero', 'tienda', 'migrar' }
 function love.load()
     local only = os.getenv('CASE')
     for _, name in ipairs(ORDER) do

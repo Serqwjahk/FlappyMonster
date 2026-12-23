@@ -26,7 +26,13 @@
     {"type":"gasvent","col":53,"row":11,"props":{"first":1}},
     {"type":"swampsucker","col":87,"row":5,"props":{}},
     {"type":"gasvent","col":78,"row":11,"props":{"every":2.2}},
-    {"type":"gasvent","col":85,"row":11,"props":{"every":2.2,"first":1.1}}
+    {"type":"gasvent","col":85,"row":11,"props":{"every":2.2,"first":1.1}},
+    {"type":"mote","col":59,"row":6,"props":{}},
+    {"type":"mote","col":60,"row":4,"props":{}},
+    {"type":"mote","col":61,"row":3,"props":{}},
+    {"type":"mote","col":62,"row":2,"props":{}},
+    {"type":"mote","col":63,"row":3,"props":{}},
+    {"type":"mote","col":64,"row":4,"props":{}}
   ],
   "autoScroll": {"startCol":1,"endCol":91,"speed":200,"width":20,"margin":0.6,"countdown":0},
   "music": "flappy_pantano",

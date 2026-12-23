@@ -227,7 +227,8 @@ Harness `giantbeetle_rules purga`.
   AIR instead, at a third of the zone's width (`Level:flightSpot`, the auto-scroll's Flappy rule): the third on the
   side AWAY from the bosses (`BossZones.flightX`: the one farther from each live boss's `Boss:respawnAvoidX()`,
   by default its x; a patrolling boss returns the side it holds or, while crossing, its destination — the Net-Copter
-  patrols between the two thirds). Frozen players (boss intro) are
+  patrols between the two thirds; and, unless it is crossing, from where its body IS; if both thirds are close to it, also an edge
+  or the centre — 0.6.23). Frozen players (boss intro) are
   invulnerable (`isInvulnerable` = invT or `pa.frozen`, no blink).
 
 Player HP: 3 (`pa.hp/hpMax`), `pa:hurt(n)` = n dmg + invulnerability + red flash; 0 → die.

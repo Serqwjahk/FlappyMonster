@@ -18,7 +18,8 @@
     {"image": "assets/images/items/flapcharge.png", "key": "flapcharge.png"},
     {"image": "assets/images/items/food_valle.png", "key": "food_valle.png"},
     {"image": "assets/images/items/food_estelar.png", "key": "food_estelar.png"},
-    {"image": "assets/images/items/food_pantano.png", "key": "food_pantano.png"}
+    {"image": "assets/images/items/food_pantano.png", "key": "food_pantano.png"},
+    {"image": "assets/images/items/mote.png", "key": "mote.png"}
   ],
   "anims": {
     "apple": {"fps": 4, "frames": [1], "loop": true},
@@ -34,6 +35,7 @@
     "food_pantano": {"fps": 4, "frames": [15], "loop": true},
     "food_valle": {"fps": 4, "frames": [13], "loop": true},
     "food_volcan": {"fps": 4, "frames": [9], "loop": true},
+    "mote": {"fps": 4, "frames": [16], "loop": true},
     "spikefall": {"fps": 4, "frames": [10], "loop": true},
     "star": {"fps": 4, "frames": [11], "loop": true}
   }

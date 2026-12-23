@@ -119,6 +119,17 @@ shop art. The room is 288 art px wide at ×6, centred: 960 px of width show its 
   mouth: it did not fit, nor did the user's own retouch of it → 0.6.22 the ORIGINAL again (the user: "creo que estaba mejor la versión original"), and it is the bubble that moved next to his head.
   The user's retouch is kept in `~/FlappyMonster_originals/flappy/shop/`. Do not lengthen the tail again: move the bubble.
 
+## Magic motes (0.6.23)
+
+Points pickups (`types/items/mote.lua`, 25 each, small golden sparks): the income for the shop and what the points magnet attracts. The user approved them for
+every stage. Each stage has two ARCS (10–12 motes), each boss stage one of 6 before the arena, laid by `flappy_lib.mote_arc` (`Course:motes(gapA, gapB, peak)`) between two
+consecutive pillars: from the centre of one gap up to the ceiling or down to the bottom edge and back to the next gap, so taking them is a DETOUR (flying straight gets half at most).
+- They do NOT count for the grade (`graded = false`; the grade's "items" are still charges and food).
+- They always go LAST in the level's `entities`: saves keep each cage's index in that list.
+- A new stage needs its arcs: no launcher, vent or vine between the two pillars, and a soft enough curve. Tests: `flappy_campaign CASE=motas` (count, free cells, order, grade),
+  `flappy_flight CASE=motas` (a pilot that goes for them gets at least 80 % without a hit on the arc).
+- Not judged by the user yet: where the arcs are, and the points they add.
+
 ## The zone map (Plan 5b)
 
 `flappy_map` draws the zone instead of the menu background. It plays `Zones.LIST[z].map.music`, a track id of
@@ -303,7 +314,8 @@ third and a couple of short pillars inside (`stubs`), then a few columns to the 
 the zone's last column, so the window stops exactly over the zone (`AutoScroll` 'stop', no walls) and the zone takes
 the camera; once the boss is beaten the zone opens and the player flies on to the finish (`onFinish` as in any stage).
 Inside the fight the boss director (`bossdrops`) hands out charges / food. Dying in the fight respawns IN THE AIR in
-the zone's left third (`BossZones.respawnPoint` → `Level:flightSpot`, the same rule as the auto-scroll's Flappy respawn):
+the third of the zone farther from the boss — from where it IS and from the side it holds; if both are close, an edge or the centre (`BossZones.flightX`, 0.6.23: with the
+Swamp-Sucker choking halfway across you could respawn on top of it) — (`BossZones.respawnPoint` → `Level:flightSpot`, the same rule as the auto-scroll's Flappy respawn):
 falling out of the bottom edge would cost 1 HP. `valle_redcoptero`: pillars at columns 18-60 (3 charges, 1 food), zone
 66-85 with the `netcopter` at (81, 5) and music `netcopter_boss`, finish at column 93, the Valley sky (`background: valley`).
 No floor, like every Flappy stage since Plan 5d (before: grass on the last row, `floor=H`, after the user's "too high"
