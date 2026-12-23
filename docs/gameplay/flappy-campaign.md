@@ -107,6 +107,7 @@ shop art (`map.window = { x, y }` picks another 50x50 piece of it: the Desert's 
 | Valley | shield 300 | heart 400, points magnet 150 (250 until 0.6.24, the user), item magnet 300 |
 | Swamp | strength 450 | small 350, ghost 500, super magnet 500 |
 | Desert | glasses 400 | anchor 450, item magnet 300, heart 400 |
+| Taiga (0.6.36, not in the campaign yet) | umbrella 500 | soap 350, small 350, heart 400 |
 
 - **Getting in and out:** the pixel iris closes on the merchant's nest and opens on him, and the other way round
   ([menus](../architecture/menus.md)), with the music fading out and the next one fading in.
@@ -179,6 +180,12 @@ quicksand in front; the pillar is a ruined, fluted COLUMN in the stone of the le
 nests; the boss icon is the Sand-Blaster small (beaten: hopper cracked, fan on the ground). Music: the Valley's (`map_flappy`) until it has
 its own. `flappy_campaign` checks the pending zone's map and shop, and asks for its own music only when it moves to `LIST`; `menu_flow` puts it in the
 campaign for a moment and captures `menu_flappy_map_desierto*.png` and `menu_flappy_shop_desierto.png`. The merchant has 28 lines of its own there.
+
+**The Taiga's map (0.6.36):** `Zones.PENDING.map` (art `taiga`), by `tools/art/ui/make_flappy_map_taiga.py`: the `taiga` sky's day with deep snow in front; the pillar is a
+felled PINE in the bark of the level's own trunks (rings and snow on the cut, snowy branch stubs, roots); snow and icicles on the nests; the sawmill through the shop's window. The
+boss icon is the Pine-Chopper small (beaten: no stilts, saw on the ground, boiler full of snow). It walks, so it STANDS on its trunk (`map.bossStands`) instead of
+bobbing like the flying machines; the beaten machines of every zone now rest on their pillar too (they hung 1 art px above it). The merchant has 28 lines of
+its own there. Music: the Valley's until it has its own.
 
 **From zone to zone (0.6.18):** a zone opens when the boss of the previous one is beaten (`RunCore.worldOpen`). The first time,
 the results screen returns to the NEW zone's map ("NEW ZONE!"); beating the boss again stays where it was. ← → past the first or last

@@ -320,7 +320,9 @@ function FlappyMapState:_drawSpot(art, p, a)
     local st = self:_state(s.k)
     if s.kind == 'boss' then
         local im = img(art .. '_boss-Sheet.png')
-        local bob = (st == 'done') and 0 or math.floor(math.sin(self.t * 2.2) * 1.5 + 0.5) * S   -- (vencido: posado)
+        -- (vuela meciéndose; vencido, o el que anda — map.bossStands —, posado sobre la boca del pilar)
+        local M = (Zones.get(self.world) or {}).map or {}
+        local bob = M.bossStands and 2 * S or st == 'done' and S or math.floor(math.sin(self.t * 2.2) * 1.5 + 0.5) * S
         love.graphics.draw(im, quad(im, (BOSS_FRAME[st] - 1) * sp[1], 0, sp[1], sp[2]), x, y + bob, 0, S, S)
     else
         local im = img(art .. '_nest-Sheet.png')

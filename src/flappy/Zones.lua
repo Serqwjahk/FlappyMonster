@@ -13,6 +13,7 @@
 --           { x, y } de la boca del pilar de ese nodo (normalizados: x en el ancho del mapa —la pantalla, 1280 como
 --           mucho, centrado—, y en el alto); `shop` = el de la TIENDA (el nido del mercader: no es una etapa, no cuenta
 --           para el progreso). Un nodo sin sitio se reparte solo a lo ancho
+--           `bossStands` = true: el icono del jefe va posado en su pilar (no se mece: no vuela)
 --           `window` = { x, y } (px del fondo del mapa) del trozo de 50x50 que se ve por la ventana de la tienda (sin él, el centro)
 -- Los ids de las etapas van en las partidas: nunca se renombran.
 local Zones = {}
@@ -48,8 +49,12 @@ Zones.LIST = {
 -- campaña: pasa a LIST cuando tenga su jefe, su mapa, su comida, su fondo y su música. flappy_flight y flappy_campaign ya
 -- la miran.
 -- 4 La Taiga (docs/design/flappy-zone-4-taiga.md): ramas nevadas, resina y la serrería (tools/levelgen/levels_flappy_taiga.py) y su
---   jefe, el Talapinos (types/bosses/pinechopper.lua). La comida, la del Valle hasta que tenga la suya (los piñones)
-Zones.PENDING = { id = 'taiga', stages = { 'taiga_1', 'taiga_2', 'taiga_3' }, boss = 'taiga_talapinos', bossPar = 100, food = 'valle' }
+--   jefe, el Talapinos (types/bosses/pinechopper.lua). Mapa, tools/art/ui/make_flappy_map_taiga.py. La comida (los
+--   piñones) y la música, también la del mapa, son las del Valle hasta que tenga las suyas
+Zones.PENDING = { id = 'taiga', stages = { 'taiga_1', 'taiga_2', 'taiga_3' }, boss = 'taiga_talapinos', bossPar = 100, food = 'valle',
+                  map = { art = 'taiga', music = 'map_flappy', shop = { 0.08, 0.58 }, bossStands = true, window = { 140, 98 },
+                          at = { taiga_1 = { 0.27, 0.46 }, taiga_2 = { 0.47, 0.56 }, taiga_3 = { 0.66, 0.40 },
+                                 taiga_talapinos = { 0.88, 0.50 } } } }
 
 function Zones.count() return #Zones.LIST end
 function Zones.get(z) return Zones.LIST[z] end

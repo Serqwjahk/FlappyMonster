@@ -21,6 +21,9 @@ Shops.LIST = {
     -- 3 El Desierto (0.6.29; precios de la lista aprobada por el usuario, docs/design/flappy-powerups-zones-3-6.md)
     desierto = { special = { id = 'sight', price = 400 },
                  pool = { { id = 'anchor', price = 450 }, { id = 'magnet_items', price = 300 }, { id = 'heart', price = 400 } } },
+    -- 4 La Taiga (0.6.36; precios de la misma lista). El paraguas: el modelo que el Monstruo Malvado nunca le pagó
+    taiga = { special = { id = 'umbrella', price = 500 },
+              pool = { { id = 'soap', price = 350 }, { id = 'small', price = 350 }, { id = 'heart', price = 400 } } },
 }
 
 -- Lo que vende la tienda de la zona z (su índice en Zones) en la vuelta `turn` (0, 1, 2…) → { { id, price, special }, ... },

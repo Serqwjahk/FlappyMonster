@@ -662,9 +662,9 @@ local function run()
                 local k = type(key) == 'string' and (key:match('^shop%.talk%.(%a+)%.') or key:match('^shop%.(%a+)')) or '-'
                 count[k] = (count[k] or 0) + 1
             end
-            if (count.talk or 0) < 40 or (count.valle or 0) < 12 or (count.pantano or 0) < 12 or (count.desierto or 0) < 12 or (count.story or 0) < 8 or (count.hello or 0) < 15 then
-                fitBad[#fitBad + 1] = ('pocas frases (%s charla, %s valle, %s pantano, %s desierto, %s historia, %s saludos)'):format(
-                    tostring(count.talk), tostring(count.valle), tostring(count.pantano), tostring(count.desierto), tostring(count.story), tostring(count.hello))
+            if (count.talk or 0) < 40 or (count.valle or 0) < 12 or (count.pantano or 0) < 12 or (count.desierto or 0) < 12 or (count.taiga or 0) < 12 or (count.story or 0) < 8 or (count.hello or 0) < 15 then
+                fitBad[#fitBad + 1] = ('pocas frases (%s charla, %s valle, %s pantano, %s desierto, %s taiga, %s historia, %s saludos)'):format(
+                    tostring(count.talk), tostring(count.valle), tostring(count.pantano), tostring(count.desierto), tostring(count.taiga), tostring(count.story), tostring(count.hello))
             end
             -- todo lo que puede decir cabe en su sitio, en cada idioma y en la pantalla más estrecha
             resize(960, 720); wait(0.1)

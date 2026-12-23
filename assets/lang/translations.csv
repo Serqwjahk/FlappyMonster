@@ -317,6 +317,7 @@ menu.hint,{move} elegir      {ok} aceptar      {back} volver,{move} choose      
 flappy.zone.valle,Valle de los Pilares,Valley of the Pillars,"Zona 1 de la campaña Flappy (src/flappy/Zones.lua)"
 flappy.zone.pantano,El Pantano,The Swamp,"Zona 2 de la campaña Flappy (src/flappy/Zones.lua)"
 flappy.zone.desierto,El Desierto,The Desert,Zona 3 de la campaña Flappy (src/flappy/Zones.lua)
+flappy.zone.taiga,La Taiga,The Taiga,Zona 4 de la campaña Flappy (src/flappy/Zones.lua)
 flappy.zone_locked,¡Vence al jefe para abrir la siguiente zona!,Beat the boss to open the next zone!,"Mapa de zona Flappy: → pasado el jefe con la zona siguiente cerrada"
 flappy.zone_new,¡ZONA NUEVA!,NEW ZONE!,"Mapa de zona Flappy: la primera vez que se vence al jefe de la anterior"
 flappy.go_zone,Te quedaste sin vidas: vuelves al inicio de esta zona,Out of lives: you'll go back to the start of this zone,"Campaña Flappy (src/states/flappy/FlappyMapState.lua)"
@@ -946,6 +947,7 @@ shop.hello.back.5,Has venido desde tan lejos solo para verme. ¿O es por lo que 
 shop.hello.won.valle,¡Ya no hay Redcóptero! He oído el estallido del globo desde aquí. Se me han caído dos estantes. Ha valido la pena.,No more Net-Copter! I heard that balloon pop from here. Two shelves fell down. Worth it.,Saludo la primera visita tras vencer al jefe de esa zona
 shop.hello.won.pantano,¡Has parado la aspiradora! Lo he notado enseguida: vuelvo a oír a los sapos. Qué mal cantan. Qué alegría.,You stopped the vacuum cleaner! I could tell at once: I can hear the toads again. They sing so badly. I'm so happy.,
 shop.hello.won.desierto,¿Has apagado el Sopladunas? ¡Por fin puedo abrir la ventana! He sacado cuatro cubos de arena. Y un cactus.,You switched off the Sand-Blaster? At last I can open the window! I've swept out four buckets of sand. And a cactus.,
+shop.hello.won.taiga,"¡Has tumbado el Talapinos! Ahora los árboles se caen solos, como debe ser.","You brought down the Pine-Chopper! Now the trees fall over by themselves, as they should.",
 shop.thanks.5,"¿Te lo envuelvo? Es broma, no tengo papel.","Shall I wrap it? Just kidding, I have no paper.",
 shop.thanks.6,Lo echaré de menos. Ya está. Ya se me ha pasado.,I'll miss it. There. I'm over it.,
 shop.thanks.7,Con esto pago medio alquiler. El otro medio me lo pagas mañana.,That covers half the rent. You can cover the other half tomorrow.,
@@ -1048,17 +1050,40 @@ shop.talk.desierto.9,Estas columnas eran un palacio. O un establo. Los libros de
 shop.talk.desierto.10,"En las arenas movedizas, aletea sin parar. Es el mismo consejo que en el lodo, pero más seco.","In quicksand, keep flapping. Same advice as for mud, only drier.",
 shop.talk.desierto.11,Pedí arena para decorar la entrada. En el Desierto. No fue mi mejor compra.,I once ordered sand to decorate the entrance. In the Desert. Not my best purchase.,
 shop.talk.desierto.12,¿Ves esa pirámide? La pusieron torcida y le hicieron otra al lado para disimular.,"See that pyramid? They built it crooked, then put up another one beside it to hide it.",
+shop.talk.taiga.1,"Mira hacia arriba. Es el mejor consejo que doy, y es gratis. No te acostumbres.","Look up. It's the best advice I give, and it's free. Don't get used to it.",
+shop.talk.taiga.2,"Si te cae la nieve encima, aletea hasta sacudírtela. O espera a la primavera.","If the snow lands on you, flap until you shake it off. Or wait for spring.",
+shop.talk.taiga.3,Pasa deprisa por debajo de las ramas. O haz que suelten la nieve y espera. Yo siempre mando a otro.,Fly under the branches quickly. Or make them drop their snow and wait. I always send someone else.,
+shop.talk.taiga.4,La resina pega. Lo sé porque el martes me apoyé en un pino. El miércoles seguía allí.,Resin is sticky. I know because I leaned on a pine on Tuesday. On Wednesday I was still there.,
+shop.talk.taiga.5,"Al tronco, ni acercarse: la resina no suelta a nadie sin pelear.",Stay away from the trunks: resin never lets go without a fight.,
+shop.talk.taiga.6,"El paraguas es para lo que cae. Para las sierras, lo mejor es no estar.","The umbrella is for what falls. For saws, the best thing is not to be there.",
+shop.talk.taiga.7,Este paraguas solo lo vendo aquí. Es el mismo modelo que me deben. Se paga antes.,I only sell this umbrella here. It's the same model I'm still owed for. You pay first.,
+shop.talk.taiga.8,"El jabón resbala, y lo que agarra, suelta. Huele a pino. Aquí todo huele a pino.",Soap is slippery: whatever grabs you lets go. It smells of pine. Everything here smells of pine.,
+shop.talk.taiga.9,Los troncos avisan antes de caer. Es un detalle. Mi estantería no avisó.,The logs give a warning before they fall. That's considerate. My shelf didn't.,
+shop.talk.taiga.10,"Tengo la chimenea apagada. En una serrería, el fuego se piensa dos veces.","My fireplace is out. In a sawmill, you think twice about fire.",
+shop.talk.taiga.11,Conté los pinos una noche para dormirme. Iba por cuatrocientos cuando se cayó uno.,One night I counted pines to fall asleep. I'd reached four hundred when one fell down.,
+shop.talk.taiga.12,Ese humo de la chimenea es de la serrería. El de aquí dentro es mi comida.,That smoke outside comes from the sawmill. The smoke in here is my lunch.,
 shop.talk.desierto.done.1,"¡Sin el Sopladunas, las dunas se están quietas! Una ha venido a darte las gracias. Muy despacio.","With the Sand-Blaster gone, the dunes stay put! One of them came to thank you. Very slowly.",
 shop.talk.desierto.done.2,"He colgado un aspa del Sopladunas en el techo. Ahora tengo ventilador. No funciona, pero acompaña.","I hung one of the Sand-Blaster's blades from the ceiling. Now I have a fan. It doesn't work, but it's company.",
 shop.talk.desierto.done.3,"Se acabó la tormenta de la máquina. Las otras son naturales, y con esas no me meto.","The machine's storm is over. The others are natural, and I don't argue with those.",
 shop.talk.desierto.done.4,Dicen que se fue volando agarrado al ventilador. No me pagó ni la arena.,They say he flew off holding on to the fan. He didn't even pay me for the sand.,
 shop.talk.desierto.done.5,Ahora se ve hasta el horizonte. Resulta que era más Desierto.,Now you can see all the way to the horizon. Turns out it was more Desert.,
+shop.talk.taiga.done.1,"Sin el Talapinos se oye crecer la hierba. Bueno, la nieve.","Without the Pine-Chopper you can hear the grass grow. Well, the snow.",
+shop.talk.taiga.done.2,Se fue volando con mi paraguas. ¡Mi paraguas! Ahora me debe uno usado.,He flew off with my umbrella. My umbrella! Now he owes me for a used one.,
+shop.talk.taiga.done.3,"Con los zancos del Talapinos me he hecho una escalera. No sé adónde subir, pero estoy preparado.","I made a ladder out of the Pine-Chopper's stilts. I've nowhere to climb, but I'm ready.",
+shop.talk.taiga.done.4,La serrería está cerrada. Han puesto un cartel de madera. No les quedaba otra cosa.,The sawmill is closed. They put up a wooden sign. It's all they had left.,
+shop.talk.taiga.done.5,Los pinos han hecho una fiesta. Muy tranquila. No se movió nadie.,The pines threw a party. Very quiet. Nobody moved.,
 shop.talk.desierto.boss.1,Un ventilador en el Desierto. Por fin una máquina con sentido. Lástima de quien la conduce.,"A fan in the Desert. At last, a machine that makes sense. Shame about the driver.","En esa zona, con su jefe sin vencer"
 shop.talk.desierto.boss.2,"Cuando el ventilador del Sopladunas se ponga rojo, es tu momento. Antes, solo harás ruido.","When the Sand-Blaster's fan turns red, that's your moment. Before that, you'll only make noise.",
 shop.talk.desierto.boss.3,¿Ves varios Sopladunas? Solo uno es de verdad. Busca al que no tiembla.,Seeing several Sand-Blasters? Only one is real. Look for the one that isn't trembling.,
 shop.talk.desierto.boss.4,"Si no te queda carga, sube contra su bomba y se la devuelves. Si se deshace, era de mentira.","Out of charge? Fly up into his bomb and send it back. If it crumbles, it was a fake.",
 shop.talk.desierto.boss.5,El Sopladunas me ha cambiado las dunas de sitio tres veces. Ya no sé ni mi dirección.,The Sand-Blaster has moved my dunes around three times. I don't even know my own address any more.,
 shop.talk.desierto.boss.6,"Desde que sopla esa máquina, vendo relojes de arena sin reloj. Se llaman sacos.","Since that machine started blowing, I've been selling hourglasses without the glass. They're called sacks.",
+shop.talk.taiga.boss.1,"Un aserradero con patas. Le dije que el negocio tenía que moverse, pero no así.","A sawmill with legs. I told him a business has to keep moving, but not like that.","En esa zona, con su jefe sin vencer"
+shop.talk.taiga.boss.2,"Suéltale encima la nieve de una rama cuando pase por debajo. Se le atasca la caldera. Entonces, dale.",Drop a branch's snow on him as he passes under it. It clogs his boiler. That's when you hit him.,
+shop.talk.taiga.boss.3,"Cuando chirría la sierra, ya ha elegido altura. Elige tú otra.","When the saw screeches, it has already picked a height. Pick a different one.",
+shop.talk.taiga.boss.4,¿Has visto su paraguas? ¡Es MI paraguas! La primera nevada se lo dobla. Hazlo por mí.,Have you seen his umbrella? It's MY umbrella! The first load of snow bends it. Do it for me.,
+shop.talk.taiga.boss.5,Entre los zancos se puede pasar volando. No es valentía: es que ahí no corta.,You can fly between his stilts. It isn't bravery: nothing cuts down there.,
+shop.talk.taiga.boss.6,"Si no te queda carga, espera a que tosa: la bomba que escupe se devuelve subiendo contra ella.",Out of charge? Wait for him to cough: fly up into the bomb he spits out and it goes back.,
 shop.talk.back.1,"Como vas tan adelante, aquí presumo de conocerte. He subido el precio de la anécdota.","Now that you've got so far, I boast about knowing you. I've raised the price of the story.",En una zona que ya se ha dejado atrás
 shop.talk.back.2,Los de por aquí ya no me preguntan por los precios. Me preguntan por ti.,The folks around here don't ask me about prices any more. They ask about you.,
 shop.talk.back.3,"Aquí ya has ganado. Puedes volar despacio y mirar el paisaje. El paisaje soy yo, sobre todo.",You've already won here. You can fly slowly and enjoy the view. The view is mostly me.,
@@ -1079,6 +1104,10 @@ shop.news.desierto.1,"En el Desierto ya no sopla el Sopladunas. Han encontrado t
 shop.news.desierto.2,Los espejismos del Desierto preguntan por ti. O eso me pareció oír.,The Desert mirages are asking about you. Or so I thought I heard.,
 shop.news.desierto.3,Con la lona del Sopladunas han montado un mercado en el Desierto. Competencia. Muchas gracias.,They've set up a market in the Desert with the Sand-Blaster's canvas. Competition. Thanks a lot.,
 shop.news.desierto.4,Te han hecho una estatua de arena en el Desierto. Date prisa si quieres verla.,They made a sand statue of you in the Desert. Hurry if you want to see it.,
+shop.news.taiga.1,En la Taiga ya no talan. Los pinos están sorprendidos. Creo. Es difícil saberlo.,They've stopped felling trees in the Taiga. The pines are surprised. I think. It's hard to tell.,
+shop.news.taiga.2,La serrería de la Taiga hace ahora palillos. Con un solo tronco tienen para diez años.,The Taiga sawmill makes toothpicks now. One log lasts them ten years.,
+shop.news.taiga.3,En la Taiga una rama te saludó soltando la nieve. O se cayó sola. Yo prefiero lo primero.,A branch in the Taiga greeted you by dropping its snow. Or it just fell. I prefer the first.,
+shop.news.taiga.4,"Han visto un paraguas morado volando sobre la Taiga. Si aterriza, es mío.","Someone saw a purple umbrella flying over the Taiga. If it lands, it's mine.",
 shop.pitch.shield.1,"Un golpe, cero reclamaciones.","One hit, zero complaints.",Coletilla tras powerup.<id>.desc al elegir el artículo (2 por artículo)
 shop.pitch.shield.2,Lo probé con mi primo. El escudo está bien.,I tested it on my cousin. The shield is fine.,
 shop.pitch.heart.1,Late solo. En la trastienda da un poco de cosa.,It beats on its own. A bit creepy in the back room.,

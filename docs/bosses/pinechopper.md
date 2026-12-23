@@ -74,4 +74,4 @@ column, where it was thrown from and when it appears. Protocol 194.
 
 ## History
 
-- 0.6.35: first version. The user approved the design with "Si, aprobado, construye el Talapinos y su nivel" (2026-12-23). Not played by a person yet.
+- 0.6.35: first version. The user approved the design with "Si, aprobado, construye el Talapinos y su nivel" (2026-12-23). The user played it the same day: "Todo ok, sigue con el mapa y la tienda de la Taiga".
