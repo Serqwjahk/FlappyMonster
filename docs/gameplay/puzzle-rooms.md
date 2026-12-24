@@ -163,6 +163,8 @@ wait beside it for something that arrives on its own (a Dispenser was dropped fr
 
 1. Editor → Mecanismos → **Sala de puzle**: drag (a click = one screen). Drag the arrow to move its entry.
 2. Put a **Botón de reinicio** inside, next to the entry, and the Crushers with their Activators (tool Conectar).
+   A Crusher WITHOUT an Activator still needs its own `id`: without one it obeys number 1. The editor numbers them; a generator
+   must do it itself (`loose` in the two Fortress ones).
 3. Cracked walls with "Se rompe con" = Embestida, `rows` × `cols` tiles.
 4. Look at Avisos: overlapping rooms, a bad entry, a room without a button, a Crusher or a button outside every room, a
    connection from one room to another (also an ON/OFF block left unlinked, which obeys the nearest Activator), a boss or
@@ -176,7 +178,8 @@ wait beside it for something that arrives on its own (a Dispenser was dropped fr
 ## Tests
 
 `tools/tests/run.sh puzzle_rules` (rules, reset, button, pause, the solutions of the test levels and of the ten rooms of the
-Fortress: `prensa_1..5`, `linea_1..5`; ways round: `atajo_prensa`; doing things too early or too late: `directo_*`,
+Fortress: `prensa_1..5`, `linea_1..5`, each in a new level, and `seguido_prensa`, `seguido_linea`: the five in order in the same
+level, as a person plays them; `enlaces`: nothing obeys a source of another room; ways round: `atajo_prensa`; doing things too early or too late: `directo_*`,
 `lento_linea`) · `editor_open ROOMS=1` · the `level_solve` lines of `tools/tests/battery.txt` (whole levels and room by room) ·
 `story_flow` `secreto_puzle` and `piezas_premio` · `collection` `piezas_puzle`.
 
@@ -207,4 +210,8 @@ Fortress: `prensa_1..5`, `linea_1..5`; ways round: `atajo_prensa`; doing things 
   understood, the looks, the sounds (not listened to), the UP prompt on a phone; and of step 2, the Gummy's pace, whether
   waiting for it is boring, and room 2's idea of losing one on purpose. Of step 3: whether the ten rooms are fun and clear, their
   order of difficulty, the par times, whether the fake wall of the Quarry is fair.
+- The review of step 3 (2026-12-24) found two faults that every test had missed, because each room was tested in a new level and
+  always stopping on the plate: the Crushers with no Activator obeyed the one of room 1 (three rooms arrived already spoiled), and
+  a plate crossed without stopping left its door open and inverted (three rooms could be skipped by walking). Known and left: the
+  small box of the Line's room 2 can be carried to rooms 4 and 5, where it holds a plate for you.
 - **The prize (the user, 2026-12-24):** puzzle pieces, one per level, that make a picture in the Collection.

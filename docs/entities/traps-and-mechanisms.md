@@ -112,7 +112,10 @@ through.)
 - **States** (authoritative: SP and server): `closed` → `unlock` (`UNLOCK_T` 0.35 s: the latch, the leaf shakes 2 px)
   → `opening` (`openTime`, default 0.8 s) → `open`. `k` = 0..1 open; the solid box is the part still visible (`dir`
   `up` = it slides into the ceiling, `down` = into the floor; drawn clipped to its own rect with `Clip`). `stay`
-  (default true) = never closes again. Without it: `closeAfter` > 0 closes it after N s; 0 = every fire toggles it.
+  (default true) = never closes again. Without it: `closeAfter` > 0 closes it after N s; 0 (with `trigger` `any` and no `need`) = it FOLLOWS its
+  source (`Door:follows`, 0.6.63): open while the signal differs from the one at the start, turning back even while unlocking or
+  opening. Before, a change that came during those 1.15 s was lost, so a plate stepped on in passing left the door open for good,
+  and inverted; with `trigger` `on` / `off`, every fire still toggles it.
   CLOSING never crushes: if the box it is about to cover holds a player, an enemy / boss or something that moves (a
   box, a bomb: `carryable` / `moves`), it holds still and finishes when they leave (`Door:occupied`); a fire while
   closing reopens it.

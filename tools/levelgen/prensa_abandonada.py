@@ -29,6 +29,9 @@ def build():
     # (columnas de la sala en curso: `off` = lo que hay que sumarles)
     def rect(c0, r0, c1, r1, v=SOLID): L.rect(off[0] + c0, r0, off[0] + c1, r1, v)
     def ent(typ, c, r, **props): return L.ent(typ, off[0] + c, r, **props)
+    def loose(typ, c, r, **props):                                            # (sin fuente: con SU id; sin él obedecería a la 1)
+        ident[0] += 1
+        ent(typ, c, r, id=ident[0], **props)
     def driven(source, typ, c, r, **props):                                   # (algo que mueve la fuente de esa casilla)
         ident[0] += 1
         ent(typ, c, r, id=ident[0], **props)
@@ -59,7 +62,7 @@ def build():
     # 2 ─ también pesa
     room(None)
     rect(3, 8, 13, 8, DROP); rect(2, 10, 3, 10, DROP); rect(9, 12, 12, 12, LAVA)
-    ent('crusher', 6, 8, dir='right')
+    loose('crusher', 6, 8, dir='right')
     exit_door(plate(18, 11))
 
     # 3 ─ el lanzamiento lleva el peso
@@ -101,7 +104,7 @@ def build():
     # el final
     L.rect(W - 7, 2, W - 1, 8)
     for r in (9, 10, 11): L.set(W - 3, r, FINISH)
-    L.extra.update(name_en='The Abandoned Press', background='fortress', modes=[], parTime=300, timeLimit=1800, links=links, rooms=rooms)
+    L.extra.update(name_en='The Abandoned Press', background='fortress', modes=[], music='fortaleza_1', parTime=300, timeLimit=1800, links=links, rooms=rooms)
     return L
 
 

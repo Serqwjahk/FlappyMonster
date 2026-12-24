@@ -133,7 +133,8 @@ function love.load()
         for _, W in ipairs(Worlds.LIST) do
             for _, e in ipairs(W.secrets or {}) do
                 n = n + 1
-                if not lvl(e.level) then bad[#bad + 1] = 'falta el nivel ' .. e.level end
+                if not lvl(e.level) then bad[#bad + 1] = 'falta el nivel ' .. e.level
+                elseif not lvl(e.level).music then bad[#bad + 1] = e.level .. ' sin música propia (sonaría la de por defecto)' end
                 if not owSecrets[e.level] then bad[#bad + 1] = 'sin camino en el mapa: ' .. e.level end
                 if e.exit then
                     local d, found = lvl(e.from), false

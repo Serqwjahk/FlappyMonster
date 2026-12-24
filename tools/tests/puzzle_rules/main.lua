@@ -13,6 +13,7 @@
 --   (un lanzamiento malo, reinicio, y la solución sigue valiendo); y el del paso 2 (prueba_gummy_camino.json): gummy_1..3 y gummy_directo. Que sin ella no se llega: level_solve (battery.txt)
 --   los NIVELES SECRETOS de la Fortaleza: prensa_1..5 (la solución de cada sala, con los saltos que pide), directo_prensa (sin preparar
 --   no se abre; reinicio; y se resuelve) y atajo_prensa (la puerta de una placa no se cruza sin el peso)
+--   seguido_prensa y seguido_linea (las cinco salas en orden en el MISMO nivel) y enlaces (nada obedece a la fuente de otra sala)
 --   linea_1..5, directo_linea y lento_linea (a 20 FPS): lo mismo en Línea de Montaje, y que sin el último paso el Gummy explota
 --   tools/tests/run.sh puzzle_rules     (CASE=nombre: solo ese; SHOT=1 guarda capturas en <save>/)
 io.stdout:setvbuf('no')
@@ -1848,6 +1849,13 @@ for i, room in ipairs(LINEA) do
             check('linea_' .. i, last == 'boom' and not done and not open,
                   ({ [2] = 'sin la caja', [4] = 'pisando la placa de en medio', [5] = 'sin nadie en la placa' })[i] .. ', explota: ' .. what2)
         end
+        if i == 2 then                                    -- (y haber ido a mirar la salida, pisando las dos placas, no deja las rejas abiertas)
+            local l2, e2 = testLevel('linea_de_montaje')
+            put(l2, e2, room.o + 6, 11); walkTo(l2, e2, cx(room.o + 10)); step(l2, e2, 1.5)
+            put(l2, e2, room.o + 14, 11); walkTo(l2, e2, cx(room.o + 23)); walkTo(l2, e2, cx(room.o + 14)); step(l2, e2, 1.5)
+            local g1, g2 = placed(e2, 'door', room.o + 17, 7).state, placed(e2, 'door', room.o + 18, 7).state
+            check('linea_2', g1 == 'closed' and g2 == 'closed', ('tras pasear por las placas, las rejas: %s y %s'):format(g1, g2))
+        end
     end)
 end
 case('directo_linea', function()
@@ -1890,6 +1898,86 @@ case('atajo_prensa', function()
               ('sala %d, %s: pisándola abierta=%s; corriendo llega a la columna %.1f de %d'):format(k[1], jumps and 'a saltos' or 'a la carrera',
               tostring(open), far / T + 1 - room.o, room.w))
     end end
+    -- cruzarla SIN pararse (el botón se suelta mientras la puerta aún se está abriendo), andando y corriendo, en muchos momentos
+    for _, k in ipairs({ { 2, 14, 11 }, { 3, 18, 11 } }) do
+        local room, through, tries, worst = PRENSA[k[1]], 0, 0, 0
+        for _, run in ipairs({ false, true }) do for _, wait in ipairs({ 0.3, 0.45, 0.6, 0.9 }) do for lead = 0, 3 do
+            local level, es = testLevel('prensa_abandonada')
+            put(level, es, room.o + k[2], k[3])
+            local pa, far = level.players[1], 0
+            stub.state.right, stub.state.run = true, run
+            step(level, es, lead * 0.12)
+            for _ = 1, 7 do
+                if k[1] == 3 or wait < 0.9 then stub.state.jump, stub.state.jump_pressed = true, true end
+                step(level, es, DT); stub.state.jump_pressed = false
+                step(level, es, wait, function() far = math.max(far, pa.x) end)
+                stub.state.jump = false; step(level, es, DT)
+            end
+            clearInput(); step(level, es, 1.5)
+            tries, worst = tries + 1, math.max(worst, far)
+            if far >= (room.o + room.w - 1) * T or exitOpen(level, es, room) then through = through + 1 end
+        end end end
+        check('atajo_prensa', through == 0, ('sala %d, sin pararse en la placa: %d de %d pasan o la dejan abierta (la más lejos, columna %.1f de %d)'):format(
+              k[1], through, tries, worst / T + 1 - room.o, room.w))
+    end
+    -- y haberla pisado antes no le da la vuelta a la puerta: la solución sigue valiendo
+    local room = PRENSA[2]
+    local level, es = testLevel('prensa_abandonada')
+    put(level, es, room.o + 16, 11); walkTo(level, es, cx(room.o + 21)); walkTo(level, es, cx(room.o + 14)); step(level, es, 1.5)
+    local ok, what = solveIt(level, es, room)
+    check('atajo_prensa', ok, 'sala 2, pisar la placa de paso y luego resolverla: ' .. what)
+    -- reiniciar con la placa pisada (el peso encima): la puerta vuelve cerrada, y vuelve a servir
+    for _, k in ipairs({ 2, 3 }) do
+        local r2 = PRENSA[k]
+        local l2, e2 = testLevel('prensa_abandonada')
+        solveIt(l2, e2, r2)
+        local was = exitOpen(l2, e2, r2)
+        Rooms.reset(l2, l2.rooms[k], e2, l2.players); step(l2, e2, 2.5)
+        local shut = not exitOpen(l2, e2, r2)
+        local again, w2 = solveIt(l2, e2, r2)
+        check('atajo_prensa', was and shut and again, ('sala %d, reiniciar ya resuelta: cerrada=%s; otra vez: %s'):format(k, tostring(shut), w2))
+    end
+end)
+
+-- Las cinco salas SEGUIDAS, en el mismo nivel, como las juega una persona: lo que se pulsa en una no toca a las siguientes
+case('seguido_prensa', function()
+    local level, es = testLevel('prensa_abandonada')
+    for i, room in ipairs(PRENSA) do
+        local ok, what = solveIt(level, es, room)
+        check('seguido_prensa', ok, ('sala %d, tras las anteriores: %s'):format(i, what))
+    end
+end)
+case('seguido_linea', function()
+    local level, es = testLevel('linea_de_montaje')
+    for i, room in ipairs(LINEA) do
+        local ok, _, _, _, what = runLine(level, es, room)
+        check('seguido_linea', ok, ('sala %d, tras las anteriores: %s'):format(i, what))
+    end
+end)
+-- En los niveles con salas, nada obedece a la fuente de OTRA sala (sin `id`, un mecanismo obedece a la 1)
+case('enlaces', function()
+    local bad, n = {}, 0
+    for _, f in ipairs(love.filesystem.getDirectoryItems('assets/levels')) do
+        local d = f:match('%.json$') and json.decode(love.filesystem.read('assets/levels/' .. f)) or {}
+        local function roomAt(c, r)
+            for _, m in ipairs(d.rooms or {}) do if c >= m.col and c < m.col + m.w and r >= m.row and r < m.row + m.h then return m.id end end
+        end
+        if d.rooms and #d.rooms > 0 then
+            n = n + 1
+            for _, e in ipairs(d.entities) do
+                local made = Entities.create({ type = e.type, col = e.col, row = e.row, props = e.props or {} })
+                local def = made and made.def
+                if def and def.activatable then
+                    for _, l in ipairs(d.links or {}) do
+                        if l.to == ((e.props or {}).id or 1) and roomAt(l.col, l.row) ~= roomAt(e.col, e.row) then
+                            bad[#bad + 1] = ('%s: %s en %d,%d'):format(f, e.type, e.col, e.row)
+                        end
+                    end
+                end
+            end
+        end
+    end
+    check('enlaces', n >= 4 and #bad == 0, ('%d niveles con salas; obedecen a otra sala: %s'):format(n, #bad == 0 and 'nada' or table.concat(bad, ' · ')))
 end)
 
 

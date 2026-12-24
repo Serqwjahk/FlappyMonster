@@ -19,7 +19,8 @@
 --     temblor (`unlock`), y se ABRE deslizándose (`dir`: sube al techo o baja al suelo; se recorta en su hueco) en
 --     `openTime` s (doorOpen). Lo sólido es lo que aún se ve: se puede pasar en cuanto deja hueco.
 --   * `stay` (por defecto): se queda abierta para siempre. Sin `stay`: con `closeAfter` > 0 se cierra a los N s; con 0,
---     va y viene con cada salto. Al cerrarse NUNCA aplasta a nadie: si lo que va a ocupar tiene un jugador, un enemigo
+--     SIGUE a lo que la suelta (`follows`): abierta mientras esté al revés que al empezar, y si vuelve atrás a medio abrir,
+--     se cierra desde ahí (una placa pisada de paso no la deja abierta). Al cerrarse NUNCA aplasta a nadie: si lo que va a ocupar tiene un jugador, un enemigo
 --     o algo que se mueve (una caja, una bomba) dentro, se queda quieta esperando (y vuelve a abrirse si salta).
 -- Estados (autoritativos: un jugador y el servidor; el cliente los recibe):
 --   closed → unlock → opening → open [→ closing → closed]
@@ -116,6 +117,13 @@ end
 local function overlap(a, b) return a.x < b.x + b.w and a.x + a.w > b.x and a.y < b.y + b.h and a.y + a.h > b.y end
 local BB = {}
 
+-- ¿Sigue a su fuente? (sin `stay`, sin tiempo y con cualquier cambio: ver arriba)
+function Door:follows()
+    local p = self.props
+    return p.stay == false and (p.closeAfter or 0) <= 0 and (p.source or 'switch') == 'switch' and (p.trigger or 'any') == 'any'
+        and (p.need or 0) <= 0
+end
+
 -- ── Lo que la suelta ────────────────────────────────────────────────────────────
 -- ¿Saltó este paso? (un jugador y el servidor). El primer paso solo apunta cómo estaba.
 function Door:fired(level)
@@ -148,6 +156,11 @@ function Door:fired(level)
     local sig = level:signal(p.id or 1)
     local was = self.lastSig
     self.lastSig = sig
+    if self:follows() then                                   -- (no mira el cambio: mira si va hacia donde debe)
+        if self.sigAtStart == nil then self.sigAtStart = sig end
+        local st = self.state
+        return (sig ~= self.sigAtStart) ~= (st == 'unlock' or st == 'opening' or st == 'open')
+    end
     if was == nil or sig == was then return false end
     local tr = p.trigger or 'any'
     return tr == 'any' or (tr == 'on' and sig) or (tr == 'off' and not sig)
@@ -246,14 +259,21 @@ function Door:updateCustom(dt, level)
             if p.source == 'toll' then Sound.play('tollEat') else self:clickSound(level) end
         end
     elseif st == 'unlock' then
-        if self.deadTimer >= (p.source == 'toll' and CHEW_T or UNLOCK_T) then
+        if fire and self:follows() then
+            self.state, self.deadTimer = 'closed', 0
+        elseif self.deadTimer >= (p.source == 'toll' and CHEW_T or UNLOCK_T) then
             self.state, self.deadTimer = 'opening', 0
             Sound.play('doorOpen')
             self:dust()
         end
     elseif st == 'opening' then
-        self.k = math.min(1, self.k + dt * speed)
-        if self.k >= 1 then self.state, self.deadTimer = 'open', 0 end
+        if fire and self:follows() then
+            self.state, self.deadTimer = 'closing', 0
+            Sound.play('doorOpen', 0.85)
+        else
+            self.k = math.min(1, self.k + dt * speed)
+            if self.k >= 1 then self.state, self.deadTimer = 'open', 0 end
+        end
     elseif st == 'open' then
         if not (p.stay ~= false) then
             local after = p.closeAfter or 0
@@ -416,9 +436,9 @@ return {
         { key = 'zone', kind = 'int', label = 'Zona de jefe (id)', group = 'Puerta', default = 0, min = 0, max = 99,
           showIf = function(p) return p.source == 'boss' end, help = '0 = la zona más cercana' },
         { key = 'stay', kind = 'bool', label = 'Se queda abierta', group = 'Puerta', default = true,
-          help = 'Si no: se cierra a los segundos de abajo, o (con 0) se abre y se cierra con cada salto' },
+          help = 'Si no: se cierra a los segundos de abajo, o (con 0) sigue a su Activador o a su placa' },
         { key = 'closeAfter', kind = 'number', label = 'Se cierra a los (s)', group = 'Puerta', default = 0, min = 0, max = 60, step = 0.5,
-          showIf = function(p) return p.stay == false end, help = '0 = se cierra cuando su Activador vuelve a saltar' },
+          showIf = function(p) return p.stay == false end, help = '0 = se cierra cuando su Activador (o su placa) vuelve a como estaba' },
         { key = 'soloClose', kind = 'number', label = 'En un jugador: se cierra a los (s)', group = 'Puerta', default = 0,
           min = 0, max = 60, step = 0.5, showIf = function(p) return (p.source or 'switch') == 'switch' end,
           help = '0 = nada cambia. Si no: SOLO en un jugador no se queda abierta y se cierra a los N s (la Campana del Eco: '

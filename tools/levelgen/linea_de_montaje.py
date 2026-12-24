@@ -31,6 +31,9 @@ def build():
     # (columnas de la sala en curso: `off` = lo que hay que sumarles)
     def rect(c0, r0, c1, r1, v=SOLID): L.rect(off[0] + c0, r0, off[0] + c1, r1, v)
     def ent(typ, c, r, **props): return L.ent(typ, off[0] + c, r, **props)
+    def loose(typ, c, r, **props):                                            # (sin fuente: con SU id; sin él obedecería a la 1)
+        ident[0] += 1
+        ent(typ, c, r, id=ident[0], **props)
     def driven(source, typ, c, r, **props):                                   # (algo que mueve la fuente de esa casilla)
         ident[0] += 1
         ent(typ, c, r, id=ident[0], **props)
@@ -47,7 +50,7 @@ def build():
     def pit(c0, c1, gap, ledge):                                              # (el foso del Aplastador, con su repisa y el hueco de arriba)
         rect(c0, 12, c1, 12, 0); rect(gap, 8, gap, 8, 0)
         rect(ledge, 11, gap - 1, 11, DROP)
-        ent('crusher', 8, 10, dir='up')
+        loose('crusher', 8, 10, dir='up')
     def room(goal, release):
         n = len(rooms) + 1
         off[0] = sum(WIDTHS[:n - 1])
@@ -104,7 +107,7 @@ def build():
     # el final
     L.rect(W - 5, 2, W - 1, 8)
     for r in (9, 10, 11): L.set(W - 2, r, FINISH)
-    L.extra.update(name_en='Assembly Line', background='fortress', modes=[], parTime=330, timeLimit=1800, links=links, rooms=rooms)
+    L.extra.update(name_en='Assembly Line', background='fortress', modes=[], music='fortaleza_2', parTime=330, timeLimit=1800, links=links, rooms=rooms)
     return L
 
 

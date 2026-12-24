@@ -4,7 +4,7 @@
 --                Activador), temblor, se abre subiendo (doorOpen) y deja pasar
 --   se_queda     abierta (`stay`, por defecto) se queda así: volver a pulsar su Activador o esperar no la cierra
 --   tres         tres puertas seguidas con sus tres Activadores: con dos pulsados no se pasa; con los tres, sí
---   cerrar       sin `stay`: con `closeAfter` se cierra sola (doorThud); con 0, se abre y se cierra con cada salto; con
+--   cerrar       sin `stay`: con `closeAfter` se cierra sola (doorThud); con 0, sigue a lo que la suelta (un toque corto no la deja abierta); con
 --                un jugador o un Gummy en el hueco espera sin aplastarlo y se cierra cuando sale
 --   baja         `dir` = 'down': se abre bajando al suelo; `trigger` = 'on': al pasar a OFF no salta
 --   jefe         `source` = 'boss': se abre cuando la pelea de su zona acaba ganada, no antes
@@ -213,6 +213,16 @@ function cases.cerrar()
     for _ = 1, 3 do hit(level2, 5, 4); step(level2, es2, 2.5); seq[#seq + 1] = d2.state end
     check('cerrar', seq[1] == 'open' and seq[2] == 'closed' and seq[3] == 'open',
           ('sin «se queda abierta» y con 0 s, cada salto la cambia: %s'):format(table.concat(seq, ' → ')))
+    -- …y un toque CORTO (lo que la abre vuelve atrás antes de que acabe de abrirse: una placa pisada de paso) no la deja abierta
+    for _, gap in ipairs({ 0.1, 0.3, 0.5, 0.9 }) do
+        local level4, es4 = room(20, 8, { door(12, 7, { id = 1, stay = false }) }, { { 5, 4, SW_OFF } }, { { col = 5, row = 4, to = 1 } })
+        local d4 = es4[1]
+        step(level4, es4, 0.2)
+        hit(level4, 5, 4); step(level4, es4, gap); hit(level4, 5, 4); step(level4, es4, 2.5)
+        local first = d4.state
+        hit(level4, 5, 4); step(level4, es4, 2.5)
+        check('cerrar', first == 'closed' and d4.state == 'open', ('un toque de %.1f s: %s; y el siguiente la abre: %s'):format(gap, first, d4.state))
+    end
     -- con alguien en el hueco: espera y no lo aplasta; cuando sale, se cierra
     for _, who in ipairs({ 'jugador', 'gummy' }) do
         local ents = { door(12, 7, { id = 1, stay = false, closeAfter = 0.5 }) }
