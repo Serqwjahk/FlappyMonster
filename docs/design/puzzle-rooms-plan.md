@@ -51,7 +51,7 @@ existing `pushBy` / `onPound`. `AdventureState` only adds the wipe, the UP promp
 | Create `src/world/entities/types/mechanisms/roomreset.lua` | the reset button |
 | Create `src/ui/RoomWipe.lua` | the transition |
 | Create `tools/art/world/make_crusher.py`, `tools/sounds/crusher.py` | assets |
-| Create `tools/levelgen/prueba_aplastador.py`, `assets/levels/prueba_aplastador.json` | the test level |
+| Create the generator (deleted since: the user edits the level by hand), `assets/levels/prueba_aplastador.json` | the test level |
 | Create `tools/tests/puzzle_rules/` | harness (`main.lua`, `conf.lua`; the same symlinks as `showcase_rules`) |
 | Modify `mechanisms/crackwall.lua`, `base/Entity.lua` (`ramInto`) | walls broken in 4 directions, with width |
 | Modify `src/player/PlayerCollision.lua` | head-bump notice to a solid body |

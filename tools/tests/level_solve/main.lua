@@ -6,7 +6,7 @@
 -- (el resolvedor no pulsa Activadores: así se prueba qué puertas hacen falta).
 -- MUROS AGRIETADOS que se embisten y APLASTADORES (salas de puzle): sólidos donde se colocaron. RAM=1 = los muros ya rotos;
 -- CRUSHERS=col,fila;col,fila;… = dónde acaba cada Aplastador, en el orden del nivel; CRUSHERS=no: ya explotados (el resolvedor no los mueve: la solución
--- de cada sala la prueba puzzle_rules). EXPECT=no: se espera que NO se llegue (sale bien si no llega).
+-- de cada sala la prueba puzzle_rules). Un BLOQUE SORPRESA es una casilla sólida, sin nada fuera. EXPECT=no: se espera que NO se llegue (sale bien si no llega).
 -- CORRER (0.5.190): el resolvedor corre siempre y, si no llega, repite andando; WALK=1 solo anda (andar es ×0,9: así se
 -- ve qué niveles necesitan correr).
 -- AL COMPÁS (0.5.225, niveles con reloj de compás: Bloques Beep, plataforma metrónomo, pinchos de palmas, trampolín de
@@ -152,6 +152,8 @@ local function solve(path)
             local at = table.remove(ends, 1)
             doors[#doors + 1] = Entities.create({ type = 'crusher', col = at and at[1] or pl.col, row = at and at[2] or pl.row, props = pl.props })
         elseif pl.type == 'crackwall' and (pl.props or {}).breakBy == 'ram' and not os.getenv('RAM') then
+            doors[#doors + 1] = Entities.create(pl)
+        elseif pl.type == 'popblock' then                      -- (el Bloque sorpresa: una casilla sólida, sin nada fuera)
             doors[#doors + 1] = Entities.create(pl)
         end
     end

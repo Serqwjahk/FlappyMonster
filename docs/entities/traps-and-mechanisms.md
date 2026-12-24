@@ -230,6 +230,14 @@ Harness `mechanics`: `muro_embestida` (the rule), `templo_muros` (both walls of 
 launched by its Activator, and the post that puts its room back. Rules, states and how to build a level with them:
 [puzzle-rooms](../gameplay/puzzle-rooms.md).
 
+## Trail Gummy, burrow, plate, pop block, arrow, retractable spikes (0.6.62)
+
+`trailgummy`, `burrow`, `plate`, `popblock`, `turnarrow` (Mecanismos) and `popspikes` (traps): a Gummy that waits to be released
+on the path the player prepared, and what the path is made of. All of them work outside a puzzle room too, except that nothing
+puts them back. Rules: [puzzle-rooms](../gameplay/puzzle-rooms.md#the-trail-gummy-and-its-burrow). Generic parts added to the
+base: `Entity:feetInLava`, the hook `onSwept(by)` (a charging body passes over it) and a type's `source` flag (its cell counts
+as an Activator).
+
 ## Scale, Blizzard and Geyser (0.5.68)
 
 Built on the generic systems of [carry-and-push](../gameplay/carry-and-push.md) (body parts, moving bodies, the air).

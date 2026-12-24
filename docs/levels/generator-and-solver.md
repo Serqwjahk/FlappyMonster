@@ -64,6 +64,10 @@ sections); when one is rebuilt it leaves `levels_batch2.py`'s `BUILDERS`. Never 
 again: those pieces are what made them all the same. Done: `pradera_explosiva`, `bosque_interruptores`, `playa_rebotes`, `jungla_colgante`, `arrecife_globo`, `cala_de_los_muelles`, `fabrica_morteros`, `cantera_dinamita`, `ciudadela_alterna`.
   Boss paths: `bosspath.py` copies the arena cell by cell and dresses only the path (`--dress` in each module).
 
+**Puzzle test level** (0.6.62): `tools/levelgen/prueba_gummy_camino.py` is a script of its own that writes only
+`prueba_gummy_camino.json` ([puzzle-rooms](../gameplay/puzzle-rooms.md)). If the user edits that level, delete the script, as was
+done with the Crusher's.
+
 **Batch 2** (`tools/levelgen/levels_batch2.py`, 15 levels, 3.35.0): 10 race + hunt (pradera_explosiva, bosque_interruptores,
 playa_rebotes, arrecife_globo, cantera_dinamita, cumbres_escarcha, fabrica_criogenica, templo_del_eco (dark),
 jungla_colgante, caldera_roja; ~140-170 x 28) and 5 KOTH arenas 92 x 28 (cantera_real, lago_de_cristal,

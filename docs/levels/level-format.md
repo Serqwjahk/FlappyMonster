@@ -20,7 +20,7 @@ that exists: [reference/levels](../reference/levels.md).
 | `rooms` | PUZZLE ROOMS: `{id, col, row, w, h, entry: [col, row]}`, rectangles that are reset one by one ([puzzle-rooms](../gameplay/puzzle-rooms.md)); without `entry`, the first cell from the left where one can stand |
 | `cameraFloor` | a row: outside boss zones the camera never shows below it (`Level:viewMaxY(y)`, every camera clamp), until the followed player goes lower than 2 rows above it: then the limit drops twice as fast as the player (no jump) — `ruta_del_espejo`'s exit shaft. For rooms dug under a level that only a boss fight enters — `ruta_del_espejo`'s glass arena (15) — without changing how the rest of the level is framed |
 | `fakeLooks` | the chosen look of a group of fake walls: `{ col, row, look = '<tile name>' }`, one cell per group (missing = Auto: like the blocks around it; see [tiles-and-blocks](../gameplay/tiles-and-blocks.md#fake-blocks-and-how-a-fake-wall-looks)) |
-| `links`, `blockLinks` | ON/OFF Activator → activatable entity (`to` = its `id`: floods, Freezers, Doors) / → ON/OFF Blocks |
+| `links`, `blockLinks` | ON/OFF Activator → activatable entity (`to` = its `id`: floods, Freezers, Doors) / → ON/OFF Blocks. The cell they start from may also hold a SOURCE (pressure plate, burrow: [puzzle-rooms](../gameplay/puzzle-rooms.md#sources-something-that-is-on-without-being-an-activator)) |
 | `autoScroll` | `{startCol, endCol, speed, width, margin, countdown}` |
 | `xtraBosses` | optional explicit placements of the second boss when `bossExtra` is on (no difficulty sets it since 0.5.24; default: mirrored) |
 | `background`, `time`, `clouds`, `depth`, `surfaceRow` | sky: surface biome, day / dusk / night, depth biome and the surface line |

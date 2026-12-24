@@ -144,7 +144,9 @@ left). The corner resizes it. Moving, copying or growing the level takes the ent
 Boss zones and puzzle rooms are both AREAS: `Things.AREAS` in `EditorThings.lua` (size of a click, smallest size, colour,
 texts); a new kind of area = one entry there + its `K.<kind>`, its list in the model and its inspector.
 Warnings (`Model:validateRooms`): overlapping rooms, an entry where one cannot stand, a reset button or a Crusher outside
-every room, a room without a button, a connection between two rooms, a boss or a flood inside. What rooms are:
+every room, a room without a button, a connection between two rooms, a boss or a flood inside, a trail Gummy outside every room
+or in one without a burrow. A SOURCE (a type with `source`: the pressure plate, the burrow; 0.6.62) is connected, moved, copied
+and deleted with its links like an Activator (`Model:sourceAt`, `validateSources`: one that moves nothing, two in one cell). What rooms are:
 [puzzle-rooms](../gameplay/puzzle-rooms.md). Test: `editor_open ROOMS=1`.
 
 ## Background plane (0.5.87)

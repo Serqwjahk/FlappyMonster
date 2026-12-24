@@ -9,8 +9,8 @@
 #   popOut       (mechanics/pop_out.wav, 0,28 s) el Bloque sorpresa saca su objeto: toque y silbido que sube
 #   popIn        (mechanics/pop_in.wav, 0,24 s) lo recoge: silbido que baja y toque
 #   arrowFlip    (mechanics/arrow_flip.wav, 0,2 s) la Flecha se da la vuelta: dos clics, el segundo más agudo
-#   spikesOut    (mechanics/spikes_out.wav, 0,3 s) los Pinchos retráctiles salen: roce metálico y golpe
-#   spikesIn     (mechanics/spikes_in.wav, 0,22 s) se esconden: el roce al revés, más flojo
+#   popSpikesOut (mechanics/spikes_out.wav, 0,3 s) los Pinchos retráctiles salen: roce metálico y golpe
+#   popSpikesIn  (mechanics/spikes_in.wav, 0,22 s) se esconden: el roce al revés, más flojo
 #   python3 tools/sounds/trailgummy.py [--apply]     (sin --apply: solo a FlappyMonster_pruebas/gummy_camino/sonidos/)
 # Se comprueban con números: NO se han escuchado.
 import os, sys

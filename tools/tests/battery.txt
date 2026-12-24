@@ -66,6 +66,8 @@ door_rules
 puzzle_rules
 level_solve EXPECT=no MAXN=20000 -- assets/levels/prueba_aplastador.json
 level_solve RAM=1 CRUSHERS=no GOALCOL=63 -- assets/levels/prueba_aplastador.json
+level_solve EXPECT=no MAXN=20000 -- assets/levels/prueba_gummy_camino.json
+level_solve DOORS=all -- assets/levels/prueba_gummy_camino.json
 step_rules
 megagloomy_rules
 giantpuffer_rules

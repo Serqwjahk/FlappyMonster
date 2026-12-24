@@ -145,7 +145,7 @@ Large files are split into parts that add methods to the same table (`Level`, `P
 | Auto-scroll, spike rain | `docs/gameplay/autoscroll.md` |
 | Pickups, food | `docs/gameplay/pickups.md` |
 | Important signs, switches that show their effect (camera scenes) | `docs/gameplay/showcase.md` |
-| Puzzle rooms: the Crusher, the reset of one room | `docs/gameplay/puzzle-rooms.md` |
+| Puzzle rooms: the Crusher, the trail Gummy, plates, the reset of one room | `docs/gameplay/puzzle-rooms.md` |
 | The Crabby that steals the goal | `docs/gameplay/flag-thief.md` |
 | Free Play · Flappy mode | `docs/gameplay/free-play.md` · `flappy-mode.md` |
 | Entity base system · enemies · traps and mechanisms | `docs/entities/overview.md` · `enemies.md` · `traps-and-mechanisms.md` |

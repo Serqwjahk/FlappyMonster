@@ -18,6 +18,8 @@ players lost ("the player does not even know what just happened"). Design and th
 - **ON/OFF blocks:** an Activator listed in the level key `revealBlocks` ({col,row}; editor: Conectar → select the
   Activator → «Enseñar sus bloques al pulsarlo») shows the centre of its blocks the same way. A type with an area can
   say where the camera looks (`revealPoint()`: the flood, the middle of its area).
+- **A pressure plate or a burrow** (a SOURCE, [puzzle-rooms](puzzle-rooms.md)) shows what it moves the same way, when a player
+  is the one who presses the plate, and always for the burrow.
 - Rule for levels (the user): an important switch moves ONE thing, or a group with one purpose.
 - Freezer mode **`power`** ("Encendido con su Activador"): with its Activator ON it cycles like any Freezer (every
   `interval` s, the first at once); OFF, still. The mode `switch` (one shot per change) confused the user.

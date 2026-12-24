@@ -82,6 +82,7 @@ and the network use; **Label** is the (Spanish) name in the editor. Own props = 
 | `clapspikes` | Pinchos de palmas | `types/traps/clapspikes.lua` |  | `offset`: int = 0 · `dir`: enum = up |
 | `cryo` | Congelador | `types/traps/cryo.lua` | activatable | `dir`: enum = right · `mode`: enum = interval · `interval`: number = 4 · `firstDelay`: number = 2 · `trigger`: enum = any · `windup`: number = 0.8 · `burst`: number = 0.8 · `range`: int = 8 · `freezeTime`: number = 3 · `iceTime`: number = 0 · `affectPlayers`: bool = true · `affectEnemies`: bool = true · `phase`: int = 0 · `zone`: int = 0 |
 | `orbitstars` | Estrellas en órbita | `types/traps/orbitstars.lua` | no scale | `count`: int = 2 · `radius`: number = 2 · `beatsPerTurn`: int = 8 · `dir`: enum = cw · `motion`: enum = snap · `phase`: number = 0 |
+| `popspikes` | Pinchos retráctiles | `types/traps/popspikes.lua` | activatable | `out`: bool = true · `dir`: enum = up |
 | `rainspike` | Pincho de lluvia | `types/traps/rainspike.lua` | ceiling only, sub-cell | `group`: int = 1 · `fallDelay`: number = 0.5 · `stuckTime`: number = 1.2 · `fallSpeed`: number = 1 |
 | `spikefall` | Pincho que cae | `types/traps/spikefall.lua` | ceiling only, sub-cell | `detectRange`: int = 6 · `fallDelay`: number = 0.45 · `stuckTime`: number = 2.5 |
 
@@ -96,6 +97,7 @@ and the network use; **Label** is the (Spanish) name in the editor. Own props = 
 | `bosswall` | Bloque de jefe | `types/mechanisms/bosswall.lua` |  | `corner`: point = … · `zone`: int = 0 · `appearTime`: number = 0.5 · `vanishTime`: number = 0.6 · `material`: enum = solid |
 | `bubbles_down` | Burbujas abajo | `types/mechanisms/bubbles.lua` |  | `width`: int = 1 · `power`: number = 1 |
 | `bubbles_up` | Burbujas arriba | `types/mechanisms/bubbles.lua` |  | `width`: int = 1 · `power`: number = 1 |
+| `burrow` | Madriguera final | `types/mechanisms/burrow.lua` |  |  |
 | `cablecar` | Teleférico | `types/mechanisms/cablecar.lua` |  | `path`: points = … · `mode`: enum = pingpong · `speed`: number = 2 · `cabins`: int = 1 · `stops`: number = 0 · `onWeight`: bool = false · `back`: bool = true |
 | `conveyor` | Cinta transportadora | `types/mechanisms/conveyor.lua` | activatable | `corner`: point = … · `kind`: enum = auto · `dir`: enum = 1 · `speed`: number = 128 |
 | `crackwall` | Muro agrietado | `types/mechanisms/crackwall.lua` |  | `breakBy`: enum = special · `minCharge`: int = 2 · `rows`: int = 3 · `cols`: int = 1 |
@@ -111,14 +113,18 @@ and the network use; **Label** is the (Spanish) name in the editor. Own props = 
 | `metronome` | Plataforma metrónomo | `types/mechanisms/metronome.lua` |  | `steps`: int = 4 · `dir`: enum = right · `oneway`: bool = true |
 | `mirror_shadow` | Sombra del monstruo | `types/mechanisms/mirror_shadow.lua` | diesWithBlock | `range`: number = 6 |
 | `phaseblock` | Bloques de fase | `types/mechanisms/phaseblock.lua` |  | `corner`: point = … · `phase`: int = 3 · `zone`: int = 0 · `hiddenAs`: enum = empty |
+| `plate` | Placa de presión | `types/mechanisms/plate.lua` |  | `mode`: enum = hold |
 | `pointarea` | Zona de puntos | `types/mechanisms/pointarea.lua` |  | `corner`: point = … · `points`: int = 1 · `interval`: number = 1 · `contested`: bool = false · `ride`: bool = false |
+| `popblock` | Bloque sorpresa | `types/mechanisms/popblock.lua` |  | `item`: enum = trampoline · `power`: number = 1.5 |
 | `roomreset` | Botón de reinicio de sala | `types/mechanisms/roomreset.lua` |  |  |
 | `scale` | Balanza | `types/mechanisms/scale.lua` |  | `span`: number = 5 · `drop`: number = 4 · `travel`: number = 2.5 · `power`: number = 1 |
 | `timerswitch` | Botón temporizador | `types/mechanisms/timerswitch.lua` |  | `time`: number = 10 · `respawn`: number = 5 |
+| `trailgummy` | Gummy del camino | `types/mechanisms/trailgummy.lua` | activatable | `dir`: enum = right |
 | `trampoline` | Trampolín (arriba) | `types/mechanisms/trampoline.lua` | variant of `trampoline` | `power`: number = 1.75 · `cooldown`: number = 0.6 · `skin`: enum = auto |
 | `trampoline_down` | Trampolín (abajo) | `types/mechanisms/trampoline.lua` | variant of `trampoline` | `power`: number = 1.75 · `cooldown`: number = 0.6 · `skin`: enum = auto |
 | `trampoline_left` | Trampolín (izquierda) | `types/mechanisms/trampoline.lua` | variant of `trampoline` | `power`: number = 1.75 · `cooldown`: number = 0.6 · `skin`: enum = auto |
 | `trampoline_right` | Trampolín (derecha) | `types/mechanisms/trampoline.lua` | variant of `trampoline` | `power`: number = 1.75 · `cooldown`: number = 0.6 · `skin`: enum = auto |
+| `turnarrow` | Flecha | `types/mechanisms/turnarrow.lua` | activatable | `dir`: enum = right |
 | `void` | Vacío | `types/mechanisms/void.lua` |  | `corner`: point = … |
 
 ## Objetos

@@ -202,7 +202,7 @@ the puzzles lack.
 | Step | What | What the user gets |
 |---|---|---|
 | 1 — **built, 0.6.61** | Rooms, reset, Crusher, cracked wall in 4 directions | a test level with 3 Crusher rooms |
-| 2 | Waiting Gummy, burrows, plate, pop block, arrow, spikes | a test level with 3 Gummy rooms |
+| 2 — **built, 0.6.62** | Waiting Gummy, burrows, plate, pop block, arrow, spikes | a test level with 3 Gummy rooms |
 | 3 | The two Fortress levels, on the map, with secret exit and prize | playable in the story |
 | 4 | Extra objects chosen by the user, and the other 8 islands, one at a time | the rest |
 

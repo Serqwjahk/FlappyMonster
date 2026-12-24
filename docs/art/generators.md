@@ -63,6 +63,9 @@ the diff before committing anything they write.
 - `tools/art/world/make_crusher.py` (0.6.61): the Crusher and its arrows (`mechanisms/crusher/`), the reset button and its mark
   (`mechanisms/roomreset/`), the reset transition (`ui/transition/crushers.png`). `make_crackwall_temple.py` also writes the wide
   cracked wall (`world/crackwall_temple_h.png`). Both safe to re-run (nothing hand-edited yet).
+- `tools/art/world/make_trailgummy.py` (0.6.62): the trail Gummy and its burrows (`mechanisms/trailgummy/`), the plate, the pop
+  block, the arrow (`mechanisms/plate/`, `popblock/`, `turnarrow/`) and the base of the retractable spikes (`traps/popspikes/`).
+  Safe to re-run.
 - `tools/art/items/make_flappy_items.py` (0.5.169): the Flappy charge item (`items/flapcharge.png`), the magic mote (`items/mote.png`, 0.6.23), the burst
   (`fx/flapburst-Sheet.png`) and the cracked wall (`world/flappy/crackwall.png`) (until 0.5.195 also the old 16x16 cage,
   now `make_cage.py`).

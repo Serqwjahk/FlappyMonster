@@ -1,10 +1,13 @@
-# Puzzle rooms: the Crusher and the room reset
+# Puzzle rooms: the Crusher, the trail Gummy and the room reset
 
 Levels made of ROOMS that are solved by placing objects and setting them off. Each room can be put back as it was at the
-start without touching the others. Single player only. Design, with what is still to come (the waiting Gummy, plates, the
-secret levels): [puzzle-rooms](../design/puzzle-rooms.md). This page describes what is built (step 1, 0.6.61).
+start without touching the others. Single player only. Design, with what is still to come (the secret levels):
+[puzzle-rooms](../design/puzzle-rooms.md). This page describes what is built (step 1, 0.6.61; step 2, 0.6.62).
 
-To play it: Free Play → "Prueba: el Aplastador" / "Test: the Crusher" (`assets/levels/prueba_aplastador.json`).
+To play it, Free Play:
+- "Prueba: el Aplastador" / "Test: the Crusher" (`assets/levels/prueba_aplastador.json`).
+- "Prueba: el Gummy del camino" / "Test: the trail Gummy" (`assets/levels/prueba_gummy_camino.json`, written by
+  `tools/levelgen/prueba_gummy_camino.py`).
 
 ## Files
 
@@ -12,6 +15,9 @@ To play it: Free Play → "Prueba: el Aplastador" / "Test: the Crusher" (`assets
 |---|---|
 | `src/world/systems/Rooms.lua` | the rooms: data, who is in which, what they were like at the start, the reset. No drawing, no sound |
 | `src/world/entities/types/mechanisms/crusher.lua` | the Crusher (`crusher`, "Aplastador") |
+| `src/world/entities/types/mechanisms/trailgummy.lua` · `burrow.lua` | the trail Gummy (`trailgummy`, "Gummy del camino") and the burrow it must reach (`burrow`, "Madriguera final") |
+| `src/world/entities/types/mechanisms/plate.lua` · `popblock.lua` · `turnarrow.lua` · `types/traps/popspikes.lua` | the pressure plate, the pop block, the arrow, the retractable spikes |
+| `src/world/level/LevelTiles.lua` | the SOURCES: `Level:setSource`, `sourceOn`, `isSource` |
 | `src/world/entities/types/mechanisms/roomreset.lua` | the reset button (`roomreset`, "Botón de reinicio") |
 | `src/world/entities/types/mechanisms/crackwall.lua` | the cracked wall with `breakBy = ram` ([traps-and-mechanisms](../entities/traps-and-mechanisms.md#cracked-wall-in-adventure-crackwall-breakby--ram-05323)) |
 | `src/states/adventure/AdventureState.lua` | `canResetRoom`, `resetRoom`: UP at the button, the pause option, the transition |
@@ -19,6 +25,7 @@ To play it: Free Play → "Prueba: el Aplastador" / "Test: the Crusher" (`assets
 | `src/ui/RoomWipe.lua` | the transition: two walls of Crushers close over the screen (0.4 s), the room is restored behind them (0.2 s), they open (0.4 s) |
 | `src/player/PlayerCollision.lua` | generic hook `onHeadBump(pa, level)`: a solid body is told that a player bumped it from below |
 | `tools/art/world/make_crusher.py` · `tools/sounds/crusher.py` | art (Crusher, button, transition) and sounds |
+| `tools/art/world/make_trailgummy.py` · `tools/sounds/trailgummy.py` | art and sounds of the Gummy and its objects |
 
 ## Rooms
 
@@ -69,11 +76,47 @@ A one-tile cube with no physics (no gravity, wind or belts). Always exactly on a
   it, it waits until the Crusher moves away (`Level:boxTaken`).
 - States: `rest` → `slide` → `rest`; `rest` → `angry` → `charge` → `settle` → `rest`, or `charge` → `burst` (gone until the reset). Props: `dir`, `id` (links, tool Conectar).
 
+## The trail Gummy and its burrow
+
+It waits at the mouth of its burrow. The player prepares the path and then releases it with an Activator. It is not an enemy:
+it neither hurts nor is hurt.
+
+| What | Rule |
+|---|---|
+| Its Activator (or plate) changes while it waits | it sets off towards its `dir`, 140 px/s. A change while it is not waiting is lost |
+| Walking | never stops or turns by itself; it falls off edges and goes on |
+| A trampoline | launches it, 220 px/s sideways until it lands; also when it walks into the side of one that points up. One being picked up is a wall |
+| An arrow, on the ground | it turns where the arrow points |
+| It EXPLODES | something solid stops it sideways; spikes, lava or an enemy; out of the level; a charging Crusher or a blast (also while it waits). It hurts nobody and breaks nothing |
+| 0.8 s after exploding | it is waiting again; what the player prepared stays as it was, so a failure only costs the walk |
+| Its centre enters a `burrow` of its own room | solved: the burrow turns ON for good (until the reset) and works what is connected to it, normally the exit door |
+
+- States: `hidden` (until a player enters its room) → `wait` → `walk` → `boom` → `wait`; `walk` → `home`.
+- `self.dir` is the only truth about where it goes: `moveAndCollide` changes `vx` and `facing` when it bumps.
+- It moves the same at 20 and 60 FPS: the arrow and the landing are solved at the exact point, not at the frame.
+
+## Sources: something that is ON without being an Activator
+
+A type with `source = true` (the plate, the burrow) makes its CELL count as an Activator: `level:setSource(c, r, on, show)` and
+everything connected to that cell (`links`, `blockLinks`) follows it like an Activator's (tool Conectar). `sourceOn(c, r)` reads
+it. Two things in one cell cannot both be an Activator (editor error). The room reset switches its sources off.
+
+## The objects of the path
+
+| Object | Rule |
+|---|---|
+| **Pressure plate** (`plate`) | on the empty cell above the floor. Pressed by feet on its middle: players, walking enemies, boxes, bombs, the trail Gummy, a Crusher at rest. Not by what flies, bosses, what is being carried, or fixed mechanisms. `hold` (default): ON while pressed, plus 0.1 s. `latch`: once pressed, until the reset |
+| **Pop block** (`popblock`) | a solid cell that holds ONE object (`item`: trampoline, box, small box, bomb). A head bump puts it on top; without room it shakes. The trampoline (`power`) goes back in with another bump, if nobody is on it. A box or bomb is the player's: while it exists the block does nothing, once destroyed it gives another, so a used-up bomb never leaves a room without a way out |
+| **Arrow** (`turnarrow`) | on the empty cell above the floor; only the trail Gummy obeys it, walking, in that row. With its Activator ON it points the other way |
+| **Retractable spikes** (`popspikes`) | floor or ceiling (`dir`). `out` (default): out while the Activator is OFF; without it, the other way round. Coming out warns for 0.25 s (tips, harmless); going in is immediate. Out, they hurt the player like tile spikes and are a wall of spikes to entities. Not solid |
+
+The arrow and the spikes follow the signal, not its changes: nothing to remember and nothing to reset.
+
 ## Server / online
 
 These levels are not offered online: `modes: []`. The reset only exists in single player. The new types raise
-`Protocol.VERSION` to 205 anyway (a level list is shared); on an online client the Crusher does not move by itself
-(`level.canBreak`).
+`Protocol.VERSION` anyway (205 and 206: the type list is shared); on an online client none of these objects decides anything by
+itself (`level.canBreak`).
 
 ## How to make a puzzle level
 
@@ -82,18 +125,24 @@ These levels are not offered online: `modes: []`. The reset only exists in singl
 3. Cracked walls with "Se rompe con" = Embestida, `rows` × `cols` tiles.
 4. Look at Avisos: overlapping rooms, a bad entry, a room without a button, a Crusher or a button outside every room, a
    connection from one room to another (also an ON/OFF block left unlinked, which obeys the nearest Activator), a boss or
-   flood inside.
-5. Write the solution as a test. `tools/tests/puzzle_rules` has one per room of the test level (`SOLUTION`), run with a real
-   player. `level_solve` does not move objects: `EXPECT=no` proves there is no way round, `RAM=1 CRUSHERS=no` (or `=col,row;…`,
-   where each one ends) that the solved rooms can be crossed.
+   flood inside, a trail Gummy outside every room or in a room without a burrow, a plate or burrow that moves nothing, two
+   Activators in one cell.
+5. Write the solution as a test. `tools/tests/puzzle_rules` has one per room of the two test levels (`SOLUTION`, `TRAIL`), run
+   with a real player. `level_solve` does not move objects: `EXPECT=no` proves there is no way round, `RAM=1 CRUSHERS=no` (or `=col,row;…`,
+   where each one ends) or `DOORS=all` that the solved rooms can be crossed.
+6. A path for the Gummy: a trampoline of power 1.5 keeps it 1.1 s in the air, 257 px high, and lands it 3 columns ahead.
 
 ## Tests
 
-`tools/tests/run.sh puzzle_rules` (rules, reset, button, pause, the three solutions) · `editor_open ROOMS=1` · the two
+`tools/tests/run.sh puzzle_rules` (rules, reset, button, pause, the solutions of both levels) · `editor_open ROOMS=1` · the four
 `level_solve` lines of `tools/tests/battery.txt`.
 
 ## Decisions and history
 
+- **The Gummy waits until it is released** (the user: "let the Gummy wait, and with a button or something you let it through
+  after preparing its path"). It is a type of its own: the normal Gummy pauses and turns round at walls.
+- Found while building step 2: launched by a trampoline that points left, it ended inside the stretched pad and exploded; the
+  launch now leaves it outside the pad's box on every side.
 - **After playing step 1 (the user, 2026-12-24):** a Crusher one tile above your floor must not be pushed ("it looks odd and
   cancels some mechanics", such as lifting it from under drop-through platforms); it must explode after breaking the wall
   ("so it does not stay in the way"); the camera must be centred on each room, zoomed so that only what matters is seen, and
@@ -108,4 +157,5 @@ These levels are not offered online: `modes: []`. The reset only exists in singl
 - The review before release (2026-12-24) found that the reset left the Echo Bell's state on the level and that it swapped a
   living boss for a new one its zone did not know (the arena never opened again): hence `onRoomReset` and `Rooms.locked`.
 - **To be judged by the user** (nobody has played it yet): the 0.2 s push, the charge speed, whether the arrow is
-  understood, the looks, the sounds (not listened to), the UP prompt on a phone. The prize for the secret levels is open.
+  understood, the looks, the sounds (not listened to), the UP prompt on a phone; and of step 2, the Gummy's pace, whether
+  waiting for it is boring, and room 2's idea of losing one on purpose. The prize for the secret levels is open.

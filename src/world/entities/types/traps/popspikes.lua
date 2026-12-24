@@ -54,13 +54,13 @@ function P:updateCustom(dt, level)
     if not want then
         if self.state ~= 'in' then
             self.state, self.deadTimer = 'in', 0
-            Sound.play('spikesIn')
+            Sound.play('popSpikesIn')
         end
     elseif self.state == 'in' then
         self.state, self.deadTimer = self.started and 'rise' or 'out', 0      -- (los que empiezan fuera ya lo están)
     elseif self.state == 'rise' and self.deadTimer >= RISE_T - 1e-6 then
         self.state, self.deadTimer = 'out', 0
-        Sound.play('spikesOut')
+        Sound.play('popSpikesOut')
     end
     self.started = true
     return true

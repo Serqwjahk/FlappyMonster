@@ -10,7 +10,7 @@
 --   asoma (el Gummy del camino y su madriguera), sorpresa, sorpresa_caja, ocupado (el Bloque sorpresa),
 --   flecha, pinchos, restaura_2 (el reinicio, con el Gummy en cada estado) y lento_2 (a 20 FPS)
 --   el NIVEL DE PRUEBA (assets/levels/prueba_aplastador.json): solucion_1..3 (cada sala, con un jugador de verdad), salida_3 y estropeado
---   (un lanzamiento malo, reinicio, y la solución sigue valiendo). Que sin ella no se llega: level_solve (battery.txt)
+--   (un lanzamiento malo, reinicio, y la solución sigue valiendo); y el del paso 2 (prueba_gummy_camino.json): gummy_1..3 y gummy_directo. Que sin ella no se llega: level_solve (battery.txt)
 --   tools/tests/run.sh puzzle_rules     (CASE=nombre: solo ese; SHOT=1 guarda capturas en <save>/)
 io.stdout:setvbuf('no')
 love.filesystem.setSymlinksEnabled(true)
@@ -1371,8 +1371,8 @@ end)
 -- ── El nivel de prueba ──────────────────────────────────────────────────────────────────────────────────────────────
 -- La solución de cada sala, con el jugador de verdad: solo se le pone en un sitio donde se puede estar de pie; cada
 -- cabezazo, empujón, ground pound y golpe al Activador es con los mandos.
-local function testLevel()
-    local level = Level.fromData(json.decode(love.filesystem.read('assets/levels/prueba_aplastador.json')))
+local function testLevel(id)
+    local level = Level.fromData(json.decode(love.filesystem.read('assets/levels/' .. (id or 'prueba_aplastador') .. '.json')))
     local es = {}
     for i, pl in ipairs(level.entities) do
         local e = Entities.create(pl)
@@ -1497,6 +1497,72 @@ case('salida_3', function()
         if pa.x > cx(65) then wide = wide + 3 end
     end
     check('salida_3', far > cx(65), ('se llega a la columna %.1f, saliendo de una franja de ~%d px'):format(far / T, wide))
+end)
+
+-- ── El nivel de prueba del paso 2 ───────────────────────────────────────────────────────────────────────────────────
+-- `solve` = la fila «Solution» del plan, con mandos de verdad; `lazy` = lo mismo sin lo último (tiene que fallar)
+local TRAIL = {
+    { from = 3, gummy = { 3, 7 }, goal = { 19, 7 }, door = 22, solve = function(level, es)
+        local a = bump(level, es, 9, 11)
+        return bump(level, es, 5, 11) and a
+    end },
+    { from = 25, gummy = { 25, 7 }, goal = { 44, 7 }, door = 46, solve = function(level, es)
+        local ok = bump(level, es, 27, 11)
+        local g = placed(es, 'trailgummy', 25, 7)
+        step(level, es, 12, function() return g.state == 'boom' end)
+        ok = g.state == 'boom' and openAt(level, es, 33, 11) and ok               -- (lo pierde, y la puerta queda abierta)
+        ok = bump(level, es, 36, 11) and ok
+        ok = bump(level, es, 40, 11) and ok
+        ok = openAt(level, es, 33, 11) and ok
+        return bump(level, es, 27, 11) and ok
+    end },
+    { from = 49, gummy = { 49, 7 }, goal = { 53, 5 }, door = 70, solve = function(level, es, lazy)
+        local ok = bump(level, es, 65, 11)
+        ok = bump(level, es, 62, 11) and ok
+        ok = bump(level, es, 51, 11) and ok
+        return (lazy or put(level, es, 57, 11)) and ok
+    end },
+}
+-- Deja correr al Gummy hasta que llegue o explote
+local function runTrail(level, es, sol)
+    local g = placed(es, 'trailgummy', sol.gummy[1], sol.gummy[2])
+    step(level, es, 25, function() return g.state == 'home' or g.state == 'boom' end)
+    local last = g.state
+    local where1 = at(g)
+    step(level, es, 1.5)
+    return last, placed(es, 'burrow', sol.goal[1], sol.goal[2]).state == 'solved', openAt(level, es, sol.door, 11), where1
+end
+for i, sol in ipairs(TRAIL) do
+    case('gummy_' .. i, function()
+        local level, es = testLevel('prueba_gummy_camino')
+        put(level, es, sol.from, 11)
+        local ok = sol.solve(level, es)
+        local last, done, open, w = runTrail(level, es, sol)
+        check('gummy_' .. i, ok and last == 'home' and done and open and not level.players[1].dying and level.players[1].hp == 3,
+              ('resuelta: %s; madriguera %s, salida %s'):format(w, tostring(done), open and 'abierta' or 'cerrada'))
+        shot(level, es, 'puzzle_gummy_' .. i .. '.png')
+        if i == 3 then
+            local l2, e2 = testLevel('prueba_gummy_camino')
+            put(l2, e2, sol.from, 11)
+            sol.solve(l2, e2, true)
+            local last2, done2, open2, w2 = runTrail(l2, e2, sol)
+            check('gummy_3', last2 == 'boom' and not done2 and not open2, 'sin nadie en la placa explota: ' .. w2)
+        end
+    end)
+end
+case('gummy_directo', function()
+    for i, sol in ipairs(TRAIL) do
+        local level, es = testLevel('prueba_gummy_camino')
+        put(level, es, sol.from, 11)
+        bump(level, es, ({ 5, 27, 51 })[i], 11)
+        local last, done, open, w = runTrail(level, es, sol)
+        Rooms.reset(level, level.rooms[i], es, level.players)
+        step(level, es, 0.5)
+        local ok = sol.solve(level, es)
+        local last2, done2, open2 = runTrail(level, es, sol)
+        check('gummy_directo', last == 'boom' and not done and not open, ('sala %d sin preparar nada: %s'):format(i, w))
+        check('gummy_directo', ok and last2 == 'home' and done2 and open2, ('sala %d: reiniciada, la solución vale'):format(i))
+    end
 end)
 
 case('nivel', function()                                                -- (SHOT=1: el nivel tal como empieza)
@@ -1644,8 +1710,8 @@ realCase('camara', function()
     for _ = 1, 90 do st:update(DT) end
     check('camara', not v:active(), 'fuera de las salas, la cámara de siempre')
     if SHOT then
-        for i, c in ipairs({ 4, 25, 48 }) do
-            gStateMachine:change('adventure', { level = 'assets/levels/prueba_aplastador.json', returnTo = 'free_play' })
+        for i, c in ipairs({ 4, 25, 48, 4, 25, 49 }) do                  -- (los dos niveles de prueba, sala a sala)
+            gStateMachine:change('adventure', { level = 'assets/levels/' .. (i > 3 and 'prueba_gummy_camino' or 'prueba_aplastador') .. '.json', returnTo = 'free_play' })
             local s2 = top()
             if s2.introScene then s2.introScene:finish(); s2.introScene = nil end
             s2.card, s2.startCd, s2.startGoT = nil, nil, nil

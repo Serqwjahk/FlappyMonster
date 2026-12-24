@@ -17,7 +17,7 @@ are never edited by hand.
 | add a tile, a block, a trap | [gameplay/tiles-and-blocks](gameplay/tiles-and-blocks.md), [entities/traps-and-mechanisms](entities/traps-and-mechanisms.md) |
 | change how the player moves or takes damage | [gameplay/player](gameplay/player.md) |
 | make a sign show something with the camera, or a switch show what it changed | [gameplay/showcase](gameplay/showcase.md) |
-| make a puzzle room (Crusher, room reset) | [gameplay/puzzle-rooms](gameplay/puzzle-rooms.md) |
+| make a puzzle room (Crusher, trail Gummy, pressure plate, room reset) | [gameplay/puzzle-rooms](gameplay/puzzle-rooms.md) |
 | make a level whose goal runs away (the thief Crabby) | [gameplay/flag-thief](gameplay/flag-thief.md) |
 | make something carryable, pushable, blowing, a moving platform, or change by island | [gameplay/carry-and-push](gameplay/carry-and-push.md) |
 | change anything that goes over the network | [architecture/netcode](architecture/netcode.md) |
