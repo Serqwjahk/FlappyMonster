@@ -7,7 +7,7 @@
 --   cierra y cierra_puerta (la anterior, para siempre), campana (el eco), su_sitio (lo que reaparece no sale dentro del Aplastador)
 --   en el juego entero (AdventureState): camara y camara_enorme (la sala entera, centrada), boton, pausa, cancelar, jefe, doble (una sola vez, a 60 y a 20 FPS), puntos
 --   el PASO 2: placa, placa_quien, placa_fija, placa_bloques (la placa de presión), soltar, camino, estalla, inofensivo, trampolin, llega,
---   asoma (el Gummy del camino y su madriguera)
+--   asoma (el Gummy del camino y su madriguera), sorpresa, sorpresa_caja, ocupado (el Bloque sorpresa)
 --   el NIVEL DE PRUEBA (assets/levels/prueba_aplastador.json): solucion_1..3 (cada sala, con un jugador de verdad), salida_3 y estropeado
 --   (un lanzamiento malo, reinicio, y la solución sigue valiendo). Que sin ella no se llega: level_solve (battery.txt)
 --   tools/tests/run.sh puzzle_rules     (CASE=nombre: solo ese; SHOT=1 guarda capturas en <save>/)
@@ -1138,6 +1138,90 @@ case('asoma', function()
     check('asoma', g.state == 'wait' and not g:isGhost(), 'al entrar el jugador, sale: ' .. at(g))
     pa.x = cx(4); step(level, es, 0.5)
     check('asoma', g.state == 'wait', 'y ya no se vuelve a esconder')
+end)
+
+-- ── Paso 2: el Bloque sorpresa ──────────────────────────────────────────────────────────────────────────────────────
+local function pop(col, row, item, power) return { type = 'popblock', col = col, row = row, props = { item = item, power = power } } end
+local function out(es, typ) local n, last = 0; for _, e in ipairs(es) do if e.def.name == typ and e.alive then n, last = n + 1, e end end; return n, last end
+
+case('sorpresa', function()
+    local level, es = room(20, 13, { pop(8, 10, nil, 1.5) })
+    local pa = player(level, cx(8), 12 * T)
+    step(level, es, 0.2)
+    check('sorpresa', out(es, 'trampoline') == 0 and level:bodyAt(cx(8), 9.5 * T) == es[1], 'de primeras, solo el bloque')
+    headbutt(level, es, 0.8)
+    local n, tr = out(es, 'trampoline')
+    check('sorpresa', n == 1 and tr.x == cx(8) and tr.y == cx(9) and level:bodyAt(cx(8), 9 * T - 8) == tr and played.popOut == 1, 'un cabezazo: sale el trampolín encima, sólido')
+    shot(level, es, 'puzzle_sorpresa.png')
+    headbutt(level, es, 0.8)
+    check('sorpresa', out(es, 'trampoline') == 0 and played.popIn == 1 and not level:bodyAt(cx(8), 9 * T - 8), 'otro: se recoge')
+    headbutt(level, es, 0.8)
+    n, tr = out(es, 'trampoline')
+    local top = pa.y
+    pa.x, pa.y, pa.vy = cx(8), 6 * T, 0
+    step(level, es, 0.4)
+    local low = pa.y
+    step(level, es, 0.8, function() top = math.min(top, pa.y) end)
+    check('sorpresa', n == 1 and top < low - 3 * T, ('y otro: vuelve, y lanza al jugador (%.0f px)'):format(low - top))
+    -- (un ground pound encima, una bomba o un Aplastador no lo cambian)
+    local l2, e2 = room(20, 13, { pop(8, 10), crusher(4, 10, 'right', 1) }, withSwitches(), LINKS)
+    player(l2, cx(8), 9 * T)
+    step(l2, e2, 0.2); pound(l2, e2)
+    require('src/world/systems/Explosions').blast(l2, cx(9), cx(10), { kill = 0.1, hurt = 2, push = 0.1, safe = true }, nil)
+    fire(l2); step(l2, e2, 1.5)
+    check('sorpresa', e2[1].alive and out(e2, 'trampoline') == 0 and e2[2].cc == 7, 'ni un ground pound, ni una bomba, ni un Aplastador: ' .. where(e2[2]))
+end)
+
+case('sorpresa_caja', function()
+    for _, item in ipairs({ 'box', 'smallbox', 'bombobject' }) do
+        local level, es = room(20, 13, { pop(8, 10, item) })
+        player(level, cx(8), 12 * T)
+        step(level, es, 0.2)
+        headbutt(level, es, 0.8)
+        local n, o = out(es, item)
+        local b = n == 1 and o:getOuterBounds()
+        check('sorpresa_caja', n == 1 and math.abs(b.y + b.h - 9 * T) < 3, item .. ': sale, de pie en el bloque')
+        o.x, o.y = cx(12), 12 * T - o.outerH / 2; step(level, es, 0.5)   -- (llevada al suelo)
+        headbutt(level, es, 0.8)
+        check('sorpresa_caja', out(es, item) == 1 and o.x > cx(11), item .. ': mientras exista, no da otra')
+        if o.breakApart then o:breakApart() else o:dieBurst() end
+        step(level, es, 2)
+        headbutt(level, es, 0.8)
+        local m, o2 = out(es, item)
+        check('sorpresa_caja', m == 1 and math.abs(o2.x - cx(8)) < 1, item .. ': destruida, da otra')
+    end
+end)
+
+case('ocupado', function()
+    local function blocked(name, ents, blocks, setup)
+        local list = { pop(8, 10) }
+        for _, e in ipairs(ents or {}) do list[#list + 1] = e end
+        played = {}
+        local level, es = room(20, 13, list, withSwitches(blocks), LINKS)
+        player(level, cx(8), 12 * T)
+        if setup then setup(level, es) end
+        step(level, es, 0.4)
+        headbutt(level, es, 0.8)
+        check('ocupado', out(es, 'trampoline') == 0 and played.crusherStuck == 1 and not played.popOut, name .. ': no sale nada')
+    end
+    -- (un segundo jugador, quieto: sin mandos)
+    blocked('otro jugador encima', nil, nil, function(level)
+        local p2 = player(level, cx(8), 9 * T)
+        function p2:update() end
+    end)
+    blocked('una caja encima', { { type = 'smallbox', col = 8, row = 9, props = {} } })
+    blocked('el Gummy encima', { trail(8, 9) })
+    blocked('piedra encima', nil, { { 8, 9 } })
+    -- (con el jugador en el trampolín, no se recoge)
+    local level, es = room(20, 13, { pop(8, 10) })
+    player(level, cx(8), 12 * T)
+    step(level, es, 0.2); headbutt(level, es, 0.8)
+    local _, tr = out(es, 'trampoline')
+    local b = tr:getOuterBounds()
+    local p2 = player(level, cx(8), b.y)
+    function p2:update() end
+    headbutt(level, es, 0.8)
+    check('ocupado', tr.alive, 'con alguien en el trampolín, no se recoge')
 end)
 
 -- ── El nivel de prueba ──────────────────────────────────────────────────────────────────────────────────────────────

@@ -134,6 +134,8 @@
     {"id": "trailGo", "file": "assets/sounds/mechanics/trail_go.wav", "note": "el Gummy del camino echa a andar · no escuchado aún por el usuario"},
     {"id": "trailBoom", "file": "assets/sounds/mechanics/trail_boom.wav", "note": "el Gummy del camino explota · no escuchado aún por el usuario"},
     {"id": "trailHome", "file": "assets/sounds/mechanics/trail_home.wav", "note": "el Gummy del camino llega a su madriguera · no escuchado aún por el usuario"},
+    {"id": "popOut", "file": "assets/sounds/mechanics/pop_out.wav", "note": "el Bloque sorpresa saca su objeto · no escuchado aún por el usuario"},
+    {"id": "popIn", "file": "assets/sounds/mechanics/pop_in.wav", "note": "el Bloque sorpresa recoge su trampolín · no escuchado aún por el usuario"},
     {"id": "tollEat", "file": "assets/sounds/mechanics/toll_eat.wav", "note": "la Boca de piedra mastica el pago"},
     {"id": "pumpStroke", "file": "assets/sounds/mechanics/pump_stroke.wav", "note": "el inflador mete aire en el pez globo"},
     {"id": "pumpEmpty", "file": "assets/sounds/mechanics/pump_empty.wav", "gain": 0.7, "note": "el inflador, sin pez cerca o ya lleno"},

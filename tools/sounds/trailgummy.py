@@ -6,6 +6,8 @@
 #   trailGo      (mechanics/trail_go.wav, 0,3 s) el Gummy echa a andar: dos notas que suben
 #   trailBoom    (mechanics/trail_boom.wav, 0,45 s) explota: un globo que revienta, con humo
 #   trailHome    (mechanics/trail_home.wav, 0,8 s) llega a su madriguera: cuatro notas que suben y la última se queda
+#   popOut       (mechanics/pop_out.wav, 0,28 s) el Bloque sorpresa saca su objeto: toque y silbido que sube
+#   popIn        (mechanics/pop_in.wav, 0,24 s) lo recoge: silbido que baja y toque
 #   python3 tools/sounds/trailgummy.py [--apply]     (sin --apply: solo a FlappyMonster_pruebas/gummy_camino/sonidos/)
 # Se comprueban con números: NO se han escuchado.
 import os, sys
@@ -49,8 +51,16 @@ def trail_home():
     return fades(mix(*parts), 0.002, 0.08)
 
 
+def pop_out():
+    return fades(mix(np.zeros(n_(0.28)), click(700, 0.8), at(sweep(260, 900, 0.18) * env(n_(0.18), 0.01, 0.07), 0.03)), 0.001, 0.03)
+
+
+def pop_in():
+    return fades(mix(np.zeros(n_(0.24)), sweep(820, 240, 0.15) * env(n_(0.15), 0.008, 0.06), at(click(520, 0.9), 0.15)), 0.001, 0.03)
+
+
 SOUNDS = [('plate_press', plate_press), ('plate_release', plate_release), ('trail_go', trail_go), ('trail_boom', trail_boom),
-          ('trail_home', trail_home)]
+          ('trail_home', trail_home), ('pop_out', pop_out), ('pop_in', pop_in)]
 
 
 def main():

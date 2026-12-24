@@ -6,6 +6,7 @@ casilla, pocos colores planos. Todas en assets/images/mechanisms/<objeto>/.
     trailgummy/trailgummy-Sheet.png  5 cuadros de 16x16: asomado, esperando A y B, andando A y B (el Gummy de siempre con un
                             sombrero de explorador: así no se confunde con el enemigo; su dibujo se lee, no se toca)
     trailgummy/burrow-Sheet.png      3 cuadros de 16x16: la de salida, la final (con banderín) y la final ya con él dentro
+    popblock/popblock-Sheet.png      2 cuadros de 16x16: lleno (flecha hacia arriba) y vacío (apagado)
 
     python3 tools/art/world/make_trailgummy.py [--apply]     (sin --apply: solo la vista previa en FlappyMonster_pruebas)
 """
@@ -95,9 +96,25 @@ def mound(final=False, home=False):
     return im
 
 
+YEL, YEL_L, YEL_D = (244, 186, 60, 255), (255, 228, 128, 255), (184, 118, 40, 255)
+
+
+def popblock(full):
+    im = blank()
+    c, l, d = (YEL, YEL_L, YEL_D) if full else (DIRT, DIRT_L, DIRT_D)
+    rect(im, 0, 0, 15, 15, INK); rect(im, 1, 1, 14, 14, c)
+    rect(im, 1, 1, 14, 1, l); rect(im, 1, 1, 1, 14, l); rect(im, 2, 14, 14, 14, d); rect(im, 14, 2, 14, 14, d)
+    if full:
+        for i in range(4): rect(im, 7 - i, 4 + i, 8 + i, 4 + i, INK)                 # (la flecha: el objeto sale por arriba)
+        rect(im, 6, 8, 9, 11, INK)
+    else: rect(im, 4, 7, 11, 8, d)
+    return im
+
+
 SHEETS = {'plate/plate-Sheet.png': lambda: sheet([plate(False), plate(True)]),
           'trailgummy/trailgummy-Sheet.png': lambda: sheet([peek(), explorer('gummy'), explorer('gummy1', 1), explorer('gummy1'), explorer('gummy2')]),
-          'trailgummy/burrow-Sheet.png': lambda: sheet([mound(), mound(True), mound(True, True)])}
+          'trailgummy/burrow-Sheet.png': lambda: sheet([mound(), mound(True), mound(True, True)]),
+          'popblock/popblock-Sheet.png': lambda: sheet([popblock(True), popblock(False)])}
 
 
 def main():
