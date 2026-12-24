@@ -1581,3 +1581,30 @@ number of bars (about 6-8 s).
 - **Numbers:** 62.47 s and 27.71 s (film + 2 s); −13.1 and −13.0 LUFS, volume 0.90 (unchanged) → −14.0 in game; no clipped sample (ogg peaks 0.98 and 0.93). Every hit and every cue of the new scenes has an attack on its beat. The scenes not touched
   keep their notes and mix; their level moved −0.4 to −0.7 dB in the intro and +0.4 dB in the ending (one mastering for the whole track).
 - **Verified by numbers only, NOT listened to.** To judge by ear: whether the two eyes and the last hit are menacing or only quiet, whether the blows feel like they grow, and the strut at `rise`.
+
+### `editor` "Mesa de Trabajo" (`tools/music/editor_calma.py`, 2026-12-24): the level editor's background (waiting for the user's verdict)
+
+- **Brief** (the user): "Recomendaria que un agente nuevo creara una musica tranquila, simple y de acompañamiento para la musica del modo editor". The editor played `menus` quietly, a 31 s loop, too present for hours of work. Composed by a
+  fresh agent. One version.
+- **The idea:** a short phrase and then a bar of air. B♭ major, 75 BPM, one 56-bar loop (2:59.2), no intro because it opens on its lightest texture. Up to four voices, all N163: flute or a mid-register music box (melody), a soft pluck, a pad, a bass.
+- **Form**, seven phrases of 8 bars. Each changes who sings or what is missing:
+
+  | Time | Phrase | What happens |
+  |---|---|---|
+  | 0:00 | A | flute, pluck, bass; D F G \| B♭ climbs, the answer comes down to F |
+  | 0:26 | A' | same head, another road (D minor), closes at home; the pad enters |
+  | 0:51 | B | own theme on the IV, music box |
+  | 1:17 | S | thinking: no tune, a ripple of the pluck every two bars, la llamada (F-B♭-D-F) in half notes, once |
+  | 1:42 | C | flute in G minor, the longest line; half-note bass |
+  | 2:08 | A'' | the head over other chords, sinking at the end; no pad |
+  | 2:34 | Z | loose music-box notes; ends on F, which falls to the opening B♭ |
+
+- **Where it leaves the guide, on purpose:** no 16th motion and no drums; the melody sits on the beat (12 % off it, rule > 50) and the 3+3+2 is in the pluck, in 8ths; no growth by layers; no dark turn; the lead stays in C4-F5. All of those ask for attention.
+- **Sound:** soft attacks, no major 7ths in the chords. The 4-bit volume steps are smoothed over one frame and each voice is low-passed (3 or 6.5 kHz): with so few notes nothing would cover the clicks and the stepped decays. No limiter.
+- **Numbers** (this file / `menus` / `cuevas_oscuras`): detected attacks per second 2.4 / 5.2 / 1.7; percussive share 1 / 24 / 4 %; spectral centroid 835 / 3265 / 2562 Hz; energy above 5 kHz 0.03 / 1.0 / 1.3 %. Written: melody 0.58 notes per second, silent 32 % of the time;
+  all voices 2.3. Melody chord tones 94 % (above the usual 79-90), by step 44, repeated 3, long 87. No loose non-chord note and no m2 / M7 / tritone of an 8th or more between voices. Energy: lead 37 % (over the ≤ ~17 % rule: there is almost nothing
+  else), bass 36, pluck 19, pad 8. Phrases between −14.1 and −16.3 LUFS. Loop −15.0 LUFS, volume 0.94 → −15.5 in game, the same as `menus`; peak 0.81.
+- **Loop:** exact length; tails and echoes folded onto the start; the step across the seam is 0.001 (ordinary steps in the file reach 0.09).
+- **Similarity:** at most 7 intervals in a row shared with any other track.
+- **Fixed on the way:** the pluck rang over the next chord (semitones against the pad); the first render was too dull (centroid 568 Hz); the file began with a jump of 0.055.
+- **Verified by numbers only: NOT listened to, and the user has not judged it yet.** To judge by ear: whether it is too dull or too sweet, whether the head (three times per loop) tires, and its level under the editor's own volume.

@@ -506,9 +506,9 @@ function Editor.fitAll()
 end
 
 -- ── Música ────────────────────────────────────────────────────────────────────
--- Mientras se edita suena la del menú, bajita (botón de la nota, se recuerda); escuchar una pista del catálogo la
--- sustituye, y al parar vuelve. Los sonidos se cargan enteros solo al escuchar o probar: para el menú, solo su pista.
-local AMBIENT, AMBIENT_VOL = 'menus', 0.45
+-- Mientras se edita suena la suya («Mesa de Trabajo», tools/music/editor_calma.py), bajita (botón de la nota, se recuerda); escuchar una pista del catálogo la
+-- sustituye, y al parar vuelve. Los sonidos se cargan enteros solo al escuchar o probar: para la del editor, solo su pista.
+local AMBIENT, AMBIENT_VOL = 'editor', 0.45
 function Editor.silence()
     if Sound and (E.soundReady or E.ambientReady) then Sound.stopMusic() end
     E.preview, E.ambientOn = nil, false

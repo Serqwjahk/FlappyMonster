@@ -485,7 +485,7 @@ function editCase()
     if frame == 33 then shot('edit_ayuda') end
     if frame == 34 then E.modal = nil; E.rightTab = 'level'; E.Sel.clear(); local ui = require 'src/editor/ui'; ui.state.sections['lvl:rules'] = true end
     if frame == 36 then shot('edit_nivel') end
-    -- LA MÚSICA del editor (con el volumen a 0): la del menú, escuchar otra y volver, apagarla, y al probar se calla
+    -- LA MÚSICA del editor (con el volumen a 0): la suya, escuchar otra y volver, apagarla, y al probar se calla
     if frame == 37 then
         love.audio.setVolume(0)
         E.musicOn = true; Ed.ambient()
@@ -494,7 +494,7 @@ function editCase()
         Ed.previewMusic(nil); local back = E.ambientOn and not E.preview
         Ed.toggleMusic(); local off = not E.ambientOn and E.pref('music') == false
         Ed.toggleMusic()
-        check('musica', on and other and back and off and E.ambientOn, ('menú %s · otra %s · vuelve %s · se apaga y se recuerda %s'):format(tostring(on), tostring(other), tostring(back), tostring(off)))
+        check('musica', on and other and back and off and E.ambientOn, ('la suya %s · otra %s · vuelve %s · se apaga y se recuerda %s'):format(tostring(on), tostring(other), tostring(back), tostring(off)))
     end
     if frame == 40 then
         E.unsaved = false

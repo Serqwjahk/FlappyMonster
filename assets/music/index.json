@@ -86,6 +86,7 @@
     { "id": "crab_mashup",      "name": "Mashup de Cangrejos", "intro": "bosses/crab_mashup_intro.ogg", "loop": "bosses/crab_mashup_loop.ogg", "level": false, "boss": true, "volume": 0.50 },
 
     { "id": "menus",         "name": "Tema Principal",                         "file": "menus/menus.ogg",       "level": false, "volume": 0.93 },
+    { "id": "editor",        "name": "Mesa de Trabajo", "file": "menus/editor.ogg", "level": false, "volume": 0.94 },
     { "id": "flappy",        "name": "Aleteo",          "intro": "flappy/flappy_intro.ogg", "loop": "flappy/flappy_loop.ogg", "volume": 0.70 },
     { "id": "flappy_pantano", "name": "Burbujas en el Lodo", "intro": "flappy/flappy_pantano_intro.ogg", "loop": "flappy/flappy_pantano_loop.ogg", "volume": 0.66 },
     { "id": "flappy_desierto", "name": "Tiembla el Horizonte", "intro": "flappy/flappy_desierto_intro.ogg", "loop": "flappy/flappy_desierto_loop.ogg", "volume": 0.67 },

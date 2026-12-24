@@ -51,7 +51,7 @@ Now ([design](../design/level-editor-rework.md)):
   ceiling fall, mirror…) from mechanisms, items, traps and directors. `editorCommon = { 'key', … }` in a type brings one
   back. Only display: the props are still read from the level.
 - Several entities of the SAME type selected: one panel changes them all (not routes, points or numbers).
-- **Music**: the menu track, quietly, while editing (note button in the top bar, remembered). Silent while play-testing.
+- **Music**: its own calm track, `editor` («Mesa de Trabajo», since 0.6.60; the menu track before), quietly, while editing (note button in the top bar, remembered). Silent while play-testing.
 
 **Adding a KIND of thing** (not a type: types appear by themselves): an entry in `EditorThings.KINDS`, what it puts in
 `Brush.put`, its card in `paletteItems`, its thumbnail in `Editor.drawPickThumb`, an inspector in `drawSelectionTab`.
