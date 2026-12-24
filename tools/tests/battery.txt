@@ -63,6 +63,7 @@ icecrabby_rules
 avalanche_rules
 cablecar_rules
 door_rules
+puzzle_rules
 step_rules
 megagloomy_rules
 giantpuffer_rules

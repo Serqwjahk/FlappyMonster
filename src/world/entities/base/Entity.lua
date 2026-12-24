@@ -415,10 +415,12 @@ end
 
 -- EMBESTIR contra algo (el Escarabajo embistiendo, el comportamiento `ram`): lo que tiene `onRam(by)` y está JUSTO delante
 -- (`ahead` px más allá de su caja, hacia `dir`) se entera; true si algo cedió (p. ej. el muro agrietado con `breakBy = ram`:
--- types/mechanisms/crackwall.lua). Una regla de la base: cualquier cosa que embiste rompe lo que se rompe embistiendo
-function Entity:ramInto(level, dir, ahead)
+-- types/mechanisms/crackwall.lua). Una regla de la base: cualquier cosa que embiste rompe lo que se rompe embistiendo.
+-- `axis` 'y': embiste en vertical (`dir` 1 = hacia abajo; el Aplastador)
+function Entity:ramInto(level, dir, ahead, axis)
     local ob = self:getOuterBounds()
     local box = { x = (dir > 0) and (ob.x + ob.w) or (ob.x - ahead), y = ob.y + 2, w = ahead, h = ob.h - 4 }
+    if axis == 'y' then box = { x = ob.x + 2, y = (dir > 0) and (ob.y + ob.h) or (ob.y - ahead), w = ob.w - 4, h = ahead } end
     local broke = false
     for _, e in ipairs(level.liveEntities or {}) do
         if e ~= self and e.alive and e.onRam and overlapBox(box, e:getOuterBounds()) and e:onRam(self) then broke = true end
