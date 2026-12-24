@@ -230,7 +230,7 @@ local function tabGeneral(x, y, w, h)
         touch()
     end
     if S.boss then
-        py = py + ui.hint('Un JEFE vive en una ZONA DE JEFE del nivel (editor de niveles → capa Especial): tiene barra de vida, entrada, y solo se le puede golpear cuando lo dice "Se le puede golpear". Sus ataques son las piezas del paso 3.', px, py, pw, th.accent) + 6
+        py = py + ui.hint('Un JEFE vive en una ZONA DE JEFE del nivel (editor de niveles → pestaña Jefes): tiene barra de vida, entrada, y solo se le puede golpear cuando lo dice "Se le puede golpear". Sus ataques son las piezas del paso 3.', px, py, pw, th.accent) + 6
         local B = S.boss
         py = field({ key = 'title', kind = 'text', label = 'Nombre en la barra (español, MAYÚSCULAS)', maxLen = 28 }, B, px, py, pw, 'eb')
         py = field({ key = 'title_en', kind = 'text', label = 'Nombre en la barra (inglés)', maxLen = 28 }, B, px, py, pw, 'eb')

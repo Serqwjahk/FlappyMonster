@@ -9,6 +9,7 @@
 --   defaults    valores por defecto de las propiedades COMUNES para este tipo
 --               (p. ej. { speed = 55, points = 10 })
 --   props       propiedades EXTRA propias del tipo (mismo formato que Props)
+--   editorCommon propiedades comunes que el editor sí enseña en un mecanismo, objeto o trampa (editorSchema)
 --   hide        claves de propiedades comunes que no aplican a este tipo,
 --               o 'all' (objetos: trampolines, directores... sin ninguna común)
 --   variant     { group='trampoline', label='Arriba', groupLabel='Trampolín' }:
@@ -100,7 +101,7 @@ end
 -- no esté aquí sale al final). `description` = ayuda al pasar el ratón.
 EntityTypes.CATEGORIES = {
     { id = 'Enemigos',   description = 'Criaturas que se mueven y hacen daño. Casi todas se pueden pisotear.' },
-    { id = 'Jefes',      description = 'Colócalos dentro de una zona de jefe (capa Especial).' },
+    { id = 'Jefes',      description = 'Colócalos dentro de una zona de jefe.' },
     { id = 'Trampas',    description = 'Peligros del escenario.' },
     { id = 'Mecanismos', description = 'Objetos que cambian el nivel: trampolines, agua...' },
     { id = 'Objetos',    description = 'Coleccionables y puntos de control.' },
@@ -202,6 +203,24 @@ function EntityTypes.categoryOrder(id)
     return #EntityTypes.CATEGORIES + 1, nil
 end
 
+-- Lo que el EDITOR enseña de un tipo. Las propiedades comunes (moverse, hacer daño, pisotearse…) son de los ENEMIGOS: un
+-- mecanismo, un objeto o una trampa que no dice nada (`hide`) no las usa, y enseñarlas confundía (el usuario,
+-- 2026-12-24: «todas las entidades tienen las mismas configuraciones de entidad genérica… cuando el objeto no puede
+-- hacer nada de eso»). Solo cambia lo que se VE: el esquema y los niveles guardados siguen iguales. Un tipo de esas
+-- categorías que sí use alguna la nombra en `editorCommon = { 'speed', … }`.
+local NO_COMMON = { Mecanismos = true, Objetos = true, Trampas = true, Directores = true }
+function EntityTypes.editorSchema(t)
+    if t._editorSchema then return t._editorSchema end
+    local show = {}
+    for _, k in ipairs(t.editorCommon or {}) do show[k] = true end
+    local out = {}
+    for _, p in ipairs(t.schema) do
+        if not (p.common and t.hide == nil and NO_COMMON[t.category] and not show[p.key]) then out[#out + 1] = p end
+    end
+    t._editorSchema = out
+    return out
+end
+
 -- Variantes hermanas de un tipo (lista de nombres) o nil
 function EntityTypes.variantsOf(name)
     local t = EntityTypes.byName[name]
@@ -244,6 +263,7 @@ function EntityTypes.register(def)
         if not hide[p.key] then
             local c = {}
             for k, v in pairs(p) do c[k] = v end
+            c.common = true
             if t.defaults and t.defaults[p.key] ~= nil then c.default = t.defaults[p.key] end
             table.insert(t.schema, c)
         end

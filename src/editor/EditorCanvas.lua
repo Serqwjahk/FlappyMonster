@@ -1,5 +1,7 @@
 -- src/editor/EditorCanvas.lua
 -- PARTE de src/editor/Editor.lua: el LIENZO — lo que hace cada herramienta al pulsar / arrastrar / soltar, y el dibujo del mapa.
+-- Las herramientas son GENERALES: valen para cualquier cosa del nivel (EditorThings). Qué se pone y qué se borra, en
+-- EditorBrush.lua; mover y copiar, en EditorSelection.lua.
 -- La carga Editor.lua con require(...)(E, P): añade sus funciones a la tabla E. P = lo que
 -- antes eran locales del archivo y comparten las partes.
 local ui       = require 'src/editor/ui'
@@ -7,70 +9,29 @@ local DT       = require('src/world/decorations/Decorations').types
 local Clip     = require 'src/ui/Clip'
 local Sky      = require 'src/fx/Sky'
 local BossZones = require 'src/world/systems/BossZones'
+local SpikeSkins = require 'src/world/level/SpikeSkins'
 
 return function(E, P)
 local TT, ET, Codec, th, Editor, T = P.TT, P.ET, P.Codec, P.th, P.Editor, P.T
 local DIR_ARROW, msg, canvasRect, screenToWorld, worldToCell, lineCells = P.DIR_ARROW, P.msg, P.canvasRect, P.screenToWorld, P.worldToCell, P.lineCells
-local img, drawTileThumb, markDirty, pushUndo = P.img, P.drawTileThumb, P.markDirty, P.pushUndo
+local img, drawTileThumb, drawEntThumb, drawDecoThumb, markDirty, pushUndo = P.img, P.drawTileThumb, P.drawEntThumb, P.drawDecoThumb, P.markDirty, P.pushUndo
+local Things, Sel, Brush = P.Things, P.Sel, P.Brush
 
--- ── Acciones sobre el lienzo ──────────────────────────────────────────────────
-local function pal() return E.palette[E.layer] end
-
--- (en el PLANO DE FONDO solo se pintan los bloques que pueden ir allí: el aviso, una vez por trazo)
-local function bgWhy(why)
-    if why and E.stroke and not E.stroke.warned then E.stroke.warned = true; msg(why, 'warn') end
-    return false
-end
-
-local function applyCell(c, r, erase)
-    local m = E.model
-    if not m:inBounds(c, r) then return false end
-    local L = E.layer
-    if L == 'tiles' and E.plane == 'bg' then
-        local ch, why = m:setBg(c, r, erase and TILE_EMPTY or pal())
-        if ch then return true end
-        return bgWhy(why)
-    elseif L == 'tiles' then
-        return m:setId(c, r, erase and TILE_EMPTY or pal())
-    elseif L == 'water' then
-        return m:setWater(c, r, not erase)
+-- ── Formas (rectángulo y línea) ───────────────────────────────────────────────
+-- En casillas o, si lo elegido va en cuartos, en cuartos: { c, r, sub }
+local function shapeCells(kind, a, b, sub)
+    local function U(p) return sub and (p[1] - 1) * 2 + (p[3] - 1) % 2 or p[1], sub and (p[2] - 1) * 2 + math.floor((p[3] - 1) / 2) or p[2] end
+    local x0, y0 = U(a); local x1, y1 = U(b)
+    local raw = {}
+    if kind == 'line' then raw = lineCells(x0, y0, x1, y1)
+    else
+        for y = math.min(y0, y1), math.max(y0, y1) do
+            for x = math.min(x0, x1), math.max(x0, x1) do raw[#raw + 1] = { x, y } end
+        end
     end
-    return false
-end
-
-local function applySpike(c, r, sub, erase)
-    if not E.model:inBounds(c, r) then return false end
-    return E.model:setSpike(c, r, sub, not erase, E.spikeDir)
-end
-
-local function applyMini(c, r, sub, erase)
-    if not E.model:inBounds(c, r) then return false end
-    return E.model:setSubtile(c, r, sub, (not erase) and E.palette.mini or nil, E.miniSolid)
-end
-
-local function applyFill(c, r, erase)
-    local m = E.model
-    if E.layer == 'tiles' and E.plane == 'bg' then
-        local id = erase and TILE_EMPTY or pal()
-        local why = m:bgRefuses(id)
-        if why then return bgWhy(why) end
-        return m:flood(c, r, function(raw) return Codec.id(raw) end,
-                       function(cc, rr) return m:setBg(cc, rr, id) end, m.bgTiles) > 0
-    elseif E.layer == 'tiles' then
-        local id = erase and TILE_EMPTY or pal()
-        return m:flood(c, r, function(raw) return Codec.id(raw) end,
-                       function(cc, rr) return m:setId(cc, rr, id) end) > 0
-    elseif E.layer == 'water' then
-        return m:flood(c, r, function(raw) return Codec.id(raw) * 2 + (Codec.isWaterlogged(raw) and 1 or 0) end,
-                       function(cc, rr) return m:setWater(cc, rr, not erase) end) > 0
-    end
-end
-
-local function rectCells(a, b)
+    if not sub then return raw end
     local out = {}
-    for r = math.min(a[2], b[2]), math.max(a[2], b[2]) do
-        for c = math.min(a[1], b[1]), math.max(a[1], b[1]) do out[#out+1] = { c, r } end
-    end
+    for i, p in ipairs(raw) do out[i] = { math.floor(p[1] / 2) + 1, math.floor(p[2] / 2) + 1, (p[2] % 2) * 2 + p[1] % 2 + 1 } end
     return out
 end
 
@@ -79,7 +40,7 @@ local function handlesOf(e)
     local hs = {}
     local t = ET.get(e.type)
     if not t then return hs end
-    for _, p in ipairs(t.schema) do
+    for _, p in ipairs(ET.editorSchema(t)) do
         local v = e.props[p.key]
         if p.kind == 'patrol' and v and (not p.showIf or p.showIf(e.props)) then
             hs[#hs+1] = { key = p.key, side = 'left',  col = v.left,  row = e.row }
@@ -95,276 +56,238 @@ local function handlesOf(e)
     return hs
 end
 
-local function canvasPress(button)
-    local mx, my = love.mouse.getPosition()
-    local wx, wy = screenToWorld(mx, my)
+local function mouseCell()
+    local wx, wy = screenToWorld(love.mouse.getPosition())
     local c, r, sub = worldToCell(wx, wy)
-    local m, L, tool = E.model, E.layer, E.tool[E.layer]
-    local erase = (button == 2) or tool == 'erase'
-    E.stroke = { button = button, start = { c, r }, last = { c, r }, changed = false }
-    pushUndo()
-    local s = E.stroke
+    return c, r, sub, wx, wy
+end
+local function halfOf(c, r, sub) return (c - 1) * 2 + (sub - 1) % 2, (r - 1) * 2 + math.floor((sub - 1) / 2) end
+local function shiftDown() return love.keyboard.isDown('lshift', 'rshift') end
 
-    if L == 'tiles' and tool == 'link' then
-        local d = m:inBounds(c, r) and TT.get(Codec.id(m:get(c, r)))
-        if d and (d.name == 'switch_on' or d.name == 'switch_off') then
-            E.selSwitch = { c = c, r = r }
-        elseif d and d.switchBlock and not d.switchBlock.beat and E.selSwitch then
-            -- Con un activador elegido: clic (y arrastrar) en Bloques ON/OFF los
-            -- conecta a él; clic en uno ya conectado a él lo desconecta
-            local l = m:blockLinkAt(c, r)
-            local mine = l and l.from[1] == E.selSwitch.c and l.from[2] == E.selSwitch.r
-            s.blockPaint = mine and 'remove' or 'add'
-            s.changed = m:setBlockLink(c, r, (not mine) and { E.selSwitch.c, E.selSwitch.r } or nil)
-            s.last = { c, r }
-        elseif d and d.switchBlock and not d.switchBlock.beat then
-            msg('Conectar: elige primero un activador ON/OFF y luego haz clic en sus bloques', 'warn')
-        else
-            E.selSwitch = nil
-            if button == 1 then msg('Conectar: haz clic en un bloque ON/OFF', 'warn') end
-        end
-    elseif L == 'tiles' or L == 'water' then
-        if tool == 'pick' and button == 1 then
-            local raw = (E.plane == 'bg') and m:getBg(c, r) or m:get(c, r)
-            if raw and E.plane == 'bg' and raw == 0 then
-                msg('Ahí no hay ningún bloque en el plano de fondo', 'warn')
-            elseif raw then E.palette.tiles = Codec.id(raw); E.tool.tiles = 'brush'; msg('Bloque copiado: ' .. TT.get(Codec.id(raw)).label) end
-        elseif tool == 'fill' then
-            s.changed = applyFill(c, r, erase)
-        elseif tool == 'rect' or tool == 'line' then
-            s.shape = tool; s.erase = erase
-        else
-            s.paint = true; s.erase = erase
-            s.changed = applyCell(c, r, erase)
-        end
-    elseif L == 'spikes' then
-        s.spikes = true; s.erase = erase; s.lastSub = sub
-        s.changed = applySpike(c, r, sub, erase)
-    elseif L == 'mini' then
-        if tool == 'pick' and button == 1 then
-            local o = m:subtileAt(c, r, sub)
-            if o then
-                E.palette.mini, E.miniSolid, E.tool.mini = o.kind, o.solid, 'brush'
-                msg('Mini bloque copiado: ' .. TT.byName[o.kind].label .. (o.solid and '' or ' (decoración)'))
-            end
-        else
-            s.mini = true; s.erase = erase; s.lastSub = sub
-            s.changed = applyMini(c, r, sub, erase)
-        end
-    elseif L == 'entities' then
-        -- ¿Asa de la entidad seleccionada?
-        if E.selected and tool ~= 'erase' then
-            for _, h in ipairs(handlesOf(E.selected)) do
-                if h.col == c and h.row == r then s.handle = h; return end
-            end
-        end
-        local pdef = ET.get(E.palette.entities)
-        local e, idx = m:entityAt(c, r, sub)
-        if erase then
-            if e then table.remove(m.entities, idx); if E.selected == e then E.selected = nil end; s.changed = true end
-        elseif e then
-            E.selected = e; s.move = { e = e, dc = 0 }
-        elseif tool == 'place' then
-            if m:inBounds(c, r) then
-                local n, why = m:addEntity(E.palette.entities, c, r, pdef and pdef.placement == 'sub' and sub or nil)
-                if n then
-                    E.selected = n; s.changed = true
-                    if pdef and pdef.paint then
-                        s.paintEntity = pdef          -- se siguen colocando al arrastrar
-                    else
-                        s.move = { e = E.selected }
-                    end
-                else
-                    msg(why or 'No se puede colocar ahí', 'warn')
-                end
-            end
-        else
-            E.selected = nil
-        end
-    elseif L == 'deco' then
-        -- (solo las decoraciones del plano que se edita: delante o el plano de fondo)
-        local ft = DT.get(E.palette.deco)
-        local useSub = ft and ft.placement == 'sub'
-        local plane = (E.plane == 'bg') and 'bg' or nil
-        if erase then
-            local o, idx = m:decoAt(c, r, nil, plane)
-            if o then table.remove(m.foliage, idx); if E.selDeco == o then E.selDeco = nil end; s.changed = true end
-        elseif tool == 'select' then
-            local o = m:decoAt(c, r, sub, plane) or m:decoAt(c, r, nil, plane)
-            E.selDeco = o
-            if o then s.moveDeco = o end
-        elseif ft and m:inBounds(c, r) then
-            -- (los tipos con `plane = 'bg'` — los árboles grandes — van SIEMPRE al fondo: se pasa a editar el fondo)
-            if ft.plane == 'bg' and plane ~= 'bg' then
-                Editor.setPlane('bg'); plane = 'bg'
-                msg(ft.label .. ': va siempre al plano de fondo (editando Fondo; P vuelve a Delante)', 'warn')
-            end
-            if not m:decoAt(c, r, useSub and sub or nil, plane) then
-                local n = DT.normalize({ type = ft.name, col = c, row = r, sub = useSub and sub or nil, plane = plane })
-                m.foliage[#m.foliage+1] = n
-                E.selDeco = n
-                s.changed = true
-            end
-        end
-    elseif L == 'special' then
-        if tool == 'spawn' and not erase then
-            if m:inBounds(c, r) then m.playerStart = { c, r }; s.changed = true end
-        elseif tool == 'boss' and not erase then
-            -- Esquina inferior derecha de la zona elegida: cambiar tamaño.
-            -- Dentro de una zona: seleccionar y moverla. Fuera: crear una.
-            local sz = E.selZone
-            if sz and c == sz.col + sz.w - 1 and r == sz.row + sz.h - 1 then
-                s.zoneResize = sz
-            else
-                local z = m:zoneAt(c, r)
-                if z then
-                    E.selZone = z
-                    s.zoneMove = { z = z, dc = c - z.col, dr = r - z.row }
-                elseif m:inBounds(c, r) then
-                    s.zoneNew = true
-                    E.selZone = nil
-                end
-            end
-        elseif tool == 'vent' and not erase then
-            -- Clic en un vent: seleccionarlo (para su límite de altura); en una
-            -- subcelda libre: colocar uno ahí (en el centro de esa subcelda)
-            local o = m:findObject(m.vents, c, r, sub)
-            if o then
-                E.selVent = o
-            elseif m:inBounds(c, r) then
-                local v = { col = c, row = r, sub = sub }
-                m.vents[#m.vents+1] = v
-                E.selVent = v
-                s.changed = true
-            end
-        elseif tool == 'boss' and erase then
-            local z, idx = m:zoneAt(c, r)
-            if z then
-                table.remove(m.bossZones, idx); s.changed = true
-                if E.selZone == z then E.selZone = nil end
-            end
-        else
-            local o, idx = m:findObject(m.vents, c, r, sub)
-            if not o then o, idx = m:findObject(m.vents, c, r) end
-            if o then
-                table.remove(m.vents, idx); s.changed = true
-                if E.selVent == o then E.selVent = nil end
-            else
-                local z, zi = m:zoneAt(c, r)
-                if z and tool == 'erase' then
-                    table.remove(m.bossZones, zi); s.changed = true
-                    if E.selZone == z then E.selZone = nil end
-                end
-            end
+-- Un aviso por trazo
+local function why(s, text) if text and not s.warned then s.warned = true; msg(text, 'warn') end end
+
+local function put(s, c, r, sub)
+    local ch, w = Brush.put(c, r, sub, s)
+    why(s, w)
+    if ch then s.changed = true; markDirty() end
+end
+local function erase(s, c, r, sub, wx, wy)
+    if Brush.erase(c, r, sub, wx, wy, s, s.prefer) then s.changed = true; markDirty() end
+end
+
+-- ── Conectar ──────────────────────────────────────────────────────────────────
+-- Primero un Activador; luego, clic en lo que mueve: un objeto (puerta, inundación…) o Bloques ON/OFF (arrastrando)
+local function pressLink(s, c, r, sub, wx, wy)
+    local m = E.model
+    if m:isSwitch(c, r) then Sel.set({ { kind = 'block', c = c, r = r } }); return end
+    local from = Sel.switch()
+    local ent = Things.KINDS.entity.at(m, c, r, sub, wx, wy)
+    local t = ent and ET.get(ent.ref.type)
+    if t and t.activatable then
+        if not from then return msg('Conectar: elige primero un Activador ON/OFF y luego haz clic en ' .. t.label, 'warn') end
+        local on = m:toggleLink(from.c, from.r, tonumber(ent.ref.props.id) or 1)
+        if on and t.onLink then t.onLink(ent.ref.props) end       -- (el objeto se prepara: la inundación pasa a moverse con ON/OFF)
+        s.changed = true
+        msg(t.label .. ' #' .. (ent.ref.props.id or 1) .. (on and ' conectado' or ' desconectado'))
+    elseif m:isSwitchBlock(c, r) then
+        if not from then return msg('Conectar: elige primero un Activador ON/OFF y luego haz clic en sus bloques', 'warn') end
+        local l = m:blockLinkAt(c, r)
+        local mine = l and l.from[1] == from.c and l.from[2] == from.r
+        s.blockPaint, s.from = mine and 'remove' or 'add', { from.c, from.r }
+        s.changed = m:setBlockLink(c, r, (not mine) and s.from or nil)
+    else
+        Sel.clear()
+        msg('Conectar: haz clic en un Activador ON/OFF', 'warn')
+    end
+end
+
+-- ── Seleccionar ───────────────────────────────────────────────────────────────
+-- Todos los bloques iguales que se tocan (doble clic)
+local function selectSame(it)
+    local m, out = E.model, {}
+    local grid = it.plane == 'bg' and m.bgTiles or m.tiles
+    m:flood(it.c, it.r, function(raw) return Codec.id(raw) end, function(c, r) out[#out + 1] = { kind = 'block', c = c, r = r, plane = it.plane } end, grid)
+    Sel.set(out)
+    msg(#out .. ' bloques iguales seleccionados')
+end
+
+local OBJECT = { entity = true, vent = true, deco = true, mini = true, spike = true, spawn = true }
+
+local function pressSelect(s, c, r, sub, wx, wy)
+    -- Asas de lo que está elegido: rutas y puntos de una entidad, esquina de una zona de jefe
+    local e, z = Sel.ref('entity'), Sel.ref('zone')
+    if e then for _, h in ipairs(handlesOf(e)) do if h.col == c and h.row == r and not (e.col == c and e.row == r) then s.handle = h; return end end end
+    if z and c == z.col + z.w - 1 and r == z.row + z.h - 1 then s.zoneResize = z; return end
+
+    local items = Things.at(c, r, sub, wx, wy)
+    local top = items[1]
+    local now = love.timer.getTime()
+    -- (doble clic en un bloque: al SOLTAR sin mover — un clic y arrastrar enseguida es moverlo —)
+    if top and top.kind == 'block' and E.lastClick and now - E.lastClick.t < 0.35 and E.lastClick.c == c and E.lastClick.r == r and not shiftDown() then s.double = top end
+    E.lastClick = { t = now, c = c, r = r }
+
+    local already
+    for i, it in ipairs(items) do if not already and Sel.find(it) then already = i end end
+    if shiftDown() then
+        -- Mayús: añadir o quitar de la selección; arrastrando, añadir lo del recuadro
+        if top and OBJECT[top.kind] then Sel.toggle(top) else s.marquee = true; s.add = true; s.clickItem = top end
+        return
+    end
+    if already then
+        -- (ya elegida: arrastrar la mueve; soltar sin mover, con una sola, pasa a lo que tenga debajo)
+        s.move = Sel.beginMove()
+        if #E.sel == 1 and #items > 1 then s.cycle = items[already % #items + 1] elseif #E.sel > 1 then s.cycle = top end
+        return
+    end
+    if top and OBJECT[top.kind] then
+        Sel.set({ top }); s.move = Sel.beginMove()
+    else
+        -- (bloques, agua y zonas: un clic los elige; arrastrar desde uno sin elegir dibuja el recuadro)
+        s.marquee = true; s.clickItem = top
+    end
+end
+
+-- ── Pulsar, arrastrar, soltar ─────────────────────────────────────────────────
+local function canvasPress(button)
+    local c, r, sub, wx, wy = mouseCell()
+    local m, tool = E.model, E.tool
+    -- (el historial de rehacer se devuelve si el clic no cambió nada: antes, un simple clic lo perdía)
+    local s = { button = button, start = { c, r, sub }, last = { c, r, sub }, changed = false, redo = E.redo }
+    s.hx, s.hy = halfOf(c, r, sub)
+    s.m0 = { love.mouse.getPosition() }
+    E.stroke = s
+    pushUndo()
+
+    if E.paste then
+        if button == 2 then E.paste = nil; return end
+        local c0, r0 = Sel.pasteOrigin(E.paste, c, r)
+        local out = Sel.stamp(E.paste, c0, r0)
+        s.changed = #out > 0
+        if s.changed then Sel.set(out); E.tool = 'select' end
+        if not shiftDown() then E.paste = nil end
+        return
+    end
+    if button == 1 and love.keyboard.isDown('lalt', 'ralt') then Brush.pickAt(c, r, sub, wx, wy); return end
+
+    if tool == 'link' then
+        if button == 1 then pressLink(s, c, r, sub, wx, wy) end
+        if s.changed then markDirty() end
+    elseif (tool == 'rect' or tool == 'line') then
+        s.shape, s.erase, s.sub = tool, button == 2, Brush.usesSub()
+        if not s.erase and (E.pick.kind == 'zone' or E.pick.kind == 'spawn') then s.shape = nil; put(s, c, r, sub) end
+        if not s.erase and E.pick.kind == 'zone' then s.zoneNew = true end
+    elseif tool == 'fill' then
+        local ch, w = Brush.fill(c, r, button == 2, s)
+        why(s, w); s.changed = ch
+        if ch then markDirty() end
+    elseif button == 2 or tool == 'erase' then
+        s.erase = true
+        s.prefer = (button == 2 and tool == 'brush') and (Brush.isMini() and 'mini' or E.pick.kind) or nil
+        erase(s, c, r, sub, wx, wy)
+    elseif tool == 'pick' then
+        if Brush.pickAt(c, r, sub, wx, wy) then Editor.setTool('brush') end
+    elseif tool == 'select' then
+        pressSelect(s, c, r, sub, wx, wy)
+    elseif E.pick.kind == 'zone' then
+        if m:inBounds(c, r) and not Brush.refuses() then s.zoneNew = true else why(s, Brush.refuses()) end
+    else
+        s.paint = true
+        put(s, c, r, sub)
+        -- Un objeto recién puesto queda elegido, y sin soltar se puede ajustar su sitio (los que se pintan a lo
+        -- largo — pinchos de lluvia, decoración… — siguen saliendo al arrastrar)
+        if s.placed then
+            Sel.set({ s.placed })
+            local k = E.pick.kind
+            local paints = k == 'vent' or (k == 'entity' and ET.get(E.pick.id).paint)
+            if not paints then s.paint = nil; s.move = Sel.beginMove(); s.hx, s.hy = halfOf(c, r, sub) end
         end
     end
-    if s.changed then markDirty() end
 end
 
 local function canvasDrag()
     local s = E.stroke
     if not s then return end
-    local wx, wy = screenToWorld(love.mouse.getPosition())
-    local c, r, sub = worldToCell(wx, wy)
-    if s.paint then
-        for _, cell in ipairs(lineCells(s.last[1], s.last[2], c, r)) do
-            if applyCell(cell[1], cell[2], s.erase) then s.changed = true; markDirty() end
-        end
-    elseif s.spikes then
-        if c ~= s.last[1] or r ~= s.last[2] or sub ~= s.lastSub then
-            if applySpike(c, r, sub, s.erase) then s.changed = true; markDirty() end
-            s.lastSub = sub
+    local c, r, sub, wx, wy = mouseCell()
+    local same = c == s.last[1] and r == s.last[2] and sub == s.last[3]
+    if s.paint or s.erase and not s.shape then
+        if not same then
+            -- (sin saltos aunque el ratón vaya deprisa: todas las casillas — o cuartos — entre las dos posiciones)
+            local bySub = s.paint and Brush.usesSub() or s.erase
+            local cells = shapeCells('line', s.last, { c, r, sub }, bySub)
+            for i = 2, #cells do
+                local p = cells[i]
+                if s.paint then put(s, p[1], p[2], p[3] or 1) else
+                    local px, py = (p[1] - 1) * T() + ((p[3] - 1) % 2 + 0.5) * T() / 2, (p[2] - 1) * T() + (math.floor((p[3] - 1) / 2) + 0.5) * T() / 2
+                    erase(s, p[1], p[2], p[3], px, py)
+                end
+            end
         end
     elseif s.blockPaint then
-        if (c ~= s.last[1] or r ~= s.last[2]) and E.model:isSwitchBlock(c, r) and E.selSwitch then
-            local ch = E.model:setBlockLink(c, r, s.blockPaint == 'add' and { E.selSwitch.c, E.selSwitch.r } or nil)
-            if ch then s.changed = true; markDirty() end
+        if not same and E.model:isSwitchBlock(c, r) and E.model:setBlockLink(c, r, s.blockPaint == 'add' and s.from or nil) then s.changed = true; markDirty() end
+    elseif s.move then
+        local hx, hy = halfOf(c, r, sub)
+        -- (con casillas enteras, la diferencia de casillas: que no salte por en qué cuarto se cogió)
+        local one = E.sel[1]
+        local allSub = true
+        for _, it in ipairs(E.sel) do local _, _, isub = Things.pos(it); if not isub then allSub = false break end end
+        if one and allSub then Sel.moveTo(hx - s.hx, hy - s.hy) else Sel.moveTo((c - s.start[1]) * 2, (r - s.start[2]) * 2) end
+        if c ~= s.start[1] or r ~= s.start[2] or sub ~= s.start[3] then s.moved = true end
+    elseif s.marquee then
+        local mx, my = love.mouse.getPosition()
+        if math.abs(mx - s.m0[1]) > 5 or math.abs(my - s.m0[2]) > 5 then s.dragged = true end
+    elseif s.handle then
+        local e = Sel.ref('entity')
+        if e then
+            local h, p = s.handle, e.props[s.handle.key]
+            if h.side == 'left'  and c ~= p.left  then p.left  = math.min(c, p.right); s.changed = true; markDirty() end
+            if h.side == 'right' and c ~= p.right then p.right = math.max(c, p.left);  s.changed = true; markDirty() end
+            if h.side == 'point' and (c ~= p.col or r ~= p.row) then p.col, p.row = c, r; s.changed = true; markDirty() end
+            if h.side == 'pts' then
+                local q = p[h.idx]
+                if q and (c ~= q.col or r ~= q.row) then q.col, q.row = c, r; h.row = r; s.changed = true; markDirty() end
+            end
+            h.col = (h.side == 'left' and p.left) or (h.side == 'right' and p.right) or c
         end
-    elseif s.mini then
-        if c ~= s.last[1] or r ~= s.last[2] or sub ~= s.lastSub then
-            if applyMini(c, r, sub, s.erase) then s.changed = true; markDirty() end
-            s.lastSub = sub
-        end
-    elseif s.handle and E.selected then
-        local h, p = s.handle, E.selected.props[s.handle.key]
-        if h.side == 'left'  and c ~= p.left  then p.left  = math.min(c, p.right); s.changed = true; markDirty() end
-        if h.side == 'right' and c ~= p.right then p.right = math.max(c, p.left);  s.changed = true; markDirty() end
-        if h.side == 'point' and (c ~= p.col or r ~= p.row) then p.col, p.row = c, r; s.changed = true; markDirty() end
-        if h.side == 'pts' then
-            local q = p[h.idx]
-            if q and (c ~= q.col or r ~= q.row) then q.col, q.row = c, r; h.row = r; s.changed = true; markDirty() end
-        end
-        h.col = (h.side == 'left' and p.left) or (h.side == 'right' and p.right) or c
-    elseif s.paintEntity and E.model:inBounds(c, r) then
-        -- Pintar entidades (p. ej. pinchos de lluvia a lo largo de un techo)
-        local pd = s.paintEntity
-        local psub = pd.placement == 'sub' and sub or nil
-        if not E.model:entityAt(c, r, psub) then
-            local n = E.model:addEntity(pd.name, c, r, psub)
-            if n then s.changed = true; markDirty() end
-        end
-    elseif s.zoneMove then
-        local z, m = s.zoneMove.z, E.model
-        local nc = math.max(1, math.min(m.width - z.w + 1, c - s.zoneMove.dc))
-        local nr = math.max(1, math.min(m.height - z.h + 1, r - s.zoneMove.dr))
-        if nc ~= z.col or nr ~= z.row then z.col, z.row = nc, nr; s.changed = true; markDirty() end
     elseif s.zoneResize then
         local z, m = s.zoneResize, E.model
         local nw = math.max(4, math.min(m.width - z.col + 1, c - z.col + 1))
         local nh = math.max(3, math.min(m.height - z.row + 1, r - z.row + 1))
         if nw ~= z.w or nh ~= z.h then z.w, z.h = nw, nh; s.changed = true; markDirty() end
-    elseif s.moveDeco and E.model:inBounds(c, r) then
-        local d = s.moveDeco
-        local nsub = d.sub and sub or nil
-        if c ~= d.col or r ~= d.row or nsub ~= d.sub then
-            d.col, d.row, d.sub = c, r, nsub
-            s.changed = true; markDirty()
-        end
-    elseif s.move and E.model:inBounds(c, r) then
-        local e = s.move.e
-        local nsub = e.sub and sub or nil
-        local edef = ET.get(e.type)
-        local okPos = not (edef and edef.ceilingOnly) or E.model:ceilingAbove(c, r, nsub)
-        if okPos and (c ~= e.col or r ~= e.row or nsub ~= e.sub) then
-            -- La ruta se desplaza con la entidad
-            local dc = c - e.col
-            if e.props.patrol then e.props.patrol.left = e.props.patrol.left + dc; e.props.patrol.right = e.props.patrol.right + dc end
-            -- ...y también sus rutas por puntos (waypoints)
-            local dr = r - e.row
-            local et = ET.get(e.type)
-            for _, pp in ipairs(et and et.schema or {}) do
-                if pp.kind == 'points' and type(e.props[pp.key]) == 'table' then
-                    for _, q in ipairs(e.props[pp.key]) do q.col, q.row = q.col + dc, q.row + dr end
-                end
-                if pp.kind == 'point' and type(e.props[pp.key]) == 'table' then
-                    local q = e.props[pp.key]
-                    q.col, q.row = q.col + dc, q.row + dr
-                end
-            end
-            e.col, e.row, e.sub = c, r, nsub
-            s.changed = true; markDirty()
-        end
     end
-    s.last = { c, r }
+    s.last = { c, r, sub }
 end
 
 local function canvasRelease()
     local s = E.stroke
     if not s then return end
+    local c, r, sub = mouseCell()
+    local m = E.model
     if s.shape then
-        local wx, wy = screenToWorld(love.mouse.getPosition())
-        local c, r = worldToCell(wx, wy)
-        local cells = (s.shape == 'rect') and rectCells(s.start, { c, r })
-                      or lineCells(s.start[1], s.start[2], c, r)
-        for _, cell in ipairs(cells) do
-            if applyCell(cell[1], cell[2], s.erase) then s.changed = true end
+        for _, p in ipairs(shapeCells(s.shape, s.start, { c, r, sub }, s.sub and not s.erase)) do
+            if s.erase then if Brush.eraseTerrain(p[1], p[2]) then s.changed = true end
+            else
+                local ch, w = Brush.put(p[1], p[2], p[3] or 1, s)
+                why(s, w); if ch then s.changed = true end
+            end
         end
         if s.changed then markDirty() end
-    end
-    if s.zoneNew then
-        local wx, wy = screenToWorld(love.mouse.getPosition())
-        local c, r = worldToCell(wx, wy)
-        local m = E.model
+    elseif s.double and not s.moved and not s.dragged then
+        if s.move then Sel.endMove() end
+        E.lastClick = nil
+        selectSame(s.double)
+    elseif s.move then
+        if Sel.endMove() then s.changed = true
+        elseif s.cycle and not s.moved then Sel.set({ s.cycle }) end
+    elseif s.marquee then
+        if s.dragged then
+            local found = Things.inRect(s.start[1], s.start[2], c, r)
+            if s.add then Sel.add(found) else Sel.set(found) end
+            if #found > 0 then msg(#E.sel .. (#E.sel == 1 and ' cosa seleccionada' or ' cosas seleccionadas')) end
+        elseif s.clickItem then
+            if s.add then Sel.toggle(s.clickItem) else Sel.set({ s.clickItem }) end
+        elseif not s.add then Sel.clear() end
+    elseif s.zoneNew then
         c = math.max(1, math.min(m.width, c)); r = math.max(1, math.min(m.height, r))
         local z
         if math.abs(c - s.start[1]) < 3 and math.abs(r - s.start[2]) < 2 then
@@ -373,12 +296,32 @@ local function canvasRelease()
         else
             z = m:addZone(s.start[1], s.start[2], c, r)
         end
-        E.selZone = z
+        Sel.set({ { kind = 'zone', ref = z } })
+        Editor.setTool('select')                 -- (lo siguiente suele ser ajustarla, no crear otra)
         s.changed = true; markDirty()
-        msg('Zona de jefe #' .. z.id .. ' creada. Coloca un jefe dentro (capa Entidades).')
+        msg('Zona de jefe #' .. z.id .. ' creada. Coloca un jefe dentro.')
     end
-    if not s.changed then table.remove(E.undo) end    -- el clic no cambió nada
+    if s.looks then Brush.finishLooks(s); markDirty() end
+    if s.changed then
+        if s.erase or s.paint or s.shape then m:pruneLinks(true) end
+        Sel.prune()
+        if E.tool ~= 'select' and E.tool ~= 'link' and E.pick.kind ~= 'spike' and (s.paint or s.move or s.shape) then Editor.usedPick() end
+    else
+        table.remove(E.undo); E.redo = s.redo    -- el clic no cambió nada
+    end
     E.stroke = nil
+end
+
+-- Esc a mitad de un arrastre: todo como estaba
+function Editor.cancelStroke()
+    local s = E.stroke
+    if not s then return false end
+    if s.move then Sel.moveTo(0, 0); Sel.endMove() end
+    local before = table.remove(E.undo)
+    if s.changed then E.model:restore(before); Sel.clear() end
+    E.redo, E.stroke = s.redo, nil
+    markDirty()
+    return true
 end
 
 -- ── Dibujo del lienzo ─────────────────────────────────────────────────────────
@@ -473,14 +416,19 @@ local function drawCanvas()
         for r = r0, r1 do for c = c0, c1 do
             local d = TT.get(Codec.id(m:get(c, r)))
             if d.fake then
+                -- rayas en diagonal y borde discontinuo rosas, con una puertecita: "se atraviesa"
                 local x, y = (c-1)*t - camX, (r-1)*t - camY
-                love.graphics.setColor(1, 0.3, 0.8, 0.9)
+                love.graphics.setColor(1, 0.3, 0.8, 0.35)
+                love.graphics.setLineWidth(3 / z)
+                for k = 1, 3 do love.graphics.line(x + k*t/4, y, x, y + k*t/4); love.graphics.line(x + t, y + k*t/4, x + k*t/4, y + t) end
+                love.graphics.setColor(1, 0.3, 0.8, 0.95)
                 love.graphics.setLineWidth(2 / z)
-                for k = 0, 3 do   -- borde discontinuo
+                for k = 0, 3 do
                     love.graphics.line(x + k*t/4, y + 1, x + k*t/4 + t/8, y + 1)
                     love.graphics.line(x + k*t/4, y + t - 1, x + k*t/4 + t/8, y + t - 1)
+                    love.graphics.line(x + 1, y + k*t/4, x + 1, y + k*t/4 + t/8)
+                    love.graphics.line(x + t - 1, y + k*t/4, x + t - 1, y + k*t/4 + t/8)
                 end
-                love.graphics.print('?', x + t/2 - 4, y + t/2 - 8)
             end
         end end
         -- Límite de altura de las burbujas de cada vent
@@ -492,10 +440,6 @@ local function drawCanvas()
                 love.graphics.setLineWidth(2 / z)
                 for xx = v.x - camX - 30, v.x - camX + 24, 12 do love.graphics.line(xx, y, xx + 6, y) end
                 love.graphics.print('límite', v.x - camX + 30, y - 8)
-            end
-            if vd == E.selVent then
-                love.graphics.setColor(th.warn[1], th.warn[2], th.warn[3], 1)
-                love.graphics.circle('line', v and (v.x - camX) or 0, v and (v.y - camY) or 0, t * 0.4)
             end
         end
     end
@@ -561,8 +505,9 @@ local function drawCanvas()
 
     -- Rutas de entidades (todas tenues; la seleccionada destacada y editable)
     love.graphics.setLineWidth(3 / z)
-    for i, e in ipairs(m.entities) do
-        local sel = (e == E.selected)
+    local selEnt = Sel.ref('entity')
+    for _, e in ipairs(m.entities) do
+        local sel = (e == selEnt)
         if E.showRoutes or sel then
             for _, h in ipairs(handlesOf(e)) do
                 local a = sel and 1 or 0.35
@@ -597,26 +542,33 @@ local function drawCanvas()
                 et.class.drawEditorOverlay(e.props, (e.col - 0.5) * t - camX, (e.row - 0.5) * t - camY, z,
                                            { entities = m.entities, t = t, camX = camX, camY = camY })
             end
-            love.graphics.setColor(th.warn[1], th.warn[2], th.warn[3], 0.9 + 0.1 * math.sin(love.timer.getTime() * 6))
-            if e.sub then
-                local h = t / 2
-                love.graphics.rectangle('line', (e.col-1)*t + ((e.sub-1) % 2) * h - camX + 1,
-                                        (e.row-1)*t + math.floor((e.sub-1) / 2) * h - camY + 1, h - 2, h - 2, 3, 3)
-            else
-                love.graphics.rectangle('line', (e.col-1)*t - camX + 2, (e.row-1)*t - camY + 2, t - 4, t - 4, 6, 6)
-            end
         end
     end
 
-    -- Decoración seleccionada
-    local sd = E.selDeco
-    if sd and E.layer == 'deco' then
-        local h = sd.sub and t / 2 or t
-        local ox = sd.sub and ((sd.sub - 1) % 2) * h or 0
-        local oy = sd.sub and math.floor((sd.sub - 1) / 2) * h or 0
-        love.graphics.setColor(th.warn[1], th.warn[2], th.warn[3], 0.9 + 0.1 * math.sin(love.timer.getTime() * 6))
+    -- Lo seleccionado: velo y borde (los bloques seguidos, un solo contorno)
+    do
+        local cells = {}
+        for _, it in ipairs(E.sel) do if it.kind == 'block' or it.kind == 'water' then cells[it.r * 65536 + it.c] = true end end
+        local pulse = 0.85 + 0.15 * math.sin(love.timer.getTime() * 6)
         love.graphics.setLineWidth(2 / z)
-        love.graphics.rectangle('line', (sd.col-1)*t + ox - camX + 1, (sd.row-1)*t + oy - camY + 1, h - 2, h - 2, 4, 4)
+        for _, it in ipairs(E.sel) do
+            local x, y, w, h = Things.rect(it)
+            x, y = x - camX, y - camY
+            if x + w >= 0 and y + h >= 0 and x <= vw and y <= vh and it.kind ~= 'zone' then
+                love.graphics.setColor(th.warn[1], th.warn[2], th.warn[3], 0.18)
+                love.graphics.rectangle('fill', x, y, w, h)
+                love.graphics.setColor(th.warn[1], th.warn[2], th.warn[3], pulse)
+                if it.kind == 'block' or it.kind == 'water' then
+                    local k = it.r * 65536 + it.c
+                    if not cells[k - 1] then love.graphics.line(x, y, x, y + h) end
+                    if not cells[k + 1] then love.graphics.line(x + w, y, x + w, y + h) end
+                    if not cells[k - 65536] then love.graphics.line(x, y, x + w, y) end
+                    if not cells[k + 65536] then love.graphics.line(x, y + h, x + w, y + h) end
+                else
+                    love.graphics.rectangle('line', x + 1, y + 1, w - 2, h - 2, 4, 4)
+                end
+            end
+        end
     end
 
     -- Borde del mapa
@@ -626,38 +578,71 @@ local function drawCanvas()
 
     -- Vista previa bajo el cursor
     local mx, my = love.mouse.getPosition()
-    if ui.inside(cx, cy, cw, ch) and not E.modal then
+    if P.overCanvas(mx, my) then
         local wx, wy = screenToWorld(mx, my)
         local c, r, sub = worldToCell(wx, wy)
-        local tool = E.tool[E.layer]
-        local s = E.stroke
+        local s, tool = E.stroke, E.tool
+        E.hover = { c = c, r = r, sub = sub, wx = wx, wy = wy }
         love.graphics.setLineWidth(2 / z)
-        if s and s.shape then
-            local cells = (s.shape == 'rect') and rectCells(s.start, { c, r }) or lineCells(s.start[1], s.start[2], c, r)
-            love.graphics.setColor(th.accent[1], th.accent[2], th.accent[3], 0.35)
-            for _, cell in ipairs(cells) do love.graphics.rectangle('fill', (cell[1]-1)*t - camX, (cell[2]-1)*t - camY, t, t) end
-        elseif E.layer == 'tiles' and (tool == 'brush' or tool == 'rect' or tool == 'line' or tool == 'fill') then
-            drawTileThumb(TT.get(E.palette.tiles), (c-1)*t - camX, (r-1)*t - camY, t)
+        local function cellBox(cc, rr, q, mode)
+            if q then love.graphics.rectangle(mode, (cc-1)*t + ((q-1) % 2) * t/2 - camX, (rr-1)*t + math.floor((q-1) / 2) * t/2 - camY, t/2, t/2)
+            else love.graphics.rectangle(mode, (cc-1)*t - camX, (rr-1)*t - camY, t, t) end
         end
-        local subLayer = E.layer == 'spikes' or E.layer == 'mini' or (E.layer == 'special' and tool == 'vent')
-        if E.layer == 'entities' and tool == 'place' then
-            local et = ET.get(E.palette.entities)
-            if et and et.placement == 'sub' then subLayer = true end
-        end
-        if E.layer == 'deco' then
-            local ft = DT.get(E.palette.deco)
-            if E.tool.deco ~= 'erase' and ft and ft.placement == 'sub' then subLayer = true end
-        end
-        love.graphics.setColor(1, 1, 1, 0.9)
-        if subLayer then
-            local h = t / 2
-            local sx, sy = (c-1)*t + ((sub-1) % 2) * h - camX, (r-1)*t + math.floor((sub-1) / 2) * h - camY
-            love.graphics.rectangle('line', sx, sy, h, h)
-            if E.layer == 'spikes' then ui.text(DIR_ARROW[E.spikeDir], sx, sy + h/2 - 8, th.warn, ui.fontLg, h, 'center') end
+        if E.paste then
+            local c0, r0 = Sel.pasteOrigin(E.paste, c, r)
+            Editor.drawClip(E.paste, (c0 - 1) * t - camX, (r0 - 1) * t - camY, t)
+            love.graphics.setLineWidth(2 / z)
+            love.graphics.setColor(th.ok[1], th.ok[2], th.ok[3], 0.9)
+            love.graphics.rectangle('line', (c0-1)*t - camX, (r0-1)*t - camY, E.paste.w * t, E.paste.h * t)
+        elseif s and s.shape then
+            local bad = s.erase
+            love.graphics.setColor(bad and 1 or th.accent[1], bad and 0.3 or th.accent[2], bad and 0.3 or th.accent[3], 0.35)
+            local q = s.sub and not s.erase
+            for _, p in ipairs(shapeCells(s.shape, s.start, { c, r, sub }, q)) do cellBox(p[1], p[2], q and p[3], 'fill') end
+        elseif s and s.marquee then
+            local c0, c1, r0, r1 = math.min(s.start[1], c), math.max(s.start[1], c), math.min(s.start[2], r), math.max(s.start[2], r)
+            love.graphics.setColor(th.warn[1], th.warn[2], th.warn[3], 0.15)
+            love.graphics.rectangle('fill', (c0-1)*t - camX, (r0-1)*t - camY, (c1-c0+1)*t, (r1-r0+1)*t)
+            love.graphics.setColor(th.warn[1], th.warn[2], th.warn[3], 0.9)
+            love.graphics.rectangle('line', (c0-1)*t - camX, (r0-1)*t - camY, (c1-c0+1)*t, (r1-r0+1)*t)
+        elseif s and s.zoneNew then
+            local c0, c1, r0, r1 = math.min(s.start[1], c), math.max(s.start[1], c), math.min(s.start[2], r), math.max(s.start[2], r)
+            love.graphics.setColor(1, 0.3, 0.3, 0.8)
+            love.graphics.rectangle('line', (c0-1)*t - camX, (r0-1)*t - camY, (c1-c0+1)*t, (r1-r0+1)*t)
+        elseif tool == 'brush' or tool == 'rect' or tool == 'line' or tool == 'fill' then
+            local q = Brush.usesSub() and sub or nil
+            local size = q and t / 2 or t
+            local x = (c-1)*t - camX + (q and ((q-1) % 2) * t/2 or 0)
+            local y = (r-1)*t - camY + (q and math.floor((q-1) / 2) * t/2 or 0)
+            if not s then
+                if E.pick.kind == 'zone' then
+                    love.graphics.setColor(1, 0.3, 0.3, 0.5)
+                    love.graphics.rectangle('line', (c-1)*t - camX, (r-1)*t - camY, BossZones.DEFAULT_W * t, BossZones.DEFAULT_H * t)
+                else Editor.drawPickThumb(E.pick, x, y, size, 0.7) end
+            end
+            love.graphics.setLineWidth(2 / z)
+            if Brush.refuses() then love.graphics.setColor(1, 0.3, 0.3, 0.9) elseif Brush.isFake() then love.graphics.setColor(1, 0.3, 0.8, 1) else love.graphics.setColor(1, 1, 1, 0.9) end
+            cellBox(c, r, q, 'line')
         else
-            love.graphics.rectangle('line', (c-1)*t - camX, (r-1)*t - camY, t, t)
+            -- (seleccionar, borrar, conectar, cuentagotas: el contorno de lo que se va a coger)
+            local it = Things.at(c, r, sub, wx, wy)[1]
+            local col = tool == 'erase' and th.danger or th.text
+            love.graphics.setColor(col[1], col[2], col[3], 0.9)
+            if it and it.kind ~= 'zone' and not (s and s.move) then
+                local x, y, w, h = Things.rect(it)
+                love.graphics.rectangle('line', x - camX, y - camY, w, h)
+            elseif not s then
+                love.graphics.setColor(col[1], col[2], col[3], 0.4)
+                cellBox(c, r, nil, 'line')
+            end
+            -- Un FALSO bajo el ratón se explica solo
+            if not s and it and it.kind == 'block' then
+                local real = m:realVersion(it.c, it.r)
+                if real then ui.tooltip('FALSO: el jugador ve «' .. TT.get(real).label .. '», pero lo atraviesa.\nT en la paleta pone bloques falsos; aquí, clic para cambiarlo.') end
+            elseif not s and it and it.kind == 'spike' and m:cell(it.c, it.r).block == m.FAKE_SPIKE_BASE then
+                ui.tooltip('FALSO: parece un pincho, pero no hace daño.')
+            end
         end
-        E.hover = { c = c, r = r, sub = sub }
     else
         E.hover = nil
     end
@@ -668,11 +653,64 @@ local function drawCanvas()
     if E.plane == 'bg' then
         local label = 'PLANO DE FONDO  ·  P: volver a Delante'
         local bw = ui.fontSm:getWidth(label) + 20
-        ui.rect(cx + 8, cy + 8, bw, 24, th.accentDk, 5)
-        ui.text(label, cx + 8, cy + 13, th.text, ui.fontSm, bw, 'center')
+        ui.rect(cx + 8, cy + 36, bw, 24, th.accentDk, 5)
+        ui.text(label, cx + 8, cy + 41, th.text, ui.fontSm, bw, 'center')
     end
     love.graphics.setScissor()
     EDITOR_VIEW = false
+end
+
+-- ── Dibujos sueltos: lo elegido y lo que se va a pegar ────────────────────────
+-- Miniatura de una cosa de la paleta en (x, y) de lado s
+function Editor.drawPickThumb(pick, x, y, s, alpha)
+    local k = pick.kind
+    if k == 'block' then
+        drawTileThumb(TT.get(pick.id), x, y, s)
+    elseif k == 'water' then
+        love.graphics.setColor(0.2, 0.5, 1, 0.55); love.graphics.rectangle('fill', x, y, s, s)
+        love.graphics.setColor(0.75, 0.9, 1, 0.9); love.graphics.rectangle('fill', x, y, s, math.max(2, s / 12))
+    elseif k == 'spike' then
+        local im = SpikeSkins.image(E.model.spikeSkin)
+        local rot = ({ [0] = 0, math.pi, -math.pi / 2, math.pi / 2 })[pick.dir or E.spikeDir]
+        love.graphics.setColor(1, 1, 1, 1)
+        love.graphics.draw(im, x + s / 2, y + s / 2, rot, s / im:getWidth(), s / im:getHeight(), im:getWidth() / 2, im:getHeight() / 2)
+    elseif k == 'entity' then drawEntThumb(ET.get(pick.id), x, y, s, s)
+    elseif k == 'deco' then drawDecoThumb(DT.get(pick.id), x, y, s)
+    elseif k == 'vent' then
+        love.graphics.setColor(0.4, 0.9, 1, 1); love.graphics.setLineWidth(math.max(1, s / 20))
+        love.graphics.circle('line', x + s * 0.5, y + s * 0.68, s * 0.2)
+        love.graphics.circle('line', x + s * 0.32, y + s * 0.36, s * 0.12)
+        love.graphics.circle('line', x + s * 0.64, y + s * 0.2, s * 0.09)
+        love.graphics.setLineWidth(1)
+    elseif k == 'zone' then
+        love.graphics.setColor(1, 0.3, 0.3, 0.2); love.graphics.rectangle('fill', x + s * 0.06, y + s * 0.2, s * 0.88, s * 0.6)
+        love.graphics.setColor(1, 0.3, 0.3, 1); love.graphics.setLineWidth(math.max(1, s / 20))
+        love.graphics.rectangle('line', x + s * 0.06, y + s * 0.2, s * 0.88, s * 0.6); love.graphics.setLineWidth(1)
+    elseif k == 'spawn' then
+        local im = img('assets/images/player/monstrito3.png')
+        if im then
+            local q = math.min(s / im:getWidth(), s / im:getHeight())
+            love.graphics.setColor(1, 1, 1, alpha or 1)
+            love.graphics.draw(im, x + s / 2, y + s / 2, 0, q, q, im:getWidth() / 2, im:getHeight() / 2)
+        end
+    end
+    love.graphics.setColor(1, 1, 1, 1)
+end
+
+function Editor.drawClip(clip, x, y, t)
+    local function sub(o) return ((o - 1) % 2) * t / 2, math.floor((o - 1) / 2) * t / 2 end
+    for _, w in ipairs(clip.waters) do love.graphics.setColor(0.2, 0.5, 1, 0.4); love.graphics.rectangle('fill', x + w.dc * t, y + w.dr * t, t, t) end
+    for _, b in ipairs(clip.blocks) do drawTileThumb(b.look and TT.byName[b.look] or TT.get(b.id), x + b.dc * t, y + b.dr * t, t) end
+    for _, s in ipairs(clip.spikes) do local ox, oy = sub(s.sub); Editor.drawPickThumb({ kind = 'spike', dir = s.dir }, x + s.dc * t + ox, y + s.dr * t + oy, t / 2) end
+    for _, o in ipairs(clip.objs) do
+        local ox, oy, s = 0, 0, t
+        if o.data.sub then ox, oy = sub(o.data.sub); s = t / 2 end
+        local p = o.kind == 'mini' and { kind = 'block', id = TT.byName[o.data.kind].id } or { kind = o.kind, id = o.data.type }
+        if o.kind == 'zone' then love.graphics.setColor(1, 0.3, 0.3, 0.8); love.graphics.rectangle('line', x + o.dc * t, y + o.dr * t, o.data.w * t, o.data.h * t)
+        else Editor.drawPickThumb(p, x + o.dc * t + ox, y + o.dr * t + oy, s) end
+    end
+    love.graphics.setColor(th.bg[1], th.bg[2], th.bg[3], 0.35)
+    love.graphics.rectangle('fill', x, y, clip.w * t, clip.h * t)
 end
 
 P.canvasPress = canvasPress; P.canvasDrag = canvasDrag; P.canvasRelease = canvasRelease; P.drawCanvas = drawCanvas

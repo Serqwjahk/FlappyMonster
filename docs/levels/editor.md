@@ -4,19 +4,74 @@
 so anything registered (tile, entity, decoration, prop) appears by itself — **new level objects are a schema, not
 bespoke widgets**.
 
-**Files** (`src/editor/`): `Editor.lua` (state, layers and tools, utilities, model / undo, play-test, the loop and
-the LÖVE callbacks), `EditorCanvas.lua` (what each tool does on the map + drawing the map), `EditorPalette.lua` (top
-bar and left panel), `EditorInspector.lua` (the right panel: fields generated from a prop schema, inspectors, tabs
-Selección / Nivel / Avisos), `EditorDialogs.lua` (dialogs, boss-zone and auto-scroll tools), `EditorModel.lua` (level
-data, save, `validate()`), `ui.lua` (widgets).
+**Files** (`src/editor/`):
 
-Keys: 1-7 layers, P plane (Delante / Fondo), F1 shortcuts, F5 play-test (through `AdventureState`), Shift+F5 play-test from the tile under the mouse (`playerStart` changes only in the test copy), Ctrl+O open,
-Ctrl+S save, K connect, V the look of the fake wall under the mouse (Auto → each solid block; `fakeLooks`).
-**Activators (Conectar):** the panel of a selected Activator lists what it moves; with ON/OFF blocks connected it also
-offers «Enseñar sus bloques al pulsarlo» (the level key `revealBlocks`: the camera shows them when pressed —
-[showcase](../gameplay/showcase.md)). Connectable objects have «Mostrar al activarse» (`reveal`) in their own panel.
+| File | What |
+|---|---|
+| `Editor.lua` | state, the list of tools, keys, model / undo, play-test, music, preferences, the loop and the LÖVE callbacks |
+| `EditorThings.lua` | the registry of everything that can be on the map: how each kind is found, removed, drawn around, named |
+| `EditorSelection.lua` | the one selection (`E.sel`) and what is done to it: move, delete, copy, cut, paste, duplicate, nudge |
+| `EditorBrush.lua` | what the picked thing PUTS on a cell, the eraser, fill, eyedropper, the Mini and Falso modifiers |
+| `EditorCanvas.lua` | what each tool does on press / drag / release, and drawing the map |
+| `EditorPalette.lua` | top bar, tools, options of the picked thing, the palette, the hotbar |
+| `EditorInspector.lua` | the right panel: fields generated from a prop schema, one inspector per kind, tabs Selección / Nivel / Avisos |
+| `EditorDialogs.lua` | dialogs, boss zones, links and auto-scroll drawing |
+| `EditorHud.lua` | the hint line and the minimap over the map |
+| `EditorTexts.lua`, `LangSheet.lua` | the sign texts: the dialog, and reading / writing one row of the translation sheet |
+| `EditorModel.lua` | level data, per-cell parts, fakes, links, resize, save, `validate()` |
+| `ui.lua` | widgets |
 
-**Harness:** `editor_open` (`LINKS=1`, `PLAY=<level>`, `PLANE=1`), `level_check` (runs the validator on every level).
+**Harness:** `editor_open` (`EDIT=1`: the general tools and the text sheet; `LINKS=1`, `PLAY=<level>`, `PLANE=1`,
+`SAFETY=1`), `level_check` (runs the validator on every level).
+
+## One set of tools for everything (0.6.59)
+
+Until 0.6.58 there were seven "layers" (Bloques, Agua, Pinchos, Entidades, Decoración, Especial, Mini bloques), each
+with its own selection, eraser and palette. They followed how the JSON stores things, not what the person wants to do.
+Now ([design](../design/level-editor-rework.md)):
+
+- **Tools** (`TOOLS` in `Editor.lua`), valid for anything: **V** select, **B** brush, **R** rectangle, **L** line,
+  **F** fill, **E** erase, **I** eyedropper, **K** connect.
+- **One palette** with everything, in tabs by what the thing is FOR (vents with the mechanisms, the boss zone with the
+  bosses, spikes with the dangers, the player start with the goal), and one search over all of it (**/**).
+- **Modifiers** of the picked block: **M** mini (a quarter of a cell), **T** fake. Blue / pink dots on a palette card =
+  it has a mini / a fake version. **X** turns spikes and cycles variants.
+- **Hotbar 1-9**: fills itself with what is USED; Ctrl + number pins. Remembered between sessions.
+- **Selection**: click = one thing, drag from a gap = a box, Shift = add / remove, double click = all the equal blocks
+  that touch, a second click on the same spot = what is underneath. Drag or arrows move it, Ctrl+C / X / V / D, Del,
+  Ctrl+A. Everything can be mixed: blocks, water, spikes, minis, entities, vents, decorations, zones, the player start.
+  What travels along: the links of an Activator, the look of a fake wall, `revealBlocks`, routes and points. Pasted
+  connected objects get their own number and keep the links copied with them.
+- **Eraser**: removes the topmost thing, whatever it is. A drag keeps the KIND of the first thing it removed, so
+  erasing blocks never takes the enemies. The player start and boss zones are not erased by it.
+- **«Actúa sobre»** (select and erase): switch blocks / objects / decoration off so they are not touched.
+- **Water** is one brush: it fills an empty cell or submerges a block. In the file it can be tile 9 or the waterlogged
+  bit; for the game they are the same (`Level:liquidOfCell`), so the editor no longer shows two.
+- **Settings only where they do something**: `EntityTypes.editorSchema(t)` hides the common enemy props (respawn,
+  ceiling fall, mirror…) from mechanisms, items, traps and directors. `editorCommon = { 'key', … }` in a type brings one
+  back. Only display: the props are still read from the level.
+- Several entities of the SAME type selected: one panel changes them all (not routes, points or numbers).
+- **Music**: the menu track, quietly, while editing (note button in the top bar, remembered). Silent while play-testing.
+
+**Adding a KIND of thing** (not a type: types appear by themselves): an entry in `EditorThings.KINDS`, what it puts in
+`Brush.put`, its card in `paletteItems`, its thumbnail in `Editor.drawPickThumb`, an inspector in `drawSelectionTab`.
+
+Other keys: P plane (Delante / Fondo), WASD or arrows (nothing selected) move the view, Home the whole level, G grid,
+H routes, N minimap, F1 all the shortcuts, F5 play-test (through `AdventureState`), Shift+F5 play-test from the tile
+under the mouse (`playerStart` changes only in the test copy), Ctrl+O open, Ctrl+S save.
+
+**Activators (K):** click the Activator, then what it moves: a door, a flood, a Freezer, or ON/OFF blocks (dragging).
+Its panel lists what it moves; with ON/OFF blocks connected it also offers «Enseñar sus bloques al pulsarlo» (the level
+key `revealBlocks`: the camera shows them when pressed — [showcase](../gameplay/showcase.md)). Connectable objects have
+«Mostrar al activarse» (`reveal`) in their own panel.
+
+**Sign texts:** a prop with `lang = true` (the sign's `text`) shows the text itself and three buttons: **Nuevo** (write it
+in every language; the key `cartel.<level>_<n>` is chosen, added to the sheet and set on the sign), **Editar** (warns if
+several levels use it) and **Elegir…** (search the existing ones). "Abrir la hoja" opens the CSV outside. See
+[i18n](../architecture/i18n.md#writing-the-sheet-from-the-editor).
+
+**Resize:** the Nivel tab can grow or crop from the left and from the top; everything moves with it. Levels with
+`scenes` or `event` warn: the editor does not know the positions inside them.
 
 **Safety (2026-11-02):** every 30 s with changes, a copy in the save folder (`editor_autosave.json` + `.path`), never over the
 level; opening the editor after it closed without saving offers to recover it (`recover` dialog). Saving or discarding removes
@@ -25,9 +80,7 @@ Harness: `editor_open SAFETY=1`.
 
 ## Details
 
-Layers (1-7): tiles, water, spikes, entities, deco, special, mini (subtiles) (`LAYERS`/`TOOLS`
-at the top of Editor.lua carry their help texts). Left panel: layer, tool
-(+ hint card), palette (search + collapsible categories). Right panel has tabs
+The right panel has tabs
 Selección / Nivel / Avisos. EVERYTHING editable is drawn by
 `drawPropFields(schema, obj, …)` from a prop schema: entities, decorations,
 boss zones (`zoneSchema`), vents (`VENT_SCHEMA`), auto-scroll
@@ -89,10 +142,10 @@ The level has a second plane of blocks and decorations behind everything ([art/b
 The editor edits ONE plane at a time, `E.plane` = `'front'` / `'bg'`:
 
 - **Switch**: top bar "Delante | Fondo" (a single "Fondo" toggle when the window is narrower than 1180 px) and the key
-  **P**. `Editor.setPlane` clears the selection; in Fondo only the layers with `bg = true` in `LAYERS` (Bloques and
-  Decoración) can be chosen — the others are greyed and their keys say why. **Entities, water, spikes, mini blocks and
-  the Especial layer are not available on the plane** (they always belong to the front); clicking an entity in the
-  Avisos tab or in a boss zone goes back to Delante. The Conectar tool is hidden (no ON/OFF blocks there).
+  **P**. `Editor.setPlane` clears the selection; in Fondo only blocks and decorations can be put, selected or erased —
+  the rest is greyed in the palette and says why. **Entities, water, spikes, mini blocks, vents and boss zones are not
+  available on the plane** (they always belong to the front); clicking an entity in the
+  Avisos tab or in a boss zone goes back to Delante. Conectar is refused there (no ON/OFF blocks).
 - **Blocks**: every tile tool (pencil, rectangle, line, fill, eyedropper, eraser, right click) reads and writes
   `Model.bgTiles` through `Model:getBg` / `setBg` (fill passes the plane's grid to `Model:flood`). Blocks that
   `BackPlane.allows` refuses are greyed in the palette, cannot be picked, and painting one only warns (once per
@@ -113,6 +166,10 @@ The editor edits ONE plane at a time, `E.plane` = `'front'` / `'bg'`:
 
 ## History
 
+- 2026-12-24 (0.6.59): the seven layers replaced by general tools, one palette and one selection, after the user's list
+  of 11 complaints ([level-editor-rework](../design/level-editor-rework.md)). Bugs found on the way: undo did not bring
+  back the look of fake walls nor `revealBlocks`; a click that changed nothing lost the redo history; resizing forgot
+  the looks; clicks went through open dialogs; the hint of «A oscuras» was under «Eco».
 - 2026-12-16 (0.5.267): BUG fixed — placing one spike put two, changed every spike in the level and made blocks painted
   afterwards come out wrong. Cause: `TileCodec.decode` returns a SHARED, read-only spike table per cell value (a cache
   added that day to speed up the physics), and `Model:setSpike` wrote into it. Rule: never modify what `decode`

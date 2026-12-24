@@ -222,28 +222,142 @@ function ui.enum(label, value, options, x, y, w)
 end
 ui.ENUM_H = 50
 
+-- ── Texto ─────────────────────────────────────────────────────────────────────
+-- Edición común de los dos campos: cursor (flechas, Inicio, Fin), borrar a los dos lados, pegar (Ctrl+V) y copiar todo
+-- (Ctrl+C). El cursor es una posición en BYTES, siempre al empezar una letra (nunca parte una ñ).
+local utf8 = require 'utf8'
+local function prevPos(s, i) if i <= 0 then return 0 end i = i - 1; while i > 0 and s:byte(i + 1) >= 128 and s:byte(i + 1) < 192 do i = i - 1 end return i end
+local function nextPos(s, i) if i >= #s then return #s end i = i + 1; while i < #s and s:byte(i + 1) >= 128 and s:byte(i + 1) < 192 do i = i + 1 end return i end
+st.caret = {}
+
+local function editText(id, value, maxLen, multi)
+    local pos = math.min(st.caret[id] or #value, #value)
+    -- (un valor cambiado desde fuera puede dejar el cursor a mitad de una letra)
+    while pos > 0 and pos < #value and value:byte(pos + 1) >= 128 and value:byte(pos + 1) < 192 do pos = pos - 1 end
+    local v0, K = value, st.keys
+    local ctrl = love.keyboard.isDown('lctrl', 'rctrl', 'lgui', 'rgui')
+    local function insert(t)
+        t = t:gsub('\r', '')
+        if not multi then t = t:gsub('\n', ' ') end
+        local room = (maxLen or 64) - #value
+        if #t > room then
+            t = t:sub(1, math.max(0, room))
+            while #t > 0 and not utf8.len(t) do t = t:sub(1, -2) end      -- (sin partir una letra)
+        end
+        value = value:sub(1, pos) .. t .. value:sub(pos + 1); pos = pos + #t
+    end
+    if ctrl and K['v'] then insert(love.system.getClipboardText() or '')
+    elseif ctrl and K['c'] then love.system.setClipboardText(value)
+    elseif st.text ~= '' then insert(st.text) end
+    if K['backspace'] and pos > 0 then local p = prevPos(value, pos); value = value:sub(1, p) .. value:sub(pos + 1); pos = p end
+    if K['delete'] and pos < #value then value = value:sub(1, pos) .. value:sub(nextPos(value, pos) + 1) end
+    if K['left'] then pos = prevPos(value, pos) end
+    if K['right'] then pos = nextPos(value, pos) end
+    if K['home'] then pos = 0 end
+    if K['end'] then pos = #value end
+    if multi and (K['return'] or K['kpenter']) then insert('\n') end
+    st.caret[id] = pos
+    return value, value ~= v0
+end
+
 -- Campo de texto de una línea
 function ui.textField(id, value, x, y, w, maxLen, placeholder)
     local h = 26
     local hov = inside(x, y, w, h)
-    if hov and st.pressed then st.focus = id; st.consumed = true
+    if hov and st.pressed then
+        if st.focus ~= id then st.caret[id] = #value end
+        st.focus = id; st.consumed = true
     elseif st.pressed and st.focus == id and not hov then st.focus = nil end
     local focused = st.focus == id
     ui.rect(x, y, w, h, th.bg, 4)
     ui.rect(x, y, w, h, focused and th.accent or th.border, 4, 'line')
     local changed = false
     if focused then
-        if st.text ~= '' then value = (value .. st.text):sub(1, maxLen or 64); changed = true end
-        if st.keys['backspace'] and #value > 0 then value = require('src/ui/TextUtil').dropLast(value); changed = true end   -- (sin partir una ñ)
+        value, changed = editText(id, value, maxLen, false)
         if st.keys['return'] or st.keys['escape'] then st.focus = nil end
     end
-    local caret = (focused and (love.timer.getTime() % 1 < 0.5)) and '|' or ''
     if value == '' and not focused and placeholder then
-        ui.text(placeholder, x + 6, y + 6, th.muted)
+        ui.label(placeholder, x + 6, y, w - 12, th.muted, h)
     else
-        ui.text(value .. caret, x + 6, y + 6, th.text)
+        -- (lo que no cabe se corre para que el cursor siempre se vea; nunca se sale del campo)
+        local cx = focused and ui.font:getWidth(value:sub(1, st.caret[id] or #value)) or 0
+        local off = math.max(0, cx - (w - 16))
+        local sx, sy, sw, sh = love.graphics.getScissor()
+        love.graphics.intersectScissor(x + 2, y, w - 4, h)
+        ui.text(value, x + 6 - off, y + 6, th.text)
+        if focused and love.timer.getTime() % 1 < 0.5 then ui.rect(x + 6 - off + cx, y + 5, 1, h - 10, th.text, 0) end
+        love.graphics.setScissor(sx, sy, sw, sh)
     end
     return value, changed
+end
+
+-- Campo de varias líneas (Intro = salto de línea). Un clic pone el cursor donde se pulsa
+function ui.textArea(id, value, x, y, w, h, maxLen, placeholder)
+    local hov = inside(x, y, w, h)
+    local f, lh = ui.font, ui.font:getHeight() + 2
+    -- Las líneas como se ven (partidas a lo ancho), con el byte donde empieza cada una
+    local function layout(v)
+        local lines, start = {}, 0
+        for para in (v .. '\n'):gmatch('(.-)\n') do
+            local _, parts = f:getWrap(para, w - 16)
+            if #parts == 0 then parts = { '' } end
+            local at = start
+            for i, t in ipairs(parts) do
+                -- (getWrap puede quitar los espacios del corte: se cuentan)
+                local real = para:find(t, at - start + 1, true) or (at - start + 1)
+                lines[#lines + 1] = { text = t, from = start + real - 1, last = i == #parts }
+                at = start + real - 1 + #t
+            end
+            start = start + #para + 1
+        end
+        return lines
+    end
+    if hov and st.pressed then
+        st.focus = id; st.consumed = true
+        local lines = layout(value)
+        local l = lines[math.max(1, math.min(#lines, math.floor((st.my - y - 6) / lh) + 1))]
+        local p, best = 0, 0
+        while p <= #l.text do
+            if f:getWidth(l.text:sub(1, p)) <= st.mx - x - 4 then best = p end
+            if p == #l.text then break end
+            p = nextPos(l.text, p)
+        end
+        st.caret[id] = l.from + best
+    elseif st.pressed and st.focus == id and not hov then st.focus = nil end
+    local focused = st.focus == id
+    ui.rect(x, y, w, h, th.bg, 4)
+    ui.rect(x, y, w, h, focused and th.accent or th.border, 4, 'line')
+    local changed = false
+    if focused then value, changed = editText(id, value, maxLen, true) end
+    if value == '' and not focused and placeholder then ui.text(placeholder, x + 6, y + 6, th.muted, f, w - 12) end
+    local lines, caret = layout(value), st.caret[id] or #value
+    local cl = 1
+    for i, l in ipairs(lines) do if caret >= l.from then cl = i end end
+    if focused and (st.keys['up'] or st.keys['down']) then
+        local t = lines[cl + (st.keys['up'] and -1 or 1)]
+        if t then
+            local col = math.min(caret - lines[cl].from, #t.text)
+            while col > 0 and col < #t.text and t.text:byte(col + 1) >= 128 and t.text:byte(col + 1) < 192 do col = col - 1 end
+            caret = t.from + col; st.caret[id] = caret
+        end
+    end
+    local first = math.max(1, cl - math.floor((h - 12) / lh) + 1)
+    local sx, sy, sw, sh = love.graphics.getScissor()
+    love.graphics.intersectScissor(x + 2, y + 2, w - 4, h - 4)
+    for i = first, #lines do ui.text(lines[i].text, x + 6, y + 6 + (i - first) * lh, th.text, f) end
+    if focused and love.timer.getTime() % 1 < 0.5 then
+        local l = lines[cl]
+        ui.rect(x + 6 + f:getWidth(l.text:sub(1, math.max(0, caret - l.from))), y + 6 + (cl - first) * lh, 1, lh - 2, th.text, 0)
+    end
+    love.graphics.setScissor(sx, sy, sw, sh)
+    return value, changed
+end
+
+-- Escribe `t` donde está el cursor de ese campo (los botones de marcadores: {jump}…)
+function ui.insertAt(id, value, t)
+    local pos = math.min(st.caret[id] or #value, #value)
+    st.caret[id], st.focus = pos + #t, id
+    return value:sub(1, pos) .. t .. value:sub(pos + 1)
 end
 
 function ui.hasFocus() return st.focus ~= nil end
@@ -261,7 +375,7 @@ end
 ui.SECTION_H = 26
 function ui.section(id, title, x, y, w, right, defaultOpen)
     local open = st.sections[id]
-    if open == nil then open = (defaultOpen ~= false) end
+    if open == nil then open = (defaultOpen ~= false) and not (ui.collapsed and ui.collapsed[title]) end
     local h = ui.SECTION_H
     local hov = inside(x - 4, y, w + 8, h)
     ui.rect(x - 4, y, w + 8, h, hov and th.hover or th.panel2, 4)

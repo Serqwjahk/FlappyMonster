@@ -133,7 +133,7 @@ return {
     name = 'flood', label = 'Inundación', category = 'Mecanismos',
     awake = true,       -- (activo desde el inicio, lejos o no: un ÁREA o un ciclo de todo el nivel — Sim.stepEntities)
     description = 'Área cuyo nivel de agua sube y baja: siempre en ciclo, durante la pelea de una zona de jefe, '
-               .. 'o al encender/apagar bloques ON/OFF conectados a ella (capa Bloques → herramienta Conectar), o como una marea. '
+               .. 'o al encender/apagar bloques ON/OFF conectados a ella (herramienta Conectar, K), o como una marea. '
                .. 'Puede ser agua helada (congela a quien se queda dentro).',
     class = Flood,
     inBlockOk = true,          -- (zona: puede empezar dentro de los bloques)
@@ -144,7 +144,7 @@ return {
     defaults = { movement = 'static' },
     props = {
         { key='id', kind='int', label='Número (id)', group=G0, default=1, min=1, max=99, step=1,
-          help='Los bloques ON/OFF se conectan a este número (capa Bloques → Conectar)' },
+          help='Los bloques ON/OFF se conectan a este número (herramienta Conectar, K)' },
         { key='control', kind='enum', label='Se mueve', group=G0, default='cycle',
           options={ { value='cycle', label='Siempre' }, { value='boss', label='Pelea de jefe' },
                     { value='switch', label='Bloques ON/OFF' }, { value='tide', label='Marea' } },

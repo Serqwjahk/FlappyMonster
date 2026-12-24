@@ -92,6 +92,7 @@ touch_layout
 flood_control
 iceberg_rules
 editor_open
+editor_open EDIT=1
 editor_open LINKS=1
 editor_open SAFETY=1
 editor_open PLANE=1 LEVEL=tools/levelgen/arenas/fondo.json

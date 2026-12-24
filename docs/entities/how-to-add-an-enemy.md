@@ -52,6 +52,7 @@ return {
 | `summons = function(placement) ... end` | RESERVE placements the level creates for it (minions) | `Level.fromData` |
 | `activatable = true` | Can be linked to an ON/OFF Activator (prop `id`); `needsLink` (true / `function(props)`) = an editor warning while nothing is linked | `Level:signal`, editor |
 | `category`, `description`, `variant`, `hide`, `placement`, `ceilingOnly` | Editor: palette, inspector, placement | `EntityTypes`, editor |
+| `editorCommon = { 'key', … }` | Mechanisms, items, traps and directors do not show the common enemy props in the editor; this brings back the ones the type really uses | `EntityTypes.editorSchema` |
 | `boss = { title }` | It is a boss (bars, zone) | `Boss.lua`, `BossZones` |
 | `pace = false` / `pace = '<modifier>'` | Opt out of / choose the difficulty time scale | `Difficulty.dt` |
 

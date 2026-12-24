@@ -11,7 +11,7 @@ surfaces or catches an oxygen bubble from a **vent**.
 the floating ICEBERG ([carry-and-push](carry-and-push.md#the-iceberg-floating-ice)), `Level:waterSurfaceAt` and
 `Level:coldAt` in `src/world/level/LevelWater.lua` / `Level.lua`, the frost meter in `PlayerAir.lua`.
 
-**Configuration:** vents are level objects (`vents` in the level JSON; editor layer "Especial"); a flood is the
+**Configuration:** vents are level objects (`vents` in the level JSON; editor: "Respiradero", Mecanismos); a flood is the
 entity `flood` with a `corner` handle and timing props; difficulty scales air time (`airTime`) and the delay between
 vent bubbles (`ventDelay`). Underwater design numbers for level builders are in
 [generator-and-solver](../levels/generator-and-solver.md).
@@ -108,8 +108,8 @@ only `{active, t0, L0}`; its level is still a pure function of t
 (`Floods.controlledLevelAt`). `Floods.control(level, t)` (SP inside `Floods.advance`,
 server before `setTime`) decides the changes; the snapshot carries `fc =
 Floods.netPack` → client `Floods.netApply` and computes the water at its predicted time.
-Editor: Bloques layer → tool **Conectar** (K): click an ON/OFF block → pick its flood in
-the Selección tab (+ "Empieza encendido"); links drawn as yellow dotted lines; flood ids
+Editor: tool **Conectar** (K): click an Activator, then the flood (or pick it in
+the Selección tab + "Empieza encendido"); links drawn as yellow dotted lines; flood ids
 kept unique (`Model:fixFloodIds`); warnings for dangling links. Harness `flood_control`
 (+ `online_boss` with `tools/tests/online_boss/fortaleza_flood.json`). Protocol v25.
 

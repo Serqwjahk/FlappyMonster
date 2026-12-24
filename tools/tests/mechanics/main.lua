@@ -1981,14 +1981,14 @@ end
 
 -- EDITOR: PONER UN PINCHO PONE UNO (el usuario, 2026-12-16: «al poner 1 pincho salen 2, TODOS los pinchos del mundo
 -- se modifican y los bloques que pongo después salen raros»). TileCodec.decode devuelve una tabla de pinchos COMPARTIDA
--- (caché por valor, de solo lectura) y Model:setSpike la cambiaba: el pincho aparecía en todas las casillas con el
+-- (caché por valor, de solo lectura) y el modelo del editor la cambiaba: el pincho aparecía en todas las casillas con el
 -- mismo valor y se copiaba a cada bloque pintado después
 function cases.editor_pinchos()
     local Model = require 'src/editor/EditorModel'
     local TC = require 'src/world/tiles/TileCodec'
     local m = Model.new(10, 6, 'prueba')
     local empty = m:get(5, 3)
-    m:setSpike(5, 3, 3, true, 0)
+    m:placeSpike(5, 3, 3, 0)
     local _, _, sp0 = TC.decode(empty)
     local cacheClean = not sp0[3].present
     local others = 0

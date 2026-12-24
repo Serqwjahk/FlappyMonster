@@ -362,7 +362,7 @@ end
 
 return {
     name = 'door', label = 'Puerta', category = 'Mecanismos', class = Door,
-    description = 'Puerta sólida que se ABRE cuando salta su Activador ON/OFF conectado (capa Bloques → Conectar) o al '
+    description = 'Puerta sólida que se ABRE cuando salta su Activador ON/OFF conectado (herramienta Conectar, K) o al '
                .. 'vencer al jefe de su zona. Se coloca en la casilla de abajo; sube hasta su alto. Por defecto se queda '
                .. 'abierta. Nunca se cierra con nadie dentro.',
     defaults = { movement = 'static' }, hide = 'all',
@@ -381,7 +381,7 @@ return {
           options = { { value = 'switch', label = 'Su Activador ON/OFF' }, { value = 'boss', label = 'Vencer al jefe de su zona' },
                       { value = 'key', label = 'Una llave (tocarla con ella o lanzársela)' },
                       { value = 'toll', label = 'PEAJE: algo valioso (casco o power-up); 3×3 lleva la cara' } },
-          help = 'Activador: conéctalo en la capa Bloques → Conectar (elige el Activador y, en su panel, esta puerta)' },
+          help = 'Activador: conéctalo con la herramienta Conectar (K): clic en el Activador y clic en esta puerta' },
         { key = 'need', kind = 'int', label = 'Cuántos Activadores hacen falta', group = 'Puerta', default = 0, min = 0, max = 6,
           showIf = function(p) return (p.source or 'switch') == 'switch' end,
           help = '0 = salta con cualquiera de ellos. N = lleva un cristal por Activador conectado y se abre con N pulsados '

@@ -82,7 +82,7 @@ and the clock (animated tiles are detected and stay live by themselves); if its 
 ## Mini blocks (subtiles)
 
 - **Subtiles** (`src/world/level/SubTiles.lua`): quarter-cell versions of the tiles in
-  `SubTiles.KINDS` (stone, dirt, grass, sand, deep stone, basalt, ash, the jungle three and the frozen seven; a new one = one name). JSON
+  `SubTiles.KINDS` (every plain solid block, since 0.6.59: 12 were missing — border, ice / crystal / cave pillars, frost / star / cave windows, bark, foliage, rubble, mirror glass —; a new one = one name + `Protocol.VERSION` + 1). No mini: platforms, liquids and blocks that DO something (breakable, ON/OFF, thin ice). JSON
   `"subtiles": [{col,row,sub 1..4,kind[,solid=false]}]` (solid by default; the editor
   only writes `solid:false`). Physics: `Level:getDefAt` returns the quarter's def
   (`SubTiles.def(kind,q)` = the tile def with that quarter as hitbox) in cells without
@@ -90,9 +90,8 @@ and the clock (animated tiles are detected and stay live by themselves); if its 
   cells) and everything built on them (player, entities, server, prediction, solver)
   see them. With subtiles `Level:samples(a,b)` gives denser probe points (≤ 24 px; a
   quarter is 32) and the player keeps the MOST restrictive face of all hits.
-  `level.subCells` (draw) / `level.subSolid` (physics, nil when none). Editor layer 7
-  "Mini bloques": brush/pick/erase per subcell + "Sólido" toggle; non-solid ones show a
-  dotted frame in the editor. Thumbnails: 'D' dirt, 'G' grass, 'm' mini blocks.
+  `level.subCells` (draw) / `level.subSolid` (physics, nil when none). Editor: **M** with
+  any block that has one (and **T** for one that is not solid); non-solid ones show a dotted frame in the editor. Thumbnails: 'D' dirt, 'G' grass, 'm' mini blocks.
 
 ## Hitting blocks: breakable, ON/OFF Activators and ON/OFF Blocks
 
@@ -249,8 +248,8 @@ plain stone, which clashed in temple, snow, volcano… levels (the user). Now `s
 connected GROUP of fake walls a look, computed when the level loads (drawing only; `level.fakeLook`):
 - **Auto** (default): the real solid block that surrounds the group the most. Levels that already used fake walls match
   without being edited. A group with no solid neighbour stays stone.
-- **Chosen** in the editor: **V** with the mouse over a fake wall cycles its group through Auto and every plain solid block
-  of the catalog (`FakeLooks.choices()`). Saved in the level as `fakeLooks = [ { col, row, look } ]` (one cell per group).
+- **Chosen** in the editor: **T** with a block picked paints its fake version, already with that look; selecting a fake
+  shows «Se ve como» (Auto or any plain solid block, `FakeLooks.choices()`). Saved in the level as `fakeLooks = [ { col, row, look } ]` (one cell per group).
 `LevelRender` draws the look instead of the fake, and `TileTypes.joinsCell` treats the fake as its look, so a real temple
 brick and a fake one draw no edge between them. The other fakes keep their own look. Harness `mechanics paredes_falsas`.
 

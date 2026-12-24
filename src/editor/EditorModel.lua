@@ -50,6 +50,7 @@ function Model.new(w, h, name)
     end
     m.bgTiles = Model.emptyGrid(w, h)
     m.playerStart = { 3, h - 2 }
+    m.extra = {}
     m.entities, m.foliage, m.vents, m.subtiles, m.links, m.blockLinks, m.fakeLooks = {}, {}, {}, {}, {}, {}, {}
     m.bossZones = {}
     m.autoScroll = nil
@@ -306,28 +307,18 @@ function Model:buildLevel()
 end
 
 -- ── Copias (deshacer) ─────────────────────────────────────────────────────────
+-- TODO lo del modelo menos dónde está guardado. (Antes era una lista de claves a mano y faltaban `fakeLooks` y `extra`:
+-- deshacer no devolvía el aspecto de una pared falsa ni «Enseñar sus bloques»; así, una clave nueva entra sola.)
+local NOT_IN_SNAPSHOT = { path = true }
 function Model:snapshot()
-    return deepcopy({ name=self.name, name_en=self.name_en, parTime=self.parTime, width=self.width, height=self.height, tiles=self.tiles, bgTiles=self.bgTiles,
-                      playerStart=self.playerStart, entities=self.entities,
-                      foliage=self.foliage, vents=self.vents, bossZones=self.bossZones, subtiles=self.subtiles, links=self.links, blockLinks=self.blockLinks,
-                      autoScroll=self.autoScroll, modes=self.modes, matchTime=self.matchTime, music=self.music, snow=self.snow, mirror=self.mirror, mirrorPlayer=self.mirrorPlayer, peaceful=self.peaceful, flappy=self.flappy, mud=self.mud, dark=self.dark, openTop=self.openTop, echo=self.echo, light=self.light, spikeSkin=self.spikeSkin,
-                      coldWater=self.coldWater,
-                      background=self.background, time=self.time, clouds=self.clouds,
-                      depth=self.depth, surfaceRow=self.surfaceRow })
+    local s = {}
+    for k, v in pairs(self) do if not NOT_IN_SNAPSHOT[k] and type(v) ~= 'function' then s[k] = deepcopy(v) end end
+    return s
 end
 
 function Model:restore(s)
-    s = deepcopy(s)
-    -- (los campos opcionales pueden faltar en la copia: se vacían a mano)
-    self.autoScroll, self.modes, self.matchTime, self.music, self.snow = nil, nil, nil, nil, nil
-    self.dark, self.echo, self.light, self.peaceful, self.openTop = nil, nil, nil, nil, nil
-    self.flappy, self.mud, self.mirror, self.mirrorPlayer = nil, nil, nil, nil
-    self.spikeSkin = nil
-    self.coldWater = nil
-    self.background, self.time, self.clouds, self.depth, self.surfaceRow = nil, nil, nil, nil, nil
-    self.name_en = nil
-    self.parTime = nil
-    for k, v in pairs(s) do self[k] = v end
+    for k, v in pairs(self) do if not NOT_IN_SNAPSHOT[k] and type(v) ~= 'function' then self[k] = nil end end
+    for k, v in pairs(s) do self[k] = deepcopy(v) end
 end
 
 -- ── Celdas ────────────────────────────────────────────────────────────────────
@@ -364,7 +355,20 @@ end
 
 function Model:set(c, r, raw)
     if not self:inBounds(c, r) or self.tiles[r][c] == raw then return false end
+    -- (el aspecto elegido de un grupo de paredes falsas lo guarda UNA de sus casillas: si es esta la que se va, pasa a
+    -- las que quedan)
+    local look = #(self.fakeLooks or {}) > 0 and self:isFakeWall(c, r) and self:fakeLookAt(c, r) or nil
     self.tiles[r][c] = raw
+    if look and not self:isFakeWall(c, r) then
+        for i = #self.fakeLooks, 1, -1 do
+            if self.fakeLooks[i].col == c and self.fakeLooks[i].row == r then table.remove(self.fakeLooks, i) end
+        end
+        for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+            if self:isFakeWall(c + d[1], r + d[2]) and not self:fakeLookAt(c + d[1], r + d[2]) then
+                self:setFakeLook(c + d[1], r + d[2], look)
+            end
+        end
+    end
     -- (si deja de ser un activador ON/OFF, sus conexiones desaparecen con él;
     -- si deja de ser un Bloque ON/OFF, la suya también)
     if self.links and #self.links > 0 and not self:isSwitch(c, r) then self:setLink(c, r, nil) end
@@ -384,23 +388,6 @@ end
 function Model:setId(c, r, id)
     local raw = self:get(c, r); if not raw then return false end
     local _, wl, sp = Codec.decode(raw)
-    return self:set(c, r, Codec.encode(id, wl, sp))
-end
-
-function Model:setWater(c, r, on)
-    local raw = self:get(c, r); if not raw then return false end
-    local id, _, sp = Codec.decode(raw)
-    return self:set(c, r, Codec.encode(id, on, sp))
-end
-
-function Model:setSpike(c, r, sub, present, dir)
-    local raw = self:get(c, r); if not raw then return false end
-    local id, wl, cached = Codec.decode(raw)
-    -- (la tabla de pinchos de decode es COMPARTIDA por todas las casillas con el mismo valor — una caché de solo
-    -- lectura —: cambiarla ahí ponía el pincho en TODAS ellas y estropeaba lo que se pintaba después; se copia)
-    local sp = {}
-    for i = 1, 4 do sp[i] = cached[i] end
-    sp[sub] = { present = present, dir = dir or 0 }
     return self:set(c, r, Codec.encode(id, wl, sp))
 end
 
@@ -426,29 +413,205 @@ function Model:flood(c, r, keyFn, apply, grid)
     return n
 end
 
--- Redimensionar (anclado arriba-izquierda). Objetos fuera se descartan.
-function Model:resize(w, h)
-    local t = {}
-    for r = 1, h do
-        t[r] = {}
-        for c = 1, w do t[r][c] = (self.tiles[r] and self.tiles[r][c]) or TILE_EMPTY end
+-- Redimensionar. Por defecto crece / encoge por la derecha y por abajo; `fromLeft` / `fromTop`: por la izquierda / por
+-- arriba (todo lo del nivel se corre con él). Lo que queda fuera se descarta.
+function Model:resize(w, h, fromLeft, fromTop)
+    local dc, dr = fromLeft and (w - self.width) or 0, fromTop and (h - self.height) or 0
+    local function grid(old)
+        local t = {}
+        for r = 1, h do
+            t[r] = {}
+            for c = 1, w do t[r][c] = (old and old[r - dr] and old[r - dr][c - dc]) or 0 end
+        end
+        return t
     end
-    local bg = Model.emptyGrid(w, h)
-    for r = 1, math.min(h, #(self.bgTiles or {})) do
-        for c = 1, w do bg[r][c] = self.bgTiles[r][c] or 0 end
+    self.tiles, self.bgTiles, self.width, self.height = grid(self.tiles), grid(self.bgTiles), w, h
+    if dc ~= 0 or dr ~= 0 then self:shiftObjects(dc, dr) end
+    local function keep(list)
+        local o = {}
+        for _, x in ipairs(list or {}) do if self:inBounds(x.col, x.row) then o[#o+1] = x end end
+        return o
     end
-    self.tiles, self.bgTiles, self.width, self.height = t, bg, w, h
-    local function keep(list) local o = {} for _, x in ipairs(list) do if x.col <= w and x.row <= h then o[#o+1] = x end end return o end
     self.entities, self.foliage, self.vents = keep(self.entities), keep(self.foliage), keep(self.vents)
-    self.subtiles = keep(self.subtiles or {})
-    self.links = keep(self.links or {})
-    self.blockLinks = keep(self.blockLinks or {})
-    self.bossZones = keep(self.bossZones)
+    self.subtiles, self.links, self.blockLinks = keep(self.subtiles), keep(self.links), keep(self.blockLinks)
+    self.fakeLooks = keep(self.fakeLooks)
+    if self.extra and self.extra.revealBlocks then self.extra.revealBlocks = keep(self.extra.revealBlocks) end
+    local zones = {}
     for _, z in ipairs(self.bossZones) do
-        z.w = math.max(4, math.min(z.w, w - z.col + 1)); z.h = math.max(3, math.min(z.h, h - z.row + 1))
+        -- (la que asoma por la izquierda o por arriba se recorta; la que se queda fuera del todo, fuera)
+        if z.col < 1 then z.w = z.w + z.col - 1; z.col = 1 end
+        if z.row < 1 then z.h = z.h + z.row - 1; z.row = 1 end
+        if z.w > 0 and z.h > 0 and z.col <= w and z.row <= h then
+            z.w = math.max(4, math.min(z.w, w - z.col + 1)); z.h = math.max(3, math.min(z.h, h - z.row + 1))
+            zones[#zones + 1] = z
+        end
     end
-    self.playerStart[1] = math.min(self.playerStart[1], w)
-    self.playerStart[2] = math.min(self.playerStart[2], h)
+    self.bossZones = zones
+    self.playerStart[1] = math.max(1, math.min(self.playerStart[1], w))
+    self.playerStart[2] = math.max(1, math.min(self.playerStart[2], h))
+    self:pruneLinks(true)
+end
+
+-- Corre las propiedades que son POSICIONES (rutas, puntos, esquinas) de una entidad
+function Model.shiftProps(e, dc, dr)
+    local t = ET.get(e.type)
+    if not t or (dc == 0 and dr == 0) then return end
+    for _, p in ipairs(t.schema) do
+        local v = e.props[p.key]
+        if type(v) == 'table' then
+            if p.kind == 'patrol' then e.props[p.key] = { left = v.left + dc, right = v.right + dc }
+            elseif p.kind == 'point' then e.props[p.key] = { col = v.col + dc, row = v.row + dr }
+            elseif p.kind == 'points' then
+                local o = {}
+                for i, q in ipairs(v) do o[i] = { col = q.col + dc, row = q.row + dr } end
+                e.props[p.key] = o
+            end
+        end
+    end
+end
+
+-- Corre TODO lo que no es rejilla (crecer por la izquierda o por arriba)
+function Model:shiftObjects(dc, dr)
+    local function mv(o) o.col, o.row = o.col + dc, o.row + dr end
+    for _, e in ipairs(self.entities) do mv(e); Model.shiftProps(e, dc, dr) end
+    for _, list in ipairs({ self.foliage, self.vents, self.subtiles, self.links, self.fakeLooks, self.bossZones,
+                            self.extra and self.extra.revealBlocks or {} }) do
+        for _, o in ipairs(list) do mv(o) end
+    end
+    for _, l in ipairs(self.blockLinks) do mv(l); l.from = { l.from[1] + dc, l.from[2] + dr } end
+    self.playerStart = { self.playerStart[1] + dc, self.playerStart[2] + dr }
+    if self.surfaceRow then self.surfaceRow = math.max(1, self.surfaceRow + dr) end
+    local a = self.autoScroll
+    if a then
+        a.startCol = math.max(1, a.startCol + dc)
+        if a.endCol > 0 then a.endCol = math.max(1, a.endCol + dc) end
+    end
+end
+
+-- ── Lo que hay en una casilla, por capas independientes ───────────────────────
+-- El JSON guarda un solo número por casilla (bloque + bit de agua + pinchos), pero para el editor son TRES cosas: se
+-- mueven, copian y borran por separado (mover una plataforma sumergida deja el agua en su sitio).
+-- AGUA: el bloque 9 y el bit de agua son lo MISMO para el juego (Level:liquidOfCell); aquí también.
+Model.FAKE_SPIKE_BASE = Tiles.types.byName.fake_spikes.id
+function Model:cell(c, r, plane)
+    if not self:inBounds(c, r) then return nil end
+    if plane == 'bg' then
+        local id = Codec.id(self.bgTiles[r][c])
+        return { block = id ~= TILE_EMPTY and id or nil, water = false, spikes = {} }
+    end
+    local id, wl, sp = Codec.decode(self.tiles[r][c])
+    local out = { block = (id ~= TILE_EMPTY and id ~= TILE_WATER) and id or nil, water = wl or id == TILE_WATER, spikes = {} }
+    for i = 1, 4 do if sp[i].present then out.spikes[i] = sp[i].dir end end
+    return out
+end
+
+function Model.rawOf(cell)
+    local sp = {}
+    for i = 1, 4 do sp[i] = { present = cell.spikes[i] ~= nil, dir = cell.spikes[i] or 0 } end
+    local id = cell.block or (cell.water and TILE_WATER or TILE_EMPTY)
+    return Codec.encode(id, cell.water and cell.block ~= nil, sp)
+end
+
+function Model:setCell(c, r, cell, plane)
+    if plane == 'bg' then return self:setBg(c, r, cell.block or TILE_EMPTY) end
+    return self:set(c, r, Model.rawOf(cell))
+end
+
+-- Pone (id) o quita (nil) el BLOQUE; el agua y los pinchos de la casilla se quedan. Un bloque macizo sobre agua la
+-- tapa (como siempre); uno que no lo es (plataforma, meta…) queda sumergido
+function Model:placeBlock(c, r, id, plane)
+    if id == TILE_EMPTY then id = nil end
+    if id == TILE_WATER then return self:paintWater(c, r, true) end
+    if plane == 'bg' then return self:setBg(c, r, id or TILE_EMPTY) end
+    local cell = self:cell(c, r)
+    if not cell then return false end
+    if id == cell.block then return false end
+    local d = id and Tiles.get(id)
+    if d and (d.collision == 'solid' or d.mat.liquid) and Codec.id(self.tiles[r][c]) == TILE_WATER then cell.water = false end
+    cell.block = id
+    return self:setCell(c, r, cell)
+end
+
+function Model:paintWater(c, r, on)
+    local cell = self:cell(c, r)
+    if not cell or cell.water == on then return false end
+    cell.water = on
+    return self:setCell(c, r, cell)
+end
+
+-- Pincho (dir) o nada (nil) en ese cuarto. `fake`: de mentira — su casilla lleva la base de pinchos falsos, que se va
+-- con el último —
+function Model:placeSpike(c, r, sub, dir, fake)
+    local cell = self:cell(c, r)
+    if not cell then return false end
+    cell.spikes[sub] = dir
+    if dir and fake and not cell.block then cell.block = Model.FAKE_SPIKE_BASE end
+    if dir and not fake and cell.block == Model.FAKE_SPIKE_BASE then cell.block = nil end
+    if cell.block == Model.FAKE_SPIKE_BASE and next(cell.spikes) == nil then cell.block = nil end
+    return self:setCell(c, r, cell)
+end
+
+-- ── Bloques falsos ────────────────────────────────────────────────────────────
+local FAKE_WALL = Tiles.types.byName.fake_solid.id
+function Model:isFakeWall(c, r)
+    local raw = self:get(c, r)
+    return raw ~= nil and Codec.id(raw) == FAKE_WALL
+end
+-- Las paredes falsas que se tocan forman un GRUPO y comparten aspecto: lista de { c, r } y el conjunto de claves
+function Model:fakeGroup(c, r)
+    if not self:isFakeWall(c, r) then return {}, {} end
+    local cells, seen = { { c, r } }, { [r * 65536 + c] = true }
+    local head = 1
+    while cells[head] do
+        local cc, rr = cells[head][1], cells[head][2]; head = head + 1
+        for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+            local nc, nr = cc + d[1], rr + d[2]
+            local k = nr * 65536 + nc
+            if not seen[k] and self:isFakeWall(nc, nr) then seen[k] = true; cells[#cells + 1] = { nc, nr } end
+        end
+    end
+    return cells, seen
+end
+-- Aspecto ELEGIDO del grupo (nombre del bloque) o nil = automático
+function Model:fakeLookAt(c, r)
+    local _, inGroup = self:fakeGroup(c, r)
+    local look
+    for _, e in ipairs(self.fakeLooks or {}) do if inGroup[e.row * 65536 + e.col] then look = e.look end end
+    return look
+end
+function Model:setFakeLook(c, r, look)
+    local _, inGroup = self:fakeGroup(c, r)
+    local keep = {}
+    for _, e in ipairs(self.fakeLooks or {}) do if not inGroup[e.row * 65536 + e.col] then keep[#keep + 1] = e end end
+    if look then keep[#keep + 1] = { col = c, row = r, look = look } end
+    self.fakeLooks = keep
+end
+
+-- La versión FALSA de un bloque: { id, look } o nil si no la tiene. Los que tienen la suya (plataforma, lava…), esa;
+-- cualquier otro bloque macizo del catálogo, una pared falsa con su aspecto (src/world/level/FakeLooks.lua)
+local fakeOf
+function Model.fakeVersion(id)
+    if not fakeOf then
+        fakeOf = {}
+        for _, t in ipairs(Tiles.types.list) do
+            if t.fake and t.id ~= FAKE_WALL and t.id ~= Model.FAKE_SPIKE_BASE then
+                fakeOf[Tiles.types.byName[t.mimics].id] = { id = t.id }
+            end
+        end
+        for _, n in ipairs(require('src/world/level/FakeLooks').choices()) do
+            local tid = Tiles.types.byName[n].id
+            fakeOf[tid] = fakeOf[tid] or { id = FAKE_WALL, look = n }
+        end
+    end
+    return fakeOf[id]
+end
+-- El bloque de verdad al que imita el falso de esa casilla (id), o nil si ahí no hay un falso
+function Model:realVersion(c, r)
+    local raw = self:get(c, r)
+    local d = raw and Tiles.get(Codec.id(raw))
+    if not (d and d.fake) or d.id == Model.FAKE_SPIKE_BASE then return nil end
+    local look = d.id == FAKE_WALL and self:fakeLookAt(c, r)
+    return Tiles.types.byName[look or d.mimics].id
 end
 
 -- Rodear el mapa con el tile de borde
@@ -594,8 +757,9 @@ function Model:blockSource(c, r)
     return best, true
 end
 
--- Quita las conexiones de casillas que ya no son un bloque ON/OFF (devuelve cuántas)
-function Model:pruneLinks()
+-- Quita las conexiones de casillas que ya no son un bloque ON/OFF (devuelve cuántas). `all`: también los aspectos de
+-- paredes falsas y los «Enseñar sus bloques» huérfanos (al editar; al ABRIR un nivel no: ahí no se toca nada suyo)
+function Model:pruneLinks(all)
     local n = 0
     for i = #(self.blockLinks or {}), 1, -1 do
         local l = self.blockLinks[i]
@@ -606,6 +770,18 @@ function Model:pruneLinks()
     for i = #(self.links or {}), 1, -1 do
         local l = self.links[i]
         if not self:isSwitch(l.col, l.row) then table.remove(self.links, i); n = n + 1 end
+    end
+    if not all then return n end
+    for i = #(self.fakeLooks or {}), 1, -1 do
+        local l = self.fakeLooks[i]
+        if not self:isFakeWall(l.col, l.row) then table.remove(self.fakeLooks, i); n = n + 1 end
+    end
+    local rb = self.extra and self.extra.revealBlocks
+    if rb then
+        for i = #rb, 1, -1 do
+            if not self:isSwitch(rb[i].col, rb[i].row) then table.remove(rb, i); n = n + 1 end
+        end
+        if #rb == 0 then self.extra.revealBlocks = nil end
     end
     return n
 end
@@ -698,7 +874,7 @@ function Model:validate()
     if not ps or not self:inBounds(ps[1], ps[2]) then
         w[#w+1] = { 'error', 'El punto de inicio está fuera del mapa' }
     elseif Tiles.get(Codec.id(self.tiles[ps[2]][ps[1]])).collision == 'solid' then
-        w[#w+1] = { 'error', 'El punto de inicio está dentro de un bloque sólido' }
+        w[#w+1] = { 'error', 'El punto de inicio está dentro de un bloque sólido', { cell = ps } }
     end
     for _, e in ipairs(self.entities) do
         local t = ET.get(e.type)
@@ -740,9 +916,9 @@ function Model:validate()
     for _, l in ipairs(self.links or {}) do
         local e = self:activatableById(l.to)
         if not self:isSwitch(l.col, l.row) then
-            w[#w+1] = { 'warn', 'Conexión en (' .. l.col .. ',' .. l.row .. '): ahí ya no hay un bloque ON/OFF' }
+            w[#w+1] = { 'warn', 'Conexión en (' .. l.col .. ',' .. l.row .. '): ahí ya no hay un bloque ON/OFF', { cell = { l.col, l.row } } }
         elseif not e then
-            w[#w+1] = { 'error', 'Bloque ON/OFF (' .. l.col .. ',' .. l.row .. ') conectado al #' .. l.to .. ', que no existe (capa Bloques → Conectar para cambiarlo)' }
+            w[#w+1] = { 'error', 'Bloque ON/OFF (' .. l.col .. ',' .. l.row .. ') conectado al #' .. l.to .. ', que no existe (herramienta Conectar para cambiarlo)', { cell = { l.col, l.row } } }
         elseif e.type == 'flood' and e.props.control ~= 'switch' then
             w[#w+1] = { 'warn', 'Bloque ON/OFF (' .. l.col .. ',' .. l.row .. ') conectado a la inundación #' .. l.to
                                  .. ', pero esta no se mueve con bloques ON/OFF (propiedad "Se mueve")', e }
@@ -753,7 +929,7 @@ function Model:validate()
     for _, e in ipairs(self:floods()) do floodById[tonumber(e.props.id) or 1] = e end
     for id, f in pairs(floodById) do
         if f.props.control == 'switch' and not linked[id] then
-            w[#w+1] = { 'warn', 'Inundación #' .. id .. ': se mueve con bloques ON/OFF pero no tiene ninguno conectado (capa Bloques → Conectar)', f }
+            w[#w+1] = { 'warn', 'Inundación #' .. id .. ': se mueve con bloques ON/OFF pero no tiene ninguno conectado (herramienta Conectar, K)', f }
         elseif f.props.control == 'boss' and #self.bossZones == 0 then
             w[#w+1] = { 'warn', 'Inundación #' .. id .. ': se mueve con la pelea de jefe pero no hay zonas de jefe', f }
         end
@@ -765,14 +941,14 @@ function Model:validate()
         if type(need) == 'function' then need = need(e.props) end
         local id = tonumber(e.props.id) or 1
         if need and not linked[id] then
-            w[#w+1] = { 'warn', t.label .. ' #' .. id .. ' (' .. e.col .. ',' .. e.row .. '): no tiene ningún Activador ON/OFF conectado (capa Bloques → Conectar)', e }
+            w[#w+1] = { 'warn', t.label .. ' #' .. id .. ' (' .. e.col .. ',' .. e.row .. '): no tiene ningún Activador ON/OFF conectado (herramienta Conectar, K)', e }
         end
     end
     -- (un mini bloque dentro de un bloque no es un aviso: el bloque grande manda y
     -- puede quedarse ahí para cuando el bloque se rompa o se cambie)
     for _, o in ipairs(self.subtiles or {}) do
         if ps and o.col == ps[1] and (o.row == ps[2] or o.row == ps[2] - 1) and o.solid then
-            w[#w+1] = { 'warn', 'Mini bloque sólido en el punto de inicio (' .. o.col .. ',' .. o.row .. ')' }
+            w[#w+1] = { 'warn', 'Mini bloque sólido en el punto de inicio (' .. o.col .. ',' .. o.row .. ')', { cell = { o.col, o.row } } }
         end
     end
     -- Jefes y zonas de jefe
@@ -784,7 +960,7 @@ function Model:validate()
             if (e.props.zone or 0) > 0 and not z then
                 w[#w+1] = { 'error', where .. ': no existe la zona de jefe #' .. e.props.zone, e }
             elseif not z then
-                w[#w+1] = { 'error', where .. ' no está dentro de una zona de jefe (capa Especial)', e }
+                w[#w+1] = { 'error', where .. ' no está dentro de una zona de jefe (Jefes › Zona de jefe)', e }
             elseif not BossZones.containsCell(z, e.col, e.row) then
                 w[#w+1] = { 'warn', where .. ' está fuera de su zona #' .. z.id, e }
             end
@@ -795,7 +971,7 @@ function Model:validate()
         if ids[z.id] then w[#w+1] = { 'error', 'Hay dos zonas de jefe con el id #' .. z.id } end
         ids[z.id] = true
         if #self:bossesOf(z) == 0 then
-            w[#w+1] = { 'warn', 'La zona de jefe #' .. z.id .. ' no tiene jefe (no bloqueará nada)' }
+            w[#w+1] = { 'warn', 'La zona de jefe #' .. z.id .. ' no tiene jefe (no bloqueará nada)', { cell = { z.col, z.row } } }
         end
         if ps and BossZones.containsCell(z, ps[1], ps[2]) then
             w[#w+1] = { 'warn', 'El inicio del jugador está dentro de la zona de jefe #' .. z.id }
@@ -829,7 +1005,7 @@ function Model:validate()
     local wantsKoth = false
     for _, id in ipairs(self.modes or {}) do if id == 'koth' then wantsKoth = true end end
     if wantsKoth and zones == 0 then
-        w[#w+1] = { 'warn', 'Solo para Rey de la Colina, pero no tiene ninguna Zona de puntos (Entidades › Mecanismos): no saldrá en ningún modo' }
+        w[#w+1] = { 'warn', 'Solo para Rey de la Colina, pero no tiene ninguna Zona de puntos (Mecanismos): no saldrá en ningún modo' }
     end
     return w
 end

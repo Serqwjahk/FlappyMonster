@@ -13,7 +13,8 @@ local Music     = require 'src/audio/Music'
 
 return function(E, P)
 local TT, ET, Codec, th, Editor, STATUS = P.TT, P.ET, P.Codec, P.th, P.Editor, P.STATUS
-local TOP, RIGHT, TOOLS, layerDef, msg, drawEntThumb = P.TOP, P.RIGHT, P.TOOLS, P.layerDef, P.msg, P.drawEntThumb
+local TOP, RIGHT, TOOL_BY_ID, msg, drawEntThumb = P.TOP, P.RIGHT, P.TOOL_BY_ID, P.msg, P.drawEntThumb
+local Sel, Things, Brush = P.Sel, P.Things, P.Brush
 local drawTileThumb, drawDecoThumb, markDirty, pushUndo = P.drawTileThumb, P.drawDecoThumb, P.markDirty, P.pushUndo
 
 -- ── Propiedades (generadas a partir de un esquema) ───────────────────────────
@@ -55,6 +56,8 @@ local function drawPropFields(schema, props, x, y, w, owner, idPrefix, onChange)
                     nv, ch = ui.number(p.label, v, x, y, w, lim); y = y + 28
                 elseif p.kind == 'enum' then
                     nv, ch = ui.enum(p.label, v, p.options, x, y, w); y = y + ui.ENUM_H + 4
+                elseif p.kind == 'text' and p.lang then
+                    y, nv, ch = Editor.textKeyField(p, v or '', owner, x, y, w)
                 elseif p.kind == 'text' then
                     ui.text(p.label, x, y + 2, th.text); y = y + 20
                     nv, ch = ui.textField('prop_' .. p.key, v or '', x, y, w, p.maxLen); y = y + 32
@@ -129,43 +132,54 @@ local function actionButtons(x, y, w, actions)
     return y + 34
 end
 
-local function drawEntityInspector(x, y, w)
-    local e = E.selected
+-- Con VARIAS del mismo tipo elegidas, `others` = las demás: lo que se cambia en la primera se cambia en todas
+local PLACE_KIND = { patrol = true, point = true, points = true }
+local function drawEntityInspector(x, y, w, others)
+    local e = E.sel[1].ref
     local t = ET.get(e.type)
     y = inspectorHeader(x, y, w, function(ix, iy, s) drawEntThumb(t, ix, iy, s, s, e.props.attach == 'ceiling') end,
                         t.variant and (t.variant.groupLabel or t.label) or t.label,
                         string.format('%s  ·  col %d, fila %d%s', t.category, e.col, e.row, e.sub and (' · cuarto ' .. e.sub) or ''),
                         t.description)
-    y = actionButtons(x, y, w, { { 'Duplicar', Editor.duplicate, 'Ctrl+D' }, { 'Eliminar', Editor.deleteSelected, 'Supr', true } })
+    if others then y = y + ui.hint('Son ' .. (#others + 1) .. ' iguales: lo que cambies aquí cambia en todos (se ven los valores del primero).', x, y, w, th.accent) + 8 end
+    y = actionButtons(x, y, w, { { 'Duplicar', Sel.duplicate, 'Ctrl+D' }, { 'Eliminar', Sel.delete, 'Supr', true } })
+    if E.sel[1] == nil then return y end
     -- Variante (dirección del trampolín...): cambia el tipo manteniendo sus propiedades
     local vs = ET.variantsOf(e.type)
     if vs then
         local opts = {}
         for _, n in ipairs(vs) do opts[#opts+1] = { value = n, label = ET.get(n).variant.label } end
         local nv, ch = ui.enum(t.variant.prop or 'Versión', e.type, opts, x, y, w); y = y + ui.ENUM_H + 8
-        if ch then pushUndo(); e.type = nv; markDirty() end
+        if ch then pushUndo(); e.type = nv; for _, o in ipairs(others or {}) do o.type = nv end; markDirty() end
     end
     -- Activable (inundación, Congelador, Puerta…): qué Activadores ON/OFF la mueven y cómo conectar más
-    if t.activatable then
+    if t.activatable and not others then
         local id, cells = tonumber(e.props.id) or 1, {}
         for _, l in ipairs(E.model.links or {}) do
             if l.to == id then cells[#cells + 1] = string.format('col %d, fila %d', l.col, l.row) end
         end
         local txt = (#cells > 0 and ('Activadores conectados (#' .. id .. '): ' .. table.concat(cells, ' · ') .. '.')
                      or ('Ningún Activador conectado a #' .. id .. '.'))
-                    .. ' Para conectar uno: capa Bloques → Conectar, haz clic en el Activador y en su panel elige «'
-                    .. t.label .. ' #' .. id .. '».'
+                    .. ' Para conectar uno: herramienta Conectar (K), clic en el Activador y clic en este objeto.'
         y = y + ui.hint(txt, x, y, w, #cells > 0 and th.border or th.warn) + 8
     end
-    return drawPropFields(t.schema, e.props, x, y, w, e, 'ent:' .. e.type) + 8
+    local schema = ET.editorSchema(t)
+    if not others then return drawPropFields(schema, e.props, x, y, w, e, 'ent:' .. e.type) + 8 end
+    local shared = {}
+    for _, p in ipairs(schema) do if not PLACE_KIND[p.kind] and p.key ~= 'id' then shared[#shared + 1] = p end end
+    return drawPropFields(shared, e.props, x, y, w, e, 'ent:' .. e.type, function(k, v)
+        e.props[k] = v
+        for _, o in ipairs(others) do o.props[k] = E.model.deepcopy(v) end
+    end) + 8
 end
 
 local function drawDecoInspector(x, y, w)
-    local d = E.selDeco
+    local d = E.sel[1].ref
     local t = DT.get(d.type)
     y = inspectorHeader(x, y, w, function(ix, iy, s) drawDecoThumb(t, ix, iy, s) end, t.label,
                         string.format('%s  ·  col %d, fila %d%s', t.category, d.col, d.row, d.sub and (' · cuarto ' .. d.sub) or ''))
-    y = actionButtons(x, y, w, { { 'Eliminar', Editor.deleteSelected, 'Supr', true } })
+    y = actionButtons(x, y, w, { { 'Duplicar', Sel.duplicate, 'Ctrl+D' }, { 'Eliminar', Sel.delete, 'Supr', true } })
+    if E.sel[1] == nil then return y end
     -- Plano: delante o el PLANO DE FONDO (src/world/level/BackPlane.lua); los tipos con `plane = 'bg'` (los árboles
     -- grandes) van siempre al fondo
     if t.plane == 'bg' then
@@ -177,9 +191,8 @@ local function drawDecoInspector(x, y, w)
         if ui.inside(x, y, w, ui.ENUM_H) then ui.tooltip('Delante: con el escenario. Fondo: en el plano de fondo, detrás de todo, más oscuro y con la sombra de los bloques de delante.') end
         y = y + ui.ENUM_H + 8
         if ch then
-            pushUndo(); d.plane = (nv == 'bg') and 'bg' or nil; markDirty()
-            msg('Decoración ' .. ((nv == 'bg') and 'al plano de fondo' or 'delante') .. ((nv == 'bg') == (E.plane == 'bg') and ''
-                or ' (para seleccionarla otra vez: P cambia de plano)'))
+            pushUndo(); d.plane = (nv == 'bg') and 'bg' or nil; markDirty(); Editor.setPlane(nv); Sel.set({ { kind = 'deco', ref = d } })
+            msg('Decoración ' .. ((nv == 'bg') and 'al plano de fondo' or 'delante'))
         end
     end
     return drawPropFields(t.schema, d.props, x, y, w, d, 'deco:' .. d.type) + 8
@@ -219,39 +232,30 @@ local AUTOSCROLL_SCHEMA = {
 }
 
 local function drawVentInspector(x, y, w)
-    local v = E.selVent
-    y = inspectorHeader(x, y, w, function(ix, iy, s)
-            love.graphics.setColor(0.4, 0.9, 1, 1); love.graphics.circle('line', ix + s / 2, iy + s / 2, s * 0.35)
-            love.graphics.circle('fill', ix + s / 2, iy + s / 2, s * 0.12)
-        end, 'Vent de oxígeno', string.format('Especial  ·  col %d, fila %d · cuarto %d', v.col, v.row, v.sub or 1),
+    local v = E.sel[1].ref
+    y = inspectorHeader(x, y, w, function(ix, iy, s) Editor.drawPickThumb({ kind = 'vent' }, ix, iy, s) end,
+        'Respiradero', string.format('Mecanismos  ·  col %d, fila %d · cuarto %d', v.col, v.row, v.sub or 1),
         'Suelta burbujas; las grandes recargan el aire de quien las toca bajo el agua.')
-    y = actionButtons(x, y, w, { { 'Eliminar', function()
-        pushUndo()
-        for i, o in ipairs(E.model.vents) do if o == v then table.remove(E.model.vents, i) break end end
-        E.selVent = nil; markDirty()
-    end, nil, true } })
+    y = actionButtons(x, y, w, { { 'Duplicar', Sel.duplicate, 'Ctrl+D' }, { 'Eliminar', Sel.delete, 'Supr', true } })
     return drawPropFields(VENT_SCHEMA, v, x, y, w, v, 'vent', function(k, val)
         v[k] = (val and val > 0) and val or nil
     end) + 8
 end
 
 function Editor.drawZoneInspector(x, y, w)
-    local z, m = E.selZone, E.model
+    local z, m = E.sel[1].ref, E.model
     y = inspectorHeader(x, y, w, function(ix, iy, s)
             love.graphics.setColor(1, 0.3, 0.3, 1); love.graphics.setLineWidth(2)
             love.graphics.rectangle('line', ix + 4, iy + 8, s - 8, s - 16); love.graphics.setLineWidth(1)
-        end, 'Zona de jefe #' .. z.id, string.format('Especial  ·  col %d, fila %d · %d×%d casillas', z.col, z.row, z.w, z.h),
+        end, 'Zona de jefe #' .. z.id, string.format('Jefes  ·  col %d, fila %d · %d×%d casillas', z.col, z.row, z.w, z.h),
         'La cámara se queda fija en ella y nadie puede salir hasta vencer a sus jefes. La pelea empieza cuando han entrado todos los jugadores.')
     y = actionButtons(x, y, w, {
         { 'Una pantalla (20×11)', function()
             pushUndo(); z.w = math.min(BossZones.DEFAULT_W, m.width - z.col + 1)
             z.h = math.min(BossZones.DEFAULT_H, m.height - z.row + 1); markDirty()
         end },
-        { 'Eliminar', function()
-            pushUndo()
-            for i, o in ipairs(m.bossZones) do if o == z then table.remove(m.bossZones, i) break end end
-            E.selZone = nil; markDirty()
-        end, nil, true } })
+        { 'Eliminar', Sel.delete, 'Supr', true } })
+    if E.sel[1] == nil then return y end
     y = drawPropFields(zoneSchema(), z, x, y, w, z, 'zone')
     -- Jefes que le pertenecen
     local bosses = m:bossesOf(z)
@@ -260,7 +264,7 @@ function Editor.drawZoneInspector(x, y, w)
     y, open = ui.section('zone:bosses', 'Jefes', x, y, w, tostring(#bosses))
     if open then
         if #bosses == 0 then
-            y = y + ui.hint('Ninguno. Coloca un jefe dentro (capa Entidades, categoría Jefes) o pon su "Zona de jefe (id)" a ' .. z.id .. '.',
+            y = y + ui.hint('Ninguno. Coloca un jefe dentro (pestaña Jefes de la paleta) o pon su "Zona de jefe (id)" a ' .. z.id .. '.',
                             x, y, w, th.warn) + 6
         end
         for _, e in ipairs(bosses) do
@@ -268,7 +272,7 @@ function Editor.drawZoneInspector(x, y, w)
             if ui.button(string.format('%s  (col %d, fila %d)', t.label, e.col, e.row), x, y, w, 26,
                          { font = ui.fontSm, align = 'left', tooltip = 'Seleccionarlo' }) then
                 Editor.setPlane('front')          -- (las entidades solo están delante)
-                E.layer, E.tool.entities, E.selected = 'entities', 'select', e
+                Editor.focus(e)
             end
             y = y + 30
         end
@@ -291,22 +295,17 @@ local function drawNothingSelected(x, y, w)
     else
         ui.text('Pasa el cursor por el mapa para ver una casilla.', x, y, th.muted, ui.fontSm, w); y = y + 24
     end
-    local tip = ({
-        entities = 'Con Seleccionar (V), haz clic en una entidad para editar sus propiedades.',
-        deco     = 'Con Seleccionar (V), haz clic en una decoración para editarla.',
-        special  = 'Haz clic en un vent (herramienta Vent) o en una zona de jefe (herramienta Zona de jefe) para editarla.',
-    })[E.layer]
-    if tip then y = y + ui.hint(tip, x, y, w) + 8 end
+    y = y + ui.hint('Con Seleccionar (V), haz clic en cualquier cosa del mapa — un bloque, un enemigo, una planta… — para editarla, moverla o borrarla.', x, y, w) + 8
+    y = y + ui.hint('F1: todos los atajos.', x, y, w, th.border) + 8
     return y
 end
 
 -- ── Panel de la derecha: Selección / Nivel / Avisos ──────────────────────────
--- Bloque ON/OFF (herramienta Conectar): a qué objetos está conectado (pueden ser varios)
+-- Activador ON/OFF: a qué objetos está conectado (pueden ser varios)
 local function drawSwitchInspector(x, y, w)
-    local sw, m = E.selSwitch, E.model
+    local sw, m = E.sel[1], E.model
     local d = TT.get(Codec.id(m:get(sw.c, sw.r) or 0))
-    if d.name ~= 'switch_on' and d.name ~= 'switch_off' then E.selSwitch = nil; return y end
-    y = inspectorHeader(x, y, w, function(ix, iy, s) drawTileThumb(d, ix, iy, s) end, 'Bloque ON/OFF',
+    y = inspectorHeader(x, y, w, function(ix, iy, s) drawTileThumb(d, ix, iy, s) end, 'Activador ON/OFF',
                         string.format('Mecanismo  ·  col %d, fila %d', sw.c, sw.r),
                         'Un cabezazo o un ground pound lo cambia. Enciende y apaga los objetos conectados (p. ej. una inundación: en ON sube al máximo, en OFF baja al mínimo). Al borrar el bloque, su conexión se va con él.')
     local links, known = m:linksAt(sw.c, sw.r), {}
@@ -322,7 +321,7 @@ local function drawSwitchInspector(x, y, w)
     end
     local nb = 0
     for _, bl in ipairs(m.blockLinks or {}) do if bl.from[1] == sw.c and bl.from[2] == sw.r then nb = nb + 1 end end
-    local hintTxt = string.format('Bloques ON/OFF conectados: %d. Con este activador elegido, haz clic (o arrastra) en Bloques ON/OFF para conectarlos o desconectarlos. Los que no tienen conexión siguen al activador más cercano.', nb)
+    local hintTxt = string.format('Bloques ON/OFF conectados: %d. Con Conectar (K) y este activador elegido, haz clic en un objeto o (también arrastrando) en Bloques ON/OFF para conectarlos o desconectarlos. Los que no tienen conexión siguen al activador más cercano.', nb)
     y = y + ui.hint(hintTxt, x, y, w) + 8
     ui.text('Objetos conectados (uno o varios)', x, y, th.text); y = y + 20
     for _, o in ipairs(opts) do
@@ -370,13 +369,176 @@ local function drawSwitchInspector(x, y, w)
     return y + 32
 end
 
+-- ── Bloques, agua, pinchos, minis, inicio ─────────────────────────────────────
+local PINK = { 1, 0.3, 0.8 }
+
+-- Cambia de verdad ↔ falso los bloques elegidos
+local function setFake(items, on)
+    local m, stroke = E.model, {}
+    pushUndo()
+    for _, it in ipairs(items) do
+        local cell = m:cell(it.c, it.r)
+        local real = m:realVersion(it.c, it.r)
+        if on and not real then
+            local fv = m.fakeVersion(cell.block)
+            if fv then
+                m:placeBlock(it.c, it.r, fv.id)
+                if fv.look then stroke.looks = stroke.looks or {}; table.insert(stroke.looks, { it.c, it.r, fv.look }) end
+            end
+        elseif not on and real then it.real = real end
+    end
+    -- (a de verdad: primero se mira el aspecto de TODOS — lo comparten — y luego se cambian)
+    for _, it in ipairs(items) do if it.real then m:placeBlock(it.c, it.r, it.real); it.real = nil end end
+    Brush.finishLooks(stroke)
+    m:pruneLinks(true); markDirty()
+end
+
+local function drawBlocksInspector(x, y, w, items)
+    local m, it = E.model, items[1]
+    local id = m:cell(it.c, it.r, it.plane).block
+    local d = TT.get(id)
+    local real = not it.plane and m:realVersion(it.c, it.r)
+    local shown = real and TT.get(real) or d
+    y = inspectorHeader(x, y, w, function(ix, iy, s) drawTileThumb(shown, ix, iy, s) end,
+        (real and 'Falso: ' or '') .. shown.label .. (#items > 1 and ('  ×' .. #items) or ''),
+        #items > 1 and 'Bloques' or string.format('%s  ·  col %d, fila %d', it.plane and 'Bloque del fondo' or shown.category, it.c, it.r),
+        #items == 1 and ('Material: ' .. d.mat.label) or nil)
+    y = actionButtons(x, y, w, { { 'Duplicar', Sel.duplicate, 'Ctrl+D' }, { 'Eliminar', Sel.delete, 'Supr', true } })
+    if E.sel[1] == nil then return y end
+    -- Cambiarlos por lo elegido en la paleta
+    local pk = E.pick
+    if pk.kind == 'block' then
+        if ui.button('Cambiar por: ' .. TT.get(pk.id).label .. (E.fake and Brush.canFake() and ' (falso)' or ''), x, y, w, 26,
+                     { font = ui.fontSm, tooltip = 'Cambia lo elegido por el bloque que tienes en la paleta' }) then
+            local mini = E.mini
+            E.mini = false
+            local s = {}
+            pushUndo()
+            for _, o in ipairs(items) do Brush.put(o.c, o.r, 1, s) end
+            Brush.finishLooks(s); m:pruneLinks(true); E.mini = mini; Sel.prune(); markDirty()
+            return y + 34
+        end
+        y = y + 34
+    end
+    if it.plane then return y end
+    -- FALSO
+    local can = real ~= nil or m.fakeVersion(id) ~= nil
+    if can then
+        local on, ch = ui.toggle('Falso (se atraviesa)', real ~= nil and real ~= false, x, y, w); y = y + 28
+        if ch then setFake(items, on); return y end
+        if real then
+            local isWall = m:isFakeWall(it.c, it.r)
+            y = y + ui.hint('El jugador ve «' .. shown.label .. '», igual que el de verdad, pero ' ..
+                ((shown.collision == 'none' or shown.category == 'Peligros') and 'no le hace nada.' or 'lo atraviesa. Sirve para pasadizos secretos y para suelos trampa.')
+                .. ' Las rayas rosas solo se ven en el editor.', x, y, w, PINK) + 8
+            if isWall then
+                local opts = { { value = 'auto', label = 'Automático' } }
+                for _, n in ipairs(require('src/world/level/FakeLooks').choices()) do opts[#opts + 1] = { value = n, label = TT.byName[n].label } end
+                local nv, lch = ui.enum('Se ve como', m:fakeLookAt(it.c, it.r) or 'auto', opts, x, y, w); y = y + ui.ENUM_H + 4
+                if lch then pushUndo(); m:setFakeLook(it.c, it.r, nv ~= 'auto' and nv or nil); markDirty() end
+                local cells = m:fakeGroup(it.c, it.r)
+                y = y + ui.hint('Las paredes falsas que se tocan comparten aspecto: este grupo tiene ' .. #cells
+                    .. (#cells == 1 and ' casilla.' or ' casillas.') .. ' «Automático»: como el bloque que más las rodea.', x, y, w, th.border) + 8
+            end
+        end
+    end
+    -- AGUA
+    if d.collision ~= 'none' or not d.mat.liquid then
+        local cell = m:cell(it.c, it.r)
+        local on, ch = ui.toggle('Bajo el agua', cell.water, x, y, w); y = y + 30
+        if ch then pushUndo(); for _, o in ipairs(items) do m:paintWater(o.c, o.r, on) end; markDirty() end
+    end
+    return y
+end
+
+local function drawSpikesInspector(x, y, w, items)
+    local m, it = E.model, items[1]
+    local cell = m:cell(it.c, it.r)
+    local fake = cell.block == m.FAKE_SPIKE_BASE
+    y = inspectorHeader(x, y, w, function(ix, iy, s) Editor.drawPickThumb({ kind = 'spike', dir = cell.spikes[it.sub] }, ix, iy, s) end,
+        (fake and 'Pincho falso' or 'Pincho') .. (#items > 1 and ('  ×' .. #items) or ''), string.format('Peligros  ·  col %d, fila %d · cuarto %d', it.c, it.r, it.sub),
+        fake and 'Parece un pincho, pero no hace daño.' or 'Hace daño al tocarlo.')
+    y = actionButtons(x, y, w, { { 'Duplicar', Sel.duplicate, 'Ctrl+D' }, { 'Eliminar', Sel.delete, 'Supr', true } })
+    if E.sel[1] == nil then return y end
+    local opts = {}
+    for i, dd in ipairs(P.DIRS) do opts[i] = { value = dd[1], label = dd[2] } end
+    local nv, ch = ui.enum('Apunta hacia (X gira)', cell.spikes[it.sub], opts, x, y, w); y = y + ui.ENUM_H + 6
+    if ch then pushUndo(); for _, o in ipairs(items) do m:placeSpike(o.c, o.r, o.sub, nv, m:cell(o.c, o.r).block == m.FAKE_SPIKE_BASE) end; markDirty() end
+    if cell.block == nil or fake then
+        local on, fch = ui.toggle('Falso (no hace daño)', fake, x, y, w); y = y + 28
+        if fch then pushUndo(); for _, o in ipairs(items) do m:placeSpike(o.c, o.r, o.sub, m:cell(o.c, o.r).spikes[o.sub], on) end; markDirty() end
+        y = y + ui.hint('Es de toda la casilla: cambia sus pinchos a la vez.', x, y, w, th.border) + 8
+    end
+    return y
+end
+
+local function drawMinisInspector(x, y, w, items)
+    local o = items[1].ref
+    local d = TT.byName[o.kind]
+    y = inspectorHeader(x, y, w, function(ix, iy, s) drawTileThumb(d, ix + s / 4, iy + s / 4, s / 2) end, 'Mini: ' .. d.label .. (#items > 1 and ('  ×' .. #items) or ''),
+        string.format('Mini bloque  ·  col %d, fila %d · cuarto %d', o.col, o.row, o.sub), 'El mismo bloque en un cuarto de casilla.')
+    y = actionButtons(x, y, w, { { 'Duplicar', Sel.duplicate, 'Ctrl+D' }, { 'Eliminar', Sel.delete, 'Supr', true } })
+    if E.sel[1] == nil then return y end
+    local on, ch = ui.toggle('Falso (se atraviesa)', not o.solid, x, y, w); y = y + 28
+    if ch then pushUndo(); for _, it in ipairs(items) do it.ref.solid = not on end; markDirty() end
+    return y
+end
+
+-- De todo un poco: cuántas cosas hay y qué se les puede hacer a todas
+local KIND_LABEL = { block = 'Bloques', water = 'Agua', spike = 'Pinchos', mini = 'Mini bloques', entity = 'Objetos y enemigos', vent = 'Respiraderos',
+                     deco = 'Decoración', zone = 'Zonas de jefe', spawn = 'Inicio del jugador' }
+local function drawMixedInspector(x, y, w)
+    ui.text(#E.sel .. ' cosas seleccionadas', x, y, th.text, ui.fontLg); y = y + 28
+    y = actionButtons(x, y, w, { { 'Duplicar', Sel.duplicate, 'Ctrl+D' }, { 'Eliminar', Sel.delete, 'Supr', true } })
+    ui.text('Quedarse solo con…', x, y, th.muted, ui.fontSm); y = y + 18
+    local n = Sel.counts()
+    for _, k in ipairs(Things.ORDER) do
+        if n[k] then
+            if ui.button(KIND_LABEL[k], x, y, w, 26, { align = 'left', font = ui.fontSm, hint = tostring(n[k]) }) then
+                local keep = {}
+                for _, it in ipairs(E.sel) do if it.kind == k then keep[#keep + 1] = it end end
+                Sel.set(keep)
+                return y + 30
+            end
+            y = y + 30
+        end
+    end
+    y = y + 4
+    return y + ui.hint('Arrastra cualquiera de ellas para moverlas todas, o usa las flechas. Ctrl+C / Ctrl+V las copia, también a otro nivel.', x, y, w) + 8
+end
+
 local function drawSelectionTab(x, y, w)
-    if E.selSwitch and E.layer == 'tiles' then return drawSwitchInspector(x, y, w)
-    elseif E.selVent and E.layer == 'special' then return drawVentInspector(x, y, w)
-    elseif E.selZone and E.layer == 'special' then return Editor.drawZoneInspector(x, y, w)
-    elseif E.selected and E.layer == 'entities' then return drawEntityInspector(x, y, w)
-    elseif E.selDeco and E.layer == 'deco' then return drawDecoInspector(x, y, w) end
-    return drawNothingSelected(x, y, w)
+    local first = E.sel[1]
+    if not first then return drawNothingSelected(x, y, w) end
+    if Sel.switch() then return drawSwitchInspector(x, y, w) end
+    -- ¿Todo de la misma clase (y, si son objetos, del mismo tipo)?
+    local same = true
+    for i = 2, #E.sel do
+        local o = E.sel[i]
+        if o.kind ~= first.kind or (o.kind == 'entity' and o.ref.type ~= first.ref.type) then same = false break end
+    end
+    local k = first.kind
+    if same and k == 'block' then return drawBlocksInspector(x, y, w, E.sel) end
+    if same and k == 'spike' then return drawSpikesInspector(x, y, w, E.sel) end
+    if same and k == 'mini' then return drawMinisInspector(x, y, w, E.sel) end
+    if same and k == 'entity' then
+        local others
+        if #E.sel > 1 then others = {}; for i = 2, #E.sel do others[i - 1] = E.sel[i].ref end end
+        return drawEntityInspector(x, y, w, others)
+    end
+    if #E.sel > 1 then return drawMixedInspector(x, y, w) end
+    if k == 'vent' then return drawVentInspector(x, y, w)
+    elseif k == 'zone' then return Editor.drawZoneInspector(x, y, w)
+    elseif k == 'deco' then return drawDecoInspector(x, y, w)
+    elseif k == 'water' then
+        y = inspectorHeader(x, y, w, function(ix, iy, s) Editor.drawPickThumb({ kind = 'water' }, ix, iy, s) end, 'Agua',
+            string.format('Líquidos  ·  col %d, fila %d', first.c, first.r), 'Se combina con el bloque de su casilla: moverla o borrarla no toca el bloque.')
+        return actionButtons(x, y, w, { { 'Duplicar', Sel.duplicate, 'Ctrl+D' }, { 'Eliminar', Sel.delete, 'Supr', true } })
+    end
+    local ps = E.model.playerStart
+    y = inspectorHeader(x, y, w, function(ix, iy, s) Editor.drawPickThumb({ kind = 'spawn' }, ix, iy, s) end, 'Inicio del jugador',
+        string.format('col %d, fila %d', ps[1], ps[2]), 'Donde aparece al empezar. Hay uno por nivel: arrástralo para moverlo.')
+    return y + ui.hint('Mayús+F5 prueba el nivel desde el ratón sin mover el inicio.', x, y, w, th.border) + 8
 end
 
 local function drawLevelTab(x, y, w)
@@ -407,9 +569,14 @@ local function drawLevelTab(x, y, w)
         E.newH = E.newH or m.height
         E.newW = ui.number('Ancho (casillas)', E.newW, x, y, w, { kind = 'int', min = 8, max = 400 }); y = y + 28
         E.newH = ui.number('Alto (casillas)', E.newH, x, y, w, { kind = 'int', min = 6, max = 200 }); y = y + 30
+        E.newLeft = ui.enum('Crecer o recortar por', E.newLeft and true or false, { { value = false, label = 'Derecha' }, { value = true, label = 'Izquierda' } }, x, y, w); y = y + ui.ENUM_H
+        E.newTop = ui.enum('', E.newTop and true or false, { { value = false, label = 'Abajo' }, { value = true, label = 'Arriba' } }, x, y - 22, w); y = y + ui.ENUM_H - 20
+        if (E.newLeft or E.newTop) and m.extra and (m.extra.scenes or m.extra.event) then
+            y = y + ui.hint('Este nivel lleva escenas o un evento que el editor no conoce: si crece por la izquierda o por arriba, sus posiciones no se corren.', x, y, w, th.warn) + 6
+        end
         local changedSize = E.newW ~= m.width or E.newH ~= m.height
         if ui.button('Aplicar tamaño', x, y, (w - 6) / 2, 26, { disabled = not changedSize, font = ui.fontSm }) and changedSize then
-            pushUndo(); m:resize(E.newW, E.newH); markDirty(); msg('Tamaño cambiado a ' .. E.newW .. '×' .. E.newH)
+            pushUndo(); m:resize(E.newW, E.newH, E.newLeft, E.newTop); Sel.clear(); markDirty(); msg('Tamaño cambiado a ' .. E.newW .. '×' .. E.newH)
         end
         if ui.button('Enmarcar con borde', x + (w + 6) / 2, y, (w - 6) / 2, 26, { font = ui.fontSm, tooltip = 'Rodea el mapa con el bloque Borde' }) then
             pushUndo(); m:frame(TILE_BORDER); markDirty()
@@ -504,18 +671,6 @@ local function drawLevelTab(x, y, w)
         y = y + 28
         if ch then pushUndo(); m.mirror = v or nil; markDirty() end
         y = y + ui.hint('La realidad como la ve el Espejo: todo pálido y casi gris, una onda suave, aberración cromática, viñeta y sonidos con eco y algo de distorsión. Los enemigos llevan cuadros negros en la cara.', x, y, w, th.border) + 8
-        v, ch = ui.toggle('Ataques del Espejo (jugador)', m.mirrorPlayer == true, x, y, w)
-        y = y + 28
-        if ch then pushUndo(); m.mirrorPlayer = v or nil; markDirty() end
-        y = y + ui.hint('La pelea al revés: el jugador es el Espejo. Con ESPECIAL se rompe en cristales y cae sobre El Monstruo desde un espejo flotante (con ARRIBA, desde una plataforma). Hace falta un jefe "El Monstruo" en el nivel.', x, y, w, th.border) + 8
-        v, ch = ui.toggle('A oscuras (linterna)', m.dark == true, x, y, w)
-        y = y + 28
-        if ch then pushUndo(); m.dark = v or nil; markDirty() end
-        v, ch = ui.number('Agua helada (s; 0 = no)', m.coldWater or 0, x, y, w,
-                          { kind = 'number', min = 0, max = 60, step = 0.5,
-                            help = 'AFECTA AL JUEGO: el agua de las casillas del nivel congela a quien pasa este tiempo seguido dentro (bloque de hielo: machacar botones para salir; fuera del agua se reinicia) y se ve más clara. Las inundaciones tienen su propia opción.' })
-        y = y + 30
-        if ch then pushUndo(); m.coldWater = (v > 0) and v or nil; markDirty() end
         do
             local auto = require('src/world/level/Level').lightMood({ background = m.background, time = m.time })
             local names = { day = 'Día', dusk = 'Atardecer', night = 'Noche', cave = 'Cueva', none = 'Sin' }
@@ -531,13 +686,64 @@ local function drawLevelTab(x, y, w)
         v, ch = ui.toggle('Eco (cueva profunda)', echoOn, x, y, w)
         y = y + 28
         if ch then pushUndo(); if v == autoEcho then m.echo = nil else m.echo = v end; markDirty() end
-        y = y + ui.hint('Cueva sin luz: solo se ve lo que alumbra la linterna de cada jugador (se enciende y apaga; la batería se gasta y, si se agota, tarda en volver). AFECTA AL JUEGO: los Crabbies lúgubres huyen de la luz. En el editor el mapa se ve entero.', x, y, w, th.border) + 8
+        y = y + ui.hint('Los sonidos resuenan. Por defecto, en las cuevas y a oscuras.', x, y, w, th.border) + 8
         local sopts = {}
         for _, sk in ipairs(SpikeSkins.LIST) do sopts[#sopts + 1] = { value = sk.id, label = sk.label } end
         v, ch = ui.enum('Pinchos', m.spikeSkin or 'normal', sopts, x, y, w)
         y = y + ui.ENUM_H
         if ch then pushUndo(); m.spikeSkin = (v ~= 'normal') and v or nil; markDirty() end
         y = y + ui.hint('Aspecto de todos los pinchos del nivel (los de las casillas y los que caen). Solo es visual.', x, y, w, th.border) + 8
+    end
+    y = y + 2
+    -- Reglas: lo que SÍ cambia cómo se juega (lo visual, en «Fondo y clima»)
+    y, open = ui.section('lvl:rules', 'Reglas del nivel', x, y, w, m.flappy and 'Flappy' or nil)
+    if open then
+        local v, ch
+        v, ch = ui.toggle('A oscuras (linterna)', m.dark == true, x, y, w)
+        y = y + 28
+        if ch then pushUndo(); m.dark = v or nil; markDirty() end
+        y = y + ui.hint('Cueva sin luz: solo se ve lo que alumbra la linterna de cada jugador (se enciende y apaga; la batería se gasta y, si se agota, tarda en volver). AFECTA AL JUEGO: los Crabbies lúgubres huyen de la luz. En el editor el mapa se ve entero.', x, y, w, th.border) + 8
+        v, ch = ui.number('Agua helada (s; 0 = no)', m.coldWater or 0, x, y, w,
+                          { kind = 'number', min = 0, max = 60, step = 0.5,
+                            help = 'AFECTA AL JUEGO: el agua de las casillas del nivel congela a quien pasa este tiempo seguido dentro (bloque de hielo: machacar botones para salir; fuera del agua se reinicia) y se ve más clara. Las inundaciones tienen su propia opción.' })
+        y = y + 30
+        if ch then pushUndo(); m.coldWater = (v > 0) and v or nil; markDirty() end
+        local pv, pch = ui.toggle('Enemigos inofensivos (prueba)', m.peaceful == true, x, y, w)
+        y = y + 28
+        if pch then pushUndo(); m.peaceful = pv or nil; markDirty() end
+        y = y + ui.hint('Nivel de PRUEBA: tocar a los enemigos no hace daño (se les puede pisar igual). No sale en ningún modo online.', x, y, w, th.border) + 8
+        local fv, fch = ui.toggle('Nivel Flappy (se vuela)', m.flappy == true, x, y, w)
+        y = y + 28
+        if fch then pushUndo(); m.flappy = fv or nil; markDirty() end
+        y = y + ui.hint('El monstruo VUELA (aletea y se mueve a los lados) y la paleta ofrece lo exclusivo de Flappy (pilares). Lo exclusivo de Flappy no puede ir en un nivel normal. Pon también la cámara automática.', x, y, w, th.border) + 8
+        if m.flappy then
+            local lv, lch = ui.toggle('Lodo en el fondo', m.mud and true or false, x, y, w)
+            y = y + 28
+            if lch then pushUndo(); m.mud = lv or nil; markDirty() end
+            y = y + ui.hint('Caer abajo no quita vida: atrapa, y hay que aletear varias veces para salir antes de que llegue el borde de la pantalla. Los respiraderos de gas salen de él.', x, y, w, th.border) + 8
+            if m.mud then
+                local sv, sch = ui.toggle('…de arenas movedizas (Desierto)', m.mud == 'sand', x, y, w)
+                y = y + 28
+                if sch then pushUndo(); m.mud = sv and 'sand' or true; markDirty() end
+                y = y + ui.hint('La misma regla con el aspecto del Desierto; los pilares se ven como columnas en ruinas.', x, y, w, th.border) + 8
+                local nv, nch = ui.toggle('…de nieve honda (Taiga)', m.mud == 'snow', x, y, w)
+                y = y + 28
+                if nch then pushUndo(); m.mud = nv and 'snow' or true; markDirty() end
+                y = y + ui.hint('La misma regla con el aspecto de la Taiga; los pilares se ven como pinos.', x, y, w, th.border) + 8
+                local iv, ich = ui.toggle('…mar helado (Tundra)', m.mud == 'ice', x, y, w)
+                y = y + 28
+                if ich then pushUndo(); m.mud = iv and 'ice' or true; markDirty() end
+                y = y + ui.hint('No atrapa: congela en un bloque de hielo; los pilares se ven de hielo.', x, y, w, th.border) + 8
+                local ev, ech = ui.toggle('…mar con olas (Océano)', m.mud == 'sea', x, y, w)
+                y = y + 28
+                if ech then pushUndo(); m.mud = ev and 'sea' or true; markDirty() end
+                y = y + ui.hint('Atrapa como el lodo y hunde más deprisa; los oleajes lo suben y lo bajan. Los pilares se ven de roca.', x, y, w, th.border) + 8
+            end
+        end
+        v, ch = ui.toggle('Ataques del Espejo (jugador)', m.mirrorPlayer == true, x, y, w)
+        y = y + 28
+        if ch then pushUndo(); m.mirrorPlayer = v or nil; markDirty() end
+        y = y + ui.hint('La pelea al revés: el jugador es el Espejo. Con ESPECIAL se rompe en cristales y cae sobre El Monstruo desde un espejo flotante (con ARRIBA, desde una plataforma). Hace falta un jefe "El Monstruo" en el nivel.', x, y, w, th.border) + 8
     end
     y = y + 2
     -- Modos de juego online: en cuáles se ofrece este nivel
@@ -579,38 +785,6 @@ local function drawLevelTab(x, y, w)
                                    help = 'Partidas con tiempo (Rey de la Colina). Por defecto ' .. ((koth and koth.DEFAULT_TIME) or 150) .. ' s' })
         if ch then pushUndo(); m.matchTime = nv; markDirty() end
         y = y + 38
-        local pv, pch = ui.toggle('Enemigos inofensivos (prueba)', m.peaceful == true, x, y, w)
-        y = y + 28
-        if pch then pushUndo(); m.peaceful = pv or nil; markDirty() end
-        y = y + ui.hint('Nivel de PRUEBA: tocar a los enemigos no hace daño (se les puede pisar igual). No sale en ningún modo online.', x, y, w, th.border) + 8
-        local fv, fch = ui.toggle('Nivel Flappy (se vuela)', m.flappy == true, x, y, w)
-        y = y + 28
-        if fch then pushUndo(); m.flappy = fv or nil; markDirty() end
-        y = y + ui.hint('El monstruo VUELA (aletea y se mueve a los lados) y la paleta ofrece lo exclusivo de Flappy (pilares). Lo exclusivo de Flappy no puede ir en un nivel normal. Pon también la cámara automática.', x, y, w, th.border) + 8
-        if m.flappy then
-            local lv, lch = ui.toggle('Lodo en el fondo', m.mud and true or false, x, y, w)
-            y = y + 28
-            if lch then pushUndo(); m.mud = lv or nil; markDirty() end
-            y = y + ui.hint('Caer abajo no quita vida: atrapa, y hay que aletear varias veces para salir antes de que llegue el borde de la pantalla. Los respiraderos de gas salen de él.', x, y, w, th.border) + 8
-            if m.mud then
-                local sv, sch = ui.toggle('…de arenas movedizas (Desierto)', m.mud == 'sand', x, y, w)
-                y = y + 28
-                if sch then pushUndo(); m.mud = sv and 'sand' or true; markDirty() end
-                y = y + ui.hint('La misma regla con el aspecto del Desierto; los pilares se ven como columnas en ruinas.', x, y, w, th.border) + 8
-                local nv, nch = ui.toggle('…de nieve honda (Taiga)', m.mud == 'snow', x, y, w)
-                y = y + 28
-                if nch then pushUndo(); m.mud = nv and 'snow' or true; markDirty() end
-                y = y + ui.hint('La misma regla con el aspecto de la Taiga; los pilares se ven como pinos.', x, y, w, th.border) + 8
-                local iv, ich = ui.toggle('…mar helado (Tundra)', m.mud == 'ice', x, y, w)
-                y = y + 28
-                if ich then pushUndo(); m.mud = iv and 'ice' or true; markDirty() end
-                y = y + ui.hint('No atrapa: congela en un bloque de hielo; los pilares se ven de hielo.', x, y, w, th.border) + 8
-                local ev, ech = ui.toggle('…mar con olas (Océano)', m.mud == 'sea', x, y, w)
-                y = y + 28
-                if ech then pushUndo(); m.mud = ev and 'sea' or true; markDirty() end
-                y = y + ui.hint('Atrapa como el lodo y hunde más deprisa; los oleajes lo suben y lo bajan. Los pilares se ven de roca.', x, y, w, th.border) + 8
-            end
-        end
     end
     y = y + 2
     y, open = ui.section('lvl:summary', 'Resumen', x, y, w)
@@ -625,7 +799,7 @@ local function drawLevelTab(x, y, w)
         for _, c in ipairs(ET.CATEGORIES) do
             if byCat[c.id] then lines[#lines+1] = string.format('%s: %d', c.id, byCat[c.id]) end
         end
-        lines[#lines+1] = string.format('Decoraciones: %d  ·  Vents: %d  ·  Zonas de jefe: %d', #m.foliage, #m.vents, #m.bossZones)
+        lines[#lines+1] = string.format('Decoraciones: %d  ·  Respiraderos: %d  ·  Zonas de jefe: %d', #m.foliage, #m.vents, #m.bossZones)
         for _, l in ipairs(lines) do ui.text(l, x, y, th.muted, ui.fontSm, w); y = y + 17 end
         y = y + 6
     end
@@ -646,10 +820,8 @@ local function drawWarningsTab(x, y, w)
         ui.rect(x, y, 3, hgt, col, 1)
         ui.text(wn[2], x + 12, y + 5, th.text, ui.fontSm, w - 18)
         if hov and wn[3] and ui.state.pressed then
-            Editor.setPlane('front')              -- (las entidades solo están delante)
-            E.layer, E.tool.entities, E.selected = 'entities', 'select', wn[3]
-            E.rightTab = 'sel'
-            Editor.centerOn(wn[3].col, wn[3].row)
+            local at = wn[3].cell
+            if at then Editor.centerOn(at[1], at[2]) else Editor.focus(wn[3]) end
             ui.state.consumed = true
         end
         y = y + hgt + 6
@@ -657,8 +829,18 @@ local function drawWarningsTab(x, y, w)
     return y
 end
 
+-- Elegir una entidad y llevar la vista a ella (Avisos, lista de jefes de una zona)
+function Editor.focus(e)
+    Editor.setPlane('front')                      -- (las entidades solo están delante)
+    Editor.setTool('select')
+    Sel.set({ { kind = 'entity', ref = e } })
+    E.rightTab = 'sel'
+    Editor.centerOn(e.col, e.row)
+end
+
 local function selectionKey()
-    return tostring(E.selected) .. tostring(E.selDeco) .. tostring(E.selZone) .. tostring(E.selVent) .. tostring(E.selSwitch)
+    local it = E.sel[1]
+    return #E.sel .. (it and (it.kind .. tostring(it.ref or (it.c or 0) * 65536 + (it.r or 0))) or '')
 end
 
 local function drawRightPanel()
@@ -672,7 +854,7 @@ local function drawRightPanel()
     local key = selectionKey()
     if key ~= E.lastSelKey then
         E.lastSelKey = key
-        if E.selected or E.selDeco or E.selZone or E.selVent or E.selSwitch then E.rightTab = 'sel' end
+        if E.sel[1] and not (E.stroke and E.stroke.move) then E.rightTab = 'sel' end
     end
     E.rightTab = E.rightTab or 'sel'
     local ws = E.warnings or {}
@@ -702,14 +884,19 @@ local function drawStatus()
     ui.rect(0, sh - STATUS, sw, STATUS, th.panel, 0)
     ui.rect(0, sh - STATUS, sw, 1, th.border, 0)
     local bg = E.plane == 'bg'
-    local parts = { (bg and 'FONDO › ' or '') .. layerDef(E.layer).label .. ' › ' .. TOOLS[E.tool[E.layer]].label }
+    local paints = ({ brush = true, rect = true, line = true, fill = true })[E.tool]
+    local parts = { (bg and 'FONDO › ' or '') .. TOOL_BY_ID[E.tool].label .. (paints and (': ' .. Brush.label()) or '') }
     if E.hover then
         parts[#parts+1] = string.format('col %d, fila %d', E.hover.c, E.hover.r)
         local raw = bg and E.model:getBg(E.hover.c, E.hover.r) or E.model:get(E.hover.c, E.hover.r)
-        if raw then parts[#parts+1] = (bg and raw == 0) and 'vacío (fondo)' or TT.get(Codec.id(raw)).label end
+        if raw then
+            local names = {}
+            for _, it in ipairs(Things.at(E.hover.c, E.hover.r, E.hover.sub, E.hover.wx, E.hover.wy, true)) do names[#names + 1] = Things.label(it) end
+            parts[#parts+1] = #names > 0 and table.concat(names, ' + ') or 'vacío'
+        end
     end
     parts[#parts+1] = string.format('%d×%d', E.model.width, E.model.height)
-    parts[#parts+1] = #E.model.entities .. ' entidades'
+    parts[#parts+1] = (#E.sel > 0) and (#E.sel .. (#E.sel == 1 and ' seleccionada' or ' seleccionadas')) or (#E.model.entities .. ' objetos')
     ui.text(table.concat(parts, '     '), 10, sh - STATUS + 6, th.muted, ui.fontSm)
     if E.msg and E.msgT > 0 then
         local c = (E.msgKind == 'error' and th.danger) or (E.msgKind == 'warn' and th.warn) or th.ok

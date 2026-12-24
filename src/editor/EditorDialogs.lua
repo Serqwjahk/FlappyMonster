@@ -6,6 +6,7 @@ local ui       = require 'src/editor/ui'
 local Model    = require 'src/editor/EditorModel'
 
 return function(E, P)
+local Sel = P.Sel
 local th, Editor, LEVELS_DIR, msg, setModel, save = P.th, P.Editor, P.LEVELS_DIR, P.msg, P.setModel, P.save
 
 -- ── Diálogos ──────────────────────────────────────────────────────────────────
@@ -17,13 +18,15 @@ local function drawModal()
     love.graphics.rectangle('fill', 0, 0, sw, sh)
     local w, h = 460, 200
     if md.kind == 'open' then w, h = math.min(sw - 80, 660), math.min(sh - 80, 180 + #md.files * 34) end
-    if md.kind == 'help' then w, h = 720, 470 end
+    if md.kind == 'help' then w, h = 860, 610 end
+    if md.kind == 'texts' then w, h = math.min(sw - 60, 980), math.min(sh - 60, 620) end
     local x, y = (sw - w) / 2, (sh - h) / 2
     ui.rect(x, y, w, h, th.panel, 8)
     ui.rect(x, y, w, h, th.border, 8, 'line')
     local close = function() E.modal = nil end
 
-    if md.kind == 'confirm' then
+    if md.kind == 'texts' then Editor.drawTexts(md, x, y, w, h)
+    elseif md.kind == 'confirm' then
         ui.text('Atención', x + 20, y + 16, th.warn, ui.fontLg)
         ui.text(md.text, x + 20, y + 52, th.text, ui.font, w - 40)
         if ui.button('Descartar cambios', x + w - 290, y + h - 50, 160, 32, { textColor = th.danger }) then E.modal = nil; md.onYes() end
@@ -147,29 +150,32 @@ local function drawModal()
     elseif md.kind == 'help' then
         ui.text('Atajos de teclado', x + 20, y + 16, th.text, ui.fontLg)
         local cols = {
-            { 'Archivo', { { 'Ctrl+N', 'Nivel nuevo' }, { 'Ctrl+O', 'Abrir' }, { 'Ctrl+S', 'Guardar' },
-                           { 'Ctrl+Mayús+S', 'Guardar como' }, { 'V', 'Aspecto de una pared falsa (ratón encima)' }, { 'F5', 'Probar el nivel' }, { 'Mayús+F5', 'Probar desde el ratón' }, { 'F10', 'Volver al editor (probando)' } } },
-            { 'Edición', { { 'Ctrl+Z / Ctrl+Y', 'Deshacer / rehacer' }, { 'Ctrl+D', 'Duplicar la entidad' },
-                           { 'Supr', 'Eliminar la selección' }, { 'Esc', 'Quitar la selección' },
-                           { 'X', 'Girar pincho / cambiar versión' }, { 'Clic derecho', 'Borrar' } } },
-            { 'Capas y herramientas', { { '1 … 7', 'Cambiar de capa' }, { 'B R L F I E', 'Pincel, rect., línea, relleno…' },
-                           { 'V', 'Seleccionar' }, { 'S O Z', 'Inicio, vent, zona de jefe' },
-                           { 'P', 'Plano: Delante / Fondo (bloques y decoración detrás)' } } },
-            { 'Vista', { { 'Rueda', 'Zoom' }, { '+ / − / 0', 'Acercar / alejar / 100%' },
-                         { 'Clic central', 'Mover la vista' }, { 'Espacio + arrastrar', 'Mover la vista' },
-                         { 'Flechas', 'Mover la vista' }, { 'G / H', 'Rejilla / rutas' } } },
+            { 'Herramientas', { { 'V', 'Seleccionar' }, { 'B  R  L  F', 'Pincel, rectángulo, línea, relleno' }, { 'E / clic der.', 'Borrar' },
+                                { 'I / Alt+clic', 'Copiar lo que hay bajo el ratón' }, { 'K', 'Conectar Activadores' }, { '1 … 9', 'Barra rápida (Ctrl: fijar)' },
+                                { '/', 'Buscar en la paleta' } } },
+            { 'Lo elegido en la paleta', { { 'M', 'Mini: un cuarto de casilla' }, { 'T', 'Falso: se ve, pero no está' }, { 'X', 'Girar / cambiar de versión' },
+                                           { 'P', 'Plano: Delante / Fondo' } } },
+            { 'Archivo y prueba', { { 'Ctrl+N / O', 'Nuevo / abrir' }, { 'Ctrl+S', 'Guardar (Mayús: como…)' }, { 'F5', 'Probar el nivel' },
+                                    { 'Mayús+F5', 'Probar desde el ratón' }, { 'F10', 'Volver al editor (probando)' } } },
+            { 'Selección', { { 'Arrastrar', 'Mover / recuadro para varias' }, { 'Mayús+clic', 'Añadir o quitar' }, { 'Doble clic', 'Bloques iguales que se tocan' },
+                             { 'Clic otra vez', 'Lo que hay debajo' }, { 'Ctrl+A', 'Todo' }, { 'Ctrl+C / X / V', 'Copiar / cortar / pegar' }, { 'Ctrl+D', 'Duplicar' },
+                             { 'Flechas', 'Empujar una casilla' }, { 'Supr', 'Eliminar' }, { 'Esc', 'Cancelar / soltar la selección' } } },
+            { 'Vista', { { 'Rueda', 'Zoom' }, { '+ / − / 0', 'Acercar / alejar / 100%' }, { 'Inicio', 'Ver el nivel entero' }, { 'W A S D', 'Mover la vista (y flechas)' },
+                         { 'Espacio+arrastrar', 'Mover la vista (o botón central)' }, { 'G / H / N', 'Rejilla / rutas / minimapa' }, { 'Ctrl+Z / Y', 'Deshacer / rehacer' } } },
         }
         local cw = (w - 60) / 2
+        local ys = { y + 52, y + 52 }
         for i, c in ipairs(cols) do
-            local cx = x + 20 + ((i - 1) % 2) * (cw + 20)
-            local cy = y + 56 + math.floor((i - 1) / 2) * 190
-            ui.text(c[1]:upper(), cx, cy, th.accent, ui.fontSm); cy = cy + 20
+            local col = i <= 3 and 1 or 2
+            local cx, cy = x + 20 + (col - 1) * (cw + 20), ys[col]
+            ui.text(c[1], cx, cy, th.accent, ui.fontSm); cy = cy + 18
             for _, k in ipairs(c[2]) do
-                ui.rect(cx, cy, 130, 22, th.bg, 4)
-                ui.text(k[1], cx, cy + 4, th.text, ui.fontSm, 130, 'center')
-                ui.text(k[2], cx + 140, cy + 4, th.muted, ui.fontSm, cw - 140)
-                cy = cy + 26
+                ui.rect(cx, cy, 130, 21, th.bg, 4)
+                ui.text(k[1], cx, cy + 3, th.text, ui.fontSm, 130, 'center')
+                ui.text(k[2], cx + 140, cy + 3, th.muted, ui.fontSm, cw - 140)
+                cy = cy + 24
             end
+            ys[col] = cy + 12
         end
         if ui.button('Cerrar', x + w - 120, y + h - 46, 100, 30) then close() end
     elseif md.kind == 'new' then
@@ -203,13 +209,14 @@ end
 -- bloque al objeto (al centro de su área si la tiene; roja si no existe)
 function Editor.drawLinks(camX, camY, t, zoom)
     local m = E.model
+    local swSel = Sel.switch()
     local byId = {}
     for _, f in ipairs(m:activatables()) do byId[tonumber(f.props.id) or 1] = f end
     love.graphics.setLineWidth(2 / zoom)
     for _, l in ipairs(m.links or {}) do
         local x0, y0 = (l.col - 0.5) * t - camX, (l.row - 0.5) * t - camY
         local f = byId[l.to]
-        local sel = E.selSwitch and E.selSwitch.c == l.col and E.selSwitch.r == l.row
+        local sel = swSel and swSel.c == l.col and swSel.r == l.row
         if f then
             local cr = type(f.props.corner) == 'table' and f.props.corner or { col = f.col, row = f.row }
             local x1 = ((f.col - 1) + cr.col) / 2 * t - camX
@@ -229,13 +236,13 @@ function Editor.drawLinks(camX, camY, t, zoom)
         love.graphics.print('#' .. l.to, x0 - t / 2 + 4, y0 - t / 2 + 2, 0, 1 / zoom, 1 / zoom)
     end
     -- Bloques ON/OFF → su activador (cian: conectado; tenue: el más cercano)
-    if E.layer == 'tiles' and E.tool.tiles == 'link' then
+    if E.tool == 'link' then
         for rr = 1, m.height do
             for cc = 1, m.width do
                 if m:isSwitchBlock(cc, rr) then
                     local src, implicit = m:blockSource(cc, rr)
                     if src then
-                        local sel = E.selSwitch and E.selSwitch.c == src[1] and E.selSwitch.r == src[2]
+                        local sel = swSel and swSel.c == src[1] and swSel.r == src[2]
                         love.graphics.setColor(0.3, 0.9, 1, implicit and 0.25 or (sel and 0.95 or 0.6))
                         love.graphics.line((cc - 0.5) * t - camX, (rr - 0.5) * t - camY, (src[1] - 0.5) * t - camX, (src[2] - 0.5) * t - camY)
                     end
@@ -243,9 +250,9 @@ function Editor.drawLinks(camX, camY, t, zoom)
             end
         end
     end
-    if E.selSwitch and E.layer == 'tiles' then
+    if swSel then
         love.graphics.setColor(th.warn[1], th.warn[2], th.warn[3], 1)
-        love.graphics.rectangle('line', (E.selSwitch.c - 1) * t - camX, (E.selSwitch.r - 1) * t - camY, t, t)
+        love.graphics.rectangle('line', (swSel.c - 1) * t - camX, (swSel.r - 1) * t - camY, t, t)
     end
     love.graphics.setLineWidth(1)
     love.graphics.setColor(1, 1, 1, 1)
@@ -255,7 +262,7 @@ function Editor.drawZones(camX, camY, t, zoom)
     local m = E.model
     love.graphics.setFont(ui.fontSm)
     for _, z in ipairs(m.bossZones) do
-        local sel = (z == E.selZone)
+        local sel = Sel.find({ kind = 'zone', ref = z }) ~= nil
         local x, y, w, h = (z.col - 1) * t - camX, (z.row - 1) * t - camY, z.w * t, z.h * t
         love.graphics.setColor(1, 0.2, 0.25, sel and 0.16 or 0.09)
         love.graphics.rectangle('fill', x, y, w, h)

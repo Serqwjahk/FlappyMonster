@@ -144,7 +144,8 @@ return {
     defaults = { movement = 'static' },
     hide = 'all',
     props = {
-        { key = 'text', kind = 'text', label = 'Texto (clave de traducción)', group = 'Cartel', default = 'tut.missing',
+        { key = 'text', kind = 'text', lang = true, label = 'Texto (clave de traducción)', group = 'Cartel', default = 'tut.missing',
+          -- (`lang`: el editor de niveles lo elige y lo escribe en la hoja — src/editor/EditorTexts.lua —)
           help = 'Una fila de assets/lang/translations.csv (p. ej. tut.run); {jump}, {run}, {crouch}, {grab}, {light} = los botones' },
         { key = 'radius', kind = 'int', label = 'Se lee a (casillas)', group = 'Cartel', default = 3, min = 1, max = 10, step = 1 },
         { key = 'solo', kind = 'bool', label = 'Solo en un jugador', group = 'Cartel', default = false,

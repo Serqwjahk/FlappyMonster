@@ -3,7 +3,7 @@
 -- combinan"). Solo dibujo: la colisión no cambia (no tienen). Por cada GRUPO de paredes falsas (las que se tocan):
 --   · AUTO (por defecto): se ve como el bloque sólido de verdad que más lo rodea (ladrillo del templo, nieve, basalto…);
 --     así los niveles que ya las usan combinan sin tocarlos. Sin vecinos sólidos: piedra, como antes.
---   · ELEGIDO en el editor (tecla V sobre una pared falsa: Auto → cada bloque sólido del catálogo): el nivel lo guarda en
+--   · ELEGIDO en el editor (T con un bloque de la paleta, o «Se ve como» al seleccionarla): el nivel lo guarda en
 --     `fakeLooks = { { col, row, look = '<nombre del tile>' } }` (una celda del grupo basta).
 -- level.fakeLook[r * 65536 + c] = el tile que se dibuja en su lugar (Level:getLookDef; LevelRender y las uniones de
 -- los bordes — TileTypes.joinsCell — lo miran, así un ladrillo de verdad y uno falso no dibujan borde entre ellos).

@@ -12,14 +12,7 @@ local Tiles    = require 'src/world/tiles/Tiles'
 local Entities = require 'src/world/entities/Entities'
 local Level    = require 'src/world/level/Level'
 local DT       = require('src/world/decorations/Decorations').types
-local Clip     = require 'src/ui/Clip'
-local SpikeSkins = require 'src/world/level/SpikeSkins'
-local Sky      = require 'src/fx/Sky'
-local BossZones = require 'src/world/systems/BossZones'
-local AutoScroll = require 'src/world/systems/AutoScroll'
-local Modes     = require 'src/world/modes/Modes'
 local Music     = require 'src/audio/Music'
-local SubTiles  = require 'src/world/level/SubTiles'
 
 local Codec, TT, ET, Props = Tiles.codec, Tiles.types, Entities.types, Entities.props
 local th = ui.theme
@@ -36,75 +29,50 @@ local LEVELS_DIR = 'assets/levels'
 local PLAYTEST   = 'editor_playtest.json'
 local T = function() return TILE_PX end
 
--- ── Capas y herramientas ──────────────────────────────────────────────────────
--- Una capa = qué se edita; cada una tiene sus herramientas (tecla entre
--- paréntesis) y una descripción que el panel enseña como ayuda.
-local LAYERS = {
-    { id='tiles',    label='Bloques',    tools={ 'brush', 'rect', 'line', 'fill', 'pick', 'link', 'erase' }, bg = true,
-      help='Terreno, plataformas, líquidos, peligros y meta.' },
-    { id='water',    label='Agua',       tools={ 'brush', 'rect', 'fill', 'erase' },
-      help='Llena celdas de agua. Se combina con cualquier bloque (una plataforma sumergida, por ejemplo). El bloque "Agua" sin nada más está en la capa Bloques.' },
-    { id='spikes',   label='Pinchos',    tools={ 'brush', 'erase' },
-      help='Pinchos en cuartos de casilla: haz clic en el cuarto donde lo quieras. Matan al tocarlos por la punta.' },
-    { id='entities', label='Entidades',  tools={ 'select', 'place', 'erase' },
-      help='Enemigos, jefes, trampas, mecanismos y objetos.' },
-    { id='deco',     label='Decoración', tools={ 'select', 'place', 'erase' }, bg = true,
-      help='Plantas y adornos: solo se ven, no afectan al juego.' },
-    { id='special',  label='Especial',   tools={ 'spawn', 'vent', 'boss', 'erase' },
-      help='Estructura del nivel: inicio del jugador, vents de oxígeno y zonas de jefe.' },
-    { id='mini',     label='Mini bloques', tools={ 'brush', 'pick', 'erase' },
-      help='Bloques de un cuarto de casilla (piedra, tierra, césped) en cualquiera de las 4 subceldas: para detalles y adornos. Sólidos para todos por defecto; desmarca "Sólido" para que sean solo decoración.' },
-}
+-- ── Herramientas ──────────────────────────────────────────────────────────────
+-- GENERALES: valen para cualquier cosa del nivel (EditorThings). Hasta la 0.6.58 había siete «capas» (Bloques, Agua,
+-- Pinchos, Entidades, Decoración, Especial, Mini bloques), cada una con su selección y su borrador (el usuario,
+-- 2026-12-24: «un verdadero buen editor tendría botones generales»; docs/design/level-editor-rework.md).
 local TOOLS = {
-    brush  = { label='Pincel',      key='b', help='Pinta casilla a casilla (arrastra). Clic derecho borra.' },
-    rect   = { label='Rectángulo',  key='r', help='Arrastra para rellenar un rectángulo.' },
-    line   = { label='Línea',       key='l', help='Arrastra para trazar una línea recta.' },
-    fill   = { label='Relleno',     key='f', help='Rellena la zona contigua del mismo tipo.' },
-    erase  = { label='Borrar',      key='e', help='Borra lo de esta capa (también con clic derecho).' },
-    pick   = { label='Cuentagotas', key='i', help='Copia a la paleta el bloque que hay bajo el cursor.' },
-    link   = { label='Conectar',    key='k', help='Clic en un bloque ON/OFF para elegir (a la derecha) a qué objetos está conectado (uno o varios: inundaciones, puertas...). Las conexiones se ven como líneas amarillas; al borrar el bloque se borra la suya.' },
-    select = { label='Seleccionar', key='v', help='Clic para seleccionar y editar sus propiedades; arrastra para moverlo. Las cajitas azules (rutas, puntos, esquinas) también se arrastran.' },
-    place  = { label='Colocar',     key='b', help='Coloca lo elegido en la paleta. Algunos objetos se pintan arrastrando.' },
-    spawn  = { label='Inicio',      key='s', help='Mueve el punto donde aparece el jugador (uno por nivel).' },
-    vent   = { label='Vent',        key='o', help='Coloca un vent de oxígeno en un cuarto de casilla (sus burbujas recargan el aire bajo el agua). Clic en uno para editarlo.' },
-    boss   = { label='Zona de jefe', key='z', help='Arrastra para crear una zona (clic = una pantalla, 20×11). Arrastra una zona para moverla o su esquina inferior derecha para cambiar su tamaño. La cámara se queda fija en ella y nadie sale hasta vencer al jefe.' },
+    { id='select', label='Seleccionar', short='Elegir', key='v', help='Clic en cualquier cosa: la elige y se edita a la derecha. Arrastra para moverla; arrastra desde un hueco para elegir varias. Mayús añade; doble clic en un bloque elige todos los iguales que toca; otro clic en el mismo sitio, lo que hay debajo.' },
+    { id='brush',  label='Pincel',      key='b', help='Pone lo elegido en la paleta (arrastra para seguir). Clic derecho borra. Alt + clic copia lo que haya bajo el ratón.' },
+    { id='rect',   label='Rectángulo',  short='Rect.', key='r', help='Arrastra para llenar un rectángulo con lo elegido. Con el clic derecho, lo vacía.' },
+    { id='line',   label='Línea',       key='l', help='Arrastra para trazar una línea recta con lo elegido.' },
+    { id='fill',   label='Relleno',     key='f', help='Cambia toda la zona seguida de casillas iguales (bloques y agua).' },
+    { id='erase',  label='Borrar',      key='e', help='Borra lo de más arriba, sea lo que sea. Al arrastrar solo borra más cosas de la misma clase que la primera: quitando bloques no te llevas a los enemigos.' },
+    { id='pick',   label='Cuentagotas', short='Copiar', key='i', help='Elige lo que hay bajo el ratón, con sus ajustes, para poner más igual. También Alt + clic con el pincel.' },
+    { id='link',   label='Conectar',    key='k', help='Clic en un Activador ON/OFF y luego en lo que mueve: una puerta, una inundación, Bloques ON/OFF… Otro clic en lo mismo lo desconecta.' },
 }
--- (`bg = true` en la capa: también se edita en el PLANO DE FONDO; `bgTools`: las herramientas que valen allí)
-local BG_NO_TOOL = { link = true }        -- (en el fondo no hay activadores ON/OFF que conectar)
-local function layerTools(l)
-    if E.plane ~= 'bg' then return l.tools end
-    local out = {}
-    for _, tn in ipairs(l.tools) do if not BG_NO_TOOL[tn] then out[#out+1] = tn end end
-    return out
-end
+local TOOL_BY_ID, TOOL_BY_KEY = {}, {}
+for _, t in ipairs(TOOLS) do TOOL_BY_ID[t.id], TOOL_BY_KEY[t.key] = t, t end
 local PLANE_HELP = 'Plano que se edita (P). Delante: el escenario del juego. Fondo: bloques y decoraciones detrás '
-    .. 'de todo, sin colisión, más oscuros y con la sombra de lo de delante (solo capas Bloques y Decoración; '
+    .. 'de todo, sin colisión, más oscuros y con la sombra de lo de delante (solo bloques y decoración; '
     .. 'lo de delante se ve translúcido).'
-local DIRS = { { 0, 'Arriba' }, { 1, 'Abajo' }, { 2, 'Izquierda' }, { 3, 'Derecha' } }
+local DIRS = { { 0, 'Arriba' }, { 1, 'Abajo' }, { 2, 'Izq.' }, { 3, 'Der.' } }
 local DIR_ARROW = { [0] = '^', [1] = 'v', [2] = '<', [3] = '>' }
 
-local function layerDef(id) for _, l in ipairs(LAYERS) do if l.id == id then return l end end end
 local function msg(s, kind) E.msg, E.msgKind, E.msgT = s, kind or 'ok', 4 end
 
+function Editor.setTool(id)
+    if id == 'link' and E.plane == 'bg' then return msg('En el plano de fondo no hay nada que conectar (P: volver a Delante)', 'warn') end
+    E.tool = id
+    if id ~= 'select' and id ~= 'link' then E.Sel.clear() end
+    if id ~= 'select' then E.paste = nil end
+end
+
 -- El PLANO que se edita: 'front' (delante, el de siempre) o 'bg' (el plano de fondo, src/world/level/BackPlane.lua).
--- En el fondo solo valen las capas Bloques y Decoración: al pasar a él desde otra, se va a Bloques.
+-- En el fondo solo hay bloques y decoración.
 function Editor.setPlane(p)
     if p == E.plane then return end
     E.plane = p
-    E.selected, E.selDeco, E.selSwitch = nil, nil, nil
+    E.Sel.clear()
     if p == 'bg' then
-        if not layerDef(E.layer).bg then E.layer = 'tiles' end
-        if BG_NO_TOOL[E.tool[E.layer]] then E.tool[E.layer] = 'brush' end
+        if E.tool == 'link' then E.tool = 'select' end
+        if E.pick.kind ~= 'block' and E.pick.kind ~= 'deco' then E.pick = { kind = 'block', id = TILE_SOLID } end
         msg('Editando el plano de FONDO (P: volver a Delante)')
     else
         msg('Editando el plano de delante')
     end
-end
-function Editor.setLayer(id)
-    if E.plane == 'bg' and not layerDef(id).bg then
-        return msg('En el plano de fondo solo hay Bloques y Decoración (P: volver a Delante)', 'warn')
-    end
-    E.layer = id
 end
 
 -- ── Utilidades ────────────────────────────────────────────────────────────────
@@ -253,17 +221,18 @@ local function undo()
     if #E.undo == 0 then return msg('Nada que deshacer', 'warn') end
     table.insert(E.redo, E.model:snapshot())
     E.model:restore(table.remove(E.undo))
-    E.selected, E.selDeco, E.selZone = nil, nil, nil; markDirty(); msg('Deshecho')
+    E.Sel.clear(); markDirty(); msg('Deshecho')
 end
 
 local function redo()
     if #E.redo == 0 then return msg('Nada que rehacer', 'warn') end
     table.insert(E.undo, E.model:snapshot())
     E.model:restore(table.remove(E.redo))
-    E.selected, E.selDeco, E.selZone = nil, nil, nil; markDirty(); msg('Rehecho')
+    E.Sel.clear(); markDirty(); msg('Rehecho')
 end
 
 local function rebuild()
+    local t0 = love.timer.getTime()
     local ok, lvl = pcall(E.model.buildLevel, E.model)
     if not ok then msg('Error al construir el nivel: ' .. tostring(lvl), 'error'); E.levelDirty = false; return end
     E.level = lvl
@@ -283,16 +252,19 @@ local function rebuild()
     end
     E.warnings = E.model:validate()
     E.levelDirty = false
+    E.mapDirty = true                                  -- (el minimapa)
+    E.rebuildCost, E.rebuiltAt = love.timer.getTime() - t0, love.timer.getTime()
 end
 
 local function setModel(m, path)
     E.model = m
     E.undo, E.redo = {}, {}
-    E.selected, E.selDeco, E.selZone = nil, nil, nil
+    E.stroke, E.paste = nil, nil
+    E.Sel.clear()
     E.unsaved = false
     E.levelDirty = true
     E.camX, E.camY, E.zoom = -40, -40, 0.75
-    E.newW, E.newH = m.width, m.height
+    E.newW, E.newH, E.newLeft, E.newTop = m.width, m.height, false, false
     rebuild()
     msg(path and ('Abierto ' .. path) or 'Nivel nuevo')
 end
@@ -387,6 +359,17 @@ end
 -- entre sesiones del editor (editor_prefs.json en la carpeta de guardado de LÖVE, nunca en el repo). Lo que no sea
 -- una opción que exista hoy (un mundo o un modo quitado) se ignora al leerlo.
 E.PREFS_FILE = 'editor_prefs.json'
+-- Preferencias sueltas del editor (música, barra rápida…), en el mismo archivo
+local function readPrefs()
+    local ok, d = pcall(function() return require('libs/json').decode(love.filesystem.read(E.PREFS_FILE)) end)
+    return ok and type(d) == 'table' and d or {}
+end
+function E.pref(key) return readPrefs()[key] end
+function E.setPref(key, value)
+    local d = readPrefs()
+    d[key] = value
+    pcall(love.filesystem.write, E.PREFS_FILE, require('libs/json').encode(d))
+end
 local openPrefs
 function E.openPrefs()
     if openPrefs then return openPrefs end
@@ -407,11 +390,8 @@ function E.saveOpenPrefs(filters, query)
     local p = E.openPrefs()
     p.filters = { world = filters.world, mode = filters.mode, boss = filters.boss }
     p.query = query or ''
-    local json = require 'libs/json'
-    local ok, d = pcall(function() return json.decode(love.filesystem.read(E.PREFS_FILE)) end)
-    d = ok and type(d) == 'table' and d or {}                    -- (conserva otras preferencias que haya)
-    d.open = { world = p.filters.world, mode = p.filters.mode, boss = p.filters.boss, query = p.query }
-    pcall(love.filesystem.write, E.PREFS_FILE, json.encode(d))
+    -- (conserva las demás preferencias)
+    E.setPref('open', { world = p.filters.world, mode = p.filters.mode, boss = p.filters.boss, query = p.query })
 end
 function E.forgetOpenPrefs() openPrefs = nil end                -- (el arnés: "otra sesión" relee el archivo)
 
@@ -493,18 +473,20 @@ local function startPlay(fromCursor)
         end
         E.model.playerStart = { c, r }
     end
-    Editor.previewMusic(nil)
+    Editor.silence()
     love.filesystem.write(PLAYTEST, E.model:encode())
     E.model.playerStart = start
     if not E.gameReady then G.load(E.gameArgs or {}); E.gameReady = true end
     if G.resize then G.resize(love.graphics.getDimensions()) end
     gStateMachine:change('adventure', { level = PLAYTEST, fromEditor = true })   -- (sin la tarjeta de presentación)
     E.mode = 'play'
+    E.soundReady = true                               -- (el juego ya cargó todos los sonidos)
 end
 
 local function stopPlay()
     if Sound then Sound.stopTracked('drowning'); Sound.stopMusic() end
     E.mode = 'edit'
+    Editor.ambient()
     msg('De vuelta en el editor')
 end
 
@@ -515,64 +497,67 @@ function Editor.centerOn(c, r)
     E.camY = (r - 0.5) * T() - ch / 2 / E.zoom
 end
 
-function Editor.deleteSelected()
-    if E.layer == 'deco' and E.selDeco then
-        for i, x in ipairs(E.model.foliage) do
-            if x == E.selDeco then pushUndo(); table.remove(E.model.foliage, i); break end
-        end
-        E.selDeco = nil; markDirty()
-        return
-    end
-    local e = E.selected
-    if not e then return end
-    for i, x in ipairs(E.model.entities) do
-        if x == e then pushUndo(); table.remove(E.model.entities, i); break end
-    end
-    E.selected = nil; markDirty()
+-- Ver el nivel entero
+function Editor.fitAll()
+    local _, _, cw, ch = canvasRect()
+    local w, h = E.model.width * T(), E.model.height * T()
+    E.zoom = math.max(0.05, math.min(1, math.min((cw - 40) / w, (ch - 120) / h)))
+    E.camX, E.camY = w / 2 - cw / 2 / E.zoom, h / 2 - (ch - 60) / 2 / E.zoom
 end
 
-function Editor.duplicate()
-    local e = E.selected
-    if not e then return end
-    pushUndo()
-    local d = Model.deepcopy(e)
-    d.col = math.min(E.model.width, d.col + 1)
-    if d.props.patrol then d.props.patrol.left = d.props.patrol.left + 1; d.props.patrol.right = d.props.patrol.right + 1 end
-    table.insert(E.model.entities, d)
-    E.selected = d; markDirty()
+-- ── Música ────────────────────────────────────────────────────────────────────
+-- Mientras se edita suena la del menú, bajita (botón de la nota, se recuerda); escuchar una pista del catálogo la
+-- sustituye, y al parar vuelve. Los sonidos se cargan enteros solo al escuchar o probar: para el menú, solo su pista.
+local AMBIENT, AMBIENT_VOL = 'menus', 0.45
+function Editor.silence()
+    if Sound and (E.soundReady or E.ambientReady) then Sound.stopMusic() end
+    E.preview, E.ambientOn = nil, false
 end
-
--- Escuchar una música del catálogo en el editor (nil = parar). Los sonidos
--- se cargan la primera vez (el editor no los necesita hasta entonces).
+function Editor.ambient()
+    if not Sound or not E.musicOn or E.preview or E.mode == 'play' then return end
+    if not E.soundReady and not E.ambientReady then Sound.loadTrack(Music.get(AMBIENT)); E.ambientReady = true end
+    Sound.playMusic(AMBIENT, (Music.get(AMBIENT).volume or 1) * AMBIENT_VOL)
+    E.ambientOn = true
+end
+function Editor.toggleMusic()
+    E.musicOn = not E.musicOn
+    E.setPref('music', E.musicOn)
+    if E.musicOn then Editor.ambient() elseif not E.preview then Editor.silence() end
+end
+-- Escuchar una música del catálogo (nil = parar y volver a la del editor)
 function Editor.previewMusic(id)
-    if not Sound or (not id and not E.soundReady) then E.preview = nil; return end
+    Editor.silence()
+    if not Sound then return end
+    if not id then return Editor.ambient() end
     if not E.soundReady then Sound.load(); E.soundReady = true end
-    if id then Sound.playMusic(id) else Sound.stopMusic() end
+    Sound.playMusic(id)
     E.preview = id
 end
 
--- Siguiente versión (dirección...) de la entidad seleccionada o, si no hay,
--- de lo elegido en la paleta
-function Editor.cycleVariant()
-    local e = E.selected
-    local vs = e and ET.variantsOf(e.type)
-    if vs then
-        for i, n in ipairs(vs) do
-            if n == e.type then pushUndo(); e.type = vs[i % #vs + 1]; markDirty(); break end
-        end
-        return
-    end
-    vs = ET.variantsOf(E.palette.entities)
-    if vs then
-        for i, n in ipairs(vs) do
-            if n == E.palette.entities then
-                E.palette.entities = vs[i % #vs + 1]
-                E.variantPick = E.variantPick or {}
-                E.variantPick[ET.get(E.palette.entities).variant.group] = E.palette.entities
-                break
+-- X: girar o cambiar de versión lo elegido en el mapa o, si no hay nada, lo de la paleta
+function Editor.rotate()
+    local function nextOf(vs, cur) for i, n in ipairs(vs) do if n == cur then return vs[i % #vs + 1] end end end
+    if #E.sel > 0 then
+        local before, n = E.model:snapshot(), 0
+        for _, it in ipairs(E.sel) do
+            if it.kind == 'entity' then
+                local vs = ET.variantsOf(it.ref.type)
+                if vs then it.ref.type = nextOf(vs, it.ref.type); n = n + 1 end
+            elseif it.kind == 'spike' then
+                local cell = E.model:cell(it.c, it.r)
+                E.model:placeSpike(it.c, it.r, it.sub, (cell.spikes[it.sub] + 1) % 4, cell.block == E.model.FAKE_SPIKE_BASE); n = n + 1
             end
         end
+        if n == 0 then return msg('Nada de lo elegido se puede girar', 'warn') end
+        table.insert(E.undo, before); E.redo = {}
+        return markDirty()
     end
+    if E.pick.kind == 'spike' then E.spikeDir = (E.spikeDir + 1) % 4; return end
+    local vs = E.pick.kind == 'entity' and ET.variantsOf(E.pick.id)
+    if not vs then return msg(E.Brush.label() .. ' no se gira ni tiene versiones', 'warn') end
+    local n = nextOf(vs, E.pick.id)
+    E.variantPick[ET.get(n).variant.group] = n
+    E.pick = { kind = 'entity', id = n, props = E.pick.props }
 end
 
 -- ── Bucle del editor ──────────────────────────────────────────────────────────
@@ -586,16 +571,19 @@ function Editor.load(args, levelArg)
                         { resizable = true, vsync = 1, minwidth = 1100, minheight = 640 })
     E.gameArgs = args
     E.mode = 'edit'
-    E.layer = 'tiles'
     E.plane = 'front'
-    E.tool = { tiles='brush', water='brush', spikes='brush', entities='select', deco='place', special='spawn', mini='brush' }
-    E.selZone = nil
-    E.selDeco = nil
-    E.palette = { tiles = TILE_SOLID, entities = ET.list[1] and ET.list[1].name, deco = DT.list[1] and DT.list[1].name,
-                  mini = SubTiles.KINDS[1] }
-    E.miniSolid = true
-    E.spikeDir = 0
-    E.search, E.variantPick, E.rightTab = {}, {}, 'sel'
+    E.tool = 'brush'
+    E.pick = { kind = 'block', id = TILE_SOLID }       -- lo elegido en la paleta (EditorBrush)
+    E.mini, E.fake, E.spikeDir = false, false, 0
+    E.filter = {}                                      -- «Actúa sobre»: { terrain / objects / deco = false } = no tocar
+    E.tab, E.search, E.variantPick, E.rightTab = 'all', '', {}, 'sel'
+    E.sel = {}
+    -- (lo que casi nunca se toca, plegado)
+    ui.collapsed = { Espejo = true, Nivel = true, ['Reaparición'] = true, ['Caída desde el techo'] = true }
+    Editor.loadHotbar()
+    E.minimap = E.pref('minimap') ~= false
+    E.musicOn = E.pref('music') ~= false
+    if not os.getenv('FM_TEST') then Editor.ambient() end      -- (los arneses, en silencio)
     E.grid, E.showRoutes = true, true
     E.msgT = 0
     local path = levelArg or 'assets/levels/nivel01.json'
@@ -605,19 +593,24 @@ function Editor.load(args, levelArg)
 end
 
 function Editor.update(dt)
-    if E.levelDirty then rebuild() end
-    if E.soundReady and Sound then Sound.update(dt) end       -- (música de prueba: intro → bucle)
+    -- (arrastrando en un nivel grande, como mucho un cuarto del tiempo se va en rehacerlo: el trazo sigue al ratón)
+    if E.levelDirty and not (E.stroke and (E.rebuildCost or 0) > 0.012 and love.timer.getTime() - (E.rebuiltAt or 0) < E.rebuildCost * 4) then rebuild() end
+    if (E.soundReady or E.ambientReady) and Sound then Sound.update(dt) end       -- (música de prueba: intro → bucle)
     if E.level then E.level:update(dt); E.level:updateFoliage(dt) end
     if E.msgT > 0 then E.msgT = E.msgT - dt end
     E.autosaveTick(dt)
 
     -- Desplazamiento con teclado
     if not ui.hasFocus() and not E.modal then
+        -- (WASD siempre; las flechas, si no hay nada elegido: si lo hay, lo empujan)
         local sp = 700 * dt / E.zoom
-        if love.keyboard.isDown('left')  then E.camX = E.camX - sp end
-        if love.keyboard.isDown('right') then E.camX = E.camX + sp end
-        if love.keyboard.isDown('up')    then E.camY = E.camY - sp end
-        if love.keyboard.isDown('down')  then E.camY = E.camY + sp end
+        local free = #E.sel == 0
+        local ctrl = love.keyboard.isDown('lctrl', 'rctrl', 'lgui', 'rgui')
+        local function held(arrow, letter) return (free and love.keyboard.isDown(arrow)) or (not ctrl and love.keyboard.isDown(letter)) end
+        if held('left', 'a')  then E.camX = E.camX - sp end
+        if held('right', 'd') then E.camX = E.camX + sp end
+        if held('up', 'w')    then E.camY = E.camY - sp end
+        if held('down', 's')  then E.camY = E.camY + sp end
     end
     -- Arrastre del lienzo / pintura
     if E.pan then
@@ -632,12 +625,19 @@ end
 function Editor.draw()
     ui.beginFrame()
     love.graphics.clear(th.bg)
+    -- (con un diálogo abierto, lo de detrás se ve pero no recibe nada)
+    local modal = E.modal
+    if modal then ui.block() end
     drawCanvas()
+    Editor.drawHints()
+    Editor.drawHotbar()
+    Editor.drawMinimap()
     drawTopBar()
     drawLeftPanel()
     drawRightPanel()
     drawStatus()
-    drawModal()
+    if modal then ui.unblock() end
+    if E.modal == modal then drawModal() end              -- (el que se acaba de abrir, desde el fotograma siguiente)
     ui.drawTooltip()
     E.uiConsumed = ui.state.consumed
     ui.endFrame()
@@ -645,12 +645,19 @@ end
 
 local function overCanvas(x, y)
     local cx, cy, cw, ch = canvasRect()
-    return x >= cx and y >= cy and x < cx + cw and y < cy + ch and not E.modal
+    if E.modal or x < cx or y < cy or x >= cx + cw or y >= cy + ch then return false end
+    for _, r in pairs({ E.hudHotbar or false, E.hudMinimap or false }) do
+        if r and x >= r[1] and y >= r[2] and x < r[1] + r[3] and y < r[2] + r[4] then return false end
+    end
+    return true
 end
+P.overCanvas = overCanvas
 
 function Editor.mousepressed(x, y, b)
     ui.mousepressed(b)
     if not overCanvas(x, y) then return end
+    ui.state.focus = nil
+    if E.stroke then return end                       -- (un segundo botón a mitad de un trazo)
     if b == 3 or (b == 1 and love.keyboard.isDown('space')) then
         E.pan = { mx = x, my = y, camX = E.camX, camY = E.camY }
     elseif b == 1 and E.rightTab == 'level' and love.keyboard.isDown('lalt', 'ralt') then
@@ -674,7 +681,7 @@ function Editor.wheelmoved(dx, dy)
     local mx, my = love.mouse.getPosition()
     if overCanvas(mx, my) then
         local wx, wy = screenToWorld(mx, my)
-        E.zoom = math.max(0.25, math.min(3, E.zoom * (dy > 0 and 1.15 or 1 / 1.15)))
+        E.zoom = math.max(0.1, math.min(3, E.zoom * (dy > 0 and 1.15 or 1 / 1.15)))
         local cx, cy = canvasRect()
         E.camX = wx - (mx - cx) / E.zoom
         E.camY = wy - (my - cy) / E.zoom
@@ -683,70 +690,65 @@ function Editor.wheelmoved(dx, dy)
     end
 end
 
-function Editor.textinput(t) ui.textinput(t) end
+-- (la tecla / abre el buscador: su propia letra no se escribe)
+function Editor.textinput(t)
+    if E.skipText then E.skipText = nil; if t == '/' then return end end
+    ui.textinput(t)
+end
 
 function Editor.keypressed(k)
     ui.keypressed(k)
     if E.modal then
-        if k == 'escape' then E.modal = nil; ui.state.focus = nil end
+        if k == 'escape' then
+            -- (con un texto a medio escribir, el primer Esc solo avisa)
+            if E.modal.dirty and not E.modal.escWarned then E.modal.escWarned = true; msg('Texto sin guardar: Esc otra vez para descartarlo', 'warn')
+            else E.modal = nil; ui.state.focus = nil end
+        end
         return
     end
     if ui.hasFocus() then return end
     local ctrl  = love.keyboard.isDown('lctrl', 'rctrl', 'lgui', 'rgui')
     local shift = love.keyboard.isDown('lshift', 'rshift')
+    local Sel = E.Sel
+    if E.stroke then if k == 'escape' then Editor.cancelStroke() end return end      -- (nada a mitad de un arrastre)
+    local n = tonumber(k)
     if ctrl then
         if k == 'z' then if shift then redo() else undo() end
         elseif k == 'y' then redo()
         elseif k == 's' then if shift then E.modal = { kind = 'saveas', name = E.model.name } else save() end
         elseif k == 'o' then guardUnsaved(function() E.modal = { kind = 'open', files = listLevels() } end)
         elseif k == 'n' then guardUnsaved(function() E.modal = { kind = 'new', w = 30, h = 15 } end)
-        elseif k == 'd' then Editor.duplicate() end
+        elseif k == 'a' then Editor.setTool('select'); Sel.all()
+        elseif k == 'c' then Sel.copy()
+        elseif k == 'x' then Sel.cut()
+        elseif k == 'v' then if E.clip then Editor.setTool('select') end; Sel.startPaste()
+        elseif k == 'd' then Sel.duplicate()
+        elseif n and n >= 1 and n <= 9 then Editor.pinSlot(n) end
         return
     end
-    local n = tonumber(k)
-    if n and LAYERS[n] then Editor.setLayer(LAYERS[n].id); return end
-    for _, tn in ipairs(layerTools(layerDef(E.layer))) do
-        if TOOLS[tn].key == k then E.tool[E.layer] = tn; return end
-    end
-    if k == 'v' then Editor.cycleFakeLook(love.mouse.getPosition()); return end     -- (el aspecto de una pared falsa)
+    if n and n >= 1 and n <= 9 and #k == 1 then return Editor.useSlot(n) end
+    if TOOL_BY_KEY[k] then return Editor.setTool(TOOL_BY_KEY[k].id) end
     if k == 'g' then E.grid = not E.grid
     elseif k == 'p' then Editor.setPlane(E.plane == 'bg' and 'front' or 'bg')
     elseif k == 'h' then E.showRoutes = not E.showRoutes
-    elseif k == 'x' then
-        if E.layer == 'entities' then Editor.cycleVariant() else E.spikeDir = (E.spikeDir + 1) % 4 end
+    elseif k == 'n' then E.minimap = not E.minimap; E.setPref('minimap', E.minimap)
+    elseif k == 'x' then Editor.rotate()
+    elseif k == 'm' then Editor.toggleMini()
+    elseif k == 't' then Editor.toggleFake()
+    elseif k == '/' or k == 'kp/' then ui.state.focus = 'search'; E.skipText = true
     elseif k == 'f1' then E.modal = { kind = 'help' }
-    elseif k == 'delete' or k == 'backspace' then Editor.deleteSelected()
-    elseif k == 'escape' then E.selected = nil; E.selDeco = nil
-    elseif k == 'f5' then startPlay(love.keyboard.isDown('lshift', 'rshift'))
-    elseif k == '=' or k == 'kp+' then E.zoom = math.min(3, E.zoom * 1.25)
-    elseif k == '-' or k == 'kp-' then E.zoom = math.max(0.25, E.zoom / 1.25)
-    elseif k == '0' then E.zoom = 1 end
-end
-
--- PAREDES FALSAS: V sobre una cambia el aspecto de todo su grupo: Auto (el bloque que la rodea) → cada bloque sólido
--- del catálogo → Auto (src/world/level/FakeLooks.lua; se guarda en el nivel: fakeLooks)
-function Editor.cycleFakeLook(mx, my)
-    local FakeLooks = require 'src/world/level/FakeLooks'
-    local c, r = worldToCell(screenToWorld(mx, my))
-    local cells = E.level and FakeLooks.groupAt(E.level, c, r)
-    if not cells then return msg('V: pon el ratón sobre una pared falsa para cambiar su aspecto', 'warn') end
-    local inGroup = {}
-    for _, k in ipairs(cells) do inGroup[k] = true end
-    local m = E.model
-    local cur = 'auto'
-    for _, e in ipairs(m.fakeLooks or {}) do if inGroup[e.row * 65536 + e.col] then cur = e.look end end
-    local opts = { 'auto' }
-    for _, n in ipairs(FakeLooks.choices()) do opts[#opts + 1] = n end
-    local nextLook = opts[1]
-    for i, o in ipairs(opts) do if o == cur then nextLook = opts[i % #opts + 1] end end
-    pushUndo()
-    local keep = {}
-    for _, e in ipairs(m.fakeLooks or {}) do if not inGroup[e.row * 65536 + e.col] then keep[#keep + 1] = e end end
-    if nextLook ~= 'auto' then keep[#keep + 1] = { col = c, row = r, look = nextLook } end
-    m.fakeLooks = keep
-    markDirty()
-    local label = nextLook == 'auto' and 'Auto (como lo que la rodea)' or (TT.byName[nextLook] and TT.byName[nextLook].label or nextLook)
-    msg('Pared falsa: aspecto ' .. label)
+    elseif k == 'delete' or k == 'backspace' then Sel.delete()
+    elseif k == 'escape' then
+        if E.paste then E.paste = nil elseif #E.sel > 0 then Sel.clear() else Editor.setTool('select') end
+    elseif #E.sel > 0 and k == 'left'  then Sel.nudge(-1, 0)
+    elseif #E.sel > 0 and k == 'right' then Sel.nudge(1, 0)
+    elseif #E.sel > 0 and k == 'up'    then Sel.nudge(0, -1)
+    elseif #E.sel > 0 and k == 'down'  then Sel.nudge(0, 1)
+    elseif k == 'f5' then startPlay(shift)
+    elseif k == '=' or k == '+' or k == 'kp+' then E.zoom = math.min(3, E.zoom * 1.25)
+    elseif k == '-' or k == 'kp-' then E.zoom = math.max(0.1, E.zoom / 1.25)
+    elseif k == '0' then E.zoom = 1
+    elseif k == 'home' then Editor.fitAll() end
 end
 
 -- Estado interno (para pruebas automatizadas y depuración)
@@ -817,15 +819,20 @@ end
 -- ── Partes (el resto de Editor.lua, por sistemas) ────────────────────
 P.TT = TT; P.ET = ET; P.Codec = Codec; P.th = th; P.Editor = Editor
 P.LEFT = LEFT; P.STATUS = STATUS; P.RIGHT = RIGHT; P.TOP = TOP; P.LEVELS_DIR = LEVELS_DIR
-P.T = T; P.LAYERS = LAYERS; P.TOOLS = TOOLS; P.DIRS = DIRS; P.DIR_ARROW = DIR_ARROW
-P.layerDef = layerDef; P.layerTools = layerTools; P.PLANE_HELP = PLANE_HELP; P.msg = msg; P.canvasRect = canvasRect; P.screenToWorld = screenToWorld; P.worldToCell = worldToCell
+P.T = T; P.TOOLS = TOOLS; P.TOOL_BY_ID = TOOL_BY_ID; P.DIRS = DIRS; P.DIR_ARROW = DIR_ARROW
+P.PLANE_HELP = PLANE_HELP; P.msg = msg; P.canvasRect = canvasRect; P.screenToWorld = screenToWorld; P.worldToCell = worldToCell
 P.lineCells = lineCells; P.img = img; P.drawEntThumb = drawEntThumb; P.drawTileThumb = drawTileThumb; P.drawDecoThumb = drawDecoThumb
 P.markDirty = markDirty; P.pushUndo = pushUndo; P.undo = undo; P.redo = redo; P.setModel = setModel
 P.listLevels = listLevels; P.guardUnsaved = guardUnsaved; P.save = save; P.startPlay = startPlay
+require('src/editor/EditorThings')(E, P)
+require('src/editor/EditorSelection')(E, P)
+require('src/editor/EditorBrush')(E, P)
 require('src/editor/EditorCanvas')(E, P)
 require('src/editor/EditorPalette')(E, P)
 require('src/editor/EditorInspector')(E, P)
 require('src/editor/EditorDialogs')(E, P)
+require('src/editor/EditorHud')(E, P)
+require('src/editor/EditorTexts')(E, P)
 canvasPress, canvasDrag, canvasRelease, drawCanvas, drawTopBar = P.canvasPress, P.canvasDrag, P.canvasRelease, P.drawCanvas, P.drawTopBar
 drawLeftPanel, drawRightPanel, drawStatus, drawModal = P.drawLeftPanel, P.drawRightPanel, P.drawStatus, P.drawModal
 

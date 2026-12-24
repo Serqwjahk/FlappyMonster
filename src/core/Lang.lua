@@ -106,6 +106,9 @@ local function loadAll()
     return tables
 end
 
+-- Vuelve a leer la hoja la próxima vez que se pida un texto (el editor de niveles la escribe: src/editor/LangSheet.lua)
+function Lang.reload() tables = nil end
+
 local function load(id)
     local t = loadAll()
     t[id] = t[id] or {}

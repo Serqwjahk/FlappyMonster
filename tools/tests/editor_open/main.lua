@@ -1,20 +1,22 @@
 -- tools/tests/editor_open — el editor de niveles real con el diálogo "Abrir
 -- nivel" (Ctrl+O): captura la lista arriba y tras bajar con las flechas
--- (<save>/editor_open_1.png, _2.png), cierra el diálogo y captura la capa
--- Mini bloques (tecla 7, _3.png) y la pestaña Nivel con "Fondo y clima" abierto
+-- (<save>/editor_open_1.png, _2.png), cierra el diálogo y captura el pincel de
+-- mini bloques (M, _3.png) y la pestaña Nivel con "Fondo y clima" abierto
 -- (_4.png); "Guardar como" con el nombre de un nivel existente avisa y solo guarda al segundo Guardar
--- (_saveas.png; la escritura se intercepta); la PALETA de la capa Entidades con la categoría Enemigos (_entidades.png
+-- (_saveas.png; la escritura se intercepta); la PALETA buscando «enemigos» (_entidades.png
 -- arriba, _entidades_2.png abajo:
 -- las miniaturas con dibujo propio — pez globo, piraña, topo, planta… — salían oscuras, 0.5.97); comprueba que no hay
 -- errores.
+-- EDIT=1: lo que hacen las herramientas GENERALES y la hoja de textos, sobre un nivel vacío (nada se escribe en el
+-- repo): ver los nombres de los casos en editCase().
 -- LINKS=1: abre links.json (un bloque ON/OFF conectado a una inundación),
--- elige Bloques → Conectar (K), hace clic en el bloque y captura el
+-- elige Conectar (K), hace clic en el bloque y captura el
 -- inspector y la línea de la conexión (_links.png).
 --
 -- PLAY=assets/levels/x.json: abre ese nivel en el editor, pulsa F5 (probar, como
 -- el usuario), mete al jugador en la zona de jefe y captura 1.5 s después de
 -- empezar la pelea (_play.png): lo que se ve jugando desde el editor.
--- Si el nivel no tiene zona de jefe: captura el editor en la capa Decoración (_play_ed.png) y el juego
+-- Si el nivel no tiene zona de jefe: captura el editor con la pestaña Decoración (_play_ed.png) y el juego
 -- quieto a los 0.5 / 1.2 / 2.0 / 2.8 / 3.8 s (_play_1.._5.png), p. ej. el hielo
 -- fino agrietándose bajo el jugador (tools/levelgen/arenas/hielo.json). AT=col,fila:
 -- pone ahí al jugador (ver cualquier parte de un nivel).
@@ -36,6 +38,7 @@ if LINKS then arg[#arg + 1] = 'links.json' end
 local PLAY = os.getenv('PLAY')
 if PLAY then arg[#arg + 1] = PLAY end
 local PLANE = os.getenv('PLANE')
+local EDIT = os.getenv('EDIT')           -- (las herramientas generales: editCase)
 local SAFETY = os.getenv('SAFETY')       -- (la copia de seguridad, los avisos al guardar y probar desde el ratón)
 if SAFETY then arg[#arg + 1] = 'assets/levels/nivel01.json' end
 if PLANE and not PLAY then arg[#arg + 1] = os.getenv('LEVEL') or 'assets/levels/nivel01.json' end
@@ -43,7 +46,7 @@ if PLANE and not PLAY then arg[#arg + 1] = os.getenv('LEVEL') or 'assets/levels/
 -- de Worlds.MEMBERS, con fondo de fortaleza, en la carpeta de guardado (se borra al acabar): su isla se adivina por el fondo
 local GUESS_LEVEL = 'assets/levels/zz_fondo_prueba.json'
 love.filesystem.remove('editor_prefs.json')
-if not (PLAY or LINKS or PLANE or SAFETY) then
+if not (PLAY or LINKS or PLANE or SAFETY or EDIT) then
     local json = require 'libs/json'
     local d = json.decode(love.filesystem.read('assets/levels/jardin_gummies.json'))
     d.name, d.name_en, d.background = 'Prueba por el fondo', 'Background guess test', 'fortress'
@@ -159,12 +162,12 @@ function planeCase()
     if frame == 11 then
         E.zoom = PL.zoom0
         key('p')
-        check('plano', E.plane == 'bg' and E.layer == 'tiles', 'P → plano ' .. tostring(E.plane) .. ', capa ' .. E.layer)
+        check('plano', E.plane == 'bg', 'P → plano ' .. tostring(E.plane))
         -- una casilla vacía en los dos planos, a la vista
         for r = 2, 8 do for c = 3, 16 do
             if not PL.c and m.bgTiles[r][c] == 0 and m.tiles[r][c] == TILE_EMPTY and m.bgTiles[r][c + 1] == 0 then PL.c, PL.r = c, r end
         end end
-        E.palette.tiles = TILE_SOLID; E.tool.tiles = 'brush'
+        E.pick = { kind = 'block', id = TILE_SOLID }; E.tool = 'brush'
         PL.undo0 = #E.undo
         clickCell(PL.c, PL.r)
         check('pintar', m.bgTiles[PL.r][PL.c] == Tiles.codec.encode(TILE_SOLID, false, nil) and m.tiles[PL.r][PL.c] == TILE_EMPTY,
@@ -172,39 +175,40 @@ function planeCase()
         -- uno que no puede ir al plano (líquido, peligro, activador...): no se pinta
         local bad
         for _, t in ipairs(Tiles.types.list) do if not bad and t.id ~= 0 and not t.editorHide and not BackPlane.allows(t) then bad = t end end
-        E.palette.tiles = bad.id
+        E.pick = { kind = 'block', id = bad.id }
         clickCell(PL.c + 1, PL.r)
         check('prohibido', m.bgTiles[PL.r][PL.c + 1] == 0 and m.tiles[PL.r][PL.c + 1] == TILE_EMPTY and tostring(E.msg):find('no puede') ~= nil,
               bad.label .. ' en el fondo: ' .. m.bgTiles[PL.r][PL.c + 1] .. ' · aviso: ' .. tostring(E.msg))
-        E.tool.tiles = 'pick'
+        E.pick = { kind = 'block', id = bad.id }; E.tool = 'pick'
         clickCell(PL.c, PL.r)
-        check('gotero', E.palette.tiles == TILE_SOLID, 'el cuentagotas copia el bloque del fondo: ' .. tostring(E.palette.tiles))
+        check('gotero', E.pick.id == TILE_SOLID and E.tool == 'brush', 'el cuentagotas copia el bloque del fondo: ' .. tostring(E.pick.id))
     end
     if frame == 12 then shot('plano_paleta') end       -- (la paleta de Bloques en el fondo: lo que no puede ir, apagado)
     if frame == 14 then
-        key('5')
         local ft
         for _, t in ipairs(DT.list) do if not ft and t.plane ~= 'bg' and t.placement ~= 'sub' then ft = t end end
-        E.palette.deco, E.tool.deco = ft.name, 'place'
+        E.pick = { kind = 'deco', id = ft.name }; E.tool = 'brush'
         PL.nDeco = #m.foliage
         clickCell(PL.c + 2, PL.r)
         local n = m.foliage[#m.foliage]
         PL.deco = n
-        check('deco', #m.foliage == PL.nDeco + 1 and n.plane == 'bg' and E.layer == 'deco',
+        check('deco', #m.foliage == PL.nDeco + 1 and n.plane == 'bg',
               ft.label .. ' colocada en el fondo: plane = ' .. tostring(n and n.plane))
-        key('4')
-        check('capas', E.layer == 'deco', 'en el fondo, la tecla 4 (Entidades) no cambia de capa: ' .. E.layer)
+        -- una entidad no puede ir en el fondo: no se pone y se dice por qué
+        local nEnt = #m.entities
+        E.pick = { kind = 'entity', id = 'crabby' }
+        clickCell(PL.c + 3, PL.r)
+        check('soloAlli', #m.entities == nEnt and tostring(E.msg):find('no puede') ~= nil, 'una entidad en el fondo: ' .. tostring(E.msg))
         -- borrar en el fondo no toca las decoraciones de delante
         local front
         for _, d in ipairs(m.foliage) do if not front and d.plane ~= 'bg' and not m:decoAt(d.col, d.row, nil, 'bg') then front = d end end
         if front then
             local before = #m.foliage
-            E.tool.deco = 'erase'
+            E.tool = 'erase'
             clickCell(front.col, front.row)
             check('borrar', #m.foliage == before, 'borrar en el fondo sobre una decoración de delante: ' .. before .. ' → ' .. #m.foliage)
-            E.tool.deco = 'select'
         end
-        E.selDeco = PL.deco; E.rightTab = 'sel'
+        E.tool = 'select'; E.Sel.set({ { kind = 'deco', ref = PL.deco } }); E.rightTab = 'sel'
     end
     -- (el usuario: en el Fondo, al mover la cámara lo de delante translúcido dejaba ESTELA fuera del nivel — se borraba
     -- con el recorte de la ventana puesto —): se aparta la cámara para que a la izquierda del nivel no haya nada, se
@@ -274,6 +278,230 @@ function planeCase()
     end
     if frame > 600 and not PL.played then print('FALLA: la prueba del nivel no arrancó'); E.unsaved = false; love.event.quit(1) end
 end
+-- ── EDIT=1: herramientas generales, una sola selección, minis y falsos, copiar y pegar, hoja de textos ──
+local ES = { shots = {} }
+local function cellPos(c, r, q)
+    local E = require('src/editor/Editor').state()
+    local ox, oy = 0.5, 0.5
+    if q then ox, oy = ((q - 1) % 2) * 0.5 + 0.25, math.floor((q - 1) / 2) * 0.5 + 0.25 end
+    return 292 + ((c - 1 + ox) * TILE_PX - E.camX) * E.zoom, 46 + ((r - 1 + oy) * TILE_PX - E.camY) * E.zoom
+end
+-- arrastra de una casilla a otra { c, r, cuarto } con el botón b; `mods` = teclas pulsadas
+local function drag(a, z, b, mods)
+    local realPos, realKeys = love.mouse.getPosition, love.keyboard.isDown
+    local mx, my = cellPos(a[1], a[2], a[3])
+    love.mouse.getPosition = function() return mx, my end
+    love.keyboard.isDown = function(...) for _, x in ipairs({ ... }) do if mods and mods[x] then return true end end return false end
+    love.mousepressed(mx, my, b or 1)
+    if z then
+        mx, my = cellPos(z[1], z[2], z[3])
+        require('src/editor/Editor').update(1 / 60)
+    end
+    love.mousereleased(mx, my, b or 1)
+    love.mouse.getPosition, love.keyboard.isDown = realPos, realKeys
+end
+local function keys(k, ...)
+    local want, real = {}, love.keyboard.isDown
+    for _, m in ipairs({ ... }) do want[m] = true end
+    love.keyboard.isDown = function(...) for _, x in ipairs({ ... }) do if want[x] then return true end end return false end
+    love.keypressed(k)
+    love.keyboard.isDown = real
+end
+function editCase()
+    local Ed = require 'src/editor/Editor'
+    local E = Ed.state()
+    local Model = require 'src/editor/EditorModel'
+    local Tiles = require 'src/world/tiles/Tiles'
+    local ET = require('src/world/entities/Entities').types
+    local TT, Codec, json = Tiles.types, Tiles.codec, require 'libs/json'
+    local N = function(name) return TT.byName[name].id end
+    if frame == 4 then
+        -- un nivel vacío en el editor (sin archivo: Guardar no puede pisar nada)
+        E.model = Model.new(24, 14, 'prueba'); E.model.path = nil
+        E.undo, E.redo, E.levelDirty = {}, {}, true
+        E.zoom, E.camX, E.camY = 0.6, -20, -60
+        E.minimap = false
+        return
+    end
+    if frame == 6 then
+        local m = E.model
+        for r = 1, m.height do for c = 1, m.width do m.tiles[r][c] = TILE_EMPTY end end
+        m.playerStart = { 20, 12 }
+        local function pick(k, id) E.pick = { kind = k, id = id }; E.tool = 'brush'; E.Sel.clear() end
+        -- MOVER un bloque suelto con su agua debajo y un Activador con sus conexiones
+        pick('block', N('temple_brick')); drag({ 3, 3 }); drag({ 4, 3 })
+        keys('v'); drag({ 3, 3 }); drag({ 3, 3 }, { 3, 6 })
+        check('mover', m:cell(3, 3).block == nil and m:cell(3, 6).block == N('temple_brick') and m:cell(4, 3).block == N('temple_brick'), 'un bloque se elige con un clic y se arrastra; el de al lado no')
+        keys('z', 'lctrl')
+        check('deshacer', E.model:cell(3, 3).block == N('temple_brick') and E.model:cell(3, 6).block == nil, 'Ctrl+Z lo devuelve')
+        m = E.model
+        -- EL HISTORIAL DE REHACER sobrevive a un clic que no cambia nada
+        local nr = #E.redo
+        drag({ 15, 2 })
+        check('rehacer', nr == 1 and #E.redo == 1, 'un clic en vacío no pierde el rehacer: ' .. nr .. ' → ' .. #E.redo)
+        -- MEZCLA: recuadro con bloque, entidad, mini, pincho y agua; mover, y todo con sus sitios
+        local door
+        for _, t in ipairs(ET.list) do if t.activatable and not t.editorHide and t.placement ~= 'sub' and not door then door = t.name end end
+        m:placeBlock(3, 8, N('switch_on')); m:placeBlock(4, 8, N('switchblock_on') )
+        local e = m:addEntity(door, 5, 8)
+        m:toggleLink(3, 8, tonumber(e.props.id) or 1); m:setBlockLink(4, 8, { 3, 8 })
+        m:setSubtile(6, 8, 1, 'temple_brick', true); m:placeSpike(6, 8, 4, 0); m:paintWater(7, 8, true)
+        m:placeBlock(8, 8, N('fake_solid')); m:setFakeLook(8, 8, 'temple_brick')
+        keys('v'); drag({ 2, 7 }, { 9, 9 })
+        local n = E.Sel.counts()
+        check('recuadro', #E.sel == 7 and n.block == 3 and n.entity == 1 and n.mini == 1 and n.spike == 1 and n.water == 1,
+              ('un recuadro coge de todo: %d cosas'):format(#E.sel))
+        drag({ 3, 8 }, { 5, 11 })
+        check('juntos', m:cell(5, 11).block == N('switch_on') and m:cell(3, 8).block == nil and e.col == 7 and e.row == 11 and m:subtileAt(8, 11, 1) and m:cell(8, 11).spikes[4] == 0
+              and m:cell(9, 11).water and not m:cell(7, 8).water and m:fakeLookAt(10, 11) == 'temple_brick', 'se mueven a la vez: bloques, objeto, mini, pincho, agua y aspecto del falso')
+        local bl = m:blockLinkAt(6, 11)
+        check('conexion', m:hasLink(5, 11, tonumber(e.props.id) or 1) and bl and bl.from[1] == 5 and bl.from[2] == 11, 'las conexiones viajan con el Activador')
+        -- COPIAR y PEGAR: también las conexiones, con otro número
+        keys('c', 'lctrl'); keys('v', 'lctrl')
+        drag({ 14, 5 })
+        local e2 = E.Sel.counts().entity == 1 and #m.entities == 2 and m.entities[2]
+        local linked = e2 and #m.links == 2 and e2.props.id ~= e.props.id
+        check('pegar', linked and #E.sel == 7 and not E.paste, 'Ctrl+C / Ctrl+V: una copia con su propio número y sus conexiones')
+        keys('delete')
+        check('suprimir', #m.entities == 1 and #m.links == 1 and #E.sel == 0, 'Supr borra toda la selección y sus conexiones')
+        -- BORRADOR general: la clase de lo primero manda en todo el trazo
+        m:placeBlock(12, 3, N('temple_brick')); m:placeBlock(14, 3, N('temple_brick')); local foe = assert(m:addEntity('crabby', 13, 3))
+        keys('e'); drag({ 12, 3 }, { 14, 3 })
+        check('borrador', not m:cell(12, 3).block and not m:cell(14, 3).block and m:entityAt(13, 3) == foe, 'arrastrar borrando bloques no se lleva al enemigo')
+        drag({ 13, 3 })
+        check('borrador2', m:entityAt(13, 3) == nil, 'otro clic borra al enemigo con la misma herramienta')
+        -- MINI (M) y FALSO (T): el mismo bloque de la paleta
+        pick('block', N('temple_brick')); keys('m'); drag({ 12, 5, 2 }); keys('t'); drag({ 12, 5, 3 })
+        local a, b = m:subtileAt(12, 5, 2), m:subtileAt(12, 5, 3)
+        check('mini', a and a.kind == 'temple_brick' and a.solid and b and not b.solid, 'M pone un mini; con T, un mini que se atraviesa')
+        keys('m'); drag({ 13, 5 })
+        check('falso', m:realVersion(13, 5) == N('temple_brick') and TT.get(m:cell(13, 5).block).fake, 'T pone el ladrillo falso, con aspecto de ladrillo')
+        keys('t')
+        -- El cuentagotas lo reconoce
+        keys('i'); drag({ 12, 5, 3 })
+        check('gotero', E.mini and E.fake and E.pick.id == N('temple_brick') and E.tool == 'brush', 'el cuentagotas copia el bloque, que es mini y que es falso')
+        E.mini, E.fake = false, false
+        -- AGUA: una sola; con un bloque se combina
+        m:placeBlock(16, 5, N('temple_brick')); pick('water'); drag({ 15, 5 }, { 16, 5 })
+        check('agua', m:cell(15, 5).water and m:cell(16, 5).water and m:cell(16, 5).block == N('temple_brick'), 'un solo pincel: llena la vacía y sumerge el bloque')
+        -- DESHACER el aspecto de un falso y los bloques que se descubren
+        m.extra = m.extra or {}
+        m.extra.revealBlocks = { { col = 5, row = 11 } }          -- (el Activador)
+        local snap = m:snapshot(); m:setFakeLook(13, 5, 'solid'); m.extra.revealBlocks = nil; m:restore(snap)
+        check('aspecto', m:realVersion(13, 5) == N('temple_brick') and m.extra.revealBlocks and #m.extra.revealBlocks == 1, 'deshacer recupera el aspecto del falso y revealBlocks')
+        -- TAMAÑO por la izquierda y por arriba: todo se corre
+        e = m.entities[1]                                    -- (deshacer puso copias)
+        local ec, er = e.col, e.row
+        m:resize(m.width + 2, m.height + 1, true, true)
+        check('tamano', e.col == ec + 2 and e.row == er + 1 and m:hasLink(7, 12, tonumber(e.props.id) or 1) and m:realVersion(15, 6) == N('temple_brick') and m.extra.revealBlocks[1].col == 7
+              and m.playerStart[1] == 22, 'crecer por la izquierda y por arriba lo mueve todo, conexiones y aspectos incluidos')
+        -- BARRA RÁPIDA
+        E.hotbar = {}
+        pick('block', N('temple_brick')); keys('1', 'lctrl'); pick('spike'); keys('1')
+        check('barra', E.pick.kind == 'block' and E.pick.id == N('temple_brick') and E.hotbar[1].pin, 'Ctrl+1 fija y 1 lo elige')
+        -- PALETA: todo lo que se puede poner sale en alguna pestaña
+        E.tab, E.search = 'all', ''
+        local seen = {}
+        local cats = E.paletteItems()
+        for _, l in pairs(cats) do for _, it in ipairs(l) do
+            seen[it.pick.kind .. ':' .. tostring(it.pick.id)] = true
+            for _, v in ipairs(it.variants or {}) do seen['entity:' .. v] = true end
+        end end
+        local miss = {}
+        for _, t in ipairs(TT.list) do if not t.editorHide and not t.fake and not t.flappyOnly and t.id ~= TILE_EMPTY and t.id ~= TILE_WATER and not seen['block:' .. t.id] then miss[#miss + 1] = t.name end end
+        for _, t in ipairs(ET.list) do if not t.editorHide and not t.flappyOnly and not seen['entity:' .. t.name] then miss[#miss + 1] = t.name end end
+        for _, k in ipairs({ 'spawn', 'water', 'spike', 'zone', 'vent' }) do if not seen[k .. ':nil'] then miss[#miss + 1] = k end end
+        -- (y todo falso del catálogo se alcanza con T desde su bloque)
+        local reach = {}
+        for _, t in ipairs(TT.list) do local fv = Model.fakeVersion(t.id); if fv then reach[fv.id] = true end end
+        for _, t in ipairs(TT.list) do if t.fake and not t.editorHide and not reach[t.id] and t.id ~= Model.FAKE_SPIKE_BASE then miss[#miss + 1] = 'falso ' .. t.name end end
+        check('paleta', #miss == 0, #miss == 0 and 'no falta nada' or 'faltan: ' .. table.concat(miss, ', '))
+        -- AJUSTES: a una caja no se le ofrece lo de los enemigos; a un enemigo, sí
+        local function common(name) local k = 0 for _, p in ipairs(ET.editorSchema(ET.get(name))) do if p.common then k = k + 1 end end return k end
+        check('ajustes', common('key') == 0 and common('crabby') > 0, ('comunes que salen: llave %d, Crabby %d'):format(common('key'), common('crabby')))
+        -- HOJA DE TEXTOS: solo cambia su fila (sin escribir en el repo)
+        local Sheet, Lang = require 'src/editor/LangSheet', require 'src/core/Lang'
+        local src = love.filesystem.read(Lang.FILE)
+        local S = Sheet.parse(src)
+        local bad = 0
+        for _, r in ipairs(S.rows) do if r.key ~= '' and r.key:sub(1, 1) ~= '#' then
+            local out = Sheet.parse(Sheet.put(src, r.key, { es = 'x, "y"\nz' })); if #out.rows ~= #S.rows or Sheet.texts(out, out.byKey[r.key]).es ~= 'x, "y"\nz' or out.byKey[r.key].cells[S.keyCol] ~= r.key then bad = bad + 1 end
+            break
+        end end
+        local add = Sheet.put(src, 'cartel.zz_prueba_1', { es = 'Hola', en = 'Hi' })
+        local S2 = Sheet.parse(add)
+        local row = S2.byKey['cartel.zz_prueba_1']
+        local rest = row and (add:sub(1, row.from - 1) .. add:sub(row.to + 1))
+        local clean = rest and (#rest - #src == #S.eol) and #S2.rows == #S.rows + 1
+        check('hoja', bad == 0 and clean, ('%d filas; añadir una deja las demás byte a byte'):format(#S.rows))
+        -- Un cartel: texto nuevo → clave sola y asignada
+        local written
+        Sheet.write = function(_, text) written = text; return true end
+        local sign = m:addEntity('hint', 18, 4)
+        E.Sel.set({ { kind = 'entity', ref = sign } }); E.tool, E.rightTab = 'select', 'sel'
+        Ed.openTexts({ props = sign.props, key = 'text' }, 'new')
+        ES.sign = sign
+        ES.key = E.modal.key
+        E.modal.texts.es, E.modal.texts.en, E.modal.dirty = 'Pulsa {jump} para volar', 'Press {jump} to fly', true
+        ES.written = function() return written end
+        return
+    end
+    if frame == 9 then shot('edit_textos') end
+    if frame == 10 then
+        -- clic en «Guardar y usar en el cartel»
+        local sw, sh = love.graphics.getDimensions()
+        local w, h = math.min(sw - 60, 980), math.min(sh - 60, 620)
+        local mx, my = (sw - w) / 2 + w - 220, (sh - h) / 2 + h - 31
+        ES.realPos = love.mouse.getPosition
+        love.mouse.getPosition = function() return mx, my end
+        love.mousepressed(mx, my, 1); love.mousereleased(mx, my, 1)
+    end
+    if frame == 13 then
+        love.mouse.getPosition = ES.realPos
+        local out = ES.written()
+        check('cartel', out and out:find(ES.key, 1, true) and out:find('Pulsa {jump} para volar', 1, true) and ES.sign.props.text == ES.key and not E.modal,
+              'texto nuevo guardado como ' .. ES.key .. ' y puesto en el cartel')
+        E.Sel.clear(); E.minimap = true
+        -- todos los minis, para verlos
+        local m, i = E.model, 0
+        for _, k in ipairs(require('src/world/level/SubTiles').KINDS) do
+            local name = type(k) == 'table' and (k.kind or k.name or k[1]) or k
+            m:setSubtile(3 + math.floor(i / 2) % 9, 8 + math.floor(i / 18), 1 + (i % 2) * 3, name, true); i = i + 1
+        end
+        E.levelDirty = true; E.unsaved = false
+    end
+    -- capturas del panel derecho con cada clase de cosa, y la ayuda
+    if frame == 16 then shot('edit_minis') end
+    if frame == 17 then E.Sel.set({ { kind = 'block', c = 15, r = 6 } }) end
+    if frame == 19 then shot('edit_falso') end
+    if frame == 20 then E.Sel.all() end
+    if frame == 22 then shot('edit_mezcla') end
+    if frame == 23 then for _, v in ipairs({ 'spike', 'water', 'mini' }) do ES.v = ES.v or {}; for _, it in ipairs(require('src/editor/Editor').state().sel) do if it.kind == v then ES.v[#ES.v + 1] = it; break end end end end
+    if frame >= 24 and frame <= 26 then E.Sel.set({ ES.v[frame - 23] }) end
+    if frame == 27 then E.Sel.set({ { kind = 'spawn' } }) end
+    if frame == 28 then E.Sel.set({ { kind = 'entity', ref = ES.sign } }) end
+    if frame == 30 then shot('edit_cartel') end
+    if frame == 31 then key('f1') end
+    if frame == 33 then shot('edit_ayuda') end
+    if frame == 34 then E.modal = nil; E.rightTab = 'level'; E.Sel.clear(); local ui = require 'src/editor/ui'; ui.state.sections['lvl:rules'] = true end
+    if frame == 36 then shot('edit_nivel') end
+    -- LA MÚSICA del editor (con el volumen a 0): la del menú, escuchar otra y volver, apagarla, y al probar se calla
+    if frame == 37 then
+        love.audio.setVolume(0)
+        E.musicOn = true; Ed.ambient()
+        local on = E.ambientOn and love.audio.getActiveSourceCount() > 0
+        Ed.previewMusic('pradera_1'); local other = E.preview == 'pradera_1' and not E.ambientOn
+        Ed.previewMusic(nil); local back = E.ambientOn and not E.preview
+        Ed.toggleMusic(); local off = not E.ambientOn and E.pref('music') == false
+        Ed.toggleMusic()
+        check('musica', on and other and back and off and E.ambientOn, ('menú %s · otra %s · vuelve %s · se apaga y se recuerda %s'):format(tostring(on), tostring(other), tostring(back), tostring(off)))
+    end
+    if frame == 40 then
+        E.unsaved = false
+        print('capturas en ' .. love.filesystem.getSaveDirectory() .. '/editor_open_edit_{textos,minis,falso,mezcla,cartel,ayuda,nivel}.png')
+        print(PL.ok and 'TODO OK' or 'HAY FALLOS'); love.event.quit(PL.ok and 0 or 1)
+    end
+end
 local gameUpdate = love.update
 function love.update(dt)
     frame = frame + 1
@@ -290,7 +518,7 @@ function love.update(dt)
             print('ventana: ' .. table.concat({ love.graphics.getDimensions() }, 'x'))
             if love.resize then love.resize(tonumber(w), tonumber(h)) end
         end
-        if frame == 2 then key('5') end            -- (capa Decoración: la paleta sale en la captura)
+        if frame == 2 then require('src/editor/Editor').state().tab = 'deco' end      -- (la paleta de Decoración sale en la captura)
         if frame == 4 then love.graphics.captureScreenshot(function(img) img:encode('png', 'editor_open_play_ed.png') end) end
         if frame == 6 then key('f5') end
         local st = gStateMachine and gStateMachine:_top()
@@ -337,10 +565,10 @@ function love.update(dt)
         if frame > 3000 then print('FALLA: la pelea no empezó'); love.event.quit(1) end
         return
     end
+    if EDIT then return editCase() end
     if SAFETY then return safetyCase() end
     if PLANE then return planeCase() end
     if LINKS then
-        if frame == 5 then key('1') end
         if frame == 8 then key('k') end
         if frame == 12 then
             -- clic en la casilla (3,3): cámara inicial (-40,-40) al 75 %
@@ -352,8 +580,10 @@ function love.update(dt)
         end
         if frame == 20 then love.graphics.captureScreenshot(function(img) img:encode('png', 'editor_open_links.png') end) end
         if frame == 26 then
+            local E = require('src/editor/Editor').state()
+            check('conectar', E.tool == 'link' and E.Sel.switch() ~= nil, 'K y un clic en el Activador lo eligen')
             print('captura en ' .. love.filesystem.getSaveDirectory() .. '/editor_open_links.png')
-            print('TODO OK'); love.event.quit(0)
+            print(PL.ok and 'TODO OK' or 'HAY FALLOS'); love.event.quit(PL.ok and 0 or 1)
         end
         return
     end
@@ -362,7 +592,7 @@ function love.update(dt)
     if frame >= 12 and frame < 42 then key('down') end
     if frame == 50 then shot(2) end
     if frame == 55 then key('escape') end
-    if frame == 60 then key('7') end                    -- capa Mini bloques
+    if frame == 60 then key('m') end                    -- los mini bloques: el mismo bloque con M
     if frame == 66 then shot(3) end
     -- Pestaña Nivel con todas sus secciones abiertas (Fondo y clima, Música...)
     if frame == 68 then
@@ -496,13 +726,11 @@ function love.update(dt)
     -- La paleta de Entidades, solo los Enemigos (buscar "enemigos": la categoría)
     if frame == 99 then
         local Ed = require('src/editor/Editor')
-        Ed.setLayer('entities')
         local E = Ed.state()
-        E.search = E.search or {}
-        E.search.entities = 'enemigos'
+        E.search = 'enemigos'
     end
     if frame == 102 then shot('entidades') end
-    if frame == 103 then require('src/editor/ui').state.scroll.pal_entities = 9999 end      -- (y el final de la lista)
+    if frame == 103 then require('src/editor/ui').state.scroll.pal = 9999 end      -- (y el final de la lista)
     if frame == 105 then shot('entidades_2') end
     -- LOS FILTROS SE RECUERDAN (el usuario: "es incómodo colocar el filtro a cada rato"): al cerrar y volver a abrir
     -- "Abrir" siguen los tres filtros y el texto (el de «buscar»), también en otra sesión del editor (editor_prefs.json);

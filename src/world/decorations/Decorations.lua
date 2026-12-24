@@ -14,7 +14,7 @@
 --     temáticos: ice_set, cave_set, water_set, tropical_set, meadow_set, volcano_set, fortress_set, jungle_set, frozen_coast_set; ayudas de dibujo,
 --     animación y partículas en decorations/DecoFx.lua).
 --  2. Añade su nombre a TYPES abajo.
---  Listo: aparece en la capa Decoracion del editor (con Espejar y Capa
+--  Listo: aparece en la pestaña Decoración de la paleta del editor (con Espejar y Capa
 --  delante/detras) y el juego la dibuja y anima.
 -- Campos completos: src/world/decorations/DecorationTypes.lua
 

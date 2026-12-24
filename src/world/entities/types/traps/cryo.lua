@@ -14,7 +14,7 @@
 -- Modos (editor):
 --  'interval'  dispara cada `interval` s (el primero a los `firstDelay` s)
 --  'power'     ENCENDIDO por su Activador: en ON dispara cada `interval` s (el primero enseguida); en OFF, quieto
---  'switch'    dispara cuando cambia su Activador ON/OFF conectado (capa Bloques →
+--  'switch'    dispara cuando cambia su Activador ON/OFF conectado (herramienta
 --              Conectar; `trigger`: cualquier cambio, al encender o al apagar). Así,
 --              en la pelea de un jefe, salta a la vez que se abren las compuertas.
 --
@@ -501,8 +501,8 @@ return {
           options=opts({'right','Derecha'}, {'left','Izquierda'}, {'up','Arriba'}, {'down','Abajo'}) },
         { key='mode', kind='enum', label='Se activa', group='Congelador', default='interval',
           options=opts({'interval','Cada X s'}, {'switch','Con su Activador'}, {'power','Encendido con su Activador'}),
-          help='Con su Activador: dispara UNA vez cada vez que cambia el Activador ON/OFF conectado (capa Bloques → '
-            .. 'Conectar). Encendido con su Activador: con el Activador en ON dispara cada X s, como los demás; en OFF, quieto' },
+          help='Con su Activador: dispara UNA vez cada vez que cambia el Activador ON/OFF conectado (herramienta '
+            .. 'Conectar, K). Encendido con su Activador: con el Activador en ON dispara cada X s, como los demás; en OFF, quieto' },
         { key='interval', kind='number', label='Cada (s)', group='Congelador', default=4,
           min=0.5, max=60, step=0.5, help='Tiempo entre disparos (modos "Cada X s" y "Encendido"; la carga cuenta dentro)' },
         { key='firstDelay', kind='number', label='Primer disparo (s)', group='Congelador', default=2,
