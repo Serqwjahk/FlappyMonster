@@ -91,6 +91,16 @@ def build():
     driven(switch(24), 'turnarrow', 31, 7, dir='right')
     driven(plate(19), 'popspikes', 19, 5)
 
+    # la nave por dentro: pared del fondo (solo dibujo) con un ventanal cada ocho columnas
+    for r in rooms:
+        c0, c1 = r['col'], r['col'] + r['w'] - 1
+        for c in range(c0, c1 + 1):
+            for f in range(2, H):
+                window = 3 <= f <= 4 and (c - c0) % 8 in (4, 5, 6)
+                if not window: L.set_bg(c, f, SOLID)
+    for c in range(rooms[-1]['col'] + rooms[-1]['w'], W + 1):
+        for f in range(2, H): L.set_bg(c, f, SOLID)
+
     # el final
     L.rect(W - 5, 2, W - 1, 8)
     for r in (9, 10, 11): L.set(W - 2, r, FINISH)

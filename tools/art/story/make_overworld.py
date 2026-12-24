@@ -631,6 +631,10 @@ SECRETS = [
     ('nido_del_escorpion', 'final', (2, 5), [(37.6, 25.2)], (35.8, 27.4), (35.7, 27.6, 1.7, 1.3), 'l'),
     # los TEJADOS de Tifón, el Soplón Supremo: del Taller de Trampas (nodo 3 de 5 de la Fortaleza) a un islote de piedra al sureste
     ('tejados_del_tifon', 'fortaleza', (3, 5), [(78.6, 40.0)], (80.2, 42.0), (80.6, 42.4, 1.6, 1.2), 'f'),
+    # los dos de PUZLE de la Fortaleza (2026-12-24): de la Cantera Dinamita (nodo 2 de 5) a un islote de piedra al sur; el
+    # segundo, en su otra punta
+    ('prensa_abandonada', 'fortaleza', (2, 5), [(71.0, 44.9)], (71.2, 46.4), (73.0, 46.4, 3.6, 1.9), 'f'),
+    ('linea_de_montaje', 'fortaleza', 'prensa_abandonada', [(72.8, 47.2)], (74.8, 46.6), None, 'f'),
     # el GROOVE: del bonus del Final a su islote de arena al noreste del volcán (el de siempre)
     ('isla_del_groove', 'final', 'bonus', [(48.3, 11.4)], (48.6, 8.9), (48.8, 8.1, 3.0, 2.4), 's'),
     # el MEGA MASHUP (el final de verdad): del Groove, por su islote, un poco más al este

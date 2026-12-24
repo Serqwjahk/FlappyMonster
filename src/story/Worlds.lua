@@ -44,7 +44,10 @@ Worlds.LIST = {
       secrets = { { level = 'jardin_de_la_reina', from = 'templo_de_los_pesos', exit = true } } },   -- (la Reina Carnívora: la catapulta del vestíbulo, tras el techo falso)
     -- 4 La Fortaleza: morteros y bombas primero; luego el taller denso y el tren (cámara automática)
     { id = 'fortaleza', levels = { 'fabrica_morteros', 'cantera_dinamita', 'taller_trampas', 'tren_fugaz' },               boss = 'fortaleza_malvada', bonus = 'ciudadela_alterna',
-      secrets = { { level = 'tejados_del_tifon', from = 'taller_trampas', exit = true } } },   -- (Tifón: la chimenea falsa del inicio del taller y su corriente hacia arriba)
+      secrets = { { level = 'tejados_del_tifon', from = 'taller_trampas', exit = true },
+                  -- (los dos de PUZLE, docs/gameplay/puzzle-rooms.md: por el túnel de los mineros de la Cantera; el segundo, tras el primero)
+                  { level = 'prensa_abandonada', from = 'cantera_dinamita', exit = true },
+                  { level = 'linea_de_montaje', from = 'prensa_abandonada', after = { 'prensa_abandonada' } } } },   -- (Tifón: la chimenea falsa del inicio del taller y su corriente hacia arriba)
     -- 5 Las Montañas Heladas: las cumbres, el teleférico, la torre (subir) y la ladera del alud (bajar) hasta el lago de
     -- la Gran Bola de Nieve (0.5.100: la isla helada partida en dos; 0.5.102: sus niveles nuevos y el bonus)
     { id = 'nieve',     levels = { 'cumbres_escarcha', 'el_teleferico', 'torre_viento', 'ladera_del_alud' },          boss = 'lago_helado', bonus = 'la_cima' },
@@ -158,8 +161,6 @@ Worlds.MEMBERS = {
     coliseo_pinchos     = 'fortaleza',
     mina_inundada       = 'cuevas',       -- (gummies y cangrejos de cueva; el fondo de montaña la mandaba a las Montañas)
     prueba_aplastador   = 'fortaleza',    -- (las salas de puzle del Aplastador: docs/gameplay/puzzle-rooms.md)
-    prensa_abandonada   = 'fortaleza',    -- (salas de puzle: pasan a secretos de la Fortaleza)
-    linea_de_montaje    = 'fortaleza',
     prueba_gummy_camino = 'fortaleza',    -- (las del Gummy del camino)
     EnemyTest           = false,          -- (banco de pruebas de enemigos)
 }
