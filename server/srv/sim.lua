@@ -385,7 +385,8 @@ buildResults = function(room, reason)
                 time = ps.finishTime and round(ps.finishTime * 100) / 100 or nil,
                 out = ps.isSpectator and not ps.finished, order = ps.idx, winner = false,
                 lives = ps.isSpectator and 0 or ps.pa.lives, scoreT = ps.scoreT or 0,
-                hits = ps.hits, cages = ps.cages,             -- (los cuenta el modo: modes/flight.lua)
+                hits = ps.hits, cages = ps.cages, hp = ps.pa.hp,      -- (golpes y jaulas los cuenta el modo: modes/flight.lua)
+                air = ps.air and round(ps.air * 100) / 100 or nil,    -- (cuándo cayó: modes/last.lua)
             }
         end
     end

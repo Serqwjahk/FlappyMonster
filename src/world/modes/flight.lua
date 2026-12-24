@@ -1,7 +1,8 @@
 -- VUELO LIMPIO (el modo de las etapas FLAPPY en línea: docs/design/flappy-online.md, «Points»). Todos vuelan la etapa entera
 -- y gana quien junta más puntos, que salen de NO recibir golpes y de los premios, no del tiempo (la cámara va a la misma
 -- velocidad para todos: llegarían casi a la vez):
---   · el vuelo limpio, al llegar a la meta: CLEAN, menos HIT por golpe y LIFE por vida perdida (nunca menos de 0);
+--   · el vuelo limpio: se empieza con CLEAN en el marcador y cada golpe quita HIT y cada vida LIFE, hasta gastarlos. Una sola cuenta,
+--     la de siempre arriba (el usuario, 2026-12-24: «no tienes 2 lugares diferentes que muestran "puntaje" diferente»);
 --   · abrir una jaula: CAGE para quien la abre (las motas, las cargas y las máquinas dan lo de siempre).
 -- Quien llega va delante de quien no; llegar primero no da nada. A igualdad de puntos, menos golpes; si siguen igual, la
 -- victoria es compartida. Acaba cuando ha llegado todo el que sigue volando o GRACE s después del primero.
@@ -9,23 +10,17 @@
 -- todos los que llegan a la meta; quien se queda solo tiene que llegar igual.
 -- `hits` y `cages` de cada jugador van también en los resultados (server/srv/sim.lua buildResults).
 local L = require 'src/core/Lang'
+local Rules = require 'src/world/modes/FlightRules'
 
 local CLEAN, HIT, LIFE, CAGE = 500, 75, 150, 200
-local GRACE = 10
 
-local function cleanOf(ps) return math.max(0, CLEAN - HIT * (ps.hits or 0) - LIFE * (ps.lost or 0)) end
-
--- Golpes y vidas perdidas desde la última vez que se miró (como los cuenta un jugador, AdventureState: el golpe que mata es
--- la vida, no otro golpe más)
-local function count(ps)
-    local pa = ps.pa
-    if ps.finished or ps.isSpectator then return end
-    if pa.dying then
-        if not ps.wasDying then ps.lost = (ps.lost or 0) + 1 end
-    elseif pa.hp < (ps.lastHp or pa.hpMax or pa.hp) then
-        ps.hits = (ps.hits or 0) + (ps.lastHp or pa.hpMax) - pa.hp
-    end
-    ps.wasDying, ps.lastHp = pa.dying, pa.hp
+-- Lo que un golpe o una vida quita de los puntos: nunca más de lo que queda del vuelo limpio (las motas y las jaulas no se pierden)
+local function charge(m, ps)
+    local hits, lost = Rules.count(ps)
+    local cost = math.min(ps.clean or 0, HIT * hits + LIFE * lost)
+    if cost <= 0 then return end
+    ps.clean, ps.score = ps.clean - cost, ps.score - cost
+    m.event({ type = 'score', playerId = ps.id, delta = -cost, x = math.floor(ps.pa.x or 0), y = math.floor((ps.pa.y or 0) - 40) })
 end
 
 return {
@@ -33,16 +28,11 @@ return {
     id = 'flight', game = 'flappy', icon = 'flight',
     color = { 1.0, 0.82, 0.3 }, button = 'yellow',
     lastStanding = false,                    -- (quedarse solo volando no basta: hay que llegar)
-    GRACE = GRACE,
     variant = function(info) return (info.bosses or 0) > 0 and 'boss' or nil end,
 
-    hudLine = function(md, v, me)
-        if md.cd then
-            local secs = md.cd / 100
-            return L('mode.flight.hurry'), secs <= 5, string.format('%d.%d', math.floor(secs), math.floor(secs * 10) % 10)
-        end
+    hudLine = function(md, v)
+        if md.cd then return Rules.hurryLine(md) end
         if v == 'boss' then return L('mode.flight.boss.together'), false end
-        return L('mode.flight.clean', { n = md.c and md.c[me] or CLEAN }), false
     end,
     triggers = { 'finish' },
 
@@ -52,24 +42,20 @@ return {
     end,
 
     start = function(m)
-        m.data.arrived, m.data.cages = 0, {}
+        Rules.start(m)
+        m.data.cages = {}
         for _, e in ipairs(m.enemies) do if e.def and e.def.name == 'cage' then table.insert(m.data.cages, e) end end
-        for _, ps in pairs(m.players) do ps.hits, ps.cages, ps.lost, ps.lastHp = 0, 0, 0, ps.pa.hp end
+        for _, ps in pairs(m.players) do ps.cages, ps.clean, ps.score = 0, CLEAN, (ps.score or 0) + CLEAN end
     end,
 
     onTrigger = function(m, ps, name)
         if name ~= 'finish' or ps.finished then return end
-        count(ps)                             -- (un golpe de este mismo paso)
-        local clean = cleanOf(ps)
-        m.data.arrived = m.data.arrived + 1
-        ps.score = (ps.score or 0) + clean
-        ps.finished, ps.isSpectator = true, true
-        if m.data.arrived == 1 then m.data.deadline = m.time + GRACE end
-        m.event({ type = 'finish', playerId = ps.id, clean = clean, grace = m.data.arrived == 1 and GRACE or nil })
+        charge(m, ps)                         -- (un golpe de este mismo paso)
+        Rules.arrive(m, ps, ps.score)
     end,
 
     tick = function(m)
-        for _, ps in pairs(m.players) do count(ps) end
+        for _, ps in pairs(m.players) do charge(m, ps) end
         for i = #m.data.cages, 1, -1 do
             local e = m.data.cages[i]
             if e.openedBy then
@@ -82,21 +68,10 @@ return {
                 end
             end
         end
-        if m.data.arrived > 0 then
-            local flying = false
-            for _, ps in pairs(m.players) do if not ps.finished and not ps.isSpectator then flying = true; break end end
-            if not flying then return 'all_finished' end
-            if m.time >= m.data.deadline then return 'time_up' end
-        end
+        return Rules.over(m)
     end,
 
-    -- (c: lo que le queda a cada uno de su vuelo limpio, por su número de jugador)
-    hud = function(m)
-        local out = { c = {} }
-        for _, ps in pairs(m.players) do if ps.idx then out.c[ps.idx] = cleanOf(ps) end end
-        if m.data.deadline then out.cd = math.max(0, math.floor((m.data.deadline - m.time) * 100 + 0.5)) end
-        return out
-    end,
+    hud = function(m) return { cd = Rules.cd(m) } end,
 
     rank = function(m, entries)
         table.sort(entries, function(a, b)

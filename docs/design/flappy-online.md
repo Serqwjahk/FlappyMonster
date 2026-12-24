@@ -1,6 +1,6 @@
 # Online Flappy (project 3 of the Flappy prequel)
 
-**Status: APPROVED by the user on 2026-12-23. Steps 1 (0.6.52), 2 (0.6.53) and 3 (0.6.54, the first version to play) of 5 are built, and so are 4 (the bosses, 0.6.55) and 5 (daily challenge and records, 0.6.56): the project is complete, except "Last one flying", which waits for the user.** Parent: [flappy-prequel](flappy-prequel.md).
+**Status: APPROVED by the user on 2026-12-23. Steps 1 (0.6.52), 2 (0.6.53) and 3 (0.6.54, the first version to play) of 5 are built, and so are 4 (the bosses, 0.6.55) and 5 (daily challenge and records, 0.6.56). The second mode, "Last one flying", is built too (0.6.57). A third one is proposed: [The Crown](flappy-mode-crown.md).** Parent: [flappy-prequel](flappy-prequel.md).
 
 The user asked for it on 2026-12-23 ("Si, empieza con la propuesta del Flappy online") and approved it the same day ("Si,
 aprobado, empieza con la base de red"). The approval covers all that is recommended here: "Cleanest flight" by points,
@@ -50,7 +50,7 @@ once A works, so it can come at the end if the user wants it.
 
 | What | Points |
 |---|---|
-| Clean flight, given at the goal | 500, −75 per hit, −150 per life lost, never below 0 |
+| Clean flight, in the score from the start (since 0.6.57; before, given at the goal) | 500, −75 per hit, −150 per life lost, never more than those 500 |
 | Opening a cage | 200, to whoever opens it |
 | Magic mote | 25 (12 per stage), to whoever takes it |
 | Charges, machines destroyed | what they give today |
@@ -110,7 +110,7 @@ Each step leaves the game playable and the battery green. Until step 3 nothing s
 | 2 ✓ | The entities, zone by zone, until the 18 stages work | the same test on every stage; `flappy_net` compares what single player and the online client draw for each entity, call by call (instead of captures judged by eye); snapshot size under 1200 bytes |
 | 3 ✓ | The mode, the choice, the stage list, HUD and results. **First version to play** | `online_menus`, and the user with a second person |
 | 4 ✓ | The 6 bosses in co-operative play, the duel with several players | `online_flappy WANT=boss` on the six, with 2 and 8 clients, and with one left alone; `flappy_net BOSS=1` and `CASE=jefes` |
-| 5 ✓ | Daily challenge and records; "Last one flying" if wanted (not built) | `online_menus`, `online_flappy CASE=estado` and `WANT=record` |
+| 5 ✓ | Daily challenge and records; "Last one flying" (built in 0.6.57) | `online_menus`, `online_flappy CASE=estado` and `WANT=record` |
 
 **What tests cannot say:** how it feels with a real connection, and whether the points are fair between people. Both
 need the user playing with somebody else after step 3.
@@ -128,7 +128,7 @@ gas bubble at 250 ms is about 2 px.
 
 ## Still to decide (the user)
 
-"Last one flying" as a second mode at the end: yes or no? Left out until the user has played the first one.
+The third mode, [The Crown](flappy-mode-crown.md): yes or no?
 
 ## History
 
@@ -153,3 +153,10 @@ gas bubble at 250 ms is about 2 px.
 - 2026-12-24 (0.6.56): step 5 built (the user: "Si, inicia con el paso 5"): [netcode](../architecture/netcode.md) (Flappy records and daily challenge),
   [menus](../architecture/menus.md#online-screens). Decided while building, for the user to confirm: Easy does not count on the boards,
   and solo and club scores share the daily board. "Last one flying" is still undecided.
+- 2026-12-24 (0.6.57): the user: "Me parece bien, añade el segundo modo que propones y piensa en otro mas". That confirms the two decisions
+  of 0.6.56 (Easy does not count on the boards; solo and club share the daily board). "Last one flying" built:
+  [game-modes](../gameplay/game-modes.md#last-one-flying-flappy-rooms). The other mode: [The Crown](flappy-mode-crown.md), a proposal.
+- 2026-12-24 (0.6.57): the user, on Clean Flight: "creo que seria mejor poner los puntos "extra" que tienes por volar bien dentro del propio
+  HUD de puntos del juego, de esta forma queda algo mejor y no tienes 2 lugares diferentes que muestran "puntaje" diferente". Until then
+  the panel at the top showed "Clean flight: 425" next to the score, and it was added at the goal. **Rule for every mode: one score on
+  screen, in its usual place.**

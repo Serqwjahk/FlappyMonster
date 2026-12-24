@@ -342,7 +342,13 @@ function OnlineAdventureState:_processEvent(ev)
         if ev.kind == 'zone' then PointAreas.flashAt(self.level, tonumber(ev.x) or 0, (tonumber(ev.y) or 0) + 40) end
         if ev.playerId == NC.myId then
             local mult = tonumber(ev.mult)                 -- (la racha de pisotones: «×4 +120!»)
-            self:_spawnPopup(((mult and mult > 1) and ('x' .. mult .. ' ') or '') .. '+' .. tostring(ev.delta) .. (ev.kind == 'zone' and '' or '!'), ev.x or 0, ev.y or 0)
+            local delta = tonumber(ev.delta) or 0
+            if delta < 0 then                               -- (Vuelo limpio: lo que quita un golpe, en rojo, también en el marcador)
+                self:_spawnPopup(tostring(delta), ev.x or 0, ev.y or 0, { 1, 0.35, 0.3 })
+                self.scoreLossT = love.timer.getTime() + 0.6
+            else
+                self:_spawnPopup(((mult and mult > 1) and ('x' .. mult .. ' ') or '') .. '+' .. delta .. (ev.kind == 'zone' and '' or '!'), ev.x or 0, ev.y or 0)
+            end
         end
     elseif ev.type == 'tile' then
         -- Bloque roto / ON-OFF cambiado (lo decide el servidor): aplicar,
@@ -412,12 +418,12 @@ function OnlineAdventureState:_processEvent(ev)
         -- El servidor confirmó que recogimos una burbuja de oxígeno.
         Sound.play('airGasp')
     elseif ev.type == 'finish' then
-        -- Alguien cruzó la meta (Carrera: con su puesto; Vuelo limpio: lo que ganó, `clean`, y la cuenta atrás que abre, `grace`)
+        -- Alguien cruzó la meta (Carrera: con su puesto; Vuelo limpio: sus puntos, `pts`; los modos Flappy, la cuenta atrás que abre, `grace`)
         local mine  = ev.playerId == NC.myId
         local who   = self.rosterById[ev.playerId]
         local place = tonumber(ev.place) or 0
         if mine then
-            self:_addBanner(L('oadv.at_finish'), ev.clean and L('mode.flight.clean_got', { n = ev.clean }) or L('oadv.place', { n = place }), {1, 0.85, 0.2})
+            self:_addBanner(L('oadv.at_finish'), ev.pts and L('mode.flight.your_points', { n = ev.pts }) or place > 0 and L('oadv.place', { n = place }) or nil, {1, 0.85, 0.2})
             Sound.play('finish')
             Sound.stopTracked('drowning'); self.audioDrowning = false
         else
@@ -426,6 +432,13 @@ function OnlineAdventureState:_processEvent(ev)
                                 or place > 0 and L('oadv.place', { n = place }) or nil,
                             who and who.color or {1, 1, 1}, true)
             Sound.play('point')
+        end
+    elseif ev.type == 'flyer_out' then
+        -- El último en volar: alguien cayó y quedan `left` (de mí ya lo dice la pantalla de espectador)
+        local who = self.rosterById[ev.playerId]
+        if ev.playerId ~= NC.myId then
+            self:_addBanner(L('mode.last.fell', { name = who and Blocks.show(who.name) or '?' }), L('mode.last.left', { n = tonumber(ev.left) or 0 }),
+                            who and who.color or {1, 1, 1}, true)
         end
     elseif ev.type == 'round_end' then
         NC.rejoin = nil                                 -- (la partida acabó: ya no hay a dónde volver)

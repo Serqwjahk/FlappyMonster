@@ -776,6 +776,23 @@ local function run()
         menu:_setTab(2); menu.focus = 'levels'; wait(0.6); shots('flappy_stages')
         press('confirm', 0.4)                                            -- (El Pantano 1: con candado)
         local stays = st.modeMenu == menu and st.currentRoom.level == born
+        -- EL MODO, en el panel de debajo: abajo desde las zonas, izquierda y derecha; la etapa del jefe solo sale en el suyo
+        menu:_setTab(1); menu.focus = 'tabs'; press('nav_down', 0.2)
+        local f1, m1 = menu.focus, menu:mode().id
+        press('nav_right', 0.4); shots('flappy_mode')
+        local m2, n2 = menu:mode().id, #menu:levels()
+        press('nav_down', 0.2); press('confirm', 0.4)
+        local r2 = st.currentRoom.mode
+        shots('flappy_room_last')
+        st:_executeAction('gamemode'); wait(0.4)
+        local again = st.modeMenu
+        waitFor(function() return #again:levels() > 0 end, 5)
+        local m3 = again:mode().id
+        again:touch(WINDOW_W / 2 + 350, 220)                              -- (con el dedo: el mismo botón)
+        local m4, still = again:mode().id, st.modeMenu == again
+        menu = again
+        check('f_modo', f1 == 'mode' and m1 == 'flight' and m2 == 'last' and n2 == 3 and r2 == 'last' and m3 == 'last' and m4 == 'flight' and still,
+            ('foco %s: %s → %s (%d etapas) · la sala: %s · al volver a abrir: %s · con el dedo: %s'):format(f1, m1, m2, n2, r2, m3, m4))
         menu:_setTab(1); menu.focus, menu.sel = 'levels', 4; wait(0.4); shots('flappy_stages_boss'); menu.sel = 1; wait(0.4); shots('flappy_stages_1')
         press('confirm', 0.3)
         check('f_etapas', catalog and good and total == 24 and open == 1 and stays and st.modeMenu == nil and born == 'assets/levels/valle_pilares_1.json',
@@ -806,6 +823,13 @@ local function run()
             { id = 4, name = 'Bolita', color = { 0.5, 1, 0.5 }, score = 450, out = true, hits = 12, cages = 1 } } } })
     wait(4)
     shots('flappy_results')
+    gStateMachine:change('online_results', { room = { name = 'Mis vuelos' }, results = { mode = 'last', reason = 'last_standing',
+        entries = {
+            { id = 1, name = 'Prueba', color = { 1, 0.85, 0.2 }, score = 60, hits = 1, hp = 2, winner = true },
+            { id = 2, name = 'MonstruoLargo16', color = { 0.3, 0.8, 1 }, score = 20, out = true, hits = 3, hp = 0, air = 48.4 },
+            { id = 3, name = 'Crabby', color = { 1, 0.4, 0.4 }, score = 0, out = true, hits = 1, hp = 0, air = 12.1 } } } })
+    wait(4)
+    shots('last_results')
     gStateMachine:change('online_error', { code = 'ERR_SERVER_UNREACHABLE', msg = require('src/core/Lang')('err.unreachable') })
     wait(0.6)
     shots('error')

@@ -4,7 +4,7 @@ An online room plays a **mode** on a **level**. A mode is one file in `src/world
 `src/world/modes/Modes.lua`, API documented at the top of `ModeTypes.lua`): which levels it accepts
 (`requires(info)`), its HUD texts, which tile triggers it uses, how the round ends and how players are ranked.
 Today: **race** (reach the finish), **hunt** (kill the most enemies), **koth** (King of the Hill: score by standing
-in point zones) in Adventure rooms, and **flight** (Clean Flight, below) in Flappy rooms. The list is generated in [reference/decorations-and-modes](../reference/decorations-and-modes.md).
+in point zones) in Adventure rooms, and **flight** (Clean Flight) and **last** (Last One Flying), both below, in Flappy rooms. The list is generated in [reference/decorations-and-modes](../reference/decorations-and-modes.md).
 
 A level can whitelist modes with `"modes": [...]` and set `"matchTime"`; `"peaceful": true` (test galleries) is
 never listed. The level info every mode decides from comes from ONE function, `Modes.entityInfo`, used by the server
@@ -60,17 +60,20 @@ approved with the proposal ([flappy-online](../design/flappy-online.md)) and **s
 
 | What | Points |
 |---|---|
-| Clean flight, given at the goal | 500, −75 per hit, −150 per life lost, never below 0 |
+| Clean flight | every player STARTS with 500 in the score; −75 per hit, −150 per life lost, never more than those 500 |
 | Opening a cage | 200, to whoever opens it (`cage.lua` notes `openedBy`) |
 | Motes, charges, machines | what they give in single player |
 
+- **One score, in its usual place** (0.6.57; the user: "no tienes 2 lugares diferentes que muestran "puntaje" diferente"). A hit takes the
+  points at once: a `score` event with a negative delta, a red "-75" over the player and the score in red for a moment. What motes and
+  cages gave is never taken. Nothing is added at the goal, so the totals are the same as before for whoever arrives.
 - A hit is counted as in single player: health lost without dying. The hit that kills counts as the life, not twice.
 - Whoever reaches the goal ranks above whoever does not. Then points, then fewer hits; if still equal the win is shared.
   Nobody at the goal: nobody wins.
 - The round ends when everyone still flying has arrived, or 10 s after the first. Being the last one left does not end it
   (`lastStanding = false`): the goal still has to be reached.
-- Three mode fields were added for it: `lastStanding`, `detail(entry)` (second line of each player in the results: hits and
-  cages) and the third argument of `hudLine` (this player's number: the panel shows what is left of YOUR clean flight).
+- Mode fields added for it: `lastStanding`, `detail(entry)` (second line of each player in the results: hits and
+  cages) and the third argument of `hudLine` (this player's number; no mode uses it since 0.6.57).
 - **Boss stages are CO-OP** (0.6.55; variant `boss`, texts `mode.flight.boss.*`): the points are the same, but everyone who reaches the
   goal wins and there are no tie notes. Being the last one flying still means reaching the goal. If the others leave, the
   fight goes on.
@@ -79,6 +82,22 @@ approved with the proposal ([flappy-online](../design/flappy-online.md)) and **s
 
 **Tests:** `online_flappy` (`CASE=estado` runs the rules without a server; `WANT=results,cage` a whole round; `WANT=boss` a boss stage),
 `online_menus` (`juego`, `f_*`).
+
+## Last One Flying (Flappy rooms)
+
+`src/world/modes/last.lua` (0.6.57), texts `mode.last.*`, icon `last` (`tools/art/ui/make_mode_icon_last.py`). What it shares with Clean Flight
+(counting hits and lives, arriving, the 10 s after the first) is in `FlightRules.lua`, not copied.
+
+- **One life each**, with the usual hearts. A life picked up does not give another chance.
+- Whoever is left alone in the air wins and the round ends (the server's generic `last_standing`).
+- Several at the goal: more hearts, then fewer hits, else the win is shared.
+- Everybody fell: whoever lasted longest (`ps.air`); in the same step, shared. Alone in the room and without arriving, nobody wins.
+- Only the 18 stages without a boss: bosses are co-operative. The daily challenge and the records stay with Clean Flight.
+- **Points do not count here, so they are not shown:** the score's place says how many are left ("LEFT 2/3", mode field `counter(md)`),
+  and the results have no points column (`noScore = true`) but hearts and hits, or how long each one flew.
+- When someone falls, the rest get a banner with the name and how many are left (event `flyer_out`).
+
+**Tests:** `online_flappy` (`ult_*` in `CASE=estado`; `MODE=last WANT=last` a whole round, `DROP=s` with a bot that falls), `online_menus` (`f_modo`).
 
 ## King of the Hill and point zones
 

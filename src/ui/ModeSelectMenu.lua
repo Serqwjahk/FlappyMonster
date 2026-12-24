@@ -1,8 +1,8 @@
 -- src/ui/ModeSelectMenu.lua
 -- Menú "MODO DE JUEGO" del lobby de la sala (solo el host).
---   * Arriba, una pestaña por modo (src/world/modes/Modes.lua). En una sala FLAPPY, que solo tiene un modo, una por ZONA de
---     la campaña (src/flappy/Zones.lua), con sus etapas en orden: así se elige la etapa.
---   * Debajo, el objetivo del modo elegido.
+--   * Arriba, una pestaña por modo (src/world/modes/Modes.lua). En una sala FLAPPY, una por ZONA de la campaña
+--     (src/flappy/Zones.lua), con sus etapas en orden: así se elige la etapa.
+--   * Debajo, el objetivo del modo elegido (en Flappy, con el botón que lo cambia).
 --   * Tarjetas con miniatura de los niveles que admite ese modo; flechas si
 --     hay más de las que caben.
 -- El catálogo de niveles (con miniaturas) lo envía el servidor ('get_levels'
@@ -29,11 +29,12 @@ ModeSelectMenu.__index = ModeSelectMenu
 -- tarjetas a la vez (con flechas) y descripción más estrecha. fit() lo
 -- recalcula al principio de cada entrada pública (dibujo, táctil, ratón...).
 local PY, PH = 36, 648
-local PW_MAX, INFO_W_MAX = 1180, 780
+local PW_MAX, INFO_W_MAX = 1180, 840
 local PW, INFO_W = PW_MAX, INFO_W_MAX
 local function panelX() return math.floor((WINDOW_W - PW) / 2) end
 local TAB_Y, TAB_H, TAB_GAP = 104, 56, 30
 local INFO_Y, INFO_H = 184, 78
+local MODE_W = 320
 local CARD_Y, CARD_W, CARD_H, CARD_GAP = 290, 320, 312, 40
 local VISIBLE = 3
 local PREV_H  = 206
@@ -65,6 +66,11 @@ local function tabRects(tabs)
     local list = {}
     for i = 1, n do list[i] = { x = x0 + (i - 1) * (w + gap), y = TAB_Y, w = w, h = TAB_H } end
     return list
+end
+
+-- (Flappy) el botón que cambia de modo, a la derecha del panel del objetivo
+local function modeRect()
+    return { x = math.floor(WINDOW_W / 2 + INFO_W / 2) - MODE_W - 12, y = INFO_Y + 11, w = MODE_W, h = INFO_H - 22 }
 end
 
 local function inRect(x, y, r) return x >= r.x and x <= r.x + r.w and y >= r.y and y <= r.y + r.h end
@@ -208,16 +214,19 @@ function ModeSelectMenu.new(room, catalog)
     self.focus   = 'levels'
     self.t       = 0
     self.tab     = 1
-    -- (cada pestaña: { mode, zone? }; `zone` = solo las etapas de esa zona)
+    -- (cada pestaña: { mode } o, en Flappy, { zone } = solo las etapas de esa zona; su modo se elige aparte: modes, modeI)
     self.flappy = self.room.game == 'flappy'
     self.tabs = {}
-    for _, m in ipairs(Modes.forGame(self.flappy and 'flappy' or 'adventure')) do
-        if self.flappy then for z = 1, Zones.count() do self.tabs[#self.tabs + 1] = { mode = m, zone = z } end
-        else self.tabs[#self.tabs + 1] = { mode = m } end
+    self.modes, self.modeI = Modes.forGame(self.flappy and 'flappy' or 'adventure'), 1
+    if self.flappy then
+        for z = 1, Zones.count() do self.tabs[z] = { zone = z } end
+        for i, m in ipairs(self.modes) do if m.id == self.room.mode then self.modeI = i end end
+    else
+        for i, m in ipairs(self.modes) do self.tabs[i] = { mode = m } end
     end
     local inZone = self.flappy and Zones.find(OnlineUnlocks.idOf(self.room.level))
     for i, t in ipairs(self.tabs) do
-        if t.mode.id == self.room.mode and (not t.zone or t.zone == inZone) then self.tab = i end
+        if (t.zone and t.zone == inZone) or (t.mode and t.mode.id == self.room.mode) then self.tab = i end
     end
     self.tabAnim = self.tab
     self:_resetSelection()
@@ -243,7 +252,7 @@ ModeSelectMenu.drawPreview = drawPreview
 
 function ModeSelectMenu:setRoom(room) self.room = room or self.room end
 
-function ModeSelectMenu:mode() return self.tabs[self.tab].mode end
+function ModeSelectMenu:mode() return self.tabs[self.tab].mode or self.modes[self.modeI] end
 
 -- ¿Con candado? (el anfitrión solo elige lo que ya abrió en Aventura o en la campaña Flappy: src/story/OnlineUnlocks.lua; el que ya está
 -- puesto en la sala sigue valiendo)
@@ -255,7 +264,7 @@ end
 -- Niveles del modo de la pestaña actual: los abiertos primero, los que llevan candado detrás
 -- (guardada mientras no cambie nada de lo que depende: se pide varias veces por fotograma)
 function ModeSelectMenu:levels()
-    local id, c = self.tab, self._levels
+    local id, c = self.tab .. ':' .. self:mode().id, self._levels
     if c and c.id == id and c.catalog == self.catalog and c.room == self.room and c.path == self.room.level then return c.list end
     local open, locked = {}, {}
     for _, l in ipairs(self:_modeLevels()) do
@@ -319,6 +328,17 @@ function ModeSelectMenu:_setTab(i)
     Sound.play('select')
 end
 
+-- Flappy: el modo siguiente (o el anterior); la etapa elegida sigue siendo la misma si también vale en ese
+function ModeSelectMenu:_setMode(d)
+    if not self.flappy then return end
+    local cur = self:levels()[self.sel]
+    self.modeI = (self.modeI - 1 + d) % #self.modes + 1
+    self:_resetSelection()
+    for i, l in ipairs(self:levels()) do if cur and l.path == cur.path then self.sel = i end end
+    self.first = math.max(1, math.min(self.sel - 1, #self:levels() - VISIBLE + 1))
+    Sound.play('select')
+end
+
 -- Elige modo + nivel y cierra
 function ModeSelectMenu:_confirm()
     local lvl = self:levels()[self.sel]
@@ -350,12 +370,17 @@ function ModeSelectMenu:update(dt)
         if Input.pressed('nav_left')  then self:_setTab(self.tab - 1) end
         if Input.pressed('nav_right') then self:_setTab(self.tab + 1) end
         if Input.pressed('nav_down') or Input.pressed('confirm') then
-            self.focus = 'levels'; Sound.play('select')
+            self.focus = self.flappy and 'mode' or 'levels'; Sound.play('select')
         end
+    elseif self.focus == 'mode' then
+        if Input.pressed('nav_left')  then self:_setMode(-1) end
+        if Input.pressed('nav_right') then self:_setMode(1) end
+        if Input.pressed('nav_up')    then self.focus = 'tabs'; Sound.play('select')
+        elseif Input.pressed('nav_down') or Input.pressed('confirm') then self.focus = 'levels'; Sound.play('select') end
     else
         if Input.pressed('nav_left')  then self:_moveSel(-1) end
         if Input.pressed('nav_right') then self:_moveSel(1) end
-        if Input.pressed('nav_up')    then self.focus = 'tabs'; Sound.play('select') end
+        if Input.pressed('nav_up')    then self.focus = self.flappy and 'mode' or 'tabs'; Sound.play('select') end
         if Input.pressed('confirm')   then return self:_confirm() end
     end
     return nil
@@ -366,6 +391,11 @@ function ModeSelectMenu:touch(x, y)
     fit()
     for i, r in ipairs(tabRects(self.tabs)) do
         if inRect(x, y, r) then self.focus = 'tabs'; self:_setTab(i); return nil end
+    end
+    if self.flappy and inRect(x, y, modeRect()) then
+        self.focus = 'mode'
+        self:_setMode(x < modeRect().x + 60 and -1 or 1)
+        return nil
     end
     local list = self:levels()
     local cx0  = cardsX()
@@ -454,7 +484,7 @@ function ModeSelectMenu:render()
         local label = zone and tostring(zone) or m.label
         local s = MenuButton.textScale(label, r.w - 40 - iw * 3, 4)
         local bob = foc and ((math.floor(t * 3) % 2 == 0) and -4 or 0) or 0
-        MenuButton.draw(label, r.x, r.y + oy + bob + (on and 0 or 4), r.w, r.h - (on and 0 or 4), on and m.button or 'grey', foc,
+        MenuButton.draw(label, r.x, r.y + oy + bob + (on and 0 or 4), r.w, r.h - (on and 0 or 4), on and (m or mode).button or 'grey', foc,
                         { alpha = appear * (on and 1 or 0.8), scale = s, iconW = iw > 0 and iw * 3 + 10 or 0,
                           icon = iw > 0 and function(x, y, sc) PixelIcons.draw(m.icon, x, y + math.floor((PixelFont.height(sc) - ih * 3) / 2), 3, appear) end or nil })
     end
@@ -464,12 +494,24 @@ function ModeSelectMenu:render()
     MenuKit.box('card', ix, INFO_Y + oy, INFO_W, INFO_H, appear)
     love.graphics.setColor(col[1], col[2], col[3], 0.9 * appear)
     love.graphics.rectangle('fill', ix + 8, INFO_Y + 8 + oy, 4, INFO_H - 16)
-    MenuKit.text(FONT_MED, fitText(FONT_MED, self:_tabTitle(), INFO_W - 48), ix + 26, INFO_Y + 14 + oy, INFO_W, 'left',
+    MenuKit.text(FONT_MED, fitText(FONT_MED, self:_tabTitle(), INFO_W - 48 - (self.flappy and MODE_W or 0)), ix + 26, INFO_Y + 14 + oy, INFO_W, 'left',
                  { col[1] * 0.6 + 0.4, col[2] * 0.6 + 0.4, col[3] * 0.6 + 0.4 }, appear)
     love.graphics.setFont(FONT_SMALL)
     -- (en la etapa de un jefe, lo suyo: cooperativo)
     if self.flappy and self.focus == 'levels' then mode = require('src/world/modes/Modes').forLevel(mode, self:levels()[self.sel]) end
-    local _, lines = FONT_SMALL:getWrap(mode.tagline, INFO_W - 48)
+    local textW = INFO_W - 48 - (self.flappy and MODE_W or 0)
+    if self.flappy then
+        local r, foc, m = modeRect(), self.focus == 'mode', mode
+        local iw, ih = PixelIcons.size(m.icon or '')
+        local bob = foc and ((math.floor(t * 3) % 2 == 0) and -4 or 0) or 0
+        MenuButton.draw(m.label, r.x, r.y + oy + bob, r.w, r.h, m.button, foc,
+                        { alpha = appear, scale = MenuButton.textScale(m.label, r.w - 100 - iw * 3, 3), iconW = iw * 3 + 10,
+                          icon = function(x, y, sc) PixelIcons.draw(m.icon, x, y + math.floor((PixelFont.height(sc) - ih * 3) / 2), 3, appear) end })
+        for d = -1, 1, 2 do
+            MenuKit.arrow(d < 0 and r.x + 32 or r.x + r.w - 32, r.y + oy + bob + math.floor((r.h - 4) / 2), 20, d, appear, { 1, 1, 1 })
+        end
+    end
+    local _, lines = FONT_SMALL:getWrap(mode.tagline, textW)
     for li, line in ipairs(lines) do
         MenuKit.text(FONT_SMALL, line, ix + 26, INFO_Y + 40 + (li - 1) * (FONT_SMALL:getHeight() + 6) + oy, INFO_W, 'left', { 0.82, 0.86, 1 }, appear)
     end
@@ -553,7 +595,7 @@ function ModeSelectMenu:render()
 
     -- Ayuda
     local tabs = self.focus == 'tabs'
-    if self.flappy then MenuKit.hint(L(tabs and 'msm.hint_zones' or 'msm.hint_stages'))
+    if self.flappy then MenuKit.hint(L(tabs and 'msm.hint_zones' or self.focus == 'mode' and 'msm.hint_mode' or 'msm.hint_stages'))
     else MenuKit.hint(L(tabs and 'msm.hint_tabs' or 'msm.hint_levels')) end
     love.graphics.setColor(1, 1, 1, 1)
 end

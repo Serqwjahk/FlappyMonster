@@ -113,6 +113,9 @@ online_helmet LEVEL=tools/tests/online_helmet/level.json
 online_smoke LEVEL=assets/levels/jardin_gummies.json MODE=race SECS=16
 online_flappy LEVEL=tools/tests/online_flappy/corto.json BOTS=1 LAG=60 LOSS=5 WANT=charge,burst,copies,finish,results
 online_flappy LEVEL=tools/tests/online_flappy/corto.json BOTS=1 WANT=finish,results,record,cage
+online_flappy MODE=last LEVEL=tools/tests/online_flappy/corto.json BOTS=1 LAG=60 LOSS=2 WANT=finish,last
+online_flappy MODE=last LEVEL=tools/tests/online_flappy/corto.json BOTS=2 LAG=60 LOSS=2 DROP=2 WANT=last
+online_flappy MODE=last LEVEL=tools/tests/online_flappy/corto.json BOTS=1 DROP=2 WANT=last SHOT=1
 online_flappy LEVEL=tools/tests/online_flappy/gas.json BOTS=1 LAG=125 WANT=gas,finish
 online_flappy FM_TEST_LIVES=99 LEVEL=tools/tests/online_flappy/arena.json BOTS=1 LAG=60 LOSS=2 WANT=finish
 online_flappy FM_TEST_LIVES=99 LEVEL=tools/tests/online_flappy/tormenta.json BOTS=1 LAG=60 LOSS=2 WANT=finish

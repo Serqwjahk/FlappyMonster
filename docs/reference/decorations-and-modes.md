@@ -159,3 +159,4 @@ Registered in `src/world/modes/Modes.lua`; texts are language keys `mode.<id>.*`
 | `race` | `src/world/modes/race.lua` | finish |
 | `koth` | `src/world/modes/koth.lua` |  |
 | `flight` | `src/world/modes/flight.lua` | finish |
+| `last` | `src/world/modes/last.lua` | finish |

@@ -386,7 +386,8 @@ function OnlineResultsState:_renderBoard()
     -- a la derecha del podio (acaba en x≈540); en 4:3 se acerca para ganar ancho
     local x   = math.max(560, WINDOW_W - 620)
     local w   = WINDOW_W - x - 40
-    local DETAIL_R = 110           -- borde derecho de la columna RESULTADO (desde la derecha)
+    local noScore = self.mode and self.mode.noScore          -- (los puntos no cuentan en ese modo: sin columna)
+    local DETAIL_R = noScore and 18 or 110           -- borde derecho de la columna RESULTADO (desde la derecha)
     local y0  = 208
     local rowH = 50
     local showDetail = false
@@ -400,7 +401,7 @@ function OnlineResultsState:_renderBoard()
     local playerEnd = x + 56 + PixelFont.width(L('results.player'), 2)
     local resultX = x + w - DETAIL_R - PixelFont.width(L('results.result'), 2)
     if not showDetail or playerEnd + 12 <= resultX then PixelFont.shadow(L('results.player'), x + 56, hy, 2, ha, hc) end
-    PixelFont.shadow(L('results.points'), x + w - 14 - PixelFont.width(L('results.points'), 2), hy, 2, ha, hc)
+    if not noScore then PixelFont.shadow(L('results.points'), x + w - 14 - PixelFont.width(L('results.points'), 2), hy, 2, ha, hc) end
     if showDetail then PixelFont.shadow(L('results.result'), resultX, hy, 2, ha, hc) end
     love.graphics.setColor(1, 0.86, 0.36, 0.45 * ha)
     love.graphics.rectangle('fill', x, y0 - 8, w, 2)
@@ -453,7 +454,7 @@ function OnlineResultsState:_renderBoard()
             -- Puntos con conteo
             local cf    = easeOutCubic((t - rt - 0.3) / COUNT_DUR)
             local shown = math.floor(e.score * cf + 0.5)
-            shadowText(string.format('%d', shown), rx, ty, w - 18, 'right', 1, 1, 1, k)
+            if not noScore then shadowText(string.format('%d', shown), rx, ty, w - 18, 'right', 1, 1, 1, k) end
 
             if showDetail then
                 local d, dc = detailText(e)

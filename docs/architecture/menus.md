@@ -176,9 +176,10 @@ selected. Until 0.6.54 ONLINE was inside the ADVENTURE menu, which now has TUTOR
 **First, the game (0.6.54, [flappy-online](../design/flappy-online.md)):** login → FLAPPY or ADVENTURE (`OnlineGameState`; back =
 disconnect, to the login). Both open the online menu below, each with its own rooms, daily challenge and records (`game = 'flappy'`
 travels through `OnlineMenuState`, `OnlineHubState`, `OnlineDailyState` and `OnlineRecordsState`; Flappy's banner is yellow, FLAPPY ONLINE, and its
-records are points). Until 0.6.55 FLAPPY went straight to its room list. A Flappy room shows PICK STAGE instead of GAME MODE: the same window (`ModeSelectMenu`) with
+records are points). Until 0.6.55 FLAPPY went straight to its room list. A Flappy room shows STAGE AND MODE (PICK STAGE until 0.6.56) instead of GAME MODE: the same window (`ModeSelectMenu`) with
 one tab per zone (its number; the name is in the panel below) and the zone's stages in order, then its boss (the card has the boss's name; 24 in all), named "Stage 1…3" because
-"Valley of the Pillars 2" did not fit and lost its number.
+"Valley of the Pillars 2" did not fit and lost its number. **The mode** (0.6.57) is a button in the panel below the tabs, with its own focus row (zones → mode → stages; ◀ ▶ or a
+touch change it), so the tabs stay six. The chosen stage is kept if the other mode has it; boss stages only show in Clean Flight.
 
 **Flow (2026-11-03, the user's design; since 0.6.56 for both games):** the game → the ONLINE MENU (`OnlineMenuState`: ROOMS · DAILY CHALLENGE · RECORDS;
 back = to the game choice) → ROOMS = the room list (`OnlineHubState`, its BACK returns to the menu still connected) ·

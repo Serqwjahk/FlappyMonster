@@ -24,8 +24,8 @@ function OnlineAdventureState:_addBanner(title, sub, color, small)
     if #self.banners > 3 then table.remove(self.banners, 1) end
 end
 
-function OnlineAdventureState:_spawnPopup(text, wx, wy)
-    table.insert(self.popups, { text=text, wx=wx, wy=wy, timer=0 })
+function OnlineAdventureState:_spawnPopup(text, wx, wy, col)
+    table.insert(self.popups, { text=text, wx=wx, wy=wy, timer=0, col=col or { 1, 0.95, 0.15 } })
 end
 
 function OnlineAdventureState:_updatePopups(dt)
@@ -47,7 +47,7 @@ function OnlineAdventureState:_renderPopups()
         local sy = math.floor(pop.wy - self.camY - offsetY)
         love.graphics.setColor(0, 0, 0, alpha*0.6)
         love.graphics.printf(pop.text, sx-119, sy+1, 240, 'center')
-        love.graphics.setColor(1, 0.95, 0.15, alpha)
+        love.graphics.setColor(pop.col[1], pop.col[2], pop.col[3], alpha)
         love.graphics.printf(pop.text, sx-120, sy,   240, 'center')
     end
     love.graphics.setColor(1, 1, 1, 1)
@@ -99,7 +99,9 @@ function OnlineAdventureState:_renderHUD()
     local secs       = totalSecs % 60
     local centis     = math.floor((shown - math.floor(shown))*100)
     local timeStr    = mins .. string.format("'%02d''%02d", secs, centis)
-    local scoreStr   = string.format('%06d', od.score or 0)
+    -- (un modo que no va de puntos pone su cuenta en ese sitio: ModeTypes `counter`)
+    local scoreLabel, scoreStr = L('hud.score'), string.format('%06d', od.score or 0)
+    if self.mode and self.mode.counter then scoreLabel, scoreStr = self.mode.counter(self.modeHud or {}) end
 
     local function printOut(text, x, y, r, g, b, a)
         love.graphics.setColor(0, 0, 0, (a or 1)*0.75)
@@ -108,7 +110,7 @@ function OnlineAdventureState:_renderHUD()
         love.graphics.print(text, x, y)
     end
 
-    local scoreLabelW = FONT_BIG:getWidth(L('hud.score'))
+    local scoreLabelW = FONT_BIG:getWidth(scoreLabel)
     local timeLabelW  = FONT_BIG:getWidth(L('hud.time'))
     local maxLabelW   = math.max(scoreLabelW, timeLabelW)
     local valueStartX = labelX + maxLabelW + gap
@@ -117,8 +119,9 @@ function OnlineAdventureState:_renderHUD()
     local sw = FONT_BIG:getWidth(scoreStr)
     local tw = FONT_BIG:getWidth(timeStr)
 
-    printOut(L('hud.score'), labelX,          row1Y, 1, 0.95, 0.15)
-    printOut(scoreStr, valueEndX - sw, row1Y, 1, 1, 1)
+    local loss = (self.scoreLossT or 0) > love.timer.getTime() and 0.35 or 1          -- (acaba de perder puntos: en rojo)
+    printOut(scoreLabel, labelX,          row1Y, 1, 0.95, 0.15)
+    printOut(scoreStr, valueEndX - sw, row1Y, 1, loss, loss)
 
     -- TIME: parpadea rojo cuando se acaba (60 s del límite general; 10 s de un
     -- modo con tiempo, que ya avisa con su cuenta atrás grande)
