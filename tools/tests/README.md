@@ -30,7 +30,8 @@ y capturan igual. `FM_TEST_SHOW=1` para verlas. **gamescope no devuelve el códi
   su carpeta de actualizaciones publicadas (`FM_PUBLISH_DIR`) y su registro del servidor (`/tmp/fm_test_server_w<n>.log`).
   Así los ONLINE van a la vez (antes, ~11 min seguidos en un solo puerto). Las variantes de un mismo arnés que no es
   online no van a la vez (pueden tocar los mismos archivos). Con 7 a la vez `online_boss gummy_trozos` ya no vence al
-  jefe a tiempo: el número por defecto está medido.
+  jefe a tiempo: el número por defecto está medido. (Esa pelea dura ~91 s y su límite era 100: falló una vez con 5; desde
+  2026-12-23 es 140. Acaba en cuanto se le vence: el margen no alarga la batería.)
 - **Las más largas primero**, con los tiempos de la vez anterior (`~/.cache/flappymonster/test_times.json`).
 - **Modo rápido** (`FM_TEST_FAST=1`, `TestWindow.fastRun`): pasos fijos de 1/60 s sin vsync y el reloj del juego en
   `getTime`/`getDelta`; el arnés ve 60 fps exactos, pero en menos tiempo de verdad (story_flow 242 s → 63 s). Todos menos

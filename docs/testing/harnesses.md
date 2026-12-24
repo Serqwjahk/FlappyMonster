@@ -46,7 +46,8 @@ idea what is going on" + "make it much faster": 706 s → ~230 s on the Mac, sam
   the server's in `server/conf.lua`), update-publish folder (`FM_PUBLISH_DIR`, `server/updates.lua`) and server log. So
   ONLINE harnesses run in parallel (before: one port, ~11 min in a row). Variants of the same non-online harness never
   overlap (they may touch the same repo files). 7 slots made `online_boss gummy_trozos` miss its deadline: the default
-  is measured.
+  is measured. (That fight takes ~91 s; its limit went from 100 to 140 s on 2026-12-23 after one miss with 5 slots. It ends
+  as soon as the boss is beaten, so the margin costs nothing.)
 - **Longest first**, from the previous run's times (`~/.cache/flappymonster/test_times.json`).
 - **Fast mode** (`FM_TEST_FAST=1`, `TestWindow.fastRun`): fixed 1/60 s steps without vsync and the game clock behind
   `love.timer.getTime/getDelta/getFPS` — the harness sees exactly 60 fps, in less wall time (story_flow 242 → 63 s).
