@@ -660,6 +660,13 @@ local function decide(f, scene, light, w, h)
     love.graphics.setShader()
 end
 
+-- Suelta la pareja de un lienzo de escena que se va a soltar
+function Edge.forget(scene)
+    local p = partner[scene]
+    partner[scene] = nil
+    if p then p:release() end
+end
+
 -- Junta la escena y los personajes con el filo en la pareja de la escena; la deja de destino y la devuelve
 function Edge.finish(light)
     local f = top()

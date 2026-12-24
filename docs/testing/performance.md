@@ -26,7 +26,7 @@ full collect; a `jit.profile` profile. `fugas`: the same level entered `RELOADS`
 batch; its own wrapper makes garbage, so ignore the garbage numbers with it), `EDGE=simple` (the outline mode of Switch /
 Android: measure in it for those devices), `LEAKS=1` (census of the tables that grow, also inside closures'
 upvalues), `SHOTS=1` (a screenshot per scene, to compare before / after a change). Fails on > `LIMIT_KB` (64) KB of
-garbage per frame, a call site creating resources 3 or more times in a fixed scene (once or twice = a lazy load), or > `LIMIT_LEAK` (64) KB per reload.
+garbage per frame, a call site creating resources 3 or more times in a fixed scene (once or twice = a lazy load), or > `LIMIT_LEAK` (16) KB per reload.
 
 **Reading the numbers:** the test machine renders in SOFTWARE (llvmpipe). Drawing ms are mostly rasterisation, and
 `jit.profile` charges it to the first function that waits for the GPU (e.g. `TitleLogo.draw` at 50 % with a dozen
@@ -121,7 +121,8 @@ Rules that keep it safe:
 | ciudadela_cangrejos | 461 | 29 |
 | via_estelar | 331 | 20 |
 
-Memory: +16 MB of texture (the atlas). Reloading a level 8 times does not grow it (`fugas`).
+Memory: +16 MB of texture (the atlas). Reloading a level 8 times does not grow it (`fugas`; measured with LuaJIT's compiler off since 0.6.62: compiled code counts as
+Lua memory and warms up for dozens of reloads, so the old check gave +47 to +71 KB by luck; without it, 0. Limit 16 KB).
 
 **Emptied on level change (0.5.350).** The atlas never gave space back. Playing every level one after another (`perf`
 with the 83 levels in one run) filled it by the ~60th level: after that, nothing new fit, the tile cache left those
@@ -313,7 +314,7 @@ per-frame system: run `perf GARB=1` before committing it.
 - 0.5.2 (2026-10-20): requested by the user ("a complete optimisation round: memory cleanup, optimise code"). The
   measured causes were, in order: per-tile tables in the tile renderer, a full-screen redraw per water cell, the
   server's rewind history copying every entity every tick, a new scene canvas per level, per-call bounding boxes.
-- The remaining ~30 KB of Lua per reload are not reachable tables (census empty): most likely interned strings.
+- The remaining ~30 KB of Lua per reload are not reachable tables (census empty): code compiled by LuaJIT (confirmed 2026-12-24: 0 with the compiler off).
 
 - 0.5.11 (review): new scene `map` (the story map, the monster walking stop to stop; lazy loading only reported).
   It found ~77 KB of garbage per frame on the map: `_drawTerrain` created a closure per visible cell (the cliff-edge

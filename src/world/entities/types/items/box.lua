@@ -232,7 +232,9 @@ function Box:updateCustom(dt, level)
         self.deadTimer = self.deadTimer + dt
         if self.deadTimer >= BREAK_T then
             -- (Entity: 'gone' cuenta hasta props.respawn, vuelve a casa y aparece con su animación)
-            self.state, self.deadTimer = 'gone', BREAK_T
+            -- (sin `respawn`, no: la que sale de un Bloque sorpresa o de la Tubería vuelve a su reserva — Entity:freeMinion —)
+            if (self.props.respawn or 0) > 0 then self.state, self.deadTimer = 'gone', BREAK_T
+            else self.alive = false end
         end
         return true
     end

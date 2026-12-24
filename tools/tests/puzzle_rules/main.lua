@@ -1187,11 +1187,29 @@ case('sorpresa_caja', function()
         headbutt(level, es, 0.8)
         check('sorpresa_caja', out(es, item) == 1 and o.x > cx(11), item .. ': mientras exista, no da otra')
         if o.breakApart then o:breakApart() else o:dieBurst() end
-        step(level, es, 2)
+        step(level, es, 1.2)                                              -- (los trozos)
+        local returned = step(level, es, 3, function() return out(es, item) > 0 end)
+        check('sorpresa_caja', not returned, item .. ': destruida, no vuelve sola')
         headbutt(level, es, 0.8)
         local m, o2 = out(es, item)
         check('sorpresa_caja', m == 1 and math.abs(o2.x - cx(8)) < 1, item .. ': destruida, da otra')
     end
+end)
+
+-- (la Tubería dispensadora reparte las mismas cajas: la que se rompe vuelve a la reserva y sale otra vez por el tubo)
+case('tuberia', function()
+    local level, es = room(20, 13, { { type = 'dispenser', col = 8, row = 3, props = { item = 'smallbox', every = 1, first = 0.2, max = 1 } } })
+    player(level, cx(8), 12 * T)
+    local d = es[1]
+    level.players[1].x = cx(12)
+    step(level, es, 1.5)
+    local n, o = out(es, 'smallbox')
+    o:breakApart()
+    d.waitT = 4
+    step(level, es, 1.2)
+    local returned = step(level, es, 2.5, function() return out(es, 'smallbox') > 0 end)
+    step(level, es, 1)
+    check('tuberia', n == 1 and not returned and out(es, 'smallbox') == 1, 'rota, no vuelve sola; el tubo suelta otra a su hora')
 end)
 
 case('ocupado', function()
@@ -1257,6 +1275,29 @@ case('flecha', function()
     local l3, e3 = room(24, 12, { { type = 'gummy', col = 6, row = 11, props = { pauses = false, patrol = { left = 2, right = 20 } } }, arrow(9, 11, 'left', 2) })
     step(l3, e3, 7, function() return e3[1].x > cx(11) end)
     check('flecha', e3[1].x > cx(11), 'un Gummy cualquiera pasa de largo: ' .. at(e3[1]))
+end)
+
+-- Sobre una CINTA TRANSPORTADORA: ella también lo mueve, y la Flecha manda igual, esté donde esté y a cualquier ritmo; el que
+-- espera en su madriguera no se va con ella
+case('flecha_cinta', function()
+    local function belt(speed, dir) return { type = 'conveyor', col = 3, row = 12, props = { corner = { col = 26, row = 12 }, speed = speed, dir = dir, id = 7 } } end
+    local missed, n, bad = 0, 0, ''
+    for _, dt in ipairs({ 1 / 60, 1 / 30, 1 / 20 }) do
+        for _, v in ipairs({ 64, 100, 128, 200 }) do
+            for col = 10, 19 do
+                local level, es = room(30, 13, { trail(5, 11), arrow(col, 11, 'left', 9), belt(v, 1) }, withSwitches(), LINKS)
+                local g = es[1]
+                step(level, es, 0.3, nil, dt); fire(level)
+                step(level, es, 12, function() return g.dir == -1 or g.x > cx(col + 1) or g.state ~= 'walk' end, dt)
+                n = n + 1
+                if g.dir ~= -1 or math.abs(g.x - cx(col)) > 1 then missed = missed + 1; bad = ('columna %d, cinta a %d, %.0f FPS: %s'):format(col, v, 1 / dt, at(g)) end
+            end
+        end
+    end
+    check('flecha_cinta', missed == 0, ('%d de %d flechas sin hacerle caso %s'):format(missed, n, bad))
+    local level, es = room(30, 13, { trail(8, 11), belt(128, 1) }, withSwitches(), LINKS)
+    step(level, es, 3)
+    check('flecha_cinta', math.abs(es[1].x - cx(8)) < 1 and es[1].state == 'wait', 'esperando, no se va con la cinta: ' .. at(es[1]))
 end)
 
 case('pinchos', function()
@@ -1720,6 +1761,46 @@ realCase('camara', function()
             shotState(s2, 'puzzle_camara_' .. i .. '.png')
         end
     end
+end)
+
+-- Entrar muchas veces no va dejando lienzos en la memoria de vídeo (la revisión: 29 MB por entrada). Se cuentan los que se
+-- crean; al cambiar de tamaño, el viejo se suelta
+realCase('camara_lienzos', function()
+    local real, made, W0 = love.graphics.newCanvas, 0, WINDOW_W          -- (WINDOW_W cambia mientras se dibuja la sala)
+    love.graphics.newCanvas = function(w, h, ...)
+        if type(w) == 'number' and w > W0 then made = made + 1 end
+        return real(w, h, ...)
+    end
+    local ok, err = pcall(function()
+        local big = wideRooms(40)
+        local per, old = {}, nil
+        for i = 1, 5 do
+            made = 0
+            local st = play(big)
+            for _ = 1, 3 do st:render(); st:update(DT) end
+            per[i], old = made, st.roomView:canvas()
+        end
+        check('camara_lienzos', per[1] > 0 and per[2] + per[3] + per[4] + per[5] == 0, 'grandes creados en cada entrada: ' .. table.concat(per, ', '))
+        local st = play(wideRooms(30))
+        st:render()
+        check('camara_lienzos', not pcall(old.getWidth, old) and st.roomView:canvas():getWidth() < 40 * T, 'otro tamaño: el viejo, soltado')
+    end)
+    love.graphics.newCanvas = real
+    if not ok then error(err, 0) end
+end)
+
+-- Un nivel con salas no se ofrece online aunque su `modes` no lo diga (allí no hay reinicio, y las rejas no viajan)
+realCase('sin_online', function()
+    local Catalog = require 'src/world/level/LevelCatalog'
+    local function modes(rooms)
+        local tiles = {}
+        for r = 1, 12 do tiles[r] = {}; for c = 1, 40 do tiles[r][c] = (r == 12) and 1 or 0 end end
+        for r = 9, 11 do tiles[r][39] = 11 end
+        return #Catalog.info(Level.fromData({ name = 't', width = 40, height = 12, playerStart = { 2, 11 }, tiles = tiles, entities = {},
+                                              rooms = rooms }), 'x.json', 'x.json').modeList
+    end
+    local free, puzzle = modes(nil), modes({ { id = 1, col = 1, row = 1, w = 20, h = 12 } })
+    check('sin_online', free > 0 and puzzle == 0, ('modos: %d sin salas, %d con salas'):format(free, puzzle))
 end)
 
 realCase('camara_enorme', function()

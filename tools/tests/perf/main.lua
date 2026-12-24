@@ -37,7 +37,7 @@ local DT = 1 / 60
 local N, WARM = tonumber(os.getenv('N')) or 600, tonumber(os.getenv('WARM')) or 120
 local TOP = tonumber(os.getenv('TOP')) or 25
 local LIMIT_GARBAGE = tonumber(os.getenv('LIMIT_KB')) or 64       -- KB por fotograma
-local LIMIT_LEAK = tonumber(os.getenv('LIMIT_LEAK')) or 64        -- KB de Lua que puede crecer por recarga (ya caliente)
+local LIMIT_LEAK = tonumber(os.getenv('LIMIT_LEAK')) or 16        -- KB de Lua que puede crecer por recarga (ya caliente, sin el compilador)
 local fails = 0
 local function check(name, ok, msg)
     print(('%-12s %s  %s'):format(name, ok and 'OK   ' or 'FALLA', msg))
@@ -385,6 +385,10 @@ function SC.fugas()
     local m, tex = {}, {}
     local cens
     local R = math.max(6, tonumber(os.getenv('RELOADS')) or 8)
+    -- (SIN el compilador de LuaJIT: el código que va compilando también cuenta como memoria de Lua, crece decenas de recargas
+    --  y se vacía de golpe; 2026-12-24: con él la prueba daba de +47 a +71 KB según la suerte y sin él, 0 en 40 recargas)
+    local jitWas = jit.status()
+    jit.off(); jit.flush()
     for i = 1, R do
         -- (seguidas, sin el menú entre medias: su fondo cambia de nivel y la memoria sube y baja con él)
         created, measuring = {}, true
@@ -412,6 +416,7 @@ function SC.fugas()
         print('   tablas que crecen de la 4ª a la última recarga (camino, +entradas, entradas):')
         for i = 1, math.min(TOP, #g) do print(('      %+6d %6d  %s'):format(g[i][2], g[i][3], g[i][1])) end
     end
+    if jitWas then jit.on() end
     -- (las tres primeras cargan cosas una vez: cachés, texturas que se piden más tarde)
     local grow = (m[R] - m[4]) / (R - 4)
     check('fugas', grow <= LIMIT_LEAK and tex[R] - tex[4] <= 0.01,

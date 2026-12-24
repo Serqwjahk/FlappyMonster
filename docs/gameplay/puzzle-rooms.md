@@ -40,7 +40,8 @@ To play it, Free Play:
 - **The camera** (`RoomView`): the whole room, centred, as big as it fits (×0.5 to ×1.5), black outside; the shut gate behind the
   player stays in view. A room that does not fit at ×0.5 is followed without leaving it. Going to the next room glides
   0.6 s. An important sign brings the camera closer (×1) inside the room. To frame less or more, resize the room in the
-  editor. Drawing only: the scene goes to its own canvas, one size per level, with `WINDOW_W/H` swapped while it is drawn.
+  editor. Drawing only: the scene goes to its own canvas, one size per level (ONE canvas shared by every entry, released when the size changes), with `WINDOW_W/H` swapped while it is
+  drawn.
 - **The reset** (`Rooms.reset`): every cell goes back to its value at the start and every object placed in the room is
   CREATED AGAIN from its placement, so nothing old is left (routes, waits, what it carried). An object belongs to the room
   it was PLACED in, wherever it is now: a box carried to the next room comes back. What was born during the game inside the
@@ -87,6 +88,7 @@ it neither hurts nor is hurt.
 | Walking | never stops or turns by itself; it falls off edges and goes on |
 | A trampoline | launches it, 220 px/s sideways until it lands; also when it walks into the side of one that points up. One being picked up is a wall |
 | An arrow, on the ground | it turns where the arrow points |
+| A conveyor belt | carries it only while it walks: waiting, it stays in its burrow |
 | It EXPLODES | something solid stops it sideways; spikes, lava or an enemy; out of the level; a charging Crusher or a blast (also while it waits). It hurts nobody and breaks nothing |
 | 0.8 s after exploding | it is waiting again; what the player prepared stays as it was, so a failure only costs the walk |
 | Its centre enters a `burrow` of its own room | solved: the burrow turns ON for good (until the reset) and works what is connected to it, normally the exit door |
@@ -114,7 +116,8 @@ The arrow and the spikes follow the signal, not its changes: nothing to remember
 
 ## Server / online
 
-These levels are not offered online: `modes: []`. The reset only exists in single player. The new types raise
+A level with rooms is never offered online, whatever its `modes` say (`LevelCatalog.info`): the gates and the reset do not
+travel. The reset only exists in single player. The new types raise
 `Protocol.VERSION` anyway (205 and 206: the type list is shared); on an online client none of these objects decides anything by
 itself (`level.canBreak`).
 
@@ -141,6 +144,10 @@ itself (`level.canBreak`).
 
 - **The Gummy waits until it is released** (the user: "let the Gummy wait, and with a button or something you let it through
   after preparing its path"). It is a type of its own: the normal Gummy pauses and turns round at walls.
+- The review before 0.6.62 (2026-12-24) found: a new camera canvas per entry piled up in video memory (~29 MB each); a broken
+  box from a pop block came back by itself (a box with `respawn` 0 now ends spent, which also gives the Dispenser its broken
+  boxes back); half of the arrows over a conveyor belt were ignored, because the belt moves the Gummy in its own step (it now
+  looks from where the last step ended); and a level with rooms was offered online unless its `modes` was empty.
 - Found while building step 2: launched by a trampoline that points left, it ended inside the stretched pad and exploded; the
   launch now leaves it outside the pad's box on every side.
 - **After playing step 1 (the user, 2026-12-24):** a Crusher one tile above your floor must not be pushed ("it looks odd and

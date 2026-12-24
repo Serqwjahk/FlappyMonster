@@ -69,7 +69,7 @@ function RoomView:measure(level)
     if self.level == level and self.forW == WINDOW_W and self.forH == WINDOW_H then return end
     local k = 1
     for _, rm in ipairs(level.rooms) do k = math.min(k, fit((rm.w + 2) * TILE_PX, (rm.h + 2) * TILE_PX)) end
-    self.level, self.forW, self.forH, self.cv = level, WINDOW_W, WINDOW_H, nil
+    self.level, self.forW, self.forH = level, WINDOW_W, WINDOW_H
     self.W, self.H = math.ceil(WINDOW_W / k), math.ceil(WINDOW_H / k)
 end
 
@@ -118,9 +118,15 @@ function RoomView:point(wx, wy)
     return math.floor(WINDOW_W / 2) + (wx - cx) * k, math.floor(WINDOW_H / 2) + (wy - cy) * k
 end
 
+-- UN lienzo para todas (como src/fx/SceneCanvas.lua): uno por entrada en el nivel se acumulaba en la memoria de vídeo — el
+-- recolector de Lua no la ve —. Con otro tamaño se hace otro y se suelta el viejo, con su pareja del filo
+local shared
 function RoomView:canvas()
-    self.cv = self.cv or love.graphics.newCanvas(self.W, self.H)
-    return self.cv
+    if not shared or shared:getWidth() ~= self.W or shared:getHeight() ~= self.H then
+        if shared then require('src/fx/Edge').forget(shared); shared:release() end
+        shared = love.graphics.newCanvas(self.W, self.H)
+    end
+    return shared
 end
 
 function RoomView:with(fn, ...)

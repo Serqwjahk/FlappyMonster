@@ -143,6 +143,7 @@ function LevelCatalog.info(lv, path, file)
     if lv.peaceful then allowed = {} end                     -- (nivel de prueba, enemigos inofensivos: en ningún modo)
     if lv.followScenes then allowed = {} end                 -- (la escena sigue al jugador: solo en un jugador — Scenes.follow —)
     if lv.mirror then allowed = {} end                       -- (la Mente del Espejo: solo un jugador — el usuario, 2026-12-17 —)
+    if lv.rooms and lv.rooms[1] then allowed = {} end        -- (salas de puzle: el reinicio y las rejas son de un jugador — Rooms —)
     for _, m in ipairs(Modes.list) do
         if m.game == info.game and (not allowed or allowed[m.id]) and m.requires(info) then
             info.modes[m.id] = true

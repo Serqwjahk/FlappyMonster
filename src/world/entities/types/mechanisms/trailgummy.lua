@@ -38,6 +38,7 @@ function TrailGummy:goHome(state)
     self.dir = self.props.dir == 'left' and -1 or 1
     self.x, self.y = (self.col - 0.5) * T, self.row * T - self.outerH / 2
     self.vx, self.vy, self.facing, self.onGround, self.air = 0, 0, self.dir, true, false
+    self.lastX = self.x
     self.state, self.deadTimer, self.animT, self.frame = state, 0, 0, 1
 end
 
@@ -48,6 +49,7 @@ function TrailGummy:canBeStomped() return false end
 function TrailGummy:canBeKnocked() return false end
 function TrailGummy:canBeLaunched() return false end                    -- (los trampolines, en touchBody)
 function TrailGummy:canBePushed() return false end
+function TrailGummy:canRideBelt() return self.state == 'walk' end        -- (el que espera no se va de su madriguera)
 function TrailGummy:canFreeze() return false end
 function TrailGummy:canBeEaten() return false end
 function TrailGummy:onSpecialHit() return false end
@@ -121,7 +123,7 @@ function TrailGummy:arrived(level)
     return false
 end
 
--- La Flecha (types/mechanisms/turnarrow) cuyo centro cruza en este paso, en el suelo: sale de él hacia donde apunta → true
+-- La Flecha (types/mechanisms/turnarrow) cuyo centro ha cruzado desde `x0`, en el suelo: sale de él hacia donde apunta → true
 function TrailGummy:turnAt(level, x0)
     if not self.onGround then return false end
     for _, e in ipairs(level.liveEntities or {}) do
@@ -138,13 +140,14 @@ function TrailGummy:turnAt(level, x0)
 end
 
 function TrailGummy:stepWalk(dt, level)
-    local x0 = self.x
+    local x0 = self.lastX                                   -- (desde el paso anterior: una cinta también lo mueve, en el suyo)
     local hit = self:advance(dt, level)
     if self:arrived(level) then
         self.state, self.deadTimer, self.vx, self.vy = 'home', 0, 0, 0
         return
     end
     if self:turnAt(level, x0) then hit = false end          -- (pegada a un muro: se da la vuelta antes de tocarlo)
+    self.lastX = self.x
     local b = self:getOuterBounds(B)
     if hit or self:inVoid(level) or self:fellOut(level) or self:feetInLava(level) or self:spikesAt(level, b.x, b.y, b.w, b.h)
        or self:touchesEnemy(level) then return self:boom() end
