@@ -522,7 +522,7 @@ local function run()
         gStateMachine:change('main_menu', { select = 'classic' }); wait(0.6)
     end
     -- ── 2b2. las PARTIDAS de la campaña Flappy: FLAPPY → CAMPAÑA → 3 cartuchos vacíos; uno vacío ofrece SOLO Fácil,
-    --         Normal y Difícil; Normal crea flappy<n>.sav (no story<n>.sav) y lleva al mapa de zonas; ATRÁS vuelve a la
+    --         Normal y Difícil; Normal crea flappy<n>.sav (no story<n>.sav) y lleva a la película flappy_intro y al mapa de zonas; ATRÁS vuelve a la
     --         pantalla de FLAPPY con CAMPAÑA elegida ──
     do
         local FlappySave = require 'src/flappy/FlappySave'
@@ -538,14 +538,17 @@ local function run()
         local diffs = inSlots and sl.pick and #sl.c.difficulties or 0
         if inSlots and sl.pick then shot('flappy_pick') end
         press('confirm', 1.4)                                   -- (Normal, la elegida al abrir)
-        local toMap = name(top()) == 'FlappyMapState'
+        -- (primero su película de introducción; al acabar, el mapa)
+        local film = name(top()) == 'StoryFilmState' and top().film.tl.music == 'story_flappy_intro'
+        if film then top():_finish(); wait(1.2) end
+        local toMap = film and name(top()) == 'FlappyMapState'
         local files = love.filesystem.getInfo('flappy1.sav') ~= nil and love.filesystem.getInfo('story1.sav') == nil
         local nd = FlappySave.load(1)
         gStateMachine:change('story_slots', { campaign = 'flappy' }); wait(0.6)
         press('back', 0.8)
         local backOk = name(top()) == 'FlappyCampaignState' and selId(top()) == 'campaign'
         check('flappy_slots', inSlots and empty and diffs == 3 and toMap and files and nd and nd.difficulty == 'normal' and backOk,
-            ('CAMPAÑA → partidas Flappy=%s, vacías=%s; dificultades %d; Normal → mapa=%s; flappy1.sav y no story1.sav=%s (%s); atrás → FLAPPY con CAMPAÑA=%s'):format(
+            ('CAMPAÑA → partidas Flappy=%s, vacías=%s; dificultades %d; Normal → película y mapa=%s; flappy1.sav y no story1.sav=%s (%s); atrás → FLAPPY con CAMPAÑA=%s'):format(
              tostring(inSlots), tostring(empty), diffs, tostring(toMap), tostring(files), nd and nd.difficulty or '-', tostring(backOk)))
         require('src/flappy/FlappyRun').close()
         for i = 1, 3 do FlappySave.delete(i) end
@@ -642,11 +645,15 @@ local function run()
             local Zs = require 'src/flappy/Zones'
             local last = #zn
             local function at(w, k) local m = top(); return name(m) == 'FlappyMapState' and m.world == w and not m.onShop and m.sel == k end
-            local function win()
+            local function win(film)
                 press('confirm', 1.8)
                 local a = top()
                 if name(a) ~= 'AdventureState' or not a.onFinish then return false end
                 a.onFinish({ time = 60, width = 100, score = 300, lives = FlappyRun.data.lives, deaths = 0, hits = 0 }); wait(0.3)
+                if film then                                    -- (el jefe final: antes de los resultados, su película)
+                    if name(top()) ~= 'StoryFilmState' or top().film.tl.music ~= 'story_' .. film then return false end
+                    top():_finish(); wait(1.2)
+                end
                 return name(top()) == 'StoryResultsState'
             end
             z.dos = Zs.count() == 6 and Zs.get(2).id == 'pantano' and Zs.get(3).id == 'desierto' and Zs.get(4).id == 'taiga' and Zs.get(5).id == 'tundra' and Zs.get(6).id == 'oceano'
@@ -689,7 +696,8 @@ local function run()
                     end
                 end
             end
-            -- (y las demás, de una en una: cada jefe lleva al mapa de la siguiente, con su música; el de la última se queda en el suyo)
+            -- (y las demás, de una en una: cada jefe lleva al mapa de la siguiente, con su música; el de la última pasa su
+            --  película y ofrece crear la partida de Aventura si no hay ninguna; con una, o al repetirlo, se queda en su mapa)
             z.tres, z.canta = true, true
             for k = 2, Zs.count() do
                 local ns = Zs.nodes(k)
@@ -697,9 +705,18 @@ local function run()
                 FlappyRun.data.done[ns[#ns].id] = nil
                 gStateMachine:change('flappy_map', { world = k, node = #ns }); wait(0.6)
                 local final = k == Zs.count()
-                if win() then
+                if win(final and 'flappy_ending') then
                     top().t = 999; top():_continue(false); wait(0.6)
-                    if final then z.final = at(k, #ns)
+                    if final then
+                        local StorySave = require 'src/story/Save'
+                        z.final = name(top()) == 'StorySlotState' and top().c.id == 'story'
+                        StorySave.write(1, StorySave.new('normal'))
+                        FlappyRun.data.done[ns[#ns].id] = nil
+                        gStateMachine:change('flappy_map', { world = k, node = #ns }); wait(0.6)
+                        if win('flappy_ending') then top().t = 999; top():_continue(false); wait(0.6); z.conPartida = at(k, #ns) end
+                        gStateMachine:change('flappy_map', { world = k, node = #ns }); wait(0.6)
+                        if win() then top().t = 999; top():_continue(false); wait(0.6); z.repetido = at(k, #ns) end
+                        StorySave.delete(1)
                     else
                         z.tres = z.tres and at(k + 1, 1)
                         z.canta = z.canta and Sound.isMusicPlaying(Zs.get(k + 1).map.music)
@@ -707,7 +724,7 @@ local function run()
                 elseif not final then z.tres = false end
             end
             local all, txt = true, {}
-            for _, k in ipairs({ 'dos', 'cerrada', 'abre', 'viaje', 'apaga', 'suena', 'vuelve', 'va', 'dedo', 'otra', 'reintenta', 'tres', 'canta', 'final' }) do
+            for _, k in ipairs({ 'dos', 'cerrada', 'abre', 'viaje', 'apaga', 'suena', 'vuelve', 'va', 'dedo', 'otra', 'reintenta', 'tres', 'canta', 'final', 'conPartida', 'repetido' }) do
                 all = all and z[k] == true; txt[#txt + 1] = k .. '=' .. tostring(z[k] == true)
             end
             check('zonas_mapa', all, table.concat(txt, ' · '))

@@ -10,15 +10,26 @@
 #   · LA LLAMADA sola, en caja de música = el monstruo ante el espejo
 #   · EL MOTIVO DEL ESPEJO = la llamada reflejada (baja 5-2-7-5: el acorde de dominante), y la cabeza del tema
 #     del jefe Espejo (aquí en La menor) = el Reflejo
-#   INTRO (Do mayor → La menor → Do mayor): vuela con su tema; el tema se queda colgado en el destello; ante el
+#   · "Aleteo" (el tema del Valle, worlds_nes.py FL_*) = los flappies y su casa
+#   · EL MOTIVO DEL MONSTRUO MALVADO = la cabeza de "Persecución en el Cielo" (1-1-♭3-1-5) y su risa, el
+#     vaivén de semitono del compás 2 (♭6-5-♭6-5)
+#   APERTURA DE FLAPPY (flappy_intro, Re mayor → Re menor → la dominante de Re): "Aleteo" en el valle; la llamada que al
+#     Malvado no le sale (se le caen las notas) y su motivo, pequeño; el taller a martillazos; la redada (Persecución,
+#     un golpe y una jaula por red, un grado más arriba cada vez; silencio; la llamada al esquivar) y la huida, que
+#     acaba abierta en La7: el mapa de la zona 1 (Re mayor) empieza justo con la llamada en Re.
+#   FINAL DE FLAPPY (flappy_ending, Re menor → Re mayor → Do mayor): los cascotes; "Aleteo", cálido; y el horizonte,
+#     con las MISMAS dos campanas del destello de la intro, que lleva a la llamada en Do, abierta.
+#   INTRO (Do mayor → Do menor → La menor → Do mayor): vuela con su tema sobre la cantera; en el fondo del pozo, el
+#     motivo del Malvado en Do menor, que acaba en Sol; el tema se queda colgado en el destello; ante el
 #     espejo la caja de música canta la llamada y el espejo la devuelve AL REVÉS; el golpe; el Reflejo entra con
 #     su tema, le roba la llamada (que se desinfla) y se ríe con el motivo martilleado; campanas que bajan,
-#     una por fragmento; golpes que suben, uno por jefe; y, ya en la Pradera, la llamada: primero no le sale,
+#     una por fragmento; el Malvado recoge el suyo, arranca y se ríe; golpes que suben, uno por jefe; y, ya en la Pradera, la llamada: primero no le sale,
 #     luego decidida — enlaza con la música del mapa.
 #   FINAL (La mayor, el paralelo luminoso): la llamada en la caja de música; notas que SUBEN la escala, una
 #     por fragmento (las mismas que canta el efecto de sonido al encajar); el acorde entero; el tema del Reflejo se
 #     deshace hacia abajo; el tema del mapa a pleno mientras la luz recorre las islas; respuestas juguetonas
-#     (los jefes encogen); la llamada, nota a nota, con cada aleteo; y el tema entero volando a casa.
+#     (los jefes encogen); la llamada, nota a nota, con cada aleteo; y el tema entero volando a casa, con un
+#     color de cada zona al pasar, que al llegar al valle se vuelve "Aleteo".
 #   PERSECUCIÓN (chase, Fa# menor, el tono de "¡Corre!" y del jefe): la llamada, andando ladera arriba; el motivo del
 #     espejo en las campanas (notan el séptimo); latidos y un trémolo con su napolitana; el golpe al caer el Reflejo y
 #     la cabeza de su tema; la risa martilleada; y a correr: batería a dos pasos, el gancho troceado, el golpe del fallo.
@@ -26,7 +37,7 @@
 #     el cristal que se rompe; de noche, la llamada sola y triste, dos campanas (el brillo), el motivo del espejo en lo
 #     grave (la risa con eco) y una campana más alta con cada espejo que se enciende; respira y echa a andar: la
 #     llamada, decidida, con la cabeza del tema del Reflejo debajo.
-#   ~/.venvs/fm-music/bin/python tools/music/story_music.py [intro ending chase lair]     REPORT=1 → números, sin exportar
+#   ~/.venvs/fm-music/bin/python tools/music/story_music.py [flappy_intro flappy_ending intro ending chase lair]     REPORT=1 → números, sin exportar
 # Se comprueba con números (NO se ha escuchado): duración = la de la película, sonoridad, energía por escena.
 import json, math, os, sys
 import numpy as np
@@ -203,8 +214,64 @@ class Song:
                     if drums == 'full': self.k(off + bt + 0.75, 0.6) if bt == 2 else None
             if drums == 'full' and k_ % 2 == 0: self.cr(off)
 
+    # ── "Aleteo" (el Valle): compases de la frase A (1-7), 'fin' = su cierre; transportado `tr`; `n` = pulsos del compás ──
+    def aleteo(self, bars, tr=0, start=0, vs=1.0, bells=False, drums='light', bass=True, n=4):
+        off = start
+        for k_, bar in enumerate(bars):
+            mel = W.FL_END if bar == 'fin' else [e for e in W.FL_A if e[0] == bar]
+            for (_, st, note, d) in mel:
+                if st / 4 >= n: continue
+                self.lead(off + st / 4, d / 4, note + tr, vs)
+                self.n('lead2', off + st / 4 + 0.75, min(d / 4, 0.6), note + tr, I_THIN, vs=0.5)
+                if bells: self.n('bell', off + st / 4, max(d / 4, 0.4), note + tr + 12, I_BELL, q=q_n163, vs=0.7, rel=6, leg=1.0)
+            ch = W.FLCH_A[7 if bar == 'fin' else bar - 1]
+            halves = ch if isinstance(ch[0], tuple) else (ch, ch)
+            for bt in range(n):
+                r, q = halves[bt // 2]
+                r += tr
+                root, c0 = 36 + r % 12, 60 + r % 12
+                if bass:
+                    self.bass(off + bt, 0.45, root + (0, 12, 7, 12)[bt])                    # tónica-octava-quinta-octava
+                    self.bass(off + bt + 0.5, 0.4, root + (0, 0, 0, 7)[bt])
+                self.n('s1', off + bt + 0.5, 0.3, c0 + q[1], I_PLUCK, vs=0.8, rel=1)
+                self.n('s2', off + bt + 0.5, 0.3, c0 + q[2], I_PLUCK, vs=0.8, rel=1)
+                if drums:
+                    if bt % 2 == 0: self.k(off + bt, 0.9)
+                    else: self.s(off + bt, 0.7 if drums == 'light' else 1.0)
+                    self.h(off + bt); self.h(off + bt + 0.5, [3, 1])
+                    if drums == 'full' and bt == 2: self.k(off + bt + 0.75, 0.6)
+            if drums == 'full' and k_ % 2 == 0: self.cr(off)
+            off += n
+
+    # ── el Monstruo Malvado ──
+    def evil(self, b, tonic, step=0.5, vs=1.0, last=2, ch='saw'):
+        """su motivo: 1-1-♭3-1-5, la cabeza de "Persecución en el Cielo" (`last` = pasos de la última nota)"""
+        inst, q = (I_SAW, q_saw) if ch == 'saw' else (I_PLUCK, q_pulse)
+        t = nn(tonic) if isinstance(tonic, str) else tonic
+        for i, iv in enumerate((0, 0, 3, 0, 7)):
+            self.n(ch, b + i * step, step * (last if i == 4 else 1), t + iv, inst, q=q, vs=vs, leg=0.8)
+
+    def evil_laugh(self, b, tonic, step=0.25, times=2, vs=1.0):
+        """su risa: ♭6-5-♭6-5, martilleada; cada vuelta, más abajo (♭6-5, luego 4-♭3)"""
+        t = nn(tonic) if isinstance(tonic, str) else tonic
+        for r in range(times):
+            for i, iv in enumerate(((8, 7, 8, 7), (5, 3, 5, 3), (3, 0, 3, 0))[r % 3]):
+                self.saw(b + (r * 4 + i) * step, step, t + iv, vs, leg=0.6)
+                self.s(b + (r * 4 + i) * step, 0.35, [6, 3, 1])
+
+    def clang(self, b, notes=('D6', 'A6'), vs=1.0, per=2):
+        """hierro: ruido corto (metálico) y dos campanas"""
+        self.NZ['fx'].hit(self.T(b), per, [int(round(v * vs)) for v in (15, 12, 10, 8, 7, 5, 4, 3, 2, 1)], short=1)
+        for i, note in enumerate(notes): self.bell(b + i * 0.04, 1.2, note, 0.9 * vs, ch='bell' if i % 2 == 0 else 'bell2')
+
+    def tumble(self, b, d, top, steps=6, iv=2, vs=0.9):
+        """se cae: notas que bajan deprisa, y el golpe en el suelo"""
+        for i in range(steps):
+            self.n('lead', b + i * d / steps, d / steps, nn(top) - i * iv, I_SAD, vs=vs, rel=0)
+        self.k(b + d, 0.9, True)
+
     # ── mezcla ──
-    def render(self, dyn, lufs=-13.0):
+    def render(self, dyn, lufs=-13.0, gains=None):
         n = int(self.total * SR)
         # (con `next` en films.json la pista acaba JUSTO con la película, sin cola: al terminar entra la del nivel)
         handoff = bool(FILMS[self.film].get('next'))
@@ -225,7 +292,7 @@ class Song:
         }
         LV = {'lead': 0, 'echo': -9, 'saw': -1, 'bell': -2, 'soft': -3, 'choir': -4, 'stabs': -5, 'arp': -9,
               'bass': 2, 'kick': 2, 'toms': 1, 'snare': 0, 'hat': -10, 'crash': -6}
-        g = GN.level(S, LV, 'lead')
+        g = gains or GN.level(S, LV, 'lead')                          # (`gains`: la mezcla ya aprobada, fija)
         from scipy.signal import butter, sosfilt
         x = sum(S[k_] * g[k_] for k_ in S)
         x = sosfilt(butter(1, 30, btype='high', fs=SR, output='sos'), x)
@@ -249,15 +316,41 @@ class Song:
         return y
 
 
+# LA MEZCLA APROBADA de la intro y el final (ganancia de cada grupo, medida en la versión de antes de 0.6.48): fija, para
+# que una escena nueva no cambie el equilibrio de las demás (GN.level mide cada grupo en toda la pista)
+MIX_INTRO = {'lead': 1.0, 'echo': 1.5909, 'saw': 0.45417, 'bell': 1.2905, 'soft': 2.5958, 'choir': 0.3648, 'stabs': 1.278,
+             'arp': 0.17378, 'bass': 0.55782, 'kick': 0.78951, 'toms': 0.44419, 'snare': 0.54746, 'hat': 0.39435, 'crash': 0.19628}
+MIX_ENDING = {'lead': 1.0, 'echo': 2.613, 'saw': 1.9378, 'bell': 2.244, 'soft': 1.6761, 'choir': 0.51214, 'stabs': 2.0727,
+              'arp': 2.4375, 'bass': 0.86028, 'kick': 1.2371, 'toms': 0.9159, 'snare': 0.77684, 'hat': 0.45779, 'crash': 0.33384}
+
+
 # ═════════════════════════════════════════════════════════════════════════════
 # LA INTRO
 # ═════════════════════════════════════════════════════════════════════════════
 def intro():
     S = Song('intro')
 
-    # 1. flappy — su tema (Rumbo a las islas, compases 1-4), ligero: acaba colgado en la dominante
-    S.scene('flappy')
-    S.map_tune([1, 2, 3, 4], drums='light')
+    # 1. quarry — su tema (Rumbo a las islas, compases 1-2) sobre la cantera; mira abajo: la banda se calla y el tema se
+    #    queda en la dominante; el fondo del pozo, en Do menor: la garra, los ojos (el motivo del Malvado, bajito) y la
+    #    garra que se cierra, en Sol: la misma dominante en la que espera el destello
+    S.scene('quarry')
+    lk, pit, cl, ey, gr = (S.cue(k_) for k_ in ('look', 'pit', 'claw', 'eyes', 'grab'))
+    S.map_tune([1], drums='light')
+    S.map_tune([2], start=lk, band=False, vs=0.9)
+    S.pad(lk, pit - lk, ['G3', 'B3', 'D4'], 0.8); S.bass(lk, pit - lk - 0.1, 'G2', leg=1.0)
+    S.k(lk, 0.7)
+    S.pad(pit, gr - pit, ['G3', 'C4', 'D#4'], 0.6); S.bass(pit, cl - pit, 'C2', leg=1.0)
+    S.k(pit, 0.9, True)
+    for i, note in enumerate(('G4', 'D#4', 'C4')): S.n('thin', pit + 0.5 + i * 0.5, 0.45, note, I_THIN, vs=0.8)     # piedrecitas
+    S.k(cl, 1.2, True); S.tm(cl, 2, 1.2); S.cr(cl); S.stab(cl, 1.2, 'C3', 1.2); S.clang(cl, ('C6', 'G6'), 0.9)
+    S.tm(cl + 0.75, 1, 0.6); S.tm(cl + 1.25, 2, 0.5); S.tm(cl + 2, 2, 0.35)                   # los cascotes ruedan
+    for i in range(int((gr - cl) * 2)): S.bass(cl + i / 2, 0.42, 'C2' if i % 4 != 3 else 'G2')
+    for i, note in enumerate(('C6', 'D#6')): S.bell(ey + i * 0.12, 1.5, note, 0.7, ch='bell' if i % 2 == 0 else 'bell2')
+    S.evil(ey, 'C4', vs=0.75)
+    S.k(gr, 1.2, True); S.tm(gr, 1, 1.0); S.stab(gr, 1, 'G2', 1.2); S.clang(gr, ('D6', 'G6'), 1.0)
+    S.pad(gr, S.beats() - gr, ['G3', 'B3', 'D4'], 0.8); S.bass(gr, S.beats() - gr - 0.1, 'G2', leg=1.0)
+    for i, note in enumerate(('G#4', 'G4', 'G#4', 'G4')):                # su risa, por lo bajo
+        S.saw(gr + 1 + i * 0.5, 0.5 if i < 3 else 1.2, note, 0.55, leg=0.7)
 
     # 2. glint — la batería calla; el acorde se queda; dos campanas (el destello) y el bajo se oscurece hacia La menor
     S.scene('glint')
@@ -346,7 +439,35 @@ def intro():
         S.bell(f_ + i, 1.5, note, 1.0, ch='bell' if i % 2 == 0 else 'bell2')
         S.saw(f_ + i, 0.9, note - 24, 0.8)
 
-    # 8. fury — un golpe que SUBE por cada jefe; y la dominante, con redoble
+    # 8. salvage — el Malvado en su chatarra: la llamada tampoco le sale; el fragmento cae (campanas que bajan); su motivo al
+    #    cogerlo; el motor (todo sube); despega con su motivo a pleno y se ríe; la dominante, hacia los golpes de `fury`
+    S.scene('salvage')
+    tr_, sh, ld, pk, en, rs, la = (S.cue(k_) for k_ in ('try', 'shard', 'land', 'pick', 'engine', 'rise', 'laugh'))
+    S.pad(0, en, ['A3', 'C4', 'E4'], 0.55)
+    S.bass(0, en, 'A1', leg=0.98)
+    S.n('lead', tr_, 0.4, 'E5', I_SAD, vs=0.9, rel=1); S.n('lead', tr_ + 0.4, 0.4, 'A5', I_SAD, vs=0.8, rel=1)
+    S.tumble(tr_ + 0.8, 0.5, 'G5')
+    for i, note in enumerate(('E7', 'C7', 'A6', 'E6')): S.bell(sh + i * (ld - sh) / 4, 1, note, 0.6 + 0.08 * i, ch='bell' if i % 2 == 0 else 'bell2')
+    S.k(ld, 0.8); S.bell(ld, 2, 'C6'); S.bell(ld + 0.08, 2, 'A6', 0.8, ch='bell2')
+    for i in range(int((pk - ld) * 4)): S.n('arp', ld + i / 4, 0.2, 'C6' if i % 2 == 0 else 'A5', I_ARP, vs=0.7, rel=0)   # brilla
+    S.evil(pk, 'A3', step=0.25, vs=0.8)
+    S.k(en, 1.1, True); S.tm(en, 2, 1.0); S.clang(en, ('B5', 'E6'), 0.9)
+    for i in range(int((rs - en) * 4)):                                # el motor coge fuerza: el bajo y el arpegio, escala arriba
+        x = i / ((rs - en) * 4)
+        S.bass(en + i / 4, 0.2, nn(('E2', 'E2', 'F#2', 'F#2', 'G#2', 'G#2', 'B2', 'B2')[min(7, int(x * 8))]))
+        S.n('arp', en + i / 4, 0.22, nn(('E5', 'G#5', 'B5')[i % 3]) + 12 * (i // 6), I_ARP, vs=1.0 + 0.5 * x, rel=0)
+        S.k(en + i / 4, 0.4 + 0.5 * x)
+    S.pad(en, rs - en, ['E3', 'G#3', 'B3'], 1.0); S.riser(en + 0.3, rs)
+    S.k(rs, 1.2, True); S.tm(rs, 2, 1.1); S.cr(rs); S.stab(rs, 1, 'A2', 1.3)
+    S.pad(rs, 11 - rs, ['A3', 'C4', 'E4'], 1.0)
+    S.evil(rs, 'A4', step=0.2, last=1)
+    for i in range(int((12 - rs) * 2)):
+        S.bass(rs + i / 2, 0.42, 'A1' if rs + i / 2 < 11 else 'E1'); S.h(rs + i / 2, [4, 1])
+        if i % 2 == 0: S.k(rs + i / 2, 0.9)
+    S.evil_laugh(la, 'A4')
+    S.pad(11, 1, ['E3', 'G#3', 'B3'], 1.1)
+
+    # 9. fury — un golpe que SUBE por cada jefe; y la dominante, con redoble
     S.scene('fury')
     e_ = S.cue('each')
     roots = fit(('A2', 'A#2', 'C3', 'D3', 'E3', 'F3'), N_BOSSES, A_MINOR_H | {10})
@@ -365,7 +486,7 @@ def intro():
     S.pad(dm, 2, ['E3', 'G#3', 'B3'], 1.3); S.bass(dm, 2, 'E1', leg=1.0); S.saw(dm, 2, 'E5')
     S.roll(dm, dm + 2, 0.125, 0.3, 1.2); S.cr(dm)
 
-    # 9. onfoot — cae; silencio; la llamada no le sale; y entonces sí: decidida, en Do mayor (enlaza con el mapa)
+    # 10. onfoot — cae; silencio; la llamada no le sale; y entonces sí: decidida, en Do mayor (enlaza con el mapa)
     S.scene('onfoot')
     ld, up, wk = S.cue('land'), S.cue('up'), S.cue('walk')
     for i in range(8):
@@ -385,9 +506,9 @@ def intro():
         S.h(wk + i + 0.5, [3, 1])
     S.roll(wk - 0.5, wk, 0.125, 0.3, 0.8); S.cr(wk)
 
-    DYN = {'flappy': (-1, -1), 'glint': (-2, -2), 'mirror': (0, 0), 'crash': (-2, 0), 'reflex': (-2, -1),
+    DYN = {'quarry': (-1, -1), 'salvage': (-1, 0), 'glint': (-2, -2), 'mirror': (0, 0), 'crash': (-2, 0), 'reflex': (-2, -1),
            'steal': (-1, 1), 'scatter': (1, 0), 'fury': (0, 2), 'onfoot': (-1, 0)}
-    return S.render(DYN)
+    return S.render(DYN, gains=MIX_INTRO)
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -400,6 +521,7 @@ PIECE_CHORD = {9: ('A2', ('A3', 'C#4', 'E4')), 11: ('E2', ('G#3', 'B3', 'E4')), 
                8: ('E2', ('G#3', 'B3', 'E4'))}
 PIECE_LAST = ('E2', ('E4', 'A4', 'B4'))
 TR = -3                                                               # el tema del mapa, de Do a La
+AL = -5                                                               # "Aleteo", de Re a La
 
 
 def ending():
@@ -488,9 +610,26 @@ def ending():
     S.roll(rs + 2, 12, 0.125, 0.2, 1.1); S.riser(rs + 2, 12)
     for i in range(4): S.k(rs + i, 0.6 + 0.1 * i)
 
-    # 8. home — el tema, entero, volando a casa (compases 5-7); con el logo, el acorde final y la llamada en campanas
+    # 8. home — el tema ENTERO (compases 1-7) volando a casa. Los momentos caen en 1 + 4k: un pulso de anacrusa y cada
+    #    zona entra en el 1 de su compás, con un color suyo donde la melodía descansa; en el valle, el tema se vuelve "Aleteo"
+    #    (su nota alta cae justo en el saludo) y su último compás, de 3 pulsos, entra en el acorde del logo
     S.scene('home')
-    S.map_tune([5, 6, 7], tr=TR, bells=True, drums='full')
+    oc, tu, ta, de, sw, va, gt = (S.cue(k_) for k_ in ('ocean', 'tundra', 'taiga', 'desert', 'swamp', 'valley', 'greet'))
+    up = oc % 4
+    for i, note in enumerate(('E5', 'D5', 'B4', 'G#4')): S.lead(up - 1 + i * 0.25, 0.25, note, 0.9)
+    S.roll(up - 1, up, 0.25, 0.4, 0.9); S.bass(up - 1, 0.9, 'E2')
+    S.map_tune([1, 2, 3, 4, 5, 6, 7], tr=TR, start=up, bells=True, drums='full')
+    # la cantera: el Malvado, el puño en alto (su motivo, a toda prisa, en el Mi7 del compás)
+    S.evil(oc + 2, 'B3', step=0.25, vs=0.8)
+    for i in range(8): S.n('arp', oc + i / 4, 0.22, nn(('E5', 'G#5', 'B5', 'E6', 'B5', 'G#5', 'E5', 'B4')[i]), I_ARP, vs=0.8, rel=1)     # la ola
+    for i, note in enumerate(('E6', 'B6', 'E7')): S.bell(tu + 2.5 + i * 0.25, 1.5, note, 0.7, ch='bell2')      # tundra: el destello
+    for i, b_ in enumerate((0, 0.75, 1.5, 2, 2.75, 3.5)): S.tm(ta + b_, (2, 1, 1, 2, 1, 0)[i], 0.6)       # taiga: troncos
+    for i in range(6): S.n('arp', de + 2 + i * 0.25, 0.2, 'E6' if i % 2 == 0 else 'C#6', I_ARP, vs=1.0 - 0.12 * i, rel=0)     # desierto: el espejismo
+    for b_ in (0.5, 1.5, 3): S.tm(de + b_, 0, 0.5)
+    for i, b_ in enumerate((0.75, 1.75, 2.25, 3.25)): S.n('arp', sw + b_, 0.18, ('B5', 'E6', 'D6', 'G#6')[i], WM.I_DRIP, vs=1.0, rel=0)     # pantano: burbujas
+    S.aleteo([1], tr=AL, start=va, bells=True, drums='full')
+    for i, note in enumerate(('E6', 'A6', 'C#7', 'E7')): S.bell(gt + i * 0.125, 1, note, 0.6, ch='bell2')             # los flappies saludan
+    S.aleteo([7], tr=AL, start=va + 4, bells=True, drums='light', n=int(S.cue('logo') - va - 4))
     lg = S.cue('logo')
     S.k(lg, 1.2, True); S.tm(lg, 2, 1.1); S.cr(lg)
     S.pad(lg, 7, ['A3', 'C#4', 'E4'], 1.3); S.bass(lg, 6.5, 'A1'); S.stab(lg, 3, 'A2', 1.2)
@@ -501,7 +640,7 @@ def ending():
 
     DYN = {'seven': (0, 0), 'pieces': (-1, 0), 'whole': (0, -1), 'return': (-1, -2), 'light': (0, 1),
            'shrink': (-1, -1), 'flap': (-1, 0), 'home': (1, 1)}
-    return S.render(DYN)
+    return S.render(DYN, gains=MIX_ENDING)
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -657,7 +796,196 @@ def lair():
     return S.render(DYN)
 
 
-FILMS_FN = {'intro': lambda: intro(), 'ending': lambda: ending(), 'chase': lambda: chase(), 'lair': lambda: lair()}
+# ═════════════════════════════════════════════════════════════════════════════
+# LA APERTURA DE LA CAMPAÑA FLAPPY (Re mayor → Re menor → La7: el mapa de la zona 1 empieza en Re)
+# ═════════════════════════════════════════════════════════════════════════════
+def engine(S, b0, b1, root, g=1.0):
+    """la máquina: bajo a corcheas (tónica, y la octava en la tercera), bombo en cada pulso, caja a contratiempo"""
+    for i in range(int(round((b1 - b0) * 2))):
+        b = b0 + i / 2
+        S.bass(b, 0.42, nn(root) + (12 if i % 4 == 2 else 0)); S.h(b, [5, 2, 1] if i % 2 == 0 else [3, 1])
+        if i % 2 == 0: S.k(b, 0.9 * g)
+        if i % 4 == 2: S.s(b, 0.8 * g)
+
+
+def flappy_intro():
+    S = Song('flappy_intro')
+
+    # 1. valley — "Aleteo" (compases 1-4 y su cierre): los flappies entre los pilares; al entrar el monstruo, la banda
+    #    entera y la llamada en campanas; el rizo: un arpegio que sube y baja
+    S.scene('valley')
+    he, lo = S.cue('hero'), S.cue('loop')
+    S.aleteo([1], drums='light')
+    S.aleteo([2, 3, 4, 'fin'], start=4, drums='full')
+    S.pad(0, 4, ['D4', 'F#4', 'A4'], 0.6); S.pad(4, 4, ['D4', 'F#4', 'B4'], 0.6); S.pad(8, 4, ['D4', 'G4', 'B4'], 0.6)
+    S.pad(12, 4, ['C#4', 'E4', 'A4'], 0.6); S.pad(16, 4, ['D4', 'F#4', 'A4'], 0.7)
+    for i, note in enumerate(('F#5', 'B5', 'D6', 'F#6')): S.bell(he + i * 0.25, 1.5, note, 0.9, ch='bell' if i % 2 == 0 else 'bell2')
+    for i, note in enumerate(('E5', 'A5', 'C#6', 'E6', 'A6', 'E6', 'C#6', 'A5')): S.n('arp', lo + i * 0.25, 0.24, note, I_ARP, vs=1.3, rel=1)
+    for i, note in enumerate(('D6', 'F#6', 'A6', 'D7')): S.bell(18 + i * 0.25, 1.2, note, 0.7, ch='bell' if i % 2 == 0 else 'bell2')
+
+    # 2. envy — solo, en Re menor: una melodía que baja; la llamada no le sale (dos notas... tres notas... y al suelo); el
+    #    pataleo, con su vaivén de semitono; la idea: dos campanas; y se va de puntillas con su motivo, pequeño
+    S.scene('envy')
+    t1, f1, t2, f2, an, idea, go = (S.cue(k_) for k_ in ('try1', 'fall1', 'try2', 'fall2', 'angry', 'idea', 'go'))
+    S.pad(0, f1, ['D3', 'F3', 'A3'], 0.6); S.bass(0, f1 - 0.1, 'D2', leg=1.0)
+    for b_, d, note in ((0, 1, 'A4'), (1, 0.5, 'G4'), (1.5, 0.5, 'F4'), (2, 1, 'D4')): S.n('soft', b_, d, note, I_SOFT, q=q_n163)
+    S.n('lead', t1, 0.45, 'A4', I_SAD, rel=1); S.n('lead', t1 + 0.5, 0.45, 'D5', I_SAD, rel=1)
+    S.tumble(f1, 0.6, 'C#5')
+    S.pad(t2 - 0.5, f2 - t2 + 0.5, ['A2', 'D3', 'F3'], 0.6); S.bass(t2 - 0.5, f2 - t2 + 0.4, 'F2', leg=1.0)
+    S.pad(f2, an - f2, ['A2', 'C#3', 'E3'], 0.5)
+    for i, note in enumerate(('A4', 'D5', 'F5')): S.n('lead', t2 + i * 0.5, 0.45, note, I_SAD, rel=1)
+    S.tumble(f2, 0.6, 'E5', steps=8)
+    for i in range(3):                                                # patalea
+        b_ = an + i
+        S.k(b_, 1.0, True); S.tm(b_, 2, 0.9); S.s(b_ + 0.5, 0.6); S.stab(b_, 0.6, ('D2', 'D2', 'A2')[i], 1.1)
+        S.bass(b_, 0.45, ('D2', 'D2', 'A1')[i])
+    for i, note in enumerate(('A#4', 'A4', 'A#4', 'A4')): S.saw(an + i * 0.5, 0.45, note, 0.9, leg=0.7)
+    S.saw(an + 2, 0.7, 'E4', 0.9)
+    S.bell(idea, 1.5, 'A5'); S.bell(idea + 0.25, 2, 'D6', ch='bell2'); S.pad(idea, go - idea, ['D3', 'G3', 'A3'], 0.6)
+    S.evil(go, 'D4', step=0.5, vs=0.6, ch='lead')
+    for i in range(int((16 - go) * 2)): S.bass(go + i / 2, 0.2, ('D2', 'A1')[i % 2]); S.h(go + i / 2, [3, 1])
+
+    # 3. build — el taller: la rueda en corcheas, un golpe de hierro por martillazo (cada uno un grado más arriba) y su
+    #    motivo entre ellos; el globo que se hincha (todo sube); despega; la risa, sobre la dominante
+    S.scene('build')
+    h1, h2, h3, inf, rs, la = (S.cue(k_) for k_ in ('hit1', 'hit2', 'hit3', 'inflate', 'rise', 'laugh'))
+    for i in range(int(rs * 2)):
+        S.bass(i / 2, 0.3, ('D2', 'A2')[i % 2]); S.h(i / 2, [4, 2, 1])
+        if i / 2 >= h3 and i % 2 == 0: S.k(i / 2, 0.6)
+    for i in range(int(rs * 4)):                                       # engranajes
+        S.n('arp', i / 4, 0.16, ('D5', 'A5', 'F5', 'A5')[i % 4], I_ARP, vs=0.7 + 0.02 * i, rel=0)
+    for b_, r, bells in ((h1, 'D3', ('D6', 'A6')), (h2, 'F3', ('F6', 'A6')), (h3, 'A3', ('A6', 'D7'))):
+        S.clang(b_, bells, 1.0); S.k(b_, 1.0, True); S.s(b_, 0.7); S.stab(b_, 0.5, r, 1.2, fifth=12)
+    S.evil(h1 + 0.5, 'D4', step=0.25, vs=0.7); S.evil(h2 + 0.5, 'D4', step=0.25, vs=0.8, last=1)
+    S.pad(0, inf, ['D3', 'F3', 'A3'], 0.7)
+    sq = ('D4', 'E4', 'F4', 'G4', 'A4')
+    for i, note in enumerate(sq):                                      # el globo: cada soplido, una nota más arriba
+        b_ = inf + i * (rs - inf) / len(sq)
+        S.saw(b_, (rs - inf) / len(sq), note, 0.7 + 0.07 * i, leg=0.6)
+        S.NZ['snare'].hit(S.T(b_), 8 - i, [2, 4, 6, 7, 5, 3, 1])
+    S.pad(inf, rs - inf, ['A#3', 'D4', 'F4'], 0.8); S.riser(inf + 0.5, rs - 0.2)
+    S.k(rs, 1.2, True); S.tm(rs, 2, 1.0); S.cr(rs)
+    S.pad(rs, 11 - rs, ['D3', 'F3', 'A3'], 1.0); S.evil(rs, 'D4', step=0.2, last=1)
+    for i in range(int((12 - rs) * 2)):
+        S.bass(rs + i / 2, 0.42, ('D2' if i % 4 != 3 else 'D3') if rs + i / 2 < 11 else 'A1'); S.h(rs + i / 2, [4, 1])
+        if i % 2 == 0: S.k(rs + i / 2, 0.9)
+    S.evil_laugh(la, 'D4')
+    S.pad(11, 1, ['C#3', 'E3', 'A3'], 1.0); S.saw(11, 0.9, 'A4'); S.roll(11, 12, 0.125, 0.2, 0.9)
+
+    # 4. raid — medio compás de "Aleteo" y se corta: la máquina, con Persecución; cada red, un golpe y una jaula, y su motivo
+    #    un grado más arriba; se vuelve hacia el monstruo: silencio, un pedal y dos notas que tiemblan; apunta (todo sube);
+    #    lo esquiva: la llamada, en Re mayor, y a correr
+    S.scene('raid')
+    en, nets, lk, am, dg = S.cue('enter'), [S.cue(k_) for k_ in ('net1', 'net2', 'net3')], S.cue('look'), S.cue('aim'), S.cue('dodge')
+    for i, note in enumerate(('A4', 'D5', 'F#5', 'A5')): S.lead((0.5, 0.75, 1, 1.5)[i], (0.25, 0.25, 0.5, 0.45)[i], note)
+    S.bass(0, 1.9, 'D2'); S.k(0, 0.8); S.s(1, 0.6)
+    S.k(en, 1.2, True); S.cr(en); S.tm(en, 2, 1.0); S.stab(en, 1, 'D2', 1.2)
+    engine(S, en, nets[0], 'D2'); S.pad(en, nets[0] - en, ['D3', 'F3', 'A3'], 0.8)
+    S.evil(en, 'D4', last=2); S.saw(en + 3, 0.5, 'F4', leg=0.8); S.saw(en + 3.5, 0.5, 'D4', leg=0.8)
+    ends = nets[1:] + [lk]
+    for i, (b_, e_) in enumerate(zip(nets, ends)):
+        r, tn, chd = (('A#1', 'D4', ['A#2', 'D3', 'F3']), ('C2', 'E4', ['C3', 'E3', 'G3']), ('A1', 'A4', ['C#3', 'E3', 'A3']))[i]
+        S.n('arp', b_ - 0.5, 0.25, nn(tn) + 36, I_ARP, vs=1.4, rel=0); S.n('arp', b_ - 0.25, 0.25, nn(tn) + 31, I_ARP, vs=1.4, rel=0)     # ¡pío!
+        S.k(b_, 1.2, True); S.tm(b_, 2 - i % 2, 1.1); S.cr(b_); S.stab(b_, 0.8, nn(r) + 12, 1.3)
+        S.clang(b_ + 0.5, (nn(tn) + 24, nn(tn) + 31), 1.0)                # la jaula se cierra
+        engine(S, b_, e_ if i < 2 else e_ - 0.5, r); S.pad(b_, e_ - b_ - 0.1, chd, 0.9)
+        third = {'D4': 3, 'E4': 3, 'A4': 4}[tn]                            # (Re-Fa sobre Si♭, Mi-Sol sobre Do, La-Do# sobre La)
+        for j, (st, d, iv) in enumerate(((0, 0.5, 0), (0.5, 0.5, 0), (1, 0.5, third), (1.5, 0.5, 0), (2, 0.9 if i < 2 else 0.5, 7 if i == 2 else third))):
+            S.saw(b_ + st, d, nn(tn) + iv, leg=0.8)
+    S.bass(lk, dg - lk - 0.1, 'A1', leg=1.0); S.k(lk, 0.7, True); S.k(lk + 1, 0.5, True)            # silencio... y latidos
+    for i in range(int((dg - lk) * 4)):
+        x = i / ((dg - lk) * 4)
+        S.n('p1', lk + i / 4, 0.25, 'A3' if i % 2 == 0 else 'A#3', I_CHOIR, q=q_n163, vs=0.35 + 0.9 * x, rel=1)
+        if lk + i / 4 >= am: S.n('p2', lk + i / 4, 0.25, nn('C#4') + (0 if i % 2 == 0 else 1), I_CHOIR, q=q_n163, vs=0.35 + 0.9 * x, rel=1)
+    S.bell(am, 1, 'A6', 0.7); S.bell(am + 1, 1, 'A6', 0.8, ch='bell2'); S.riser(am, dg)
+    S.k(dg, 1.2, True); S.cr(dg); S.s(dg, 1.0)
+    for i, note in enumerate(('A4', 'D5', 'F#5')): S.lead(dg + i * 0.25, 0.25, note)
+    S.lead(dg + 0.75, 0.75, 'A5'); S.bell(dg + 0.75, 1, 'A6', 0.7)
+    engine(S, dg, 24, 'D2', 1.0); S.pad(dg, 24 - dg, ['D4', 'F#4', 'A4'], 0.8)
+    S.aleteo([1], start=20, drums=None, bass=False)
+
+    # 5. hunt — la red (otro golpe); la escapada: una escala que sube; y la persecución: "Aleteo" arriba y Persecución
+    #    detrás, en Sol, Sol menor (el giro oscuro del tema) y La7: acaba arriba, abierto — el mapa resuelve en Re
+    S.scene('hunt')
+    nt, es, chs = S.cue('net'), S.cue('escape'), S.cue('chase')
+    S.bass(0, 0.9, 'B1'); S.k(0, 0.8); S.riser(0, nt - 0.15)
+    S.k(nt, 1.2, True); S.tm(nt, 2, 1.1); S.cr(nt); S.stab(nt, 1, 'B2', 1.3); S.clang(nt + 0.5, ('F#6', 'B6'))
+    engine(S, nt, 4, 'B1'); S.pad(0, 4, ['B2', 'D3', 'F#3'], 0.9)
+    S.saw(nt + 0.5, 0.45, 'D4'); S.saw(nt + 1, 0.9, 'B3')
+    for i, note in enumerate(('B4', 'D5', 'F#5', 'B5')): S.lead(es + i * 0.25, 0.25, note)               # ¡por los pelos!
+    engine(S, 4, 8, 'G1'); engine(S, 8, 12, 'G1'); engine(S, 12, 15, 'A1')
+    S.pad(4, 4, ['G3', 'B3', 'D4'], 0.8); S.pad(8, 4, ['G3', 'A#3', 'D4'], 0.9); S.pad(12, 4, ['G3', 'C#4', 'E4'], 0.9)
+    S.aleteo([3], start=4, drums=None, bass=False)
+    S.k(chs, 1.1, True); S.cr(chs); S.tm(chs, 2, 0.9)
+    for i, iv in enumerate((0, 0, 4, 0, 7)): S.saw(chs + i * 0.5, 0.5 if i < 4 else 1, nn('G3') + iv, 0.8, leg=0.8)
+    for (b_, st, note, d) in W.FL_B:
+        if b_ == 6: S.lead(8 + st / 4, d / 4, note); S.n('lead2', 8 + st / 4 + 0.75, min(d / 4, 0.6), note, I_THIN, vs=0.5)
+    S.evil(8, 'G3', vs=0.85); S.saw(11, 0.5, 'A#3', 0.85, leg=0.8); S.saw(11.5, 0.5, 'G3', 0.85, leg=0.8)
+    for i, note in enumerate(('A5', 'C#6', 'E6', 'C#6', 'E6')): S.lead(12 + (0, 0.5, 1, 2, 2.5)[i], (0.5, 0.5, 1, 0.5, 0.5)[i], note)
+    S.lead(15, 2.4, 'A6'); S.cr(12)
+    S.k(15, 1.2, True); S.cr(15); S.stab(15, 0.9, 'A2', 1.3); S.bass(15, 1.6, 'A1'); S.bell(15, 2, 'E6'); S.bell(15.25, 2, 'A6', ch='bell2')
+    S.roll(14, 15, 0.125, 0.3, 1.0)
+
+    DYN = {'valley': (0, 0), 'envy': (-2, 0), 'build': (-2, 1), 'raid': (0, 0), 'hunt': (0, 1)}
+    return S.render(DYN)
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+# EL FINAL DE LA CAMPAÑA FLAPPY (Re menor → Re mayor → Do mayor, el tono en que empieza la intro de la Aventura)
+# ═════════════════════════════════════════════════════════════════════════════
+def flappy_ending():
+    S = Song('flappy_ending')
+
+    # 1. fall — el golpe, los cascotes que bajan, un último hierro en el pozo; la calma: la llamada, a medias, sobre La
+    S.scene('fall')
+    ck, ca = S.cue('clank'), S.cue('calm')
+    S.k(0, 1.1, True); S.tm(0, 2, 1.0); S.cr(0); S.bass(0, ck, 'D2', leg=0.98)
+    S.pad(0, ck, ['D3', 'F3', 'A3'], 0.8)
+    for i, note in enumerate(('A5', 'F5', 'D5', 'A4', 'F4', 'D4')): S.n('arp', 0.5 + i * 0.4, 0.2, note, I_ARP, vs=1.4 - 0.1 * i, rel=1)
+    for b_, i in ((0.75, 1), (1.25, 2), (2, 1), (2.4, 2)): S.tm(b_, i, 0.5)
+    S.clang(ck, ('D5', 'A#5'), 0.8, per=5); S.k(ck, 0.8, True)
+    S.pad(ck, ca - ck, ['D3', 'F3', 'A#3'], 0.6); S.bass(ck, ca - ck, 'A#1', leg=0.98)
+    S.pad(ca, 1.5, ['A3', 'D4', 'E4'], 0.7); S.pad(ca + 1.5, 1.5, ['A3', 'C#4', 'E4'], 0.8); S.bass(ca, 2.9, 'A1', leg=1.0)
+    for b_, d, note in ((0, 1, 'A4'), (1, 0.5, 'D5'), (1.5, 1.5, 'E5')): S.n('soft', ca + b_, d, note, I_SOFT, q=q_n163)
+    S.bell(ca, 1, 'A5', 0.6); S.bell(ca + 1.5, 1.5, 'E6', 0.6)
+
+    # 2. free — llegan los flappies (la llamada, y el compás de "Aleteo" que pide volver); la fiesta: su cabeza, su subida
+    #    y su cierre; al irse a casa, la batería se aligera y las campanas dicen adiós
+    S.scene('free')
+    ar, pa, lv = S.cue('arrive'), S.cue('party'), S.cue('leave')
+    S.pad(0, 4, ['D4', 'F#4', 'A4'], 0.8); S.bass(0, 1.9, 'D2'); S.bass(2, 1.9, 'A1')
+    for i, note in enumerate(('A4', 'D5', 'F#5', 'A5')): S.lead(ar + i * 0.25, 0.25 if i < 3 else 1.2, note); S.bell(ar + i * 0.25, 1.2, nn(note) + 12, 0.8)
+    S.k(ar, 0.7)
+    for i in range(int((4 - ar) * 2)): S.h(ar + i / 2, [4, 2, 1])
+    S.aleteo([4], start=4, drums='light'); S.pad(4, 4, ['C#4', 'E4', 'A4'], 0.8)
+    S.roll(pa - 1, pa, 0.125, 0.2, 0.8)
+    S.aleteo([1], start=pa, bells=True, drums='full'); S.aleteo([7], start=pa + 4, bells=True, drums='full')
+    S.aleteo(['fin'], start=pa + 8, bells=True, drums='light')
+    S.pad(pa, 4, ['D4', 'F#4', 'A4'], 1.0); S.pad(pa + 4, 2, ['D4', 'G4', 'B4'], 1.0); S.pad(pa + 6, 2, ['C#4', 'E4', 'A4'], 1.0); S.pad(pa + 8, 4, ['D4', 'F#4', 'A4'], 0.9)
+    for i in range(4): S.n('soft', pa + (0, 4, 6, 8)[i], (4, 2, 2, 4)[i], ('F#4', 'G4', 'A4', 'F#4')[i], I_SOFT, q=q_n163, vs=0.8)     # la segunda voz
+    for i in range(8): S.n('arp', lv + i * 0.25, 0.24, ('E5', 'A5', 'C#6', 'E6', 'A5', 'C#6', 'E6', 'A6')[i], I_ARP, vs=1.2 - 0.06 * i, rel=1)     # se van volando
+    for i, note in enumerate(('A6', 'F#6', 'D6')): S.bell(18 + i * 0.5, 1.5, note, 0.6, ch='bell2')
+
+    # 3. horizon — solo, sobre el mar: "Aleteo" se queda en dos notas largas; el destello (las dos campanas de la intro, en su
+    #    mismo acorde); mira; y vuela hacia allí: la llamada, en Do, el tema del mapa que empieza... y se queda abierto
+    S.scene('horizon')
+    gl, lk, go = S.cue('glint'), S.cue('look'), S.cue('go')
+    S.pad(0, gl, ['D4', 'F#4', 'A4'], 0.7); S.bass(0, gl - 0.1, 'D2', leg=1.0)
+    for b_, d, note in ((0, 1.5, 'A5'), (1.5, 0.5, 'F#5'), (2, 2, 'D5')): S.n('soft', b_, d, note, I_SOFT, q=q_n163)
+    S.pad(gl, 3, ['G3', 'B3', 'D4'], 0.8); S.bass(gl, go - gl - 0.1, 'G2', leg=1.0); S.pad(gl + 3, go - gl - 3, ['G3', 'B3', 'F4'], 0.9)
+    S.bell(gl, 2, 'B6'); S.bell(gl + 0.25, 2, 'D7', 0.8)
+    S.bell(lk, 2, 'B6', 0.8); S.bell(lk + 0.25, 2, 'D7', 0.7)
+    for b_, d, note in ((0, 0.75, 'B4'), (0.75, 0.75, 'D5'), (1.5, 1.5, 'F5')): S.n('soft', lk + 0.5 + b_, d, note, I_SOFT, q=q_n163)
+    S.roll(go - 0.5, go, 0.125, 0.3, 0.8)
+    S.map_tune([1], start=go, bells=True, drums='light'); S.cr(go); S.pad(go, 4, ['C4', 'E4', 'G4'], 1.0)
+    S.lead(go + 4, 0.5, 'F5'); S.lead(go + 4.5, 0.5, 'E5'); S.lead(go + 5, 2.6, 'D5'); S.bell(go + 5, 2, 'D6', 0.8)     # ...abierto
+    S.k(go + 4, 0.9); S.pad(go + 4, 3.4, ['G3', 'B3', 'D4'], 1.0); S.bass(go + 4, 3.2, 'G2')
+
+    DYN = {'fall': (-1, -2), 'free': (0, 0), 'horizon': (-1, 0)}
+    return S.render(DYN)
+
+
+FILMS_FN = {'flappy_intro': lambda: flappy_intro(), 'flappy_ending': lambda: flappy_ending(), 'intro': lambda: intro(), 'ending': lambda: ending(), 'chase': lambda: chase(), 'lair': lambda: lair()}
 
 if __name__ == '__main__':
     which = [a for a in sys.argv[1:] if a in FILMS_FN] or list(FILMS_FN)

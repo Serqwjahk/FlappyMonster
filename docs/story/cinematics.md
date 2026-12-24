@@ -5,17 +5,23 @@ sprites, real backgrounds, a real level as the set, the real world map, the real
 scene: [story](story.md).
 
 **Files:** `src/story/Film.lua` (the player: scenes, cue events, fades, letterbox bars), `src/story/Stage.lua` (the
-pieces: monster, laugh, mirror, shards, orb, sets), `src/story/films/intro.lua`, `ending.lua`, `chase.lua`, `lair.lua`, `common.lua`, `src/story/Actor.lua` (real bodies for the pre-level films),
+pieces: monster, laugh, mirror, shards, orb, sets), `src/story/films/` (`flappy_intro.lua`, `flappy_ending.lua`, `intro.lua`, `ending.lua`, `chase.lua`, `lair.lua`, `mind.lua`, `common.lua`; `evil.lua` = the Evil Monster and his machines), `src/story/Actor.lua` (real bodies for the pre-level films),
 `src/states/story/StoryFilmState.lua` (hold any button 1 s to skip), **`assets/story/films.json`** (the timing: the
-ONE source for picture and music), `assets/story/sets/crater.json`, `ladera.json`, `ladera_noche.json` (the sets, real levels made
-by `tools/levelgen/make_sets.py`), music from `tools/music/story_music.py`, sounds from `tools/sounds/story.py`.
+ONE source for picture and music), `assets/story/sets/crater.json`, `ladera.json`, `ladera_noche.json`, `valle.json`, `cantera.json` (the sets, real levels made
+by `tools/levelgen/make_sets.py [names]`), film-only sprites `assets/images/story/film/` (`tools/art/story/make_film_props.py`), music from `tools/music/story_music.py`, sounds from `tools/sounds/story.py`.
 
 **To change a time:** edit `films.json`, regenerate the music (`story_music.py`, then `levels.py`).
 **To add a boss with a shard** (an expansion with more worlds): one line in `assets/story/shards.json` (in story order;
 its world in `Worlds.LIST`, its island on the map), then `python3 tools/art/story/make_mirror_shards.py --apply` (the
 mirror re-cut with one more piece) and `~/.venvs/fm-music/bin/python tools/music/story_music.py intro ending chase lair`
 (the film music, longer by itself). Nothing in the films' code changes (see "Data-driven" below).
-**Harness:** `story_film` (`FILM=intro|ending|chase|lair|credits`, `XTRA=1`, `NOSHOTS=1`). The credits are a film too: [credits](credits.md).
+**Harness:** `story_film` (`FILM=flappy_intro|flappy_ending|intro|ending|chase|lair|credits|mind`, `SHOTS=n` captures per scene, `XTRA=1`, `NOSHOTS=1`). The credits are a film too: [credits](credits.md).
+
+**The Flappy campaign's films** (0.6.48): `flappy_intro` plays when a Flappy save is created (`Campaigns.lua` `introFilm`);
+`flappy_ending` the FIRST time the last stage of the last zone is beaten, before its results (`FlappyMapState:_play`).
+After those results the player goes to creating an Adventure save, whose intro starts where this film ends, unless one
+already exists (`FlappyMapState.hasStorySave`): then back to the map. Repeating the stage never replays it. They can be
+watched again only in the Film Test (not in the Collection).
 
 **Pre-level films:** a world can name a film to play the FIRST time a level is entered (`Worlds.LIST` `films =
 { [level] = film }`, `Worlds.film(id)`). `StoryMapState:_play` plays it through `story_film` and its `onDone` enters
@@ -83,7 +89,7 @@ restored when the film test opens again. Harness `menu_flow` case `filmtest`.
   `tools/art/story/make_story_fx.py`), `flappyBg`, `sky`, `set` + `drawSet` = a REAL LEVEL drawn like the game does (sky,
   tiles, lava, decorations, light mood; every monster drawn in a set gets a halo), `map()` = the world map as a set
   via `StoryMapState:stage()/filmDraw(cx, cy, zoom, o)` with `filmBoss[w]` = boss size override), scenes in
-  `src/story/films/intro.lua` / `ending.lua` (+ `common.lua`: the REAL Flappy `Player` and `Pipe` objects piloted,
+  `src/story/films/intro.lua` / `ending.lua` (+ `common.lua`: the flappies' flight `flutter` / `hero` / `flock`, the Valley's path `valleyY`, the `ocean` with the quarry and its `smoke`, the volcano's `glint`, the hard-edge `wipe` between zones,
   crater and slope measurements, map targets, the carried shards `carry`, the running Reflection `reflex`, the boss's
   floating mirror `portal` and floor `mark`), state `story_film` (`StoryFilmState`: `{ film, xtra, onDone }`; SKIP = hold any
   button / finger / mouse for 1 s, hint `story.skip_hint`). Intro plays when a NEW save is created
@@ -91,7 +97,7 @@ restored when the film test opens again. Harness `menu_flow` case `filmtest`.
 
 - **TIMING = `assets/story/films.json`** (per scene: bpm, beats, `cues` in beats, `in` = cut|fade|white; per film `next` = the level track it hands over to): the ONE
   source for picture and music. `tools/music/story_music.py [intro ending]` reads it and composes ON it → catalog
-  `story_intro` / `story_ending` / `story_chase` / `story_lair` (`assets/music/story/`, no loop; verified by numbers only: track = film length,
+  `story_flappy_intro` / `story_flappy_ending` / `story_intro` / `story_ending` / `story_chase` / `story_lair` (`assets/music/story/`, no loop; verified by numbers only: track = film length,
   hits land on the cues). Change a time in films.json → regenerate the music (+ `levels.py`). Material: the map tune
   (= the monster), "la llamada" on the music box, the mirror motif + the Mirror boss theme's head in A minor (= the
   Reflection); the ending is in A major and its rising notes (one per shard, `rise`) are the pitches the `storyClink`
@@ -189,3 +195,16 @@ conflicts with the sections above, the sections above describe the current behav
   music `story_mind` is assembled from the game's own tracks (`tools/music/credits_music.py mind`, from each scene's
   `src`: the mind theme's intro and two loop sections, then El Monstruo's theme and climax). Verified by numbers only, not
   listened to; not watched by the user. In the Collection's CUTSCENES tab and the Film Test.
+
+- 0.6.48 (2026-12-23): the user: "procede con todos los films y cinematicas faltantes, luego tambien procede a arreglar la
+  cinematica de introduccion actual del modo aventura para que haga la correcta transicion y que se muestre lo que paso con
+  el evil monster". Built from the [prequel's design](../design/flappy-prequel.md#films):
+  - `flappy_intro` and `flappy_ending` (new);
+  - the intro no longer opens with the old pipes: `quarry` continues the Flappy ending and shows that the Evil Monster
+    survived; `salvage` (new) shows him powering his wreck with the shard. His ship is not on the map until its turn in `fury`;
+  - the ending's `home` goes back over the campaign's zones instead of the old checkered background. The zones change
+    behind a hard edge that crosses the screen, never a crossfade (the verdict of 3.68.2 on mixing two skies).
+
+  Fixed while looking at captures: the Evil Monster's eyes lit up on top of the engine; the raid's prey sat on the cannon's
+  mouth; `horizon` began with a jump cut (now a camera pan). The piloted `Player` / `Pipe` helpers (`flappyRig`…) are gone
+  from `common.lua`. Music by a fresh agent, numbers only. **Not watched or listened to by the user yet.**

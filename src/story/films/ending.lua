@@ -8,9 +8,10 @@
 --   light    una onda de luz sale del volcán y recorre las islas: la furia del espejo se apaga
 --   shrink   los jefes vuelven a ser pequeños (la nave del Monstruo Malvado, que no creció, se apaga)
 --   flap     el monstruo recupera su magia: aletea... y sale volando por la chimenea
---   home     vuela a casa; el cielo vuelve a ser el del modo Flappy, vuelven las tuberías; el logo
+--   home     vuela a casa: pasa la cantera y deshace el camino de la campaña Flappy, zona a zona, hasta el Valle; el logo
 local Stage = require 'src/story/Stage'
 local K = require 'src/story/films/common'
+local Evil = require 'src/story/films/evil'
 local Shards = require 'src/story/Shards'
 local Particles = require 'src/fx/Particles'
 
@@ -392,32 +393,58 @@ F.flap = {
 }
 
 -- ── 8. Volando a casa ───────────────────────────────────────────────────────
+-- Del volcán al Valle, DESHACIENDO el camino de la campaña Flappy: pasa la cantera (el Monstruo Malvado, puño en alto) y
+-- cada zona entra con su borde duro, sin fundidos (el usuario, 3.68.2). Vuela hacia la IZQUIERDA: vuelve.
+-- (hasta 0.6.47 acababa en el modo Flappy antiguo: fondo de cuadros y tuberías)
+local LEGS = { { 'ocean', 'ocean' }, { 'tundra', 'tundra' }, { 'taiga', 'taiga' }, { 'desert', 'desert' }, { 'swamp', 'swamp' }, { 'valley', 'valley' } }
+local FAR = 9000                                      -- (la cámara empieza lejos y vuelve)
 F.home = {
-    enter = function(c)
-        local rig = K.flappyRig(-999, 0)
-        rig.quiet = c.film.mute
-        rig.player.y = 420
-        c.v.rig, c.v.camX, c.v.piped = rig, 0, false
-    end,
-    update = function(c, t, dt)
-        local rig = c.v.rig
-        if not c.v.piped and t >= c.at('pipes') then
-            c.v.piped = true
-            for i = 1, 6 do K.addPipe(rig, WINDOW_W + 60 + (i - 1) * 380, i) end
-        end
-        K.flappyStep(rig, dt)
-        c.v.camX = c.v.camX + 140 * dt
-    end,
+    enter = function(c) c.v.set = Stage.set('valle') end,
+    events = {
+        { beat = 9.5, fn = function(c) c.sfx('pedalSqueak', 0.8) end },
+        { cue = 'greet', fn = function(c) c.sfx('oneUp', 1, 0.7) end },
+        { cue = 'logo', fn = function(c) Stage.spark(WINDOW_W / 2, 420, 26, 80, 340, { life = 0.9, s = 5 }) end },
+    },
+    update = function(c, t, dt) K.flapSfx(c, t, dt, 0.5, 0, nil, 1, 0.7) end,
     draw = function(c, t)
-        local rig = c.v.rig
-        local k = smooth(c.k(c.at('cross'), c.at('pipes')))
-        if k < 1 then Stage.sky({ background = 'volcano', time = 'day' }, c.v.camX, 0) end
-        if k > 0 then Stage.flappyBg(rig.scroll, K.SKY_BLUE, k) end
-        K.flappyDraw(rig)
-        if t >= c.at('logo') then
+        local cam = FAR - 240 * t
+        local tv = c.at('valley')
+        local function leg(id)
+            if id == 'ocean' then
+                -- la cantera cruza la pantalla entera mientras dura el mar
+                local u = c.k(c.at('ocean') + c.b(0.6), c.at('tundra') + c.b(1))
+                local qx = lerp(-1280, 1180, u)
+                K.ocean(cam, qx)
+                Evil.draw('angry', qx + 390, K.QUARRY_Y + 16 * 4 - 48, t, { facing = 1 })
+            elseif id == 'valley' then
+                Stage.drawSet(c.v.set, math.max(0, 1050 - 160 * (t - tv)), K.VCAMY)
+            else Stage.sky({ background = id, time = 'day' }, cam, 0) end
+        end
+        Stage.sky({ background = 'volcano', time = 'day' }, cam, 0)
+        for i, l in ipairs(LEGS) do
+            local t0 = c.at(l[1])
+            local nxt = LEGS[i + 1] and c.at(LEGS[i + 1][1]) + c.b(1.6)
+            if t >= t0 and (not nxt or t < nxt) then                       -- (tapada del todo por la siguiente: no se dibuja)
+                K.wipe((WINDOW_W + 40) * smooth(c.k(t0, t0 + c.b(1.5))), function() leg(l[2]) end)
+            end
+        end
+        -- la raza sale a recibirlo
+        local greet, logo = c.at('greet'), c.at('logo')
+        local hx, hy = lerp(760, WINDOW_W / 2, smooth(c.k(greet, logo))), lerp(330, 470, smooth(c.k(greet, logo)))
+        for i = 1, Stage.FLAPPIES do
+            local a = t * 0.9 + i / Stage.FLAPPIES * math.pi * 2
+            local u = easeOut(c.k(greet + c.b(i * 0.25), greet + c.b(i * 0.25 + 3)))
+            if u > 0 then
+                local x = lerp(-120 - i * 30, hx + math.cos(a) * 400, u)
+                K.flock(i, x, lerp(200 + i * 40, hy + math.sin(a) * 90, u), t, { facing = (u < 0.95 or x < hx) and 1 or -1 })
+            end
+        end
+        K.hero(hx, hy, t, { facing = -1 })
+        Stage.drawSparks()
+        if t >= logo then
             -- (el logo remasterizado del título: src/ui/menu/TitleLogo.lua; a 2x, así que a media escala)
             local TitleLogo = require 'src/ui/menu/TitleLogo'
-            local u = c.k(c.at('logo'), c.at('logo') + c.b(1.5))
+            local u = c.k(logo, logo + c.b(1.5))
             local s = 6
             local y = lerp(-200, 96, K.elastic(u))
             local w = TitleLogo.size(s)

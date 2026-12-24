@@ -1537,3 +1537,33 @@ number of bars (about 6-8 s).
 - **Fixed on the way:** the second voice was only 2.7 dB under the melody (now 5.6 in A); its B♭ rubbed against the choir and the bass on A7 and Dm7 (two bars of tuffi end differently there); a guitar fifth (B) under a half-diminished
   chord (B♭); 50 ms near silences in S; the lift ended with the names section an octave lower than the chorus before it, so the two were swapped and the highest section is the last.
 - **Verified by numbers and by reading the score; NOT listened to.** To judge by ear: whether both themes are recognised, whether the chorus sounds like one piece or like two tunes at once, the entry into E minor and the way back.
+
+### `story_flappy_intro`, `story_flappy_ending`, and new scenes in `story_intro` and `story_ending` (0.6.48, 2026-12-23): the missing films (waiting for the user's verdict)
+
+- **Why:** the user asked for the missing story films. The Flappy campaign, the prequel, gets an opening and an end; the Adventure's intro and ending change so that the story joins up. All in `tools/music/story_music.py`, on the beats and
+  cues of `assets/story/films.json`.
+- **Who sings what:** "Aleteo" = the flappies and their home. La llamada and the map tune = the monster. New: THE EVIL MONSTER'S MOTIF = the head of "Persecución en el Cielo" (1-1-♭3-1-5), and HIS LAUGH = the semitone sway of its
+  second bar (♭6-5-♭6-5), the same in every film.
+- **`story_flappy_intro`** "El Valle de los Pilares" (41.09 s + 2 s tail):
+
+  | Scene | Key | Music |
+  |---|---|---|
+  | valley | D major | "Aleteo", bars 1-4 and its close; full band and la llamada in bells at `hero`; an arpeggio up and down at `loop` |
+  | envy | D minor | a tune that sinks; la llamada stops after two notes, then after three, and tumbles; stamps on the semitone sway; two bells for the idea; his motif, small, on tiptoe |
+  | build | D minor | 8th-note wheel, gears, an iron clang per hammer blow (D, F, A), one note higher per puff of the balloon, motif at `rise`, laugh over A |
+  | raid | D minor | "Aleteo" cut off by the machine; Persecución; each net a hit, then a cage clang, with his motif on B♭, C and A; at `look` only a pedal, heartbeats and a tremolo; la llamada in D major at `dodge` |
+  | hunt | B minor → G → G minor → A7 | "Aleteo" above, his motif chasing below; ends open on A7, and `map_flappy` (D major) resolves it with its own llamada |
+
+- **`story_flappy_ending`** "De Vuelta a Casa" (22.71 s + 2 s tail): `fall`, D minor, debris, a low clank, la llamada half said over A; `free`, D major, la llamada at `arrive`, "Aleteo" (head, climb and close) from `party`, bells and lighter drums
+  from `leave`; `horizon`, D → G → C: the same two bells on the same G chord as the intro's glint, then the first bar of the map tune in C, left open on G, because the Adventure's intro starts in C.
+- **`story_intro`:** scene `flappy` replaced by `quarry`: map tune bars 1-2 in C; the band stops at `look`; the pit in C minor (Persecución's own key), the claw, his motif soft at `eyes`; `grab` lands on G, the chord on which `glint` already began.
+  New `salvage` (A minor): la llamada fails him too, the shard falls in bells, his motif as he picks it up, bass and arpeggio climb with the engine, motif and laugh at full, E into `fury`.
+- **`story_ending`:** `home` has 44 beats. Its cues fall on 1 + 4k, so there is one upbeat and every zone enters on a downbeat: the map tune whole (bars 1-7), with one small colour per zone (a wink of his motif at the quarry, a glint of bells, logs on
+  toms, a trembling mirage, bubbles), and at `valley` it turns into "Aleteo", whose top note falls on `greet`. The logo is unchanged.
+- **Approved scenes:** same notes and same balance between instruments (gains frozen; loudness envelope correlation 0.96-1.00 with the old files). Their absolute level moved by +0.3 to +0.6 dB in the intro and −0.6 dB in the ending, because
+  the whole track is mastered to the same loudness.
+- **Numbers:** length = film + 2 s in the four; −13.0 to −13.1 LUFS, volume 0.90 → −14.0 in game; no clipped sample. Lead 12 % of the energy (8 % in `story_intro`). Scale check: 92-100 % of the note time inside one key per scene, except where a scene changes key.
+  Every hit has a clear attack on its cue. Clashes left: the tunes' own passing 8ths (half a beat).
+- **Fixed on the way:** a major 7th under the second try in `envy` and under the shard in `salvage`; a bell ringing G♯ into the logo's A; noise risers that hid the hits at `rise` and `net`.
+- **On purpose:** two gaps of about a quarter of a second in `envy`, after the first fall and before the idea.
+- **Verified by numbers only, not listened to, not judged by the user yet.** To judge by ear: whether the failed calls are funny, the cage clangs, the join with `map_flappy`, and "Aleteo" growing out of the map tune in `home`.

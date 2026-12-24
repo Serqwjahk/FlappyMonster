@@ -219,11 +219,26 @@ function FlappyMapState:_play()
             end
             FlappyRun.data.world, FlappyRun.data.node = nw, nk
             FlappyRun.save()
-            gStateMachine:change('story_results', { level = id, result = result, summary = summary, color = COLOR,
-                                                    rows = FlappyRun.resultRows(id, result, summary),
-                                                    returnTo = 'flappy_map', map = { world = nw, node = nk, cleared = node, clearedWorld = world, notice = notice } })
+            local last = first and node == #Zones.nodes(world) and world == Zones.count()
+            local back, args = 'flappy_map', { world = nw, node = nk, cleared = node, clearedWorld = world, notice = notice }
+            -- (la campaña, terminada por 1ª vez: su película y, tras los resultados, a crear la partida de Aventura — su
+            -- intro sigue donde acaba esta —; quien ya tiene alguna, al mapa como siempre)
+            if last and not FlappyMapState.hasStorySave() then back, args = 'story_slots', { campaign = 'story' } end
+            local function results()
+                gStateMachine:change('story_results', { level = id, result = result, summary = summary, color = COLOR,
+                                                        rows = FlappyRun.resultRows(id, result, summary), returnTo = back, map = args })
+            end
+            if last then return gStateMachine:change('story_film', { film = 'flappy_ending', onDone = results }) end
+            results()
         end,
     }, p.x, p.y - 8 * S, { style = 'level' })
+end
+
+-- ¿Hay ya alguna partida de la historia?
+function FlappyMapState.hasStorySave()
+    local Save = require 'src/story/Save'
+    for i = 1, Save.SLOTS do if Save.load(i) then return true end end
+    return false
 end
 
 function FlappyMapState:_back()

@@ -4,10 +4,9 @@
 3 save slots of its own (Easy / Normal / Hard), a map of ZONES, and STAGES that are Flappy levels (`"flappy": true`, the
 player flies: [player](player.md#flight-flappy-levels)) played on Adventure's engine with lives, Game Over and the
 results screen. Built in Plan 3 ([flappy-plan-3-campaign-frame](../design/flappy-plan-3-campaign-frame.md), 0.5.167).
-Today: zone 1 (Valley of the Pillars) with three stages (Plan 5b, [§ The Valley's stages](#the-valleys-stages-plan-5b)),
-its boss stage `valle_redcoptero` (Plan 5), the drawn zone map with the merchant's shop ([§ The zone map](#the-zone-map-plan-5b));
-the rest comes in
-Plans 4–7 (roadmap: [flappy-prequel § Plans](../design/flappy-prequel.md#plans)).
+Today: the six zones, each with three stages, a boss stage and a drawn map with the merchant's shop ([§ The zone map](#the-zone-map-plan-5b)),
+and its two films since 0.6.48: the opening when a save is created, and the ending the first time the last boss is beaten,
+which leads into creating an Adventure save ([cinematics](../story/cinematics.md)). Roadmap: [flappy-prequel § Plans](../design/flappy-prequel.md#plans).
 
 **Files**
 

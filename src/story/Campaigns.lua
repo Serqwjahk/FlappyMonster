@@ -47,7 +47,7 @@ local DEF = {
             worldName = function(W) return L('flappy.zone.' .. W.id) end,
             scene = function() return 'new' end,                -- (la ventana del Valle llega con el arte del Plan 5)
             slotDesc = function(s) return L('flappy.slot_desc', { zone = s.world }) end,
-            newHint = 'flappy.slot_new_hint', emptyDesc = 'flappy.slot_empty',
+            introFilm = 'flappy_intro', newHint = 'flappy.slot_new_hint', emptyDesc = 'flappy.slot_empty',
         }
     end,
 }

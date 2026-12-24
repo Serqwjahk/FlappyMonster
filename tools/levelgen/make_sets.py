@@ -8,13 +8,18 @@
 #   ladera.json        la LADERA del volcán al atardecer (como "La Huida del Espejo"): la película de antes de la
 #                      persecución y el principio de la de antes del jefe (la huida acaba en el lago de lava)
 #   ladera_noche.json  la misma ladera, DE NOCHE (como "Ruta del Espejo"): el Reflejo se ha ido; hay que seguirlo
-#   python3 tools/levelgen/make_sets.py
-import json, os
+#   valle.json         el VALLE DE LOS PILARES (nivel Flappy): los pilares por donde vuela la raza, el pilar ROTO y el
+#                      saliente de hierba donde el Monstruo Malvado encuentra la chatarra, y un tramo de pilares bajos
+#                      (la primera captura y la persecución: la máquina pasa por encima)
+#   cantera.json       el FONDO de la cantera de la isla fortaleza, donde cayó el Armatoste (la intro)
+#   python3 tools/levelgen/make_sets.py [nombre ...]      (sin nombres, todos)
+import json, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', '..', 'assets', 'story', 'sets')
 EMPTY, LAVA, BORDER = 0, 3, 4
 BASALT, ASH = 262150, 262151          # (ids 38 y 39: la parte alta va en los bits 17+, src/world/tiles/TileCodec.lua)
+DIRT, GRASS, DEEP, PILLAR = 131072, 131073, 262148, 393227        # (ids 16, 17, 36 y 59)
 
 
 def crater():
@@ -96,6 +101,42 @@ def ladera(time):
             'foliage': fol, 'vents': []}
 
 
+# Los pilares del valle: columna → última fila de arriba, primera de abajo (0 = sin esa parte). common.lua (K.VALLEY)
+# lee de aquí mismo — del propio nivel — por dónde se pasa
+VALLEY = {4: (3, 9), 11: (1, 7), 18: (4, 10), 25: (2, 7), 32: (3, 9),
+          42: (0, 7),                                              # el pilar ROTO, donde se posa el Monstruo Malvado
+          70: (0, 9), 77: (0, 10), 84: (0, 9), 91: (0, 10), 98: (0, 9), 105: (0, 10), 112: (0, 9), 119: (0, 10)}
+
+
+def valle():
+    W, H = 126, 12
+    g = [[EMPTY] * W for _ in range(H)]
+    for c, (top, bottom) in VALLEY.items():
+        for r in range(1, H + 1):
+            if r <= top or r >= bottom: g[r - 1][c - 1] = PILLAR
+    for c in range(46, 66):                                        # el saliente de hierba
+        g[9][c - 1] = GRASS
+        for r in (11, 12): g[r - 1][c - 1] = DIRT
+    return {'name': 'Valle de los Pilares (decorado)', 'name_en': 'Valley of the Pillars (set)', 'width': W, 'height': H,
+            'playerStart': [2, 6], 'flappy': True, 'background': 'valley', 'modes': [], 'tiles': g, 'entities': [],
+            'foliage': [], 'vents': []}
+
+
+def cantera():
+    W, H = 22, 13
+    g = [[EMPTY] * W for _ in range(H)]
+
+    def rect(c0, r0, c1, r1, v):
+        for r in range(r0, r1 + 1):
+            for c in range(c0, c1 + 1): g[r - 1][c - 1] = v
+    rect(1, 11, W, H, DEEP)                                        # el fondo
+    rect(1, 1, 2, 10, DEEP); rect(3, 6, 3, 10, DEEP); rect(4, 9, 4, 10, DEEP)                  # terrazas a la izquierda
+    rect(W - 1, 1, W, 10, DEEP); rect(W - 2, 5, W - 2, 10, DEEP); rect(W - 3, 8, W - 3, 10, DEEP)
+    return {'name': 'Fondo de la cantera (decorado)', 'name_en': 'Bottom of the quarry (set)', 'width': W, 'height': H,
+            'playerStart': [8, 10], 'background': 'ocean', 'time': 'dusk', 'depth': 'stone', 'surfaceRow': 1,
+            'light': 'cave', 'echo': False, 'modes': [], 'tiles': g, 'entities': [], 'foliage': [], 'vents': []}
+
+
 def write(name, d):
     os.makedirs(OUT, exist_ok=True)
     rows = ',\n'.join('    ' + json.dumps(r) for r in d['tiles'])
@@ -106,7 +147,7 @@ def write(name, d):
     print('  assets/story/sets/' + name)
 
 
+SETS = {'crater': crater, 'ladera': lambda: ladera('dusk'), 'ladera_noche': lambda: ladera('night'), 'valle': valle, 'cantera': cantera}
+
 if __name__ == '__main__':
-    write('crater.json', crater())
-    write('ladera.json', ladera('dusk'))
-    write('ladera_noche.json', ladera('night'))
+    for name in sys.argv[1:] or SETS: write(name + '.json', SETS[name]())

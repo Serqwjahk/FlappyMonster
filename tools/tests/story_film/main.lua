@@ -1,5 +1,5 @@
 -- tools/tests/story_film — las CINEMÁTICAS de la historia con el juego real (src/story/Film.lua):
---  1. las películas (intro, final, persecución y guarida) se reproducen ENTERAS por el estado de verdad (story_film), a pasos fijos de 1/60 s,
+--  1. las películas (las dos de la campaña Flappy, intro, final, persecución y guarida) se reproducen ENTERAS por el estado de verdad (story_film), a pasos fijos de 1/60 s,
 --     sin errores, pasando por todas las escenas en orden y llamando a onDone al acabar;
 --  2. cada escena dura lo que dice assets/story/films.json;
 --  3. tres capturas por escena (al 20 %, 55 % y 88 %): <save>/film_<película>_<nn>_<escena>_<k>.png
@@ -15,7 +15,7 @@
 --     sin errores, con lo que pasa (enemigos que mueren, explosiones, muertes del monstruo) y 4 capturas
 --     (<save>/stage_<nombre>_<k>.png) sobre el fondo de ladrillos; STAGE=credits_pradera para uno solo; CRAWLDBG=1
 --     escribe dónde van los trepadores (normal 0,1 = boca abajo, en un techo)
---   tools/tests/run.sh story_film [FILM=intro|ending|chase|lair|credits] [XTRA=1] [NOSHOTS=1] [STAGES=1 [STAGE=x]]
+--   tools/tests/run.sh story_film [FILM=flappy_intro|flappy_ending|intro|ending|chase|lair|credits] [XTRA=1] [NOSHOTS=1] [SHOTS=n] [STAGES=1 [STAGE=x]]
 io.stdout:setvbuf('no')
 love.filesystem.setSymlinksEnabled(true)
 love.filesystem.load('game_main.lua')()
@@ -26,7 +26,7 @@ local function check(name, ok, msg)
     print(('%-10s %s  %s'):format(name, ok and 'OK   ' or 'FALLA', msg))
     if not ok then fails = fails + 1 end
 end
-local FILMS = os.getenv('FILM') and { os.getenv('FILM') } or { 'intro', 'ending', 'chase', 'lair', 'credits' }
+local FILMS = os.getenv('FILM') and { os.getenv('FILM') } or { 'flappy_intro', 'flappy_ending', 'intro', 'ending', 'chase', 'lair', 'credits' }
 local XTRA, NOSHOTS = os.getenv('XTRA') == '1', os.getenv('NOSHOTS') == '1'
 local fi, state, done, shots, seen, pending, phase = 0, nil, false, {}, {}, nil, 'film'
 local realInput, holdT, clockT, worst
@@ -53,6 +53,8 @@ local function start()
     for _, sc in ipairs(state.film.tl.scenes) do
         -- (el final de los créditos, más: el vuelo, el golpe, pegado al cristal, resbalando, cayendo, el gracias)
         local fr = (sc.id == 'finale') and { 0.06, 0.09, 0.13, 0.25, 0.4, 0.5, 0.75 } or { 0.2, 0.55, 0.88 }
+        local many = tonumber(os.getenv('SHOTS'))                -- (SHOTS=n: n capturas por escena, a partes iguales)
+        if many then fr = {}; for k = 1, many do fr[k] = (k - 0.5) / many end end
         for k, f in ipairs(fr) do
             shots[#shots + 1] = { t = sc.t0 + sc.dur * f, name = ('film_%s_%02d_%s_%d'):format(name, sc.index, sc.id, k) }
         end

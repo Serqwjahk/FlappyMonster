@@ -101,6 +101,8 @@ the diff before committing anything they write.
 - `tools/art/world/make_secret_exit.py`: the SECRET EXIT tile (`assets/images/world/tiles/secret_exit.png`, a red plate
   with a gold frame and a keyhole, 16x16 ×4). `tools/art/story/make_overworld.py` also writes the red keyhole map node
   `assets/images/story/node_secret-Sheet.png`. Safe to re-run (nothing hand-edited yet).
+- `tools/art/story/make_film_props.py` (0.6.48): sprites only the films use (`assets/images/story/film/`): the Evil Monster on foot
+  (built from the pieces of his pilot sheets), hammer, junk pile, quarry rubble, eyes in the dark. Safe to re-run (nothing hand-edited yet).
 - `tools/art/story/make_mirror_shards.py`: the story mirror (`frame`, `glass`) and its shards (`shard_<id>.png` + the
   Xtra halves `<id>a/b`), all on one 48x64 canvas. 0.5.99: it READS the catalog `assets/story/shards.json` and cuts as
   many pieces as it lists (8 today, for the jungle boss's shard id 8): a Voronoi cut whose centre seed is the Mirror's

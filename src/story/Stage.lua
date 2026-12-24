@@ -3,6 +3,7 @@
 -- sistemas del propio juego, colocados y animados por código.
 --   Stage.monster(x, y, o)        el monstruo (los mismos cuadros y escala que en los niveles); o.invert = el Reflejo
 --   Stage.laugh(x, y, t, o)       el Reflejo riéndose (la animación de risa del jefe Espejo)
+--   Stage.flappy(v, x, y, o)      otro flappy de la raza (los de las jaulas, 8 variantes)
 --   Stage.mirror(x, feetY, o)     el espejo: marco + los fragmentos que tenga (o.shards) o el cristal entero (o.whole)
 --   Stage.shard(id, x, y, o)      un fragmento suelto ('1'..'8'; Xtra: '1a', '1b'...); Stage.shardSlot = su sitio en el espejo
 --   Stage.orb / Stage.spark       el aleteo hecho magia (orbe) y sus chispas
@@ -122,6 +123,23 @@ function Stage.laugh(x, y, t, o)
         love.graphics.draw(eyes, cx - floor(ew * cell / 2), cy - floor(eh * cell / 2), 0, cell, cell)
     end
     invert(false)
+    love.graphics.setColor(1, 1, 1, 1)
+end
+
+-- ── Los otros FLAPPIES ──────────────────────────────────────────────────────
+-- Uno de la raza (los de las jaulas: types/items/cage.lua), variante 1..FLAPPIES, con el centro en x, y. o: up (brazos
+-- arriba: acaba de aletear), facing, scale, puff, angle, alpha. Sin alas: vuelan por magia, como el monstruo
+Stage.FLAPPIES = 8
+function Stage.flappy(v, x, y, o)
+    o = o or {}
+    local im = img('assets/images/items/cage/flappies-Sheet.png')
+    if not im then return end
+    v = (v - 1) % Stage.FLAPPIES + 1
+    local key = 'flappy' .. v .. (o.up and 'u' or 'd')
+    if not quads[key] then quads[key] = love.graphics.newQuad(o.up and 9 or 0, (v - 1) * 16, 9, 16, im:getDimensions()) end
+    local s = (o.scale or PLAYER_SCALE) * (o.puff or 1)
+    love.graphics.setColor(1, 1, 1, o.alpha or 1)
+    love.graphics.draw(im, quads[key], floor(x), floor(y), o.angle or 0, s * (o.facing or 1), s, 4.5, 8)
     love.graphics.setColor(1, 1, 1, 1)
 end
 

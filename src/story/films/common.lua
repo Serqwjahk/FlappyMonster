@@ -1,6 +1,6 @@
 -- src/story/films/common.lua
 -- Lo que comparten las películas de la historia (intro, final, persecución y guarida): medidas de los decorados
--- (el cráter, la ladera), el "equipo" del modo Flappy (el jugador y las tuberías DE VERDAD, pilotados), los
+-- (el cráter, la ladera, el Valle, el mar con la cantera), el vuelo de los flappies de la campaña Flappy, los
 -- sitios del mapa donde caen los fragmentos, el Reflejo corriendo, los fragmentos que lleva el monstruo y unas
 -- cuantas curvas. CUÁNTOS jefes y fragmentos hay y dónde está cada uno NO se escribe aquí: sale del catálogo
 -- (assets/story/shards.json, src/story/Shards.lua) y del mapa (Worlds.LIST, overworld.json); las escenas que van
@@ -193,62 +193,113 @@ function C.mark(x, y, t)
     love.graphics.setColor(1, 1, 1, 1)
 end
 
--- ── El modo Flappy, de verdad: su jugador y sus tuberías, pilotados ──────────
--- rig = { player, pipes, scroll, spawn (¿siguen saliendo tuberías?), targetY (sin tubería delante) }
-local GAPS = { 330, 430, 300, 400, 340, 420, 310 }
-function C.flappyRig(firstX, n)
-    local Player = require 'src/flappy/Player'
-    local Pipe = require 'src/flappy/Pipe'
-    local rig = { player = Player:new(), pipes = {}, scroll = 0, targetY = 360, speed = PIPE_SPEED, flaps = 0, quiet = false }
-    for i = 1, n or 0 do
-        local p = Pipe:new(firstX + (i - 1) * 380, GAPS[(i - 1) % #GAPS + 1])
-        if p.x + p.w <= WINDOW_W then p.entering, p.introT = true, 1 end
-        rig.pipes[i] = p
-    end
-    return rig
+-- ── La campaña Flappy: volar por los niveles de verdad (sus dos películas, la intro y el final de Aventura) ──────
+-- El vuelo de un flappy sin física: cada `per` s un aleteo que sube y cae `amp` px. → dy, ¿recién aleteado?, hinchazo
+function C.flutter(t, per, amp, ph)
+    local u = (t / per + (ph or 0)) % 1
+    return amp * (0.6 - 4 * u * (1 - u)), u < 0.45, 1 + 0.18 * math.exp(-u * per * 12)
+end
+-- El monstruo volando en el sitio: la pose que toca en cada momento de su aleteo
+function C.hero(x, y, t, o)
+    local q = {}
+    for k, v in pairs(o or {}) do q[k] = v end
+    local dy, up, puff = C.flutter(t, q.per or 0.5, q.amp or 34)
+    q.frame, q.puff = q.frame or (up and 2 or C.pose('fall', t).frame), puff
+    Stage.monster(x, y + dy, q)
+end
+function C.flock(v, x, y, t, o)
+    o = o or {}
+    local dy, up, puff = C.flutter(t, o.per or (0.44 + v % 3 * 0.05), o.amp or 30, v * 0.37)
+    Stage.flappy(v, x, y + dy, { up = up, puff = puff, facing = o.facing, scale = o.scale, alpha = o.alpha, angle = o.angle })
+end
+-- Los aleteos que SUENAN en una escena: uno cada `per` s entre t0 y t1 (llamar desde update)
+function C.flapSfx(c, t, dt, per, t0, t1, pitch, vol)
+    if t < (t0 or 0) or t > (t1 or c.dur) then return end
+    if math.floor(t / per) > math.floor((t - dt) / per) then c.sfx('jump', pitch or 1, vol or 0.6) end
 end
 
-function C.addPipe(rig, x, i)
-    local Pipe = require 'src/flappy/Pipe'
-    rig.pipes[#rig.pipes + 1] = Pipe:new(x, GAPS[(i - 1) % #GAPS + 1])
+-- EL VALLE (assets/story/sets/valle.json): la cámara y por dónde se pasa — el centro del hueco de cada pilar, leído del
+-- propio nivel, y entre dos pilares, de uno a otro
+C.VCAMY = 24
+local gaps
+function C.valleyY(x)
+    if not gaps then
+        gaps = {}
+        local lv = Stage.set('valle').level
+        local id = 393227
+        for col = 1, lv.width or #lv.tiles[1] do
+            local first = lv.tiles[#lv.tiles][col]
+            if first == id then
+                local r1, r0 = #lv.tiles, 0
+                while r1 > 1 and lv.tiles[r1 - 1][col] == id do r1 = r1 - 1 end
+                while lv.tiles[r0 + 1][col] == id and r0 + 1 < r1 do r0 = r0 + 1 end
+                local bottom = (r1 - 1) * TILE_PX
+                gaps[#gaps + 1] = { (col - 0.5) * TILE_PX, r0 > 0 and (r0 * TILE_PX + bottom) / 2 or bottom - 190 }
+            end
+        end
+    end
+    if x <= gaps[1][1] then return gaps[1][2] end
+    for i = 2, #gaps do
+        local a, b = gaps[i - 1], gaps[i]
+        if x <= b[1] then return C.lerp(a[2], b[2], C.smooth((x - a[1]) / (b[1] - a[1]))) end
+    end
+    return gaps[#gaps][2]
 end
 
--- Un paso: las tuberías avanzan, el jugador cae y ALETEA cuando baja de su altura (la del hueco que viene)
-function C.flappyStep(rig, dt, mute)
-    if dt <= 0 then return end
-    local p = rig.player
-    rig.scroll = rig.scroll + rig.speed * 0.4 * dt
-    local target = rig.targetY
-    for i = #rig.pipes, 1, -1 do
-        local pipe = rig.pipes[i]
-        pipe.x = pipe.x - rig.speed * dt
-        pipe:update(dt)
-        if pipe.x + pipe.w < -40 then table.remove(rig.pipes, i) end
+-- EL MAR y LA CANTERA de la isla fortaleza, vistos desde el aire (los de la zona 6). `qx` = la x en pantalla de la
+-- izquierda de la cantera (una pantalla de ancho); nil = solo mar
+C.SEA_Y = 560
+C.QUARRY_Y = 520                                   -- (arriba de su dibujo; el borde de la mina, unas 9 filas más abajo)
+local seaQ
+function C.ocean(camX, qx, time)
+    Stage.sky({ background = 'ocean', time = time }, camX, 0)
+    local sea = Stage.img('assets/images/world/flappy/sea.png')
+    seaQ = seaQ or { love.graphics.newQuad(0, 0, 16, 64, sea:getDimensions()), love.graphics.newQuad(16, 0, 16, 64, sea:getDimensions()) }
+    local q = seaQ[math.floor(love.timer.getTime() * 1.5) % 2 + 1]
+    for x = -(math.floor(camX) % 64), WINDOW_W, 64 do love.graphics.draw(sea, q, x, C.SEA_Y, 0, 4, 4) end
+    if qx and qx > -1280 and qx < WINDOW_W then
+        local im = Stage.img('assets/images/world/flappy/quarry.png')
+        love.graphics.draw(im, math.floor(qx), C.QUARRY_Y, 0, 4, 4)
+        love.graphics.setColor(0.15, 0.11, 0.17, 1)
+        love.graphics.rectangle('fill', math.floor(qx), C.QUARRY_Y + 176, 1280, WINDOW_H)
+        love.graphics.setColor(1, 1, 1, 1)
     end
-    for _, pipe in ipairs(rig.pipes) do
-        if pipe.x + pipe.w > p.x - 30 and pipe.x < p.x + 520 then target = pipe.gapY + 24; break end
-    end
-    if p.vy > 30 and p.y > target then
-        if mute or rig.quiet then                    -- (aletear sin sonido: el arnés de pruebas)
-            p.vy, p.jumpTimer, p.puff = FLAP_VELOCITY, 0.2, 1.18
-        else p:flap() end
-        rig.flaps = rig.flaps + 1
-    end
-    p:update(dt)
-    p.alive, p.dead = true, false                    -- (aquí nunca muere)
 end
-
-function C.flappyDraw(rig, withPipes)
+-- EL HUMO que sale de la mina: bocanadas que suben, crecen y se deshacen (k 0..1 = cuánto)
+function C.smoke(x, y, t, k)
+    local im = Stage.img('assets/images/bosses/netcopter/puff-Sheet.png')
+    for i = 0, 6 do
+        local u = (t * 0.35 + i / 7) % 1
+        local fr = math.min(2, math.floor(u * 3))
+        C.puffQ = C.puffQ or {}
+        C.puffQ[fr] = C.puffQ[fr] or love.graphics.newQuad(fr * 8, 0, 8, 8, im:getDimensions())
+        love.graphics.setColor(1, 1, 1, k * (1 - u * u))
+        love.graphics.draw(im, C.puffQ[fr], math.floor(x + math.sin(u * 5 + i * 2) * 26 + u * 40), math.floor(y - u * 260), 0, 8, 8, 4, 4)
+    end
     love.graphics.setColor(1, 1, 1, 1)
-    if withPipes ~= false then for _, pipe in ipairs(rig.pipes) do pipe:render() end end
-    rig.player:render()
-    love.graphics.setColor(1, 1, 1, 1)
 end
 
--- Colores del fondo del Flappy (los de PlayState) y los de la historia
-C.SKY_BLUE = { 0.50, 0.80, 1.00 }
-C.SKY_DUSK = { 1.00, 0.60, 0.45 }
-function C.mix(a, b, k) return { a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k } end
+-- La cima del volcán en el horizonte del Océano (su capa se mueve poco con la cámara): ahí brilla el destello
+function C.peak(camX) return 858 - (camX or 0) * 0.055, 380 end
+-- El destello lejano (el del volcán: siempre el mismo dibujo)
+function C.glint(x, y, t, t0)
+    if t < t0 then return end
+    local tw = 0.5 + 0.5 * math.sin((t - t0) * 9)
+    Stage.rays(x, y, t * 3, 4, 26 + 22 * tw, 0.6, { 0.8, 0.95, 1 })
+end
+-- Dos fondos con un borde duro entre ellos: `draw` solo se ve a la izquierda de `edge` (el nuevo entra por ahí)
+function C.wipe(edge, draw)
+    if edge <= 0 then return end
+    local Clip = require 'src/ui/Clip'
+    Clip.push(0, 0, math.min(WINDOW_W, edge), WINDOW_H)
+    draw()
+    Clip.pop()
+    if edge < WINDOW_W then
+        love.graphics.setColor(0, 0, 0, 1)
+        love.graphics.rectangle('fill', math.floor(edge), 0, 8, WINDOW_H)
+        love.graphics.setColor(1, 1, 1, 1)
+    end
+end
 
 -- ── El mapa: dónde cae cada fragmento (y crece cada jefe), en el orden de la historia ─────────────────
 -- Uno por jefe del catálogo (Shards.BOSSES): el de un castillo, junto a él (`castle`: lo dibuja el mapa, filmBoss); uno
@@ -287,6 +338,18 @@ function C.all(v)
     local out = {}
     for i = 1, C.count() do out[i] = v end
     return out
+end
+-- Lo mismo, pero la máquina del Monstruo Malvado (`powers`) aún no existe: 0 (en la intro, hasta que él la arranca)
+function C.before(v)
+    local out = C.all(v)
+    for i, tg in ipairs(C.targets()) do if tg.powers then out[i] = 0 end end
+    return out
+end
+-- Su isla, la de la fortaleza (y la cantera)
+function C.fortressXY()
+    for _, tg in ipairs(C.targets()) do if tg.powers then return tg.x, tg.y end end
+    local _, SM = Stage.map()
+    return SM.nodeXY(1, 1)
 end
 -- El mundo del Espejo (el volcán: el del nivel del fragmento final) y dónde está su jefe en el mapa
 function C.mirrorWorld()

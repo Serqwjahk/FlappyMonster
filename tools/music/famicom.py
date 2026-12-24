@@ -320,6 +320,7 @@ MID_DIR = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 'mid')
 REF_DIR = _os.path.join(_os.environ.get('FM_ORIGINALS', _os.path.expanduser('~/FlappyMonster_originals')), 'music', 'placeholders')
 PATHS = {
     # (las cinemáticas de la historia: tools/music/story_music.py)
+    'story_flappy_intro': 'story/story_flappy_intro', 'story_flappy_ending': 'story/story_flappy_ending',
     'story_intro': 'story/story_intro', 'story_ending': 'story/story_ending',
     'story_chase': 'story/story_chase', 'story_lair': 'story/story_lair',
     # (level_nes = arreglo de una canción ajena: retirado del juego; si se regenera, va FUERA del repo)
