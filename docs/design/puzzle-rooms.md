@@ -1,8 +1,8 @@
 # Puzzle rooms: the Crusher, the waiting Gummy and the room reset (2026-12-24)
 
 **Status: approved by the user (2026-12-24). Step 1 is BUILT (0.6.61: [what it does today](../gameplay/puzzle-rooms.md),
-[its plan](puzzle-rooms-plan.md)) and waits for the user to play it; step 2 has [its plan](puzzle-rooms-plan-2.md), to be
-approved; steps 3-4 are not started.** Chosen by the user: restoring ONLY the room
+[its plan](puzzle-rooms-plan.md)) and so is step 2 (0.6.62: [its plan](puzzle-rooms-plan-2.md)), to be played by the user; step 3
+has [its plan](puzzle-rooms-plan-3.md), to be approved; step 4 is not started.** Chosen by the user: restoring ONLY the room
 (approach A, § 3) and a Gummy that WAITS until a button releases it. What the user said is marked "the user"; what is
 marked **(my call)** is a proposal they can change.
 
