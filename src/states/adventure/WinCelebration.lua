@@ -35,6 +35,7 @@ local function enemiesInView(st)
     local M = WC.MARGIN * TILE_PX
     local x0, y0 = st.camX - M, st.camY - M
     local x1, y1 = st.camX + WINDOW_W + M, st.camY + WINDOW_H + M
+    if st.roomView and st.roomView:active() then x0, y0, x1, y1 = st.roomView:rect() end    -- (una sala de puzle: ella entera)
     local px, py = st.player.x, st.player.y
     local list = {}
     for _, e in ipairs(st.level.liveEntities or {}) do

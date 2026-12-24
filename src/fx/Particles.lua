@@ -990,6 +990,22 @@ EMIT['enemy_burst'] = function(kind, x, y, opts)
     end
 end
 
+EMIT['crusher_burst'] = function(kind, x, y, opts)
+    -- El Aplastador, roto el muro: destello, trozos de sus colores (dorado, rojo, marrón) y polvo
+    add({ x = x, y = y, vx = 0, vy = 0, shock = true, r0 = 12, r1 = 130, life = 0.3, size = 10, col = {1, 0.95, 0.75} })
+    for i = 1, 26 do
+        local a = rnd(0, math.pi * 2)
+        local sp = rnd(180, 620)
+        add({ x = x + rnd(-24, 24), y = y + rnd(-24, 24), vx = math.cos(a) * sp, vy = math.sin(a) * sp - 240,
+              g = 1500, life = rnd(0.6, 1.0), size = math.random(2, 4) * 4, chunk = true, fadeLast = 0.3, spin = rnd(-16, 16),
+              col = ({ {0.94, 0.72, 0.26}, {1, 0.87, 0.48}, {0.87, 0.29, 0.23}, {0.46, 0.26, 0.16}, {0.2, 0.13, 0.17} })[math.random(5)] })
+    end
+    for i = 1, 12 do
+        add({ x = x + rnd(-24, 24), y = y + rnd(-24, 24), vx = rnd(-70, 70), vy = -rnd(30, 110), g = -30,
+              life = rnd(0.5, 0.9), size = math.random(3, 5) * 4, col = {0.62, 0.55, 0.48}, drag = 2, dust = true })
+    end
+end
+
 EMIT['mirror_shards'] = function(kind, x, y, opts)
     -- El Espejo se rompe: trozos de cristal (blanco / celeste) en todas
     -- direcciones que giran y caen, y un destello

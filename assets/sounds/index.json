@@ -127,6 +127,7 @@
     {"id": "crusherStuck", "file": "assets/sounds/mechanics/crusher_stuck.wav", "note": "no puede moverse · no escuchado aún por el usuario"},
     {"id": "crusherAngry", "file": "assets/sounds/mechanics/crusher_angry.wav", "note": "se enfurece antes de embestir · no escuchado aún por el usuario"},
     {"id": "crusherSlam", "file": "assets/sounds/mechanics/crusher_slam.wav", "note": "se para contra algo · no escuchado aún por el usuario"},
+    {"id": "crusherBoom", "file": "assets/sounds/mechanics/crusher_boom.wav", "note": "rompe el muro agrietado y explota · no escuchado aún por el usuario"},
     {"id": "roomReset", "file": "assets/sounds/mechanics/room_reset.wav", "note": "la sala de puzle se reinicia · no escuchado aún por el usuario"},
     {"id": "tollEat", "file": "assets/sounds/mechanics/toll_eat.wav", "note": "la Boca de piedra mastica el pago"},
     {"id": "pumpStroke", "file": "assets/sounds/mechanics/pump_stroke.wav", "note": "el inflador mete aire en el pez globo"},

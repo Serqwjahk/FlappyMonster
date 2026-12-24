@@ -5,6 +5,7 @@
 #   crusherStuck (mechanics/crusher_stuck.wav, 0,2 s) no puede moverse: dos golpes sordos seguidos
 #   crusherAngry (mechanics/crusher_angry.wav, 0,4 s) se enfurece antes de embestir: gruñido que sube
 #   crusherSlam  (mechanics/crusher_slam.wav, 0,5 s) se para contra algo: golpe muy pesado con polvo
+#   crusherBoom  (mechanics/crusher_boom.wav, 0,8 s) rompe el muro agrietado y explota: estallido grave y trozos que caen
 #   roomReset    (mechanics/room_reset.wav, 1,0 s) la sala se reinicia: bloques que se cierran, golpe y se abren
 #   python3 tools/sounds/crusher.py [--apply]     (sin --apply: solo a FlappyMonster_pruebas/aplastador/sonidos/)
 # Se comprueban con números: NO se han escuchado.
@@ -45,6 +46,15 @@ def slam():
     return fades(mix(boom, crack, at(dust, 0.04), np.zeros(n_(0.5))), 0.001, 0.08)
 
 
+def boom():
+    body = sweep(170, 32, 0.6) * env(n_(0.6), 0.001, 0.16) * 1.6
+    blast = low(noise(0.35), 1800) * env(n_(0.35), 0.0008, 0.07) * 1.2
+    parts = [np.zeros(n_(0.8)), body, blast]
+    for i, (when, f) in enumerate(((0.22, 520), (0.31, 410), (0.39, 610), (0.5, 350), (0.6, 460))):      # (los trozos, al caer)
+        parts.append(at(sweep(f, f * 0.6, 0.05) * env(n_(0.05), 0.001, 0.015) * (0.5 - i * 0.07), when))
+    return fades(mix(*parts), 0.001, 0.08)
+
+
 def room_reset():
     parts = [np.zeros(n_(1.0))]
     for i in range(6):                                                    # (se cierran, cada vez más agudo)
@@ -56,7 +66,7 @@ def room_reset():
 
 
 def main():
-    for name, fn in (('crusher_push', push), ('crusher_stuck', stuck), ('crusher_angry', angry), ('crusher_slam', slam),
+    for name, fn in (('crusher_push', push), ('crusher_stuck', stuck), ('crusher_angry', angry), ('crusher_slam', slam), ('crusher_boom', boom),
                      ('room_reset', room_reset)):
         x = fn()
         save(os.path.join(PRUEBAS, name + '.wav'), x.copy())

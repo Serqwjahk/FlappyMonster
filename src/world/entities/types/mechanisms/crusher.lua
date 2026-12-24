@@ -2,12 +2,15 @@
 -- ni viento, ni cintas), que el jugador coloca CASILLA A CASILLA:
 --   * un cabezazo desde abajo lo sube una casilla (`onHeadBump`, PlayerCollision);
 --   * un ground pound encima lo baja una, con el jugador montado (`onPound`, Interactions);
---   * andar contra su costado PUSH_T s, con los pies en algo, lo mueve una de lado (`pushBy`, PlayerCollision).
+--   * andar contra su costado PUSH_T s, con los pies en algo A SU ALTURA, lo mueve una de lado (`pushBy`, PlayerCollision):
+--     una casilla más alto que el suelo del jugador es una pared (el usuario, 2026-12-24).
 -- Atraviesa las plataformas que se cruzan; lo para todo lo sólido (`cellFree`). Si no puede moverse, tiembla y suena sordo.
 -- Su Activador lo LANZA cada vez que cambia: se enfurece ANGRY_T s y embiste hacia su flecha, casilla a casilla, rompiendo
 -- los muros agrietados (Entity:ramInto) y los bloques rompibles, hasta que algo sólido lo para. Embistiendo NO es sólido:
 -- quita 1 a cada jugador que toca (una vez) y lo atraviesa, y despide a los enemigos. Al parar encima de un jugador espera
 -- (`settle`) a que salga para volver a ser sólido. Estados: rest → slide → rest; rest → angry → charge → [settle →] rest.
+-- Al ROMPER UN MURO AGRIETADO explota (`burst`) y desaparece, sin dañar a nadie: así no estorba en el paso que acaba de abrir
+-- (el usuario, 2026-12-24). El reinicio de su sala lo vuelve a crear.
 -- `cc`, `cr` = la casilla en la que está (o a la que va): dos Aplastadores nunca van a la misma. Solo se mueve donde se
 -- decide la partida (`level.canBreak`): los niveles de puzles son de un jugador.
 -- Arte: assets/images/mechanisms/crusher/ (tools/art/world/make_crusher.py). Sonidos: tools/sounds/crusher.py.
@@ -29,6 +32,7 @@ local SLIDE_T  = 0.15                -- s que tarda una casilla
 local STUCK_T  = 0.25                -- s de temblor cuando no puede
 local ANGRY_T  = 0.4                 -- s de aviso antes de embestir
 local CHARGE_V = 900                 -- px/s embistiendo
+local FLOOR    = 4                   -- px: su base y los pies de quien lo empuja, a la misma altura
 local INSET    = 4                   -- px: las muestras de una casilla no tocan las de al lado
 local DIRS = { right = { 1, 0 }, left = { -1, 0 }, up = { 0, -1 }, down = { 0, 1 } }
 local ARROW = { right = 1, left = 2, up = 3, down = 4 }
@@ -125,6 +129,8 @@ end
 
 -- Andando contra su costado (cada paso): apunta hacia dónde; se decide en updateCustom. 0 = el jugador se queda en su cara
 function Crusher:pushBy(pa, dx)
+    local b, ob = self:getOuterBounds(EB), pa:getOuterBounds(PB)
+    if math.abs(ob.y + ob.h - (b.y + b.h)) > FLOOR then return 0 end
     self.pushDir = dx > 0 and 1 or -1
     if self.state == 'rest' then pa.pushPoseT = 0.15 end
     return 0
@@ -152,10 +158,18 @@ function Crusher:fired(level)
     return was ~= nil and sig ~= was and level.canBreak ~= false
 end
 
+-- Roto el muro: explota (solo se ve: ni daña ni rompe nada más)
+function Crusher:burst()
+    self.alive, self.state, self.deadTimer = false, 'burst', 0
+    Sound.play('crusherBoom')
+    Entity.emitFx('crusher_burst', self.x, self.y)
+    Entity.emitFx('shake_small', self.x, self.y)
+end
+
 -- Lo que rompe en la casilla de delante, y si puede entrar en ella
 function Crusher:breakAhead(level, dx, dy)
     local c, r = self.cc + dx, self.cr + dy
-    self:ramInto(level, dx ~= 0 and dx or dy, INSET * 2, dy ~= 0 and 'y' or nil)
+    if self:ramInto(level, dx ~= 0 and dx or dy, INSET * 2, dy ~= 0 and 'y' or nil) then self:burst(); return false end
     if TileTypes.hitBreaks(level:getDef(c, r)) and level:breakTile(c, r) then
         Entity.emitFx('block_break', (c - 1) * T, (r - 1) * T)
         Sound.play('blockBreak')
@@ -181,6 +195,7 @@ function Crusher:stepCharge(dt, level)
         end
         self.x, self.y, left = tx, ty, left - d
         if not self:breakAhead(level, dx, dy) then
+            if not self.alive then return end
             self.state, self.deadTimer = 'settle', 0
             Sound.play('crusherSlam')
             Entity.emitFx('shake_small', self.x, self.y)
@@ -257,7 +272,7 @@ end
 return {
     name = 'crusher', label = 'Aplastador', category = 'Mecanismos', class = Crusher,
     description = 'Cubo sin gravedad que el jugador empuja casilla a casilla (cabezazo: sube; ground pound: baja; andando: de '
-               .. 'lado). Su Activador conectado lo LANZA hacia su flecha: rompe muros agrietados y bloques rompibles. '
+               .. 'lado). Su Activador conectado lo LANZA hacia su flecha: rompe bloques rompibles y, al romper un muro agrietado, explota. '
                .. 'Ponlo dentro de una Sala de puzle para que se pueda recolocar.',
     defaults = { movement = 'static' }, hide = 'all',
     activatable = true, needsLink = true,

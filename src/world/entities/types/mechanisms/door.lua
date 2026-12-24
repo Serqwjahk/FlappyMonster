@@ -23,6 +23,8 @@
 --     o algo que se mueve (una caja, una bomba) dentro, se queda quieta esperando (y vuelve a abrirse si salta).
 -- Estados (autoritativos: un jugador y el servidor; el cliente los recibe):
 --   closed → unlock → opening → open [→ closing → closed]
+-- CERRADA PARA SIEMPRE (`shutForever`: la reja de una sala de puzle ya pasada — systems/Rooms —): sólida entera al
+-- momento, la hoja cae en SHUT_T s y nada la vuelve a abrir.
 -- Red: lo abierto en px (`k` × su alto, redondeado como la caja) en su netPack; la caja sólida sale de ahí, así que el
 -- cliente predice a su jugador contra la MISMA caja, al píxel. Cerrada está en reposo (no se manda).
 -- Arte por isla (`isleArt`; tools/art/world/make_doors.py): assets/images/mechanisms/door/<isla>-Sheet.png, 4 cuadros
@@ -41,6 +43,7 @@ local T, S      = TILE_PX, GUMMY_SCALE
 local INSET     = 2 * S          -- (la hoja empieza 2 px de arte dentro de su casilla, por cada lado)
 local UNLOCK_T  = 0.35           -- s de temblor entre el cerrojo y empezar a moverse
 local CHEW_T    = 0.9            -- s que la Boca de piedra mastica antes de abrirse
+local SHUT_T    = 0.25           -- s que tarda en caer la que se cierra para siempre
 Door.UNLOCK_T, Door.INSET, Door.CHEW_T = UNLOCK_T, INSET, CHEW_T
 
 function Door.sizePx() return T, T end
@@ -72,10 +75,10 @@ function Door:boxAt(k, into)
     if self.props.dir == 'down' then y0, y1 = self.y0 + cut, self.y1 end
     return Entity.box(into, self.x0 + INSET, y0, (self.x1 - self.x0) - 2 * INSET, y1 - y0)
 end
-function Door:getOuterBounds(into) return self:boxAt(self.k or 0, into) end
+function Door:getOuterBounds(into) return self:boxAt(self.shut and 0 or self.k or 0, into) end
 function Door:getInnerBounds(into) return self:getOuterBounds(into) end
 
-function Door:isSolidBody() return self.alive and (self.k or 0) < 1 end
+function Door:isSolidBody() return self.alive and (self.shut or (self.k or 0) < 1) and true or false end
 function Door:canBeStomped() return false end
 function Door:canBeKnocked() return false end
 function Door:canBeLaunched() return false end
@@ -83,7 +86,7 @@ function Door:canFreeze() return false end
 function Door:canBeEaten() return false end
 function Door:isBodyDisabled() return true end
 function Door:isObstacle() return false end
-function Door:isGhost() return (self.k or 0) >= 1 end
+function Door:isGhost() return not self.shut and (self.k or 0) >= 1 end
 function Door:interact() return nil end
 function Door:collect() return false end
 
@@ -210,8 +213,28 @@ function Door:dust()
     for c = self.c0, self.c1 do Entity.emitFx('smoke', (c - 0.5) * T, y) end
 end
 
+-- Se cierra y ya no se abre (la que ya lo estaba, igual)
+function Door:shutForever()
+    if self.shut then return end
+    self.shut = true
+    if (self.k or 0) > 0 then self.state, self.deadTimer = 'closing', 0 else self.state, self.deadTimer = 'closed', 0 end
+end
+
 function Door:updateCustom(dt, level)
     self.levelRef = level
+    if self.shut then
+        self.deadTimer = self.deadTimer + dt
+        if self.k > 0 then
+            self.k = math.max(0, self.k - dt / SHUT_T)
+            if self.k <= 0 then
+                self.state, self.deadTimer = 'closed', 0
+                Sound.play('doorThud')
+                self:dust()
+                Entity.emitFx('shake_small', self.x, self.y)
+            end
+        end
+        return true
+    end
     local p = self.props
     local speed = 1 / math.max(0.05, p.openTime or 0.8)
     local fire = self:fired(level)

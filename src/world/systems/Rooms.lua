@@ -2,6 +2,8 @@
 -- SALAS DE PUZLE (el usuario, 2026-12-24; docs/design/puzzle-rooms.md § 4): rectángulos del nivel (en casillas) que se
 -- pueden REINICIAR por separado: sus casillas y sus objetos vuelven a estar como al empezar, y las demás salas no cambian.
 --   * Al entrar en una, su entrada (`entry`) pasa a ser donde se reaparece, y la sala entera está despierta (Sim).
+--   * SOLO SE AVANZA (el usuario, 2026-12-24: «al pasar a la siguiente, la anterior se cierra para siempre»): con todos los
+--     jugadores dentro del todo de otra sala, la de antes se cierra con rejas (Door:shutForever) en cada paso de su borde.
 --   * El reinicio vuelve a CREAR cada objeto desde su colocación (Entities.create), en vez de arreglar el que hay: así no
 --     queda nada de antes (rutas, esperas, lo que llevaba encima).
 --   * Lo que ya se cogió (estrellas, vidas) sigue cogido, y un enemigo ya vencido vuelve marcado (`counted`): no vuelve a
@@ -105,6 +107,87 @@ function Rooms.capture(level, entities)
     end
 end
 
+-- ── Cerrar la que se deja atrás ─────────────────────────────────────────────────
+-- ¿Es una casilla que nunca dejará pasar? (piedra: ni se rompe, ni se derrite, ni va y viene)
+local function firm(level, c, r)
+    if c < 1 or r < 1 or c > level.tileW or r > level.tileH then return true end
+    local d = level:getDef(c, r)
+    return d.collision == 'solid' and not (d.breakable or d.switchBlock or d.hidden or d.fake or d.thinIce)
+end
+
+-- Una reja sobre las casillas (c0..c1, r0..r1), una tira de una casilla de grueso
+local function gate(level, rm, entities, c0, r0, c1, r1)
+    for r = r0, r1 do for c = c0, c1 do
+        if level:getDef(c, r).collision == 'solid' then level:setTileRaw(c, r, 0) end    -- (lo rompible: la reja lo cambia)
+        rm.gates[#rm.gates + 1] = { c, r }
+    end end
+    local e = require('src/world/entities/Entities').create({ type = 'door', col = c0, row = r1,
+        props = { width = c1 - c0 + 1, height = r1 - r0 + 1, source = 'boss', zone = -1 } })
+    e.levelRef, e.room = level, rm
+    e:setOpen(true)
+    e:shutForever()
+    entities[#entities + 1] = e
+end
+
+function Rooms.close(level, rm, entities)
+    if rm.closed then return end
+    rm.closed, rm.gates = true, {}
+    -- (una puerta suya que ya está en el paso: se cierra ella)
+    local function door(c, r)
+        for _, e in ipairs(entities) do
+            if e.shutForever and e.alive and c >= e.c0 and c <= e.c1 and r >= e.r0 and r <= e.r1 then return e end
+        end
+    end
+    -- (el paso por el que se entró ya tiene la reja de la anterior: no lleva otra)
+    local barred = {}
+    for _, o in ipairs(level.rooms) do for _, g in ipairs(o.gates or {}) do barred[g[2] * 65536 + g[1]] = true end end
+    local c0, r0, c1, r1 = rm.col, rm.row, rm.col + rm.w - 1, rm.row + rm.h - 1
+    -- cada lado: sus casillas en orden y hacia dónde está lo de fuera; las seguidas, una sola reja
+    local function side(n, at, dc, dr)
+        local from
+        for i = 1, n + 1 do
+            local c, r = at(i)
+            local open = i <= n and not barred[(r + dr) * 65536 + c + dc] and not firm(level, c, r) and not firm(level, c + dc, r + dr)
+            local own = open and door(c, r)
+            if own then own:shutForever(); rm.gates[#rm.gates + 1] = { c, r }; open = false end
+            if open then from = from or i
+            elseif from then
+                local ca, ra = at(from)
+                local cb, rb = at(i - 1)
+                gate(level, rm, entities, ca, ra, cb, rb)
+                from = nil
+            end
+        end
+    end
+    side(rm.h, function(i) return c0, r0 + i - 1 end, -1, 0)
+    side(rm.h, function(i) return c1, r0 + i - 1 end, 1, 0)
+    side(rm.w, function(i) return c0 + i - 1, r0 end, 0, -1)
+    side(rm.w, function(i) return c0 + i - 1, r1 end, 0, 1)
+end
+
+-- ¿Está la caja entera del jugador dentro de la sala?
+local PB = {}
+local function wholeIn(rm, pa)
+    local b, T = pa:getOuterBounds(PB), TILE_PX
+    return b.x >= (rm.col - 1) * T - 1 and b.x + b.w <= (rm.col + rm.w - 1) * T + 1       -- (de pie justo en su borde: dentro)
+       and b.y >= (rm.row - 1) * T - 1 and b.y + b.h <= (rm.row + rm.h - 1) * T + 1
+end
+
+-- `level.roomNow` = la última sala en la que todos estuvieron dentro del todo (asomarse a otra y volver no cierra nada)
+local function advance(level, players, entities)
+    local rm
+    for _, pa in ipairs(players) do
+        if not pa.dying and pa.alive ~= false then
+            if not pa.room or (rm and pa.room ~= rm) or not wholeIn(pa.room, pa) then return end
+            rm = pa.room
+        end
+    end
+    if not rm or rm == level.roomNow then return end
+    local last = level.roomNow
+    level.roomNow = rm
+    if last then Rooms.close(level, last, entities) end
+end
+
 -- Cada paso (Sim.step): en qué sala está cada jugador; al entrar en una, reaparece en su entrada
 function Rooms.step(level, players, entities, onEnter)
     if not level.rooms or #level.rooms == 0 then return end
@@ -121,6 +204,7 @@ function Rooms.step(level, players, entities, onEnter)
             end
         end
     end
+    advance(level, players, entities)
 end
 
 -- ── El reinicio ─────────────────────────────────────────────────────────────────

@@ -5,7 +5,7 @@
 -- PUERTAS (`door`): cerradas son sólidas como en el juego; DOORS=1,3 = abiertas las de esos id, DOORS=all = todas
 -- (el resolvedor no pulsa Activadores: así se prueba qué puertas hacen falta).
 -- MUROS AGRIETADOS que se embisten y APLASTADORES (salas de puzle): sólidos donde se colocaron. RAM=1 = los muros ya rotos;
--- CRUSHERS=col,fila;col,fila;… = dónde acaba cada Aplastador, en el orden del nivel (el resolvedor no los mueve: la solución
+-- CRUSHERS=col,fila;col,fila;… = dónde acaba cada Aplastador, en el orden del nivel; CRUSHERS=no: ya explotados (el resolvedor no los mueve: la solución
 -- de cada sala la prueba puzzle_rules). EXPECT=no: se espera que NO se llegue (sale bien si no llega).
 -- CORRER (0.5.190): el resolvedor corre siempre y, si no llega, repite andando; WALK=1 solo anda (andar es ×0,9: así se
 -- ve qué niveles necesitan correr).
@@ -148,7 +148,7 @@ local function solve(path)
     local ends = {}
     for c, r in (os.getenv('CRUSHERS') or ''):gmatch('(%d+),(%d+)') do ends[#ends + 1] = { tonumber(c), tonumber(r) } end
     for _, pl in ipairs(level.entities) do
-        if pl.type == 'crusher' then
+        if pl.type == 'crusher' and os.getenv('CRUSHERS') ~= 'no' then
             local at = table.remove(ends, 1)
             doors[#doors + 1] = Entities.create({ type = 'crusher', col = at and at[1] or pl.col, row = at and at[2] or pl.row, props = pl.props })
         elseif pl.type == 'crackwall' and (pl.props or {}).breakBy == 'ram' and not os.getenv('RAM') then

@@ -1,12 +1,12 @@
 -- tools/tests/puzzle_rules — LAS SALAS DE PUZLES (docs/design/puzzle-rooms.md), caso a caso. Los de reglas, en salas hechas
 -- a mano con el paso de verdad (Sim.step) y un jugador real con mandos de prueba; los de la pantalla, con el juego entero.
 --   muro_*       el muro agrietado (`breakBy = ram`) se rompe embistiéndolo por los cuatro lados; `cols` = su ancho
---   el Aplastador, EMPUJADO (una casilla cada vez): cabezazo, culetazo, lado, una_a_una, atraviesa, dos_juntos, quieto
---   …y LANZADO por su Activador: lanza_4 (las 4 direcciones), otra_vez, ladrillos, golpe, encima, dos, lento, enemigos
+--   el Aplastador, EMPUJADO (una casilla cada vez): cabezazo, culetazo, lado, lado_altura, una_a_una, atraviesa, dos_juntos, quieto
+--   …y LANZADO por su Activador: lanza_4 (las 4 direcciones, con muro y sin él), explota (al romper el muro), otra_vez, ladrillos, golpe, encima, dos, lento, enemigos
 --   las SALAS y su reinicio: restaura, vecina, llevada, en_marcha, una_vez, enterrada, muerte, borde, entrada,
---   campana (el eco), su_sitio (lo que reaparece no sale dentro del Aplastador)
---   en el juego entero (AdventureState): boton, pausa, cancelar, jefe, doble (una sola vez, a 60 y a 20 FPS), puntos
---   el NIVEL DE PRUEBA (assets/levels/prueba_aplastador.json): solucion_1..3 (cada sala, con un jugador de verdad) y estropeado
+--   cierra y cierra_puerta (la anterior, para siempre), campana (el eco), su_sitio (lo que reaparece no sale dentro del Aplastador)
+--   en el juego entero (AdventureState): camara y camara_enorme (la sala entera, centrada), boton, pausa, cancelar, jefe, doble (una sola vez, a 60 y a 20 FPS), puntos
+--   el NIVEL DE PRUEBA (assets/levels/prueba_aplastador.json): solucion_1..3 (cada sala, con un jugador de verdad), salida_3 y estropeado
 --   (un lanzamiento malo, reinicio, y la solución sigue valiendo). Que sin ella no se llega: level_solve (battery.txt)
 --   tools/tests/run.sh puzzle_rules     (CASE=nombre: solo ese; SHOT=1 guarda capturas en <save>/)
 io.stdout:setvbuf('no')
@@ -24,6 +24,7 @@ local Entities = require 'src/world/entities/Entities'
 local Interactions = require 'src/world/entities/base/Interactions'
 local PlayerAdventure = require 'src/player/PlayerAdventure'
 local Sim = require 'src/world/systems/Sim'
+local Rooms = require 'src/world/systems/Rooms'
 local stub = require('src/network/Protocol').newInputStub()
 
 local fails = 0
@@ -226,6 +227,20 @@ case('lado', function()
     check('lado', e3[1].cc == 8, 'desde el aire, nunca')
 end)
 
+-- (el usuario, 2026-12-24: «puedo empujar a un crusher a pesar de que este no esté a la altura de mi suelo»)
+case('lado_altura', function()
+    local level, es = room(16, 10, { crusher(8, 6) }, { { 5, 8 }, { 6, 8 }, { 7, 8 }, { 8, 8 } })
+    local pa = player(level, 7 * T - 40, 7 * T)
+    step(level, es, 0.2)
+    stub.state.right = true
+    local posed = false
+    step(level, es, 1.5, function() posed = posed or (pa.pushPoseT or 0) > 0 end)
+    clearInput()
+    local b = pa:getOuterBounds()
+    check('lado_altura', b.x + b.w <= 7 * T + 1 and b.y < 6 * T, ('un tile más alto que su suelo: le da en la cabeza y lo para (%.0f)'):format(b.x + b.w))
+    check('lado_altura', es[1].cc == 8 and es[1].state == 'rest' and not posed, 'pero no lo empuja: ' .. where(es[1]))
+end)
+
 case('una_a_una', function()
     local floor = {}
     for c = 3, 14 do floor[#floor + 1] = { c, 7 } end
@@ -329,19 +344,51 @@ local FOUR = {
 }
 local function launchFour(name, dt)
     for _, d in ipairs(FOUR) do
-        local level, es = room(20, 20, { crusher(10, 10, d.dir, 1), d.wall() }, withSwitches({ d.stone }), LINKS)
-        step(level, es, 0.5, nil, dt)
-        fire(level)
-        step(level, es, 0.3, nil, dt)
-        local warned = es[1].state == 'angry' and es[1].cc == 10 and es[1].cr == 10
-        step(level, es, 1.2, nil, dt)
-        local e = es[1]
-        check(name, warned and es[2].state == 'broken' and e.state == 'rest' and centred(e) and e.cc == d.stop[1] and e.cr == d.stop[2],
-              ('%s: avisa %s, muro %s, para en %s'):format(d.dir, tostring(warned), es[2].state, where(e)))
+        for _, walled in ipairs({ true, false }) do
+            local ents = { crusher(10, 10, d.dir, 1), walled and d.wall() or nil }
+            local level, es = room(20, 20, ents, withSwitches({ d.stone }), LINKS)
+            local e, w = es[1], es[2]
+            step(level, es, 0.5, nil, dt)
+            fire(level)
+            step(level, es, 0.3, nil, dt)
+            local warned = e.state == 'angry' and e.cc == 10 and e.cr == 10
+            step(level, es, 1.2, nil, dt)
+            if walled then
+                local gap = math.abs(e.cc - 10) + math.abs(e.cr - 10)
+                check(name, warned and w.state == 'broken' and not e.alive and gap == 3, ('%s: avisa %s, muro %s y él explota delante: %s')
+                      :format(d.dir, tostring(warned), w.state, where(e)))
+            else
+                check(name, warned and e.state == 'rest' and centred(e) and e.cc == d.stop[1] and e.cr == d.stop[2],
+                      ('%s: sin muro, para en %s'):format(d.dir, where(e)))
+            end
+        end
     end
 end
 case('lanza_4', function() launchFour('lanza_4') end)
 case('lento', function() launchFour('lento', 1 / 20) end)
+
+-- (el usuario, 2026-12-24: «luego de que un crusher rompiese la pared en cuestión, explotara», para que no estorbe)
+case('explota', function()
+    local rooms = { { id = 1, col = 2, row = 2, w = 28, h = 10, entry = { 3, 11 } } }
+    local level, es = room(30, 12, { crusher(8, 11, 'right', 1), wall(16, 11, 3) }, withSwitches({ { 11, 11, BRICK } }), LINKS, rooms)
+    local e = es[1]
+    local pa = player(level, cx(15), 8 * T)                                -- (encima de donde va a explotar)
+    level:setTileRaw(15, 9, 1)
+    step(level, es, 0.5)
+    fire(level); step(level, es, 1.5)
+    check('explota', level:getDef(11, 11).name ~= 'breakable' and es[1] ~= e and not e.alive and played.crusherBoom == 1,
+          ('rompe el ladrillo y sigue; roto el muro, explota (suena ×%d)'):format(played.crusherBoom or 0))
+    check('explota', pa.hp == 3 and level:getDef(15, 9).collision == 'solid', 'sin dañar a nadie ni romper nada más')
+    pa.x, pa.y = cx(13), 11 * T - 48
+    stub.state.right = true
+    step(level, es, 1.5)
+    clearInput()
+    check('explota', pa.x > cx(17), ('y el paso queda libre: x %.0f'):format(pa.x / T))
+    Rooms.reset(level, level.rooms[1], es, level.players)
+    local back
+    for _, o in ipairs(es) do if o.def.name == 'crusher' then back = o end end
+    check('explota', back and back.cc == 8 and back.state == 'rest' and back.alive, 'el reinicio lo devuelve')
+end)
 
 case('otra_vez', function()
     local level, es = room(20, 12, { crusher(8, 8, 'right', 1) }, withSwitches(), LINKS)
@@ -409,8 +456,9 @@ case('dos', function()
     step(level, es, 0.5); fire(level); step(level, es, 2)
     check('dos', es[1].cc == 9 and es[2].cc == 10 and es[3].state == 'intact', 'B estorba: A para a su lado ' .. where(es[1]))
     local l2, e2 = scene()
+    local a, b, w = e2[1], e2[2], e2[3]
     step(l2, e2, 0.5); fire(l2, 2); step(l2, e2, 1.5); fire(l2, 1); step(l2, e2, 2)
-    check('dos', e2[2].cr == 2 and e2[3].state == 'broken' and e2[1].cc == 21, 'con B lanzado antes, A rompe el muro: ' .. where(e2[1]))
+    check('dos', b.cr == 2 and b.state == 'rest' and w.state == 'broken' and not a.alive, 'con B lanzado antes, A rompe el muro y explota: ' .. where(a))
     -- (los dos a la vez, de frente)
     local l3, e3 = room(22, 12, { crusher(4, 8, 'right', 1), crusher(17, 8, 'left', 2) }, withSwitches(), LINKS)
     step(l3, e3, 0.5); fire(l3, 1); fire(l3, 2); step(l3, e3, 2)
@@ -428,7 +476,6 @@ case('enemigos', function()
 end)
 
 -- ── Las salas y su reinicio ─────────────────────────────────────────────────────────────────────────────────────────
-local Rooms = require 'src/world/systems/Rooms'
 local Carry = require 'src/world/systems/Carry'
 local enc = require('src/world/tiles/TileCodec').encode
 local THIN, SNOW, ON_BLOCK = enc(31), enc(37), enc(19)
@@ -499,7 +546,7 @@ case('restaura', function()
     local rm = level.rooms[1]
     local before = tilesOf(level, rm)
     mess(level, es, 0)
-    local changed = tilesOf(level, rm) ~= before and find(es, 'crackwall').state == 'broken' and find(es, 'crusher').cc > 8
+    local changed = tilesOf(level, rm) ~= before and find(es, 'crackwall').state == 'broken' and find(es, 'crusher').col > 19
                     and find(es, 'gummy') and find(es, 'gummy').col > 19
     Rooms.reset(level, rm, es, level.players)
     check('restaura', changed and tilesOf(level, rm) == before, 'las casillas, como al principio')
@@ -733,6 +780,70 @@ case('borde', function()
     check('borde', not es[1]:tryMove(level, 1, 0), 'y tampoco se le puede empujar fuera')
 end)
 
+-- (el usuario, 2026-12-24: «al pasar a la siguiente, la anterior se cierra para siempre y no se puede volver»)
+-- Tres salas en fila; entre ellas, dos columnas de piedra con un paso de dos casillas a ras de suelo
+local THREE = { { id = 1, col = 2, row = 2, w = 10, h = 10, entry = { 3, 11 } }, { id = 2, col = 12, row = 2, w = 10, h = 10, entry = { 13, 11 } },
+                { id = 3, col = 22, row = 2, w = 10, h = 10, entry = { 23, 11 } } }
+local function threeRooms(ents, links)
+    local b = {}
+    for _, c in ipairs({ 11, 12, 21, 22 }) do for r = 2, 9 do b[#b + 1] = { c, r } end end
+    b[#b + 1] = { 3, 3, SW_OFF }
+    return room(32, 12, ents, b, links, THREE)
+end
+local function openAt(level, es, c, r)
+    Sim.bodies(level, es)
+    return not level:collisionAt(cx(c), cx(r)) and level:bodyAt(cx(c), cx(r)) == nil
+end
+case('cierra', function()
+    local level, es = threeRooms()
+    local pa = player(level, cx(5), 11 * T)
+    step(level, es, 0.1)
+    pa.x = 11 * T + 4                                                    -- (el centro en la 2, medio cuerpo en la 1)
+    step(level, es, DT)
+    local grazed = pa.room == level.rooms[2]
+    pa.x = cx(9)
+    step(level, es, 0.2)
+    check('cierra', grazed and not level.rooms[1].closed and not level.rooms[2].closed and openAt(level, es, 11, 11), 'asomarse y volver no cierra nada')
+    pa.x = 11 * T + 50
+    step(level, es, DT)
+    check('cierra', level.rooms[1].closed and not level.rooms[2].closed and not openAt(level, es, 11, 10) and not openAt(level, es, 11, 11),
+          'dentro del todo: la primera se cierra al momento')
+    stub.state.left = true
+    step(level, es, 1.5)
+    clearInput()
+    check('cierra', pa.room == level.rooms[2] and pa.x > 11 * T, ('y no se puede volver: x %.2f'):format(pa.x / T))
+    check('cierra', openAt(level, es, 21, 11) and openAt(level, es, 22, 11), 'la siguiente sigue abierta')
+    Rooms.reset(level, level.rooms[2], es, level.players)
+    step(level, es, 0.5)
+    check('cierra', not openAt(level, es, 11, 11), 'reiniciar la segunda no abre la primera')
+    pa:die(nil, true); Sim.respawnPoint(level, pa); pa:respawn(); step(level, es, 0.1)
+    check('cierra', pa.room == level.rooms[2], 'y al morir se reaparece en la segunda')
+    pa.x = cx(24)
+    step(level, es, 0.5)
+    check('cierra', level.rooms[2].closed and not level.rooms[3].closed and not openAt(level, es, 21, 11), 'al llegar a la tercera se cierra la segunda')
+    local n = 0
+    for _, e in ipairs(es) do if e.def.name == 'door' then n = n + 1 end end
+    check('cierra', n == 2, ('una reja por paso, no dos (%d)'):format(n))
+    shot(level, es, 'puzzle_cierra.png')
+end)
+
+case('cierra_puerta', function()
+    local level, es = threeRooms({ { type = 'door', col = 11, row = 11, props = { id = 1, height = 2 } } }, { { col = 3, row = 3, to = 1 } })
+    local pa = player(level, cx(5), 11 * T)
+    step(level, es, 0.2)
+    level:hitTile(3, 3, 'head')
+    step(level, es, 2)
+    local was = openAt(level, es, 11, 11)
+    pa.x = cx(13)
+    step(level, es, 1)
+    local n = 0
+    for _, e in ipairs(es) do if e.def.name == 'door' then n = n + 1 end end
+    check('cierra_puerta', was and n == 1 and es[1].state == 'closed' and not openAt(level, es, 11, 11), ('su puerta abierta se cierra (hay %d)'):format(n))
+    level:hitTile(3, 3, 'head')
+    step(level, es, 2)
+    check('cierra_puerta', not openAt(level, es, 11, 11), 'y su Activador ya no la abre')
+end)
+
 -- ── El nivel de prueba ──────────────────────────────────────────────────────────────────────────────────────────────
 -- La solución de cada sala, con el jugador de verdad: solo se le pone en un sitio donde se puede estar de pie; cada
 -- cabezazo, empujón, ground pound y golpe al Activador es con los mandos.
@@ -775,25 +886,35 @@ local function bump(level, es, c, r)
     step(level, es, 0.8)
     return ok
 end
+-- De pie en (c, r), anda hacia el Aplastador hasta que esté en la columna `to`
+local function pushTo(level, es, cr, c, r, to)
+    local ok = put(level, es, c, r)
+    stub.state[to > cr.cc and 'right' or 'left'] = true
+    step(level, es, 6, function() return cr.cc == to end)
+    clearInput(); step(level, es, 0.4)
+    return ok and cr.cc == to
+end
+-- (el nivel es el que dejó el usuario, 2026-12-24)
 local SOLUTION = {
-    { switches = { { 5, 11 } }, crushers = { { 8, 8, 22, 7 } }, walls = { { 17, 9 } }, solve = function(level, es)
+    { switch = { 5, 11 }, crushers = { { 8, 8 } }, walls = { { 17, 9 } }, solve = function(level, es)
         local a = bump(level, es, 8, 11)
         local b = bump(level, es, 5, 11); step(level, es, 2)
         return a and b
     end },
-    { switches = { { 37, 11 } }, crushers = { { 28, 4, 45, 8 } }, walls = { { 40, 10 } }, solve = function(level, es, times)
+    -- de lado por la repisa, abajo del todo, de lado por el túnel y, desde debajo de las plataformas, arriba a cabezazos
+    { switch = { 37, 6 }, crushers = { { 28, 4 } }, walls = { { 40, 9 } }, solve = function(level, es, up)
         local cr = placed(es, 'crusher', 28, 4)
-        local ok = put(level, es, 27, 4)
-        stub.state.right = true
-        step(level, es, 4, function() return cr.cc == 28 + (times or 1) end)
-        clearInput(); step(level, es, 0.4)
-        for i = 1, 4 do ok = put(level, es, cr.cc, 3 + i - 1) and ok; pound(level, es) end
-        ok = cr.cr == 8 and ok
-        ok = bump(level, es, 37, 11) and ok; step(level, es, 2)
+        local ok = pushTo(level, es, cr, 27, 4, 30)
+        for i = 1, 7 do ok = put(level, es, cr.cc, 3 + i - 1) and ok; pound(level, es) end
+        ok = cr.cr == 11 and ok
+        ok = pushTo(level, es, cr, 28, 11, 36) and ok
+        for _ = 1, up or 2 do ok = bump(level, es, 36, 13) and ok end
+        ok = cr.cr == 11 - (up or 2) and ok
+        ok = bump(level, es, 37, 6) and ok; step(level, es, 2)
         return ok
     end },
-    { switches = { { 52, 5 } }, crushers = { { 51, 8, 69, 8 }, { 58, 8, 58, 2 } }, walls = { { 57, 6 }, { 64, 9 } }, solve = function(level, es)
-        local a = bump(level, es, 62, 11); step(level, es, 1.5)
+    { switch = { 52, 5 }, crushers = { { 51, 8 }, { 58, 8 } }, walls = { { 57, 6 }, { 64, 8 } }, solve = function(level, es)
+        local a = put(level, es, 60, 11); pound(level, es); step(level, es, 1.5)
         local b = bump(level, es, 52, 5); step(level, es, 2)
         return a and b
     end },
@@ -802,28 +923,57 @@ local function solved(es, sol)
     local out, ok = {}, true
     for _, c in ipairs(sol.crushers) do
         local e = placed(es, 'crusher', c[1], c[2])
-        out[#out + 1] = where(e)
-        if not (e.cc == c[3] and e.cr == c[4] and e.state == 'rest') then ok = false end
+        out[#out + 1] = e and where(e) or 'explotado'
+        if e and e.alive then ok = false end
     end
     for _, w in ipairs(sol.walls) do
         local e = placed(es, 'crackwall', w[1], w[2])
-        out[#out + 1] = 'muro ' .. tostring(e and e.state)
-        if not (e and e.state == 'broken') then ok = false end
+        out[#out + 1] = 'muro ' .. (e and e.state or 'broken')
+        if e and e.state ~= 'broken' then ok = false end
     end
     return ok, table.concat(out, ' · ')
 end
 for i, sol in ipairs(SOLUTION) do
     case('solucion_' .. i, function()
-        for _, n in ipairs(i == 2 and { 1, 2 } or { 1 }) do
+        for _, n in ipairs(i == 2 and { 2, 3 } or { 2 }) do
             local level, es = testLevel()
             local clean1 = not solved(es, sol)
             local ok = sol.solve(level, es, n)
             local done, what = solved(es, sol)
-            check('solucion_' .. i, clean1 and ok and done, (i == 2 and ('empujado %d: '):format(n) or '') .. what)
-            if n == 1 then shot(level, es, 'puzzle_nivel_' .. i .. '.png') end
+            check('solucion_' .. i, clean1 and ok and done, (i == 2 and ('subido %d: '):format(n) or '') .. what)
+            if n == 2 then shot(level, es, 'puzzle_nivel_' .. i .. '.png') end
         end
     end)
 end
+
+-- La salida de la sala 3: roto el muro queda un paso de UNA casilla de alto, a media altura. Se entra corriendo, con un salto
+-- agachado desde el final de la plataforma, y se cruza a saltos agachados. level_solve no da con ello (el margen es de unos
+-- 15 px): aquí se mide con el jugador de verdad
+case('salida_3', function()
+    local level, es = testLevel()
+    SOLUTION[3].solve(level, es)
+    local wide, far = 0, 0
+    for from = 3890, 3925, 3 do
+        put(level, es, 61, 9)
+        local pa = level.players[1]
+        pa.x = from
+        step(level, es, 0.05)
+        stub.state.crouch, stub.state.crouch_pressed = true, true
+        step(level, es, DT); stub.state.crouch_pressed = false
+        step(level, es, 0.05)
+        stub.state.right, stub.state.run = true, true
+        for i = 1, 4 do
+            stub.state.jump, stub.state.jump_pressed = true, true
+            step(level, es, DT); stub.state.jump_pressed = false
+            step(level, es, i == 1 and 0.8 or 0.4)
+            stub.state.jump = false; step(level, es, DT)
+        end
+        clearInput()
+        far = math.max(far, pa.x)
+        if pa.x > cx(65) then wide = wide + 3 end
+    end
+    check('salida_3', far > cx(65), ('se llega a la columna %.1f, saliendo de una franja de ~%d px'):format(far / T, wide))
+end)
 
 case('nivel', function()                                                -- (SHOT=1: el nivel tal como empieza)
     if not SHOT then return end
@@ -835,11 +985,10 @@ end)
 case('estropeado', function()
     for i, sol in ipairs(SOLUTION) do
         local level, es = testLevel()
-        local s = sol.switches[1]
-        bump(level, es, s[1], s[2]); step(level, es, 2)                    -- (lanzado sin preparar nada)
+        bump(level, es, sol.switch[1], sol.switch[2]); step(level, es, 2)                    -- (lanzado sin preparar nada)
         local bad = solved(es, sol)
         local cr = placed(es, 'crusher', sol.crushers[1][1], sol.crushers[1][2])
-        local moved = cr.cc ~= sol.crushers[1][1]
+        local moved = cr and cr.cc ~= sol.crushers[1][1]
         local rm = level.rooms[i]
         Rooms.reset(level, rm, es, level.players)
         local ok = sol.solve(level, es)
@@ -902,6 +1051,99 @@ local function shotState(st, file)
     cv:newImageData():encode('png', file)
     print('guardado ' .. love.filesystem.getSaveDirectory() .. '/' .. file)
 end
+
+-- (el usuario, 2026-12-24: «en cada sala la cámara tiene que estar centrada para solo capturar lo importante, con ajuste
+-- de zoom»). Un color de la pantalla en un punto del mundo; negro = tapado
+local function screen(st)
+    local cv = love.graphics.newCanvas(WINDOW_W, WINDOW_H)
+    love.graphics.setCanvas(cv); love.graphics.clear(0.5, 0, 0.5, 1); st:render(); love.graphics.setCanvas()
+    return cv:newImageData()
+end
+local function seen(st, img, wx, wy)
+    local x, y = st.roomView:point(wx, wy)
+    x, y = math.floor(x), math.floor(y)
+    if x < 0 or y < 0 or x >= WINDOW_W or y >= WINDOW_H then return false end
+    local r, g, b = img:getPixel(x, y)
+    return r + g + b > 0.02
+end
+-- Un nivel ancho de salas de 23 x 13 pegadas, con un paso entre ellas
+local function wideRooms(w1)
+    local W = w1 + 23 + 10
+    local tiles = {}
+    for r = 1, 13 do
+        tiles[r] = {}
+        for c = 1, W do tiles[r][c] = (r == 1 or r >= 12 or c == 1 or c == W or (c == w1 and r < 9)) and 1 or 0 end
+    end
+    return { name = 'zz', width = W, height = 13, playerStart = { 4, 11 }, background = 'forest', tiles = tiles, entities = {},
+             rooms = { { id = 1, col = 1, row = 1, w = w1, h = 13, entry = { 3, 11 } }, { id = 2, col = w1 + 1, row = 1, w = 23, h = 13, entry = { w1 + 2, 11 } } } }
+end
+realCase('camara', function()
+    local st = play(wideRooms(23))
+    local v, W, H = st.roomView, WINDOW_W, WINDOW_H
+    local k = math.min(W / (23 * T), H / (13 * T))
+    local x, y = v:point(11.5 * T, 6.5 * T)
+    check('camara', math.abs(v:scale() - k) < 0.01 and math.abs(x - W / 2) <= 1 and math.abs(y - H / 2) <= 1,
+          ('la sala entera, centrada: ×%.3f (%.3f), centro en %.0f,%.0f'):format(v:scale(), k, x, y))
+    local img = screen(st)
+    check('camara', seen(st, img, 8, 8) and seen(st, img, 23 * T - 8, 13 * T - 8) and not seen(st, img, 23 * T + 24, 11 * T),
+          'se ven sus esquinas; lo que hay al lado, no')
+    check('camara', WINDOW_W == W and WINDOW_H == H, 'y el resto de la pantalla no se entera')
+    -- (andar por ella no la mueve)
+    stand(st, 20)
+    local x2 = v:point(11.5 * T, 6.5 * T)
+    check('camara', math.abs(x2 - x) < 0.5, 'quieta mientras se anda por la sala')
+    -- (la cámara de un cartel se acerca a lo que enseña, sin salirse de la sala, y vuelve)
+    st.showcase = require('src/ui/Showcase').new({ points = { { x = 22 * T, y = 5 * T } }, camX = st.camX, camY = st.camY })
+    local near, inside = 0, true
+    for _ = 1, 60 * 5 do
+        st:update(DT)
+        local x0, y0, x1, y1 = v:rect()
+        if x0 < -1 or y0 < -1 or x1 > 23 * T + 1 or y1 > 13 * T + 1 then inside = false end
+        near = math.max(near, v:scale())
+    end
+    check('camara', st.showcase == nil and inside and near == 1 and math.abs(v:scale() - k) < 0.01, ('un cartel: se acerca a ×%.2f sin salirse, y vuelve'):format(near))
+    -- (al pasar a la siguiente se desliza hasta ella, sin saltos)
+    st.player.x = cx(25)
+    local jump, last = 0, select(1, v:point(24 * T, 0))
+    for _ = 1, 60 do
+        st:update(DT)
+        local now = v:point(24 * T, 0)
+        jump, last = math.max(jump, math.abs(now - last)), now
+    end
+    local a, b = v:point(22 * T, 0), v:point(46 * T, 0)
+    check('camara', jump < 100 and a >= -1 and b <= W + 1 and math.abs(a - (W - b)) <= 2,
+          ('la siguiente, centrada con la reja a la vista: de %.0f a %.0f (paso mayor %.0f px)'):format(a, b, jump))
+    img = screen(st)
+    check('camara', seen(st, img, 22 * T + 8, 8) and not seen(st, img, 22 * T - 24, 8 * T), 'y la anterior ya no se ve')
+    -- (fuera de toda sala, la de siempre)
+    st.player.x = cx(52)
+    for _ = 1, 90 do st:update(DT) end
+    check('camara', not v:active(), 'fuera de las salas, la cámara de siempre')
+    if SHOT then
+        for i, c in ipairs({ 4, 25, 48 }) do
+            gStateMachine:change('adventure', { level = 'assets/levels/prueba_aplastador.json', returnTo = 'free_play' })
+            local s2 = top()
+            if s2.introScene then s2.introScene:finish(); s2.introScene = nil end
+            s2.card, s2.startCd, s2.startGoT = nil, nil, nil
+            s2.player.x = cx(c)
+            for _ = 1, 90 do s2:update(DT) end
+            shotState(s2, 'puzzle_camara_' .. i .. '.png')
+        end
+    end
+end)
+
+realCase('camara_enorme', function()
+    local st = play(wideRooms(70))
+    local v = st.roomView
+    stand(st, 6)
+    local a = v:point(0, 0)
+    stand(st, 35)
+    local x = v:point(st.player.x, 0)
+    stand(st, 66)
+    local b = v:point(70 * T, 0)
+    check('camara_enorme', v:scale() == 0.5 and math.abs(a) <= 1 and math.abs(x - WINDOW_W / 2) <= 2 and math.abs(b - WINDOW_W) <= 1,
+          ('×%.2f, sigue al jugador (%.0f) sin salirse de la sala (%.0f, %.0f)'):format(v:scale(), x, a, b))
+end)
 
 realCase('boton', function()
     local st = play(oneRoom())

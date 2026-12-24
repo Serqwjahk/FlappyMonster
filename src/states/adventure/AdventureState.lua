@@ -119,6 +119,8 @@ function AdventureState:enter(args)
 
     self.level  = Level.new(self.levelPath, args.difficulty)
     if not self.demo then require('src/ui/View').gameplayFor(self.level) end
+    -- (la cámara de las salas de puzle: cada sala entera, centrada — src/ui/RoomView.lua —)
+    self.roomView = not self.demo and self.level.rooms and self.level.rooms[1] and require('src/ui/RoomView').new() or nil
     -- (modo historia, nivel de jefe: sin META — acaba al vencer al jefe y recoger su fragmento, src/story/Shards —;
     --  sus casillas de meta se quitan)
     -- (un nivel de EVENTO — el Mega Mashup — sí acaba en su salida: tiene su propio guion)
@@ -441,7 +443,7 @@ function AdventureState:renderPopups()
             alpha    = 1 - ft
         end
 
-        local sx, sy = self.zoom:point(pop.wx - self.camX, pop.wy - self.camY)     -- (con el zoom, sobre lo suyo)
+        local sx, sy = self.zoom:point(self:toScreen(pop.wx, pop.wy))     -- (con el zoom, sobre lo suyo)
         sx, sy = math.floor(sx), math.floor(sy - offsetY)
 
         -- Sombra pixel-art
@@ -463,8 +465,14 @@ function AdventureState:_revealToggles()
     if self.demo or self.showcase or self.player.dying then return end
     self._revealed = self._revealed or {}
     local pts = {}
+    local rv = self.roomView and self.roomView:active() and self.roomView
     for _, t in ipairs(log) do
-        for _, p in ipairs(Showcase.revealPoints(self.level, self.enemies, t[1], t[2], self.camX, self.camY, self._revealed)) do pts[#pts + 1] = p end
+        local list
+        if rv then                                                        -- (en una sala se ve más que una pantalla)
+            local x0, y0 = rv:rect()
+            list = rv:with(Showcase.revealPoints, self.level, self.enemies, t[1], t[2], x0, y0, self._revealed)
+        else list = Showcase.revealPoints(self.level, self.enemies, t[1], t[2], self.camX, self.camY, self._revealed) end
+        for _, p in ipairs(list) do pts[#pts + 1] = p end
     end
     if #pts > 0 then
         self.showcase = Showcase.new({ points = pts, camX = self.camX, camY = self.camY })
@@ -472,7 +480,24 @@ function AdventureState:_revealToggles()
     end
 end
 
+-- La de siempre y, encima, la de la sala de puzle en la que está el jugador (src/ui/RoomView.lua)
 function AdventureState:updateCamera(dt)
+    local snap = self.camSnap
+    self:_followCamera(dt)
+    if self.roomView then
+        local o = self._roomViewOpts or {}
+        self._roomViewOpts = o
+        o.camX, o.camY, o.near, o.snap = self.camX, self.camY, self.showcase ~= nil, snap
+        self.roomView:update(dt, self.level, self.player, o)
+    end
+end
+-- Dónde queda en la pantalla un punto del mundo (sin el zoom de la meta)
+function AdventureState:toScreen(wx, wy)
+    if self.roomView and self.roomView:active() then return self.roomView:point(wx, wy) end
+    return wx - self.camX, wy - self.camY
+end
+
+function AdventureState:_followCamera(dt)
     -- (vista panorámica: las bandas que tapan lo que sobra fuera de una arena estrecha — src/ui/ArenaBands.lua —)
     if not self.demo then ArenaBands.update(self, self.level, self.player.x, self.player.y, dt) end
     -- (una minicinemática manda en la cámara: src/ui/Showcase.lua)
@@ -1223,7 +1248,9 @@ function AdventureState:render()
     -- tiles caían a medio píxel y lo que redondea su posición (bloques de jefe,
     -- entidades) no: quedaban rendijas de 1 px que, con la ventana grande
     -- (canvas escalado), se veían como líneas entre bloques que deben unirse
-    self.camX, self.camY = math.floor(self.camX + shx + 0.5), math.floor(self.camY + shy + 0.5)
+    local cx, cy = self.camX, self.camY
+    if self.roomView and self.roomView:active() then cx, cy = self.roomView:corner() end
+    self.camX, self.camY = math.floor(cx + shx + 0.5), math.floor(cy + shy + 0.5)
     self:_renderScene()
     self.camX, self.camY = realCamX, realCamY
     if self.runOut then self.runOut:render() end                  -- (el fundido a negro de la escena final)
@@ -1246,8 +1273,10 @@ function AdventureState:_drawActors(camX, camY)
     require('src/fx/Edge').over(PointAreas.drawProgress, self.level, self.player, self.player.x - camX, self.player.y - camY)   -- (sin borde)
 end
 
-function AdventureState:_renderScene()
+-- El mundo entero (la escena, la luz y lo que va encima de ella), a su sitio en la pantalla
+function AdventureState:_renderWorld()
     -- ── La escena entera al lienzo, y al volver, el efecto del agua (src/world/level/SceneLayers.lua) ──
+    local rv = self.roomView and self.roomView:active() and self.roomView
     self._actorsFn = self._actorsFn or function(cx, cy) self:_drawActors(cx, cy) end     -- (uno por estado: sin basura)
     -- La LUZ (a oscuras: solo lo que alumbra la linterna; y la luz ambiente de cada nivel: atardecer, noche, cueva en
     -- penumbra — src/fx/Darkness.lua —) se calcula ANTES de la escena: el borde de contraste la usa (src/fx/Edge.lua)
@@ -1259,11 +1288,8 @@ function AdventureState:_renderScene()
         L1.x, L1.y, L1.facing, L1.on = p.x, p.y, p.facing, p.lightOn and not p.dying
         lit = Darkness.build(self.level, self.camX, self.camY, src, self.enemies)
     end
-    -- (el ZOOM — src/fx/CameraZoom.lua —: agranda lo que está en el mundo, alrededor del jugador; el HUD no)
-    self.zoom:focus(self.player.x - self.camX, self.player.y - self.camY)
-    self.zoom:push()
     require('src/fx/LavaView').track(self.level, self.player)
-    local scene = SceneLayers.draw(self.level, self.camX, self.camY, self.sceneCanvas, self.enemies, self._actorsFn,
+    local scene = SceneLayers.draw(self.level, self.camX, self.camY, rv and rv:canvas() or self.sceneCanvas, self.enemies, self._actorsFn,
                                    self.demo and self.demo.noSky)      -- (la escena terminada: src/fx/Edge.lua)
 
     -- (la luz, encima; y los puntos luminosos encima de ella)
@@ -1278,7 +1304,6 @@ function AdventureState:_renderScene()
     Carry.drawPrompt(self.player, self.enemies, self.camX, self.camY)      -- (la ayuda de "coger": systems/Carry)
     if not self.demo then Entities.renderOverlays(self.enemies, self.camX, self.camY, self.player, love.timer.getDelta()) end   -- (carteles)
     self.player.drawMashPrompt(self.player, self.camX, self.camY)          -- (machacar: tragado por una planta / en hielo)
-    self.zoom:pop()
 
     -- ── Debug hitboxes (F1) ───────────────────────────────────────────────────
     if DEBUG_HITBOX then
@@ -1294,7 +1319,24 @@ function AdventureState:_renderScene()
         -- Hitboxes reales del nivel (pinchos, contacto, formas de colisión)
         self.level:renderDebug(self.camX, self.camY)
         love.graphics.setLineWidth(1)
+    end
+end
 
+function AdventureState:_renderScene()
+    -- (el ZOOM — src/fx/CameraZoom.lua —: agranda lo que está en el mundo, alrededor del jugador; el HUD no. Y, en una sala
+    --  de puzle, su cámara: src/ui/RoomView.lua)
+    local rv = self.roomView and self.roomView:active() and self.roomView
+    self.zoom:focus(self:toScreen(self.player.x, self.player.y))
+    self.zoom:push()
+    if rv then
+        rv:push()
+        rv:with(self._renderWorld, self)
+        rv:pop()
+        rv:drawBars()
+    else self:_renderWorld() end
+    self.zoom:pop()
+
+    if DEBUG_HITBOX then
         love.graphics.setFont(FONT_SMALL)
         love.graphics.setColor(1, 1, 0, 1)
         love.graphics.print("DEBUG HITBOX [F1]", 20, WINDOW_H - 30)
@@ -1406,7 +1448,7 @@ function AdventureState:_drawHud()
     RhythmDuel.draw()
     if self.bonus then self.bonus:renderHud() end
     self.player:renderAirBar()
-    self.player:renderDrownCountdown(self.player.x - self.camX, self.player.y - self.camY)
+    self.player:renderDrownCountdown(self:toScreen(self.player.x, self.player.y))
     self:renderPopups()
 end
 
