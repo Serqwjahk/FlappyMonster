@@ -78,7 +78,7 @@ local LAMP_X, LAMP_Y, LAMP_W = 24, 8, 25
 local PILOT_X, PILOT_Y = 41, 6
 local STACK_X, STACK_Y = 54, 13
 local FLEE_W, FLEE_H = 36, 26
-IB.ART = { cx = CX, cy = CY, s = S }
+IB.ART = { cx = CX, cy = CY, s = S, h = FH }
 IB.CABIN = { { 2, 35, 55, 14 }, { 28, 22, 29, 14 }, { 15, 2, 18, 13 }, { 21, 14, 6, 20 } }     -- casco, puente, foco, mástil
 IB.PARTS = { { -36, -110, -120, -420, 4 }, { 150, -40, 90, -380, -3 }, { -150, 90, -190, -260, 2 }, { 40, 20, 60, -460, 5 } }
 IB.HURT_STATES = { dying_hold = true, dazzled = true }

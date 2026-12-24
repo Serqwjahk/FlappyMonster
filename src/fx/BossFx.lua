@@ -160,33 +160,72 @@ function BossFx.fury(boss, camX, camY, render)
     for i = #anchors + 1, #holders do holders[i] = nil end      -- (los de trozos que ya no están)
 end
 
--- La flecha dorada, encima de cada punto de `marks` ({ { x, y } … }, px del nivel); si queda por arriba de la pantalla, se para
--- bajo la barra de vida. Bota despacio: no es un destello
-local ARROW_S, ARROW_GAP, ARROW_TOP = 5, 46, 96
+-- DÓNDE VA UNA MARCA que señala una caja (x, arriba, abajo, media anchura; px de PANTALLA): siempre fuera de ella y entera en pantalla. El
+-- usuario, 2026-12-23: «a veces la flecha de acción aparece dentro y detrás del sprite». Encima si cabe bajo la barra de vida; si no,
+-- debajo; si tampoco, al lado con más sitio. `prev` = el lado de antes: no cambia hasta que ahí falta sitio y en el otro sobra (un jefe que
+-- se mece en el límite no la hace saltar). → esquina x, y y lado ('up', 'down', 'left', 'right': dónde está respecto a la caja)
+local ARROW_TOP, MARK_EDGE, KEEP = 96, 8, 60
+BossFx.MARK_TOP = ARROW_TOP
+function BossFx.placeMark(x, y0, y1, half, w, h, gap, bob, prev)
+    local up, down = y0 - gap - bob - h, math.max(ARROW_TOP, y1 + gap)
+    local roomUp, roomDown = up - ARROW_TOP, WINDOW_H - MARK_EDGE - (down + bob + h)
+    local side
+    if roomUp >= ((prev and prev ~= 'up') and KEEP or 0) then side = 'up'
+    elseif roomDown >= 0 then side = 'down'
+    elseif roomUp >= 0 then side = 'up'
+    else side = (x > WINDOW_W / 2) and 'left' or 'right' end
+    if side == 'up' or side == 'down' then
+        return math.floor(math.max(MARK_EDGE, math.min(WINDOW_W - MARK_EDGE - w, x - w / 2))), math.floor(side == 'up' and up or down), side
+    end
+    local cy = math.max(ARROW_TOP, math.min(WINDOW_H - MARK_EDGE - w, (y0 + y1) / 2 - w / 2))
+    return math.floor(side == 'left' and x - half - gap - bob - h or x + half + gap), math.floor(cy), side
+end
+-- Los dibujos apuntan hacia ABAJO: en los otros lados, girados (el centro no se mueve)
+local TURN = { up = 0, down = math.pi, left = -math.pi / 2, right = math.pi / 2 }
+local function putMark(im, q, x, y, w, h, s, side)
+    local fw, fh = w / s, h / s
+    if side == 'left' or side == 'right' then w, h = h, w end
+    local cx, cy = x + w / 2, y + h / 2
+    for k = 1, 2 do
+        local o = k == 1 and 4 or 0
+        if k == 1 then love.graphics.setColor(0, 0, 0, 0.4) else love.graphics.setColor(1, 1, 1, 1) end
+        if q then love.graphics.draw(im, q, cx + o, cy + o, TURN[side], s, s, fw / 2, fh / 2)
+        else love.graphics.draw(im, cx + o, cy + o, TURN[side], s, s, fw / 2, fh / 2) end
+    end
+end
+-- (bota alejándose de lo que señala: nunca se mete dentro)
+local function boxMark(im, q, w, h, s, box, gap, bob, camX, camY, mem, key)
+    local top, bottom = box[2] - camY, (box[3] or box[2]) - camY
+    local x, y, side = BossFx.placeMark(box[1] - camX, top, bottom, box[4] or 0, w, h, gap, 4 * s, mem and mem[key])
+    if mem then mem[key] = side end
+    if side == 'up' then y = y + 4 * s - bob elseif side == 'down' then y = y + bob
+    elseif side == 'left' then x = x + 4 * s - bob else x = x + bob end
+    putMark(im, q, x, y, w, h, s, side)
+end
+
+-- La flecha dorada de cada caja de `marks` (Boss:weakMarks). Bota despacio: no es un destello. `mem` = la tabla del jefe con el lado de cada una
+local ARROW_S, ARROW_GAP = 5, 26
 local arrow
-function BossFx.weak(marks, camX, camY)
-    if #marks == 0 then return end
+function BossFx.weak(marks, camX, camY, mem)
+    if #marks == 0 then
+        if mem then for k in pairs(mem) do if type(k) == 'number' then mem[k] = nil end end end
+        return
+    end
     if not arrow then
         arrow = love.graphics.newImage('assets/images/bosses/common/weak_arrow.png')
         arrow:setFilter('nearest', 'nearest')
     end
     local w, h = arrow:getDimensions()
     local bob = math.floor(math.abs(math.sin(love.timer.getTime() * 6)) * 4) * ARROW_S
-    for _, m in ipairs(marks) do
-        local x = math.floor(m[1] - camX - w * ARROW_S / 2)
-        local y = math.max(ARROW_TOP, math.floor(m[2] - camY) - ARROW_GAP - h * ARROW_S) - bob
-        love.graphics.setColor(0, 0, 0, 0.4)
-        love.graphics.draw(arrow, x + 4, y + 4, 0, ARROW_S, ARROW_S)
-        love.graphics.setColor(1, 1, 1, 1)
-        love.graphics.draw(arrow, x, y, 0, ARROW_S, ARROW_S)
-    end
+    for i, m in ipairs(marks) do boxMark(arrow, nil, w * ARROW_S, h * ARROW_S, ARROW_S, m, ARROW_GAP, bob, camX, camY, mem, i) end
+    love.graphics.setColor(1, 1, 1, 1)
 end
 
--- La marca de lo que hay que USAR contra él, colgando de cada punto de `marks` ({ x, y, now }): azul y quieta mientras espera;
--- dorada y botando cuando pasar ahora sirve
-local USE_S = 5
+-- La marca de lo que hay que USAR contra él (Boss:useMarks): azul y quieta mientras espera; dorada y botando cuando usarlo ahora sirve.
+-- Con `box` señala una cosa (fuera de ella, como la flecha); sin ella cuelga de un sitio (x, y)
+local USE_S, USE_GAP = 5, 14
 local useImg, useQuads
-function BossFx.use(marks, camX, camY)
+function BossFx.use(marks, camX, camY, mem)
     if #marks == 0 then return end
     if not useImg then
         useImg = love.graphics.newImage('assets/images/bosses/common/use_mark-Sheet.png')
@@ -195,15 +234,13 @@ function BossFx.use(marks, camX, camY)
         for i = 1, 2 do useQuads[i] = love.graphics.newQuad((i - 1) * 13, 0, 13, 13, useImg:getDimensions()) end
     end
     local bob = math.floor(math.abs(math.sin(love.timer.getTime() * 8)) * 4) * USE_S
+    local w = 13 * USE_S
     for _, m in ipairs(marks) do
-        local x = math.floor(m.x - camX - 13 * USE_S / 2)
-        local y = math.floor(m.y - camY) + (m.now and bob or 0)
         local q = useQuads[m.now and 2 or 1]
-        love.graphics.setColor(0, 0, 0, 0.4)
-        love.graphics.draw(useImg, q, x + 4, y + 4, 0, USE_S, USE_S)
-        love.graphics.setColor(1, 1, 1, 1)
-        love.graphics.draw(useImg, q, x, y, 0, USE_S, USE_S)
+        if m.box then boxMark(useImg, q, w, w, USE_S, m.box, USE_GAP, m.now and bob or 0, camX, camY, mem, 'use' .. (m.key or ''))
+        else putMark(useImg, q, math.floor(m.x - camX - w / 2), math.floor(m.y - camY) + (m.now and bob or 0), w, w, USE_S, 'up') end
     end
+    love.graphics.setColor(1, 1, 1, 1)
 end
 
 -- (todo esto va SIN el borde de contraste — src/fx/Edge.lua —: estrellas, dianas, zetas y enfados no son el cuerpo; van

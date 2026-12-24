@@ -258,6 +258,7 @@ function love.load()
             pa:render(camX, camY)
             for _, e in ipairs(ents) do if e.alive and e:drawsInFront() then (e.renderLive or e.render)(e, camX, camY) end end
             require('src/world/systems/FlightMud').render(level, camX, camY)      -- (el lodo o las arenas movedizas)
+            require('src/world/level/SceneLayers').drawMarks(ents, camX, camY)
             WINDOW_W, WINDOW_H = ww, wh          -- (también las entidades: el velo del Sopladunas se recorta a la ventana)
             if FX then Particles.render(camX, camY) end
             if os.getenv('BOXES') then       -- cajas reales: cuerpo (azul), contacto (amarillo), mata (rojo)

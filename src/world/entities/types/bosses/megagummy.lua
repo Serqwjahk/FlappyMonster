@@ -545,7 +545,7 @@ end
 function MG:weakMarks()
     if self.state ~= 'parts' then return Boss.weakMarks(self) end
     local out = {}
-    for _, p in ipairs(self.parts or {}) do if partOpen(p) then out[#out + 1] = { p.x, p.y - p.outerH / 2 } end end
+    for _, p in ipairs(self.parts or {}) do if partOpen(p) then out[#out + 1] = { p.x, p.y - p.outerH / 2, p.y + p.outerH / 2, p.outerW / 2 } end end
     return out
 end
 function MG:releasesZone() return self.state == 'dying_flee' or self.state == 'dead' end

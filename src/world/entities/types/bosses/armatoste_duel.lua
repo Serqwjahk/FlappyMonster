@@ -23,7 +23,7 @@ local HOLD = { p2_break = true, p2_fall = true, p2_rise = true }
 AR.P2_HOLD = HOLD
 AR.DUEL_MUSIC = 'evil_duel_boss'
 -- (en el cuadro de pack-Sheet, 29x27: el piloto con su esquina en (10, 10); la entidad es el centro del piloto)
-local D_ART = { cx = 14.5, cy = 18, s = S }
+local D_ART = { cx = 14.5, cy = 18, s = S, h = 27 }
 local D_CABIN = { { 11, 10, 7, 15 }, { 17, 16, 6, 8 } }
 
 local function rage(self) return self.hp <= (self.hpMax or 0) / 2 end

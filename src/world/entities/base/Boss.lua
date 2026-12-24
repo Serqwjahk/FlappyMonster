@@ -208,22 +208,30 @@ function Boss:isInvulnerable() return self.inv > 0 end
 -- sus ataques hacen daño y a veces no») ────────────────────────────────────────────────────────────────────────────────────────
 -- canHurt(): lo mismo que decide damage(), sin darle. Sale de lo que viaja en las instantáneas (estado, `inv`): igual en el cliente.
 -- Un tipo que decide algo más dentro de su damage() lo dice también aquí. Lo comprueba tools/tests/boss_window con todos.
--- Lo usan la barra de vida (src/ui/BossHud.lua: gris con escudo / roja y dorada) y la flecha (renderLive → BossFx.weak).
+-- Lo usan la barra de vida (src/ui/BossHud.lua: gris con escudo / roja y dorada) y la flecha (renderMarks → BossFx.weak).
 function Boss:canHurt()
     return not self.eventFrozen and self:isActive() and self:isVulnerable() and self.inv <= 0
 end
 -- ¿Aguanta los golpes salvo en su ventana? Esos llevan la flecha; a los que se les puede dar siempre (Redcóptero, Espejo), solo la barra
 function Boss:hasWindow() return self.isVulnerable ~= Boss.isVulnerable end
--- Dónde van las flechas ahora: { { x, y } … } (el punto de arriba de lo que se golpea, px del nivel)
+-- Dónde van las flechas ahora: { { x, arriba, abajo, media anchura } … }: la caja de lo que se golpea (px del nivel). La flecha se pone
+-- siempre FUERA de ella, apuntándola: encima, debajo si arriba no cabe, o a un lado (BossFx.placeMark)
 function Boss:weakMarks()
     if not self:hasWindow() or not self:canHurt() then return {} end
-    return { { self:weakPoint() } }
+    return { { self:markBox() } }
+end
+-- → x, arriba, abajo, media anchura de lo que se VE de él (lo normal, su caja; un tipo con un dibujo mayor o un punto débil, la suya)
+function Boss:markBox()
+    local b = self:getOuterBounds()
+    return b.x + b.w / 2, b.y, b.y + b.h, b.w / 2
 end
 function Boss:weakPoint()
     local b = self:getOuterBounds()
     return b.x + b.w / 2, b.y
 end
--- CON QUÉ se le abre: marcas sobre lo que hay que usar contra él, { { x, y, now } … } (px del nivel; now = usarlo AHORA sirve).
+-- CON QUÉ se le abre: marcas sobre lo que hay que usar contra él, { { x, y, now[, box] } … } (px del nivel; now = usarlo AHORA sirve).
+-- Sin `box`, (x, y) es un SITIO (donde ponerse, por donde pasar); con `box = { x, arriba, abajo, media anchura }`, una COSA: la marca va fuera
+-- de ella, apuntándola.
 -- Sale de lo que viaja en las instantáneas, como weakMarks. Las dibuja BossFx.use
 function Boss:useMarks() return {} end
 -- Un golpe que no le hace nada: el escudo que salta y chispas (una vez cada BLOCK_T s). Lo ven todos (Entity.emitFx)
@@ -667,10 +675,15 @@ function Boss:renderLive(camX, camY)
     else
         self:render(camX, camY)
     end
-    if not EDITOR_VIEW then
-        require('src/fx/BossFx').weak(self:weakMarks(), camX, camY)
-        require('src/fx/BossFx').use(self:useMarks(), camX, camY)
-    end
+end
+-- Sus marcas (la flecha y lo que hay que usar), en una pasada DESPUÉS de todas las entidades (SceneLayers): dibujadas con él, la bomba
+-- o el cristal al que señalan las tapaba
+function Boss:renderMarks(camX, camY)
+    if self.offstage or EDITOR_VIEW then return end
+    local Fx = require 'src/fx/BossFx'
+    self._markSide = self._markSide or {}
+    Fx.weak(self:weakMarks(), camX, camY, self._markSide)
+    Fx.use(self:useMarks(), camX, camY, self._markSide)
 end
 
 -- ¿Suelta YA su fragmento del Espejo? (historia: src/story/Shards.lua). Lo normal, al caer o al soltar su zona;

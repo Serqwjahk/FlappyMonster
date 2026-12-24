@@ -90,7 +90,7 @@ local GUN_X, GUN_Y = 1, 26                                -- la boca del cañón
 local NOZ_X, NOZ_Y = 2, 37                                -- la de la boquilla
 local LAMP_X, LAMP_Y = 33, 49
 local SAW_X, SAW_Y = 17, 47
-AR.ART = { cx = CX, cy = CY, s = S }
+AR.ART = { cx = CX, cy = CY, s = S, h = FH }
 AR.CABIN = { { 11, 23, 48, 21 }, { 28, 8, 18, 15 }, { 10, 40, 15, 14 } }        -- casco, puesto del piloto, sierra
 AR.PARTS = { { -90, 60, -170, -380, 5 }, { 10, -110, 120, -460, -4 }, { 90, 40, 190, -300, 3 }, { -20, 90, -60, -240, -5 } }
 AR.HURT_STATES = { dying_hold = true, stalled = true, p2_break = true }
@@ -231,9 +231,9 @@ function AR:useMarks()
     if self.state ~= 'intro' then
         local pa = self:nearestPlayer(self.levelRef)
         local near = pa and (pa.x - b.x) ^ 2 + (pa.y - b.y) ^ 2 < T.NEAR * T.NEAR
-        out[1] = { x = math.floor(b.x), y = math.floor(b.y), now = near and true or false }
+        out[1] = { x = math.floor(b.x), y = math.floor(b.y), now = near and true or false, box = { b.x, b.y - b.outerH / 2, b.y + b.outerH / 2, b.outerW / 2 }, key = 'bomba' }
     end
-    out[#out + 1] = { x = math.floor(ex), y = math.floor(ey), now = self.state == 'intro' }
+    out[#out + 1] = { x = math.floor(ex), y = math.floor(ey), now = self.state == 'intro', box = { self:markBox() }, key = 'motor' }
     return out
 end
 

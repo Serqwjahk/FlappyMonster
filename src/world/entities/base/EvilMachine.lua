@@ -5,7 +5,7 @@
 -- Cada jefe pone, en su clase:
 --   T            su tabla de números (aquí se usan LAUGH_AT, LAUGH_T, LAUGH_DEATH, HURT_T, ANGRY_T, FLEE_SPD)
 --   CABIN        lo que hace daño al tocarlo: cajas { x, y, w, h } en px de ARTE de su cuadro, mirando a la izquierda
---   ART          { cx, cy, s }: el centro del cuadro (px de arte) y la escala
+--   ART          { cx, cy, s[, h] }: el centro del cuadro (px de arte), la escala y su alto (con él, markBox es el dibujo entero)
 --   PARTS        los trozos que se caen: { dx, dy, vx, vy, giro }
 --   HURT_STATES  estados en los que el piloto está MAREADO (sus ventanas, la derrota): ojos en espiral; REST_POSE su postura de siempre
 -- Simulación compartida: el dibujo, solo en los draw*.
@@ -54,6 +54,15 @@ function Machine:contactBoxes()
         b.x, b.y, b.w, b.h = self.x + dx, self.y + (c[2] - A.cy) * A.s, w, c[4] * A.s
     end
     return out
+end
+
+-- La flecha, fuera del dibujo ENTERO (el rotor, el piloto y las patas sobresalen de sus cajas): Boss:markBox
+function Machine:markBox()
+    local A = self.ART
+    if not A.h then return Boss.markBox(self) end
+    local w = 0
+    for _, b in ipairs(self:contactBoxes()) do w = math.max(w, math.abs(b.x - self.x), math.abs(b.x + b.w - self.x)) end
+    return self.x, self.y - A.cy * A.s, self.y + (A.h - A.cy) * A.s, w
 end
 
 -- Un golpe que no le hace nada: chapa y chispas

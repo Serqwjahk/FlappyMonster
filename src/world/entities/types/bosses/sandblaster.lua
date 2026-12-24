@@ -86,7 +86,7 @@ local FAN_X, FAN_Y, FAN_W, FAN_H = 0, 5, 22, 30
 local PILOT_X, PILOT_Y = 36, 4
 local FLEE_W, FLEE_H = 36, 30
 local HALF_H = (39 - CY) * S                               -- de su centro al borde del faldón
-SB.ART = { cx = CX, cy = CY, s = S }
+SB.ART = { cx = CX, cy = CY, s = S, h = FH }
 SB.CABIN = { { 2, 7, 18, 26 }, { 20, 14, 26, 23 }, { 36, 5, 9, 15 } }      -- ventilador, cuerpo y faldón, piloto
 SB.PARTS = { { 10, -90, 60, -320, 2 }, { 60, 0, 130, -240, -3 }, { 0, 90, -90, -160, 3 }, { -110, 0, -160, -280, -5 } }
 SB.HURT_STATES = { dying_hold = true }
@@ -277,7 +277,8 @@ function SB:weakMarks()
         for i, c in ipairs(self.copies) do
             if not c.fadeT then
                 local x, y = self:postPos(c.post)
-                out[#out + 1] = { x, y + self:sway(i) + (out[1][2] - self.y) }
+                local dy = y + self:sway(i) - self.y
+                out[#out + 1] = { x, out[1][2] + dy, out[1][3] + dy, out[1][4] }
             end
         end
     end

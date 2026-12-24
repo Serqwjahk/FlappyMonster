@@ -142,6 +142,10 @@ function Q:weakPoint()                                       -- (la flecha, sobr
     local fx, fy = self:flowerPos()
     return fx, fy - FLOWER_R
 end
+function Q:markBox()
+    local fx, fy = self:flowerPos()
+    return fx, fy - FLOWER_R, fy + FLOWER_R, FLOWER_R
+end
 function Q:releasesZone() return self.state == 'dying_flee' or self.state == 'dead' end
 function Q:isSolidBody() return false end
 function Q:isObstacle() return false end

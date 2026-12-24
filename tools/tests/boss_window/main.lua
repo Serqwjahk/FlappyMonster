@@ -5,6 +5,9 @@
 --   ventana     Boss:hasWindow(): los que casi siempre aguantan los golpes (llevan la flecha) y los que no (solo la barra)
 --   flechas     Boss:weakMarks(): una sobre él cuando se le puede dar y ninguna cuando no; el Sopladunas, también sobre sus copias
 --               (si no, lo delataría); el Rey Gummy partido, sobre cada trozo que se puede golpear
+--   sitio       las marcas (la flecha y lo que hay que usar) van FUERA de lo que señalan y enteras en pantalla, esté donde esté: en
+--               una rejilla de cajas, y con cada jefe pegado arriba, en medio y abajo de la vista; en el límite no saltan de lado
+--   encima      se dibujan en una pasada después de TODAS las entidades (SceneLayers.drawMarks), no con su jefe
 --   rebota      saltar sobre un jefe que ahora no recibe daño lo avisa (`boss_block`), sin repetirlo en cada paso
 --
 --   tools/tests/run.sh boss_window   (CASE=<jefe>: solo ese)
@@ -136,6 +139,54 @@ local function specials()
     for _, p in ipairs(k.parts) do p.inv = 1 end
     check('trozos', k.state == 'parts' and can and all == #k.parts and less == all - 1 and not k:canHurt() and #k:weakMarks() == 0,
           ('el Rey Gummy en %d trozos: %d flechas; con uno recién golpeado %d; con todos %d'):format(#k.parts, all, less, #k:weakMarks()))
+    -- sitio
+    local Fx = require 'src/fx/BossFx'
+    local W, H, bad, n = 65, 60, {}, 0
+    local function outside(x, y0, y1, half, prev, who)
+        local mx, my, side = Fx.placeMark(x, y0, y1, half, W, H, 14, 20, prev)
+        local w, h = W, H + 20
+        if side == 'left' or side == 'right' then w, h = h, w end
+        n = n + 1
+        local hit = mx < x + half and mx + w > x - half and my < y1 and my + h > y0
+        local off = my < Fx.MARK_TOP or my + h > WINDOW_H or ((side == 'up' or side == 'down') and (mx < 0 or mx + w > WINDOW_W))
+        if hit or off then bad[#bad + 1] = ('%s (%.0f, %.0f-%.0f): %s %s'):format(who, x, y0, y1, side, hit and 'dentro' or 'fuera de la pantalla') end
+        return side
+    end
+    for _, half in ipairs({ 30, 100, 190 }) do
+        for _, tall in ipairs({ 60, 200, 340, 560 }) do
+            for x = 100, WINDOW_W - 100, 90 do
+                for y = -40, WINDOW_H - 60, 35 do for _, prev in ipairs({ false, 'up', 'down', 'left' }) do outside(x, y, y + tall, half, prev or nil, 'caja') end end
+            end
+        end
+    end
+    for _, def in ipairs(BOSSES) do
+        if not def.always and def[2] then
+            local _, _, bs = fight(def[1], def[2])
+            if def.prep then def.prep(bs) end
+            bs.state, bs.inv = def.open[1], 0
+            local x, y0, y1, half = bs:markBox()
+            if not (y1 and half and y1 > y0) then bad[#bad + 1] = def[1] .. ': sin caja' else
+                for _, top in ipairs({ 0, 60, 110, 200, WINDOW_H - (y1 - y0) }) do outside(WINDOW_W / 2, top, top + y1 - y0, half, nil, def[1]) end
+            end
+        end
+    end
+    local prev, flips = nil, 0
+    for i = 1, 600 do
+        local top = 200 + math.sin(i / 20) * 20
+        local side = select(3, Fx.placeMark(600, top, top + 250, 100, W, H, 14, 20, prev))
+        if prev and side ~= prev then flips = flips + 1 end
+        prev = side
+    end
+    check('sitio', #bad == 0 and flips <= 1, #bad == 0 and ('%d sitios: siempre fuera de lo que señala y en pantalla; meciéndose en el límite cambia de lado %d vez'):format(n, flips) or (#bad .. ': ' .. table.concat(bad, ' | ', 1, math.min(#bad, 5))))
+    -- encima
+    local SL, order = require 'src/world/level/SceneLayers', {}
+    local lvm, esm, bm = fight('armatoste', 'oceano_armatoste')
+    local rm = bm.renderMarks
+    bm.renderMarks = function() order[#order + 1] = 'marcas' end
+    bm.render = function() order[#order + 1] = 'jefe' end
+    bm:renderLive(0, 0); SL.drawMarks(esm, 0, 0)
+    bm.renderMarks = rm
+    check('encima', table.concat(order, ' ') == 'jefe marcas', table.concat(order, ' → '))
     -- rebota
     local seen, real = 0, Entity.fx
     Entity.fx = function(kind) if kind == 'boss_block' then seen = seen + 1 end end

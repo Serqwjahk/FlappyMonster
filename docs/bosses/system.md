@@ -170,17 +170,26 @@ The user (2026-12-23): players may not notice when a boss can be hurt, "porque a
 - `Boss:canHurt()`: exactly what `damage()` would decide, without hitting. It comes from what travels in snapshots (state, `inv`), so it is the same online. A type that
   decides more inside its own `damage` overrides it too (Swamp-Sucker: choking or with gas inside; Sand-Blaster, Pine-Chopper, Ice-Breaker and Contraption: their opening; Gummy King in pieces).
 - `Boss:hasWindow()`: does it shrug hits off outside an opening? (it overrides `isVulnerable`, or a machine says so). Always hittable: Net-Copter, Mirror.
-- **Arrow** (`Boss:weakMarks()` → `BossFx.weak`, drawn by `renderLive`): a golden arrow bounces over what can be hit, only for bosses with a window. `weakPoint()` moves it
-  (the Queen's flower); the Gummy King has one per piece; the Sand-Blaster also puts it on its whole copies, or it would give the real one away.
+- **Arrow** (`Boss:weakMarks()` → `BossFx.weak`): a golden arrow bounces beside what can be hit, only for bosses with a window. `markBox()` (x, top, bottom, half width) says what it points at: the outer box; for the machines the
+  whole drawing (`ART.h`); for the Queen her flower. `weakPoint()` is only where a blocked hit's shield pops up; the Gummy King has one per piece; the Sand-Blaster also puts it on its whole copies, or it would give the real one away.
 - **Bar** (`BossHud.drawBoss`): steel with a shield while hits do nothing; red with a pulsing golden rim and a broken shield when they do. Shared bars of an event stay as they were.
 - **Blocked hit** (`Boss:blocked()` → fx `boss_block`, at most every `BLOCK_T`): a shield pops up with steel shards when you bounce on its armour, your burst does nothing, or a machine clangs.
 - Art `tools/art/bosses/make_boss_marks.py`. `tools/tests/run.sh boss_window` checks, for every boss and state, that what it says is what happens. **A new boss gets a line there.**
 
 ## What opens it (0.6.39)
 
-The other half of the question: a player who sees that a boss cannot be hurt may still not know what to do. `Boss:useMarks()` → { { x, y, now } } → `BossFx.use`, drawn by `renderLive`: a mark
-under what has to be used against it. Blue and still = this is it, wait; golden and bouncing = using it NOW works. It must be true: work it out from the simulation and test it against what
+The other half of the question: a player who sees that a boss cannot be hurt may still not know what to do. `Boss:useMarks()` → { { x, y, now[, box] } } → `BossFx.use`: a mark
+on what has to be used against it (`box`: a THING, the mark goes outside it; without it, a PLACE to go to or pass through). Blue and still = this is it, wait; golden and bouncing = using it NOW works. It must be true: work it out from the simulation and test it against what
 really happens (`pinechopper_rules`, `icebreaker_rules`, `armatoste_rules` `marca`). None by default; the Pine-Chopper marks its snowy branches, the Ice-Breaker the place behind each crystal, the Contraption its engine and its bomb. Art: `use_mark-Sheet.png`, same generator.
+
+### Where the marks go (0.6.47)
+
+The user (2026-12-23): "a veces la flecha de accion, por ejemplo de la bomba en el armatoste aparece dentro y detras del sprite del objeto. O en el sandblaster a veces la flechita de accion aparece dentro o posicionado de
+una manera rara." Three causes: the arrow was clamped under the health bar, so it sank into a boss flying high; the bomb's mark hung from the bomb's centre; and marks were drawn with their boss, so whatever came later covered them.
+- `BossFx.placeMark`: always OUTSIDE the box it points at and whole on the screen: above; below, pointing up, when it does not fit under the bar; beside it as a last resort. It keeps its side until there is clearly room on the other
+  (no flicker at the limit), and bounces away from the thing.
+- `Boss:renderMarks`, called by `SceneLayers.drawMarks` after every entity, player and decoration. `renderLive` no longer draws them.
+- Tests: `boss_window` `sitio` (a grid of boxes and every boss) and `encima`.
 
 ## Fake defeat and second zone (a final boss's phase 2)
 

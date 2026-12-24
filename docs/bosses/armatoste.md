@@ -34,7 +34,7 @@ stand …`; a returned bomb → `stalled → recover → stand`; the last hit �
 - **Stand** (1.7 / 1.4 / 1.2 s): it sways at one side of the arena, 220 px from the edge. EVERY OTHER round it throws ONE GLOWING BOMB in an arc at the player.
 - **The opening** (`stalled`, 4.4 / 4.1 / 3.9 s): rise into the bomb and it goes into the ENGINE, which glows in the same colour, whatever the machine was doing. **The bomb takes no life**: it knocks the
   machine out. The rotor stops, it hangs, smokes and does nothing. Only now does the burst hurt it, once per opening (0.9 s later it recovers). Otherwise it clangs.
-- **The marks** (`useMarks`, [system](system.md#what-opens-it-0639)): with a bomb in the air, blue on the engine; on the bomb, gold when it is within reach.
+- **The marks** (`useMarks`, [system](system.md#what-opens-it-0639)): with a bomb in the air, blue over the machine; by the bomb, gold when it is within reach.
 - **Decks** (in order, never random): 1 volley, logs, charge, nets · 2 suck, nets, gale, charge, logs, volley · 3 light, logs, charge, gale, volley, suck, nets, charge.
 
 | Attack | Phases | Rule |
@@ -97,7 +97,7 @@ Shared simulation. Drawn from `state`, `deadTimer`, `x, y` and `netPackExtra` (l
 - The bomb comes every other round, in every phase: the way to open it never depends on the attack that comes up, but there is a full attack without a gift in between.
 - The duel has ONE opening, the same idea as the machine's with one more step: the player has already learned it.
 - Everything in the duel is drawn before it hurts: the line, the ellipse, the marks.
-- The mark's arrow is beside the engine, so that it does not cover his face.
+- The marks go outside the machine and the bomb, never on them ([system](system.md#where-the-marks-go-0647)).
 
 ## History
 
@@ -106,4 +106,4 @@ Shared simulation. Drawn from `state`, `deadTimer`, `x, y` and `netPackExtra` (l
   daño, lo noquea y pone debilitado (para golpearlo) pero no le hace daño" · (b) "Más ataques, solo tiene 3 creo" → nets, logs and gale, and shorter rests · (c) "al igual que los bosses finales del modo
   aventura propongo que el evil monster tenga una fase 2 "diferente"" → the duel. **The new version has not been played by the user yet.**
 - 0.6.46, the duel's own music. The user: "Para el tema de la fase 2 del boss propongo un remix (mas remixeado que el que ya se usa para el evil boss en el modo aventura) de el tema del evil monster en el modo aventura y tuffi."
-  → `evil_duel_boss` "Cara a Cara" (0.6.45 used `evil_monster_boss`), by a fresh agent, checked by numbers only. **Waiting for the user's verdict** (version A installed, B in the previews).
+  → `evil_duel_boss` "Cara a Cara" (0.6.45 used `evil_monster_boss`), by a fresh agent, checked by numbers only. **The user keeps it** ("Que se quede como esta"): version A.

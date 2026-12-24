@@ -79,7 +79,7 @@ local UMB_X, UMB_Y, UMB_W, UMB_H = 13, -8, 28, 15
 local STILTS, STILT_Y = { 22, 40 }, 38
 local FLEE_W, FLEE_H = 36, 30
 local SAW_DY = (SAW_Y + SAW_W / 2 - CY) * S               -- de su centro al eje de la sierra (21 px más abajo)
-PC.ART = { cx = CX, cy = CY, s = S }
+PC.ART = { cx = CX, cy = CY, s = S, h = FH }
 PC.CABIN = { { 2, 14, 19, 19 }, { 18, 16, 32, 22 }, { 20, 4, 25, 12 } }      -- sierra, cabaña, caldera y piloto
 PC.PARTS = { { 110, 30, 150, -300, 3 }, { 0, -70, -40, -380, -2 }, { 40, 40, 90, -200, 4 }, { -110, 20, -170, -260, -5 } }
 PC.HURT_STATES = { dying_hold = true, jam = true }

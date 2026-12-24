@@ -136,6 +136,7 @@ local function shot(path)
             if level.mud then require('src/world/systems/FlightMud').render(level, cx, cy) end     -- (el lodo de los Flappy)
             for _, e in ipairs(es) do if e.alive and e:drawsInFront() then SL.drawEntity(e, cx, cy); if MM then MM.face(e, cx, cy) end end end
             level:renderFoliage(cx, cy)
+            SL.drawMarks(es, cx, cy)
             Atlas.finish()
             -- el AGUA (tinte, olas, distorsión): se dibuja la escena ya hecha en OTRO lienzo con el agua encima (antes
             -- se le pedía dibujar `view` sobre sí mismo: el error se tragaba con pcall y el agua no salía en las fotos)

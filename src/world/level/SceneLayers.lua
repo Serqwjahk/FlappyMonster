@@ -81,6 +81,11 @@ local function drawEntities(ents, front, camX, camY, edge)
     end
 end
 
+-- Las marcas de los jefes, encima de todo (la flecha de «¡ahora!» y lo que hay que usar: Boss:renderMarks)
+function SceneLayers.drawMarks(ents, camX, camY)
+    for _, g in pairs(ents) do if g.renderMarks and g.alive then g:renderMarks(camX, camY) end end
+end
+
 local lastOut = setmetatable({}, { __mode = 'k' })   -- lienzo de la escena → el que tenía la escena YA juntada
 
 function SceneLayers.draw(level, camX, camY, canvas, ents, actors, noSky, reuse)
@@ -166,6 +171,7 @@ function SceneLayers.draw(level, camX, camY, canvas, ents, actors, noSky, reuse)
     Prof.stop('decor')
     level:renderBubbles(camX, camY)                       -- (burbujas de agua y respiraderos: encima de todo menos el agua)
     Snowfall.render(level, camX, camY)                    -- (nieve cayendo: solo dibujo)
+    SceneLayers.drawMarks(ents, camX, camY)
 
     Edge.resumeForce(force)
     Edge.camX, Edge.camY = pcx, pcy

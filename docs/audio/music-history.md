@@ -1499,7 +1499,7 @@ number of bars (about 6-8 s).
 - **Fixed on the way:** 50 ms of near silence (−35 dB) at the end of each call of the shanty, before the answer: the bass now walks into the next bar.
 - **Verified by numbers and by reading the score; NOT listened to.**
 
-### `evil_duel_boss` "Cara a Cara" (2026-12-23): the duel, part 2 of the Flappy campaign's final boss (waiting for the user's verdict)
+### `evil_duel_boss` "Cara a Cara" (2026-12-23): the duel, part 2 of the Flappy campaign's final boss (A approved by the user: "Que se quede como esta")
 
 - **Brief** (the user): "Para el tema de la fase 2 del boss propongo un remix (mas remixeado que el que ya se usa para el evil boss en el modo aventura) de el tema del evil monster en el modo aventura y tuffi." It starts after 2.6 s of
   silence, as the Evil Monster rises in person from the quarry; part 1 is fought to `tuffi`. Composed by a fresh agent (`tools/music/armatoste_duelo.py`). `evil_monster_boss` is untouched.

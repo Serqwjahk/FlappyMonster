@@ -107,7 +107,7 @@ local CABIN = { { 24, 12, 20, 20 }, { 12, 16, 9, 16 } }
 -- Trozos que se caen al huir: { dx, dy (px desde x, y), vx, vy, giro } — depósito, boquilla, jirón de bolsa, manómetro
 SS.PARTS = { { 30, -40, 80, -300, 2 }, { -150, -20, -120, -260, -3 }, { 110, -60, 150, -340, 5 }, { -20, -80, -60, -380, -4 } }
 SS.PART = PART
-SS.CABIN, SS.ART = CABIN, { cx = CX, cy = CY, s = S }
+SS.CABIN, SS.ART = CABIN, { cx = CX, cy = CY, s = S, h = FH }
 SS.HURT_STATES = { dying_hold = true, choke = true }
 
 local function rand(a, b) return a + math.random() * (b - a) end
