@@ -90,6 +90,8 @@ function OnlineAdventureState:_onGameInit(data)
         end
     end
 
+    self.localPa.netEnts = self.enemyRenderers     -- (lo que agarra a quien vuela viaja como su índice: Protocol)
+    self:_flightInit(data)
     Protocol.applyOwnState(data.own, self.localPa)
     self.predictor = Predictor.new(self.localPa, self.level)
     self.snapBuf   = SnapshotBuffer.new(data.tickRate or Protocol.TICK_RATE,
@@ -168,7 +170,8 @@ function OnlineAdventureState:_onSnapshot(snap)
     if type(snap.lt) == 'number' then self.levelTime = snap.lt / 100 end
     -- Zonas de jefe: el más reciente (la predicción usa sus paredes)
     BossZones.netApply(self.level, snap.bz)
-    AutoScroll.netApply(self.level, snap.sc)     -- cámara automática (paredes de la predicción)
+    AutoScroll.netApply(self.level, snap.sc, NC:getPing() / 1000, not self:_startFrozenAhead(),
+                        self.predictor, snap.a)          -- cámara automática (paredes de la predicción)
     Floods.netApply(self.level, snap.fc, TICK_DT) -- inundaciones controladas (el agua: en su tiempo predicho)
     PointAreas.netApply(self.level, snap.zc)      -- la zona de puntos que se mueve: su reloj
     BeatClock.netApply(self.level, snap.bt, NC:getPing() / 2000)   -- el reloj de compás (Bloques Beep)
@@ -300,6 +303,7 @@ function OnlineAdventureState:_applyInterpolation()
                 for k = from, #db do xb[#xb+1] = db[k]; xa[#xa+1] = da[k] end
                 er:netApply(xa, xb, f)
             end
+            if er.afterNet then er:afterNet() end
         end
     end
 
@@ -352,6 +356,7 @@ function OnlineAdventureState:_updatePendingEvents(dt)
 end
 
 function OnlineAdventureState:_processEvent(ev)
+    if self:_flightEvent(ev) then return end             -- (ráfagas y copias propias: OnlineFlight.lua)
     if ev.type == 'sound' then
         -- Los sonidos propios los genera la predicción local (evita dobles).
         if (not ev.playerId or ev.playerId ~= NC.myId) and type(ev.sound) == 'string'

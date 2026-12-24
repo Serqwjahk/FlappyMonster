@@ -11,6 +11,7 @@
 
 local Protocol = require 'src/network/Protocol'
 local PlayerAdventure = require 'src/player/PlayerAdventure'
+local Entity = require 'src/world/entities/base/Entity'
 
 local Predictor = {}
 Predictor.__index = Predictor
@@ -46,14 +47,25 @@ end
 
 -- Un paso fijo de física con `bits` como input. `silent` = re-simulación
 -- (no debe volver a sonar nada).
-function Predictor:_step(bits, silent)
-    local realInput, realSound, realFx = Input, Sound, PlayerAdventure.fx
+-- `seq` = su número de input; `h` = su entrada en la historia (volando, dónde estaba la ventana de la cámara en ese tick: el
+-- borde izquierdo lleva al jugador, y repetido con la ventana de ahora saldría más adelante de lo que está)
+function Predictor:_step(bits, silent, seq, h)
+    local realInput, realSound, realFx, realEfx = Input, Sound, PlayerAdventure.fx, Entity.fx
+    local pa, a = self.pa, self.level and self.level.flappy and self.level.autoScroll or nil
+    local ax, ast = a and a.x, a and a.state
+    if a and silent and h and h.winX then a.x, a.state = h.winX, h.winSt end
+    pa.resim, pa.stepSeq = silent or nil, seq
     Protocol.decodeInput(bits, self.inputStub.state)
     self.pa.reading = self.inputStub.state.reading or nil     -- (como el servidor: server/srv/sim.lua)
     Input = self.inputStub
     if silent then Sound = MUTED_SOUND; PlayerAdventure.fx = nil end   -- re-simulación: ni sonidos ni partículas
-    local ok, err = pcall(self.pa.update, self.pa, Protocol.TICK_DT, self.level)
-    Input, Sound, PlayerAdventure.fx = realInput, realSound, realFx
+    Entity.fx = PlayerAdventure.fx          -- (lo que salpica el jugador al moverse — el lodo, el hielo… —: aquí también lo hace él)
+    local ok, err = pcall(pa.update, pa, Protocol.TICK_DT, self.level)
+    Input, Sound, PlayerAdventure.fx, Entity.fx = realInput, realSound, realFx, realEfx
+    pa.resim = nil
+    if a then
+        if silent then a.x, a.state = ax, ast elseif h then h.winX, h.winSt = ax, ast end
+    end
     if not ok then error(err, 0) end
 end
 
@@ -63,14 +75,29 @@ end
 function Predictor:tick(bits, frozen)
     self.seq = self.seq + 1
     self.prevX, self.prevY = self.pa.x, self.pa.y
-    if not frozen then self:_step(bits, false) end
     -- (la entrada que sale de la historia se reutiliza para la nueva: sin crear una tabla por tick)
     local h = self.history[self.seq - HISTORY_MAX]
     self.history[self.seq - HISTORY_MAX] = nil
     if h then for k in pairs(h) do h[k] = nil end else h = {} end
     h.bits, h.frozen = bits, frozen or nil
     self.history[self.seq] = h
+    if not frozen then self:_step(bits, false, self.seq, h) end
     return self.seq
+end
+
+-- La ventana de la cámara automática en los niveles Flappy (AutoScroll.netApply): cuánto le faltaba a la que usó la predicción
+-- en el tick `ack` para ser la del servidor (`x`); nil = ese tick ya no está o aún no corría
+function Predictor:windowError(ack, x)
+    local h = self.history[ack]
+    return h and h.winSt == 'run' and h.winX and x - h.winX or nil
+end
+-- …y lo que se corrige vale también para los ticks pendientes (si no, se corregiría otra vez con cada foto que llega)
+function Predictor:shiftWindow(d)
+    if d == 0 then return end
+    for s = self.ackSeq + 1, self.seq do
+        local h = self.history[s]
+        if h and h.winX then h.winX = h.winX + d end
+    end
 end
 
 -- Registra que en el tick actual se aplicó un rebote predicho sobre un enemigo.
@@ -137,7 +164,7 @@ function Predictor:reconcile(ack, own, bounceSeq)
     for s = ack + 1, self.seq do
         local h = self.history[s]
         if h and not h.frozen then
-            self:_step(h.bits, true)
+            self:_step(h.bits, true, s, h)
             -- Re-aplicar rebotes predichos que el servidor aún no ha simulado
             if h.bounceVy and not pa.dying
                and math.abs(s - self.serverBounceSeq) > BOUNCE_WINDOW then

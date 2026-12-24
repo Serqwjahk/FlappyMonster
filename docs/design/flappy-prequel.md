@@ -22,8 +22,8 @@ a Flappy that plays like a platformer; Flappy-only content leaking into Adventur
 1. **The Flappy campaign** (this document): zones, stages, machines, bosses, special attack, backgrounds, music, the
    Adventure lock, the debug menu, the film changes.
 2. **Online unlock rules** (built in 0.6.51, see below).
-3. **Online Flappy**: a "Flappy / Adventure" choice before the online menu's options. Proposal
-   written on 2026-12-23, waiting for the user: [flappy-online](flappy-online.md).
+3. **Online Flappy**: a "Flappy / Adventure" choice before the online menu's options. Approved
+   on 2026-12-23; step 1 of 5 built in 0.6.52: [flappy-online](flappy-online.md).
 
 ## The story
 

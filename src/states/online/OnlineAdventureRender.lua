@@ -84,6 +84,7 @@ function OnlineAdventureState:_drawActors(camX, camY)
         if DEBUG_HITBOX then self:_renderDebugBoxes(pa, camX, camY) end
         pa.x, pa.y = sx, sy
     end
+    if self.level.flappy then self:_renderFlight(camX, camY) end
 end
 
 -- F1 online: también las ENTIDADES — con su estado del snapshot — y los demás jugadores (antes solo salían el jugador

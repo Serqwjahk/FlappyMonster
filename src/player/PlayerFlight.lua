@@ -82,27 +82,38 @@ PlayerAdventure.BURST_SPD, PlayerAdventure.BURST_RANGE = BURST_SPD, BURST_RANGE
 
 function PlayerAdventure:fireSpecial()
     if (self.charge or 0) <= 0 then return false end
-    self.bursts = self.bursts or {}
-    local dir = (self.facing or 1) < 0 and -1 or 1
-    self.bursts[#self.bursts + 1] = { x = self.x + dir * OUTER_W / 2, y = self.y, dir = dir, power = self.charge, own = self:ownCharge(), dist = 0,
-                                      hit = {} }
+    -- (`resim`: el cliente en línea repite pasos ya dados — Predictor —: la carga se gasta otra vez, la ráfaga ya salió)
+    if not self.resim then
+        self.bursts = self.bursts or {}
+        local dir = (self.facing or 1) < 0 and -1 or 1
+        local b = { x = self.x + dir * OUTER_W / 2, y = self.y, dir = dir, power = self.charge, own = self:ownCharge(), dist = 0,
+                    hit = {}, seq = self.stepSeq }            -- (seq: el input que la lanzó, en línea)
+        self.bursts[#self.bursts + 1] = b
+        if PlayerAdventure.onBurst then PlayerAdventure.onBurst(self, b) end        -- (el servidor: se lo cuenta a los clientes)
+    end
     self.charge, self.bottled = 0, 0
     self.puff = PUFF_SCALE
     Sound.play('gpStart', 1.3)
     return true
 end
 
+-- Lo que avanza una ráfaga en un paso → true si se acaba (de lejos que va, o contra un bloque). Lo usa también el cliente
+-- en línea con las de los demás (OnlineFlight.lua)
+function PlayerAdventure.moveBurst(b, dt, level)
+    local dir, dx = b.dir or 1, BURST_SPD * dt
+    b.x, b.dist = b.x + dir * dx, b.dist + dx
+    return b.dist >= BURST_RANGE * TILE_PX or (level ~= nil and level:collisionAt(b.x + dir * BURST_R / 2, b.y) ~= nil)
+end
+
 function PlayerAdventure:updateBursts(dt, level)
     local list = self.bursts
-    if not list or #list == 0 then return end
-    local range = BURST_RANGE * TILE_PX
+    if not list or #list == 0 or self.resim then return end
     for i = #list, 1, -1 do
         local b = list[i]
         local dir = b.dir or 1
-        local dx = BURST_SPD * dt
-        b.x, b.dist = b.x + dir * dx, b.dist + dx
-        local done = b.dist >= range or (level and level:collisionAt(b.x + dir * BURST_R / 2, b.y) ~= nil)
-        if not done and level then
+        local done = PlayerAdventure.moveBurst(b, dt, level)
+        -- (en el cliente en línea, a qué le da lo decide el servidor: `burst_end`)
+        if not done and level and not level.predicted then
             for _, e in ipairs(level.liveEntities or {}) do
                 if e.alive and not b.hit[e] and e.onSpecialHit then
                     -- (burstBounds: lo que toca la ráfaga, si es más que su cuerpo; targetBoxes: varias cajas — el Chupaciénagas: la
@@ -114,7 +125,11 @@ function PlayerAdventure:updateBursts(dt, level)
                     else touch = inside((e.burstBounds or e.getOuterBounds)(e)) end
                     if touch then
                         b.hit[e] = true
-                        if e:onSpecialHit(e.ownChargeOnly and b.own or b.power, self, dir) then done = true; break end
+                        if e:onSpecialHit(e.ownChargeOnly and b.own or b.power, self, dir) then
+                            done = true
+                            if PlayerAdventure.onBurstEnd then PlayerAdventure.onBurstEnd(self, b) end
+                            break
+                        end
                     end
                 end
             end
@@ -126,15 +141,16 @@ end
 -- (solo dibujo) assets/images/fx/flapburst-Sheet.png: 4 cuadros de 12x12, siempre ×4 (la densidad de los objetos;
 -- tools/art/items/make_flappy_items.py)
 local burstImg, burstQuads
-function PlayerAdventure:renderBursts(camX, camY)
-    if not self.bursts or #self.bursts == 0 then return end
+function PlayerAdventure:renderBursts(camX, camY) PlayerAdventure.drawBursts(self.bursts, camX, camY) end
+function PlayerAdventure.drawBursts(list, camX, camY)
+    if not list or #list == 0 then return end
     if not burstImg then
         burstImg = love.graphics.newImage('assets/images/fx/flapburst-Sheet.png')
         burstImg:setFilter('nearest', 'nearest')
         burstQuads = {}
         for i = 1, 4 do burstQuads[i] = love.graphics.newQuad((i - 1) * 12, 0, 12, 12, burstImg:getDimensions()) end
     end
-    for _, b in ipairs(self.bursts) do
+    for _, b in ipairs(list) do
         local f = math.floor(b.dist / 40) % 4 + 1
         love.graphics.setColor(1, 1, 1, 1)
         love.graphics.draw(burstImg, burstQuads[f], math.floor(b.x - camX), math.floor(b.y - camY), 0, 4 * (b.dir or 1), 4, 6, 6)

@@ -75,7 +75,7 @@ functions). Call sites never changed.
 |---|---|
 | `src/world/level/Level.lua` | `LevelTiles` (changing tiles), `LevelWater` (bubbles, vents, water bodies), `LevelRender` (drawing, decorations) |
 | `src/player/PlayerAdventure.lua` | `PlayerCollision`, `PlayerAir`, `PlayerGroundPound`, `PlayerRender` |
-| `src/states/online/OnlineAdventureState.lua` | `OnlineAdventureNet` (init data, snapshots, events), `OnlineAdventureRender`, `OnlineAdventureHud` |
+| `src/states/online/OnlineAdventureState.lua` | `OnlineAdventureNet` (init data, snapshots, events), `OnlineAdventureRender`, `OnlineAdventureHud`, `OnlineFlight` (Flappy levels only) |
 | `src/editor/Editor.lua` | `EditorCanvas`, `EditorPalette`, `EditorInspector`, `EditorDialogs` |
 | `src/world/entities/types/bosses/snowboss.lua` | `SnowbossRender` (0.5.188: the drawing) |
 | `src/world/entities/types/bosses/megacrabby.lua` | `MegacrabbyDeath` (kicking, getting up, fleeing), `MegacrabbyRender` (the drawing; also the Icy and Gloomy Mega Crabbies, which extend it) |

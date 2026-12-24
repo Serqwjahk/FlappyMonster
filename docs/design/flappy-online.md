@@ -1,9 +1,10 @@
 # Online Flappy (project 3 of the Flappy prequel)
 
-**Status: PROPOSAL (2026-12-23), waiting for the user's answer. Nothing is built.** Parent: [flappy-prequel](flappy-prequel.md).
+**Status: APPROVED by the user on 2026-12-23. Step 1 of 5 is built (0.6.52); step 2 is next. Nothing shows in the menus until step 3.** Parent: [flappy-prequel](flappy-prequel.md).
 
-The user asked for it on 2026-12-23 ("Si, empieza con la propuesta del Flappy online"). "Decided" below marks what the
-user decided; everything else is Claude's proposal.
+The user asked for it on 2026-12-23 ("Si, empieza con la propuesta del Flappy online") and approved it the same day ("Si,
+aprobado, empieza con la base de red"). The approval covers all that is recommended here: "Cleanest flight" by points,
+co-operative bosses, own charges and food, shared motes and cages, no power-ups. "Decided" marks what was settled before that.
 
 ## Goal
 
@@ -103,7 +104,7 @@ Each step leaves the game playable and the battery green. Until step 3 nothing s
 
 | Step | What | How it is checked |
 |---|---|---|
-| 1 | Button, own state, bursts, own copies; `valle_pilares_1` with real clients | new test `online_flappy`: 2 and 8 clients flown by `FlappyPilot`, with and without lag; count the corrections |
+| 1 ✓ | Button, own state, bursts, own copies; `valle_pilares_1` with real clients | new test `online_flappy`: 2 and 8 clients flown by `FlappyPilot`, with and without lag; count the corrections |
 | 2 | The entities, zone by zone, until the 18 stages work | the same test on every stage; captures of each hazard in single player and online, side by side; snapshot size under 1200 bytes |
 | 3 | The mode, the choice, the stage list, HUD and results. **First version to play** | `online_menus`, and the user with a second person |
 | 4 | The 6 bosses in co-operative play, the duel with several players | `online_boss` on the six, with 1, 2 and 8 clients |
@@ -113,20 +114,23 @@ Each step leaves the game playable and the battery green. Until step 3 nothing s
 need the user playing with somebody else after step 3.
 
 **Main risk:** hazards that grab the player (gas, resin, ice, net) are decided by the server, so with lag the player
-sees the grab a moment late. Adventure solves the same problem for the Carnivorous Plant and the Freezer; step 1 measures it
-with a gas bubble before the rest is built.
+sees the grab a moment late. Adventure solves the same problem for the Carnivorous Plant and the Freezer. Measured in step 1 with
+a gas bubble: the player jumps 18–32 px with a normal ping and up to 86 px with 250 ms (a tile is 64), smoothed on screen. Whether that
+feels acceptable is for the user to say after step 3.
 
 ## Docs to update when built
 
 [flappy-campaign](../gameplay/flappy-campaign.md), [game-modes](../gameplay/game-modes.md),
 [netcode](../architecture/netcode.md), the six bosses' pages, [player](../gameplay/player.md) and the tests README.
 
-## To decide (the user)
+## Still to decide (the user)
 
-1. Competing by **A, cleanest flight**, with bosses in co-operative play?
-2. **Own** charges and food, **shared** motes and cages?
-3. "Last one flying" as a second mode at the end: yes or no?
+"Last one flying" as a second mode at the end: yes or no? Left out until the user has played the first one.
 
 ## History
 
-- 2026-12-23: first draft.
+- 2026-12-23: first draft; approved by the user the same day.
+- 2026-12-23 (0.6.52): step 1 built. How it works and what was measured: [netcode](../architecture/netcode.md#flappy-levels).
+  Found on the way, for later steps: the HUD is still Adventure's and the hint bubble ends up under it (step 3); others do not yet see who is
+  trapped, frozen or snowed on (step 2); exit gates do not yet stop whoever comes from outside (step 2); a pickup that a boss drops
+  again must forget who took it (`takenBy`, step 4).

@@ -21,6 +21,7 @@ own player and reconciles against the last input the server acknowledges. Everyt
 | `src/network/SnapshotBuffer.lua` | interpolation buffer for everything remote |
 | `src/network/NameFilter.lua` · `NameWords.lua` | player-name rules, shared by client and server · its word lists (data; harness `name_filter`) |
 | `src/states/online/OnlineAdventureState.lua` (+ `OnlineAdventureNet`, `…Render`, `…Hud`) | the in-match client |
+| `src/states/online/OnlineFlight.lua` | the part of the in-match client that only Flappy levels use (see [Flappy levels](#flappy-levels)) |
 | `src/player/OnlinePlayer.lua` | draws the other players |
 
 **Rules when you touch anything that crosses the network**
@@ -136,6 +137,27 @@ delivered in roster → `self.roster[idx].color`.
 - Any NEW field that affects physics must be added to
   `Protocol.packOwnState/applyOwnState/isValidOwnState` (and VERSION bumped),
   otherwise reconciliation desyncs.
+
+## Flappy levels
+
+Built on 2026-12-23 (0.6.52) as step 1 of [flappy-online](../design/flappy-online.md). **Players cannot reach it yet**: the level
+catalog lists Flappy stages online only when the test variable `FM_TEST_FLAPPY` is set. Nothing here runs in Adventure levels.
+
+| What | How |
+|---|---|
+| Special button | input bit `IN_SPECIAL_P` (a press, like jump). On touch screens the special button takes the place of RUN |
+| The flight's own state | own-state field 52, `packFlight` / `applyFlight` in `Protocol.lua`: charge, mud, resin, gas, snow, ice. Sent only while `pa.flight`. The gas bubble and the resin travel as entity numbers (`netIdx`) |
+| Bursts | the server sends `burst {playerId, s, x, y, dir, power}` and `burst_end {playerId, s}`; `s` is the input that fired it. The owner draws its own at once and skips the event; everybody moves bursts alone with `PlayerAdventure.moveBurst`. Only the server's burst hits anything |
+| Own copies | `Interactions.ownCopies` marks charges and food `perPlayer`; `e.takenBy[pa]` remembers who took it. The pickup event carries `own` = the entity number, and `game_init.got` lists what a player who rejoins already took |
+| Camera window | it CARRIES the player, so prediction needs the window of the server step that will process the input. Each tick stores the window it used; a snapshot brings the last input processed and the window, so the error is known exactly (`Predictor:windowError`) and is also applied to the pending ticks (`shiftWindow`). The ping only gives the first estimate |
+| Carried by a gas bubble | the bubble is drawn on the local player (`clientCarry`), not where the older snapshot has it; one popped in the prediction stays hidden until the server agrees (`afterNet`) |
+
+Measured with `online_flappy` on this computer: in flight, corrections of at most 10 px (250 ms ping, 10 % loss) and usually
+under 6; snapshots of 374–465 bytes on average with 8 players, 515 at most; 0.4–0.5 ms of server time per step. Being
+caught by a gas bubble is the largest jump, because only the server decides it: 18–32 px with a normal ping, up to 86 with 250 ms.
+
+Tried and dropped: placing the window with the ping alone. Whoever rode its left edge was corrected by 2–4 px in nearly
+every snapshot (up to 390 times in one 40 s flight; now 2–6).
 
 ## Entities near each player (and the flickering boss walls)
 
@@ -259,6 +281,7 @@ v178: the balloon fish is 3 tiles wide and flies off (state `back`, `outDir` pac
 v194: new types `pinechopper`, `loglob` (the Taiga's boss) and a netPack for every `Dropper` (where its load landed) (Flappy only) (0.6.35).
 v195: new types `icespike`, `frostjet`, `iceshot`, `searchlight`, `whiteout`, `lightcrystal`, `snowlob`, `icebreaker` (the Tundra) and the damage cause `cold` (Flappy only) (0.6.41).
 v196: new types `swell`, `quarry`, `leapfish`, `waterspout`, `cannonball`, `gunboat`, `armatoste` (the Ocean) and the power-ups `racket` and `float` (Flappy only) (0.6.44).
+v198: Flappy levels over the network: input bit `IN_SPECIAL_P`, own-state field 52 (the flight), events `burst` / `burst_end`, pickup event `own`, `game_init.got` (0.6.52).
 v197: new types `exitgate` and `junklob`; `armatoste` packs 8 more numbers (its duel) (0.6.45).
 v193: new types `snowbranch`, `resin`, `logchute`, `sawblade` (Flappy only, same reason as v190) (0.6.32).
 v192: the damage source `sink` shifts the encoded registry; stronger `sandstorm` and `sandfall` pushes (predicted) (0.6.30).

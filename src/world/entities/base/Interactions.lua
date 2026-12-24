@@ -78,6 +78,7 @@ function Interactions.check(pa, e)
     if e.alive and (e.state == 'dead' or e.state == 'dead_fling' or e.state == 'dead_burst') and e.shotsLive and e:shotsLive() and not (e.def and e.def.boss) then return deadShots(pa, e) end
     if not e.alive or e.state == 'dead' or (e.isGhost and e:isGhost()) then return nil end
     if e.state == 'carried' then return nil end                     -- (en las manos de alguien: systems/Carry)
+    if e.takenBy and e.takenBy[pa] then return nil end               -- (copia propia: este jugador ya cogió la suya)
     if e.thrownBy == pa and (e.thrownT or 0) > 0 then return nil end   -- (recién lanzado: no le da a quien lo lanzó)
     if e.bonkedBy == pa and (e.bonkT or 0) > 0 then return nil end     -- (acaba de rebotar en su casco)
     -- Congelada en un bloque de hielo: inofensiva; caerle encima rompe el hielo
@@ -261,6 +262,16 @@ function Interactions.pickupEffect(pa, pk, e)
     return pk
 end
 
+-- COPIAS PROPIAS (Flappy en línea, docs/design/flappy-online.md): las cargas de aleteo y la comida las coge cada jugador por su cuenta
+-- (si no, quien vuela delante deja a los demás sin ataque ni vida). Lo marca quien lleva la partida en línea al crear las entidades.
+function Interactions.ownCopies(level, entities)
+    if not level.flappy then return end
+    for _, e in pairs(entities) do
+        local pk = e.def and e.def.pickup
+        if pk and (pk.charge or pk.heal) then e.perPlayer = true end
+    end
+end
+
 function Interactions.poundZone(pa)
     local ob = pa:getOuterBounds()
     return { x = ob.x + 4, y = ob.y + ob.h - 24, w = ob.w - 8, h = 30 }
@@ -375,7 +386,10 @@ function Interactions.run(pa, entities, cb, rewind)
                 if cb.fake then cb.fake(e, i) end
             end
         elseif result == 'pickup' then
-            if e:collect() then
+            -- (con copias propias la entidad sigue ahí para los demás: `perPlayer`, Interactions.ownCopies)
+            local got
+            if e.perPlayer then e.takenBy = e.takenBy or {}; e.takenBy[pa] = true; got = true else got = e:collect() end
+            if got then
                 Noise.emit(e.x, e.y, e.def.noise or (e.def.pickup and e.def.pickup.lives and Noise.R.life) or Noise.R.pickup)
                 -- (la CARGA de aleteo es estado del jugador: se suma aquí, igual en todos los modos — niveles Flappy —)
                 if e.def.pickup and e.def.pickup.charge and pa.addCharge then pa:addCharge(e.def.pickup.charge) end

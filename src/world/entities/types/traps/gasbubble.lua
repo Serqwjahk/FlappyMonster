@@ -66,9 +66,10 @@ function Bubble:release()
 end
 
 -- Revienta sin más (sin fuego)
+-- (`popped`: el cliente en línea la reventó en su predicción; las fotos aún la traen un momento — afterNet —)
 function Bubble:pop()
     self:release()
-    self.alive = false
+    self.alive, self.popped = false, true
     Sound.play('gasPop')
     for _ = 1, 5 do Entity.emitFx('gas_puff', self.x, self.y) end
 end
@@ -152,6 +153,16 @@ function Bubble:updateCustom(dt, level)
     if self.y - T.R <= 0 or blocked(level, self.x, self.y - T.R) or blocked(level, self.x + T.R, self.y)
        or blocked(level, self.x - T.R, self.y) then self:pop() end
     return true
+end
+
+-- Cliente en línea, tras poner lo que trae la foto (OnlineAdventureNet)
+function Bubble:afterNet()
+    if not self.popped then return end
+    if self.alive and self.state == 'carry' then self.alive = false else self.popped = nil end
+end
+-- Cliente en línea: lleva al jugador de este aparato → va con él, no donde la foto (que va por detrás)
+function Bubble:clientCarry(x, y)
+    self.x, self.y, self.state, self.alive, self.popped = x, y + 10, 'carry', true, nil
 end
 
 function Bubble:_draw(camX, camY)

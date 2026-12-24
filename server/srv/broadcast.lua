@@ -79,6 +79,12 @@ end
 -- Datos estáticos de la partida: se envían UNA vez (fiable) al empezar, así
 -- los snapshots no repiten nombres, colores ni IDs largos.
 -- `only`: solo a ese jugador (entra con la partida en marcha o vuelve a entrar)
+function S.takenList(sim, pa)
+    local out
+    for i, e in ipairs(sim.enemies) do if e.takenBy and e.takenBy[pa] then out = out or {}; out[#out + 1] = i end end
+    return out
+end
+
 local function sendGameInit(room, only)
     local sim = room.sim
     local roster = {}
@@ -97,6 +103,7 @@ local function sendGameInit(room, only)
                 idx      = ps.idx,
                 roster   = roster,
                 own      = Protocol.packOwnState(ps.pa),
+                got      = S.takenList(sim, ps.pa),   -- (copias propias ya cogidas: quien vuelve a entrar)
                 tickRate = Protocol.TICK_RATE,
                 snapEvery= SNAPSHOT_EVERY,
                 mode     = room.mode,

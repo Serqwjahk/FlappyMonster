@@ -141,7 +141,7 @@ function LevelCatalog.info(lv, path, file)
     if lv.modes then allowed = {}; for _, id in ipairs(lv.modes) do allowed[id] = true end end
     if lv.peaceful then allowed = {} end                     -- (nivel de prueba, enemigos inofensivos: en ningún modo)
     if lv.followScenes then allowed = {} end                 -- (la escena sigue al jugador: solo en un jugador — Scenes.follow —)
-    if lv.flappy then allowed = {} end                       -- (nivel Flappy: aún no hay Flappy en línea — proyecto 3 —)
+    if lv.flappy and not os.getenv('FM_TEST_FLAPPY') then allowed = {} end   -- (nivel Flappy: aún sin sitio en los menús en línea — docs/design/flappy-online.md, paso 3 —)
     if lv.mirror then allowed = {} end                       -- (la Mente del Espejo: solo un jugador — el usuario, 2026-12-17 —)
     for _, m in ipairs(Modes.list) do
         if (not allowed or allowed[m.id]) and m.requires(info) then

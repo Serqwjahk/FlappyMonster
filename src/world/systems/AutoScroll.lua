@@ -201,13 +201,29 @@ function AutoScroll.netPack(level)
              a.arrived or 0, a.needed or 0 }
 end
 
-function AutoScroll.netApply(level, d)
+-- `lead` = s que van de la foto al paso en que el servidor procesará lo que se pulsa ahora (el ping): en los niveles FLAPPY la
+-- ventana LLEVA al jugador, así que la de la predicción tiene que ser la de ese paso; `started` = para entonces ya se juega.
+-- `pred`, `ack`: la foto trae también el último input procesado → lo que se equivocó la ventana de AQUEL tick se sabe exacto
+-- (Predictor:windowError), sin fiarse del ping; el ping solo pone la primera
+function AutoScroll.netApply(level, d, lead, started, pred, ack)
     local a = level.autoScroll
     if not a or type(d) ~= 'table' then return end
     a.state = AutoScroll.STATES[d[1]] or a.state
     local x = tonumber(d[2]) or a.x
+    if lead and level.flappy then
+        if a.state == 'wait' and started and a.cdSkip then a.state = 'run'
+            x = math.max(x, a.x)                         -- (el servidor aún no la mueve en esta foto: sigue la nuestra)
+        elseif a.state == 'run' then
+            a.cdSkip = nil
+            local err = pred and pred:windowError(ack, x - a.speed / 60)     -- (la mueve DESPUÉS de los jugadores)
+            x = math.min(a.endX, err and a.x + err or x + a.speed * lead)
+            if x >= a.endX then a.state = 'stop' end
+        end
+    end
     -- Pequeñas diferencias se absorben (la ventana ya avanza sola en el cliente)
+    local was = a.x
     if math.abs(x - a.x) > 48 or a.state ~= 'run' then a.x = x else a.x = a.x + (x - a.x) * 0.3 end
+    if pred and level.flappy and a.state == 'run' then pred:shiftWindow(a.x - was) end
     a.cd      = (tonumber(d[3]) or 0) / 100
     a.arrived = tonumber(d[4]) or 0
     a.needed  = tonumber(d[5]) or 0

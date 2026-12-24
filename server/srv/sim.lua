@@ -32,6 +32,9 @@ local function initRoomSim(room)
         if e then table.insert(sim.enemies, e) end
     end
 
+    for i, e in ipairs(sim.enemies) do e.netIdx = i end          -- (su sitio en las fotos: lo que agarra a un jugador viaja por él)
+    S.Entities.interactions.ownCopies(level, sim.enemies)
+
     for _, pid in ipairs(room.playerIds) do sim.waitFor[pid] = true end
     -- Crear simulaciones de jugadores con spawn escalonado
     for i, pid in ipairs(room.playerIds) do
@@ -190,7 +193,7 @@ function S.makeHitHandlers(sim, pid, ps)
                 pushEvent(sim, { type='score', playerId=pid, delta=got, mult=(mult or 1) > 1 and mult or nil, x=round(g.x), y=round(g.y) })
             end
         end,
-        pickup = function(e, pk)
+        pickup = function(e, pk, i)
             local pa = ps.pa
             pk = S.Entities.interactions.pickupEffect(pa, pk)
             if pk.heal then pa.hp = pa.hp + pk.heal end                 -- (manzana: la vida va en el estado propio)
@@ -201,6 +204,7 @@ function S.makeHitHandlers(sim, pid, ps)
             if pk.lives then pa.lives = math.min(99, pa.lives + pk.lives) end
             pushEvent(sim, { type='pickup', playerId=pid,
                              kind = (pk.heal and 'heal') or (pk.lives and 'life') or 'star',
+                             own = e.perPlayer and i or nil,         -- (copia propia: solo la suya desaparece)
                              delta = pk.score, x=round(e.x), y=round(e.y) })
         end,
         checkpoint = function(e, i)
@@ -248,6 +252,7 @@ local function stepPlayer(sim, pid, ps, bits, seq)
     local pa = ps.pa
     Protocol.decodeInput(bits, _inp)
     pa.reading = _inp.reading or nil                   -- (viendo una minicinemática: quieto e intocable)
+    pa.stepSeq = seq                                   -- (la ráfaga que lance lleva el número de su input)
     S.soundOwner = pid
     S.emitX, S.emitY = pa.x, pa.y
     pa:update(TICK_DT, sim.level)

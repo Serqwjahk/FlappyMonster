@@ -1,0 +1,376 @@
+-- tools/tests/online_flappy — FLAPPY EN LÍNEA (docs/design/flappy-online.md, paso 1: la base de red), sin humano.
+-- Un cliente REAL (OnlineAdventureState) y BOTS clientes de verdad con su propia predicción (Predictor), todos volando la
+-- etapa con el piloto (src/ai/FlappyPilot.lua) contra un servidor LOCAL (FM_TEST_FLAPPY=1: deja elegir etapas Flappy).
+--   tools/tests/run.sh online_flappy FM_TEST_FLAPPY=1 LEVEL=tools/tests/online_flappy/corto.json BOTS=1
+-- BOTS=n (1..7; con más de 3, FM_TEST_CONN=8: el servidor deja 4 conexiones por equipo) · LAG=ms LOSS=% (red mala para todos) · SECS=límite · ERR=px corrección máxima permitida volando
+-- WANT=charge,burst,copies,gas,finish: qué tiene que haber pasado · CASE=estado: solo lo que no necesita servidor
+-- LOG=1: cada corrección de más de 2 px con lo que pasaba
+io.stdout:setvbuf("no")
+love.filesystem.setSymlinksEnabled(true)
+lovesize = require 'libs/lovesize'
+Timer    = require 'libs/timer'
+require 'settings'
+Input = require 'input'
+Sound = require 'src/audio/Sound'
+StateMachine = require 'src/core/StateMachine'
+NC = require 'src/network/NetworkClient'
+Notify = require 'src/ui/Notify'
+local sock, bitser, json = require 'libs/sock', require 'libs/bitser', require 'libs/json'
+local P = require 'src/network/Protocol'
+local OnlineAdventureState = require 'src/states/online/OnlineAdventureState'
+local env = os.getenv
+local LEVEL, NB = env('LEVEL'), tonumber(env('BOTS')) or 1
+local LAG, LOSS = (tonumber(env('LAG')) or 0) / 1000, (tonumber(env('LOSS')) or 0) / 100
+local SECS, ERR = tonumber(env('SECS')) or 60, tonumber(env('ERR')) or 24
+local PORT = tonumber(env('FM_PORT')) or 22122
+local real, realInput = require('src/player/PlayerAdventure'), nil
+local fails = 0
+local function check(ok, name, text)
+    if not ok then fails = fails + 1 end
+    print(('%s %s: %s'):format(ok and 'OK   ' or 'FALLA', name, text or ''))
+end
+
+-- ── CASE=estado: lo que vuela viaja entero en el estado propio, y el botón en su bit ────────────────────────
+local FLY = { 'charge', 'bottled', 'inMud', 'mudTop', 'mudK', 'gasT', 'gasMash', 'resinT', 'resinMash', 'resinHurt',
+              'snowLoad', 'heavyT', 'iceBlock', 'iceMash', 'iceHurt', 'iceSafeT', 'hoverY' }
+local function caseEstado()
+    local out = P.decodeInput(P.encodeInput(true, false, false, false, true, false, false, false, false, false, true), {})
+    check(out.special_pressed == true and out.left and out.jump_pressed and not out.right, 'boton', 'el ataque especial viaja en los inputs')
+    check(P.decodeInput(P.encodeInput(true), {}).special_pressed == false, 'boton_no', 'y sin pulsarlo, no')
+    check(P.band(P.IN_HELD_MASK, P.IN_SPECIAL_P or 0) == 0 and (P.IN_SPECIAL_P or 0) > 0 and P.IN_MAX >= P.IN_SPECIAL_P, 'boton_bit', 'es una pulsación, y cabe en IN_MAX')
+    local ents = {}
+    for i = 1, 6 do ents[i] = { netIdx = i } end
+    local a = real:new(100, 200)
+    a.flight, a.netEnts = true, ents
+    a.charge, a.bottled, a.inMud, a.mudTop, a.mudK, a.gasT, a.gasMash = 4, 1, true, 612, 0.5, 0.25, 3
+    a.resinT, a.resinMash, a.resinHurt, a.snowLoad, a.heavyT = 0.5, 2, 0.125, 3, 0.75
+    a.iceBlock, a.iceMash, a.iceHurt, a.iceSafeT, a.hoverY = 0.5, 2, 0.25, 0.125, 333
+    a.gasBubble, a.resin = ents[3], ents[5]
+    local b = real:new(0, 0)
+    b.netEnts = ents
+    b.flight = true
+    P.applyOwnState(bitser.loads(bitser.dumps(P.packOwnState(a))), b)
+    local miss = {}
+    for _, k in ipairs(FLY) do if b[k] ~= a[k] then miss[#miss + 1] = k .. '=' .. tostring(b[k]) end end
+    if b.gasBubble ~= ents[3] then miss[#miss + 1] = 'gasBubble' end
+    if b.resin ~= ents[5] then miss[#miss + 1] = 'resin' end
+    check(#miss == 0, 'estado', 'lo que se pierde por el camino: ' .. (#miss == 0 and 'nada' or table.concat(miss, ' ')))
+    check(ents[3].rider == b, 'jinete', 'la burbuja sabe a quién lleva (si no, no lo suelta)')
+    -- (vacío: nil sigue siendo nil, que es lo que preguntan las reglas)
+    local c = real:new(0, 0)
+    c.flight, c.netEnts = true, ents
+    P.applyOwnState(bitser.loads(bitser.dumps(P.packOwnState(c))), b)
+    check(not b.inMud and b.iceBlock == nil and b.resin == nil and b.gasBubble == nil and (b.snowLoad or 0) == 0 and b.charge == 0 and b.hoverY == nil,
+          'estado_vacio', 'y sin nada encima, nada')
+    -- (un jugador de Aventura no manda nada de esto)
+    local d = real:new(0, 0)
+    check(P.packOwnState(d)[52] == nil, 'aventura', 'el estado de Aventura no crece')
+end
+
+-- ── Red mala: una cola para lo que llega y lo que sale ──────────────────────────────────────────────────────
+local netQ, rng = {}, love.math.newRandomGenerator(5)
+local function late(fn) if LAG <= 0 then return fn() end netQ[#netQ + 1] = { at = love.timer.getTime() + LAG, fn = fn } end
+local function copyMsg(d)
+    local c = {}
+    for k, v in pairs(d) do if type(v) == 'table' then local t = {}; for i, x in pairs(v) do t[i] = x end; c[k] = t else c[k] = v end end
+    return c
+end
+
+-- ── El piloto: qué pulsa ahora (60 veces por segundo) ───────────────────────────────────────────────────────
+local Pilot
+local function decide(who, pa, level, ents, dt)
+    who.pt = (who.pt or 0) + dt
+    local lv = who.proxy
+    if not lv or who.proxyOf ~= level then
+        lv = setmetatable({}, { __index = level }); who.proxy, who.proxyOf = lv, level
+    end
+    local list = {}
+    for _, e in pairs(ents or {}) do if e.alive then list[#list + 1] = e end end
+    lv.liveEntities = list
+    local target, plan = Pilot.target(lv, pa.x), 0
+    if lv.mud and not who.catchGas then plan, target = Pilot.plan(lv, pa, target) end
+    -- (WANT=gas: va a buscar la burbuja más cercana por delante)
+    if who.catchGas and not pa.gasBubble then
+        for _, e in ipairs(list) do
+            if e.def.name == 'gasbubble' and e.state == 'rise' and math.abs(e.x - pa.x) < 300 then
+                target, plan = e.y - 10, e.x > pa.x + 20 and 1 or (e.x < pa.x - 20 and -1 or 0); break
+            end
+        end
+    end
+    local flap, left, right = Pilot.buttons(lv, pa, who.pt, target, plan)
+    -- (el ataque: con carga, cada 2 s)
+    local special = false
+    if (pa.charge or 0) > 0 and who.pt - (who.spT or 0) > 2 then special, who.spT = true, who.pt end
+    return flap, left, right, special
+end
+
+-- ── Los bots: clientes de verdad, sin dibujar ───────────────────────────────────────────────────────────────
+local bots, roomId, t, st = {}, nil, 0, nil
+local MUTE = setmetatable({}, { __index = function() return function() end end })
+local function newBot(i)
+    local b = { i = i, seq = 0, acc = 0, errs = 0, maxErr = 0, picks = {}, sawBurst = 0, fired = 0 }
+    b.c = sock.newClient('localhost', PORT, P.CHANNELS)
+    b.c:setSerialization(bitser.dumps, bitser.loads)
+    b.c:on('login_success', function(d) b.logged, b.id = true, d.id end)
+    b.c:on('game_init', function(d)
+        local Level, Predictor = require 'src/world/level/Level', require 'src/network/Predictor'
+        b.level = Level.fromData(json.decode(d.level), d.difficulty)
+        b.level.predicted, b.level.canBreak, b.level.disableOxySpawn = true, false, true
+        b.pa = real:new(0, 0)
+        b.pa.flight = true
+        P.applyOwnState(d.own, b.pa)
+        b.pred = Predictor.new(b.pa, b.level)
+        b.idx = d.idx
+        b.c:send('level_loaded', {})
+    end)
+    b.c:on('round_start', function(d) b.start = d.start end)
+    b.c:on('ev', function(d) late(function()
+        for _, ev in ipairs(d.list or {}) do
+            if ev.type == 'burst' and ev.playerId ~= b.id then b.sawBurst = b.sawBurst + 1 end
+            if ev.type == 'pickup' and ev.playerId == b.id and ev.own then b.picks[ev.own] = true end
+            if ev.type == 'finish' and ev.playerId == b.id then b.finished = true end
+        end
+    end) end)
+    b.c:on('s', function(s)
+        if rng:random() < LOSS then return end
+        late(function()
+            if not b.pred or (b.lastT and s.t <= b.lastT) then return end
+            b.lastT = s.t
+            b.clock, b.clockAt = s.t, love.timer.getTime()
+            require('src/world/systems/AutoScroll').netApply(b.level, s.sc, LAG * 2, nil, b.pred, s.a)
+            if s.a and s.o then
+                local was = b.pa.dying
+                b.pred:reconcile(s.a, s.o, s.bs)
+                if not was and not b.pa.dying and b.pred.lastError > b.maxErr then b.maxErr = b.pred.lastError end
+            end
+        end)
+    end)
+    b.c:connect()
+    return b
+end
+local function botStep(b, dt)
+    b.c:update()
+    if not b.hello and b.c:isConnected() then b.hello = true; b.c:send('hello', { v = P.VERSION, name = 'Bot' .. b.i }) end
+    if b.logged and roomId and not b.joined then b.joined = true; b.c:send('join_room', { id = roomId }); b.readyAt = t + 0.8 end
+    if b.readyAt and t > b.readyAt then b.readyAt = nil; b.ready = true; b.c:send('set_ready', { ready = true }) end
+    if not (b.pred and b.start and b.clock) or b.finished then return end
+    require('src/world/systems/AutoScroll').clientUpdate(b.level, dt)
+    b.acc = math.min(b.acc + dt, 0.1)
+    if b.acc < P.TICK_DT then return end                    -- (un paquete por paso: más, y el servidor lo echa)
+    while b.acc >= P.TICK_DT do
+        b.acc = b.acc - P.TICK_DT
+        local now = b.clock + (love.timer.getTime() - b.clockAt + LAG * 2) / P.TICK_DT
+        local flap, l, r, sp = decide(b, b.pa, b.level, nil, P.TICK_DT)
+        local rs = Sound
+        Sound = MUTE
+        b.pred:tick(P.encodeInput(l, r, false, false, flap, false, false, false, false, false, sp), now < b.start)
+        Sound = rs
+    end
+    local first, list = b.pred:unacked(P.INPUT_REDUNDANCY)
+    if #list > 0 and rng:random() >= LOSS then
+        local msg = copyMsg({ s = first, b = list })
+        late(function() b.c:setSendChannel(P.CH_STATE); b.c:setSendMode('unreliable'); b.c:send('in', msg)
+            b.c:setSendChannel(P.CH_RELIABLE); b.c:setSendMode('reliable') end)
+    end
+end
+
+-- ── El cliente real ─────────────────────────────────────────────────────────────────────────────────────────
+local me = { errs = 0, big = {}, maxErr = 0, picks = {}, fired = 0, bursts = 0, gas = 0, catchGas = (env('WANT') or ''):find('gas') ~= nil }
+local stub = P.newInputStub()
+local function watchPredictor(pr)
+    local rec = pr.reconcile
+    pr.reconcile = function(self, a, o, bs)
+        local pa = self.pa
+        local dying, gas0, hp0 = pa.dying, pa.gasBubble, pa.hp
+        local r = rec(self, a, o, bs)
+        if r and not dying and not pa.dying then
+            me.n = (me.n or 0) + 1
+            local e, why = self.lastError, nil
+            if pa.gasBubble ~= gas0 then why = 'gas' elseif pa.hp ~= hp0 then why = 'golpe' end
+            if e > 2 and env('LOG') then print(('  corrección %.1f px en x=%d (%s) vx=%d vy=%d'):format(e, pa.x, why or 'nada', pa.vx, pa.vy)) end
+            if why == 'gas' then me.gasErr = math.max(me.gasErr or 0, e)
+            elseif why == nil then
+                if e > 2 then me.errs = me.errs + 1 end
+                me.maxErr = math.max(me.maxErr, e)
+            end
+        end
+        return r
+    end
+end
+function love.load()
+    love.graphics.setDefaultFilter('nearest', 'nearest')
+    lovesize.set(1280, 720)
+    FONT_SMALL = love.graphics.newFont('assets/fonts/PressStart2P.ttf', 10)
+    FONT_MED   = love.graphics.newFont('assets/fonts/PressStart2P.ttf', 16)
+    FONT_BIG   = love.graphics.newFont('assets/fonts/PressStart2P.ttf', 28)
+    Input.load(); Sound.load(); love.audio.setVolume(0)
+    if env('CASE') == 'estado' then
+        caseEstado()
+        print(fails == 0 and 'TODO OK' or ('FALLAN ' .. fails)); love.event.quit(fails == 0 and 0 or 1); return
+    end
+    caseEstado()
+    Pilot = require 'src/ai/FlappyPilot'
+    require('src/flappy/Campaign').debugOpen = true
+    local Done = { new = function() return setmetatable({}, { __index = { enter = function() end,
+        update = function() end, render = function() end, exit = function() end } }) end }
+    gStateMachine = StateMachine:new({ online_adventure = function() return OnlineAdventureState:new() end,
+                                       online_results = Done.new, online_room = Done.new })
+    NC:on('login_success', function() NC:send('create_room', { name = 'Vuelo', maxPlayers = 8 }) end)
+    NC:on('room_error', function(d) error('room_error ' .. tostring(d.key) .. ' ' .. tostring(d.msg)) end)
+    local first = true
+    NC:on('room_update', function(d)
+        if not st and d.state == 'IN_GAME' then
+            if d.level ~= LEVEL then error('se juega otro nivel: ' .. tostring(d.level)) end
+            gStateMachine:change('online_adventure', { room = d }); st = gStateMachine:_top()
+        end
+        if first then first = false
+            NC:send('set_mode', { mode = 'race', level = LEVEL }); roomId = d.id end
+    end)
+    NC:connect('localhost', PORT, 'Prueba')
+    local fire, sendState = NC._fire, NC.sendState
+    NC._fire = function(self, ev, data)
+        if ev == 's' and rng:random() < LOSS then return end
+        if ev == 'ev' and type(data) == 'table' then
+            for _, x in ipairs(data.list or {}) do
+                if x.type == 'pickup' and x.playerId == NC.myId and x.own then me.picks[x.own] = true end
+                if x.type == 'finish' and x.playerId == NC.myId then me.finished = true end
+                if x.type == 'burst' and x.playerId == NC.myId then me.srvFired = (me.srvFired or 0) + 1 end
+                if x.type == 'burst' and x.playerId ~= NC.myId then me.bursts = me.bursts + 1 end
+            end
+        end
+        late(function() fire(self, ev, data) end)
+    end
+    NC.sendState = function(self, ev, data)
+        if rng:random() < LOSS then return end
+        local c = copyMsg(data)
+        late(function() sendState(self, ev, c) end)
+    end
+    if LAG > 0 then NC.getPing = function() return LAG * 2000 end end        -- (el ping de verdad no ve la cola)
+    for i = 1, NB do bots[i] = newBot(i) end
+end
+
+local function finish()
+    local want = env('WANT') or 'finish'
+    local function w(k) return (',' .. want .. ','):find(',' .. k .. ',', 1, true) end
+    local n, worst, done, saw = 0, 0, 0, 0
+    for _, b in ipairs(bots) do
+        worst = math.max(worst, b.maxErr); saw = saw + b.sawBurst
+        if b.finished then done = done + 1 end
+    end
+    check((me.n or 0) > 200, 'juega', ('%d fotos reconciliadas en %.0f s'):format(me.n or 0, t))
+    check(me.maxErr <= ERR, 'prediccion', ('cliente real: %d correcciones de más de 2 px, la mayor %.1f px (límite %d); bots, la mayor %.1f'):format(me.errs, me.maxErr, ERR, worst))
+    -- (pegado al borde de la ventana, una ventana mal puesta se nota poco pero en CADA foto: de 8 a 390 por vuelo)
+    check(me.errs <= 20, 'prediccion_seguida', ('%d correcciones de más de 2 px (límite 20)'):format(me.errs))
+    if w('charge') then
+        local c = 0
+        for _ in pairs(me.picks) do c = c + 1 end
+        check(c >= 2 and (me.maxCharge or 0) >= 1, 'carga', ('recogidas %d, la mayor carga que vio el jugador %d'):format(c, me.maxCharge or 0))
+    end
+    if w('burst') then
+        check(me.fired >= 1 and me.fired == (me.srvFired or 0) and (me.dup or 0) == 0, 'rafaga', ('las suyas: %d vistas, %d en el servidor, %d repetidas'):format(me.fired, me.srvFired or 0, me.dup or 0))
+        check(saw >= 1 and me.bursts >= 1 and (me.remoteDrawn or 0) >= 1, 'rafaga_otros', ('los bots ven %d, el cliente recibe %d y dibuja %d'):format(saw, me.bursts, me.remoteDrawn or 0))
+    end
+    if w('copies') then
+        local both = 0
+        for i in pairs(me.picks) do for _, b in ipairs(bots) do if b.picks[i] then both = both + 1; break end end end
+        check(both >= 1, 'copias', ('objetos que cogieron el cliente Y un bot: %d'):format(both))
+        check((me.ghost or 0) == 0, 'copias_dibujo', ('objeto ya cogido que se sigue viendo: %d fotogramas; sin coger y que no se ve: %d'):format(me.ghost or 0, me.lost or 0))
+        check((me.lost or 0) == 0, 'copias_ajenas', 'lo que solo cogió otro sigue ahí para mí')
+    end
+    -- (quien vuelve a entrar: lo que ya había cogido no le sale otra vez — game_init `got` —)
+    do
+        local i, er
+        for k, e in pairs(st.enemyRenderers) do if e.perPlayer then i, er = k, e break end end
+        if er then
+            er.state, er.alive = 'idle', true
+            st:_flightInit({ got = { i } }); st:_updateFlight(0)
+            check(er.alive == false, 'vuelve_a_entrar', 'lo que ya cogió no se ve')
+        end
+    end
+    if w('gas') then
+        check(me.gas > 10, 'gas', ('%d fotogramas en la burbuja; salió=%s; la corrección al cogerlo %.1f px; la burbuja se dibujó a %.0f px del monstruo como mucho'):format(me.gas, tostring(me.gasOut), me.gasErr or 0, me.gasOff or 0))
+        check(me.gasOut, 'gas_sale', 'machacando sale')
+        check((me.gasOff or 0) <= 24, 'gas_dibujo', 'la burbuja va con el monstruo')
+    end
+    if w('finish') then check(me.finished and done == NB, 'meta', ('el cliente %s, bots en la meta %d de %d'):format(me.finished and 'llegó' or 'NO llegó', done, NB)) end
+    print(fails == 0 and 'TODO OK' or ('FALLAN ' .. fails))
+    love.event.quit(fails == 0 and 0 or 1)
+end
+
+local acc = 0
+function love.update(dt)
+    if env('CASE') == 'estado' then return end
+    t = t + dt
+    Timer.update(dt); Sound.update(dt); NC:update(dt)
+    local now, i = love.timer.getTime(), 1
+    while i <= #netQ do if netQ[i].at <= now then table.remove(netQ, i).fn() else i = i + 1 end end
+    for _, b in ipairs(bots) do botStep(b, dt) end
+    if not me.startAt then
+        local all = #bots > 0 or roomId ~= nil
+        for _, b in ipairs(bots) do all = all and b.ready end
+        if all and roomId then NC:send('set_ready', { ready = true }); me.startAt = t + 0.8 end
+    elseif me.startAt > 0 and t > me.startAt then me.startAt = -1; NC:send('start_game', {}) end
+
+    if st and st.localPaInit then
+        local pa = st.localPa
+        if st.predictor and not me.watched then me.watched = true; watchPredictor(st.predictor) end
+        acc = math.min(acc + dt, 0.1)
+        while acc >= 1 / 60 do
+            acc = acc - 1 / 60
+            local flap, l, r, sp = decide(me, pa, st.level, st.enemyRenderers, 1 / 60)
+            local s = stub.state
+            s.left, s.right = l, r
+            if flap then s.jump_pressed = true end
+            if sp then s.special_pressed = true end
+        end
+        Input = setmetatable({ pressed = stub.pressed, down = stub.down }, { __index = package.loaded['input'] })
+    end
+    if gStateMachine:_top() then gStateMachine:update(dt) end
+    Input = package.loaded['input']
+
+    if st and st.localPaInit and not st.showGameOver then
+        local pa = st.localPa
+        me.maxCharge = math.max(me.maxCharge or 0, pa.charge or 0)
+        -- (las ráfagas propias: cada una con su número de input, una vez)
+        me.seen, me.objs = me.seen or {}, me.objs or {}
+        for _, b in ipairs(pa.bursts or {}) do
+            if not me.objs[b] then
+                me.objs[b] = true
+                me.fired = me.fired + 1
+                if b.seq and me.seen[b.seq] then me.dup = (me.dup or 0) + 1 end
+                me.seen[b.seq or b] = true
+            end
+        end
+        if #(st.remoteBursts or {}) > 0 then me.remoteDrawn = (me.remoteDrawn or 0) + 1 end
+        if pa.gasBubble then
+            me.gas = me.gas + 1
+            local g = pa.gasBubble
+            if g.state == 'carry' then me.gasOff = math.max(me.gasOff or 0, math.abs((g.drawX or g.x) - st.renderX), math.abs((g.drawY or g.y) - 10 - st.renderY)) end
+        elseif me.gas > 0 and not pa.dying then me.gasOut = true end
+        for idx, er in pairs(st.enemyRenderers) do
+            local own = er.def.pickup and (er.def.pickup.charge or er.def.pickup.heal)
+            if own then
+                me.at = me.at or {}
+                if me.picks[idx] and not me.at[idx] then me.at[idx] = t end
+                local seen = er.alive and er.state ~= 'dead'
+                if me.at[idx] and t > me.at[idx] + 0.6 + LAG * 2 and er.alive then me.ghost = (me.ghost or 0) + 1 end
+                if not me.picks[idx] and not seen then me.lost = (me.lost or 0) + 1 end
+            end
+        end
+    end
+    local over = st and st.showGameOver
+    if over and not me.overAt then me.overAt = t end
+    if t > 20 and not (st and st.localPaInit) and not me.fin then me.fin = true; check(false, 'empieza', 'la partida no llegó a empezar'); love.event.quit(1); return end
+    if (me.overAt and t > me.overAt + 0.5) or t > SECS then if not me.fin then me.fin = true; finish() end end
+end
+function love.draw()
+    if env('CASE') == 'estado' then return end
+    lovesize.begin()
+    if gStateMachine:_top() then gStateMachine:render() end
+    lovesize.finish()
+    if env('SHOT') and st and st.localPaInit and not st.showGameOver then
+        me.shots = me.shots or 0
+        if t > (me.nextShot or 0) and st.levelTime > 1 then me.nextShot = t + 2; me.shots = me.shots + 1
+            love.graphics.captureScreenshot('flappy_' .. me.shots .. '.png') end
+    end
+end

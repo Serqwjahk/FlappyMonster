@@ -47,7 +47,7 @@ local MSG_RATE        = 120   -- mensajes/s sostenidos por conexión
 local MSG_BURST       = 240   -- ráfaga máxima
 local FLOOD_LIMIT     = 300   -- mensajes descartados (ventana de 10 s) antes de expulsar
 local INVALID_LIMIT   = 10    -- paquetes malformados antes de expulsar
-local MAX_CONN_PER_IP = 4
+local MAX_CONN_PER_IP = tonumber(os.getenv('FM_TEST_CONN')) or 4      -- (FM_TEST_CONN: solo los arneses — una sala llena desde un solo equipo —)
 local HELLO_TIMEOUT   = 6     -- s para identificarse tras conectar
 local UPDATE_IDLE     = 20    -- s sin pedir nada un cliente que se actualiza (ver updates.lua)
 local JOIN_FAIL_MAX   = 5     -- contraseñas erróneas antes de bloqueo temporal
@@ -312,6 +312,14 @@ function love.load()
         if S.currentSim then
             S.pushEvent(S.currentSim, { type='fx', kind=kind, x=round(x), y=round(y), playerId=S.soundOwner })
         end
+    end
+    -- Las RÁFAGAS del ataque especial (niveles Flappy): cada cliente mueve las de los demás con lo que dice el evento; dónde se
+    -- paran al dar en algo lo decide el servidor
+    S.PlayerAdventure.onBurst = function(pa, b)
+        if S.currentSim then S.pushEvent(S.currentSim, { type='burst', playerId=pa.netId, s=b.seq, x=round(b.x), y=round(b.y), dir=b.dir, power=b.power }) end
+    end
+    S.PlayerAdventure.onBurstEnd = function(pa, b)
+        if S.currentSim then S.pushEvent(S.currentSim, { type='burst_end', playerId=pa.netId, s=b.seq }) end
     end
     S.Entities        = require 'src/world/entities/Entities'
     S.BossZones       = require 'src/world/systems/BossZones'

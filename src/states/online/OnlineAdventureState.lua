@@ -403,12 +403,13 @@ function OnlineAdventureState:_collectInput()
     if Input.pressed('jump')   then self.pendingJump   = true end
     if Input.pressed('crouch') then self.pendingCrouch = true end
     if Input.pressed('light')  then self.pendingLight  = true end
+    if self.level.flappy and Input.pressed('special') then self.pendingSpecial = true end
     if grabP                   then self.pendingGrab   = true end
 end
 
 function OnlineAdventureState:_clearInput()
     self.inputState = { left=false, right=false, jump=false, crouch=false }
-    self.pendingJump, self.pendingCrouch = false, false
+    self.pendingJump, self.pendingCrouch, self.pendingSpecial = false, false, false
 end
 
 -- Envía los inputs no confirmados (redundancia contra pérdida de paquetes).
@@ -538,7 +539,7 @@ function OnlineAdventureState:update(dt)
     self.pingIcon:update(dt, NC:getPing(), age, NC.connected ~= false)
     -- Controles táctiles (móvil): cruceta + salto en píxeles de pantalla
     TouchControls.update(not self.showPause and not RhythmDuel.playing() and not self.showGameOver and not (self.ownData and self.ownData.isSpectator),
-                         self.level and self.level.dark, true)          -- (true: el botón de CORRER)
+                         self.level and (self.level.flappy and 'special' or self.level.dark), not (self.level and self.level.flappy))   -- (el último: el botón de CORRER)
     -- ── Game Over ─────────────────────────────────────────────────────────────
     if self.showGameOver then
         self.gameOverTimer = self.gameOverTimer + dt
@@ -667,6 +668,7 @@ function OnlineAdventureState:update(dt)
         self:_updatePendingEvents(dt)
     end
     for _, rp in pairs(self.remotePlayers) do rp:update(dt) end
+    if self.level.flappy then self:_updateFlight(dt) end
 
     -- Bloques invisibles: se ven si los toca el jugador propio o uno remoto
     local boxes = {}
@@ -746,7 +748,8 @@ function OnlineAdventureState:update(dt)
             local s = self.inputState
             local bits = Protocol.encodeInput(s.left, s.right, s.jump, s.crouch,
                                               self.pendingJump, self.pendingCrouch, self.pendingLight, self.pendingGrab, s.run,
-                                              s.reading)
+                                              s.reading, self.pendingSpecial)
+            self.pendingSpecial = false
             self.pendingJump, self.pendingCrouch, self.pendingLight, self.pendingGrab = false, false, false, false
             local held = self:_startFrozenAhead()                -- (cuenta atrás: el servidor aún no lo mueve)
             self.predictor:tick(bits, held)
@@ -763,6 +766,8 @@ function OnlineAdventureState:update(dt)
         self.predictor:decay(dt)
         self.renderX, self.renderY = self.predictor:renderPos(self.simAccum / TICK_DT)
         Carry.clientFollow(self.enemyRenderers, self.myIdx, self.renderX, self.renderY)   -- (lo que llevo, conmigo)
+        local gas = self.localPa.gasBubble
+        if gas and gas.clientCarry then gas:clientCarry(self.renderX, self.renderY) end   -- (lo que me lleva, también)
     end
 
     -- ── Música: el respawn ocurre en el servidor (aquí solo llega la posición
@@ -978,6 +983,7 @@ P.INTRO_DUR = INTRO_DUR; P.BANNER_DUR = BANNER_DUR
 require('src/states/online/OnlineAdventureNet')(OnlineAdventureState, P)
 require('src/states/online/OnlineAdventureRender')(OnlineAdventureState, P)
 require('src/states/online/OnlineAdventureHud')(OnlineAdventureState, P)
+require('src/states/online/OnlineFlight')(OnlineAdventureState, P)
 loadAssets = P.loadAssets
 
 return OnlineAdventureState
