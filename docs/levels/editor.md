@@ -136,6 +136,17 @@ Saving (0.5.10, review): "Guardar como" with the name of an EXISTING level warns
 saying "Guardado"). Closing the window with unsaved changes warns in edit AND playtest mode, and the "close again"
 only counts for 5 s. Harness `editor_open` (`guardar`).
 
+## Puzzle rooms (0.6.61)
+
+Palette → Mecanismos → **Sala de puzle** (kind `room`, list `rooms`): drag to create it, a click = one screen (20×11). Blue
+frame; the arrow is its ENTRY: with the room selected, drag it ("Entrada automática" puts it on the first firm cell from the
+left). The corner resizes it. Moving, copying or growing the level takes the entry along; a copy gets its own number.
+Boss zones and puzzle rooms are both AREAS: `Things.AREAS` in `EditorThings.lua` (size of a click, smallest size, colour,
+texts); a new kind of area = one entry there + its `K.<kind>`, its list in the model and its inspector.
+Warnings (`Model:validateRooms`): overlapping rooms, an entry where one cannot stand, a reset button or a Crusher outside
+every room, a room without a button, a connection between two rooms, a boss or a flood inside. What rooms are:
+[puzzle-rooms](../gameplay/puzzle-rooms.md). Test: `editor_open ROOMS=1`.
+
 ## Background plane (0.5.87)
 
 The level has a second plane of blocks and decorations behind everything ([art/background-plane](../art/background-plane.md)).

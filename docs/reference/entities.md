@@ -98,7 +98,8 @@ and the network use; **Label** is the (Spanish) name in the editor. Own props = 
 | `bubbles_up` | Burbujas arriba | `types/mechanisms/bubbles.lua` |  | `width`: int = 1 · `power`: number = 1 |
 | `cablecar` | Teleférico | `types/mechanisms/cablecar.lua` |  | `path`: points = … · `mode`: enum = pingpong · `speed`: number = 2 · `cabins`: int = 1 · `stops`: number = 0 · `onWeight`: bool = false · `back`: bool = true |
 | `conveyor` | Cinta transportadora | `types/mechanisms/conveyor.lua` | activatable | `corner`: point = … · `kind`: enum = auto · `dir`: enum = 1 · `speed`: number = 128 |
-| `crackwall` | Muro agrietado | `types/mechanisms/crackwall.lua` |  | `breakBy`: enum = special · `minCharge`: int = 2 · `rows`: int = 3 |
+| `crackwall` | Muro agrietado | `types/mechanisms/crackwall.lua` |  | `breakBy`: enum = special · `minCharge`: int = 2 · `rows`: int = 3 · `cols`: int = 1 |
+| `crusher` | Aplastador | `types/mechanisms/crusher.lua` | activatable | `dir`: enum = right |
 | `dispenser` | Tubería dispensadora | `types/mechanisms/dispenser.lua` |  | `item`: enum = smallbox · `every`: number = 3 · `first`: number = 1 · `max`: int = 3 · `life`: number = 0 · `iceW`: int = 2 |
 | `door` | Puerta | `types/mechanisms/door.lua` | activatable | `height`: int = 3 · `width`: int = 1 · `dir`: enum = up · `source`: enum = switch · `need`: int = 0 · `trigger`: enum = any · `zone`: int = 0 · `stay`: bool = true · `closeAfter`: number = 0 · `soloClose`: number = 0 · `openTime`: number = 0.8 |
 | `echobell` | Campana del Eco | `types/mechanisms/echobell.lua` |  | `time`: number = 20 |
@@ -111,6 +112,7 @@ and the network use; **Label** is the (Spanish) name in the editor. Own props = 
 | `mirror_shadow` | Sombra del monstruo | `types/mechanisms/mirror_shadow.lua` | diesWithBlock | `range`: number = 6 |
 | `phaseblock` | Bloques de fase | `types/mechanisms/phaseblock.lua` |  | `corner`: point = … · `phase`: int = 3 · `zone`: int = 0 · `hiddenAs`: enum = empty |
 | `pointarea` | Zona de puntos | `types/mechanisms/pointarea.lua` |  | `corner`: point = … · `points`: int = 1 · `interval`: number = 1 · `contested`: bool = false · `ride`: bool = false |
+| `roomreset` | Botón de reinicio de sala | `types/mechanisms/roomreset.lua` |  |  |
 | `scale` | Balanza | `types/mechanisms/scale.lua` |  | `span`: number = 5 · `drop`: number = 4 · `travel`: number = 2.5 · `power`: number = 1 |
 | `timerswitch` | Botón temporizador | `types/mechanisms/timerswitch.lua` |  | `time`: number = 10 · `respawn`: number = 5 |
 | `trampoline` | Trampolín (arriba) | `types/mechanisms/trampoline.lua` | variant of `trampoline` | `power`: number = 1.75 · `cooldown`: number = 0.6 · `skin`: enum = auto |

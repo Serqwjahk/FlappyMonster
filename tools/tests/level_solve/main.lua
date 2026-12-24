@@ -4,6 +4,9 @@
 -- enemigos y trampolines: solo terreno (pinchos, agua y aire sí cuentan).
 -- PUERTAS (`door`): cerradas son sólidas como en el juego; DOORS=1,3 = abiertas las de esos id, DOORS=all = todas
 -- (el resolvedor no pulsa Activadores: así se prueba qué puertas hacen falta).
+-- MUROS AGRIETADOS que se embisten y APLASTADORES (salas de puzle): sólidos donde se colocaron. RAM=1 = los muros ya rotos;
+-- CRUSHERS=col,fila;col,fila;… = dónde acaba cada Aplastador, en el orden del nivel (el resolvedor no los mueve: la solución
+-- de cada sala la prueba puzzle_rules). EXPECT=no: se espera que NO se llegue (sale bien si no llega).
 -- CORRER (0.5.190): el resolvedor corre siempre y, si no llega, repite andando; WALK=1 solo anda (andar es ×0,9: así se
 -- ve qué niveles necesitan correr).
 -- AL COMPÁS (0.5.225, niveles con reloj de compás: Bloques Beep, plataforma metrónomo, pinchos de palmas, trampolín de
@@ -142,6 +145,16 @@ local function solve(path)
         end
     end
     -- lo que va al compás (instancias de verdad; su estado sale del reloj)
+    local ends = {}
+    for c, r in (os.getenv('CRUSHERS') or ''):gmatch('(%d+),(%d+)') do ends[#ends + 1] = { tonumber(c), tonumber(r) } end
+    for _, pl in ipairs(level.entities) do
+        if pl.type == 'crusher' then
+            local at = table.remove(ends, 1)
+            doors[#doors + 1] = Entities.create({ type = 'crusher', col = at and at[1] or pl.col, row = at and at[2] or pl.row, props = pl.props })
+        elseif pl.type == 'crackwall' and (pl.props or {}).breakBy == 'ram' and not os.getenv('RAM') then
+            doors[#doors + 1] = Entities.create(pl)
+        end
+    end
     local beatEnts, claps, springs = {}, {}, {}
     if level.beat then
         for _, pl in ipairs(level.entities) do
@@ -528,6 +541,10 @@ function love.load(arg)
         end
         if ok then print(('OK    %-40s → %s en %d acciones (%.1fs)'):format(f, kind, n, love.timer.getTime() - t0))
         else bad = bad + 1; print(('FALLA %-40s → %s; columna más lejana %s, %s estados'):format(f, kind, tostring(n), tostring(q))) end
+    end
+    if os.getenv('EXPECT') == 'no' then
+        bad = #files - bad                               -- (los que SÍ llegan son los malos)
+        print(bad == 0 and 'TODO OK (no se llega, como se esperaba)' or 'HAY FALLOS: se llega y no se debería')
     end
     love.event.quit(bad > 0 and 1 or 0)
 end

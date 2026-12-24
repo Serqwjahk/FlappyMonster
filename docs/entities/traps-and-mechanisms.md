@@ -215,12 +215,20 @@ time-trial ghost) does everything again from there while the player plays on.
 
 The Flappy cracked wall ([flappy-campaign](../gameplay/flappy-campaign.md)) also works in Adventure (category Mecanismos).
 Prop `breakBy`: `special` (Flappy: the special attack with `minCharge`) or `ram`: **only something charging into it breaks
-it** (base rule `Entity:ramInto(level, dir, ahead)`, called by the Beetle's charge and by the data `ram` behaviour: whatever
+it** (base rule `Entity:ramInto(level, dir, ahead, axis)`, `axis = 'y'` = up or down, called by the Beetle's charge and by the data `ram` behaviour: whatever
 is just ahead and has `onRam(by)` hears it). Jumps, stomps, ground pounds, bombs and the special attack do nothing; the one
-that charges goes on through. Solid like the door, `rows` tiles up from its cell. Art: `assets/images/world/crackwall_temple.png`
+that charges goes on through. Solid like the door, `rows` tiles up from its cell and `cols` to the right (1 by default, 0.6.61).
+Art: `assets/images/world/crackwall_temple.png`, and `crackwall_temple_h.png` when it is wider than tall
 (16x48: top, middle repeated, bottom; `tools/art/world/make_crackwall_temple.py`). Online: intact = at rest (not sent);
 broken travels as its state. Used in the Temple of Weights ([progression-ideas § 6](../design/progression-ideas.md)).
+Also broken by the Crusher ([puzzle-rooms](../gameplay/puzzle-rooms.md)); harness `puzzle_rules`: `muro_*` (four sides, width).
 Harness `mechanics`: `muro_embestida` (the rule), `templo_muros` (both walls of the temple, each broken by its Beetle).
+
+## Crusher and reset button (0.6.61)
+
+`crusher` ("Aplastador") and `roomreset` ("Botón de reinicio"), category Mecanismos: a cube pushed tile by tile and
+launched by its Activator, and the post that puts its room back. Rules, states and how to build a level with them:
+[puzzle-rooms](../gameplay/puzzle-rooms.md).
 
 ## Scale, Blizzard and Geyser (0.5.68)
 

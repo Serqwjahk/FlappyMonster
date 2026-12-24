@@ -1,7 +1,5 @@
 # Puzzle rooms, step 1: rooms, reset and the Crusher — Implementation Plan
 
-<!-- project_check: future-paths (this plan names files that do not exist yet) -->
-
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans
 > to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -280,7 +278,7 @@ right) and `tools/tests/puzzle_rules/`; add `puzzle_rules` to `tools/tests/batte
 | Stone | col 17 rows 2-6; cols 17-23 rows 10-11; col 23 rows 2-7; (13, 8) | cols 27-28 row 5; (34, 9), (34, 10); col 40 rows 2-7; cols 40-46 row 11; col 46 rows 2-8 | cols 47-56 and 60-63 row 6; cols 49-53 rows 7 and 9; (49, 8); col 64 rows 2-6; cols 64-69 rows 10-11 |
 | X | col 17 rows 7-9 | col 40 rows 8-10 | cols 57-59 row 6; col 64 rows 7-9 |
 | Platforms | none | cols 24-26 row 9; cols 24-26 row 7 | cols 60-61 row 10; cols 55-56 row 8 |
-| Solution | bump ×1, launch | right ×1 (×2 also works), pound ×4, launch | launch B, climb through the hole, launch A |
+| Solution | bump ×1 (needs the double jump), launch | right ×1 (×2 also works), pound ×4, launch | launch B, climb through the hole, launch A |
 | Crusher ends at | (22, 7) | (45, 8) | B (58, 2); A (69, 8) |
 
 The goal is column 66, rows 7-9. One important sign per room, on the entry's side, that looks at the wall and does not

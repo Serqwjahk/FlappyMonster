@@ -1,0 +1,87 @@
+# Puzzle rooms: the Crusher and the room reset
+
+Levels made of ROOMS that are solved by placing objects and setting them off. Each room can be put back as it was at the
+start without touching the others. Single player only. Design, with what is still to come (the waiting Gummy, plates, the
+secret levels): [puzzle-rooms](../design/puzzle-rooms.md). This page describes what is built (step 1, 0.6.61).
+
+To play it: Free Play → "Prueba: el Aplastador" / "Test: the Crusher" (`assets/levels/prueba_aplastador.json`).
+
+## Files
+
+| File | Role |
+|---|---|
+| `src/world/systems/Rooms.lua` | the rooms: data, who is in which, what they were like at the start, the reset. No drawing, no sound |
+| `src/world/entities/types/mechanisms/crusher.lua` | the Crusher (`crusher`, "Aplastador") |
+| `src/world/entities/types/mechanisms/roomreset.lua` | the reset button (`roomreset`, "Botón de reinicio") |
+| `src/world/entities/types/mechanisms/crackwall.lua` | the cracked wall with `breakBy = ram` ([traps-and-mechanisms](../entities/traps-and-mechanisms.md#cracked-wall-in-adventure-crackwall-breakby--ram-05323)) |
+| `src/states/adventure/AdventureState.lua` | `canResetRoom`, `resetRoom`: UP at the button, the pause option, the transition |
+| `src/ui/RoomWipe.lua` | the transition: two walls of Crushers close over the screen (0.4 s), the room is restored behind them (0.2 s), they open (0.4 s) |
+| `src/player/PlayerCollision.lua` | generic hook `onHeadBump(pa, level)`: a solid body is told that a player bumped it from below |
+| `tools/art/world/make_crusher.py` · `tools/sounds/crusher.py` | art (Crusher, button, transition) and sounds |
+
+## Rooms
+
+- **Data:** level key `rooms`: `[{ id, col, row, w, h, entry: [col, row] }]`, in cells. Without `entry`, the first cell from
+  the left where one can stand.
+- **Entering** a room (the player's centre) makes its entry the respawn point and forgets the active checkpoint. Dying does
+  NOT reset the room. The whole room the player is in stays awake, however big it is.
+- **The reset** (`Rooms.reset`): every cell goes back to its value at the start and every object placed in the room is
+  CREATED AGAIN from its placement, so nothing old is left (routes, waits, what it carried). An object belongs to the room
+  it was PLACED in, wherever it is now: a box carried to the next room comes back. What was born during the game inside the
+  room (shots, pieces) goes. Every player in the room appears at the entry, freed from whatever held them.
+- **What does not come back:** picked-up stars and lives, checkpoints. A beaten enemy returns marked `counted`: it gives no
+  points and no kill again. The stars of a Timer button score once per cell in a room; a running Timer button ends.
+- **It is free:** no life, no lost progress. The clock stops during the transition and input is ignored.
+- **How the player asks for it:** UP next to the button (its tag shows the icon and the button to press; not while carrying
+  something, because UP throws it) or "Reiniciar sala" in the pause, which only appears inside a room.
+- Bosses and floods are not restored: the editor warns.
+
+## The Crusher
+
+A one-tile cube with no physics (no gravity, wind or belts). Always exactly on a cell when it rests.
+
+| What | Rule |
+|---|---|
+| Head bump from below | up one tile |
+| Ground pound on top | down one tile, with the player riding it |
+| Walking against its side for 0.2 s, on the ground | one tile sideways; keep pushing for one more every time |
+| Its Activator changes (ON or OFF) | angry 0.4 s, then charges at 900 px/s towards its arrow |
+
+- **Pushed**, it crosses one-way platforms; it is stopped by anything solid, another Crusher, the edge of its room, and a
+  player or an enemy standing in that cell. If it does not fit it shakes and thuds.
+- **Charging**, it breaks cracked walls (`Entity:ramInto`) and breakable blocks (not blast-only rock) and goes on until
+  something solid stops it. It is not solid: it takes 1 from each player it touches, once, and flings enemies.
+- **It never crushes anybody:** if it stops on top of a player it waits (state `settle`), not solid, until they leave.
+- Two under the same feet or over the same head: only the one under the player's centre moves.
+- States: `rest` → `slide` → `rest`; `rest` → `angry` → `charge` → `settle` → `rest`. Props: `dir`, `id` (links, tool Conectar).
+
+## Server / online
+
+These levels are not offered online: `modes: []`. The reset only exists in single player. The new types raise
+`Protocol.VERSION` to 205 anyway (a level list is shared); on an online client the Crusher does not move by itself
+(`level.canBreak`).
+
+## How to make a puzzle level
+
+1. Editor → Mecanismos → **Sala de puzle**: drag (a click = one screen). Drag the arrow to move its entry.
+2. Put a **Botón de reinicio** inside, next to the entry, and the Crushers with their Activators (tool Conectar).
+3. Cracked walls with "Se rompe con" = Embestida, `rows` × `cols` tiles.
+4. Look at Avisos: overlapping rooms, a bad entry, a room without a button, a Crusher or a button outside every room, a
+   connection from one room to another, a boss or flood inside.
+5. Write the solution as a test. `tools/tests/puzzle_rules` has one per room of the test level (`SOLUTION`), run with a real
+   player. `level_solve` does not move objects: `EXPECT=no` proves there is no way round, `RAM=1 CRUSHERS=col,row;…` that the
+   solved room can be crossed.
+
+## Tests
+
+`tools/tests/run.sh puzzle_rules` (rules, reset, button, pause, the three solutions) · `editor_open ROOMS=1` · the two
+`level_solve` lines of `tools/tests/battery.txt`.
+
+## Decisions and history
+
+- The user, 2026-12-24: the reset restores ONLY the room, with a transition; the Crusher is launched by an Activator.
+- UP and not touch: nobody resets a room by jumping onto the button.
+- Objects are created again instead of repaired: `resetToHome` left routes and waits behind.
+- A room is reset, not the attempt: dying keeps the room as it was, so a near miss does not cost the preparation.
+- **To be judged by the user** (nobody has played it yet): the 0.2 s push, the charge speed, whether the arrow is
+  understood, the looks, the sounds (not listened to), the UP prompt on a phone. The prize for the secret levels is open.

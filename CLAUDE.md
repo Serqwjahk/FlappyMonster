@@ -104,7 +104,7 @@ src/player/           PlayerAdventure (+ Collision, Air, GroundPound, Render par
 src/flappy/           Flappy mode objects
 src/network/          Protocol, NetworkClient, Predictor, SnapshotBuffer, Resolver, NameFilter
 src/world/level/      Level (+ Tiles, Water, Render parts), LevelCatalog, SubTiles, SpikeSkins, Lights
-src/world/systems/    AutoScroll, Floods, BossZones, PhaseBlocks, XtraBosses, PointAreas, Noise, Explosions
+src/world/systems/    AutoScroll, Floods, BossZones, Rooms, PhaseBlocks, XtraBosses, PointAreas, Noise, Explosions
 src/world/tiles/      tile + material catalog
 src/world/entities/   Entities (registry) · base/ (Entity, Interactions, Crawler, Boss, DataEnemy…) · types/<category>/ · behaviors/
 src/world/decorations/ · src/world/modes/
@@ -145,6 +145,7 @@ Large files are split into parts that add methods to the same table (`Level`, `P
 | Auto-scroll, spike rain | `docs/gameplay/autoscroll.md` |
 | Pickups, food | `docs/gameplay/pickups.md` |
 | Important signs, switches that show their effect (camera scenes) | `docs/gameplay/showcase.md` |
+| Puzzle rooms: the Crusher, the reset of one room | `docs/gameplay/puzzle-rooms.md` |
 | The Crabby that steals the goal | `docs/gameplay/flag-thief.md` |
 | Free Play · Flappy mode | `docs/gameplay/free-play.md` · `flappy-mode.md` |
 | Entity base system · enemies · traps and mechanisms | `docs/entities/overview.md` · `enemies.md` · `traps-and-mechanisms.md` |

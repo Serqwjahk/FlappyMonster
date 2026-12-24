@@ -1,7 +1,7 @@
 # Puzzle rooms: the Crusher, the waiting Gummy and the room reset (2026-12-24)
 
-**Status: approved by the user (2026-12-24). Nothing is built; step 1 is planned in
-[puzzle-rooms-plan](puzzle-rooms-plan.md).** Chosen by the user: restoring ONLY the room
+**Status: approved by the user (2026-12-24). Step 1 is BUILT (0.6.61: [what it does today](../gameplay/puzzle-rooms.md),
+[its plan](puzzle-rooms-plan.md)) and waits for the user to play it; steps 2-4 are not started.** Chosen by the user: restoring ONLY the room
 (approach A, § 3) and a Gummy that WAITS until a button releases it. What the user said is marked "the user"; what is
 marked **(my call)** is a proposal they can change.
 
@@ -200,7 +200,7 @@ the puzzles lack.
 
 | Step | What | What the user gets |
 |---|---|---|
-| 1 | Rooms, reset, Crusher, cracked wall in 4 directions | a test level with 3 Crusher rooms |
+| 1 — **built, 0.6.61** | Rooms, reset, Crusher, cracked wall in 4 directions | a test level with 3 Crusher rooms |
 | 2 | Waiting Gummy, burrows, plate, pop block, arrow, spikes | a test level with 3 Gummy rooms |
 | 3 | The two Fortress levels, on the map, with secret exit and prize | playable in the story |
 | 4 | Extra objects chosen by the user, and the other 8 islands, one at a time | the rest |

@@ -27,7 +27,8 @@ players lost ("the player does not even know what just happened"). Design and th
 - `src/ui/Showcase.lua` — the scene (camera path, skip, bars and text) and `Showcase.revealPoints` (what an Activator
   shows). Camera and drawing only.
 - `src/world/entities/types/items/hint.lua` — props `important`, `look` (points), `lookTime`; `Hint.readable`,
-  `Hint:showcase`, the tag.
+  `Hint:showcase`, the tag (`HintBubble.drawTag(x, top, a, mark)` in `src/ui/HintBubble.lua`, shared with the reset button
+  of a [puzzle room](puzzle-rooms.md), which passes its icon as `mark`).
 - `src/world/entities/base/EntityTypes.lua` — prop `reveal` for every `activatable` type (and `awake`).
 - `src/world/level/LevelTiles.lua` — `Level:hitTile` notes toggled Activators in `level.toggleLog` (only when a state
   asks for it).

@@ -64,6 +64,8 @@ avalanche_rules
 cablecar_rules
 door_rules
 puzzle_rules
+level_solve EXPECT=no MAXN=20000 -- assets/levels/prueba_aplastador.json
+level_solve RAM=1 CRUSHERS=22,7;45,8;69,8;58,2 -- assets/levels/prueba_aplastador.json
 step_rules
 megagloomy_rules
 giantpuffer_rules

@@ -5,6 +5,8 @@
 --   …y LANZADO por su Activador: lanza_4 (las 4 direcciones), otra_vez, ladrillos, golpe, encima, dos, lento, enemigos
 --   las SALAS y su reinicio: restaura, vecina, llevada, en_marcha, una_vez, enterrada, muerte, borde, entrada
 --   en el juego entero (AdventureState): boton, pausa, doble (una sola vez, a 60 y a 20 FPS), puntos
+--   el NIVEL DE PRUEBA (assets/levels/prueba_aplastador.json): solucion_1..3 (cada sala, con un jugador de verdad) y estropeado
+--   (un lanzamiento malo, reinicio, y la solución sigue valiendo). Que sin ella no se llega: level_solve (battery.txt)
 --   tools/tests/run.sh puzzle_rules     (CASE=nombre: solo ese; SHOT=1 guarda capturas en <save>/)
 io.stdout:setvbuf('no')
 love.filesystem.setSymlinksEnabled(true)
@@ -15,6 +17,7 @@ local DT = 1 / 60
 local SW_OFF = 14
 local SHOT = os.getenv('SHOT') == '1'
 
+local json = require 'libs/json'
 local Level = require 'src/world/level/Level'
 local Entities = require 'src/world/entities/Entities'
 local Interactions = require 'src/world/entities/base/Interactions'
@@ -679,8 +682,122 @@ case('borde', function()
     check('borde', not es[1]:tryMove(level, 1, 0), 'y tampoco se le puede empujar fuera')
 end)
 
+-- ── El nivel de prueba ──────────────────────────────────────────────────────────────────────────────────────────────
+-- La solución de cada sala, con el jugador de verdad: solo se le pone en un sitio donde se puede estar de pie; cada
+-- cabezazo, empujón, ground pound y golpe al Activador es con los mandos.
+local function testLevel()
+    local level = Level.fromData(json.decode(love.filesystem.read('assets/levels/prueba_aplastador.json')))
+    local es = {}
+    for i, pl in ipairs(level.entities) do
+        local e = Entities.create(pl)
+        if e then e.placeIdx = i; es[#es + 1] = e end
+    end
+    level.liveEntities, level.players = es, {}
+    for _, e in ipairs(es) do if e.wantsLevel then e.levelRef = level end end
+    return level, es
+end
+-- El Aplastador (o el muro) que se colocó en (c, r): tras un reinicio es otro objeto
+local function placed(es, typ, c, r)
+    for _, e in ipairs(es) do if e.def.name == typ and e.col == c and e.row == r and e.placeIdx then return e end end
+end
+-- De pie en la casilla (c, r); lo que pisa puede ser un cuerpo
+local function put(level, es, c, r)
+    local pa = level.players[1] or player(level, cx(c), r * T)
+    local b = pa:getOuterBounds()
+    pa.x, pa.y = cx(c), pa.y + r * T - (b.y + b.h)
+    pa.vx, pa.vy = 0, 0
+    clearInput()
+    step(level, es, 0.2)
+    local b2 = pa:getOuterBounds()
+    return pa.onGround and math.abs(b2.y + b2.h - r * T) <= 1
+end
+-- De pie en (c, r): salta recto hacia arriba y, arriba, el segundo salto.
+local function bump(level, es, c, r)
+    local ok = put(level, es, c, r)
+    for _ = 1, 2 do
+        stub.state.jump, stub.state.jump_pressed = true, true
+        step(level, es, DT); stub.state.jump_pressed = false
+        step(level, es, 0.22, function() return level.players[1].vy > 0 end)
+        clearInput(); step(level, es, DT)
+        if level.players[1].vy > 0 then break end                          -- (ya dio en algo o cae: no hace falta el segundo)
+    end
+    step(level, es, 0.8)
+    return ok
+end
+local SOLUTION = {
+    { switches = { { 5, 11 } }, crushers = { { 8, 8, 22, 7 } }, walls = { { 17, 9 } }, solve = function(level, es)
+        local a = bump(level, es, 8, 11)
+        local b = bump(level, es, 5, 11); step(level, es, 2)
+        return a and b
+    end },
+    { switches = { { 37, 11 } }, crushers = { { 28, 4, 45, 8 } }, walls = { { 40, 10 } }, solve = function(level, es, times)
+        local cr = placed(es, 'crusher', 28, 4)
+        local ok = put(level, es, 27, 4)
+        stub.state.right = true
+        step(level, es, 4, function() return cr.cc == 28 + (times or 1) end)
+        clearInput(); step(level, es, 0.4)
+        for i = 1, 4 do ok = put(level, es, cr.cc, 3 + i - 1) and ok; pound(level, es) end
+        ok = cr.cr == 8 and ok
+        ok = bump(level, es, 37, 11) and ok; step(level, es, 2)
+        return ok
+    end },
+    { switches = { { 52, 5 } }, crushers = { { 51, 8, 69, 8 }, { 58, 8, 58, 2 } }, walls = { { 57, 6 }, { 64, 9 } }, solve = function(level, es)
+        local a = bump(level, es, 62, 11); step(level, es, 1.5)
+        local b = bump(level, es, 52, 5); step(level, es, 2)
+        return a and b
+    end },
+}
+local function solved(es, sol)
+    local out, ok = {}, true
+    for _, c in ipairs(sol.crushers) do
+        local e = placed(es, 'crusher', c[1], c[2])
+        out[#out + 1] = where(e)
+        if not (e.cc == c[3] and e.cr == c[4] and e.state == 'rest') then ok = false end
+    end
+    for _, w in ipairs(sol.walls) do
+        local e = placed(es, 'crackwall', w[1], w[2])
+        out[#out + 1] = 'muro ' .. tostring(e and e.state)
+        if not (e and e.state == 'broken') then ok = false end
+    end
+    return ok, table.concat(out, ' · ')
+end
+for i, sol in ipairs(SOLUTION) do
+    case('solucion_' .. i, function()
+        for _, n in ipairs(i == 2 and { 1, 2 } or { 1 }) do
+            local level, es = testLevel()
+            local clean1 = not solved(es, sol)
+            local ok = sol.solve(level, es, n)
+            local done, what = solved(es, sol)
+            check('solucion_' .. i, clean1 and ok and done, (i == 2 and ('empujado %d: '):format(n) or '') .. what)
+            if n == 1 then shot(level, es, 'puzzle_nivel_' .. i .. '.png') end
+        end
+    end)
+end
+
+case('nivel', function()                                                -- (SHOT=1: el nivel tal como empieza)
+    if not SHOT then return end
+    local level, es = testLevel()
+    put(level, es, 3, 11)
+    shot(level, es, 'puzzle_nivel.png')
+end)
+
+case('estropeado', function()
+    for i, sol in ipairs(SOLUTION) do
+        local level, es = testLevel()
+        local s = sol.switches[1]
+        bump(level, es, s[1], s[2]); step(level, es, 2)                    -- (lanzado sin preparar nada)
+        local bad = solved(es, sol)
+        local cr = placed(es, 'crusher', sol.crushers[1][1], sol.crushers[1][2])
+        local moved = cr.cc ~= sol.crushers[1][1]
+        local rm = level.rooms[i]
+        Rooms.reset(level, rm, es, level.players)
+        local ok = sol.solve(level, es)
+        local done, what = solved(es, sol)
+        check('estropeado', moved and not bad and ok and done, ('sala %d: lanzado mal, reiniciada y resuelta: %s'):format(i, what))
+    end
+end)
+
 -- ── En el juego entero ──────────────────────────────────────────────────────────────────────────────────────────────
-local json = require 'libs/json'
 local function top() return gStateMachine:_top() end
 
 -- Un nivel escrito por la prueba (en la carpeta de guardado, que el juego lee igual)

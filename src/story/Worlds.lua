@@ -157,6 +157,7 @@ Worlds.MEMBERS = {
     rebote_real         = 'costa',        -- (trampolines y cangrejos saltarines; música de la costa)
     coliseo_pinchos     = 'fortaleza',
     mina_inundada       = 'cuevas',       -- (gummies y cangrejos de cueva; el fondo de montaña la mandaba a las Montañas)
+    prueba_aplastador   = 'fortaleza',    -- (las salas de puzle del Aplastador: docs/gameplay/puzzle-rooms.md)
     EnemyTest           = false,          -- (banco de pruebas de enemigos)
 }
 
