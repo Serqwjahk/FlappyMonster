@@ -176,7 +176,7 @@ end
 -- eventos): el cliente online cuenta lo mismo sin nada más en la red.
 function Door:lit(level)
     local n, cells = 0, level:linkedCells(self.props.id or 1)
-    for _, c in ipairs(cells) do if level:getDef(c[1], c[2]).name == 'switch_on' then n = n + 1 end end
+    for _, c in ipairs(cells) do if level:sourceOn(c[1], c[2]) then n = n + 1 end end
     return n, #cells
 end
 

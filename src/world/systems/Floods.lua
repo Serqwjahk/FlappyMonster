@@ -232,7 +232,7 @@ local function wantsActive(level, f)
         return false
     end
     for _, c in ipairs(f.switches or {}) do
-        if level:getDef(c[1], c[2]).name == 'switch_on' then return true end
+        if level:sourceOn(c[1], c[2]) then return true end
     end
     return false
 end

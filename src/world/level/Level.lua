@@ -250,6 +250,12 @@ function Level.fromData(lvl, difficulty)
             end
         end
     end
+    -- FUENTES (campo `source` de su tipo: la placa de presión…): su casilla, encendida o no — LevelTiles, Level:setSource —
+    self.sources = {}
+    for _, e in ipairs(self.entities or {}) do
+        local d = require('src/world/entities/Entities').types.byName[e.type]
+        if d and d.source and e.col and e.row then self.sources[e.row * 65536 + e.col] = false end
+    end
     -- Bloques ON/OFF: su activador (conectado en el editor, o el más cercano)
     self.blockLinks = {}
     for _, l in ipairs(lvl.blockLinks or {}) do
@@ -378,11 +384,11 @@ function Level:linkedCells(id)
     for _, l in ipairs(self.links or {}) do if l.to == id then out[#out + 1] = { l.col, l.row } end end
     return out
 end
--- ¿Está encendido? (algún bloque conectado en ON). Autoritativo: un jugador y
+-- ¿Está encendido? (algún bloque conectado en ON, o una FUENTE encendida: una placa pisada, una madriguera con su Gummy). Autoritativo: un jugador y
 -- el servidor (el cliente online recibe el resultado de cada objeto)
 function Level:signal(id)
     for _, l in ipairs(self.links or {}) do
-        if l.to == id and self:getDef(l.col, l.row).name == 'switch_on' then return true end
+        if l.to == id and self:sourceOn(l.col, l.row) then return true end
     end
     return false
 end

@@ -365,6 +365,9 @@ EMIT['switch_hit'] = function(kind, x, y, opts)
     Particles.signal(x, y)
 end
 
+-- (una fuente que no es un Activador: la placa de presión. x, y = la esquina de su casilla)
+EMIT['signal'] = function(kind, x, y) Particles.signal(x, y) end
+
 EMIT['puffer_pop'] = function(kind, x, y, opts)
     -- Pez globo que se hincha del todo: aro de burbujas que sale
     for i = 1, 14 do

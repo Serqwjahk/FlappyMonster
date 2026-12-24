@@ -30,6 +30,8 @@
 --               level:signal(id) (¿algún bloque conectado en ON?). Opcional
 --               onLink(props): al conectarle un bloque en el editor (p. ej. la
 --               inundación pasa a moverse con bloques ON/OFF). Ver flood.lua.
+--   source      true: es una FUENTE: su casilla puede ser el origen de una conexión, como un Activador ON/OFF, y ella
+--               decide si está encendida (Level:setSource; la placa de presión: types/mechanisms/plate.lua)
 --   needsLink   (con activatable) true o function(props): sin ningún Activador conectado es un aviso del editor
 --               (la Puerta: types/mechanisms/door.lua)
 --   flappyOnly  true: solo en niveles Flappy ("flappy": true; docs/design/flappy-prequel.md): el editor no lo ofrece en

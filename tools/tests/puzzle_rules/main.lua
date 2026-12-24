@@ -40,7 +40,7 @@ local function count(n) played[n] = (played[n] or 0) + 1 end
 local soundStub = setmetatable({ play = count, playAt = count }, { __index = function() return function() end end })
 
 -- Sala W x H: suelo (fila H), techo (fila 1) y paredes; `blocks` = { {c, r[, tile]}, ... }
-local function room(W, H, ents, blocks, links, rooms)
+local function room(W, H, ents, blocks, links, rooms, blockLinks)
     local tiles = {}
     for r = 1, H do
         local row = {}
@@ -49,7 +49,7 @@ local function room(W, H, ents, blocks, links, rooms)
     end
     for _, b in ipairs(blocks or {}) do tiles[b[2]][b[1]] = b[3] or 1 end
     local level = Level.fromData({ name = 't', width = W, height = H, playerStart = { 2, H - 1 },
-                                   tiles = tiles, entities = ents or {}, links = links, rooms = rooms })
+                                   tiles = tiles, entities = ents or {}, links = links, rooms = rooms, blockLinks = blockLinks })
     local es = {}
     for i, pl in ipairs(level.entities) do
         local e = Entities.create(pl)
@@ -842,6 +842,93 @@ case('cierra_puerta', function()
     level:hitTile(3, 3, 'head')
     step(level, es, 2)
     check('cierra_puerta', not openAt(level, es, 11, 11), 'y su Activador ya no la abre')
+end)
+
+-- ── Paso 2: las FUENTES (algo que está encendido o apagado sin ser un Activador) y la placa de presión ──────────────
+local function plate(col, row, mode) return { type = 'plate', col = col, row = row, props = { mode = mode } } end
+local function gateDoor(col, row, id, stay) return { type = 'door', col = col, row = row, props = { id = id, height = 2, stay = stay or false } } end
+
+case('placa', function()
+    local level, es = room(24, 10, { plate(8, 9), gateDoor(20, 9, 1), { type = 'smallbox', col = 14, row = 9, props = {} } }, {}, { { col = 8, row = 9, to = 1 } })
+    local pa = player(level, cx(4), 9 * T)
+    step(level, es, 0.3)
+    check('placa', level:isSource(8, 9) and not level:isSource(9, 9) and not level:sourceOn(8, 9) and not level:signal(1), 'sin nadie, suelta')
+    pa.x = cx(8); step(level, es, 0.1)
+    local on = level:signal(1)
+    step(level, es, 1.5)
+    check('placa', on and es[2].k == 1, 'pisada: enciende y la puerta se abre')
+    pa.x = cx(4); step(level, es, 0.05)
+    local held = level:signal(1)
+    step(level, es, 0.1)
+    local off = not level:signal(1)
+    step(level, es, 1.5)
+    check('placa', held and off and es[2].state == 'closed', 'al irse se suelta a los 0,1 s y la puerta se cierra')
+    check('placa', played.platePress == 1 and played.plateRelease == 1, 'cada cosa suena una vez')
+    -- (dos cosas encima: suelta cuando se va la última)
+    local box = es[3]
+    box.x = cx(8); pa.x = cx(8); step(level, es, 0.3)
+    pa.x = cx(4); step(level, es, 0.5)
+    local still = level:signal(1)
+    pa.x = cx(8); step(level, es, 0.1)
+    Carry.pickUp(pa, box); step(level, es, 0.1)
+    pa.x = cx(4); step(level, es, 0.4)
+    check('placa', still and pa.carrying == box and not level:signal(1), 'con la caja encima sigue pulsada; cogida la caja, se suelta')
+    shot(level, es, 'puzzle_placa.png')
+end)
+
+case('placa_quien', function()
+    local function pressedBy(ent, setup)
+        local level, es = room(24, 10, { plate(8, 9), ent })
+        local got = false
+        if setup then setup(es[2], level, es) end
+        step(level, es, 0.6, function() got = got or level:sourceOn(8, 9) end)
+        return got
+    end
+    check('placa_quien', pressedBy({ type = 'gummy', col = 8, row = 9, props = { movement = 'static' } }), 'un Gummy la pisa')
+    check('placa_quien', pressedBy({ type = 'smallbox', col = 8, row = 9, props = {} }), 'una caja pequeña')
+    check('placa_quien', pressedBy(crusher(8, 9)), 'un Aplastador parado en su casilla')
+    check('placa_quien', not pressedBy(crusher(8, 8)), 'uno en la casilla de encima, no')
+    check('placa_quien', not pressedBy(crusher(7, 9), function(e, level, es)
+        step(level, es, DT); e:tryMove(level, 1, 0)
+        local stop = e.updateCustom
+        e.updateCustom = function(o, dt, lv) if o.state == 'rest' then return true end; stop(o, dt, lv); if o.state == 'rest' then o.state = 'slide'; o.deadTimer = 0 end; return true end
+    end), 'mientras se desliza, no')
+    check('placa_quien', not pressedBy({ type = 'gummy', col = 8, row = 9, props = { movement = 'static' } }, function(e) e.flying = true end), 'lo que vuela, no')
+    -- (en el cliente online no decide)
+    local level, es = room(24, 10, { plate(8, 9) })
+    level.canBreak = false
+    player(level, cx(8), 9 * T)
+    step(level, es, 0.3)
+    check('placa_quien', not level:sourceOn(8, 9), 'donde no se decide la partida, nada')
+end)
+
+case('placa_fija', function()
+    local rooms = { { id = 1, col = 2, row = 2, w = 21, h = 8, entry = { 3, 9 } } }
+    local level, es = room(24, 10, { plate(8, 9, 'latch'), gateDoor(20, 9, 1, true) }, {}, { { col = 8, row = 9, to = 1 } }, rooms)
+    local pa = player(level, cx(8), 9 * T)
+    step(level, es, 0.3)
+    pa.x = cx(4); step(level, es, 2)
+    check('placa_fija', level:signal(1) and find(es, 'door').k == 1, 'pisada una vez, se queda')
+    Rooms.reset(level, level.rooms[1], es, level.players)
+    step(level, es, 1)
+    check('placa_fija', not level:sourceOn(8, 9) and find(es, 'door').state == 'closed', 'el reinicio la suelta y cierra la puerta')
+end)
+
+case('placa_bloques', function()
+    -- (12,5) obedece a la placa (8,9); (14,5), sin conectar, al Activador (20,3), aunque la placa esté más cerca
+    local level, es = room(24, 10, { plate(8, 9) }, { { 12, 5, ON_BLOCK }, { 14, 5, ON_BLOCK }, { 20, 3, SW_OFF } }, nil, nil,
+                           { { col = 12, row = 5, from = { 8, 9 } } })
+    local function solid(c) return level:getDef(c, 5).collision == 'solid' end
+    local pa = player(level, cx(4), 9 * T)
+    step(level, es, 0.2)
+    local a = not solid(12) and not solid(14)
+    pa.x = cx(8); step(level, es, 0.2)
+    local b = solid(12) and not solid(14)
+    pa.x = cx(4); step(level, es, 0.4)
+    local c = not solid(12)
+    level:hitTile(20, 3, 'head')
+    check('placa_bloques', a and b and c, 'el Bloque ON conectado a la placa solo es sólido mientras la pisan')
+    check('placa_bloques', solid(14) and not solid(12), 'el que no está conectado sigue a su Activador')
 end)
 
 -- ── El nivel de prueba ──────────────────────────────────────────────────────────────────────────────────────────────

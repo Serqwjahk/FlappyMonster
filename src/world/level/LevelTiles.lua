@@ -138,6 +138,26 @@ end
 -- servidor va a brokenQueue ('set': sin efectos) y los clientes lo aplican.
 local function isActivator(def) return def.name == 'switch_on' or def.name == 'switch_off' end
 
+-- FUENTES: lo que puede encender algo (`links`, `blockLinks`): un Activador ON/OFF o la casilla de una entidad cuyo tipo
+-- lleva `source` (la placa de presión, la madriguera final). Todo lo que pregunta si algo está encendido, pregunta aquí.
+function Level:isSource(c, r)
+    return (self.sources ~= nil and self.sources[r * 65536 + c] ~= nil) or isActivator(self:getDef(c, r))
+end
+function Level:sourceOn(c, r)
+    local s = self.sources and self.sources[r * 65536 + c]
+    if s ~= nil then return s end
+    return self:getDef(c, r).name == 'switch_on'
+end
+-- La enciende o la apaga quien la lleva. `show`: que la cámara enseñe lo que ha encendido, como un Activador (Showcase)
+function Level:setSource(c, r, on, show)
+    local k = r * 65536 + c
+    on = on == true
+    if not self.sources or self.sources[k] == nil or self.sources[k] == on then return end
+    self.sources[k] = on
+    if show and on and self.toggleLog then self.toggleLog[#self.toggleLog + 1] = { c, r } end
+    self:updateSwitchBlocks()
+end
+
 function Level:initSwitchBlocks()
     self.switchBlocks = nil
     local acts, blocks = {}, {}
@@ -154,7 +174,7 @@ function Level:initSwitchBlocks()
         local src
         if not self:getDef(b[1], b[2]).switchBlock.beat then      -- (un Bloque Beep no tiene activador: su reloj)
             src = self.blockLinks and self.blockLinks[b[2] * 65536 + b[1]]
-            if src and not isActivator(self:getDef(src[1], src[2])) then src = nil end
+            if src and not self:isSource(src[1], src[2]) then src = nil end
             if not src then
                 local bd
                 for _, a in ipairs(acts) do
@@ -253,7 +273,7 @@ function Level:updateSwitchBlocks(silent)
             if sb.beat then
                 want = require('src/world/systems/BeatClock').wants(self, sb.kind)    -- (Bloque Beep: el reloj de compás)
             else
-                local on = b.src and self:getDef(b.src[1], b.src[2]).name == 'switch_on' or false
+                local on = b.src and self:sourceOn(b.src[1], b.src[2]) or false
                 want = (sb.kind == 'on') == on
             end
             b.pending = nil

@@ -54,7 +54,7 @@ local TYPES = { 'enemies/gummy', 'enemies/crabby', 'traps/spikefall', 'traps/glo
                 'mechanisms/swell', 'mechanisms/quarry', 'traps/leapfish', 'traps/waterspout', 'traps/cannonball', 'traps/gunboat',
                 'bosses/armatoste',   -- (el Océano, Flappy zona 6: 2026-12-23)
                 'mechanisms/exitgate', 'traps/junklob',   -- (la reja de salida, Flappy: 2026-12-23)
-                'mechanisms/crusher', 'mechanisms/roomreset' }   -- (el Aplastador y el botón de reinicio, las salas de puzles: 2026-12-24)
+                'mechanisms/crusher', 'mechanisms/roomreset', 'mechanisms/plate' }   -- (el Aplastador y el botón de reinicio, las salas de puzles: 2026-12-24)
                           --          -- (el Desierto, Flappy zona 3: 2026-12-23)
                           --       -- (el jefe del Pantano, Flappy: Plan 6)
                     -- (el pez globo que se monta y su inflador: 2026-12-21)
