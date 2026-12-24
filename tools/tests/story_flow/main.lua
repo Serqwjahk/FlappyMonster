@@ -1503,6 +1503,8 @@ function love.update(dt)
         st:_play(); go('pz5')
     elseif step == 'pz5' and st.level and t - T > 0.8 then
         PZ.l1 = st.levelPath == Worlds.path(PZ.A)
+        shot('puzle_nivel_1'); go('pz5b')
+    elseif step == 'pz5b' and t - T > 0.2 then
         PZ.n1 = Run.data.collect.pieza_fortaleza_1 == nil
         toFinish(st); go('pz6')
     elseif step == 'pz6' and ((st.args and st.args.summary ~= nil) or t - T > 10) then
@@ -1520,6 +1522,18 @@ function love.update(dt)
         st:_play(); go('pz8')
     elseif step == 'pz8' and st.level and t - T > 0.8 then
         PZ.l2 = st.levelPath == Worlds.path(PZ.B)
+        PZ.room = 1; go('pz8a')
+    -- (cada sala de la Línea en el juego real, con su cámara y su cielo: capturas story_puzle_sala_<n>.png)
+    elseif step == 'pz8a' and t - T > 0.1 then
+        local pa = st.player
+        pa.x, pa.y = require('src/world/systems/Rooms').entryPx(st.level.rooms[PZ.room])
+        pa.vx, pa.vy = 0, 0
+        go('pz8b')
+    elseif step == 'pz8b' and t - T > 1.2 then
+        shot('puzle_sala_' .. PZ.room); go('pz8c')
+    elseif step == 'pz8c' and t - T > 0.1 then
+        PZ.room = PZ.room + 1
+        if PZ.room <= #st.level.rooms then go('pz8a'); return end
         toFinish(st); go('pz9')
     elseif step == 'pz9' and ((st.args and st.args.summary ~= nil) or t - T > 10) then
         PZ.s3, PZ.o3 = PZ.states(), PZ.opened(st.args and st.args.map)

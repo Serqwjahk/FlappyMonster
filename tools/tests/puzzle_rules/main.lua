@@ -13,6 +13,7 @@
 --   (un lanzamiento malo, reinicio, y la solución sigue valiendo); y el del paso 2 (prueba_gummy_camino.json): gummy_1..3 y gummy_directo. Que sin ella no se llega: level_solve (battery.txt)
 --   los NIVELES SECRETOS de la Fortaleza: prensa_1..5 (la solución de cada sala, con los saltos que pide), directo_prensa (sin preparar
 --   no se abre; reinicio; y se resuelve) y atajo_prensa (la puerta de una placa no se cruza sin el peso)
+--   no_sale y no_sale_linea (una caja no sale de su sala)
 --   seguido_prensa y seguido_linea (las cinco salas en orden en el MISMO nivel) y enlaces (nada obedece a la fuente de otra sala)
 --   linea_1..5, directo_linea y lento_linea (a 20 FPS): lo mismo en Línea de Montaje, y que sin el último paso el Gummy explota
 --   tools/tests/run.sh puzzle_rules     (CASE=nombre: solo ese; SHOT=1 guarda capturas en <save>/)
@@ -613,6 +614,34 @@ case('llevada', function()
         local b = find(es, 'smallbox')
         check('llevada', count1(es) == 1 and b.x == cx(5) and pa.carrying == nil and b.carriedBy == nil and b ~= box,
               ('%s: queda una, en su sitio (x %.0f), y las manos vacías'):format(how, b.x))
+    end
+end)
+
+-- Una caja NO SALE de su sala (el usuario, 2026-12-24): en las manos, lanzada o empujada, al pasar el borde se rompe y vuelve a su sitio
+case('no_sale', function()
+    for _, how in ipairs({ 'en las manos', 'lanzada', 'la grande' }) do
+        local level, es = twoRooms()
+        local rm = level.rooms[1]
+        local pa = player(level, cx(3), 11 * T)
+        step(level, es, 0.1)
+        local box = find(es, how == 'la grande' and 'box' or 'smallbox')
+        local x0, y0, edge = box.x, box.y, (rm.col + rm.w - 1) * T
+        local kept
+        if how == 'en las manos' then
+            Carry.pickUp(pa, box)
+            pa.x = edge - 20; Rooms.step(level, level.players, es)
+            kept = pa.carrying == box and box.alive
+            pa.x = edge + 20; Carry.follow(box); Rooms.step(level, level.players, es)
+        else
+            box.x = edge - 4; Rooms.step(level, level.players, es)
+            kept = box.state == 'rest'
+            box.x = edge + 4; Rooms.step(level, level.players, es)
+        end
+        local broke = box.state == 'broken' and pa.carrying == nil and box.carriedBy == nil
+        pa.x = cx(3)
+        step(level, es, (box.props.respawn or 5) + 2)
+        check('no_sale', kept and broke and box.state == 'rest' and box.alive and math.abs(box.x - x0) < 1 and math.abs(box.y - y0) < 8,
+              ('%s: dentro sigue=%s; fuera se rompe y suelta las manos=%s; vuelve a su sitio (%s, %.0f de %.0f)'):format(how, tostring(kept), tostring(broke), box.state, box.x, x0))
     end
 end)
 
@@ -1773,10 +1802,12 @@ local function walkTo(level, es, x, secs)
     clearInput(); step(level, es, 0.1)
     return ok
 end
-local function bridge(level, es, o, S, col)
-    local k = placed(es, 'crusher', o + 8, 10)
-    S.must(pushTo(level, es, k, o + 7, 10, o + col), 'empujar el Aplastador')
-    S.must(bump(level, es, o + col, 12) and bump(level, es, o + col, 12), 'los dos cabezazos')
+-- (los fosos son como los dejó el usuario, 2026-12-24: plataformas en la fila 12 y el Aplastador sobre ellas; `from` = dónde está)
+local function bridge(level, es, o, S, from, col)
+    local k = placed(es, 'crusher', o + from, 11)
+    S.must(pushTo(level, es, k, o + from + (col > from and -1 or 1), 11, o + col), 'empujar el Aplastador')
+    S.must(bump(level, es, o + col, 13) and bump(level, es, o + col, 13), 'los dos cabezazos desde el fondo')
+    S.must(bump(level, es, o + col, 11), 'el último, desde las plataformas')
     S.must(k.cc == o + col and k.cr == 8, 'tapa el hueco')
 end
 local LINEA = {
@@ -1799,8 +1830,7 @@ local LINEA = {
         S.must(walkTo(level, es, cx(o + 9)) and level:sourceOn(o + 9, 11), 'ir a la placa')
     end },
     { o = 50, w = 24, goal = { 20, 7 }, r = 4, solve = function(level, es, o, S)
-        bridge(level, es, o, S, 13)
-        S.must(route(level, es, o, { { 19, 12 }, { 20, 11 } }), 'salir del foso')
+        bridge(level, es, o, S, 8, 13)
         S.must(bump(level, es, o + 4, 11), 'soltarlo')
     end },
     { o = 74, w = 26, goal = { 23, 7 }, r = 5, solve = function(level, es, o, S, lazy)
@@ -1816,8 +1846,7 @@ local LINEA = {
         S.must(not level:sourceOn(o + 12, 11) and level:sourceOn(o + 15, 11), 'sin pisar la de en medio')
     end },
     { o = 100, w = 32, goal = { 15, 5 }, r = 4, solve = function(level, es, o, S, lazy)
-        bridge(level, es, o, S, 11)
-        S.must(route(level, es, o, { { 17, 12 }, { 18, 11 } }), 'salir del foso')
+        bridge(level, es, o, S, 16, 11)
         S.must(bump(level, es, o + 21, 11), 'la cinta')
         S.must(bump(level, es, o + 27, 11), 'el Bloque sorpresa')
         S.must(bump(level, es, o + 24, 11), 'la Flecha')
@@ -1858,6 +1887,16 @@ for i, room in ipairs(LINEA) do
         end
     end)
 end
+case('no_sale_linea', function()
+    -- en la Línea de Montaje: la caja de la sala 2 no llega a la 3
+    local level, es = testLevel('linea_de_montaje')
+    put(level, es, 24 + 11, 11)
+    local box, pa = placed(es, 'smallbox', 24 + 12, 11), level.players[1]
+    Carry.pickUp(pa, box); step(level, es, 0.2)
+    local held = pa.carrying == box
+    put(level, es, 50 + 3, 11); step(level, es, 0.2)
+    check('no_sale_linea', held and pa.carrying == nil and box.state == 'broken', ('Línea, de la sala 2 a la 3: en las manos=%s; al pasar, %s'):format(tostring(held), box.state))
+end)
 case('directo_linea', function()
     for i, room in ipairs(LINEA) do
         local level, es = testLevel('linea_de_montaje')

@@ -8,6 +8,8 @@
 --     queda nada de antes (rutas, esperas, lo que llevaba encima).
 --   * Lo que ya se cogió (estrellas, vidas) sigue cogido, y un enemigo ya vencido vuelve marcado (`counted`): no vuelve a
 --     dar puntos.
+--   * Una CAJA no sale de su sala (el usuario, 2026-12-24: con la de una se sujetaban las placas de las siguientes): al pasar
+--     el borde, en las manos, lanzada o empujada, se rompe y vuelve a su sitio, como fuera del nivel (gancho `onLeaveRoom`).
 --   * Lo que un objeto dejó puesto en el NIVEL (el eco de la Campana) lo quita él antes de que lo cambien: `onRoomReset`.
 --   * Los jefes no se tocan: son de su zona (BossZones), y con la pelea en marcha no se reinicia nada (Rooms.locked).
 -- Datos y reglas, sin dibujo ni sonido. El reinicio solo lo pide un jugador (AdventureState): estos niveles no van online.
@@ -69,6 +71,7 @@ function Rooms.atCell(level, c, r)
     for _, rm in ipairs(level.rooms or {}) do if Rooms.containsCell(rm, c, r) then return rm end end
     return nil
 end
+function Rooms.holds(rm, x, y) return Rooms.containsCell(rm, math.floor(x / TILE_PX) + 1, math.floor(y / TILE_PX) + 1) end
 function Rooms.at(level, x, y) return Rooms.atCell(level, math.floor(x / TILE_PX) + 1, math.floor(y / TILE_PX) + 1) end
 -- La sala a la que PERTENECE un objeto: la de donde se colocó
 function Rooms.of(level, e) return e.col and e.row and Rooms.atCell(level, e.col, e.row) or nil end
@@ -203,6 +206,9 @@ function Rooms.step(level, players, entities, onEnter)
                 end
             end
         end
+    end
+    for _, e in ipairs(entities) do
+        if e.onLeaveRoom and e.room and e.alive and not Rooms.holds(e.room, e.x, e.y) then e:onLeaveRoom(level) end
     end
     advance(level, players, entities)
 end

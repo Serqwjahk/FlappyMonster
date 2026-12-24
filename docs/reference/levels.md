@@ -53,7 +53,7 @@ Every file in `assets/levels/` (101). **Story** = world number, world id and pos
 | `ladera_del_alud` | La Ladera del Alud / Avalanche Slope | 48x64 | 5 nieve · 4 | race | `montana_2` |  | snow dusk · snowfall |
 | `lago_de_cristal` | Lago de Cristal / Glass Lake | 86x26 | 6 costa_helada · bonus | koth, hide | `nieve_bonus` |  | frozen_coast dusk · 3 point zones, snowfall, match 100 s |
 | `lago_helado` | Lago Helado / Frozen Lake | 113x15 | 5 nieve · boss |  | `montana_1` | `snowboss` | snow night · snowfall |
-| `linea_de_montaje` | Línea de Montaje / Assembly Line | 138x15 |  |  | `fortaleza_2` |  | fortress · par 330 s |
+| `linea_de_montaje` | Línea de Montaje / Assembly Line | 138x15 |  |  | `fortaleza_2` |  | fortress dusk · par 330 s |
 | `lluvia_pinchos` | Lluvia de Pinchos / Spike Rain | 176x11 | 9 final · 3 | race | `volcan_2` |  | volcano · auto-scroll |
 | `marea_alta` | Marea Alta / High Tide | 40x11 |  | koth | `costa_bonus` |  | coast dusk · floods, 1 point zone, depth underwater |
 | `mashup_cangrejos` | Mega Mashup de los Cangrejos / Crab Mega Mashup | 164x15 |  | race | `costa_groove` | `groovecrab`, `megacrabby_ice`, `megacrabby`, `megagloomy` | coast night |
@@ -74,7 +74,7 @@ Every file in `assets/levels/` (101). **Story** = world number, world id and pos
 | `pantano_chupacienagas` | El Chupaciénagas / The Swamp-Sucker | 101x11 |  |  | `flappy_pantano` | `swampsucker` | swamp · auto-scroll |
 | `playa_rebotes` | Playa de los Rebotes / Bounce Beach | 150x24 | 2 costa · 1 | race, hunt, hide | `costa_1` |  | coast · floods |
 | `pradera_explosiva` | Pradera Explosiva / Boom Meadow | 140x28 | 1 pradera · 2 | race, hunt, hide | `pradera_2` |  | meadow |
-| `prensa_abandonada` | La Prensa Abandonada / The Abandoned Press | 128x13 |  |  | `fortaleza_1` |  | fortress · par 300 s |
+| `prensa_abandonada` | La Prensa Abandonada / The Abandoned Press | 128x13 |  |  | `fortaleza_1` |  | fortress dusk · par 300 s |
 | `prueba_aplastador` | Prueba: el Aplastador / Test: the Crusher | 70x13 |  |  |  |  | fortress |
 | `prueba_duelo_ritmo` | Prueba: duelo de ritmo / Test: rhythm duel | 48x15 |  |  |  | `groovecrab` | coast |
 | `prueba_gummy_camino` | Prueba: el Gummy del camino / Test: the trail Gummy | 76x13 |  |  |  |  | fortress |

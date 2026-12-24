@@ -104,7 +104,7 @@ def build():
     # el final
     L.rect(W - 7, 2, W - 1, 8)
     for r in (9, 10, 11): L.set(W - 3, r, FINISH)
-    L.extra.update(name_en='The Abandoned Press', background='fortress', modes=[], music='fortaleza_1', parTime=300, timeLimit=1800, links=links, rooms=rooms)
+    L.extra.update(name_en='The Abandoned Press', background='fortress', time='dusk', modes=[], music='fortaleza_1', parTime=300, timeLimit=1800, links=links, rooms=rooms)
     return L
 
 

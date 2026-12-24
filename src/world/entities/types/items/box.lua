@@ -2,7 +2,8 @@
 -- bordes, se para en las paredes y se puede pisar (es sólida como un bloque). Pesa: cuenta en un platillo de la
 -- Balanza. El aire (Soplón, Ventisca, Géiser) la mueve. Se ROMPE (salta en 4 trozos) con un GROUND POUND encima, en
 -- pinchos o lava y al caer desde MUY alto (una catapulta de la Balanza, un precipicio: BREAK_LAND); para que ningún
--- nivel se quede sin solución, REAPARECE en su sitio de salida tras `respawn` s (el usuario). Fuera del nivel, igual.
+-- nivel se quede sin solución, REAPARECE en su sitio de salida tras `respawn` s (el usuario). Fuera del nivel, o de su
+-- sala de puzle, igual.
 -- La CAJA PEQUEÑA (`smallbox`, misma clase base): más LIGERA (se empuja casi andando, el aire la lleva más) y SE
 -- CARGA (systems/Carry: ARRIBA); lanzada, según la fuerza del golpe se rompe o no (contra el suelo > BREAK_LAND,
 -- contra una pared > BREAK_WALL) y reaparece igual. La grande no se carga y cuesta empujarla (el usuario).
@@ -209,6 +210,12 @@ function Box:breakApart(quiet)
     self.vx, self.vy = 0, 0
     if not quiet then Sound.play('boxBreak') end
     Entity.emitFx('block_break', self.x - TILE_PX / 2, self.y - TILE_PX / 2)
+end
+
+-- Fuera de su sala de puzle (systems/Rooms): se rompe, también en las manos de quien la lleva, y reaparece en su sitio
+function Box:onLeaveRoom()
+    if self.carriedBy then require('src/world/systems/Carry').drop(self) end
+    self:breakApart()
 end
 
 -- Una EXPLOSIÓN (systems/Explosions) dentro de su radio de daño la rompe (el usuario: las bombas no rompían cajas)

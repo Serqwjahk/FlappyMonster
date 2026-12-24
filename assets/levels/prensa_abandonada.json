@@ -70,5 +70,6 @@
   "name_en": "The Abandoned Press",
   "parTime": 300,
   "rooms": [{"col":1,"entry":[3,11],"h":13,"id":1,"row":1,"w":22},{"col":23,"entry":[25,11],"h":13,"id":2,"row":1,"w":24},{"col":47,"entry":[49,11],"h":13,"id":3,"row":1,"w":26},{"col":73,"entry":[75,11],"h":13,"id":4,"row":1,"w":24},{"col":97,"entry":[99,11],"h":13,"id":5,"row":1,"w":24}],
+  "time": "dusk",
   "timeLimit": 1800
 }

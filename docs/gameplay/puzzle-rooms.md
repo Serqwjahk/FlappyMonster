@@ -45,7 +45,7 @@ In the story: [the two secret levels of the Fortress](#the-levels-of-the-fortres
   drawn.
 - **The reset** (`Rooms.reset`): every cell goes back to its value at the start and every object placed in the room is
   CREATED AGAIN from its placement, so nothing old is left (routes, waits, what it carried). An object belongs to the room
-  it was PLACED in, wherever it is now: a box carried to the next room comes back. What was born during the game inside the
+  it was PLACED in, wherever it is now. A BOX never leaves its room: at the edge it breaks and comes back at its place. What was born during the game inside the
   room (shots, pieces) goes. Every player in the room appears at the entry, freed from whatever held them.
 - **What does not come back:** picked-up stars and lives, checkpoints. A beaten enemy returns marked `counted`: it gives no
   points and no kill again. The stars of a Timer button score once per cell in a room; a running Timer button ends.
@@ -125,8 +125,9 @@ itself (`level.canBreak`).
 ## The levels of the Fortress
 
 Two optional secret levels ([how they open](../story/story-mode.md#the-secrets-secret-exits-splinters-the-groove-and-the-mashup)),
-five rooms each. Written by `tools/levelgen/prensa_abandonada.py` and `linea_de_montaje.py`: they OVERWRITE the level, so once
-one is edited by hand its generator must not run again. No enemies and no stars; `modes` is empty (not offered online).
+five rooms each, both at `time` `dusk` like Cantera Dinamita. The Press is written by `tools/levelgen/prensa_abandonada.py`, which
+OVERWRITES the level: once it is edited by hand its generator must not run again. The Line is edited by hand by the user
+(2026-12-24), so its generator was deleted. No enemies and no stars; `modes` is empty (not offered online).
 
 **La Prensa Abandonada / The Abandoned Press** (`prensa_abandonada`, 128 × 13, par time 5:00), for the Crusher:
 
@@ -145,7 +146,7 @@ player works below):
 |---|---|---|
 | 1 | prepare everything first | the trampoline of the pop block and the gate, then release it |
 | 2 | two gates at once | turn the belt, the small box on one plate and yourself on the other |
-| 3 | the Crusher as a bridge | bump it up into the gap of the floor |
+| 3 | the Crusher as a bridge | push it along the drop-through platforms, drop into the pit and bump it up into the gap of the floor (the last bump, from the platforms) |
 | 4 | walk with it | hide the spikes in turns from the plates below, jumping over the trap plate in the middle |
 | 5 | everything together | bridge, belt, pop block, arrow back along the upper floor and spikes |
 
@@ -156,7 +157,7 @@ tab of the Collection ([story-mode](../story/story-mode.md#the-puzzles-tab)).
 
 **Limits learned while building them** (for the next islands): steps of at most 2 tiles (3 is the exact limit of the double
 jump); a small box breaks when it falls more than about 2 tiles; `crackwall` is anchored at its BOTTOM row; the pit of a bridge
-Crusher must be one row deep (deeper, the last bump fails at 20 FPS); a room whose exit is a `hold` door must not let the player
+Crusher needs a floor at most one row below (the last bump failed at 20 FPS from two): the user covered the pits with platforms; a room whose exit is a `hold` door must not let the player
 wait beside it for something that arrives on its own (a Dispenser was dropped from room 3 of the Press for that).
 
 ## How to make a puzzle level
@@ -164,7 +165,7 @@ wait beside it for something that arrives on its own (a Dispenser was dropped fr
 1. Editor → Mecanismos → **Sala de puzle**: drag (a click = one screen). Drag the arrow to move its entry.
 2. Put a **Botón de reinicio** inside, next to the entry, and the Crushers with their Activators (tool Conectar).
    A Crusher WITHOUT an Activator still needs its own `id`: without one it obeys number 1. The editor numbers them; a generator
-   must do it itself (`loose` in the two Fortress ones).
+   must do it itself (`loose` in the Press's).
 3. Cracked walls with "Se rompe con" = Embestida, `rows` × `cols` tiles.
 4. Look at Avisos: overlapping rooms, a bad entry, a room without a button, a Crusher or a button outside every room, a
    connection from one room to another (also an ON/OFF block left unlinked, which obeys the nearest Activator), a boss or
@@ -212,6 +213,8 @@ level, as a person plays them; `enlaces`: nothing obeys a source of another room
   order of difficulty, the par times, whether the fake wall of the Quarry is fair.
 - The review of step 3 (2026-12-24) found two faults that every test had missed, because each room was tested in a new level and
   always stopping on the plate: the Crushers with no Activator obeyed the one of room 1 (three rooms arrived already spoiled), and
-  a plate crossed without stopping left its door open and inverted (three rooms could be skipped by walking). Known and left: the
-  small box of the Line's room 2 can be carried to rooms 4 and 5, where it holds a plate for you.
+  a plate crossed without stopping left its door open and inverted (three rooms could be skipped by walking).
+- **A box does not leave its room (the user, 2026-12-24)**: the small one of the Line's room 2 could be carried to rooms 4 and 5 to
+  hold a plate. Crossing the edge, in the hands, thrown or pushed, it breaks and comes back at its place, the same as outside
+  the level (hook `onLeaveRoom`, called by `Rooms.step`; only the boxes have it: a bomb or a key could need it one day).
 - **The prize (the user, 2026-12-24):** puzzle pieces, one per level, that make a picture in the Collection.
