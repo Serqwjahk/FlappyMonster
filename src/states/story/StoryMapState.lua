@@ -794,8 +794,13 @@ function StoryMapState:_start(world, node)
             -- coleccionables que soltó un jefe y los que da el nivel al terminarlo (la bola de discoteca del Mega Mashup),
             -- y la SALIDA SECRETA si acabó por ella (abre su nodo secreto: Worlds `secrets` con `exit`)
             for _, id in ipairs(gotShards) do Run.addShard(id, true) end
-            for _, id in ipairs(gotCollect) do Run.addCollect(id, true) end
-            for _, id in ipairs(Collect.onFinish(n.id, Run.data)) do Run.addCollect(id, true) end
+            -- (`collected`: los que se ganan AHORA, para anunciarlos en los resultados; repetir el nivel no los repite)
+            local collected = {}
+            for _, ids in ipairs({ gotCollect, Collect.onFinish(n.id, Run.data) }) do
+                for _, id in ipairs(ids) do
+                    if not Collect.has(Run.data, id) then collected[#collected + 1] = id; Run.addCollect(id, true) end
+                end
+            end
             local sx = result.secretExit and Worlds.secretExitOf(n.id)
             if sx then Run.findSecret(sx.level, true) end
             local summary = Run.complete(n.id, result)
@@ -810,7 +815,7 @@ function StoryMapState:_start(world, node)
             Run.data.world, Run.data.node = nw, nk
             Run.save()
             local function results()
-                gStateMachine:change('story_results', { level = n.id, result = result, summary = summary, color = THEME[Worlds.get(world).id],
+                gStateMachine:change('story_results', { level = n.id, result = result, summary = summary, collected = collected, color = THEME[Worlds.get(world).id],
                                                         map = { world = nw, node = nk, cleared = n.id, opened = opened } })
             end
             -- (la carrera que ENLAZA con el nodo siguiente: sin resultados ni mapa, su película y el nivel; la partida ya

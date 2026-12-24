@@ -31,7 +31,8 @@ local Worlds        = require 'src/story/Worlds'
 -- mundo a mundo, los que tiene con el dibujo de su jefe y los que faltan como "???") y CINE (las películas de la
 -- historia: las ya vistas se vuelven a ver con confirmar; las demás, cerradas con cuándo se ven). ARRIBA desde la
 -- primera fila da el foco a las pestañas (◀ ▶ cambian, ABAJO vuelve); tocar una pestaña la abre.
-local TABS = { 'items', 'shards', 'films' }
+-- PUZLES (0.6.63): un dibujo por isla, partido en las piezas que dan sus dos niveles de puzles; cuenta los TERMINADOS.
+local TABS = { 'items', 'shards', 'puzzles', 'films' }
 local FILMS = { 'intro', 'chase', 'lair', 'ending', 'credits', 'mind' }   -- (mind: el epílogo, 2026-12-18)
 
 local StoryCollectionState = BaseState:new()
@@ -83,19 +84,37 @@ local function filmSeen(id)
 end
 StoryCollectionState.filmSeen = filmSeen
 
--- La lista de cada pestaña: coleccionables, fragmentos ({ shard = n, def }), películas ({ film = id })
+-- La lista de cada pestaña: coleccionables, fragmentos ({ shard = n, def }), puzles ({ puzzle = mundo, pieces }),
+-- películas ({ film = id })
 function StoryCollectionState:_buildList()
     if self.tab == 'shards' then
         local list, byId = {}, {}
         for _, d in ipairs(Shards.LIST) do byId[d.id] = d end
         for _, n in ipairs(Shards.ORDER) do list[#list + 1] = { shard = n, def = byId[n] } end
         return list
+    elseif self.tab == 'puzzles' then
+        local list = {}
+        for _, p in ipairs(Collect.puzzles()) do list[#list + 1] = { picture = p.world, pieces = p.pieces } end
+        return list
     elseif self.tab == 'films' then
         local list = {}
         for _, id in ipairs(FILMS) do list[#list + 1] = { film = id } end
         return list
     end
-    return Collect.LIST
+    local list = {}
+    for _, c in ipairs(Collect.LIST) do if c.kind ~= 'puzzle' then list[#list + 1] = c end end
+    return list
+end
+
+-- Lo que tiene y el total de una pestaña (la cuenta de su botón)
+function StoryCollectionState:countOf(tab)
+    if tab == 'items' then return Collect.count(Run.active() and Run.data or nil) end
+    local saved = { self.tab, self.list }
+    self.tab = tab; self.list = self:_buildList()
+    local n, total = 0, #self.list
+    for k = 1, total do if self:owned(k) then n = n + 1 end end
+    self.tab, self.list = saved[1], saved[2]
+    return n, total
 end
 
 function StoryCollectionState:_setTab(tab)
@@ -122,7 +141,7 @@ end
 -- story.collect.state.<estado> y el texto <keys>.<estado> (si existen)
 function StoryCollectionState:state(i)
     local c = self.list[i]
-    if c and (c.shard or c.film) then return nil end
+    if c and (c.shard or c.film or c.picture) then return nil end
     return c and Run.active() and Collect.state(Run.data, c.id) or nil
 end
 function StoryCollectionState:iconPath(i)
@@ -147,6 +166,10 @@ function StoryCollectionState:owned(i)
         end
         return false
     end
+    if c.picture then
+        for _, p in ipairs(c.pieces) do if not Collect.has(Run.data, p.id) then return false end end
+        return true
+    end
     return Collect.has(Run.data, c.id)
 end
 
@@ -164,10 +187,11 @@ function StoryCollectionState:_playFilm(i)
     end })
 end
 
--- Las pestañas: arriba, centradas
+-- Las pestañas: arriba, centradas (se estrechan si no caben)
 function StoryCollectionState:_tabRects()
-    local w, h, gap = 240, 44, 16
-    local x0 = math.floor((WINDOW_W - 3 * w - 2 * gap) / 2)
+    local n, h, gap = #TABS, 44, 16
+    local w = math.min(264, math.floor((WINDOW_W - 32 - (n - 1) * gap) / n))
+    local x0 = math.floor((WINDOW_W - n * w - (n - 1) * gap) / 2)
     local out = {}
     for k, id in ipairs(TABS) do out[id] = { x = x0 + (k - 1) * (w + gap), y = 136, w = w, h = h } end
     return out
@@ -301,6 +325,77 @@ local function wrapped(font, text, x, y, w, lines, color, a)
     return y + #ls * lh
 end
 
+-- Un DIBUJO en (x, y) a escala s: las piezas que tiene, con su trozo del dibujo; las que faltan, su silueta oscura. Cada
+-- trozo se recorta UNA vez, con la forma de la pieza (piece_<n>.png), y se guarda como imagen (sin stencil)
+local pieceImgs = {}
+local function pieceImage(p, owned)
+    local key = p.id .. (owned and '+' or '-')
+    if pieceImgs[key] == nil then
+        local ok, shape = pcall(love.image.newImageData, p.puzzle.shape)
+        local ok2, pic = pcall(love.image.newImageData, p.puzzle.image)
+        if ok and ok2 then
+            local w, h = shape:getDimensions()
+            local cut = love.image.newImageData(w, h)
+            local function out(x, y)                                 -- (dentro del dibujo, pero ya de otra pieza)
+                if x < 0 or y < 0 or x >= w or y >= h then return false end
+                local _, _, _, a = shape:getPixel(x, y)
+                return a == 0
+            end
+            cut:mapPixel(function(x, y)
+                if out(x, y) then return 0, 0, 0, 0 end
+                if owned then return pic:getPixel(x, y) end
+                if out(x - 1, y) or out(x + 1, y) or out(x, y - 1) or out(x, y + 1) then return 0.3, 0.34, 0.5, 1 end      -- (el corte)
+                return 0.1, 0.11, 0.19, 1
+            end)
+            pieceImgs[key] = love.graphics.newImage(cut)
+            pieceImgs[key]:setFilter('nearest', 'nearest')
+        else pieceImgs[key] = false end
+    end
+    return pieceImgs[key] or nil
+end
+
+local PIC_S, PIC_PAD = 3, 8          -- (el dibujo, 64x48, a escala 3, y el borde de su hueco)
+function StoryCollectionState:_drawPicture(i, r, oy, a)
+    local c = self.list[i]
+    local owned = self:owned(i)
+    local sel = i == self.sel and not self.tabFocus
+    local x, y = r.x, r.y + oy + ((sel and math.floor(self.t * 3) % 2 == 0) and -4 or 0)
+    MenuKit.box(sel and 'card_sel' or 'card', x, y, r.w, r.h, a * (owned and 1 or 0.85))
+    local ix, bw, bh, have = x + 20, 0, 0, 0
+    for _, p in ipairs(c.pieces) do
+        local mine = Run.active() and Collect.has(Run.data, p.id)
+        if mine then have = have + 1 end
+        local im = pieceImage(p, mine)
+        if im then
+            if bw == 0 then
+                bw, bh = im:getWidth() * PIC_S + 2 * PIC_PAD, im:getHeight() * PIC_S + 2 * PIC_PAD
+                MenuKit.box('well', ix, y + math.floor((r.h - bh) / 2), bw, bh, a)
+            end
+            love.graphics.setColor(1, 1, 1, a)
+            love.graphics.draw(im, ix + PIC_PAD, y + math.floor((r.h - bh) / 2) + PIC_PAD, 0, PIC_S, PIC_S)
+        end
+    end
+    love.graphics.setColor(1, 1, 1, 1)
+    local tx, tw = ix + bw + 20, r.w - bw - 60
+    local ty = y + 20
+    MenuKit.text(FONT_MED, TextUtil.fit(FONT_MED, have > 0 and L('story.collect.puzzle.' .. c.picture) or L('story.collect.unknown'), tw), tx, ty, tw, 'left',
+                 have > 0 and { 1, 0.9, 0.45 } or { 0.7, 0.72, 0.85 }, a)
+    ty = ty + FONT_MED:getHeight() + 10
+    MenuKit.text(FONT_SMALL, L('story.world.' .. c.picture) .. '  ·  ' .. L('story.collect.pieces', { n = have, total = #c.pieces }), tx, ty, tw, 'left',
+                 { 0.6, 0.8, 1 }, a)
+    ty = ty + FONT_SMALL:getHeight() + 12
+    if owned then wrapped(FONT_SMALL, L('story.collect.puzzle.' .. c.picture .. '.desc'), tx, ty, tw, 4, { 0.65, 1, 0.65 }, a)
+    else
+        for _, p in ipairs(c.pieces) do                                   -- (la pista de la primera que falta)
+            if not (Run.active() and Collect.has(Run.data, p.id)) then
+                wrapped(FONT_SMALL, L((p.keys or ('story.collect.' .. p.id)) .. '.hint'), tx, ty, tw, 4, { 0.78, 0.8, 0.95 }, a)
+                break
+            end
+        end
+    end
+    if sel then MenuKit.marker(x, y, r.w, r.h, self.t, a) end
+end
+
 -- Ficha de un FRAGMENTO o de una PELÍCULA
 local shardImgs = {}
 function StoryCollectionState:_drawExtra(i, r, oy, a)
@@ -382,6 +477,7 @@ end
 function StoryCollectionState:_drawCard(i, r, oy, a)
     local c = self.list[i]
     if c and (c.shard or c.film) then return self:_drawExtra(i, r, oy, a) end
+    if c and c.picture then return self:_drawPicture(i, r, oy, a) end
     local owned = self:owned(i)
     local sel = i == self.sel
     local x, y = r.x, r.y + oy
@@ -445,21 +541,11 @@ function StoryCollectionState:render()
     MenuList.header(L('story.collect.title'), 'purple', A, 1)
     -- las pestañas, cada una con su cuenta (lo que tiene / el total)
     local _, cy, ca = A:slide(2, 0, -120, 0, -120)
-    local function count(tab)
-        if tab == 'items' then return Collect.count(Run.active() and Run.data or nil) end
-        local saved = { self.tab, self.list }
-        self.tab = tab; self.list = self:_buildList()
-        local n = 0
-        for k = 1, #self.list do if self:owned(k) then n = n + 1 end end
-        local total = #self.list
-        self.tab, self.list = saved[1], saved[2]
-        return n, total
-    end
-    local colors = { items = 'purple', shards = 'teal', films = 'orange' }
+    local colors = { items = 'purple', shards = 'teal', puzzles = 'green', films = 'orange' }
     for _, tab in ipairs(TABS) do
         local r = self:_tabRects()[tab]
         local on = self.tab == tab
-        local n, total = count(tab)
+        local n, total = self:countOf(tab)
         local lbl = L('story.collect.tab_' .. tab) .. ' ' .. n .. '/' .. total
         MenuButton.draw(lbl, r.x, r.y + cy, r.w, r.h, on and colors[tab] or 'grey', on and self.tabFocus, { alpha = ca, scale = 2 })
         if on and self.tabFocus then MenuKit.marker(r.x, r.y + cy, r.w, r.h, self.t, ca) end

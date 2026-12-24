@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+# tools/art/story/make_puzzles.py
+# LOS PUZLES de la Colección (docs/gameplay/puzzle-rooms.md): cada isla con dos niveles de puzles da dos PIEZAS (una por
+# nivel) que juntas forman un DIBUJO.
+#   assets/images/story/puzzles/<mundo>.png          el dibujo entero, 64x48 (la Fortaleza: el Aplastador y el Gummy del
+#                                                    camino, lado a lado en una cinta: cada pieza enseña a uno)
+#   assets/images/story/puzzles/piece_1.png, piece_2.png   la FORMA de cada pieza, en blanco sobre el lienzo del dibujo
+#                                                    (el juego recorta el dibujo con ella y la tiñe de oscuro si falta);
+#                                                    las comparten todas las islas
+#   assets/images/story/collectibles/pieza_<mundo>_1.png, _2.png   el icono de cada pieza, 17x13 (mapa y resultados)
+# Los personajes salen de sus propias hojas (no se redibujan). Separado de make_collectibles.py para no reescribir sus imágenes.
+#   python3 tools/art/story/make_puzzles.py           → solo la vista previa (~/FlappyMonster_pruebas/puzles_coleccion)
+#   python3 tools/art/story/make_puzzles.py --apply   → escribe los assets
+import os, sys
+from PIL import Image, ImageDraw
+from make_collectibles import ROOT, rgb, from_map, outline, palette, up
+
+MECH = os.path.join(ROOT, 'assets', 'images', 'mechanisms')
+PUZ = os.path.join(ROOT, 'assets', 'images', 'story', 'puzzles')
+ICO = os.path.join(ROOT, 'assets', 'images', 'story', 'collectibles')
+PREV_DIR = os.path.expanduser('~/FlappyMonster_pruebas/puzles_coleccion')
+W, H = 64, 48
+CUT = 32                    # la columna del corte
+KNOB = (36, 12, 4.6)        # el pezón de la pieza 1: centro x, centro y, radio (arriba: abajo están los personajes)
+
+
+def cell(path, i, w=16, h=16, row=0):
+    im = Image.open(os.path.join(MECH, path)).convert('RGBA')
+    return im.crop((i * w, row * h, (i + 1) * w, (row + 1) * h))
+
+
+def fortress():
+    im = Image.new('RGBA', (W, H), rgb('#4a4468'))
+    d = ImageDraw.Draw(im)
+    # la nave: hiladas de sillares, a junta alterna
+    for r, y in enumerate(range(0, 32, 8)):
+        d.line((0, y + 7, W, y + 7), fill=rgb('#3a3454'))
+        for x in range(3 if r % 2 else 11, W, 16):
+            d.line((x, y, x, y + 7), fill=rgb('#3a3454'))
+    # la ventana del fondo, con la tarde fuera
+    for x0 in (8, 42):
+        d.rectangle((x0, 3, x0 + 13, 13), fill=rgb('#2a2440'))
+        d.rectangle((x0 + 1, 4, x0 + 12, 12), fill=rgb('#f0a860'))
+        d.rectangle((x0 + 1, 4, x0 + 12, 6), fill=rgb('#d97a5c'))
+        d.line((x0 + 6, 4, x0 + 6, 12), fill=rgb('#2a2440'))
+    # la cinta: su goma, los dos engranajes y el suelo
+    d.rectangle((0, 32, W, 47), fill=rgb('#2f2a46'))
+    for x in range(0, W, 16):
+        im.alpha_composite(cell('conveyor/flat-Sheet.png', 0, row=1), (x, 32))
+    # los dos, con los pies en la goma
+    im.alpha_composite(cell('crusher/crusher-Sheet.png', 0), (8, 16))
+    im.alpha_composite(cell('trailgummy/trailgummy-Sheet.png', 1), (40, 16))
+    return im
+
+
+def shapes():
+    out = []
+    kx, ky, kr = KNOB
+    for n in (1, 2):
+        im = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+        for y in range(H):
+            for x in range(W):
+                left = x < CUT or (x - kx) ** 2 + (y - ky) ** 2 <= kr * kr
+                if left == (n == 1):
+                    im.putpixel((x, y), (255, 255, 255, 255))
+        out.append(im)
+    return out
+
+
+# Los iconos: la pieza del pezón (dorada, el Aplastador) y la del hueco (verde, el banderín del Gummy)
+ICON_1 = [
+    "aaaaaaaaaa.....",
+    "aAAAAAAAAd.....",
+    "aAAAAAAAAd.aa..",
+    "aAAAAAAAAdaAAa.",
+    "aAAAAAAAAAAAAAd",
+    "aAAAAAAAAAAAAAd",
+    "aAAAAAAAAAAAAAd",
+    "aAAAAAAAAddAAd.",
+    "aAAAAAAAAd.dd..",
+    "aAAAAAAAAd.....",
+    "dddddddddd.....",
+]
+ICON_2 = [
+    "aaaaaaaaaaaaaaa",
+    "aAAAAAAAAAAAAAd",
+    "aAA...AAAAAAAAd",
+    "aA.....AAAAAAAd",
+    ".......aAAAAAAd",
+    ".......aAAAAAAd",
+    ".......aAAAAAAd",
+    "aA.....AAAAAAAd",
+    "aAA...AAAAAAAAd",
+    "aAAAAAAAAAAAAAd",
+    "ddddddddddddddd",
+]
+GOLD = palette(({'a': rgb('#ffdc78'), 'A': rgb('#f0b440'), 'd': rgb('#b87828')}, rgb('#5a3418')))
+GREEN = palette(({'a': rgb('#b4ec90'), 'A': rgb('#5cc060'), 'd': rgb('#2f8a4c')}, rgb('#174a34')))
+
+
+def main():
+    pic, (p1, p2) = fortress(), shapes()
+    ico = {'pieza_fortaleza_1': outline(*from_map(ICON_1, GOLD)), 'pieza_fortaleza_2': outline(*from_map(ICON_2, GREEN))}
+    os.makedirs(PREV_DIR, exist_ok=True)
+    pv = Image.new('RGBA', (1000, 560), (46, 52, 78, 255))
+    pv.alpha_composite(up(pic, 8), (20, 20))
+    for i, m in enumerate((p1, p2)):
+        cut = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+        cut.paste(pic, (0, 0), m)
+        pv.alpha_composite(up(cut, 3), (560 + i * 215, 20))
+    for i, im in enumerate(ico.values()):
+        pv.alpha_composite(up(im, 10), (560 + i * 200, 220))
+    pv.save(os.path.join(PREV_DIR, 'vista_previa.png'))
+    if '--apply' not in sys.argv:
+        return
+    os.makedirs(PUZ, exist_ok=True)
+    pic.save(os.path.join(PUZ, 'fortaleza.png'))
+    p1.save(os.path.join(PUZ, 'piece_1.png'))
+    p2.save(os.path.join(PUZ, 'piece_2.png'))
+    for name, im in ico.items():
+        assert im.size == (17, 13), (name, im.size)
+        im.save(os.path.join(ICO, name + '.png'))
+
+
+if __name__ == '__main__':
+    main()

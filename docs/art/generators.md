@@ -60,6 +60,9 @@ the diff before committing anything they write.
   — new files beside the bosses' hand-edited sprites, which it never touches). Character maps, outline added in each
   material's dark tone. Without flags = previews in `FlappyMonster_pruebas/coleccion/`; `--apply` writes only its own
   files. Safe to re-run (nothing of it is hand-edited yet). See [story-mode](../story/story-mode.md#the-collection).
+- `tools/art/story/make_puzzles.py` (0.6.63): the PUZZLE pictures of the Collection (`assets/images/story/puzzles/`: `<world>.png`
+  64 × 48, and the shared piece shapes `piece_1.png` / `piece_2.png`) and the piece icons (`story/collectibles/pieza_<world>_<n>.png`).
+  The characters are taken from their own sheets. Its own script so that `make_collectibles.py --apply` is not needed. Safe to re-run.
 - `tools/art/world/make_crusher.py` (0.6.61): the Crusher and its arrows (`mechanisms/crusher/`), the reset button and its mark
   (`mechanisms/roomreset/`), the reset transition (`ui/transition/crushers.png`). `make_crackwall_temple.py` also writes the wide
   cracked wall (`world/crackwall_temple_h.png`). Both safe to re-run (nothing hand-edited yet).

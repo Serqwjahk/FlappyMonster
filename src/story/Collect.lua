@@ -3,7 +3,9 @@
 -- bola de discoteca), como DATOS: assets/story/collectibles.json (la única lista; ver su "_").
 --   Collect.LIST, Collect.BY_ID[id]                 el catálogo
 --   Collect.ofKind(kind) → { entradas }             p. ej. todas las 'splinter' (la puerta del Groove)
---   Collect.has(data, id) · Collect.hasAll(data, kind) · Collect.count(data[, kind]) → tengo, total
+--   Collect.has(data, id) · Collect.hasAll(data, kind) · Collect.count(data[, kind]) → tengo, total (sin `kind`: todo
+--                                                   menos las piezas de puzle, que tienen su propia pestaña)
+--   Collect.puzzles() → { { world, pieces = { entradas } }, … }   los dibujos (isla a isla, solo las que tienen piezas)
 --   Collect.forLevel(level) → { entradas }          las que se ganan en ese nivel
 --   Collect.drops(level, data) → { { id, boss }, … } las que SUELTA un jefe de ese nivel y la partida aún no tiene
 --   Collect.onFinish(level, data) → { ids }         las que se ganan al TERMINAR ese nivel (sin jefe que las suelte)
@@ -15,8 +17,13 @@ local Collect = {}
 
 Collect.LIST = require('libs/json').decode(love.filesystem.read('assets/story/collectibles.json')).collectibles
 Collect.BY_ID = {}
+local PUZZLES = 'assets/images/story/puzzles/'
 for _, c in ipairs(Collect.LIST) do
     c.source = c.source or {}
+    if c.puzzle then                                 -- (el dibujo de su isla y la forma de esta pieza)
+        c.puzzle.image = PUZZLES .. c.puzzle.world .. '.png'
+        c.puzzle.shape = PUZZLES .. 'piece_' .. c.puzzle.index .. '.png'
+    end
     Collect.BY_ID[c.id] = c
 end
 
@@ -44,12 +51,23 @@ end
 function Collect.count(data, kind)
     local have, total = 0, 0
     for _, c in ipairs(Collect.LIST) do
-        if not kind or c.kind == kind then
+        if c.kind == kind or (not kind and c.kind ~= 'puzzle') then
             total = total + 1
             if Collect.has(data, c.id) then have = have + 1 end
         end
     end
     return have, total
+end
+
+function Collect.puzzles()
+    local out = {}
+    for _, w in ipairs(require('src/story/Worlds').LIST) do
+        local pieces = {}
+        for _, c in ipairs(Collect.ofKind('puzzle')) do if c.puzzle.world == w.id then pieces[#pieces + 1] = c end end
+        table.sort(pieces, function(a, b) return a.puzzle.index < b.puzzle.index end)
+        if #pieces > 0 then out[#out + 1] = { world = w.id, pieces = pieces } end
+    end
+    return out
 end
 
 function Collect.forLevel(level)

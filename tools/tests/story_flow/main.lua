@@ -1503,9 +1503,16 @@ function love.update(dt)
         st:_play(); go('pz5')
     elseif step == 'pz5' and st.level and t - T > 0.8 then
         PZ.l1 = st.levelPath == Worlds.path(PZ.A)
+        PZ.n1 = Run.data.collect.pieza_fortaleza_1 == nil
         toFinish(st); go('pz6')
     elseif step == 'pz6' and ((st.args and st.args.summary ~= nil) or t - T > 10) then
         PZ.s2, PZ.o2 = PZ.states(), PZ.opened(st.args and st.args.map)
+        PZ.got2 = table.concat(st.args.collected or { '-' }, ',')
+        PZ.p2 = Run.data.collect.pieza_fortaleza_1 == true and Save.load(1).collect.pieza_fortaleza_1 == true and Run.data.collect.pieza_fortaleza_2 == nil
+        go('pz6b')
+    elseif step == 'pz6b' and t - T > 8 then
+        shot('results_pieza'); go('pz6c')
+    elseif step == 'pz6c' and t - T > 0.2 then
         gStateMachine:change('story_map', { world = PZ.w, node = PZ.node(PZ.B) }); go('pz7')
     elseif step == 'pz7' and t - T > 2.5 then
         shot('map_puzle_2')
@@ -1516,6 +1523,18 @@ function love.update(dt)
         toFinish(st); go('pz9')
     elseif step == 'pz9' and ((st.args and st.args.summary ~= nil) or t - T > 10) then
         PZ.s3, PZ.o3 = PZ.states(), PZ.opened(st.args and st.args.map)
+        PZ.got3, PZ.p3 = table.concat(st.args.collected or { '-' }, ','), Save.load(1).collect.pieza_fortaleza_2 == true
+        gStateMachine:change('story_map', { world = PZ.w, node = PZ.node(PZ.A) }); go('pz10')
+    elseif step == 'pz10' and t - T > 1.5 then                            -- (otra vez el primero: la pieza no se da ni se anuncia dos veces)
+        st:_play(); go('pz11')
+    elseif step == 'pz11' and st.level and t - T > 0.8 then
+        toFinish(st); go('pz12')
+    elseif step == 'pz12' and ((st.args and st.args.summary ~= nil) or t - T > 10) then
+        PZ.got4 = table.concat(st.args.collected or { '-' }, ',')
+        local a, b = require('src/story/Collect').count(Run.data, 'puzzle')
+        check('piezas_premio', PZ.n1 and PZ.got2 == 'pieza_fortaleza_1' and PZ.p2 and PZ.got3 == 'pieza_fortaleza_2' and PZ.p3 and PZ.got4 == '' and a == 2 and b == 2,
+            ('antes de terminar, sin pieza=%s; el primero da [%s] (guardada=%s), el segundo [%s] (guardada=%s), repetir da [%s]; %d/%d'):format(tostring(PZ.n1), PZ.got2,
+             tostring(PZ.p2), PZ.got3, tostring(PZ.p3), PZ.got4, a, b))
         check('secreto_puzle', PZ.exits and PZ.offline and PZ.s0 == 'locked/locked' and PZ.tile and PZ.s1 == 'open/locked' and PZ.o1 == PZ.A
             and PZ.s1b == PZ.s1 and PZ.c1 and PZ.at1 and PZ.l1 and PZ.s2 == 'done/open' and PZ.o2 == PZ.B and PZ.at2 and PZ.l2
             and PZ.s3 == 'done/done' and PZ.o3 == '',

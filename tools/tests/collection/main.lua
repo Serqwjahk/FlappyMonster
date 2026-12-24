@@ -162,10 +162,10 @@ function love.update(dt)
         for i = 1, N do owned[i] = st:owned(i) end
         local have, total = Collect.count(Run.data)
         local Ly = st.layout(N)
-        check('fichas', N == #Collect.LIST and N >= 3 and owned[1] and not owned[2] and not owned[3]
+        check('fichas', N == #Collect.LIST - #Collect.ofKind('puzzle') and N >= 3 and owned[1] and not owned[2] and not owned[3]
             and have == 1 and total == N and #Ly.cards == N,
             ('%d fichas (catálogo %d), la 1 suya=%s, 2 y 3 "???"=%s/%s, cuenta %d / %d, %d columnas a %d de ancho'):format(
-                N, #Collect.LIST, tostring(owned[1]), tostring(not owned[2]), tostring(not owned[3]), have, total,
+                N, #Collect.LIST - #Collect.ofKind('puzzle'), tostring(owned[1]), tostring(not owned[2]), tostring(not owned[3]), have, total,
                 Ly.cols, WINDOW_W))
         shot('1280')
         go('tabs1')
@@ -198,6 +198,55 @@ function love.update(dt)
         check('pestanas', TB.sh and #st.list == #require('src/states/story/StoryCollectionState').FILMS and TB.intro and TB.closed, ('fragmentos: %d fichas, %d de la partida, el 1 sí y el 2 no=%s · cine: todas las películas=%s, intro vista=%s, una cerrada no se abre=%s'):format(
             #require('src/story/Shards').ORDER, TB.n, tostring(TB.sh), tostring(#st.list == #require('src/states/story/StoryCollectionState').FILMS), tostring(TB.intro), tostring(TB.closed)))
         Run.data.shards = TB.keep
+        PZ = { keep = Run.data.collect, n = 0, ok = true, info = {} }
+        go('puz')
+    -- LOS PUZLES (docs/gameplay/puzzle-rooms.md): una ficha por isla con piezas; la cuenta, en dibujos TERMINADOS; no tocan ni la
+    -- primera pestaña ni la puerta del Groove
+    elseif step == 'puz' and t - T > 0.3 then
+        local full = {}
+        for _, c in ipairs(Collect.LIST) do if c.kind ~= 'puzzle' then full[c.id] = true end end        -- (una partida de antes, completa)
+        for i = 1, PZ.n do full['pieza_fortaleza_' .. i] = true end
+        Run.data.collect = full
+        st:_setTab('items'); st:_setTab('puzzles')
+        local have, total = st:countOf('puzzles')
+        local h0, t0 = st:countOf('items')
+        local pz = Collect.puzzles and Collect.puzzles() or {}
+        local p1 = pz[1] and pz[1].pieces or {}
+        local h2, t2 = Collect.count(Run.data, 'puzzle')
+        local good = #st.list == 1 and total == 1 and have == (PZ.n == 2 and 1 or 0) and h0 == t0 and t0 == N and #p1 == 2 and pz[1].world == 'fortaleza'
+            and p1[1].source.level == 'prensa_abandonada' and p1[2].source.level == 'linea_de_montaje' and h2 == PZ.n and t2 == 2
+            and Collect.hasAll(Run.data, 'splinter') and #Collect.onFinish('prensa_abandonada', Run.data) == (PZ.n == 0 and 1 or 0)
+        for _, c in ipairs(p1) do
+            for _, path in ipairs({ c.icon, c.puzzle.image, c.puzzle.shape }) do good = good and love.filesystem.getInfo(path) ~= nil end
+        end
+        for _, lg in ipairs(L.LANGUAGES) do
+            local k = L.keys(type(lg) == 'table' and (lg.id or lg[1]) or lg)
+            good = good and k['story.collect.tab_puzzles'] and k['story.collect.puzzle.fortaleza'] and k['story.collect.puzzle.fortaleza.desc'] and k['story.results.collected']
+        end
+        PZ.ok = PZ.ok and good and true or false
+        PZ.info[#PZ.info + 1] = ('%d piezas: %d/%d dibujos, colección %d/%d, bien=%s'):format(PZ.n, have, total, h0, t0, tostring(good and true or false))
+        go('puz2')
+    elseif step == 'puz2' and t - T > 0.3 then
+        shot('puzles_' .. PZ.n)
+        go('puz3')
+    elseif step == 'puz3' and t - T > 0.2 then
+        PZ.n = PZ.n + 1
+        if PZ.n <= 2 then go('puz'); return end
+        resize(960, 720); go('puz4')
+    elseif step == 'puz4' and t - T > 0.4 then
+        local R, inside, n = st:_tabRects(), true, 0
+        for _, a in pairs(R) do
+            n = n + 1
+            if a.x < 0 or a.x + a.w > WINDOW_W then inside = false end
+            for _, b in pairs(R) do if a ~= b and a.x < b.x + b.w and b.x < a.x + a.w then inside = false end end
+        end
+        shot('puzles_960')
+        check('piezas_puzle', PZ.ok and inside and n == 4, table.concat(PZ.info, ' · ') .. ('; %d pestañas dentro a 960=%s'):format(n, tostring(inside)))
+        go('puz5')
+    elseif step == 'puz5' and t - T > 0.3 then
+        resize(1280, 720); go('puz6')
+    elseif step == 'puz6' and t - T > 0.3 then
+        Run.data.collect = PZ.keep
         st:_setTab('items')
         local Ly = st.layout(#st.list)
         NAV = { cols = Ly.cols, seq = {} }

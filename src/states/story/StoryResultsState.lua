@@ -17,6 +17,7 @@ local PixelFont   = require 'src/ui/PixelFont'
 local Celebration = require 'src/ui/Celebration'
 local Score       = require 'src/story/Score'
 local Worlds      = require 'src/story/Worlds'
+local Collect     = require 'src/story/Collect'
 local L = require 'src/core/Lang'
 
 local StoryResultsState = BaseState:new()
@@ -87,8 +88,13 @@ function StoryResultsState:enter(args)
     self.tRise = self.tPoints + 1.0                                     -- el pedestal sale del suelo
     self.tStamp = self.tRise + RISE_T + 0.1                             -- la nota, al pedestal
     self.extra = {}
-    local function add(text, col) self.extra[#self.extra + 1] = { text, col } end
+    local function add(text, col, icon) self.extra[#self.extra + 1] = { text, col, icon = icon } end
     if s.record then add(L('story.results.record'), { 1, 0.95, 0.3 }) end
+    -- lo que el nivel ha dado por primera vez (args.collected: una pieza de puzle, la astilla de un jefe…), con su icono
+    for _, id in ipairs(args.collected or {}) do
+        local c = Collect.BY_ID[id]
+        if c then add(L('story.results.collected', { name = L((c.keys or ('story.collect.' .. id)) .. '.name') }), { 1, 0.86, 0.45 }, Collect.image(id)) end
+    end
     -- (repitiendo: a la partida solo va lo que supera el récord de puntos del nivel)
     if s.gain and s.points and s.gain < s.points then
         add(s.gain > 0 and L('story.results.gain', { n = s.gain }) or L('story.results.no_gain'), { 0.75, 0.85, 1 })
@@ -430,12 +436,17 @@ function StoryResultsState:render()
             local k = easeOutBack((t - et) / 0.4)
             local blink = (i == 1 and self.sum.record) and (0.75 + 0.25 * math.sin(t * 9)) or 1
             local s = lay.exS
+            local iw = e.icon and e.icon:getWidth() * 2 + 10 or 0
             local tw = PixelFont.width(e[1], s)
-            while s > 1 and tw > bw do s = s - 1; tw = PixelFont.width(e[1], s) end      -- (un texto largo: más pequeño)
+            while s > 1 and tw + iw > bw do s = s - 1; tw = PixelFont.width(e[1], s) end      -- (un texto largo: más pequeño)
             love.graphics.push()
             love.graphics.translate(math.floor(bx + bw / 2), lay.exY + (i - 1) * lay.exLine)
             love.graphics.scale(k, k)
-            PixelFont.shadow(e[1], math.floor(-tw / 2), 0, s, blink, e[2])
+            if e.icon then
+                love.graphics.setColor(1, 1, 1, 1)
+                love.graphics.draw(e.icon, math.floor(-(tw + iw) / 2), math.floor(PixelFont.height(s) / 2) - e.icon:getHeight(), 0, 2, 2)
+            end
+            PixelFont.shadow(e[1], math.floor(-(tw + iw) / 2) + iw, 0, s, blink, e[2])
             love.graphics.pop()
         end
     end
