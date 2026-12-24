@@ -81,6 +81,10 @@ local function run()
     -- (PAD=1: todo el recorrido como con un MANDO — los iconos de mando —; si no, con el teclado)
     if os.getenv('PAD') then Input.lastDevice = 'gamepad' end
     -- ── 1. título ─────────────────────────────────────────────────────────
+    do      -- (Aventura, abierta: el candado tiene sus propias pruebas, `candado` y `continuar_flappy`)
+        local S = require 'src/story/Save'
+        local g = S.global(); g.adventure = true; S.writeGlobal(g)
+    end
     gStateMachine:change('title')
     local st = top()
     wait(0.15)
@@ -472,17 +476,11 @@ local function run()
     press('back', 0.6)
     check('vuelve adv', top().startInMenu and selId(top()) == 'adventure', 'atrás → menú con AVENTURA elegido: ' .. tostring(selId(top())))
     go('classic', 'FlappyCampaignState', 'classic')
-    do      -- (la campaña aún no existe: CAMPAÑA gris y el INFINITO, que lleva a la dificultad y vuelve)
+    do      -- (solo CAMPAÑA: el INFINITO queda en el menú de depuración, cuya ida y vuelta comprueba `depuracion`)
         local fc = top()
         local ids = {}
         for _, it in ipairs(fc.list.items) do ids[#ids + 1] = it.id end
-        press('nav_down', 0.1); press('confirm', 0.75)
-        local toDiff = name(top()) == 'DifficultySelectionState'
-        shot('difficulty')
-        press('back', 0.6)
-        local backFc = name(top()) == 'FlappyCampaignState' and selId(top()) == 'endless'
-        check('campana', table.concat(ids, ',') == 'campaign,endless' and toDiff and backFc,
-            ('botones %s; infinito → dificultad=%s; atrás → campaña con INFINITO elegido=%s'):format(table.concat(ids, ','), tostring(toDiff), tostring(backFc)))
+        check('campana', table.concat(ids, ',') == 'campaign', 'botones ' .. table.concat(ids, ','))
     end
     press('back', 0.6)
     check('vuelve cla', selId(top()) == 'classic', 'atrás → menú con CLÁSICO elegido: ' .. tostring(selId(top())))
@@ -494,7 +492,6 @@ local function run()
         for i = 1, require('src/flappy/FlappySave').SLOTS do require('src/flappy/FlappySave').delete(i) end -- que una ejecución caída no deje partidas
         local g = Save.global(); g.adventure = nil; Save.writeGlobal(g)
         Save.write(1, Save.new('normal'))
-        Campaign.READY = true
         gStateMachine:change('main_menu'); wait(0.6)
         local m = top()
         local function advItem(st) for i, x in ipairs(st.list.items) do if x.id == 'adventure' then return x, i end end end
@@ -513,7 +510,6 @@ local function run()
         Campaign.unlockAdventure()
         gStateMachine:change('main_menu'); wait(0.1)
         local unlocked = not Campaign.adventureLocked() and top().slot == 1 and Save.global().adventure == true
-        Campaign.READY = false
         Save.delete(1)
         if g0 then love.filesystem.write('story.sav', g0) else love.filesystem.remove('story.sav') end
         check('candado', lockedOk and stays and noEndless and dbgOpen and unlocked,
@@ -1424,10 +1420,8 @@ local function run()
         -- (Aventura bloqueada: aunque la suya sea la más reciente, CONTINUAR va a Flappy)
         local g0 = love.filesystem.read('story.sav')
         local g = Save.global(); g.adventure = nil; Save.writeGlobal(g)
-        Campaign.READY = true
         gStateMachine:change('main_menu'); wait(0.1)
         local lockedF = top().contCampaign == 'flappy' and top().slot == 1
-        Campaign.READY = false
         if g0 then love.filesystem.write('story.sav', g0) else love.filesystem.remove('story.sav') end
         check('continuar_flappy', pickF and toF and pickS and lockedF,
             ('Flappy la más reciente → CONTINUAR=%s y lleva a su mapa=%s; luego Aventura más reciente → la suya=%s; con Aventura bloqueada → Flappy=%s'):format(

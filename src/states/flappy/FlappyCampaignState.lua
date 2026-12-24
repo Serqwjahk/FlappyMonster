@@ -1,8 +1,8 @@
 -- src/states/flappy/FlappyCampaignState.lua
 -- CLÁSICO en el menú principal: la CAMPAÑA FLAPPY (la precuela de Aventura: docs/design/flappy-prequel.md).
 -- CAMPAÑA lleva a sus partidas (la pantalla de cartuchos, compartida con la historia: story_slots con campaign =
--- 'flappy'). Mientras Campaign.READY sea false (la campaña aún no tiene final), además el modo INFINITO de siempre; luego
--- queda solo en el menú de depuración. args.select = id del botón elegido al volver ('campaign' | 'endless').
+-- 'flappy'). El modo INFINITO de siempre queda solo en el menú de depuración (aquí, únicamente si
+-- Campaign.READY fuera false). args.select = id del botón elegido al volver ('campaign' | 'endless').
 local CornerButtons = require 'src/ui/CornerButtons'
 local BaseState     = require 'src/core/BaseState'
 local MenuScene     = require 'src/ui/menu/MenuScene'

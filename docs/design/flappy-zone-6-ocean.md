@@ -72,4 +72,4 @@ Music: `tuffi`, which the user reserved for this fight.
 - The user's corrections apply from the start: easy to open and it says how, weather fades in and out, what blinds really blinds and hides something that hurts, everything touches its base, the pilot's face is never blank.
 - What it became, with numbers: [flappy-campaign](../gameplay/flappy-campaign.md#the-ocean-tides-waterspouts-and-the-fleet-0644) and [armatoste](../bosses/armatoste.md).
 - The glint of the volcano and the campaign's ending film are Plan 7, not this page.
-- `Campaign.READY` (locking Adventure until this campaign is finished) stays off until the user decides.
+- `Campaign.READY` (locking Adventure until this campaign is finished) stayed off until the user decided (on since 0.6.49).

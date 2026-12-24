@@ -21,7 +21,7 @@ which leads into creating an Adventure save ([cinematics](../story/cinematics.md
 | `src/story/RunCore.lua` | progress rules SHARED with the story (`Run.lua`): open / save / state / frontier / setLives / score / restartWorld |
 | `src/core/SaveFile.lua` | save files as Lua tables with a `.bak` copy (shared with `Save.lua`) |
 | `src/story/Campaigns.lua` | per-campaign descriptors (`story`, `flappy`) read by the slot screen and CONTINUE |
-| `src/states/flappy/FlappyCampaignState.lua` | FLAPPY: CAMPAÑA (→ slots) and, while `Campaign.READY` is false, INFINITO (the old endless mode) |
+| `src/states/flappy/FlappyCampaignState.lua` | FLAPPY: CAMPAÑA (→ slots); INFINITO (the old endless mode) only if `Campaign.READY` were false |
 | `src/states/story/StorySlotState.lua` | the cartridge slot screen, for either campaign (`story_slots { campaign = 'flappy' }`) |
 | `src/states/flappy/FlappyMapState.lua` | the zone map (`flappy_map`): the zone drawn, nests, boss icon, the shop node |
 | `tools/art/ui/make_flappy_map.py` | the map art `assets/images/flappy/map/valle_*.png` (preview / `--apply [--force]`) |
@@ -375,7 +375,7 @@ No extra lives. What it gives is saved only when the stage is finished (rule 7).
 - A boss stage: a generator like `levels_flappy_valle_boss.py` (`flappy_lib.boss_arena`) and the id as the zone's `boss`.
 - A zone: an entry in `Zones.LIST` (with its `map`: [§ The zone map](#the-zone-map-plan-5b)) + `flappy.zone.<id>` in
   `assets/lang/translations.csv`.
-- Turn the Adventure lock on: `Campaign.READY = true` in the same commit that makes the campaign finishable (Plan 6).
+- The Adventure lock is on since 0.6.49 and opens with the LAST stage of the LAST zone: a zone added after the Ocean moves it there ([menus](../architecture/menus.md#adventure-lock)).
 
 **Tests:** `flappy_campaign` (`archivo`, `progreso`, `zonas`, `partida`, `premio`, `jaulas`, `monedero`, `tienda`, `migrar`), `flappy_flight` (`carga`,
 `ataque`, `jaula`, `lanzarredes`, `lanzarredes_techo`, `muro`, `etapa` on every Valley stage, `etapa_arriba`, `cargas`), `netcopter_rules` (`etapa_jefe`: the boss stage is passable
@@ -670,4 +670,4 @@ the only gift is in the cage that needs the most charge. The sky: [ocean](../art
 ### The Ocean's boss stage
 
 `oceano_armatoste` (generator `tools/levelgen/levels_flappy_oceano_boss.py`): 6 gaps with a tide, two fish, a gunboat and a waterspout, 3 charges, one food and 6 motes, then the arena over the quarry. The fight:
-[armatoste](../bosses/armatoste.md). Beating it calls `Campaign.finished()`, which does nothing lasting while `Campaign.READY` is false.
+[armatoste](../bosses/armatoste.md). Beating it calls `Campaign.finished()`, which unlocks Adventure for good (the lock is on since 0.6.49).

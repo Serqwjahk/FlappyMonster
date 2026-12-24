@@ -614,17 +614,25 @@ function cases.partida()
     FlappyRun.data.world, FlappyRun.data.node = 1, 2
     local z = FlappyRun.gameOver()
     local back = z == 1 and FlappyRun.data.node == 1 and not FlappyRun.isDone('valle_pilares_1') and FlappyRun.data.lives == lives0
-    -- (terminar la última etapa con la campaña aún no lista — Campaign.READY false — NO desbloquea Aventura para siempre)
+    -- (el candado: una etapa cualquiera no abre Aventura; la última de la última zona, sí y para siempre. Y quien la terminó
+    --  antes de que hubiera candado — sin la marca global, pero con la etapa en su partida — tampoco se queda fuera)
+    local Campaign = require 'src/flappy/Campaign'
     local Save = require 'src/story/Save'
     local g = Save.global(); g.adventure = nil; Save.writeGlobal(g)
     FlappyRun.complete('valle_pilares_1', { time = 20, width = 150 })
+    local lock0 = Campaign.adventureLocked()
     local nodes = require('src/flappy/Zones').nodes(require('src/flappy/Zones').count())
     FlappyRun.complete(nodes[#nodes].id, { time = 20, width = 150 })
-    local notYet = Save.global().adventure == nil
+    local opens = lock0 and Save.global().adventure == true and not Campaign.adventureLocked()
     FlappyRun.close()
+    g = Save.global(); g.adventure = nil; Save.writeGlobal(g)
+    local before = not Campaign.adventureLocked() and Save.global().adventure == true
     FlappySave.delete(2)
+    local kept = not Campaign.adventureLocked()
+    g = Save.global(); g.adventure = nil; Save.writeGlobal(g)
+    local notYet = opens and before and kept and Campaign.adventureLocked()
     check('partida', files and lives0 == 3 and o0 and o1 and back and notYet,
-          ('flappy2.sav sí y story2.sav no=%s; vidas al empezar %d; orden al empezar=%s; tras la 1ª etapa=%s; game over → zona %s, nodo 1, vidas de nuevo=%s; terminarla sin la campaña lista no abre Aventura=%s'):format(
+          ('flappy2.sav sí y story2.sav no=%s; vidas al empezar %d; orden al empezar=%s; tras la 1ª etapa=%s; game over → zona %s, nodo 1, vidas de nuevo=%s; el candado de Aventura se abre al terminarla, también si se terminó antes del candado, y no se cierra=%s'):format(
            tostring(files), lives0, tostring(o0), tostring(o1), tostring(z), tostring(back), tostring(notYet)))
 end
 

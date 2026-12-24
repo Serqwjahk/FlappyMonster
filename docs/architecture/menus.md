@@ -125,9 +125,11 @@ difficulties). `Campaign.adventureLocked()` is true only when `Campaign.READY` i
 the debug menu and `story.sav` has no `adventure`. Locked, the main menu shows AVENTURA grey with
 `menu.desc_adventure_locked` (choosing it bumps) and hides CONTINUAR (the story saves stay on disk).
 
-**`Campaign.READY` is false today:** the campaign cannot be finished yet, so the lock is OFF and CLÁSICO still offers the
-endless mode. Testers keep Adventure and Flappy. Turn it on in the same commit that makes the campaign finishable
-(Claude's call, 2026-11-07).
+**The lock is ON since 0.6.49** (`Campaign.READY = true`; the user, 2026-12-23: "Si, bloquea Aventura hasta terminar la
+campaña Flappy"). The endless mode left the FLAPPY screen at the same time, as designed: only the debug menu has it.
+Whoever finished the campaign BEFORE the lock is not shut out: with no global mark, `adventureLocked()` looks for the
+last stage in the Flappy slots and, if one has it, writes the mark. Deleting that slot later does not lock Adventure again.
+Tests: `menu_flow` `candado`, `continuar_flappy`; `flappy_campaign CASE=partida`.
 
 **SP / server / client:** client only. The demo is a local single-player simulation, never online.
 
