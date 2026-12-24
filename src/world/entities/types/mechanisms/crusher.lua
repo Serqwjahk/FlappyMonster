@@ -14,6 +14,7 @@
 local Entity = require 'src/world/entities/base/Entity'
 local TileTypes = require 'src/world/tiles/TileTypes'
 local SpriteStrip = require 'src/fx/SpriteStrip'
+local Rooms = require 'src/world/systems/Rooms'
 
 local Crusher = Entity.extend(Entity, { debugColor = { 1, 0.8, 0.3 },
     hitbox = { outerW = 1, outerH = 1, innerW = 1, innerH = 1 } })
@@ -67,10 +68,12 @@ function Crusher:onHurtPlayer(pa) self.hitPa = self.hitPa or {}; self.hitPa[pa] 
 
 -- ── Dónde cabe ──────────────────────────────────────────────────────────────────
 -- ¿Hay algo sólido en la casilla? Tiles (los de un solo sentido no), cuerpos sólidos, otro Aplastador que esté o vaya
--- a ella y, colocándolo (no embistiendo), jugadores y enemigos: no se mete encima de nadie
+-- a ella, el borde de su sala y, colocándolo (no embistiendo), jugadores y enemigos: no se mete encima de nadie
 -- (`swept` = embistiendo: lo que ya ha despedido no lo para)
 function Crusher:cellFree(level, c, r, swept)
     if c < 1 or r < 1 or c > level.tileW or r > level.tileH then return false end
+    local rm = Rooms.of(level, self)                          -- (nunca sale de su sala)
+    if rm and not Rooms.containsCell(rm, c, r) then return false end
     local x0, y0 = (c - 1) * T, (r - 1) * T
     for i = 0, 2 do
         for j = 0, 2 do

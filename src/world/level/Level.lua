@@ -271,6 +271,8 @@ function Level.fromData(lvl, difficulty)
     -- Reloj de compás de los Bloques Beep (src/world/systems/BeatClock.lua; nil sin ellos): antes de los ON/OFF
     self.beat = require('src/world/systems/BeatClock').build(self, lvl)
     self:initSwitchBlocks()
+    -- Salas de puzle, que se reinician por separado (src/world/systems/Rooms.lua)
+    self.rooms = require('src/world/systems/Rooms').build(lvl.rooms, self)
     -- El aspecto de las paredes falsas (solo dibujo: src/world/level/FakeLooks.lua)
     require('src/world/level/FakeLooks').build(self, lvl.fakeLooks)
     -- Zonas de puntos (src/world/systems/PointAreas.lua): entidades 'pointarea'

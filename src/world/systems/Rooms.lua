@@ -1,0 +1,191 @@
+-- src/world/systems/Rooms.lua
+-- SALAS DE PUZLE (el usuario, 2026-12-24; docs/design/puzzle-rooms.md § 4): rectángulos del nivel (en casillas) que se
+-- pueden REINICIAR por separado: sus casillas y sus objetos vuelven a estar como al empezar, y las demás salas no cambian.
+--   * Al entrar en una, su entrada (`entry`) pasa a ser donde se reaparece, y la sala entera está despierta (Sim).
+--   * El reinicio vuelve a CREAR cada objeto desde su colocación (Entities.create), en vez de arreglar el que hay: así no
+--     queda nada de antes (rutas, esperas, lo que llevaba encima).
+--   * Lo que ya se cogió (estrellas, vidas) sigue cogido, y un enemigo ya vencido vuelve marcado (`counted`): no vuelve a
+--     dar puntos.
+-- Datos y reglas, sin dibujo ni sonido. El reinicio solo lo pide un jugador (AdventureState): estos niveles no van online.
+-- En el JSON del nivel:  "rooms": [ { "id":1, "col":2, "row":2, "w":20, "h":11, "entry":[3,11] } ]
+local Rooms = {}
+
+Rooms.DEFAULT_W, Rooms.DEFAULT_H = 20, 11            -- (una pantalla)
+
+local function int(v, d) v = tonumber(v); return v and math.floor(v) or d end
+
+-- ── Datos ───────────────────────────────────────────────────────────────────────
+function Rooms.normalize(raw, i)
+    if type(raw) ~= 'table' then return nil end
+    local en = type(raw.entry) == 'table' and int(raw.entry[1]) and int(raw.entry[2]) and { int(raw.entry[1]), int(raw.entry[2]) } or nil
+    return { id = math.max(1, int(raw.id, i or 1)), col = math.max(1, int(raw.col, 1)), row = math.max(1, int(raw.row, 1)),
+             w = math.max(3, int(raw.w, Rooms.DEFAULT_W)), h = math.max(3, int(raw.h, Rooms.DEFAULT_H)), entry = en }
+end
+
+function Rooms.serialize(rm)
+    return { id = rm.id, col = rm.col, row = rm.row, w = rm.w, h = rm.h, entry = rm.entry and { rm.entry[1], rm.entry[2] } or nil }
+end
+
+function Rooms.containsCell(rm, c, r) return c >= rm.col and c < rm.col + rm.w and r >= rm.row and r < rm.row + rm.h end
+
+-- ¿Se puede estar de pie en la casilla? (libre, con sitio para la cabeza y algo firme debajo). `at(c, r)` → definición
+function Rooms.standable(at, c, r)
+    local here, head, below = at(c, r), at(c, r - 1), at(c, r + 1)
+    return here.collision ~= 'solid' and head.collision ~= 'solid' and not (here.mat and here.mat.contact)
+           and (below.collision == 'solid' or below.collision == 'oneway') and not (below.mat and below.mat.contact)
+end
+
+-- La primera casilla firme desde la izquierda (y, en su columna, la más baja)
+function Rooms.defaultEntry(rm, at)
+    for c = rm.col, rm.col + rm.w - 1 do
+        for r = rm.row + rm.h - 1, rm.row, -1 do
+            if Rooms.standable(at, c, r) then return { c, r } end
+        end
+    end
+    return { rm.col, rm.row + rm.h - 1 }
+end
+
+function Rooms.build(list, level)
+    local out = {}
+    local function at(c, r) return level:getDef(c, r) end
+    for i, raw in ipairs(list or {}) do
+        local rm = Rooms.normalize(raw, i)
+        if rm then
+            rm.entry = rm.entry or Rooms.defaultEntry(rm, at)
+            rm.beaten = {}                                       -- (enemigos ya vencidos: índice de colocación → true)
+            out[#out + 1] = rm
+        end
+    end
+    return out
+end
+
+-- ── Quién está dónde ────────────────────────────────────────────────────────────
+function Rooms.atCell(level, c, r)
+    for _, rm in ipairs(level.rooms or {}) do if Rooms.containsCell(rm, c, r) then return rm end end
+    return nil
+end
+function Rooms.at(level, x, y) return Rooms.atCell(level, math.floor(x / TILE_PX) + 1, math.floor(y / TILE_PX) + 1) end
+-- La sala a la que PERTENECE un objeto: la de donde se colocó
+function Rooms.of(level, e) return e.col and e.row and Rooms.atCell(level, e.col, e.row) or nil end
+
+-- Dónde aparece un jugador en su entrada: el centro de la casilla, con los pies en el suelo
+function Rooms.entryPx(rm)
+    local b = require('src/player/PlayerAdventure').outerBoxAt(0, 0)
+    return (rm.entry[1] - 0.5) * TILE_PX, rm.entry[2] * TILE_PX - (b.y + b.h)
+end
+
+-- ── Cómo estaba al empezar ──────────────────────────────────────────────────────
+function Rooms.capture(level, entities)
+    level.roomsReady = true
+    for _, rm in ipairs(level.rooms) do
+        rm.tiles, rm.objects = {}, {}
+        for r = math.max(1, rm.row), math.min(level.tileH, rm.row + rm.h - 1) do
+            for c = math.max(1, rm.col), math.min(level.tileW, rm.col + rm.w - 1) do
+                rm.tiles[#rm.tiles + 1] = { c, r, level:getRaw(c, r) }
+            end
+        end
+    end
+    for _, e in ipairs(entities) do
+        e.room = Rooms.of(level, e)
+        local pl = e.placeIdx and level.entities[e.placeIdx]
+        if e.room and pl then table.insert(e.room.objects, { placeIdx = e.placeIdx, placement = pl }) end
+    end
+end
+
+-- Cada paso (Sim.step): en qué sala está cada jugador; al entrar en una, reaparece en su entrada
+function Rooms.step(level, players, entities, onEnter)
+    if not level.rooms or #level.rooms == 0 then return end
+    if not level.roomsReady then Rooms.capture(level, entities) end
+    for _, pa in ipairs(players) do
+        if not pa.dying and pa.alive ~= false then
+            local rm = Rooms.at(level, pa.x, pa.y)
+            if rm ~= pa.room then
+                pa.room = rm
+                if rm then
+                    pa.spawnX, pa.spawnY = Rooms.entryPx(rm)
+                    if onEnter then onEnter(pa, rm) end
+                end
+            end
+        end
+    end
+end
+
+-- ── El reinicio ─────────────────────────────────────────────────────────────────
+local ICE = { 'iceWear', 'iceRegrow', 'iceMelt', 'iceHeadAt', 'iceBrokeAt', 'tileAnim', 'hiddenVis' }
+local DEAD = { dead = true, dead_fling = true, dead_burst = true }
+
+local function restoreTiles(level, rm)
+    -- (el Botón temporizador es del nivel entero: acaba, y sus estrellas vuelven a ser bloques)
+    require('src/world/systems/TimerSwitch').update(level, math.huge)
+    for _, t in ipairs(rm.tiles) do
+        local c, r, raw = t[1], t[2], t[3]
+        if level:getRaw(c, r) ~= raw then level:setTileRaw(c, r, raw) end
+        local k = r * 65536 + c
+        for _, name in ipairs(ICE) do if level[name] then level[name][k] = nil end end
+    end
+    level:updateSwitchBlocks(true)                           -- (los bloques ON/OFF y Beep, según su Activador y su reloj)
+end
+
+-- Los objetos: `old` = los que había, por índice de colocación
+local function restoreObjects(level, rm, entities, prepare)
+    local Entities = require 'src/world/entities/Entities'
+    local Sim = require 'src/world/systems/Sim'
+    -- (lo nacido durante la partida — proyectiles, trozos — que está dentro, fuera)
+    for i = #entities, 1, -1 do
+        local e = entities[i]
+        if not e.placeIdx and Rooms.at(level, e.x or 0, e.y or 0) == rm then table.remove(entities, i) end
+    end
+    local at = {}
+    for i, e in ipairs(entities) do if e.placeIdx then at[e.placeIdx] = i end end
+    local missing = {}
+    for _, o in ipairs(rm.objects) do
+        local i = at[o.placeIdx]
+        local old = i and entities[i]
+        local def = require('src/world/entities/base/EntityTypes').byName[o.placement.type] or {}
+        local own = not o.placement.reserve
+        local gone = not old or DEAD[old.state] == true or (not old.alive and not old.buried)
+        if own and gone and def.category == 'Enemigos' then rm.beaten[o.placeIdx] = true end
+        if not (def.checkpoint or (own and def.pickup and gone)) then
+            local e = Entities.create(o.placement)
+            e.placeIdx, e.room = o.placeIdx, rm
+            if e.wantsLevel then e.levelRef = level end
+            if rm.beaten[o.placeIdx] then e.counted = true end
+            if prepare then prepare(e, o.placeIdx) end
+            Sim.buryOne(level, e)
+            if i then entities[i] = e else missing[#missing + 1] = e end
+        end
+    end
+    for _, e in ipairs(missing) do                           -- (los que ya se habían quitado: a su altura de la lista)
+        local pos = #entities + 1
+        for i, o in ipairs(entities) do if o.placeIdx and o.placeIdx > e.placeIdx then pos = i; break end end
+        table.insert(entities, pos, e)
+    end
+end
+
+local function restorePlayer(pa, rm)
+    pa.spawnX, pa.spawnY = Rooms.entryPx(rm)
+    pa.x, pa.y, pa.vx, pa.vy = pa.spawnX, pa.spawnY, 0, 0
+    pa.onGround, pa.jumpsLeft, pa.crouching, pa.dropping = false, 2, false, false
+    pa.standBody, pa.rideBody, pa.bodyHit, pa.crushBy, pa.sepDir, pa.trampOwed = nil, nil, nil, nil, nil, nil
+    pa.gpPhase, pa.gpT, pa.gpLanded, pa.ctrlLockT, pa.stunT, pa.jumpBufT = nil, 0, false, 0, 0, 0
+    pa.iceT, pa.frostT, pa.squashT, pa.gulped, pa.gulpBy, pa.gulpMash = 0, 0, 0, false, nil, 0     -- (lo que lo tenía atrapado ya no está)
+end
+
+-- Deja la sala como al empezar el nivel. `opts.prepare(e, placeIdx)`: las marcas de quien lleva la partida
+function Rooms.reset(level, rm, entities, players, opts)
+    if not (rm and rm.tiles) then return false end
+    local Carry = require 'src/world/systems/Carry'
+    for _, pa in ipairs(players or {}) do
+        if pa.carrying and pa.carrying.room == rm then Carry.drop(pa.carrying) end
+    end
+    restoreTiles(level, rm)
+    restoreObjects(level, rm, entities, opts and opts.prepare)
+    -- (las listas guardadas del nivel hablaban de los de antes)
+    level._having = nil
+    require('src/world/entities/base/Entity').newStep(entities)
+    for _, pa in ipairs(players or {}) do if pa.room == rm then restorePlayer(pa, rm) end end
+    require('src/world/systems/Sim').bodies(level, entities)
+    return true
+end
+
+return Rooms

@@ -3,6 +3,7 @@
 --   muro_*       el muro agrietado (`breakBy = ram`) se rompe embistiéndolo por los cuatro lados; `cols` = su ancho
 --   el Aplastador, EMPUJADO (una casilla cada vez): cabezazo, culetazo, lado, una_a_una, atraviesa, dos_juntos, quieto
 --   …y LANZADO por su Activador: lanza_4 (las 4 direcciones), otra_vez, ladrillos, golpe, encima, dos, lento, enemigos
+--   las SALAS y su reinicio: restaura, vecina, llevada, en_marcha, una_vez, enterrada, muerte, borde, entrada
 --   tools/tests/run.sh puzzle_rules     (CASE=nombre: solo ese; SHOT=1 guarda capturas en <save>/)
 io.stdout:setvbuf('no')
 love.filesystem.setSymlinksEnabled(true)
@@ -417,6 +418,239 @@ case('enemigos', function()
     fire(level)
     step(level, es, 2, function() if g.state == 'stunned' or g.state == 'dead_fling' then flew = true end end)
     check('enemigos', flew and es[1].cc >= 22, ('el Gummy sale despedido: %s; él no se para: %s'):format(tostring(flew), where(es[1])))
+end)
+
+-- ── Las salas y su reinicio ─────────────────────────────────────────────────────────────────────────────────────────
+local Rooms = require 'src/world/systems/Rooms'
+local Carry = require 'src/world/systems/Carry'
+local enc = require('src/world/tiles/TileCodec').encode
+local THIN, SNOW, ON_BLOCK = enc(31), enc(37), enc(19)
+local OFF2 = 18                                                          -- (la sala 2 = la 1, 18 columnas más allá)
+local TWO = { { id = 1, col = 2, row = 2, w = 18, h = 10, entry = { 3, 11 } },
+              { id = 2, col = 20, row = 2, w = 18, h = 10, entry = { 21, 11 } } }
+
+-- Dos salas iguales, una al lado de la otra: rompible, Activador, Bloque ON, hielo fino, caja, Aplastador, muro
+-- agrietado, puerta, tubería dispensadora y Gummy
+local function twoRooms()
+    local ents, blocks, links = {}, {}, {}
+    for i = 0, 1 do
+        local o, id = i * OFF2, 1 + i * 2
+        for _, b in ipairs({ { 4, 8, BRICK }, { 6, 8, SW_OFF }, { 7, 8, ON_BLOCK }, { 9, 9, THIN } }) do
+            blocks[#blocks + 1] = { b[1] + o, b[2], b[3] }
+        end
+        links[#links + 1] = { col = 6 + o, row = 8, to = id }
+        links[#links + 1] = { col = 6 + o, row = 8, to = id + 1 }
+        for _, e in ipairs({ { type = 'box', col = 12 + o, row = 11, props = {} }, crusher(8 + o, 5, 'right', id),
+                             wall(15 + o, 6, 3), { type = 'door', col = 17 + o, row = 11, props = { id = id + 1, height = 2 } },
+                             { type = 'dispenser', col = 13 + o, row = 2, props = { every = 0.5, first = 0.2 } },
+                             { type = 'smallbox', col = 5 + o, row = 11, props = {} },
+                             { type = 'gummy', col = 10 + o, row = 11, props = { movement = 'static' } } }) do ents[#ents + 1] = e end
+    end
+    return room(38, 12, ents, blocks, links, TWO)
+end
+local function find(es, typ, from)
+    for _, e in ipairs(es) do if e.def.name == typ and (e.col or 0) >= (from or 0) and not e.summonOf then return e end end
+end
+-- Rómpelo, golpéalo, empújalo y gástalo todo en la sala que empieza en la columna `o`
+local function mess(level, es, o)
+    level:breakTile(4 + o, 8)
+    level:hitTile(6 + o, 8, 'head')
+    level:crackIce(9 + o, 9, 4, 'blast')
+    find(es, 'box', o + 2).x = cx(14 + o)
+    find(es, 'gummy', o + 2):dieFling(1)
+    step(level, es, 4)
+end
+local function tilesOf(level, rm)
+    local out = {}
+    for r = rm.row, rm.row + rm.h - 1 do for c = rm.col, rm.col + rm.w - 1 do out[#out + 1] = level:getRaw(c, r) end end
+    return table.concat(out, ',')
+end
+-- ¿Cada objeto colocado en la sala está como recién creado? → nil o el primero que no
+local function notFresh(level, es, rm)
+    local byIdx = {}
+    for _, e in ipairs(es) do
+        if e.placeIdx then
+            if byIdx[e.placeIdx] then return e.def.name .. ' repetido' end
+            byIdx[e.placeIdx] = e
+        elseif Rooms.at(level, e.x, e.y) == rm then return e.def.name .. ' suelto' end
+    end
+    for i, pl in ipairs(level.entities) do
+        if pl.col >= rm.col and pl.col < rm.col + rm.w then
+            local f, e = Entities.create(pl), byIdx[i]
+            if not e then return pl.type .. ' falta' end
+            if e.x ~= f.x or e.y ~= f.y or e.state ~= f.state or e.alive ~= f.alive then
+                return ('%s: %s %.0f,%.0f y no %s %.0f,%.0f'):format(pl.type, tostring(e.state), e.x, e.y, tostring(f.state), f.x, f.y)
+            end
+        end
+    end
+end
+
+case('restaura', function()
+    local level, es = twoRooms()
+    local pa = player(level, cx(3), 11 * T)
+    step(level, es, 0.1)
+    local rm = level.rooms[1]
+    local before = tilesOf(level, rm)
+    mess(level, es, 0)
+    local changed = tilesOf(level, rm) ~= before and find(es, 'crackwall').state == 'broken' and find(es, 'crusher').cc > 8
+                    and find(es, 'gummy') and find(es, 'gummy').col > 19
+    Rooms.reset(level, rm, es, level.players)
+    check('restaura', changed and tilesOf(level, rm) == before, 'las casillas, como al principio')
+    check('restaura', notFresh(level, es, rm) == nil, 'cada objeto, como recién creado: ' .. tostring(notFresh(level, es, rm) or 'sí'))
+    local b = pa:getOuterBounds()
+    check('restaura', math.abs(pa.x - cx(3)) < 1 and math.abs(b.y + b.h - 11 * T) < 1 and pa.hp == 3, 'el jugador, en la entrada')
+    -- (atrapado — en hielo, tragado, aturdido —: sale libre)
+    pa.iceT, pa.gulped, pa.gulpBy, pa.squashT = 2, true, es[1], 1
+    Rooms.reset(level, rm, es, level.players)
+    check('restaura', (pa.iceT or 0) == 0 and not pa.gulped and pa.gulpBy == nil and (pa.squashT or 0) == 0, 'y si algo lo tenía atrapado, sale libre')
+    -- (y otra vuelta: vale las veces que haga falta)
+    mess(level, es, 0)
+    Rooms.reset(level, rm, es, level.players)
+    check('restaura', tilesOf(level, rm) == before and notFresh(level, es, rm) == nil, 'y otra vez: ' .. tostring(notFresh(level, es, rm) or 'sí'))
+    step(level, es, 1)
+    check('restaura', find(es, 'crusher').cc == 8 and find(es, 'crusher').state == 'rest', 'un segundo después, el Aplastador sigue en su sitio')
+end)
+
+case('vecina', function()
+    local level, es = twoRooms()
+    player(level, cx(3), 11 * T)
+    step(level, es, 0.1)
+    mess(level, es, OFF2); mess(level, es, 0)
+    local rm = level.rooms[2]
+    local tiles, inst = tilesOf(level, rm), {}
+    for _, e in ipairs(es) do if e.placeIdx and e.col >= rm.col then inst[e.placeIdx] = { e, e.x, e.state } end end
+    Rooms.reset(level, level.rooms[1], es, level.players)
+    local same, n = tilesOf(level, rm) == tiles, 0
+    for _, e in ipairs(es) do
+        local i = e.placeIdx and inst[e.placeIdx]
+        if i then n = n + 1; if i[1] ~= e or i[2] ~= e.x or i[3] ~= e.state then same = false end end
+    end
+    local want = 0
+    for _ in pairs(inst) do want = want + 1 end
+    check('vecina', same and n == want and n > 5, ('la sala de al lado no cambia (%d objetos, los mismos)'):format(n))
+end)
+
+case('llevada', function()
+    local function count1(es) local n = 0; for _, e in ipairs(es) do if e.placeIdx and e.def.name == 'smallbox' and not e.summonOf and e.col == 5 then n = n + 1 end end return n end
+    for _, how in ipairs({ 'en las manos', 'lanzada a la sala 2' }) do
+        local level, es = twoRooms()
+        local pa = player(level, cx(3), 11 * T)
+        step(level, es, 0.1)
+        local box = find(es, 'smallbox')
+        Carry.pickUp(pa, box)
+        if how ~= 'en las manos' then
+            Carry.drop(box); box.x, box.y = cx(25), cx(6)
+            step(level, es, 1)
+        end
+        Rooms.reset(level, level.rooms[1], es, level.players)
+        local b = find(es, 'smallbox')
+        check('llevada', count1(es) == 1 and b.x == cx(5) and pa.carrying == nil and b.carriedBy == nil and b ~= box,
+              ('%s: queda una, en su sitio (x %.0f), y las manos vacías'):format(how, b.x))
+    end
+end)
+
+case('en_marcha', function()
+    for name, wait in pairs({ avisando = 0.2, embistiendo = 0.5, ['con el Activador en ON'] = 3 }) do
+        local level, es = twoRooms()
+        player(level, cx(3), 11 * T)
+        step(level, es, 0.3)
+        level:hitTile(6, 8, 'head')
+        step(level, es, wait)
+        local st = find(es, 'crusher').state
+        Rooms.reset(level, level.rooms[1], es, level.players)
+        step(level, es, 2)
+        local e = find(es, 'crusher')
+        check('en_marcha', e.state == 'rest' and e.cc == 8 and level:getDef(6, 8).name == 'switch_off', ('%s (%s): vuelve quieto a su sitio %s'):format(name, st, where(e)))
+    end
+end)
+
+case('una_vez', function()
+    local level, es = room(20, 12, { { type = 'star', col = 6, row = 11 }, { type = 'star', col = 14, row = 11 },
+                                     { type = 'gummy', col = 10, row = 11, props = { movement = 'static' } }, { type = 'gummy', col = 16, row = 11, props = { movement = 'static' } },
+                                     { type = 'checkpoint', col = 12, row = 11 } }, {}, nil,
+                           { { id = 1, col = 2, row = 2, w = 18, h = 10, entry = { 3, 11 } } })
+    local pa = player(level, cx(6), 11 * T)
+    step(level, es, 1.5)
+    es[#es].touchedByTest = true
+    local cp
+    for _, e in ipairs(es) do if e.def.name == 'checkpoint' then cp = e elseif e.col == 10 then e:stomp() end end
+    step(level, es, 2)
+    Rooms.reset(level, level.rooms[1], es, level.players)
+    local stars, gum = {}, {}
+    for _, e in ipairs(es) do
+        if e.def.name == 'star' then stars[e.col] = true elseif e.def.name == 'gummy' then gum[e.col] = e end
+    end
+    check('una_vez', not stars[6] and stars[14], 'la estrella cogida no vuelve; la otra está')
+    check('una_vez', gum[10] and gum[10].alive and gum[10].counted == true and gum[16] and not gum[16].counted, 'el Gummy vencido vuelve marcado (`counted`); el otro, no')
+    local still = false
+    for _, e in ipairs(es) do if e == cp then still = true end end
+    check('una_vez', still, 'un punto de control se queda como estaba')
+    -- (vencido otra vez y reiniciada otra vez: sigue marcado)
+    gum[10]:stomp(); step(level, es, 2)
+    Rooms.reset(level, level.rooms[1], es, level.players)
+    for _, e in ipairs(es) do if e.def.name == 'gummy' then gum[e.col] = e end end
+    check('una_vez', gum[10].counted == true and not gum[16].counted, 'y a la segunda, también')
+    check('una_vez', pa.lives == 3, 'sin perder vidas')
+end)
+
+case('enterrada', function()
+    local level, es = room(20, 12, { { type = 'smallbox', col = 8, row = 9, props = {} } }, { { 8, 9, SNOW } }, nil,
+                           { { id = 1, col = 2, row = 2, w = 18, h = 10 } })
+    player(level, cx(3), 11 * T)
+    step(level, es, 0.1)
+    local buried = es[1].state == 'buried'
+    level:breakTile(8, 9)
+    step(level, es, 0.5)
+    local out = es[1].alive
+    Rooms.reset(level, level.rooms[1], es, level.players)
+    check('enterrada', buried and out and es[1].state == 'buried' and not es[1].alive and level:getDef(8, 9).name == 'packed_snow', 'vuelve a estar enterrada')
+    level:breakTile(8, 9); step(level, es, 0.5)
+    check('enterrada', es[1].alive, 'y vuelve a salir al romper el bloque')
+end)
+
+case('entrada', function()
+    local level, es = twoRooms()
+    local seen = {}
+    local pa = player(level, cx(3), 11 * T)
+    step(level, es, 0.1)
+    check('entrada', pa.room == level.rooms[1] and math.abs(pa.spawnX - cx(3)) < 1, 'al entrar, la entrada de la sala es donde se reaparece')
+    pa.x = cx(22)
+    step(level, es, 0.1)
+    check('entrada', pa.room == level.rooms[2] and math.abs(pa.spawnX - cx(21)) < 1, 'y al pasar a la otra, la suya')
+    -- (sin `entry`: la primera casilla donde se puede estar de pie, de izquierda a derecha)
+    local l2 = room(20, 12, {}, { { 2, 11 }, { 2, 10 }, { 2, 9 }, { 2, 8 }, { 2, 7 }, { 2, 6 }, { 2, 5 }, { 2, 4 }, { 2, 3 }, { 2, 2 } }, nil,
+                    { { id = 1, col = 2, row = 2, w = 10, h = 10 } })
+    check('entrada', l2.rooms[1].entry[1] == 3 and l2.rooms[1].entry[2] == 11, 'sin entrada puesta, la primera casilla firme')
+    -- (una sala despierta entera, aunque algo esté lejos)
+    local l3, e3 = room(60, 12, { { type = 'gummy', col = 50, row = 11, props = {} } }, {}, nil, { { id = 1, col = 2, row = 2, w = 58, h = 10, entry = { 3, 11 } } })
+    player(l3, cx(3), 11 * T)
+    step(l3, e3, 0.2)
+    check('entrada', not e3[1].dormant, 'la sala despierta entera')
+    local raw = { id = 4, col = 5, row = 2, w = 20, h = 11, entry = { 6, 11 } }
+    local back = Rooms.serialize(Rooms.normalize(raw, 1))
+    check('entrada', back.id == 4 and back.col == 5 and back.w == 20 and back.h == 11 and back.entry[1] == 6 and Rooms.normalize('x', 1) == nil, 'guardar y leer: igual')
+end)
+
+case('muerte', function()
+    local level, es = twoRooms()
+    local pa = player(level, cx(3), 11 * T)
+    step(level, es, 0.1)
+    find(es, 'crusher'):tryMove(level, 0, 1)
+    step(level, es, 0.5)
+    pa.x = cx(16)
+    pa:die(nil, true)
+    Sim.respawnPoint(level, pa); pa:respawn()
+    step(level, es, 0.1)
+    check('muerte', math.abs(pa.x - cx(3)) < 2 and find(es, 'crusher').cr == 6, 'reaparece en la entrada y la sala se queda como estaba')
+end)
+
+case('borde', function()
+    local level, es = room(30, 12, { crusher(5, 8, 'right', 1) }, withSwitches(), LINKS, { { id = 1, col = 2, row = 2, w = 12, h = 10, entry = { 3, 11 } } })
+    player(level, cx(3), 11 * T)
+    step(level, es, 0.3)
+    fire(level); step(level, es, 2)
+    check('borde', es[1].cc == 13 and es[1].state == 'rest', 'lanzado sin nada delante, para en el borde de su sala: ' .. where(es[1]))
+    check('borde', not es[1]:tryMove(level, 1, 0), 'y tampoco se le puede empujar fuera')
 end)
 
 function love.load(a)

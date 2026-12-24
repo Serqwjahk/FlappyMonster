@@ -14,6 +14,7 @@ local Prof       = require 'src/core/Prof'         -- (el desglose del medidor d
 local Carry      = require 'src/world/systems/Carry'
 local PointAreas = require 'src/world/systems/PointAreas'
 local TimerSwitch = require 'src/world/systems/TimerSwitch'
+local Rooms      = require 'src/world/systems/Rooms'
 
 local Sim = {}
 
@@ -51,6 +52,7 @@ Sim.WAKE_X, Sim.WAKE_Y = 18, 12
 local function nearAPlayer(e, players)
     local wx, wy = Sim.WAKE_X * TILE_PX, Sim.WAKE_Y * TILE_PX
     for _, pa in ipairs(players) do
+        if e.room and pa.room == e.room then return true end         -- (una sala de puzle despierta entera: Rooms)
         if math.abs((pa.x or 0) - (e.x or 0)) <= wx and math.abs((pa.y or 0) - (e.y or 0)) <= wy then return true end
     end
     return false
@@ -62,14 +64,14 @@ end
 -- empieza fuera de juego — como una de reserva: alive = false, estado 'buried' (así no se dibuja, no choca, no se coge
 -- y el cliente online lo ve igual) — hasta que el bloque se rompe (Level:unbury, desde breakTile). Se mira una vez, en
 -- el primer paso.
+function Sim.buryOne(level, e)
+    if not (e.col and e.row and e.alive) then return end
+    local d = level:getDef(e.col, e.row)
+    if d and d.buries then e.buried, e.buriedState, e.alive, e.state = true, e.state, false, 'buried' end
+end
 function Sim.buryPlaced(level, entities)
     level.buryReady = true
-    for _, e in ipairs(entities) do
-        if e.col and e.row and e.alive then
-            local d = level:getDef(e.col, e.row)
-            if d and d.buries then e.buried, e.buriedState, e.alive, e.state = true, e.state, false, 'buried' end
-        end
-    end
+    for _, e in ipairs(entities) do Sim.buryOne(level, e) end
 end
 
 function Sim.stepEntities(level, entities, dt, emit, prune)
@@ -118,6 +120,7 @@ end
 --   3  h.players()                   mover a los jugadores; cada uno, al moverse: oxígeno, 1ª PASADA de choques con
 --                                    las entidades y las metas. Devolver 'stop' corta el paso (el bonus terminó)
 --   4  Carry.step                    coger / lanzar (level.players)
+--   4b Rooms.step                  salas de puzle: en cuál está cada jugador; al entrar, h.roomEnter(pa, sala)
 --   5  level:update                  ON/OFF pendientes, hielo fino, bloques golpeados, burbujas
 --   5b TimerSwitch                   la cuenta del Botón temporizador y las estrellas que coge cada jugador:
 --                                    h.timerStars(pa, { {x, y}, ... }) (puntos y efectos de cada uno)
@@ -130,12 +133,14 @@ end
 -- Devuelve false si h.players cortó el paso.
 function Sim.step(level, entities, dt, h)
     if h.floods then h.floods() end
+    if level.rooms and level.rooms[1] and not level.roomsReady then Rooms.capture(level, entities) end   -- (antes de que nada cambie)
     Sim.bodies(level, entities)
     Prof.start('jugador')
     local stop = h.players() == 'stop'
     Prof.stop('jugador')
     if stop then return false end
     Carry.step(level, level.players or {}, entities)
+    Rooms.step(level, level.players or {}, entities, h.roomEnter)
     Prof.start('nivel')
     level:update(dt)
     Prof.stop('nivel')
