@@ -94,6 +94,7 @@ enemy.rollbug,Rodillo,Roly-poly,
 enemy.balloon,Globo,Balloon,
 loading.text,Cargando,Loading,La pantalla de carga (los puntitos se añaden solos)
 intro.waiting,Esperando jugadores,Waiting for players,La tarjeta de presentación online mientras el servidor espera a los que cargan (los puntitos se añaden solos)
+pause.reset_room,Reiniciar sala,Reset room,La pausa: dentro de una sala de puzle
 pause.retry_title,¿REINTENTAR?,RETRY?,La pausa: reintentar cuesta una vida (0.5.200)
 pause.retry_yes,"Sí, reintentar","Yes, retry",
 pause.retry_note,"Reintentar cuesta una vida: te quedarán {n}","Retrying costs a life: you will have {n} left",

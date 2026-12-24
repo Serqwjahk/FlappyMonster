@@ -5,11 +5,8 @@ local MenuKit = require 'src/ui/menu/MenuKit'
 local PauseState = BaseState:new()
 
 -- (REINTENTAR, si el nivel de debajo lo permite: AdventureState:canRetry)
-local PAUSE_OPTIONS = { 'common.resume', 'common.retry', 'common.menu' }   -- claves de idioma
-local PAUSE_COLORS  = { 'green', 'yellow', 'red' }
-local RETRY_OPTIONS = PAUSE_OPTIONS
-local PLAIN_OPTIONS = { 'common.resume', 'common.menu' }
-local PLAIN_COLORS  = { 'green', 'red' }
+-- (REINICIAR SALA, dentro de una sala de puzle: AdventureState:canResetRoom)
+local COLOR_OF = { ['common.resume'] = 'green', ['pause.reset_room'] = 'blue', ['common.retry'] = 'yellow', ['common.menu'] = 'red' }
 
 -- Salir: al estado del que vino el juego pausado (p. ej. un nivel del Juego
 -- libre vuelve al Juego libre); si no dice nada, al menú principal
@@ -28,9 +25,12 @@ function PauseState:enter(args)
     local st = gStateMachine.stack
     local u = st[#st]                             -- (al entrar la pausa aún no está en la pila: el nivel es el de arriba)
     self.retry = u and u.canRetry and u:canRetry() or false
-    PAUSE_OPTIONS = self.retry and RETRY_OPTIONS or PLAIN_OPTIONS
-    self.colors = self.retry and PAUSE_COLORS or PLAIN_COLORS
-    self.options = PAUSE_OPTIONS                  -- (para los arneses: la última es salir)
+    self.options = { 'common.resume' }            -- (claves de idioma; la última es salir: los arneses cuentan con ello)
+    if u and u.canResetRoom and u:canResetRoom() then table.insert(self.options, 'pause.reset_room') end
+    if self.retry then table.insert(self.options, 'common.retry') end
+    table.insert(self.options, 'common.menu')
+    self.colors = {}
+    for i, k in ipairs(self.options) do self.colors[i] = COLOR_OF[k] end
     self.selected = 1
     self.confirm = false                          -- (la pregunta de reintentar: SÍ / NO)
     self.a = 0
@@ -60,7 +60,7 @@ function PauseState:update(dt)
 end
 
 local CONFIRM_OPTIONS, CONFIRM_COLORS = { 'pause.retry_yes', 'common.cancel' }, { 'yellow', 'green' }
-function PauseState:_options() return self.confirm and CONFIRM_OPTIONS or PAUSE_OPTIONS end
+function PauseState:_options() return self.confirm and CONFIRM_OPTIONS or self.options end
 
 function PauseState:_choose(i)
     if self.confirm then
@@ -76,8 +76,14 @@ function PauseState:_choose(i)
         end
         return
     end
-    local key = PAUSE_OPTIONS[i]
+    local key = self.options[i]
     if key == 'common.resume' then gStateMachine:pop(); return end
+    if key == 'pause.reset_room' then                        -- (gratis y sin preguntar; la música sigue)
+        local u = under()
+        gStateMachine:pop()
+        u:resetRoom()
+        return
+    end
     Sound.play('select')
     Sound.resumeAll(); Sound.stopMusic(); Sound.stopTracked('drowning')
     if key == 'common.retry' then
@@ -109,7 +115,7 @@ function PauseState:render()
         love.graphics.setColor(COLOR_WHITE)
         return
     end
-    MenuKit.optionsWindow(L('pause.title'), labels(PAUSE_OPTIONS), self.colors, self.selected, self.a)
+    MenuKit.optionsWindow(L('pause.title'), labels(self.options), self.colors, self.selected, self.a)
     love.graphics.setColor(COLOR_WHITE)
 end
 

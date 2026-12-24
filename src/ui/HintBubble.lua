@@ -143,4 +143,51 @@ function B.draw(c, key, vars, sig, cx, top, bottom, show, lit)
     love.graphics.setColor(1, 1, 1, 1)
 end
 
+-- La ETIQUETA que late sobre lo que se usa con ARRIBA (el cartel importante, el botón de reinicio de sala): una marca —
+-- un texto corto (`'!'`) o una imagen — y el botón de interactuar, grande. `x`, `top` = el centro y el borde de arriba de
+-- lo que señala (px de pantalla); `a` = 0..1 (el fundido: B.fade)
+function B.drawTag(x, top, a, mark)
+    if (a or 0) <= 0 then return end
+    local img = Glyphs.get('grab')
+    local bob = math.floor(math.sin(love.timer.getTime() * 5) * 3 + 0.5)
+    local font = B.font()
+    love.graphics.setFont(font)
+    local iw, ih, sc = 0, 0, 1
+    if img then
+        sc = math.max(1, math.floor(40 / img:getHeight()))
+        iw, ih = img:getWidth() * sc, img:getHeight() * sc
+    else
+        local lbl = Input.label and Input.label('grab') or '^'
+        iw, ih = font:getWidth(lbl), font:getHeight()
+    end
+    local isText = type(mark) == 'string'
+    local mw = isText and font:getWidth(mark) * 2 or mark:getWidth() * 4
+    local mh = isText and font:getHeight() * 2 or mark:getHeight() * 4
+    local bw = iw + mw + 24
+    local bh = math.max(ih, mh) + 12
+    local cx = math.floor(x + 0.5)
+    local bx = cx - math.floor(bw / 2)
+    local by = math.floor(top + 0.5) - 14 - bh + bob
+    love.graphics.setColor(0.07, 0.07, 0.11, 0.88 * a)                  -- (rectángulo duro, como los bocadillos)
+    love.graphics.rectangle('fill', bx, by, bw, bh)
+    love.graphics.setColor(1, 0.85, 0.4, a)
+    love.graphics.rectangle('fill', bx, by, bw, 2)
+    love.graphics.rectangle('fill', cx - 4, by + bh, 8, 6)               -- (la punta, hacia lo que señala)
+    local fx, fy = bx + 8, by + math.floor((bh - mh) / 2)
+    if isText then                                                       -- (el texto, a doble tamaño)
+        love.graphics.setColor(0, 0, 0, 0.75 * a)
+        love.graphics.print(mark, fx + 2, fy + 2, 0, 2, 2)
+        love.graphics.setColor(1, 0.85, 0.4, a)
+        love.graphics.print(mark, fx, fy, 0, 2, 2)
+    else
+        love.graphics.setColor(1, 1, 1, a)
+        love.graphics.draw(mark, fx, fy, 0, 4, 4)
+    end
+    local gx = fx + mw + 8
+    love.graphics.setColor(1, 1, 1, a)
+    if img then love.graphics.draw(img, gx, by + math.floor((bh - ih) / 2), 0, sc, sc)
+    else love.graphics.print(Input.label and Input.label('grab') or '^', gx, by + math.floor((bh - ih) / 2)) end
+    love.graphics.setColor(1, 1, 1, 1)
+end
+
 return B

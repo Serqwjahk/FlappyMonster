@@ -53,6 +53,7 @@ function Rooms.build(list, level)
         if rm then
             rm.entry = rm.entry or Rooms.defaultEntry(rm, at)
             rm.beaten = {}                                       -- (enemigos ya vencidos: índice de colocación → true)
+            rm.stars = {}                                        -- (estrellas del Botón temporizador ya cogidas: casilla → true)
             out[#out + 1] = rm
         end
     end
@@ -72,6 +73,16 @@ function Rooms.of(level, e) return e.col and e.row and Rooms.atCell(level, e.col
 function Rooms.entryPx(rm)
     local b = require('src/player/PlayerAdventure').outerBoxAt(0, 0)
     return (rm.entry[1] - 0.5) * TILE_PX, rm.entry[2] * TILE_PX - (b.y + b.h)
+end
+
+-- ¿Es la primera vez que se coge la estrella del Botón temporizador de este punto? (fuera de una sala, siempre)
+function Rooms.firstStar(level, x, y)
+    local rm = Rooms.at(level, x, y)
+    if not rm then return true end
+    local k = (math.floor(y / TILE_PX) + 1) * 65536 + math.floor(x / TILE_PX) + 1
+    if rm.stars[k] then return false end
+    rm.stars[k] = true
+    return true
 end
 
 -- ── Cómo estaba al empezar ──────────────────────────────────────────────────────

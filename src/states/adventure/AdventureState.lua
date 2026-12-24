@@ -16,6 +16,9 @@ local Entities        = require 'src/world/entities/Entities'
 local Carry           = require 'src/world/systems/Carry'
 local Showcase        = require 'src/ui/Showcase'
 local Hint            = require('src/world/entities/types/items/hint').class
+local RoomReset       = require('src/world/entities/types/mechanisms/roomreset').class
+local Rooms           = require 'src/world/systems/Rooms'
+local RoomWipe        = require 'src/ui/RoomWipe'
 local Entity          = require 'src/world/entities/base/Entity'
 local Particles       = require 'src/fx/Particles'
 local BossZones       = require 'src/world/systems/BossZones'
@@ -205,8 +208,7 @@ function AdventureState:enter(args)
         local e = Entities.create(placement)
         if e then
             e.placeIdx = i
-            if args.taken and args.taken[i] then e.taken = true end
-            if args.rescued and args.rescued[i] then e.freed = true end
+            self:_mark(e, i)
             table.insert(self.enemies, e)
         end
     end
@@ -298,6 +300,7 @@ function AdventureState:enter(args)
     -- (los vencidos SIN pisotón —bomba, bloque roto, pinchos, lava— también cuentan: antes usar bombas bajaba la nota)
     if not self.demo then
         self.onKill = function(e)
+            if e.counted then return end                     -- (ya vencido antes de reiniciar su sala: Rooms)
             if e.props and e.props.stompable and not (e.def and e.def.boss) then self.stats.kills = self.stats.kills + 1 end
         end
         Entity.onKill = self.onKill
@@ -542,6 +545,7 @@ function AdventureState:_makeHitHandlers()
     return {
         stomp = function(g, pts)
             local player = self.player
+            if g.counted then return end                     -- (ya vencido antes de reiniciar su sala: solo el rebote)
             -- (la RACHA de pisotones sin tocar el suelo: los puntos se multiplican y, al final, vidas — StompChain —)
             local got, mult, up = require('src/world/systems/StompChain').award(player, g, pts)
             if not g.def.boss and g.state == 'dead' then self.stats.kills = self.stats.kills + 1 end
@@ -623,6 +627,34 @@ function AdventureState:retryNow()
     if a.lives then a.lives = math.max(1, self.player.lives) end
     if self.level.eventCheckpointNow then a.eventCheckpoint = self.level.eventCheckpointNow end   -- (Mega Mashup)
     gStateMachine:change('adventure', a)
+end
+
+-- ── REINICIAR LA SALA (salas de puzle: src/world/systems/Rooms.lua) ───────────────────────────────────────────────────
+-- Desde su botón (types/mechanisms/roomreset, con ARRIBA) o la pausa. Gratis: no cuesta vida ni borra lo conseguido. Una
+-- transición tapa la pantalla (src/ui/RoomWipe.lua) y, tapada, la sala vuelve a estar como al principio.
+function AdventureState:canResetRoom()
+    local pa = self.player
+    return not (self.demo or self.bonus or self.won or self.endingT or self.dead or self.respawning or self.roomWipe or self.showcase)
+           and not pa.dying and pa.room ~= nil and pa.room.tiles ~= nil
+end
+function AdventureState:resetRoom()
+    if not self:canResetRoom() then return false end
+    Sound.play('roomReset')
+    self.roomWipe = RoomWipe.new(function()
+        Rooms.reset(self.level, self.player.room, self.enemies, { self.player }, { prepare = function(e, i)
+            self:_mark(e, i)
+            if e.onSoloStart then e:onSoloStart(self.level) end
+        end })
+        self.popups = {}
+        self.camSnap = true
+        self:updateCamera(0)
+    end)
+    return true
+end
+-- Las marcas de una entidad recién creada: vidas ya cogidas y jaulas ya abiertas en otra partida
+function AdventureState:_mark(e, i)
+    if self.takenArg and self.takenArg[i] then e.taken = true end
+    if self.rescuedArg and self.rescuedArg[i] then e.freed = true end
 end
 
 -- Lo que se lleva del nivel (para la nota del modo historia: src/story/Score.lua)
@@ -760,6 +792,14 @@ function AdventureState:update(dt)
     -- ── Forzar recálculo del Canvas si la pantalla rota / cambia proporción ──
     self.sceneCanvas = require('src/fx/SceneCanvas').get()   -- (el mismo; otro si la pantalla cambió)
 
+    -- ── La transición del reinicio de sala: el mundo y el reloj, parados; lo que se pulse, no cuenta ──
+    if self.roomWipe then
+        TouchControls.clearTaps()
+        self.roomWipe:update(dt)
+        if self.roomWipe.done then self.roomWipe = nil end
+        return
+    end
+
     -- ── Controles táctiles (móvil): cruceta + salto, ver src/ui/TouchControls ──
     -- (el botón extra: el ATAQUE ESPECIAL en los niveles Flappy; la linterna en los niveles a oscuras)
     if not self.demo then TouchControls.update(not self.dead and not RhythmDuel.playing(), self.level.flappy and 'special' or self.level.dark, not self.level.flappy) end
@@ -850,11 +890,14 @@ function AdventureState:update(dt)
     if self.showcase and not self.showcase.live then self:updateCamera(dt); return end
     if not self.showcase and not self.demo and not self.won and not self.player.dying and self.player.onGround
        and not self.player.carrying and Input.pressed('grab') then
-        local h = Hint.readable(self.enemies, self.player)
-        if h and not Carry.reachable(self.player, self.enemies) then
-            self.showcase = h:showcase(self.camX, self.camY)
-            self:updateCamera(dt)
-            return
+        if not Carry.reachable(self.player, self.enemies) then
+            if RoomReset.usable(self.enemies, self.player) and self:resetRoom() then return end
+            local h = Hint.readable(self.enemies, self.player)
+            if h then
+                self.showcase = h:showcase(self.camX, self.camY)
+                self:updateCamera(dt)
+                return
+            end
         end
         -- (no era para un cartel: la pulsación es del JUGADOR — coger —. Leída aquí ya está gastada — la táctil y la de
         -- los stubs se gastan al leerla —: se le pasa. El usuario, 2026-12-22: en el móvil ARRIBA no cogía nada desde 0.5.291)
@@ -1029,11 +1072,17 @@ function AdventureState:_makeSimHooks()
         end
     end
     h.interactions = function() self:checkEnemyCollisions() end         -- (2ª pasada: lo que se movió alcanza al jugador)
+    h.roomEnter = function(pa)                                             -- (una sala de puzle: se reaparece en su entrada)
+        if pa ~= self.player or not self.checkpoint then return end
+        self.checkpoint.activeLocal, self.checkpoint = false, nil
+    end
     h.timerStars = function(pa, got)                                       -- (las estrellas del Botón temporizador)
         if pa ~= self.player then return end
         for _, p in ipairs(got) do
-            self.score = self.score + TimerSwitch.SCORE                     -- (no cuentan en stats.stars: el usuario)
-            self:spawnPopup('+' .. TimerSwitch.SCORE .. '!', p[1], p[2] - 30)
+            if Rooms.firstStar(self.level, p[1], p[2]) then                 -- (en una sala que se reinicia, una vez cada una)
+                self.score = self.score + TimerSwitch.SCORE                 -- (no cuentan en stats.stars: el usuario)
+                self:spawnPopup('+' .. TimerSwitch.SCORE .. '!', p[1], p[2] - 30)
+            end
             Sound.play('collect'); Particles.emit('collect', p[1], p[2])
         end
     end
@@ -1276,6 +1325,7 @@ function AdventureState:_renderScene()
 
     if not self.dead then BossHud.fadeHud(function() CornerButtons.drawPause(self.pauseHover) end) end
     if self.showcase then self.showcase:draw() end                -- (la minicinemática: bandas y texto, encima de todo)
+    if self.roomWipe then self.roomWipe:draw() end
 
     love.graphics.setFont(FONT_MED)
     love.graphics.setColor(COLOR_WHITE)

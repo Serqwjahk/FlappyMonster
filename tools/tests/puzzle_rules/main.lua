@@ -4,6 +4,7 @@
 --   el Aplastador, EMPUJADO (una casilla cada vez): cabezazo, culetazo, lado, una_a_una, atraviesa, dos_juntos, quieto
 --   …y LANZADO por su Activador: lanza_4 (las 4 direcciones), otra_vez, ladrillos, golpe, encima, dos, lento, enemigos
 --   las SALAS y su reinicio: restaura, vecina, llevada, en_marcha, una_vez, enterrada, muerte, borde, entrada
+--   en el juego entero (AdventureState): boton, pausa, doble (una sola vez, a 60 y a 20 FPS), puntos
 --   tools/tests/run.sh puzzle_rules     (CASE=nombre: solo ese; SHOT=1 guarda capturas en <save>/)
 io.stdout:setvbuf('no')
 love.filesystem.setSymlinksEnabled(true)
@@ -94,8 +95,10 @@ local function shot(level, es, file)
     print('guardado ' .. love.filesystem.getSaveDirectory() .. '/' .. file)
 end
 
-local cases, ORDER = {}, {}
+local cases, ORDER, REAL = {}, {}, {}
 local function case(name, fn) cases[name] = fn; ORDER[#ORDER + 1] = name end
+-- (en el juego entero: con el Input y el Sound de verdad)
+local function realCase(name, fn) case(name, fn); REAL[name] = true end
 
 -- ── El muro agrietado ───────────────────────────────────────────────────────────────────────────────────────────────
 local function wall(col, row, rows, cols)
@@ -593,6 +596,29 @@ case('una_vez', function()
     check('una_vez', pa.lives == 3, 'sin perder vidas')
 end)
 
+-- (las estrellas del Botón temporizador: en una sala, cada casilla da puntos una vez; fuera, siempre)
+case('estrellas', function()
+    local level = room(30, 12, {}, {}, nil, { { id = 1, col = 2, row = 2, w = 10, h = 10, entry = { 3, 11 } } })
+    local a, b = Rooms.firstStar(level, cx(5), cx(5)), Rooms.firstStar(level, cx(5), cx(5))
+    local c = Rooms.firstStar(level, cx(20), cx(5)) and Rooms.firstStar(level, cx(20), cx(5))
+    check('estrellas', a and not b and Rooms.firstStar(level, cx(6), cx(5)) and c, 'una vez cada una, y fuera de las salas como siempre')
+end)
+
+-- (la transición tapa la pantalla entera con cualquier ancho)
+realCase('ancho', function()
+    local Wipe = require 'src/ui/RoomWipe'
+    local ok = true
+    for w = 960, 1920, 40 do
+        local n = 0
+        local wp = Wipe.new(function() n = n + 1 end)
+        wp:update(0.45)
+        if wp:reach(w) * 2 < w or n ~= 1 then ok = false end
+        wp:update(0.6)
+        if wp:reach(w) ~= 0 or not wp.done or n ~= 1 then ok = false end
+    end
+    check('ancho', ok, 'cerrada cubre de 960 a 1920 px, y abierta no queda nada')
+end)
+
 case('enterrada', function()
     local level, es = room(20, 12, { { type = 'smallbox', col = 8, row = 9, props = {} } }, { { 8, 9, SNOW } }, nil,
                            { { id = 1, col = 2, row = 2, w = 18, h = 10 } })
@@ -653,6 +679,152 @@ case('borde', function()
     check('borde', not es[1]:tryMove(level, 1, 0), 'y tampoco se le puede empujar fuera')
 end)
 
+-- ── En el juego entero ──────────────────────────────────────────────────────────────────────────────────────────────
+local json = require 'libs/json'
+local function top() return gStateMachine:_top() end
+
+-- Un nivel escrito por la prueba (en la carpeta de guardado, que el juego lee igual)
+local function play(data)
+    love.filesystem.createDirectory('assets/levels')
+    love.filesystem.write('assets/levels/zz_puzzle_test.json', json.encode(data))
+    gStateMachine:change('adventure', { level = 'assets/levels/zz_puzzle_test.json', returnTo = 'free_play' })
+    local st = top()
+    if st.introScene then st.introScene:finish(); st.introScene = nil end
+    st.card, st.startCd, st.startGoT = nil, nil, nil
+    for _ = 1, 10 do st:update(DT) end
+    return st
+end
+-- Sala (columnas 2-19, con botón en la 4) y, a su derecha, terreno sin sala
+local function oneRoom(extra)
+    local tiles = {}
+    for r = 1, 13 do
+        tiles[r] = {}
+        for c = 1, 40 do tiles[r][c] = (r <= 1 or r >= 12 or c == 1 or c == 40) and 1 or 0 end
+    end
+    tiles[8][7] = BRICK
+    local ents = { { type = 'roomreset', col = 4, row = 11, props = {} }, crusher(12, 6, 'right', 1) }
+    for _, e in ipairs(extra or {}) do ents[#ents + 1] = e end
+    return { name = 'zz', width = 40, height = 13, playerStart = { 9, 11 }, background = 'fortress', tiles = tiles, entities = ents,
+             rooms = { { id = 1, col = 2, row = 2, w = 18, h = 10, entry = { 3, 11 } } } }
+end
+local function stand(st, col)
+    st.player.x, st.player.y, st.player.vx, st.player.vy = cx(col), 11 * T - 48, 0, 0
+    st.camSnap = true
+    for _ = 1, 10 do st:update(DT) end
+end
+-- `n` fotogramas con esas acciones recién pulsadas en cada uno
+local function press(actions, n, dt)
+    local real = Input.pressed
+    Input.pressed = function(a) return actions[a] == true end
+    for _ = 1, n or 1 do top():update(dt or DT) end
+    Input.pressed = real
+end
+local function messUp(st)
+    st.level:breakTile(7, 8)
+    find(st.enemies, 'crusher'):tryMove(st.level, 1, 0)
+    for _ = 1, 20 do st:update(DT) end
+end
+local function clean(st) return st.level:getDef(7, 8).name == 'breakable' and find(st.enemies, 'crusher').cc == 12 end
+local function shotState(st, file)
+    if not SHOT then return end
+    local cv = love.graphics.newCanvas(WINDOW_W, WINDOW_H)
+    love.graphics.setCanvas(cv); love.graphics.clear(0, 0, 0, 1); st:render(); love.graphics.setCanvas()
+    cv:newImageData():encode('png', file)
+    print('guardado ' .. love.filesystem.getSaveDirectory() .. '/' .. file)
+end
+
+realCase('boton', function()
+    local st = play(oneRoom())
+    messUp(st)
+    stand(st, 7)
+    press({ grab = true })
+    check('boton', st.roomWipe == nil and not clean(st), 'a tres casillas no hace nada')
+    stand(st, 4)
+    for _ = 1, 20 do st:render(); st:update(DT) end
+    shotState(st, 'puzzle_boton.png')
+    local t0, lives, was = st.levelTime, st.player.lives, st.roomWipe
+    press({ grab = true })
+    local opened = was == nil and st.roomWipe ~= nil
+    for i = 1, 66 do
+        if i == 15 then shotState(st, 'puzzle_wipe.png') end
+        st:update(DT)
+    end
+    check('boton', opened and st.roomWipe == nil and clean(st), 'ARRIBA a su lado: la sala vuelve a estar como al principio en 1,1 s')
+    check('boton', math.abs(st.player.x - cx(3)) < 2 and st.player.lives == lives and st.levelTime - t0 < 0.15,
+          ('el jugador, en la entrada; %d vidas; el reloj solo avanza %.2f s'):format(st.player.lives, st.levelTime - t0))
+end)
+
+realCase('pausa', function()
+    local st = play(oneRoom())
+    messUp(st)
+    gStateMachine:push('pause')
+    local list = table.concat(top().options, ' ')
+    check('pausa', list == 'common.resume pause.reset_room common.retry common.menu', 'dentro de una sala: ' .. list)
+    if SHOT then
+        local cv = love.graphics.newCanvas(WINDOW_W, WINDOW_H)
+        for _ = 1, 20 do top():update(DT) end
+        love.graphics.setCanvas(cv); love.graphics.clear(0, 0, 0, 1); st:render(); top():render(); love.graphics.setCanvas()
+        cv:newImageData():encode('png', 'puzzle_pausa.png')
+    end
+    top().selected = 2
+    press({ confirm = true })
+    local wiping = top() == st and st.roomWipe ~= nil
+    for _ = 1, 66 do st:update(DT) end
+    check('pausa', wiping and clean(st) and st.roomWipe == nil, 'elegirla reinicia la sala')
+    stand(st, 30)
+    gStateMachine:push('pause')
+    list = table.concat(top().options, ' ')
+    check('pausa', list == 'common.resume common.retry common.menu', 'fuera de una sala: ' .. list)
+    gStateMachine:pop()
+end)
+
+realCase('doble', function()
+    for _, dt in ipairs({ 1 / 60, 1 / 20 }) do
+        local st = play(oneRoom())
+        messUp(st)
+        stand(st, 4)
+        local n, real = 0, Rooms.reset
+        Rooms.reset = function(...) n = n + 1; return real(...) end
+        press({ grab = true }, 1, dt)
+        press({ grab = true, pause = true }, math.floor(0.9 / dt), dt)      -- (machacando los dos durante la transición)
+        local mid = top() == st
+        for _ = 1, math.floor(0.3 / dt) do st:update(dt) end
+        Rooms.reset = real
+        local x0 = st.player.x
+        local down = Input.down
+        Input.down = function(a) return a == 'move_right' end
+        for _ = 1, math.floor(0.4 / dt) do st:update(dt) end
+        Input.down = down
+        check('doble', n == 1 and mid and st.roomWipe == nil and clean(st) and st.player.x > x0 + 20,
+              ('a %d FPS: un solo reinicio (%d), sin pausa, y se vuelve a poder andar (%.0f px)'):format(1 / dt + 0.5, n, st.player.x - x0))
+    end
+end)
+
+realCase('puntos', function()
+    local st = play(oneRoom({ { type = 'gummy', col = 10, row = 11, props = { movement = 'static' } } }))
+    local function stompIt()
+        local g = find(st.enemies, 'gummy')
+        st.player.x, st.player.y, st.player.vx, st.player.vy = g.x, g.y - 130, 0, 200
+        local rose = false
+        for _ = 1, 60 do st:update(DT); if st.player.vy < -100 then rose = true end end
+        return rose
+    end
+    local a = stompIt()
+    local score, kills = st.score, st.stats.kills
+    for _ = 1, 60 do st:update(DT) end
+    st:resetRoom()
+    for _ = 1, 70 do st:update(DT) end
+    local back = find(st.enemies, 'gummy')
+    local b = back and stompIt()
+    check('puntos', a and b and score > 0 and kills == 1 and st.score == score and st.stats.kills == 1,
+          ('pisado antes y después del reinicio: %d puntos (antes %d), %d vencido; el rebote sigue: %s'):format(st.score, score, st.stats.kills, tostring(b)))
+    -- (y vencido sin pisarlo)
+    st:resetRoom()
+    for _ = 1, 70 do st:update(DT) end
+    find(st.enemies, 'gummy'):dieFling(1)
+    check('puntos', st.stats.kills == 1, 'ni vencido de otra manera')
+end)
+
 function love.load(a)
     gameLoad(a)
     for _, cb in ipairs({ 'mousemoved', 'mousepressed', 'mousereleased', 'wheelmoved', 'touchpressed',
@@ -663,7 +835,7 @@ function love.load(a)
     for _, n in ipairs(ORDER) do
         if not only or only == n then
             played = {}
-            Input, Sound = stub, soundStub
+            if not REAL[n] then Input, Sound = stub, soundStub end
             local ok, err = xpcall(cases[n], debug.traceback)
             Input, Sound = realInput, realSound
             if not ok then check(n, false, 'error: ' .. tostring(err)) end

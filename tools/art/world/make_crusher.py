@@ -4,6 +4,10 @@ flecha en la barriga que dice hacia dónde sale lanzado. Pocos colores, planos.
 
     crusher-Sheet.png   5 cuadros de 16x16: feliz, empujado, furioso A, furioso B, atascado
     arrow-Sheet.png     4 cuadros de 8x8: derecha, izquierda, arriba, abajo
+y lo del reinicio de sala (types/mechanisms/roomreset.lua, src/ui/RoomWipe.lua):
+    mechanisms/roomreset/roomreset-Sheet.png   2 cuadros de 16x16: el botón (un poste con la flecha en redondo), y pulsado
+    mechanisms/roomreset/mark.png              8x8: la flecha en redondo, para la etiqueta de ARRIBA
+    ui/transition/crushers.png                 3 cuadros de 16x16: los bloques que cierran la pantalla (cara, liso A, liso B)
 
     python3 tools/art/world/make_crusher.py [--apply]     (sin --apply: solo la vista previa en FlappyMonster_pruebas)
 """
@@ -87,6 +91,53 @@ def arrow():
     return im
 
 
+ROUND = ['..###.#.',
+         '.#...##.',
+         '#...###.',
+         '#.......',
+         '#.....#.',
+         '.#...#..',
+         '..###...',
+         '........']
+
+
+def round_arrow(c):
+    im = Image.new('RGBA', (8, 8))
+    for y, row in enumerate(ROUND):
+        for x, ch in enumerate(row):
+            if ch == '#': im.putpixel((x, y), c)
+    return im
+
+
+def button(down):
+    """Un poste corto con una placa: la flecha en redondo; pulsado, la placa baja un píxel y se enciende"""
+    im = Image.new('RGBA', (16, 16))
+    put(im, rect(6, 12, 9, 15), INK); put(im, rect(7, 12, 8, 15), CALM['d'])
+    put(im, rect(4, 15, 11, 15), INK)
+    y0 = 1 if down else 0
+    put(im, rect(2, y0, 13, y0 + 11), INK)
+    put(im, rect(3, y0 + 1, 12, y0 + 10), (70, 196, 168, 255) if down else (44, 142, 132, 255))
+    put(im, rect(3, y0 + 1, 12, y0 + 1), (150, 236, 206, 255) if down else (92, 196, 174, 255))
+    im.alpha_composite(round_arrow(WHITE), (4, y0 + 3))
+    return im
+
+
+NIGHT = {'b': (134, 78, 48, 255), 'l': (172, 108, 62, 255), 'd': (94, 50, 40, 255), 'p': (134, 78, 48, 255)}
+
+
+def wall(face):
+    im = Image.new('RGBA', (16, 16), INK)
+    for y in range(1, 15):
+        for x in range(1, 15):
+            im.putpixel((x, y), NIGHT['l'] if y == 1 or x == 1 else NIGHT['d'] if y == 14 or x == 14 else NIGHT['b'])
+    if face == 1:
+        for x in (4, 10): put(im, rect(x, 5, x + 1, 8), INK)
+        put(im, [(6, 10), (9, 10), (7, 11), (8, 11)], INK)
+    if face == 2:
+        for x, y in ((3, 3), (12, 3), (3, 12), (12, 12)): put(im, [(x, y)], NIGHT['d'])
+    return im
+
+
 def strip(frames):
     w, h = frames[0].size
     im = Image.new('RGBA', (w * len(frames), h))
@@ -114,6 +165,11 @@ def main():
     if '--apply' in sys.argv:
         os.makedirs(OUT, exist_ok=True)
         body.save(os.path.join(OUT, 'crusher-Sheet.png')); arrows.save(os.path.join(OUT, 'arrow-Sheet.png'))
+        base = os.path.join(ROOT, 'assets/images')
+        os.makedirs(os.path.join(base, 'mechanisms/roomreset'), exist_ok=True)
+        strip([button(False), button(True)]).save(os.path.join(base, 'mechanisms/roomreset/roomreset-Sheet.png'))
+        round_arrow((255, 217, 102, 255)).save(os.path.join(base, 'mechanisms/roomreset/mark.png'))
+        strip([wall(1), wall(0), wall(2)]).save(os.path.join(base, 'ui/transition/crushers.png'))
         print('escrito', OUT)
 
 

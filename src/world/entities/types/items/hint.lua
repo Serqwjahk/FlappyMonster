@@ -80,51 +80,13 @@ function Hint:showcase(camX, camY)
     return require('src/ui/Showcase').new({ points = pts, text = self.props.text or 'tut.missing', camX = camX, camY = camY })
 end
 
-local Glyphs
 function Hint:renderOverlay(camX, camY, viewer, dt)
     local near = self:near(viewer)
     if self.props.important then
         -- (importante: solo una ETIQUETA que late — el botón de interactuar grande y un «!» — encima del cartel, clara y a
         --  la vista: el usuario pidió que no se pase por alto; el texto, en la minicinemática)
         self.show = Bubble.fade(self.show, near, dt)
-        if self.show <= 0 then return end
-        Glyphs = Glyphs or require 'src/ui/InputGlyphs'
-        local img = Glyphs.get('grab')
-        local a = self.show
-        local t = love.timer.getTime()
-        local bob = math.floor(math.sin(t * 5) * 3 + 0.5)
-        local font = Bubble.font()
-        love.graphics.setFont(font)
-        local bang = '!'
-        local iw, ih, sc = 0, 0, 1
-        if img then
-            sc = math.max(1, math.floor(40 / img:getHeight()))
-            iw, ih = img:getWidth() * sc, img:getHeight() * sc
-        else
-            local lbl = Input.label and Input.label('grab') or '^'
-            iw, ih = font:getWidth(lbl), font:getHeight()
-        end
-        local bw = iw + font:getWidth(bang) * 2 + 24
-        local bh = math.max(ih, font:getHeight() * 2) + 12
-        local cx = math.floor(self.x - camX + 0.5)
-        local bx = cx - math.floor(bw / 2)
-        local by = math.floor(self.y - self.outerH / 2 - camY + 0.5) - 14 - bh + bob
-        love.graphics.setColor(0.07, 0.07, 0.11, 0.88 * a)                  -- (rectángulo duro, como los bocadillos)
-        love.graphics.rectangle('fill', bx, by, bw, bh)
-        love.graphics.setColor(1, 0.85, 0.4, a)
-        love.graphics.rectangle('fill', bx, by, bw, 2)
-        love.graphics.rectangle('fill', cx - 4, by + bh, 8, 6)               -- (la punta, hacia el cartel)
-        -- el «!» grande (doble tamaño) y el botón
-        local fx = bx + 8
-        love.graphics.setColor(0, 0, 0, 0.75 * a)
-        love.graphics.print(bang, fx + 2, by + math.floor((bh - font:getHeight() * 2) / 2) + 2, 0, 2, 2)
-        love.graphics.setColor(1, 0.85, 0.4, a)
-        love.graphics.print(bang, fx, by + math.floor((bh - font:getHeight() * 2) / 2), 0, 2, 2)
-        local gx = fx + font:getWidth(bang) * 2 + 8
-        love.graphics.setColor(1, 1, 1, a)
-        if img then love.graphics.draw(img, gx, by + math.floor((bh - ih) / 2), 0, sc, sc)
-        else love.graphics.print(Input.label and Input.label('grab') or '^', gx, by + math.floor((bh - ih) / 2)) end
-        love.graphics.setColor(1, 1, 1, 1)
+        Bubble.drawTag(self.x - camX, self.y - self.outerH / 2 - camY, self.show, '!')
         return
     end
     if near then self.read = true end
