@@ -788,7 +788,7 @@ local function run()
         local again = st.modeMenu
         waitFor(function() return #again:levels() > 0 end, 5)
         local m3 = again:mode().id
-        again:touch(WINDOW_W / 2 + 350, 220)                              -- (con el dedo: el mismo botón)
+        again:touch(WINDOW_W / 2 + 110, 220)                              -- (con el dedo: la flecha izquierda del botón)
         local m4, still = again:mode().id, st.modeMenu == again
         menu = again
         check('f_modo', f1 == 'mode' and m1 == 'flight' and m2 == 'last' and n2 == 3 and r2 == 'last' and m3 == 'last' and m4 == 'flight' and still,
@@ -830,6 +830,13 @@ local function run()
             { id = 3, name = 'Crabby', color = { 1, 0.4, 0.4 }, score = 0, out = true, hits = 1, hp = 0, air = 12.1 } } } })
     wait(4)
     shots('last_results')
+    gStateMachine:change('online_results', { room = { name = 'Mis vuelos' }, results = { mode = 'crown', reason = 'all_finished',
+        entries = {
+            { id = 1, name = 'Prueba', color = { 1, 0.85, 0.2 }, score = 645, finished = true, hits = 1, crown = 41.3, winner = true },
+            { id = 2, name = 'MonstruoLargo16', color = { 0.3, 0.8, 1 }, score = 380, finished = true, hits = 3, crown = 22 },
+            { id = 3, name = 'Crabby', color = { 1, 0.4, 0.4 }, score = 25, out = true, hits = 6, crown = 0 } } } })
+    wait(4)
+    shots('crown_results')
     gStateMachine:change('online_error', { code = 'ERR_SERVER_UNREACHABLE', msg = require('src/core/Lang')('err.unreachable') })
     wait(0.6)
     shots('error')

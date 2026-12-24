@@ -10,7 +10,7 @@
 
 local ModeTypes = require 'src/world/modes/ModeTypes'
 
-local TYPES = { 'hunt', 'race', 'koth', 'flight', 'last' }
+local TYPES = { 'hunt', 'race', 'koth', 'flight', 'last', 'crown' }
 
 for _, id in ipairs(TYPES) do
     ModeTypes.register(require('src/world/modes/' .. id))

@@ -731,6 +731,17 @@ mode.last.detail_out,Voló {t} s,Flew for {t} s,
 mode.last.detail_air,Seguía volando,Still flying,
 mode.last.all_out,Cayeron todos: gana quien más aguantó,Everyone fell: whoever lasted longest wins,
 mode.last.last_standing,¡Solo queda uno en el aire!,Only one left in the air!,
+mode.crown.label,La corona,The Crown,Modo en línea de las etapas Flappy (src/world/modes/crown.lua)
+mode.crown.tagline,Llevar la corona da puntos. Róbala con el ataque especial.,Wearing the crown gives points. Steal it with the special attack.,
+mode.crown.objective,¡Quédate con la corona!,Keep the crown!,
+mode.crown.empty_hint,Las etapas salen de la campaña Flappy,Stages come from the Flappy campaign,
+mode.crown.loose,¡Está suelta!,It is loose!,
+mode.crown.mine,¡Tienes la corona!,You have the crown!,
+mode.crown.of,La tiene {name},{name} has it,Quién lleva la corona
+mode.crown.got,¡Corona!,Crown!,Aviso sobre el jugador al ponérsela
+mode.crown.stolen,¡Te la quitaron!,It was stolen!,
+mode.crown.dropped,¡Se te cayó!,You dropped it!,
+mode.crown.detail,Corona {t} s · Golpes {hits},Crown {t} s · Hits {hits},Segunda línea de cada jugador en los resultados
 mode.tie_all,Empate total: comparten la victoria,Full tie: they share the victory,
 mode.tie_lives,Empate en puntos: gana quien conservó más vidas,Tied on points: whoever kept more lives wins,
 mode.tie_time,Empate en puntos y vidas: gana quien llegó antes a esa puntuación,Tied on points and lives: whoever reached that score first wins,

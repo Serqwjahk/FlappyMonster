@@ -135,6 +135,11 @@ function PlayerAdventure:updateBursts(dt, level)
                     end
                 end
             end
+            -- (el servidor: ¿le da a otro jugador? Lo dice el modo — La corona —)
+            if not done and PlayerAdventure.onBurstFly and PlayerAdventure.onBurstFly(self, b) then
+                done = true
+                if PlayerAdventure.onBurstEnd then PlayerAdventure.onBurstEnd(self, b) end
+            end
         end
         if done then table.remove(list, i) end
     end

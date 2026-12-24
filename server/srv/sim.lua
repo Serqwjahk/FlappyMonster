@@ -53,6 +53,11 @@ local function initRoomSim(room)
     -- Estado de la ronda para el modo de juego (ver src/world/modes/)
     sim.match = { players = sim.playerSims, enemies = sim.enemies, time = 0, data = {}, level = level,
                   event = function(ev) ev.t = sim.tick; table.insert(sim.events, ev) end }
+    sim.match.seenAt = function(ps, other)
+        local h = S.viewedHistory(sim, ps)
+        local p = h and h.players and h.players[other.id]
+        return p and p.x or other.pa.x, p and p.y or other.pa.y
+    end
     sim.mode.start(sim.match)
 
     S.log("Simulacion iniciada para sala '" .. room.name .. "' — " .. sim.mode.label .. " en "
@@ -141,6 +146,15 @@ local function recordEnemyHistory(sim)
     local n = #sim.enemies
     for i = 1, n do states[i] = scalarState(sim.enemies[i], states[i] or {}) end
     for i = #states, n + 1, -1 do states[i] = nil end
+    -- (y dónde estaba cada jugador: una ráfaga le da donde lo veía quien disparó — modes/crown.lua —)
+    if sim.level.flappy then
+        slot.players = slot.players or {}
+        for pid, ps in pairs(sim.playerSims) do
+            local p = slot.players[pid] or {}
+            slot.players[pid] = p
+            p.x, p.y = ps.pa.x, ps.pa.y
+        end
+    end
 end
 
 -- Estado histórico de los enemigos que vio el jugador (o nil = el actual)
@@ -151,6 +165,8 @@ local function viewedHistory(sim, ps)
     local h = sim.enemyHist[vt % HIST_SIZE]
     if h and h.tick == vt then return h end
 end
+
+S.viewedHistory = viewedHistory
 
 -- Compensación del retardo: a más de REWIND_FAR px del jugador (ahora y en lo que veía) no se rebobina
 local REWIND_FAR = 640
@@ -387,6 +403,7 @@ buildResults = function(room, reason)
                 lives = ps.isSpectator and 0 or ps.pa.lives, scoreT = ps.scoreT or 0,
                 hits = ps.hits, cages = ps.cages, hp = ps.pa.hp,      -- (golpes y jaulas los cuenta el modo: modes/flight.lua)
                 air = ps.air and round(ps.air * 100) / 100 or nil,    -- (cuándo cayó: modes/last.lua)
+                crown = ps.crownT and round(ps.crownT * 10) / 10 or nil,       -- (s con la corona: modes/crown.lua)
             }
         end
     end

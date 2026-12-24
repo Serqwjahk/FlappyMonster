@@ -160,3 +160,4 @@ Registered in `src/world/modes/Modes.lua`; texts are language keys `mode.<id>.*`
 | `koth` | `src/world/modes/koth.lua` |  |
 | `flight` | `src/world/modes/flight.lua` | finish |
 | `last` | `src/world/modes/last.lua` | finish |
+| `crown` | `src/world/modes/crown.lua` | finish |

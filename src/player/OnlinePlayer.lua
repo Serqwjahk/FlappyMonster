@@ -152,6 +152,7 @@ function OnlinePlayer:_renderBody(camX, camY)
     else
         PS.draw(img, sx, sy, 0, sc * self.facing, sc, iw/2, ih/2)
         if self.helmet and not self.dying then PAm.drawHelmet(img, sx, sy, sc * self.facing, sc, iw/2, ih/2) end   -- (el CASCO)
+        if self.crowned and not self.dying then PAm.drawCrown(img, sx, sy, sc * self.facing, sc, iw/2, ih/2, self.crowned) end
     end
     if iced then love.graphics.setShader() end
     if self.fireproof and not self.dying then PAm.drawFireproof(sx, sy) end
@@ -179,7 +180,7 @@ function OnlinePlayer:_renderTags(camX, camY)
     love.graphics.setFont(FONT_SMALL)
     local nameW = FONT_SMALL:getWidth(self.name)
     local nameX = sx - nameW / 2
-    local nameY = sy - ih / 2 * sc - 14
+    local nameY = sy - ih / 2 * sc - 14 - (self.crowned and 28 or 0)          -- (con la corona puesta, por encima de ella)
     -- (viendo una minicinemática — PF_READ —: el cartel de ayuda pequeño sobre el nombre, que late)
     if self.reading and not self.dying then
         readSign = readSign or require('src/fx/SpriteStrip').load('assets/images/items/hint/sign-Sheet.png', 12)

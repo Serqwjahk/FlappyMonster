@@ -1,6 +1,6 @@
 # Online Flappy (project 3 of the Flappy prequel)
 
-**Status: APPROVED by the user on 2026-12-23. Steps 1 (0.6.52), 2 (0.6.53) and 3 (0.6.54, the first version to play) of 5 are built, and so are 4 (the bosses, 0.6.55) and 5 (daily challenge and records, 0.6.56). The second mode, "Last one flying", is built too (0.6.57). A third one is proposed: [The Crown](flappy-mode-crown.md).** Parent: [flappy-prequel](flappy-prequel.md).
+**Status: APPROVED by the user on 2026-12-23. Steps 1 (0.6.52), 2 (0.6.53) and 3 (0.6.54, the first version to play) of 5 are built, and so are 4 (the bosses, 0.6.55) and 5 (daily challenge and records, 0.6.56). The second mode, "Last one flying", is built too (0.6.57). So is the third, [The Crown](flappy-mode-crown.md) (0.6.58).** Parent: [flappy-prequel](flappy-prequel.md).
 
 The user asked for it on 2026-12-23 ("Si, empieza con la propuesta del Flappy online") and approved it the same day ("Si,
 aprobado, empieza con la base de red"). The approval covers all that is recommended here: "Cleanest flight" by points,
@@ -128,7 +128,7 @@ gas bubble at 250 ms is about 2 px.
 
 ## Still to decide (the user)
 
-The third mode, [The Crown](flappy-mode-crown.md): yes or no?
+Nothing new; the values of the three modes, after playing with other people.
 
 ## History
 
@@ -160,3 +160,4 @@ The third mode, [The Crown](flappy-mode-crown.md): yes or no?
   HUD de puntos del juego, de esta forma queda algo mejor y no tienes 2 lugares diferentes que muestran "puntaje" diferente". Until then
   the panel at the top showed "Clean flight: 425" next to the score, and it was added at the goal. **Rule for every mode: one score on
   screen, in its usual place.**
+- 2026-12-24 (0.6.58): The Crown built (the user: "Si, construye La Corona").

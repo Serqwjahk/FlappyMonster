@@ -36,6 +36,11 @@ bells as the iris closes), `countTick` / `countGo` (the start countdown), `shopB
 syllable of the merchant, pitched at random) (0.6.19), `zoneTravel` (the trip between Flappy zones: air and four flaps, 0.6.21). At ≈ −12 dBFS, no GAIN entry. Not listened
 to by anyone yet.
 
+## The Crown (0.6.58)
+
+`tools/sounds/crown.py` → `assets/sounds/items/`: `crownTake` (somebody puts it on) and `crownLose` (it is dropped, or stolen from you). Not listened
+to by anyone yet.
+
 ## Hurry up! (0.5.215)
 
 `src/audio/Hurry.lua`: when `Hurry.AT` (60) seconds of the level's time limit remain (`Sim.limitOf`; online, the

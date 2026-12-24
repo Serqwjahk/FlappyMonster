@@ -19,7 +19,7 @@
 --   variant(info) -> id|nil       (opcional) VARIANTE de textos según el nivel: claves mode.<id>.<variante>.<campo>
 --                              primero (p. ej. Carrera en un nivel con jefe = "Cooperativo"); el id y las reglas no
 --                              cambian. Se pide con ModeTypes.forLevel(m, info)
---   hudLine(md, variante, yo) -> texto, urgente, grande      (yo = el número de este jugador, por si md trae algo de cada uno)
+--   hudLine(md, variante, yo, nombre) -> texto, urgente, grande      (yo = el número de este jugador; nombre(n) = cómo se llama el n)
 --                              línea de estado de ese panel a partir del hud del servidor
 --                              (urgente = en rojo; grande = número gigante debajo)
 --   requires(info) -> ok, why  ¿el nivel sirve? info = { enemies, killable, finish, bosses,
@@ -28,6 +28,9 @@
 --   triggers                   lista de triggers de tile que le interesan ('finish'...)
 --   start(m)                   al empezar la ronda
 --   onTrigger(m, ps, name)     un jugador tocó un tile con ese trigger
+--   onBurst(m, ps, ráfaga) -> true   (niveles Flappy) una ráfaga de ps avanza: true = dio en algo del modo y se acaba.
+--                              m.seenAt(ps, otro) -> x, y = dónde VEÍA ps al otro jugador
+--   ownCrown = true            el modo pone una corona a un jugador: la del anfitrión no sale en la partida
 --   onStomp(m, ps, enemy)      un jugador pisoteó a una entidad
 --   tick(m, dt) -> reason|nil  devuelve un motivo para terminar la ronda
 --   rank(m, entries, reason)   ordena la clasificación y marca .winner.
@@ -77,6 +80,7 @@ function ModeTypes.register(def)
     m.start      = m.start or noop
     m.onTrigger  = m.onTrigger or noop
     m.onStomp    = m.onStomp or noop
+    m.onBurst    = m.onBurst or noop
     m.tick       = m.tick or noop
     m.hud        = m.hud or function() return nil end
     m.reasonText = m.reasonText or function() return '' end
@@ -104,7 +108,7 @@ end
 function ModeTypes.forLevel(m, info)
     local v = m and m.variant and info and m.variant(info)
     if not v then return m end
-    return setmetatable({ variantId = v, hudLine = function(md, _, me) return m.hudLine(md, v, me) end }, { __index = function(_, k)
+    return setmetatable({ variantId = v, hudLine = function(md, _, me, name) return m.hudLine(md, v, me, name) end }, { __index = function(_, k)
         local suffix = TEXT_FIELDS[k]
         if suffix then
             local key = 'mode.' .. m.id .. '.' .. v .. '.' .. suffix

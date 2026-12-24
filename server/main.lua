@@ -318,6 +318,11 @@ function love.load()
     S.PlayerAdventure.onBurst = function(pa, b)
         if S.currentSim then S.pushEvent(S.currentSim, { type='burst', playerId=pa.netId, s=b.seq, x=round(b.x), y=round(b.y), dir=b.dir, power=b.power }) end
     end
+    S.PlayerAdventure.onBurstFly = function(pa, b)
+        local sim = S.currentSim
+        local ps = sim and sim.playerSims[pa.netId]
+        return ps and sim.mode.onBurst(sim.match, ps, b)
+    end
     S.PlayerAdventure.onBurstEnd = function(pa, b)
         if S.currentSim then S.pushEvent(S.currentSim, { type='burst_end', playerId=pa.netId, s=b.seq }) end
     end

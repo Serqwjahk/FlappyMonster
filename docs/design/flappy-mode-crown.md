@@ -1,6 +1,6 @@
 # Online Flappy: a third mode, "The Crown"
 
-**Status: PROPOSAL (2026-12-24), waiting for the user. Nothing is built.** Parent: [flappy-online](flappy-online.md). The user asked
+**Status: APPROVED by the user on 2026-12-24 ("Si, construye La Corona") and BUILT in 0.6.58; how it works: [game-modes](../gameplay/game-modes.md#the-crown-flappy-rooms).** Parent: [flappy-online](flappy-online.md). The user asked
 for it on 2026-12-24: "añade el segundo modo que propones y piensa en otro mas".
 
 ## Why this one
@@ -60,6 +60,15 @@ crown only moves when it says so, so the thief would see it arrive a moment late
 | **Cage hunt** (most cages wins) | 3 cages per stage are too few for 8 players |
 | **Bomb** (the same as the crown but losing points) | the best way to play would be to stay away from everybody |
 
-## To decide (the user)
+## What changed while building
 
-Build it, yes or no? If yes, the points above are the starting values.
+- The crown cannot be taken during the first 3 s: players start in a line and the first one was always closer.
+- It is not an entity but part of the mode's own data, placed relative to the camera, so lag does not move it.
+- No arrow for a wearer out of view: everybody shares the camera, so the wearer is always on screen.
+- Trapped players can neither steal it nor pick it up.
+- The host's small crown over the name is hidden in this mode.
+
+## To decide (the user, after playing)
+
+Whether 10 points per second, the 1.5 s of safety and the number of charges make it change hands enough. Bots stole it once or
+twice per round, but they aim badly and say little about people.

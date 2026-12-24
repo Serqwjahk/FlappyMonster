@@ -1,5 +1,5 @@
 -- src/world/modes/FlightRules.lua
--- Lo que comparten los modos de las etapas FLAPPY en línea (modes/flight.lua, modes/last.lua): contar golpes y vidas de cada uno,
+-- Lo que comparten los modos de las etapas FLAPPY en línea (modes/flight.lua, last.lua, crown.lua): contar golpes y vidas de cada uno,
 -- llegar a la meta y la cuenta atrás que abre el primero. (La cámara va a la misma velocidad para todos: llegan casi a la vez.)
 local L = require 'src/core/Lang'
 
@@ -52,6 +52,41 @@ function R.hurryLine(md)
     if not md.cd then return end
     local secs = md.cd / 100
     return L('mode.flight.hurry'), secs <= 5, string.format('%d.%d', math.floor(secs), math.floor(secs * 10) % 10)
+end
+
+-- Una etapa sin jefe (los jefes son en cooperativo)
+function R.stage(info)
+    if (info.finish or 0) == 0 then return false, L('mode.why.no_finish') end
+    if (info.bosses or 0) > 0 then return false, L('mode.why.boss_stage') end
+    return true
+end
+
+-- Por puntos: quien llega, delante de quien no; a igualdad, menos golpes; si siguen iguales, compartida
+function R.sortPoints(entries)
+    table.sort(entries, function(a, b)
+        if a.finished ~= b.finished then return a.finished end
+        if a.score ~= b.score then return a.score > b.score end
+        if (a.hits or 0) ~= (b.hits or 0) then return (a.hits or 0) < (b.hits or 0) end
+        return (a.order or 0) < (b.order or 0)
+    end)
+end
+function R.rankPoints(entries)
+    R.sortPoints(entries)
+    local top, n = entries[1], 0
+    if not (top and top.finished) then return end
+    for _, e in ipairs(entries) do
+        e.winner = e.finished and e.score == top.score and (e.hits or 0) == (top.hits or 0)
+        if e.winner then n = n + 1 end
+    end
+    if n > 1 then return 'mode.flight.tie_all', true end
+    local second = entries[2]
+    if second and second.finished and second.score == top.score then return 'mode.flight.tie_hits', false end
+end
+
+function R.reasonText(reason)
+    if reason == 'all_finished' then return 'mode.flight.all_finished' end
+    if reason == 'time_up' then return 'mode.race.time_up' end
+    if reason == 'all_out' then return 'mode.flight.all_out' end
 end
 
 return R

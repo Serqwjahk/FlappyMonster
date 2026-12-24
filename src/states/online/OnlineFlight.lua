@@ -9,6 +9,7 @@
 local PlayerAdventure = require 'src/player/PlayerAdventure'
 local Entities        = require 'src/world/entities/Entities'
 local NC              = require 'src/network/NetworkClient'
+local L               = require 'src/core/Lang'
 
 return function(OnlineAdventureState, P)
 local SEQ_SLACK = 20       -- inputs: el servidor junta pulsaciones al recortar su cola, y la ráfaga sale unos ticks después
@@ -16,6 +17,7 @@ local TAKEN_T   = 0.35     -- s que tarda en irse lo que se coge
 
 function OnlineAdventureState:_flightInit(data)
     self.remoteBursts, self.firedSeqs, self.mine = {}, {}, {}
+    self.crownView = self.mode and self.mode.ownCrown and require('src/fx/CrownView').new() or nil
     Entities.interactions.ownCopies(self.level, self.enemyRenderers)
     for _, i in ipairs(type(data.got) == 'table' and data.got or {}) do self.mine[i] = TAKEN_T end
 end
@@ -45,6 +47,16 @@ function OnlineAdventureState:_flightEvent(ev)
             end
         end
         return true
+    elseif ev.type == 'crown' then
+        -- La corona cambia de cabeza (modes/crown.lua): sonido y destello para todos; el aviso, a quien la gana o la pierde
+        local x, y = tonumber(ev.x) or 0, tonumber(ev.y) or 0
+        local lost = ev.from == NC.myId
+        if ev.how ~= 'drop' then require('src/fx/Particles').emit('collect', x, y - 50) end
+        if ev.playerId == NC.myId then Sound.play('crownTake') elseif lost then Sound.play('crownLose')
+        else Sound.playAt(ev.how == 'drop' and 'crownLose' or 'crownTake', x, y, nil, 0.6) end
+        if ev.playerId == NC.myId then self:_spawnPopup(L('mode.crown.got'), x, y - 90)
+        elseif lost then self:_spawnPopup(L(ev.how == 'drop' and 'mode.crown.dropped' or 'mode.crown.stolen'), self.localPa.x, self.localPa.y - 70, { 1, 0.35, 0.3 }) end
+        return true
     elseif ev.type == 'pickup' and ev.own then
         if ev.playerId ~= NC.myId then return true end           -- (la copia de otro: aquí no pasa nada)
         self.mine[ev.own] = self.mine[ev.own] or 0
@@ -55,6 +67,7 @@ end
 
 function OnlineAdventureState:_updateFlight(dt)
     if not self.mine then return end
+    if self.crownView then self.crownView:update(self, dt) end
     -- las ráfagas que acaba de lanzar el jugador propio: sus números, para reconocer su evento
     for _, b in ipairs(self.localPa.bursts or {}) do
         if b.seq and not b.noted then
@@ -78,6 +91,7 @@ end
 
 function OnlineAdventureState:_renderFlight(camX, camY)
     require('src/fx/Edge').over(PlayerAdventure.drawBursts, self.remoteBursts, camX, camY)
+    if self.crownView then require('src/fx/Edge').over(self.crownView.draw, self.crownView, self, camX, camY) end
     if self.level.mud then require('src/world/systems/FlightMud').render(self.level, camX, camY) end   -- (el lodo, delante)
 end
 end

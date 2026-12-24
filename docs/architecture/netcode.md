@@ -345,6 +345,7 @@ v194: new types `pinechopper`, `loglob` (the Taiga's boss) and a netPack for eve
 v195: new types `icespike`, `frostjet`, `iceshot`, `searchlight`, `whiteout`, `lightcrystal`, `snowlob`, `icebreaker` (the Tundra) and the damage cause `cold` (Flappy only) (0.6.41).
 v196: new types `swell`, `quarry`, `leapfish`, `waterspout`, `cannonball`, `gunboat`, `armatoste` (the Ocean) and the power-ups `racket` and `float` (Flappy only) (0.6.44).
 v198: Flappy levels over the network: input bit `IN_SPECIAL_P`, own-state field 52 (the flight), events `burst` / `burst_end`, pickup event `own`, `game_init.got` (0.6.52).
+v203: the mode `crown` (event `crown` {how = take, steal, drop; playerId, from}; `cr`, `sf`, `ox`, `y`, `wt` in its hud; `crown` in `round_end`) (0.6.58).
 v202: the mode `last` (event `flyer_out`; `n`, `of` in its hud; `hp`, `air` in `round_end`), and the clean flight inside the score (`score` with a negative delta, `pts` in `finish`) (0.6.57).
 v201: Flappy bosses online: `bq` in the snapshot (the input on which the boss entrance freezes or releases that player), new packed fields in `armatoste`, `swampsucker` and `swampspit`; `bosses` and `bossTypes` in `level_catalog` (0.6.55).
 v200: Flappy rooms: `game` in `create_room`, `get_rooms` and `room_update`; mode `flight` (`finish.clean`, `finish.grace`, `hits` and `cages` in `round_end`) (0.6.54).

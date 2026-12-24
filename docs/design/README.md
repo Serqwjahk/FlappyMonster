@@ -12,7 +12,7 @@ and describe the real thing in the system's page.
 
 | What | Page |
 |---|---|
-| **Online Flappy, a third mode, "The Crown" (2026-12-24):** wear the crown to earn points, steal it with the special attack. **Proposal, waiting for the user** | [flappy-mode-crown](flappy-mode-crown.md) |
+| **Online Flappy, a third mode, "The Crown" (2026-12-24):** wear the crown to earn points, steal it with the special attack. **Approved and built in 0.6.58; the points to be tuned by playing** | [flappy-mode-crown](flappy-mode-crown.md) |
 | **Online Flappy, project 3 of the prequel (2026-12-23):** a Flappy / Adventure choice before the online menu, up to 8 players on the campaign's stages; "Cleanest flight" by points, bosses in co-operative play, own charges and shared motes. **Approved and built, with a second mode, "Last one flying" (0.6.57). Steps 1 (the network base, 0.6.52), 2 (the hazards, 0.6.53), 3 (mode, rooms, stage picker, HUD, results, 0.6.54: playable) 4 (the six bosses in co-op, 0.6.55) and 5 (daily challenge and records, 0.6.56)** | [flappy-online](flappy-online.md) |
 | **Flappy zone 3, the Desert (2026-12-23):** sandstorm, falling-sand curtains, mirages, quicksand; glasses and anchor. **The three stages: OK (the user, 0.6.26); in the campaign since 0.6.31** | [flappy-zone-3-desert](flappy-zone-3-desert.md) |
 | **Flappy zone 4, the Taiga (2026-12-23):** snowy branches, resin, falling logs, saws, deep snow; umbrella and soap. **The three stages: OK (the user, 0.6.33); in the campaign since 0.6.38** | [flappy-zone-4-taiga](flappy-zone-4-taiga.md) |

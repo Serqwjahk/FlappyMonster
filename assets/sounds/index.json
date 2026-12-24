@@ -8,6 +8,8 @@
     {"id": "stunned", "file": "assets/sounds/player/stunned.wav", "echo": 0.6},
     {"id": "collect", "file": "assets/sounds/items/collect.wav", "echo": 0.5},
     {"id": "oneUp", "file": "assets/sounds/items/one_up.wav"},
+    {"id": "crownTake", "file": "assets/sounds/items/crown_take.wav", "note": "alguien se pone la corona del modo en línea (tools/sounds/crown.py)"},
+    {"id": "crownLose", "file": "assets/sounds/items/crown_lose.wav", "note": "se le cae la corona (tools/sounds/crown.py)"},
     {"id": "appleHeal", "file": "assets/sounds/items/apple.wav", "note": "(tools/sounds/items.py)"},
     {"id": "checkpoint", "file": "assets/sounds/items/checkpoint.wav"},
     {"id": "blockBreak", "file": "assets/sounds/traps/block_break.wav", "echo": 1},

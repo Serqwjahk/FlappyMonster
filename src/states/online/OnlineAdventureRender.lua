@@ -3,6 +3,7 @@
 -- La carga OnlineAdventureState.lua con require(...)(OnlineAdventureState, P): añade sus funciones a la tabla OnlineAdventureState. P = lo que
 -- antes eran locales del archivo y comparten las partes.
 local L = require 'src/core/Lang'
+local Blocks = require 'src/network/Blocks'
 local PlayerAdventure      = require 'src/player/PlayerAdventure'
 local PixelIcons           = require 'src/ui/PixelIcons'
 local Particles            = require 'src/fx/Particles'
@@ -62,14 +63,14 @@ function OnlineAdventureState:_drawActors(camX, camY)
     -- Jugadores remotos via OnlinePlayer (excluye al propio)
     local adminId = self.currentRoom and self.currentRoom.adminId
     for _, rp in pairs(self.remotePlayers) do
-        rp.isHost = (rp.id == adminId)
+        rp.isHost = (rp.id == adminId) and not (self.mode and self.mode.ownCrown)       -- (La corona: solo una corona a la vista)
         -- (en el duelo de ritmo no están en la arena: salen bailando en el minijuego — src/ui/RhythmDuel.lua —)
         if rp.visible and not RhythmDuel.hides(self.level, rp.x, rp.y) then rp:render(camX, camY) end
     end
 
     -- Jugador propio ya en la meta
     if self.selfGhost and self.selfGhost.visible and self.ownData.finished then
-        self.selfGhost.isHost = (self.selfGhost.id == adminId)
+        self.selfGhost.isHost = (self.selfGhost.id == adminId) and not (self.mode and self.mode.ownCrown)
         self.selfGhost:render(camX, camY)
     end
 
@@ -246,7 +247,8 @@ function OnlineAdventureState:_renderModeHUD()
     local md = self.modeHud or {}
     local objective = (mode.objective or mode.label):upper()
     local line, urgent, big
-    if mode.hudLine then line, urgent, big = mode.hudLine(md, nil, self.myIdx) end
+    self._nameOf = self._nameOf or function(i) local r = self.roster[i]; return r and Blocks.show(r.name) or '?' end
+    if mode.hudLine then line, urgent, big = mode.hudLine(md, nil, self.myIdx, self._nameOf) end
     line = line and line:upper() or nil
     -- Destello cuando cambia el estado (muere un monstruo, empieza la cuenta atrás...)
     if line ~= self.hudLinePrev then

@@ -4,7 +4,7 @@ An online room plays a **mode** on a **level**. A mode is one file in `src/world
 `src/world/modes/Modes.lua`, API documented at the top of `ModeTypes.lua`): which levels it accepts
 (`requires(info)`), its HUD texts, which tile triggers it uses, how the round ends and how players are ranked.
 Today: **race** (reach the finish), **hunt** (kill the most enemies), **koth** (King of the Hill: score by standing
-in point zones) in Adventure rooms, and **flight** (Clean Flight) and **last** (Last One Flying), both below, in Flappy rooms. The list is generated in [reference/decorations-and-modes](../reference/decorations-and-modes.md).
+in point zones) in Adventure rooms, and **flight** (Clean Flight), **last** (Last One Flying) and **crown** (The Crown), all below, in Flappy rooms. The list is generated in [reference/decorations-and-modes](../reference/decorations-and-modes.md).
 
 A level can whitelist modes with `"modes": [...]` and set `"matchTime"`; `"peaceful": true` (test galleries) is
 never listed. The level info every mode decides from comes from ONE function, `Modes.entityInfo`, used by the server
@@ -98,6 +98,34 @@ approved with the proposal ([flappy-online](../design/flappy-online.md)) and **s
 - When someone falls, the rest get a banner with the name and how many are left (event `flyer_out`).
 
 **Tests:** `online_flappy` (`ult_*` in `CASE=estado`; `MODE=last WANT=last` a whole round, `DROP=s` with a bot that falls), `online_menus` (`f_modo`).
+
+## The Crown (Flappy rooms)
+
+`src/world/modes/crown.lua` (0.6.58, design: [flappy-mode-crown](../design/flappy-mode-crown.md)), texts `mode.crown.*`, icon `crownmode`. The only Flappy
+mode where players do something to each other. Starting values, **to be tuned by playing**:
+
+| What | Value |
+|---|---|
+| Wearing the crown | 10 points per second, in the normal score |
+| Crossing the goal with it | 100; it stays with that player and gives no more |
+| Motes and charges | what they give in single player. Cages and clean flight give nothing |
+
+- **Taking it:** touch it (56 px) while it is loose. Nobody can during the first 3 s (it blinks, half transparent): players
+  start in a line and the first one is closer.
+- **Stealing it:** a special-attack burst that touches the wearer passes it to whoever fired, with no damage and no push. It is judged where
+  the SHOOTER saw the wearer (`m.seenAt`, from the players' positions kept in `sim.enemyHist`). Whoever has just got it is safe for 1.5 s: the crown
+  blinks and bursts go through.
+- **Dropping it:** a hit, being trapped (gas, resin, ice, mud), dying or leaving. Whoever lost it waits 1 s.
+- **Where it floats:** it is kept relative to the camera window (`ox`), so it looks still and lag does not move it, and it glides toward the height of the
+  next gap (`FlappyPilot.target`), so it never stays inside a pillar.
+- Rank: as in Clean Flight (`FlightRules.rankPoints`). Being the last one flying does not end the round. Only the 18 stages without
+  a boss; not on the records nor in the daily challenge.
+- **Drawing** (client only): `src/fx/CrownView.lua`. Worn, each player draws it on the head in every pose, with the antennae over it
+  (`PlayerAdventure.drawCrown`, field `crowned`), as the helmet does; it flies from head to head in 0.22 s. The host's little crown over the name is hidden in this mode
+  (`ownCrown`), so there is only one crown on screen. Everybody shares the camera window, so no arrow is needed for a wearer out of view.
+- New mode hook: `onBurst(m, ps, burst)`, called by the server for each step of a burst (`PlayerAdventure.onBurstFly`).
+
+**Tests:** `online_flappy` (`cor_*` in `CASE=estado`; `MODE=crown WANT=crown,steal,drop` real rounds with bots that chase it), `online_menus` (`crown_results`).
 
 ## King of the Hill and point zones
 

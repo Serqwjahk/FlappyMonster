@@ -5,6 +5,7 @@
 -- BOTS=n (1..7; con más de 3, FM_TEST_CONN=8: el servidor deja 4 conexiones por equipo) · LAG=ms LOSS=% (red mala para todos) · SECS=límite · ERR=px corrección máxima permitida volando
 -- Una etapa de JEFE (WANT=boss; con FM_TEST_BOSSDMG=s y FM_TEST_LIVES=99): el servidor lo abre y le pega cada s segundos
 -- MODE=last: «El último en volar» (WANT=last) · DROP=s: el primer bot deja de aletear a los s segundos de volar (y cae)
+-- MODE=crown: «La corona» (WANT=crown,steal): todos van a por ella y le disparan a quien la lleva
 -- LEAVE=s: los bots se van a los s segundos de pelea · SHOT=1 capturas, W=960 a ese ancho
 -- WANT=charge,burst,copies,gas,finish,results,record,cage,boss: qué tiene que haber pasado · CASE=estado: solo lo que no necesita servidor
 -- LOG=1: cada corrección de más de 2 px con lo que pasaba
@@ -160,7 +161,7 @@ local function caseReglas()
     local s1, g1 = modes('valle_pilares_1')
     local s2 = modes('valle_redcoptero')
     local s3, g3 = modes('valle_soleado')
-    check(s1 == 'flight,last' and g1 == 'flappy', 'modos_etapa', 'una etapa: ' .. s1)
+    check(s1 == 'flight,last,crown' and g1 == 'flappy', 'modos_etapa', 'una etapa: ' .. s1)
     check(s2 == 'flight', 'modos_jefe', 'la de un jefe, en cooperativo: ' .. s2)
     check(s3 ~= '' and not s3:find('flight') and g3 == 'adventure', 'modos_aventura', 'un nivel de Aventura: ' .. s3)
 end
@@ -220,6 +221,74 @@ local function caseUltimo()
     check(not F.requires({ finish = 1, bosses = 1 }) and F.requires({ finish = 1, bosses = 0 }), 'ult_etapas', 'las etapas de jefe, no (son en cooperativo)')
     local label, value = F.counter({ n = 2, of = 3 })
     check(label ~= nil and value == '2/3' and M.get('flight').counter == nil, 'ult_marcador', tostring(label) .. ' ' .. tostring(value))
+end
+
+-- ── Las reglas de «La corona» (src/world/modes/crown.lua) ──
+local function caseCorona()
+    local F = require('src/world/modes/Modes').get('crown')
+    if not F then return check(false, 'cor_modo', 'no existe el modo crown') end
+    local function match(n)
+        local m = { players = {}, enemies = {}, time = 0, data = {}, evs = {} }
+        m.level = { autoScroll = { x = 0, W = 1280, state = 'run', speed = 0 }, heightPx = 768, tileW = 40, tileH = 12, getTile = function() return 0 end }
+        m.event = function(ev) m.evs[#m.evs + 1] = ev end
+        for i = 1, n do m.players['p' .. i] = { id = 'p' .. i, idx = i, score = 0, pa = { x = 100, y = 700, hp = 3, hpMax = 3, lives = 3 } } end
+        F.start(m)
+        return m, m.players.p1, m.players.p2, m.players.p3
+    end
+    local function step(m, s) local r; for _ = 1, math.floor((s or 1 / 60) * 60 + 0.5) do m.time = m.time + 1 / 60; r = F.tick(m, 1 / 60) or r end; return r end
+    local function to(m, ps) local h = F.hud(m); ps.pa.x, ps.pa.y = m.level.autoScroll.x + h.ox, h.y end      -- (volar hasta la corona suelta)
+    local function away(ps) ps.pa.x, ps.pa.y = 100, 700 end
+    local function last(m, k) for i = #m.evs, 1, -1 do if m.evs[i].type == k then return m.evs[i] end end return {} end
+    local function shot(pa) return { x = pa.x, y = pa.y, dir = 1, power = 1, hit = {} } end
+
+    local m, a, b, c = match(3)
+    step(m, 1)
+    local h = F.hud(m)
+    check(h.cr == nil and h.ox > 300 and h.ox < 1000 and a.score == 0, 'cor_suelta', ('al empezar flota delante, en x=%s'):format(tostring(h.ox)))
+    to(m, b); step(m); local shut = F.hud(m).cr == nil and F.hud(m).wt == 1
+    away(b); step(m, 2.1); to(m, b); step(m)
+    check(shut and F.hud(m).wt == nil, 'cor_salida', 'los 3 primeros segundos nadie la coge: el primero de la fila no sale con ventaja')
+    check(F.hud(m).cr == 2 and last(m, 'crown').playerId == 'p2' and last(m, 'crown').how == 'take', 'cor_coger', 'quien la toca se la pone')
+    local s0 = b.score; step(m, 3)
+    check(b.score - s0 >= 29 and b.score - s0 <= 31 and a.score == 0, 'cor_puntos', ('3 s: %d puntos (30); los demás, 0'):format(b.score - s0))
+    -- robarla: solo una ráfaga que le da a quien la lleva; quien la acaba de ganar está a salvo 1,5 s
+    away(b); a.pa.x, a.pa.y = 600, 200
+    check(not F.onBurst(m, a, shot(a.pa)) and F.hud(m).cr == 2, 'cor_fallo', 'una ráfaga que no le da, nada')
+    c.pa.x, c.pa.y = 900, 300
+    check(not F.onBurst(m, a, shot(c.pa)) and F.hud(m).cr == 2, 'cor_otro', 'darle a quien no la lleva, nada')
+    b.pa.x, b.pa.y = 500, 300; local hp = b.pa.hp
+    local ok = F.onBurst(m, a, shot(b.pa))
+    check(ok == true and F.hud(m).cr == 1 and last(m, 'crown').how == 'steal' and last(m, 'crown').from == 'p2' and b.pa.hp == hp, 'cor_robar', 'le da: pasa a quien disparó, sin daño')
+    check(not F.onBurst(m, b, shot(a.pa)) and F.hud(m).cr == 1, 'cor_a_salvo', 'recién robada no se la quitan')
+    step(m, 1.6)
+    check(F.onBurst(m, b, shot(a.pa)) == true and F.hud(m).cr == 2, 'cor_otra_vez', 'pasado 1,5 s, sí')
+    -- lo que veía quien disparó (con retraso)
+    step(m, 1.6); m.seenAt = function(ps, o) return 640, 360 end
+    check(F.onBurst(m, a, { x = 640, y = 360, dir = 1 }) == true, 'cor_visto', 'cuenta donde lo VEÍA quien disparó'); m.seenAt = nil
+    -- se cae: con un golpe, atrapado o al morir; quien la perdió espera 1 s
+    step(m, 1.6); a.pa.x, a.pa.y = 700, 300; a.pa.hp = 2; step(m)
+    check(F.hud(m).cr == nil and last(m, 'crown').how == 'drop' and last(m, 'crown').from == 'p1', 'cor_golpe', 'un golpe: se le cae')
+    to(m, a); step(m, 0.5)
+    local early = F.hud(m).cr
+    to(m, a); step(m, 0.6)
+    check(early == nil and F.hud(m).cr == 1, 'cor_espera', 'quien la perdió espera 1 s')
+    away(a); a.pa.gasBubble = {}; step(m); local g = F.hud(m).cr; to(m, a); step(m, 1.5)
+    check(g == nil and F.hud(m).cr == nil, 'cor_atrapado', 'atrapado se le cae, y así no la coge')
+    a.pa.gasBubble = nil; away(a); to(m, b); step(m); b.pa.dying = true; step(m)
+    check(F.hud(m).cr == nil, 'cor_muerte', 'al morir se le cae'); b.pa.dying = nil
+    away(b); to(m, c); step(m); m.players.p3 = nil; step(m)
+    check(F.hud(m).cr == nil, 'cor_se_va', 'si se va de la partida, vuelve a flotar')
+    -- la meta con ella: +100, se la queda y nadie más suma
+    m, a, b, c = match(3); step(m, 3.1); to(m, a); step(m); local s1 = a.score
+    F.onTrigger(m, a, 'finish'); away(b); step(m, 1)
+    check(a.score == s1 + 100 and a.finished and F.hud(m).cr == 1 and not F.onBurst(m, b, shot(a.pa)) and last(m, 'finish').pts == a.score, 'cor_meta', ('llega con ella: +%d, y ya no se la quitan'):format(a.score - s1))
+    local l = { { id = 'p1', finished = true, score = 200, hits = 1, order = 1 }, { id = 'p2', finished = true, score = 300, hits = 4, order = 2 }, { id = 'p3', finished = false, score = 900, hits = 0, order = 3 } }
+    F.rank(m, l)
+    check(l[1].id == 'p2' and l[1].winner and not l[2].winner and l[3].id == 'p3', 'cor_orden', 'más puntos entre los que llegan; quien no llega, detrás')
+    check(F.lastStanding == false and not F.requires({ finish = 1, bosses = 1 }) and F.requires({ finish = 1, bosses = 0 }), 'cor_etapas', 'sin jefes, y quedarse solo no acaba')
+    local function nm(i) return 'J' .. i end
+    local x, y, z = F.hudLine({ cr = 2 }, nil, 2, nm), F.hudLine({ cr = 2 }, nil, 1, nm), F.hudLine({ ox = 3 }, nil, 1, nm)
+    check(x ~= y and y ~= z and y:find('J2') ~= nil, 'cor_panel', x .. ' / ' .. y .. ' / ' .. z)
 end
 
 -- ── LA ENTRADA DEL JEFE: el servidor fija en qué input de CADA jugador lo congela y lo suelta. Leyendo a tirones (0, 1 o 2 inputs por
@@ -447,18 +516,38 @@ local function decide(who, pa, level, ents, dt)
             end
         end
     end
+    -- (MODE=crown: a por la corona suelta; si la lleva otro, detrás de él a su altura, y con carga le dispara)
+    local md, chase = who.crown and who.crown(), false
+    if md and not pa.dying and level.autoScroll then
+        local tx, ty
+        if md.ox then tx, ty = level.autoScroll.x + md.ox, md.y elseif md.x then tx, ty = md.x - 200, md.y; chase = true end
+        if tx then
+            local safe = pa.y - Pilot.target(lv, pa.x)
+            if math.abs(safe) < 90 then target = math.max(target - 60, math.min(target + 60, ty + 10)) end
+            plan = tx > pa.x + 24 and 1 or tx < pa.x - 24 and -1 or 0
+            if chase and md.x > pa.x and md.x - pa.x < 7 * TILE_PX and math.abs(md.y - pa.y) < 40 then shoot = true end
+        end
+    end
     local flap, left, right = Pilot.buttons(lv, pa, who.pt, target, plan)
     -- (el ataque: con carga, cada 2 s)
     local special = false
-    if (pa.charge or 0) > 0 and who.pt - (who.spT or 0) > 2 and (shoot or not who.openCage) then special, who.spT = true, who.pt end
+    if (pa.charge or 0) > 0 and who.pt - (who.spT or 0) > 2 and (shoot or not (who.openCage or md)) then special, who.spT = true, who.pt end
     return flap, left, right, special
 end
 
 -- ── Los bots: clientes de verdad, sin dibujar ───────────────────────────────────────────────────────────────
 local bots, roomId, t, st = {}, nil, 0, nil
 local MUTE = setmetatable({}, { __index = function() return function() end end })
+-- Lo que un jugador sabe de la corona por la última foto: suelta (ox, y), en otro (x, y) o nil (la lleva él)
+local function crownOf(md, plist, me)
+    if MODE ~= 'crown' or type(md) ~= 'table' then return nil end
+    if md.ox then return md end
+    if not md.cr or md.cr == me then return nil end
+    for _, p in ipairs(plist or {}) do if p[1] == md.cr then return { x = p[2], y = p[3] } end end
+end
 local function newBot(i)
     local b = { i = i, seq = 0, acc = 0, errs = 0, maxErr = 0, picks = {}, sawBurst = 0, fired = 0 }
+    b.crown = function() return crownOf(b.md, b.ps, b.idx) end
     b.c = sock.newClient('localhost', PORT, P.CHANNELS)
     b.c:setSerialization(bitser.dumps, bitser.loads)
     b.c:on('login_success', function(d) b.logged, b.id = true, d.id end)
@@ -486,6 +575,7 @@ local function newBot(i)
         late(function()
             if not b.pred or (b.lastT and s.t <= b.lastT) then return end
             b.lastT = s.t
+            b.md, b.ps = s.md, s.p
             b.clock, b.clockAt = s.t, love.timer.getTime()
             require('src/world/systems/BossZones').netApply(b.level, s.bz, s.a)
             require('src/world/systems/AutoScroll').netApply(b.level, s.sc, LAG * 2, nil, b.pred, s.a)
@@ -559,6 +649,11 @@ local function watchPredictor(pr)
             if not why and t - (me.deadAt or -9) < 0.6 then why = 'al volver' end
             -- (dentro de una burbuja de gas o recién salido — su reloj —: cuándo se rompe lo decide el servidor)
             if not why and e > 2 and (pa.gasBubble or (pa.gasT or 0) > 0) then why = 'tras el gas' end
+            -- (la nieve de una rama recién caída encima: el servidor dice en qué paso cayó, y el primer aleteo cargado sale distinto)
+            local snow = (pa.snowLoad or 0) > 0
+            if snow and not me.snowOn then me.snowAt = t end
+            me.snowOn = snow
+            if not why and e > 2 and t - (me.snowAt or -9) < 0.6 then why = 'tras la nieve'; me.snowErr = math.max(me.snowErr or 0, e) end
             if e > 2 and env('LOG') then print(('  corrección %.1f px en x=%d (%s) vx=%d vy=%d · d=%d,%d vida %d · snow %s ice %s mud %s%s'):format(e, pa.x, why or 'nada', pa.vx, pa.vy,
                 pa.x - x0, pa.y - y0, pa.hp, tostring(pa.snowLoad), tostring(pa.iceBlock), tostring(pa.inMud), bossNow())) end
             if why then local w = me.why or {}; me.why = w; w[why] = math.max(w[why] or 0, e) end
@@ -580,10 +675,10 @@ function love.load()
     FONT_BIG   = love.graphics.newFont('assets/fonts/PressStart2P.ttf', 28)
     Input.load(); Sound.load(); love.audio.setVolume(0)
     if env('CASE') == 'estado' then
-        caseEstado(); caseReglas(); caseUltimo(); casePaso(); caseRecords(); caseAyuda()
+        caseEstado(); caseReglas(); caseUltimo(); caseCorona(); casePaso(); caseRecords(); caseAyuda()
         print(fails == 0 and 'TODO OK' or ('FALLAN ' .. fails)); love.event.quit(fails == 0 and 0 or 1); return
     end
-    caseEstado(); caseReglas(); caseUltimo(); casePaso(); caseRecords(); caseAyuda()
+    caseEstado(); caseReglas(); caseUltimo(); caseCorona(); casePaso(); caseRecords(); caseAyuda()
     Pilot = require 'src/ai/FlappyPilot'
     -- (dónde se dibuja el bocadillo de una jaula: su caja, el primer rectángulo)
     do
@@ -627,6 +722,7 @@ function love.load()
                 if x.type == 'pickup' and x.playerId == NC.myId and x.own then me.picks[x.own] = true end
                 if x.type == 'finish' and x.playerId == NC.myId then me.finished, me.pts = true, x.pts end
                 if x.type == 'score' and x.playerId == NC.myId and x.delta < 0 then me.minus = (me.minus or 0) - x.delta end
+                if x.type == 'crown' then me.cr = me.cr or {}; me.cr[x.how] = (me.cr[x.how] or 0) + 1 end
                 if x.type == 'flyer_out' then me.outs = (me.outs or 0) + 1 end
                 if x.type == 'score' and x.playerId == NC.myId and x.delta == 200 then me.cagePts = (me.cagePts or 0) + 1 end
                 if x.type == 'round_end' then me.result = x; NC:send('get_records', { game = 'flappy', level = LEVEL }) end
@@ -664,6 +760,7 @@ local function finish()
     end
     -- (pegado al borde de la ventana, una ventana mal puesta se nota poco pero en CADA foto: de 8 a 390 por vuelo)
     check((me.gasErr or 0) <= 64, 'gas_tope', ('una burbuja de gas lo mueve %.1f px como mucho (límite 64)'):format(me.gasErr or 0))
+    check((me.snowErr or 0) <= 64, 'nieve_tope', ('justo después de caerle la nieve de una rama lo mueve %.1f px como mucho (límite 64)'):format(me.snowErr or 0))
     check(me.errs <= 20, 'prediccion_seguida', ('%d correcciones de más de 2 px (límite 20)'):format(me.errs))
     if w('charge') then
         local c = 0
@@ -728,6 +825,21 @@ local function finish()
             if NB == 1 then check(res.reason == 'last_standing' and top1.id == NC.myId, 'ult_solo', 'el que queda gana sin llegar a la meta') end
         end
     end
+    -- LA CORONA, en una ronda de verdad: se coge, se roba con la ráfaga, y los puntos de cada uno son los segundos que la llevó
+    if w('crown') then
+        local cr, sum, okp, order = me.cr or {}, 0, true, true
+        for i, e in ipairs(res and res.entries or {}) do
+            sum = sum + (e.crown or 0)
+            if e.score < math.floor((e.crown or 0) * 10) - 2 then okp = false end
+            local n = res.entries[i + 1]
+            if n and n.finished == e.finished and n.score > e.score then order = false end
+        end
+        check(res ~= nil and res.mode == 'crown' and order and okp and sum > 5, 'cor_ronda', ('%d entradas en orden=%s; entre todos la llevaron %.1f s; gana %s con %s puntos'):format(
+            res and #res.entries or 0, tostring(order), sum, tostring(res and res.entries[1].name), tostring(res and res.entries[1].score)))
+        check((cr.take or 0) >= 1 and (not w('steal') or (cr.steal or 0) >= 1) and (not w('drop') or (cr.drop or 0) >= 1), 'cor_cambia', ('cogida %d veces, robada %d, caída %d'):format(cr.take or 0, cr.steal or 0, cr.drop or 0))
+        check((me.crownHud or 0) > 60 and (me.crownBad or 0) == 0, 'cor_dibujo', ('%d fotogramas a la vista; en más de un sitio o en ninguno: %d'):format(me.crownHud or 0, me.crownBad or 0))
+        check((me.crownJump or 0) <= 60, 'cor_suave', ('suelta, lo que más salta de un fotograma a otro en pantalla: %.0f px (límite 60)'):format(me.crownJump or 0))
+    end
     if w('record') then
         local mine
         for _, e in ipairs(res and res.entries or {}) do if e.id == NC.myId then mine = e.score end end
@@ -782,6 +894,13 @@ function love.update(dt)
 
     if st and st.localPaInit then
         local pa = st.localPa
+        if MODE == 'crown' and not me.crown then
+            me.crown = function()
+                local md, l = st.modeHud, {}
+                for i, rp in pairs(st.remotePlayers) do l[#l + 1] = { i, rp.x, rp.y } end
+                return crownOf(md, l, st.myIdx)
+            end
+        end
         if st.predictor and not me.watched then me.watched = true; watchPredictor(st.predictor) end
         acc = math.min(acc + dt, 0.1)
         while acc >= 1 / 60 do
@@ -801,6 +920,17 @@ function love.update(dt)
         local pa = st.localPa
         me.maxCharge = math.max(me.maxCharge or 0, pa.charge or 0)
         if pa.dying then me.deadAt = t end
+        if st.crownView and st.modeHud and (st.modeHud.cr or st.modeHud.ox) then
+            local n = (st.crownView.free and 1 or 0) + (pa.crowned and 1 or 0) + (st.selfGhost and st.selfGhost.crowned and 1 or 0)
+            for _, rp in pairs(st.remotePlayers) do if rp.crowned then n = n + 1 end end
+            me.crownHud = (me.crownHud or 0) + 1
+            if n ~= 1 then me.crownBad = (me.crownBad or 0) + 1 end
+            local v = st.crownView
+            if v.free and v.key == 'loose' and me.crKey == 'loose' then me.crownJump = math.max(me.crownJump or 0, math.abs(v.sx - me.crX) + math.abs(v.sy - me.crY)) end
+            me.crKey, me.crX, me.crY = v.key, v.sx, v.sy
+            if env('SHOT') and v.key ~= me.crShot then me.crShot = v.key; me.crN = (me.crN or 0) + 1; me.crAt = t + 0.5 end
+            if me.crAt and t > me.crAt then me.crAt = nil; love.graphics.captureScreenshot('corona_' .. me.crN .. '.png') end
+        end
         if st.mode and st.mode.counter and st.modeHud and not st.ownData.isSpectator then
             me.livesMax = math.max(me.livesMax or 0, st.ownData.lives or 0)
             me.counter = me.counter or {}; me.counter[select(2, st.mode.counter(st.modeHud))] = true

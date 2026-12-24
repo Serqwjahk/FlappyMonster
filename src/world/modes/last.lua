@@ -25,11 +25,7 @@ return {
     noScore = true,
     triggers = { 'finish' },
 
-    requires = function(info)
-        if (info.finish or 0) == 0 then return false, L('mode.why.no_finish') end
-        if (info.bosses or 0) > 0 then return false, L('mode.why.boss_stage') end
-        return true
-    end,
+    requires = Rules.stage,
 
     hudLine = function(md) return Rules.hurryLine(md) end,
     counter = function(md) return L('mode.last.counter'), (md.n or 0) .. '/' .. (md.of or 0) end,
@@ -103,9 +99,8 @@ return {
     end,
 
     reasonText = function(reason)
-        if reason == 'all_finished' then return 'mode.flight.all_finished' end
-        if reason == 'time_up' then return 'mode.race.time_up' end
         if reason == 'all_out' then return 'mode.last.all_out' end
         if reason == 'last_standing' then return 'mode.last.last_standing' end
+        return Rules.reasonText(reason)
     end,
 }

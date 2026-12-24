@@ -74,25 +74,9 @@ return {
     hud = function(m) return { cd = Rules.cd(m) } end,
 
     rank = function(m, entries)
-        table.sort(entries, function(a, b)
-            if a.finished ~= b.finished then return a.finished end
-            if a.score ~= b.score then return a.score > b.score end
-            if (a.hits or 0) ~= (b.hits or 0) then return (a.hits or 0) < (b.hits or 0) end
-            return (a.order or 0) < (b.order or 0)
-        end)
-        if #(m.level and m.level.bossZones or {}) > 0 then
-            for _, e in ipairs(entries) do e.winner = e.finished end
-            return
-        end
-        local top, n = entries[1], 0
-        if not (top and top.finished) then return end
-        for _, e in ipairs(entries) do
-            e.winner = e.finished and e.score == top.score and (e.hits or 0) == (top.hits or 0)
-            if e.winner then n = n + 1 end
-        end
-        if n > 1 then return 'mode.flight.tie_all', true end
-        local second = entries[2]
-        if second and second.finished and second.score == top.score then return 'mode.flight.tie_hits', false end
+        if #(m.level and m.level.bossZones or {}) == 0 then return Rules.rankPoints(entries) end
+        Rules.sortPoints(entries)
+        for _, e in ipairs(entries) do e.winner = e.finished end
     end,
 
     -- La segunda línea de cada jugador en los resultados
@@ -100,9 +84,5 @@ return {
         return L('mode.flight.detail', { hits = e.hits or 0, cages = e.cages or 0 })
     end,
 
-    reasonText = function(reason)
-        if reason == 'all_finished' then return 'mode.flight.all_finished' end
-        if reason == 'time_up' then return 'mode.race.time_up' end
-        if reason == 'all_out' then return 'mode.flight.all_out' end
-    end,
+    reasonText = Rules.reasonText,
 }

@@ -93,6 +93,7 @@ function PlayerAdventure:_renderBody(camX, camY)
     if self.helmet and not self.dying then
         PlayerAdventure.drawHelmet(hf, hx, hy, hsx, hsy, hox, hoy, (self.helmetBonkT or 0) / 0.25)
     end
+    if self.crowned and not self.dying then PlayerAdventure.drawCrown(hf, hx, hy, hsx, hsy, hox, hoy, self.crowned) end
     if iced then love.graphics.setShader() end
     if self.dying then
         DeadEyes.draw(math.floor(self.x-camX), math.floor(self.y-camY), s, self.facing)
@@ -138,6 +139,19 @@ local function headOf(f)
     end
     heads[f] = h
     return h
+end
+-- LA CORONA puesta (modo en línea: src/fx/CrownView.lua), sentada en la cabeza como el casco y con las antenas por encima;
+-- `how` = 'safe': recién ganada, parpadea (nadie se la puede quitar aún)
+function PlayerAdventure.drawCrown(f, x, y, sx, sy, ox, oy, how)
+    if not (f and f.image) or (how == 'safe' and math.floor(love.timer.getTime() * 12) % 3 == 0) then return end
+    if f.data and f.data.flipX then sx = -sx end
+    local View = require 'src/fx/CrownView'
+    local h, k = headOf(f), GUMMY_SCALE / PLAYER_SCALE
+    local r, g, b, a = love.graphics.getColor()
+    love.graphics.setColor(1, 1, 1, a)
+    View.strip():draw(View.frame(), math.floor(x + (h.cx - ox) * sx + 0.5), math.floor(y + (h.row - oy) * sy - 14 + 0.5), 0, math.abs(sx) * k, math.abs(sy) * k)
+    love.graphics.setColor(r, g, b, a)
+    if h.ant then love.graphics.draw(f.image, h.ant, x, y, 0, sx, sy, ox, oy) end
 end
 function PlayerAdventure.drawHelmet(f, x, y, sx, sy, ox, oy, bonk)
     if not (f and f.image) then return end
