@@ -102,28 +102,28 @@ not give the solution.
 - Produces: the level, 138 × 15. Room offsets 0, 24, 50, 74, 100; the goal at column 135, rows 9-11. `parTime` 330.
 
 Gummy above (rows 2-7, its floor in row 8), player below (rows 9-11, ground from row 12). A **pit** is where the player's ground goes
-down to row 14. Entry (3, 11), reset (2, 11). The Gummy starts at (3, 7), facing right; Activator R releases it. The burrow opens the exit
+down to row 13. Entry (3, 11), reset (2, 11). The Gummy starts at (3, 7), facing right; Activator R releases it. The burrow opens the exit
 door (`stay`). Pop blocks replace their floor cell and hold a trampoline 1.5.
 
 | Room, width | Objects | Solution | Teaches |
 |---|---|---|---|
 | 1, 24 | R (5, 9); pop (8, 8); gap (9-10, 8); gate (16, 7) ← Activator (14, 9), `stay`; burrow (21, 7) | bump the block, open the gate, release | prepare everything first |
 | 2, 26 | R (5, 9); belt (8-13, 8), to the left, 160 px/s ← Activator (10, 9); gates (17, 7) and (18, 7), 1 × 2, not `stay` ← plates `hold` (17, 11) and (9, 11); small box (12, 11); burrow (24, 7) | flip the belt, put the box on (17, 11), release, stand on (9, 11) | a weight and you |
-| 3, 24 | R (4, 9); pit columns 6-19; gap (13, 8); Crusher (8, 10), no Activator; P row 11, columns 6-12; burrow (20, 7) | push the Crusher to column 13, bump it twice from the pit, release | the Crusher is a bridge |
-| 4, 26 | R (5, 9); spikes (9, 7) and (14, 7), out ← plates `hold` (9, 11) and (14, 11); spikes (17, 7), hidden ← plate `latch` (11, 11); burrow (23, 7) | release, stand on (9, 11), jump over (11, 11), stand on (14, 11) | walk with it |
+| 3, 24 | R (4, 9); pit columns 7-19; gap (13, 8); Crusher (8, 10), no Activator; P row 11, columns 7-12; burrow (20, 7) | push the Crusher to column 13, bump it twice from the pit, release | the Crusher is a bridge |
+| 4, 26 | R (5, 9); spikes (9, 7) and (15, 7), out ← plates `hold` (9, 11) and (15, 11); spikes (18, 7), hidden ← plate `latch` (12, 11); burrow (23, 7) | release, stand on (9, 11), jump over (12, 11), stand on (15, 11) | walk with it |
 | 5, 32 | R (4, 9); pit columns 7-17; gap (11, 8); Crusher (8, 10); P row 11, columns 7-10; shelf row 6, columns 14-25; belt (20-24, 8), to the left, 160 ← Activator (21, 9); pop (27, 8); arrow → right (31, 7) ← Activator (24, 9); spikes (19, 5), out ← plate `hold` (19, 11); burrow (15, 5) | bridge (Crusher to column 11, two bumps), belt, pop block, arrow, release, stand on (19, 11) | everything |
 
-Measured while planning: room 3 whole (bridge missing → it explodes; a third bump changes nothing), the belt (against: it walks in place
+Measured while planning: room 3 (bridge missing → it explodes), the belt (against: it walks in place
 without exploding, so flipping it late also works) and the two gates of room 2. Room 5's second half is the test level's room 3, moved.
-In room 4 the Gummy takes 2.3 s between the two spikes and the player needs 1.3 s.
+In room 4 the Gummy takes 2.7 s between the two spikes and the player needs 1.6 s.
 
-Signs `puzzle.line_1` … `puzzle.line_5`, that look at the burrow.
+Signs `puzzle.line_1` … `puzzle.line_5`, 3 columns after the entry, that look at the burrow.
 
 - [ ] **Step 1: failing tests**, data table `LINEA` like `TRAIL`:
   - `linea_1` … `linea_5`: the *Solution* column → burrow `'solved'`, exit open, player alive.
   - `directo_linea`: each room, only R → never `'solved'`, exit closed; `Rooms.reset`; the solution works.
-  - `linea_2` without the box, `linea_4` stepping on (11, 11), `linea_5` without anyone on (19, 11) → `'boom'`.
-  - `lento_linea`: `linea_2`, `linea_4` and `linea_5` at 20 FPS → the same results.
+  - `linea_2` without the box, `linea_4` stepping on (12, 11), `linea_5` without anyone on (19, 11) → `'boom'`.
+  - `lento_linea`: `linea_2` … `linea_5` at 20 FPS → the same results.
   - `level_solve EXPECT=no MAXN=20000` and `level_solve DOORS=all` for this level in the battery.
 - [ ] **Step 2:** `CASE=linea_1 tools/tests/run.sh puzzle_rules` → FAIL. **Step 3:** generator, level, texts.
 - [ ] **Step 4:** the same tests → OK; one capture per room. **Step 5:** `docs_reference`, `project_check`, commit.
