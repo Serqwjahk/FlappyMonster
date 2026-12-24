@@ -56,6 +56,32 @@ round and bounces off walls. The pop block keeps its object in reserve, like the
 
 ---
 
+### Task 0: what the user asked for after playing step 1 (2026-12-24)
+
+**Files:** `crusher.lua`, `Rooms.lua`, `door.lua`, `AdventureState.lua`, `WinCelebration.lua`; create `RoomView.lua` (in `src/ui/`); the
+solutions in `puzzle_rules` and `battery.txt`. `prueba_aplastador.json` is the USER'S from now on: its generator is deleted.
+
+**Produces**
+- `Rooms.step` closes the previous room; `level.roomNow` = the last room every player was completely inside of; `room.closed`.
+- `Door:shutForever()`: solid at once, the leaf falls in 0.25 s, nothing opens it again.
+- `RoomView.new()`: `update(dt, level, pa, o)`, `active()`, `with(fn, ...)`, `push()`, `pop()`, `point(x, y)`, `corner()`, `drawBars()`.
+
+**Decisions**
+- **Push only at floor level:** `Crusher:pushBy` counts only when the player's feet are within 4 px of the Crusher's bottom. One tile
+  higher it is a wall.
+- **It explodes** in the same step it breaks a cracked wall (not breakable blocks): gone, no longer solid, hurts nobody. The reset brings
+  it back.
+- **One-way rooms:** when every live player's whole box is inside a room other than `roomNow`, `roomNow` closes for good: each open cell of
+  its border whose outer neighbour is open gets a gate (a Door already there is shut instead). The gate is solid at once, so nobody can
+  slip back. Touching the next room and going back closes nothing.
+- **Room camera:** the player's room, centred, scaled so that it fits whole (between ×0.5 and ×1.5), black outside it; the shut gate next to
+  it stays in view. A room that does not fit at ×0.5 is followed inside its borders. Changing rooms glides 0.6 s. The camera of a sign comes
+  closer (×1) without leaving the room. Drawing only: the simulation never reads it.
+
+- [ ] **Step 1: failing tests** `lado_altura`, `explota`, `cierra`, `cierra_puerta`, `camara`, `camara_enorme`; `solucion_*` and `estropeado` on
+  the user's level. **Step 2:** run → FAIL. **Step 3:** implement. **Step 4:** `run.sh batch "puzzle_rules" "door_rules" "mechanics"
+  "showcase_rules"` and the two `level_solve` lines → OK; look at a capture of each room. **Step 5:** docs, commit.
+
 ### Task 1: sources and the pressure plate
 
 **Files:** `Level.lua`, `LevelTiles.lua`, `door.lua`, `Entities.lua`; create `plate.lua`, and the asset scripts with the plate only.
