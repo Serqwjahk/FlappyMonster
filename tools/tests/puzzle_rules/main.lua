@@ -6,6 +6,8 @@
 --   las SALAS y su reinicio: restaura, vecina, llevada, en_marcha, una_vez, enterrada, muerte, borde, entrada,
 --   cierra y cierra_puerta (la anterior, para siempre), campana (el eco), su_sitio (lo que reaparece no sale dentro del Aplastador)
 --   en el juego entero (AdventureState): camara y camara_enorme (la sala entera, centrada), boton, pausa, cancelar, jefe, doble (una sola vez, a 60 y a 20 FPS), puntos
+--   el PASO 2: placa, placa_quien, placa_fija, placa_bloques (la placa de presión), soltar, camino, estalla, inofensivo, trampolin, llega,
+--   asoma (el Gummy del camino y su madriguera)
 --   el NIVEL DE PRUEBA (assets/levels/prueba_aplastador.json): solucion_1..3 (cada sala, con un jugador de verdad), salida_3 y estropeado
 --   (un lanzamiento malo, reinicio, y la solución sigue valiendo). Que sin ella no se llega: level_solve (battery.txt)
 --   tools/tests/run.sh puzzle_rules     (CASE=nombre: solo ese; SHOT=1 guarda capturas en <save>/)
@@ -93,6 +95,7 @@ local function shot(level, es, file)
     local cv = love.graphics.newCanvas(level.tileW * T, level.tileH * T)
     love.graphics.setCanvas(cv); love.graphics.clear(0.3, 0.42, 0.34, 1)
     level:render(0, 0)
+    Entities.renderBack(es, 0, 0)
     for _, e in ipairs(es) do if e.alive then e:render(0, 0) end end
     for _, pa in ipairs(level.players) do pa:render(0, 0) end
     love.graphics.setCanvas()
@@ -929,6 +932,212 @@ case('placa_bloques', function()
     level:hitTile(20, 3, 'head')
     check('placa_bloques', a and b and c, 'el Bloque ON conectado a la placa solo es sólido mientras la pisan')
     check('placa_bloques', solid(14) and not solid(12), 'el que no está conectado sigue a su Activador')
+end)
+
+-- ── Paso 2: el Gummy del camino y su madriguera ─────────────────────────────────────────────────────────────────────
+local LAVA, SPIKY = enc(require('src/world/tiles/TileTypes').byName.danger.id), 4 * 2 ^ 11 + 4 * 2 ^ 14      -- (pinchos en las dos subceldas de abajo)
+local function trail(col, row, dir, id) return { type = 'trailgummy', col = col, row = row, props = { dir = dir, id = id } } end
+local function burrow(col, row) return { type = 'burrow', col = col, row = row, props = {} } end
+local function pad(col, row, power, typ) return { type = typ or 'trampoline', col = col, row = row, props = { power = power or 1.5 } } end
+local function at(e) return ('%s en %.0f,%.0f (casilla %.1f)'):format(tostring(e.state), e.x, e.y, e.x / T + 1) end
+-- Suéltalo y sigue hasta que `untilState` (o se acabe el tiempo) → los estados por los que pasó
+local function release(level, es, secs, untilState, id)
+    local g, seen = find(es, 'trailgummy'), {}
+    step(level, es, 0.3)
+    fire(level, id)
+    step(level, es, secs, function() seen[g.state] = true; return g.state == untilState end)
+    return g, seen
+end
+
+case('soltar', function()
+    local level, es = room(24, 12, { trail(8, 11) }, withSwitches({ { 14, 11 } }), LINKS)
+    local g = es[1]
+    step(level, es, 0.1)
+    local x0, y0 = g.x, g.y
+    step(level, es, 3)
+    check('soltar', g.state == 'wait' and g.x == x0 and g.y == y0, 'sin golpe espera en su sitio: ' .. at(g))
+    fire(level); step(level, es, 0.5)
+    local walking, x1 = g.state == 'walk', g.x
+    fire(level); step(level, es, 0.2)
+    check('soltar', walking and g.state == 'walk' and g.x > x1 and x1 > x0 + 40, 'un golpe lo suelta; otro andando no cambia nada: ' .. at(g))
+    step(level, es, 4, function() return g.state == 'boom' end)
+    fire(level)                                                          -- (explotando)
+    step(level, es, 3)
+    check('soltar', g.state == 'wait' and g.x == x0 and g.y == y0, 'los golpes de antes no cuentan al volver: ' .. at(g))
+    fire(level); step(level, es, 0.3)
+    check('soltar', g.state == 'walk', 'y el siguiente lo suelta otra vez')
+end)
+
+case('camino', function()
+    local level, es = room(24, 12, { trail(4, 11) }, withSwitches(), LINKS)
+    local g = es[1]
+    step(level, es, 0.3); fire(level); step(level, es, DT, function() end)
+    local x0, idle = g.x, false
+    step(level, es, 5, function() idle = idle or g.state ~= 'walk' end)
+    check('camino', math.abs(g.x - x0 - 700) <= 5 and not idle, ('5 s andando: %.0f px, sin pararse'):format(g.x - x0))
+    -- (un escalón de dos casillas)
+    local blocks = {}
+    for c = 2, 8 do blocks[#blocks + 1] = { c, 10 }; blocks[#blocks + 1] = { c, 11 } end
+    local l2, e2 = room(24, 12, { trail(5, 9) }, withSwitches(blocks), LINKS)
+    local g2 = release(l2, e2, 3.5)
+    check('camino', g2.state == 'walk' and g2.y > 10 * T and g2.x > 10 * T, 'cae del escalón y sigue: ' .. at(g2))
+end)
+
+case('estalla', function()
+    local function dies(name, ents, blocks, during, away)
+        local list = { trail(6, 11) }
+        for _, e in ipairs(ents or {}) do list[#list + 1] = e end
+        local level, es = room(24, 12, list, withSwitches(blocks), LINKS)
+        local g = es[1]
+        step(level, es, 0.1)
+        local x0, y0 = g.x, g.y
+        local pa = player(level, cx(4), 11 * T)
+        step(level, es, 0.2); fire(level)
+        local boom, hp, n = false, pa.hp, 0
+        step(level, es, 4, function()
+            n = n + 1
+            if during then during(level, es, g, n) end
+            if g.state == 'boom' then boom = true; pa.x = away and pa.x or g.x - T; return true end    -- (el jugador, a su lado)
+        end)
+        local where1 = at(g)
+        step(level, es, 0.7)
+        local still = g.state == 'boom'
+        step(level, es, 0.2)
+        check('estalla', boom and still and g.state == 'wait' and g.x == x0 and g.y == y0 and g.alive and pa.hp == hp and not pa.dying,
+              ('%s: %s; luego %s'):format(name, where1, at(g)))
+        return level, es, g
+    end
+    local level = dies('piedra', nil, { { 12, 11 }, { 11, 10, BRICK } })
+    check('estalla', level:getDef(11, 10).name == 'breakable' and played.trailBoom == 1, 'el ladrillo de al lado, intacto; suena una vez')
+    dies('una puerta cerrada', { gateDoor(12, 11, 5) })
+    local _, es = dies('una caja', { { type = 'smallbox', col = 12, row = 11, props = {} } })
+    check('estalla', es[2].alive, 'la caja sigue ahí')
+    dies('un Aplastador parado', { crusher(12, 11, 'right', 2) })
+    dies('pinchos', nil, { { 12, 11, SPIKY } })
+    dies('lava', nil, { { 12, 12, LAVA }, { 13, 12, LAVA } })
+    local _, en = dies('un enemigo', { { type = 'gummy', col = 12, row = 11, props = { movement = 'static' } } })
+    check('estalla', en[2].alive and en[2].state ~= 'dead', 'al enemigo no le pasa nada')
+    dies('un hueco sin fondo', nil, { { 12, 12, 0 }, { 13, 12, 0 } })
+    dies('un Aplastador embistiendo', { crusher(20, 11, 'left', 2) }, nil, function(lv, _, _, n)
+        lv.players[1].x = cx(22)                                          -- (el jugador, detrás del Aplastador)
+        if n == 30 then fire(lv, 2) end
+    end, true)
+    dies('una bomba', nil, nil, function(lv, _, g, n)
+        if n == 40 then require('src/world/systems/Explosions').blast(lv, g.x + T, g.y, nil, nil) end
+    end)
+    -- (contra el techo no: solo le corta el salto)
+    local l2, e2 = room(24, 12, { trail(6, 11), pad(9, 11) }, withSwitches({ { 10, 8 }, { 11, 8 }, { 9, 8 } }), LINKS)
+    local g, seen = release(l2, e2, 2.5)
+    check('estalla', not seen.boom and g.x > cx(11), 'un techo solo le corta el salto: ' .. at(g))
+end)
+
+case('inofensivo', function()
+    local level, es = room(24, 12, { trail(8, 11) }, withSwitches(), LINKS)
+    local g = es[1]
+    local pa = player(level, cx(8), 11 * T)
+    step(level, es, 0.5)
+    local hp = pa.hp
+    pa.y = pa.y - 3 * T; step(level, es, 1)                               -- (le cae encima)
+    pound(level, es)
+    pa.x = cx(9); pound(level, es)
+    check('inofensivo', g.state == 'wait' and pa.hp == hp and not pa.dying, 'esperando: ni le hace ni le hacen nada')
+    fire(level); step(level, es, 0.3)
+    pa.x = g.x + 90; pound(level, es)
+    pa.x = g.x; step(level, es, 0.3)
+    check('inofensivo', g.state == 'walk' and pa.hp == hp and not pa.dying, 'andando, igual: ' .. at(g))
+    check('inofensivo', not g:canFreeze() and not g:canBeEaten() and not g:canBeKnocked() and not g:canBeStomped(), 'ni se congela ni se come')
+    check('inofensivo', g:isObstacle(), 'pero ocupa su sitio')
+end)
+
+case('trampolin', function()
+    -- (el suelo es la fila 12; un hueco sin fondo en 10-11)
+    local function jump(name, dir, padCol, holes, land)
+        local start = dir == 'left' and padCol + 4 or padCol - 4
+        local blocks = {}
+        for _, c in ipairs(holes) do blocks[#blocks + 1] = { c, 12, 0 } end
+        local level, es = room(24, 12, { trail(start, 11, dir), pad(padCol, 11) }, withSwitches(blocks), LINKS)
+        local flew, landed, g = false, nil, es[1]
+        step(level, es, 0.3); fire(level)
+        step(level, es, 5, function()
+            if g.y < 9 * T then flew = true end
+            if flew and g.onGround and not landed then landed = math.floor(g.x / T) + 1; return true end
+            return g.state == 'boom'
+        end)
+        local where1 = at(g)
+        step(level, es, 0.5)
+        check('trampolin', flew and landed == land and g.state == 'walk', ('%s: cae en la columna %s y sigue (%s)'):format(name, tostring(landed), where1))
+    end
+    jump('a la derecha', 'right', 9, { 10, 11 }, 12)
+    jump('a la izquierda', 'left', 9, { 8, 7 }, 6)
+    -- (explota tras el salto; soltado otra vez, el mismo trampolín lo vuelve a lanzar)
+    local level, es = room(24, 12, { trail(6, 11), pad(9, 11) }, withSwitches({ { 14, 11 } }), LINKS)
+    local g, flights, up = es[1], 0, false
+    step(level, es, 0.3)
+    for _ = 1, 2 do
+        fire(level)
+        step(level, es, 5, function()
+            local high = g.state == 'walk' and g.y < 9 * T
+            if high and not up then flights = flights + 1 end
+            up = high
+            return g.state == 'boom'
+        end)
+        step(level, es, 1)
+    end
+    check('trampolin', flights == 2, ('%d vuelos en 2 intentos seguidos'):format(flights))
+    -- (uno de lado le cambia el sentido)
+    local l3, e3 = room(24, 12, { trail(6, 11), pad(12, 11, 1.5, 'trampoline_left') }, withSwitches(), LINKS)
+    local g3, seen = release(l3, e3, 3.2)
+    shot(l3, e3, 'puzzle_trampolin.png')
+    check('trampolin', not seen.boom and g3.dir == -1 and g3.x < cx(10), 'uno de lado le da la vuelta: ' .. at(g3))
+end)
+
+case('llega', function()
+    local function scene(ents, rooms)
+        local list = { trail(4, 11), burrow(12, 11), gateDoor(20, 11, 3) }
+        for _, e in ipairs(ents or {}) do list[#list + 1] = e end
+        return room(24, 12, list, withSwitches(), { LINKS[1], LINKS[2], { col = 12, row = 11, to = 3 } }, rooms)
+    end
+    local level, es = scene()
+    step(level, es, 0.3)
+    check('llega', level:isSource(12, 11) and not level:signal(3), 'vacía, apagada')
+    local g = release(level, es, 6, 'home')
+    step(level, es, 1.5)
+    check('llega', g.state == 'home' and es[2].state == 'solved' and level:signal(3) and es[3].k == 1 and played.trailHome == 1,
+          ('llega: %s, madriguera %s, puerta abierta'):format(g.state, es[2].state))
+    check('llega', g:isGhost() and not g:isObstacle(), 'dentro ya no estorba')
+    shot(level, es, 'puzzle_llega.png')
+    fire(level); step(level, es, 0.5)
+    check('llega', g.state == 'home', 'y no vuelve a salir')
+    -- (nadie más la enciende)
+    local l2, e2 = scene({ { type = 'gummy', col = 12, row = 11, props = { movement = 'static' } } })
+    player(l2, cx(12), 11 * T)
+    step(l2, e2, 1)
+    check('llega', e2[2].state ~= 'solved' and not l2:signal(3), 'un jugador o un Gummy cualquiera, nada')
+    -- (la de otra sala no es la suya)
+    local l3, e3 = scene(nil, { { id = 1, col = 2, row = 2, w = 8, h = 10, entry = { 3, 11 } }, { id = 2, col = 10, row = 2, w = 14, h = 10, entry = { 10, 11 } } })
+    player(l3, cx(3), 11 * T)
+    local g3 = release(l3, e3, 4.5)
+    check('llega', e3[2].state ~= 'solved' and g3.state == 'walk' and g3.x > 12 * T, 'la de otra sala, tampoco: ' .. at(g3))
+    -- (el reinicio la vacía)
+    local l4, e4 = scene(nil, { { id = 1, col = 2, row = 2, w = 22, h = 10, entry = { 3, 11 } } })
+    player(l4, cx(3), 11 * T)
+    release(l4, e4, 6, 'home')
+    local was = l4:signal(3)
+    Rooms.reset(l4, l4.rooms[1], e4, l4.players)
+    step(l4, e4, 0.5)
+    check('llega', was and not l4:signal(3) and find(e4, 'burrow').state ~= 'solved' and find(e4, 'trailgummy').state == 'wait', 'el reinicio lo devuelve todo')
+end)
+
+case('asoma', function()
+    local level, es = room(24, 12, { trail(14, 11) }, withSwitches(), LINKS, { { id = 1, col = 10, row = 2, w = 14, h = 10, entry = { 10, 11 } } })
+    local pa, g = player(level, cx(4), 11 * T), es[1]
+    step(level, es, 1)
+    fire(level); step(level, es, 0.5)
+    check('asoma', g.state == 'hidden' and g:isGhost(), 'sin nadie en su sala no se le ve: ' .. at(g))
+    pa.x = cx(11); step(level, es, 0.5)
+    check('asoma', g.state == 'wait' and not g:isGhost(), 'al entrar el jugador, sale: ' .. at(g))
+    pa.x = cx(4); step(level, es, 0.5)
+    check('asoma', g.state == 'wait', 'y ya no se vuelve a esconder')
 end)
 
 -- ── El nivel de prueba ──────────────────────────────────────────────────────────────────────────────────────────────

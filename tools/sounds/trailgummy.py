@@ -3,6 +3,9 @@
 # filtrado, envolventes, guardar a ≈ −12 dBFS) son las de tools/sounds/door.py.
 #   platePress   (mechanics/plate_press.wav, 0,16 s) la placa se hunde: golpe corto y un clic
 #   plateRelease (mechanics/plate_release.wav, 0,14 s) la placa sube: el clic y un toque más agudo
+#   trailGo      (mechanics/trail_go.wav, 0,3 s) el Gummy echa a andar: dos notas que suben
+#   trailBoom    (mechanics/trail_boom.wav, 0,45 s) explota: un globo que revienta, con humo
+#   trailHome    (mechanics/trail_home.wav, 0,8 s) llega a su madriguera: cuatro notas que suben y la última se queda
 #   python3 tools/sounds/trailgummy.py [--apply]     (sin --apply: solo a FlappyMonster_pruebas/gummy_camino/sonidos/)
 # Se comprueban con números: NO se han escuchado.
 import os, sys
@@ -25,7 +28,29 @@ def plate_release():
     return fades(mix(click(1900, 0.6), at(sweep(190, 300, 0.09) * env(n_(0.09), 0.002, 0.03) * 0.8, 0.02), np.zeros(n_(0.14))), 0.001, 0.02)
 
 
-SOUNDS = [('plate_press', plate_press), ('plate_release', plate_release)]
+def note(f, d, k=1.0): return (np.sin(2 * np.pi * f * t_(d)) + 0.35 * np.sign(np.sin(2 * np.pi * f * t_(d)))) * env(n_(d), 0.003, d / 3) * k
+
+
+def trail_go():
+    return fades(mix(np.zeros(n_(0.3)), note(523, 0.12), at(note(784, 0.17), 0.1)), 0.002, 0.03)
+
+
+def trail_boom():
+    pop = sweep(520, 70, 0.16) * env(n_(0.16), 0.0008, 0.04) * 1.4
+    crack = band(noise(0.1), 700, 4200) * env(n_(0.1), 0.0005, 0.02)
+    smoke = low(noise(0.4), 900) * env(n_(0.4), 0.01, 0.1) * 0.6
+    return fades(mix(np.zeros(n_(0.45)), pop, crack, at(smoke, 0.03)), 0.001, 0.05)
+
+
+def trail_home():
+    parts = [np.zeros(n_(0.8))]
+    for i, f in enumerate((523, 659, 784)): parts.append(at(note(f, 0.13), i * 0.09))
+    parts.append(at(note(1047, 0.5, 1.1), 0.27))
+    return fades(mix(*parts), 0.002, 0.08)
+
+
+SOUNDS = [('plate_press', plate_press), ('plate_release', plate_release), ('trail_go', trail_go), ('trail_boom', trail_boom),
+          ('trail_home', trail_home)]
 
 
 def main():

@@ -3,6 +3,9 @@
 casilla, pocos colores planos. Todas en assets/images/mechanisms/<objeto>/.
 
     plate/plate-Sheet.png   2 cuadros de 16x16: suelta (tapa roja, como un Activador en OFF) y pisada (verde, como en ON)
+    trailgummy/trailgummy-Sheet.png  5 cuadros de 16x16: asomado, esperando A y B, andando A y B (el Gummy de siempre con un
+                            sombrero de explorador: así no se confunde con el enemigo; su dibujo se lee, no se toca)
+    trailgummy/burrow-Sheet.png      3 cuadros de 16x16: la de salida, la final (con banderín) y la final ya con él dentro
 
     python3 tools/art/world/make_trailgummy.py [--apply]     (sin --apply: solo la vista previa en FlappyMonster_pruebas)
 """
@@ -40,7 +43,61 @@ def plate(down):
     return im
 
 
-SHEETS = {'plate/plate-Sheet.png': lambda: sheet([plate(False), plate(True)])}
+GINK = (30, 30, 42, 255)                                                          # (el contorno del Gummy)
+TAN, TAN_L, BAND = (204, 156, 92, 255), (238, 202, 138, 255), (138, 74, 44, 255)
+DIRT, DIRT_L, DIRT_D = (138, 92, 60, 255), (182, 130, 84, 255), (98, 62, 46, 255)
+GUMMY = os.path.join(ROOT, 'assets/images/enemies/gummy')
+
+
+def hat(im, y=0):
+    rect(im, 4, y, 11, y, GINK); rect(im, 3, y + 1, 12, y + 2, GINK)                 # (la copa)
+    rect(im, 4, y + 1, 11, y + 1, TAN); rect(im, 4, y + 1, 7, y + 1, TAN_L); rect(im, 4, y + 2, 11, y + 2, BAND)
+    rect(im, 0, y + 3, 15, y + 3, GINK); rect(im, 1, y + 3, 14, y + 3, TAN); rect(im, 1, y + 3, 5, y + 3, TAN_L)
+    rect(im, 1, y + 4, 14, y + 4, GINK)                                              # (el ala)
+
+
+def explorer(name, look=0, up=0):
+    im = Image.open(os.path.join(GUMMY, name + '.png')).convert('RGBA')
+    if look:                                                                       # (los ojos, hacia el camino)
+        body = im.getpixel((6, 6))
+        for x in (4, 8): rect(im, x, 5, x + 1, 7, body)
+        for x in (4, 8): rect(im, x + 1, 5, x + 1, 7, GINK)
+    out = blank()
+    out.paste(im, (0, 0))
+    hat(out, -up if up else 0)
+    return out
+
+
+def peek():
+    im = blank()
+    im.paste(explorer('gummy').crop((0, 0, 16, 10)), (0, 6))
+    return im
+
+
+def mound(final=False, home=False):
+    im = blank()
+    for y, x0, x1 in ((4, 5, 10), (5, 3, 12), (6, 2, 13), (7, 1, 14), (8, 1, 14), (9, 0, 15), (10, 0, 15), (11, 0, 15),
+                      (12, 0, 15), (13, 0, 15), (14, 0, 15), (15, 0, 15)):
+        rect(im, x0, y, x1, y, INK)
+        if y > 4 : rect(im, x0 + 1, y, x1 - 1, y, DIRT)
+    rect(im, 5, 5, 10, 5, DIRT_L); rect(im, 3, 6, 5, 6, DIRT_L); rect(im, 2, 7, 2, 8, DIRT_L)
+    rect(im, 13, 9, 14, 15, DIRT_D); rect(im, 1, 15, 14, 15, DIRT_D)
+    rect(im, 5, 8, 10, 8, INK); rect(im, 4, 9, 11, 9, INK); rect(im, 3, 10, 12, 15, INK)      # (el agujero)
+    if final:
+        c, l = (GREEN, GREEN_L) if home else (RED, RED_L)
+        rect(im, 11, 0, 11, 5, INK); rect(im, 12, 0, 15, 2, c); rect(im, 12, 0, 15, 0, l)     # (el banderín)
+    if home:
+        face = Image.open(os.path.join(GUMMY, 'gummy.png')).convert('RGBA')
+        for y in range(4, 11):
+            for x in range(4, 12):
+                im.putpixel((x, y + 5), face.getpixel((x, y)))
+        rect(im, 4, 9, 11, 9, TAN); rect(im, 4, 9, 6, 9, TAN_L)
+    return im
+
+
+SHEETS = {'plate/plate-Sheet.png': lambda: sheet([plate(False), plate(True)]),
+          'trailgummy/trailgummy-Sheet.png': lambda: sheet([peek(), explorer('gummy'), explorer('gummy1', 1), explorer('gummy1'), explorer('gummy2')]),
+          'trailgummy/burrow-Sheet.png': lambda: sheet([mound(), mound(True), mound(True, True)])}
 
 
 def main():

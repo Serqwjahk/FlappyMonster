@@ -399,7 +399,10 @@ function Entity:sweepAhead(level, box, dir, swept, vx, vy)
     for _, e in ipairs(level.liveEntities or {}) do
         if e ~= self and e.alive and not swept[e] and e.state ~= 'dead' and e.state ~= 'carried'
            and not (e.isGhost and e:isGhost()) and not (e.def and e.def.boss) and overlapBox(box, e:getOuterBounds()) then
-            if e.canBeKnocked and e:canBeKnocked() then
+            if e.onSwept then                                    -- (lo que reacciona a su manera: el Gummy del camino)
+                swept[e], n = true, n + 1
+                e:onSwept(self)
+            elseif e.canBeKnocked and e:canBeKnocked() then
                 swept[e], n = true, n + 1
                 e:knockback(dir)
                 Sound.play('crabPop', 1.1, 0.7)
@@ -620,6 +623,9 @@ function Entity:inLava(level)
     local st = self.state
     if st == 'dead' or st == 'gone' or st == 'spawning' or st == 'reserve' or Entity.SPECIAL_DEATH[st] then return false end
     if (self.def and self.def.category) ~= 'Enemigos' then return false end
+    return self:feetInLava(level)
+end
+function Entity:feetInLava(level)
     local b = self:getOuterBounds(LAVA_B)
     local t = level:getDefAt(self.x, b.y + b.h - 6)              -- (los pies ya dentro)
     return t ~= nil and t.lava == true
