@@ -44,7 +44,7 @@ local LIST_BTNS   = { 'hub.create', 'hub.refresh', 'common.back' }   -- claves d
 function OnlineHubState:enter(args)
     Sound.playMusic('menus')      -- (si ya sonaba, sigue sin cortarse)
     self.daily        = (args and args.daily) == true
-    self.game         = (args and args.game == 'flappy' and not self.daily) and 'flappy' or 'adventure'
+    self.game         = (args and args.game == 'flappy') and 'flappy' or 'adventure'
     NC.lobby          = { 'online_hub', { daily = self.daily, game = self.game } }   -- (al salir de una sala se vuelve aquí: NC:toLobby)
     self.sub          = SUB_LIST
     self.anim, self.winAnim, self.t = MenuAnim.new(), MenuAnim.new(), 0
@@ -114,9 +114,8 @@ end
 -- (VOLVER: al menú online — salas, desafío, récords —; la conexión sigue)
 function OnlineHubState:_leave()
     if self.anim:busy() then return end
-    if self.daily then self.anim:leave(function() gStateMachine:change('online_daily', { selected = 2 }) end); return end
-    if self.game == 'flappy' then self.anim:leave(function() gStateMachine:change('online_game') end); return end
-    self.anim:leave(function() gStateMachine:change('online_menu') end)
+    if self.daily then self.anim:leave(function() gStateMachine:change('online_daily', { selected = 2, game = self.game }) end); return end
+    self.anim:leave(function() gStateMachine:change('online_menu', { game = self.game }) end)
 end
 
 function OnlineHubState:_sendPassword()

@@ -265,13 +265,13 @@ on("create_room", function(data, client, player)
     local maxPlayers = tonumber(data.maxPlayers) or 4
     if not S.isInt(maxPlayers, 1, 8) then client:send("room_error",Lang.message('srv.max_players')); return end
     local roomId = S.newRoomId()
-    -- (de qué JUEGO es la sala: para siempre; el club del día, de Aventura por ahora)
-    local game = (data.game == 'flappy' and data.daily ~= true) and 'flappy' or 'adventure'
+    -- (de qué JUEGO es la sala: para siempre)
+    local game = data.game == 'flappy' and 'flappy' or 'adventure'
     rooms[roomId] = { id=roomId, name=name, isPublic=isPublic, password=password,
                       maxPlayers=maxPlayers, playerIds={player.id},
                       adminId=player.id, state="WAITING", bannedNames={}, bannedIPs={}, sim=nil,
                       game=game, mode=Modes.DEFAULTS[game], level=nil }
-    -- (una sala del CLUB DEL DÍA: Carrera en el nivel de hoy, con su propia lista — server/srv/records.lua —)
+    -- (una sala del CLUB DEL DÍA: el nivel de hoy de su juego, con su propia lista — server/srv/records.lua —)
     if data.daily == true and not S.makeDaily(rooms[roomId]) then
         rooms[roomId] = nil; client:send("room_error", Lang.message('srv.no_map')); return
     end

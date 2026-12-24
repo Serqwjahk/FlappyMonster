@@ -17,11 +17,12 @@ local OnlineDailyState = BaseState:new()
 local WAIT_SOLO = 6        -- s esperando la sala en solitario antes de dar el error
 
 function OnlineDailyState:enter(args)
+    self.game = args and args.game == 'flappy' and 'flappy' or 'adventure'      -- (de qué juego es el desafío)
     self.anim = MenuAnim.new({ n = 4 })
     self.list = MenuList.new({ anim = self.anim, first = 2, top = 0.38, selected = (args and args.selected) or 1, items = {
-        { text = 'daily.solo', color = 'orange', desc = 'daily.desc_solo', go = function() self:_solo() end },
+        { text = 'daily.solo', color = 'orange', desc = self.game == 'flappy' and 'daily.desc_solo_flappy' or 'daily.desc_solo', go = function() self:_solo() end },
         { text = 'daily.club', color = 'teal',   desc = 'daily.desc_club',
-          go = function() self.anim:leave(function() gStateMachine:change('online_hub', { daily = true }) end, 4) end },
+          go = function() self.anim:leave(function() gStateMachine:change('online_hub', { daily = true, game = self.game }) end, 4) end },
     } })
     self.waiting = nil
     NC:on("room_update", function(data) gStateMachine:change('online_room', { room = data }) end)
@@ -39,14 +40,14 @@ end
 function OnlineDailyState:_solo()
     if self.waiting then return end
     self.waiting = 0
-    NC.lobby = { 'online_daily', { selected = 1 } }
-    NC:send("join_daily", {})
+    NC.lobby = { 'online_daily', { selected = 1, game = self.game } }
+    NC:send("join_daily", { game = self.game })
 end
 
 function OnlineDailyState:_back()
     if self.anim:busy() then return end
     Sound.play('select', 0.85)
-    self.anim:leave(function() gStateMachine:change('online_menu', { selected = 2 }) end, 4)
+    self.anim:leave(function() gStateMachine:change('online_menu', { selected = 2, game = self.game }) end, 4)
 end
 
 function OnlineDailyState:update(dt)

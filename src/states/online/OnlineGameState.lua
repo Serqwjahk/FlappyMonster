@@ -1,8 +1,6 @@
 -- src/states/online/OnlineGameState.lua
 -- FLAPPY o AVENTURA (docs/design/flappy-online.md): lo primero tras entrar con el nombre. Cada juego tiene sus salas:
---   · FLAPPY   → su lista de salas (el desafío del día y los récords de Flappy llegarán con el paso 5: entonces, un menú
---                como el de Aventura)
---   · AVENTURA → el menú online de siempre (OnlineMenuState: salas, desafío del día, récords)
+--   · FLAPPY y AVENTURA → el menú online de ese juego (OnlineMenuState: salas, desafío del día, récords)
 --                Con Aventura bloqueada (src/flappy/Campaign.lua), gris y con su aviso, como en el menú principal
 -- ATRÁS cierra la conexión y vuelve al nombre.
 local BaseState     = require 'src/core/BaseState'
@@ -20,7 +18,7 @@ function OnlineGameState:enter(args)
     local go = function(state, a) return function() self.anim:leave(function() gStateMachine:change(state, a) end, 4) end end
     local locked = require('src/flappy/Campaign').adventureLocked()
     self.list = MenuList.new({ anim = self.anim, first = 2, top = 0.38, selected = (args and args.selected) or 1, items = {
-        { id = 'flappy', text = 'onlinegame.flappy', color = 'yellow', desc = 'onlinegame.desc_flappy', go = go('online_hub', { game = 'flappy' }) },
+        { id = 'flappy', text = 'onlinegame.flappy', color = 'yellow', desc = 'onlinegame.desc_flappy', go = go('online_menu', { game = 'flappy' }) },
         locked and { id = 'adventure', text = 'onlinegame.adventure', color = 'grey', desc = 'menu.desc_adventure_locked', locked = true,
                      go = function() Sound.play('headBump') end }
             or { id = 'adventure', text = 'onlinegame.adventure', color = 'green', desc = 'onlinegame.desc_adventure', go = go('online_menu') },

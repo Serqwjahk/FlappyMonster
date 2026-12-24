@@ -1,6 +1,7 @@
 -- src/states/online/OnlineRecordsState.lua
 -- RÉCORDS del modo online (server/srv/records.lua): a la izquierda, el DESAFÍO DEL DÍA y cada nivel con marcas (con la
--- mejor); a la derecha, los 10 mejores tiempos de Carrera del elegido. Se abre desde el menú online (OnlineMenuState) y
+-- mejor); a la derecha, las 10 mejores marcas del elegido (Aventura: tiempos de
+-- Carrera; Flappy, `game`: puntos de Vuelo limpio). Se abre desde el menú online (OnlineMenuState) y
 -- ATRÁS vuelve a él. Pide al servidor `get_records` (el índice al entrar; la lista de un nivel al elegirlo).
 -- Teclado / mando: arriba / abajo eligen, ATRÁS vuelve. Ratón / táctil: tocar un nivel lo elige; VOLVER arriba a la
 -- izquierda. Una sola función de geometría (layout) para dibujo y toques.
@@ -19,22 +20,25 @@ local OnlineRecordsState = BaseState:new()
 local ROW_H, ROW_GAP = 48, 8
 
 local function mmss(t) return string.format('%d:%05.2f', math.floor(t / 60), t % 60) end
+-- (la marca de una entrada: su tiempo, o sus puntos)
+local function markOf(e) return e.score and L('records.points', { n = e.score }) or mmss(e.time or 0) end
 local function nameOf(e) return L.localName and L.localName(e) or e.name end
 
-function OnlineRecordsState:enter()
+function OnlineRecordsState:enter(args)
+    self.game = args and args.game == 'flappy' and 'flappy' or 'adventure'
     self.anim, self.t = MenuAnim.new({ n = 4 }), 0
     self.items, self.sel, self.lists = nil, 1, {}
     NC:on("records", function(d) self:_onRecords(d) end)
     NC:on("connection_lost", function(data)
         gStateMachine:change('online_error', { code = "ERR_CONNECTION_LOST", msg = data.msg or L('err.lost') })
     end)
-    NC:send("get_records", {})
+    NC:send("get_records", { game = self.game })
 end
 
 function OnlineRecordsState:exit() NC:off("records") end
 
 function OnlineRecordsState:_onRecords(d)
-    if type(d) ~= 'table' then return end
+    if type(d) ~= 'table' or (d.game or 'adventure') ~= self.game then return end
     if d.index then
         -- (el desafío del día, primero; luego cada nivel con marcas)
         local items = {}
@@ -55,7 +59,7 @@ function OnlineRecordsState:_pick(i)
     if not self.items or not self.items[i] then return end
     self.sel = i
     local it = self.items[i]
-    if not it.daily and not self.lists[it.level] then NC:send("get_records", { level = it.level }) end
+    if not it.daily and not self.lists[it.level] then NC:send("get_records", { level = it.level, game = self.game }) end
 end
 
 function OnlineRecordsState:_list()
@@ -67,7 +71,7 @@ end
 function OnlineRecordsState:_back()
     if self.anim:busy() then return end
     Sound.play('select', 0.85)
-    self.anim:leave(function() gStateMachine:change('online_menu', { selected = 3 }) end, 4)
+    self.anim:leave(function() gStateMachine:change('online_menu', { selected = 3, game = self.game }) end, 4)
 end
 
 function OnlineRecordsState:update(dt)
@@ -116,7 +120,7 @@ function OnlineRecordsState:render()
         local title = it.daily and L('records.daily') or nameOf(it)
         local col = it.daily and { 1, 0.86, 0.36 } or { 0.9, 0.92, 1 }
         MenuKit.text(FONT_MED, fitText(FONT_MED, title, r.w - 24), r.x + 12 + ox, r.y + 6 + oy, r.w - 24, 'left', col, a)
-        local sub = it.daily and nameOf(it) or (it.best and (Blocks.show(it.best.name) .. '  ' .. mmss(it.best.time)) or '')
+        local sub = it.daily and nameOf(it) or (it.best and (Blocks.show(it.best.name) .. '  ' .. markOf(it.best)) or '')
         MenuKit.text(FONT_SMALL, fitText(FONT_SMALL, sub, r.w - 24), r.x + 12 + ox, r.y + 28 + oy, r.w - 24, 'left', { 0.7, 0.75, 0.92 }, a)
     end
     -- la tabla del elegido
@@ -142,7 +146,7 @@ function OnlineRecordsState:render()
             local col = (k == 1) and { 1, 0.86, 0.36 } or ((e.name == NC.myName) and { 0.6, 0.9, 1 } or { 0.9, 0.92, 1 })
             MenuKit.text(FONT_MED, k .. '.', R.x + 16 + rx, y, 48, 'right', col, ra)
             MenuKit.text(FONT_MED, fitText(FONT_MED, Blocks.show(e.name) or '?', R.w - 260), R.x + 76 + rx, y, R.w - 260, 'left', col, ra)
-            MenuKit.text(FONT_MED, mmss(e.time or 0), R.x + rx, y, R.w - 20, 'right', col, ra)
+            MenuKit.text(FONT_MED, markOf(e), R.x + rx, y, R.w - 20, 'right', col, ra)
         end
     end
     MenuKit.hint(L('records.hint', { move = Input.label('nav_up') .. Input.label('nav_down'), back = Input.label('back') }), A, 4)

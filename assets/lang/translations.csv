@@ -563,23 +563,28 @@ onlinemenu.title,ONLINE,ONLINE,
 onlinegame.title,¿A QUÉ JUGAMOS?,WHAT DO WE PLAY?,"Tras el nombre: elegir Flappy o Aventura en línea (src/states/online/OnlineGameState.lua)"
 onlinegame.flappy,FLAPPY,FLAPPY,
 onlinegame.adventure,AVENTURA,ADVENTURE,
-onlinegame.desc_flappy,Vuela con otros las etapas de la campaña. Gana el vuelo más limpio.,Fly the campaign stages with others. The cleanest flight wins.,
+onlinegame.desc_flappy,"Las etapas de la campaña con otros, el desafío del día y los récords","The campaign stages with others, the daily challenge and records",
 onlinegame.desc_adventure,"Carreras, Rey de la Colina, el desafío del día y los récords","Races, King of the Hill, the daily challenge and records",
+onlinemenu.title_flappy,FLAPPY ONLINE,FLAPPY ONLINE,el mismo menú para Flappy
 onlinemenu.rooms,SALAS,ROOMS,
 onlinemenu.daily,DESAFÍO DEL DÍA,DAILY CHALLENGE,
 onlinemenu.records,RÉCORDS,RECORDS,
 onlinemenu.desc_rooms,Entra a las salas de otros jugadores o crea la tuya,Join other players' rooms or create your own,
 onlinemenu.desc_daily,El nivel de hoy es igual para todos. ¿Quién hace el mejor tiempo?,Today's level is the same for everyone. Who can get the best time?,
+onlinemenu.desc_daily_flappy,La etapa de hoy es igual para todos. ¿Quién hace el vuelo más limpio?,Today's stage is the same for everyone. Who can fly it cleanest?,
+onlinemenu.desc_records_flappy,Consulta las mejores puntuaciones de cada etapa. En Fácil no cuentan.,See the best scores on every stage. Easy does not count.,
 onlinemenu.desc_records,Consulta los mejores tiempos de cada nivel y del desafío de hoy,See the best times on every level and today's challenge,
 daily.title,DESAFÍO DEL DÍA,DAILY CHALLENGE,menú del desafío (OnlineDailyState)
 daily.solo,EN SOLITARIO,SOLO,
 daily.club,CLUB DEL DÍA,DAILY CLUB,el desafío del día con amigos: su propia lista de salas
 daily.desc_solo,Tú contra el reloj en el nivel de hoy,Just you against the clock on today's level,
+daily.desc_solo_flappy,Tú solo en la etapa de hoy: a por la mejor puntuación,Just you on today's stage: go for the best score,
 daily.desc_club,Salas del desafío de hoy para competir con amigos,"Rooms for today's challenge, to race your friends",
 daily.solo_tag,SOLITARIO,SOLO,en la línea de estado de la sala
 records.title,RÉCORDS,RECORDS,
 records.loading,Cargando…,Loading…,
 records.daily,Desafío del día,Daily challenge,
+records.points,{n} pts,{n} pts,puntos de una marca de Flappy
 records.empty,Aún no hay récords.,No records yet.,
 records.daily_empty,Nadie lo ha terminado hoy: ¡sé el primero!,Nobody has finished it today: be the first!,
 records.hint,{move} elegir    {back} volver,{move} choose    {back} back,

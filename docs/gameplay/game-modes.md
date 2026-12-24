@@ -75,6 +75,8 @@ approved with the proposal ([flappy-online](../design/flappy-online.md)) and **s
   goal wins and there are no tie notes. Being the last one flying still means reaching the goal. If the others leave, the
   fight goes on.
 
+- **Records and daily challenge** by these points: [netcode](../architecture/netcode.md) (Flappy records and daily challenge).
+
 **Tests:** `online_flappy` (`CASE=estado` runs the rules without a server; `WANT=results,cage` a whole round; `WANT=boss` a boss stage),
 `online_menus` (`juego`, `f_*`).
 

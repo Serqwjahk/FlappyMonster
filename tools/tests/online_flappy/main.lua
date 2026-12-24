@@ -5,7 +5,7 @@
 -- BOTS=n (1..7; con más de 3, FM_TEST_CONN=8: el servidor deja 4 conexiones por equipo) · LAG=ms LOSS=% (red mala para todos) · SECS=límite · ERR=px corrección máxima permitida volando
 -- Una etapa de JEFE (WANT=boss; con FM_TEST_BOSSDMG=s y FM_TEST_LIVES=99): el servidor lo abre y le pega cada s segundos
 -- LEAVE=s: los bots se van a los s segundos de pelea · SHOT=1 capturas, W=960 a ese ancho
--- WANT=charge,burst,copies,gas,finish,results,cage,boss: qué tiene que haber pasado · CASE=estado: solo lo que no necesita servidor
+-- WANT=charge,burst,copies,gas,finish,results,record,cage,boss: qué tiene que haber pasado · CASE=estado: solo lo que no necesita servidor
 -- LOG=1: cada corrección de más de 2 px con lo que pasaba
 io.stdout:setvbuf("no")
 love.filesystem.setSymlinksEnabled(true)
@@ -195,6 +195,92 @@ local function casePaso()
     local bad, froze = 0, 0
     for s, f in pairs(server) do if f then froze = froze + 1 end; if client[s] ~= nil and client[s] ~= f then bad = bad + 1 end end
     check(froze > 60 and bad == 0 and moved == 0, 'jefe_paso', ('congelado %d inputs; distintos en el cliente: %d; fotos que cambian lo ya dicho: %d'):format(froze, bad, moved))
+end
+
+-- ── LOS RÉCORDS Y EL DESAFÍO DEL DÍA (server/srv/records.lua, sin servidor: con un disco y una fecha de mentira) ──
+local function caseRecords()
+    local Zones = require 'src/flappy/Zones'
+    local fs, date, read, write = love.filesystem, os.date, love.filesystem.read, love.filesystem.write
+    local disk, day, on, S = nil, '2026-12-24', {}, nil
+    local infos = {}
+    for z = 1, Zones.count() do
+        for _, n in ipairs(Zones.nodes(z)) do
+            infos[#infos + 1] = { path = Zones.path(n.id), name = n.id, bosses = n.id == Zones.get(z).boss and 1 or 0, modes = { flight = true } }
+        end
+    end
+    for _, id in ipairs({ 'valle_soleado', 'torre_viento', 'pradera_explosiva' }) do
+        infos[#infos + 1] = { path = 'assets/levels/' .. id .. '.json', name = id, bosses = 0, modes = { race = true } }
+    end
+    local function boot()
+        S = { json = require 'libs/json', Lang = setmetatable({ message = function(k) return { key = k } end }, { __call = function(_, k) return k end }),
+              PLAYER_COLORS = { { 1, 1, 1 } }, players = {}, rooms = {}, on = function(ev, fn) on[ev] = fn end, log = function() end,
+              newRoomId = function() return 'r1' end, broadcastRoomUpdate = function() end,
+              levelsForMode = function(m) local o = {}; for _, i in ipairs(infos) do if i.modes[m] then o[#o + 1] = i end end; return o end,
+              levelInfo = function(q) for _, i in ipairs(infos) do if i.path == q then return i end end end }
+        assert(loadfile('server/srv/records.lua'))()(S)
+    end
+    fs.read = function(f, ...) if f == 'records.json' then return disk end return read(f, ...) end
+    fs.write = function(f, d, ...) if f == 'records.json' then disk = d; return true end return write(f, d, ...) end
+    os.date = function(f, ...) if f == '!%Y-%m-%d' then return day end return date(f, ...) end
+    local ok, err = pcall(function()
+        disk = '{"levels":{"assets/levels/valle_soleado.json":[{"name":"Viejo","time":50,"date":"2026-11-03"}]},"daily":{}}'
+        boot()
+        local V, R = Zones.path('valle_pilares_1'), 'assets/levels/valle_soleado.json'
+        local function get(msg) local out; on['get_records'](msg, { send = function(_, ev, d) out = d end }); return out end
+        local function names(l) local o = {}; for i, e in ipairs(l or {}) do o[i] = e.name .. ':' .. tostring(e.score or e.time) end; return table.concat(o, ' ') end
+        local function round(level, list, room)
+            local es = {}
+            for i, e in ipairs(list) do es[i] = { name = e[1], score = e[2], hits = e[3], finished = e[4] ~= false, time = 70 } end
+            room = room or {}; room.level, room.game = level, 'flappy'
+            S.recordRound(room, { mode = 'flight', entries = es })
+        end
+        round(V, { { 'Ana', 700, 1 }, { 'Beto', 900, 2 }, { 'Caro', 900, 0 }, { 'Dani', 2000, 0, false } })
+        round(V, { { 'Eva', 900, 0 }, { 'ANA', 650, 0 } })
+        check(names(get({ game = 'flappy', level = V }).list) == 'Caro:900 Eva:900 Beto:900 Ana:700', 'rec_puntos',
+            'más puntos, menos golpes y, a igualdad, quien lo hizo antes; la mejor de cada uno; sin llegar no cuenta: ' .. names(get({ game = 'flappy', level = V }).list))
+        round(V, { { 'Ana', 950, 3 } })
+        check(names(get({ game = 'flappy', level = V }).list):find('^Ana:950') ~= nil, 'rec_mejora', 'mejorar la propia: ' .. names(get({ game = 'flappy', level = V }).list))
+        round(V, { { 'Facil', 5000, 0 } }, { difficulty = 'easy' })
+        round(V, { { 'Dura', 960, 0 } }, { difficulty = 'hard' })
+        local l = names(get({ game = 'flappy', level = V }).list)
+        check(not l:find('Facil') and l:find('^Dura') ~= nil, 'rec_facil', 'en Fácil no cuenta; en Difícil sí: ' .. l)
+        -- cada juego, su tabla; lo que ya había en el disco sigue
+        S.recordRound({ level = R }, { mode = 'race', entries = { { name = 'Rapido', finished = true, time = 40, score = 9 }, { name = 'Lento', finished = true, time = 60 } } })
+        local a, f = get({}), get({ game = 'flappy' })
+        check(names(get({ level = R }).list) == 'Rapido:40 Viejo:50 Lento:60' and #a.index == 1 and a.index[1].level == R and #f.index == 1 and f.index[1].level == V
+            and f.index[1].best.name == 'Dura' and f.game == 'flappy' and a.game == 'adventure', 'rec_aparte',
+            ('Aventura por tiempo: %s · índices: %d y %d niveles'):format(names(get({ level = R }).list), #a.index, #f.index))
+        round(Zones.path('pantano_1'), { { 'Zoe', 100, 5 } }); round(Zones.path('oceano_armatoste'), { { 'Zoe', 300, 5 } })
+        round(Zones.path('desierto_1'), { { 'Zoe', 100, 5 } })
+        local o = {}; for i, e in ipairs(get({ game = 'flappy' }).index) do o[i] = e.level:match('([^/]+)%.json') end
+        check(table.concat(o, ' ') == 'valle_pilares_1 pantano_1 desierto_1 oceano_armatoste', 'rec_orden', 'en el orden de la campaña: ' .. table.concat(o, ' '))
+        -- el día: una etapa sin jefe, la misma para todos, de otra zona al día siguiente; Aventura sigue con el suyo
+        local seen, zones, prev, good = {}, 0, nil, true
+        for d = 1, 31 do
+            local dl = S.dailyLevel(('2027-01-%02d'):format(d), 'flappy')
+            local z = Zones.find(dl.name)
+            if not z or dl.bosses > 0 or z == prev or dl ~= S.dailyLevel(('2027-01-%02d'):format(d), 'flappy') then good = false end
+            prev = z; if not seen[z] then seen[z], zones = true, zones + 1 end
+        end
+        check(good and zones == 6 and S.dailyLevel(day).modes.race, 'dia_etapa', ('en un mes salen las %d zonas, nunca dos días seguidos la misma ni un jefe'):format(zones))
+        -- la sala en solitario y la del club, del juego que se pide
+        local pl = { id = 'p1', name = 'Ana' }
+        on['join_daily']({ game = 'flappy' }, { send = function() end }, pl)
+        local solo = S.rooms.r1
+        local club, clubA = { game = 'flappy' }, { game = 'adventure' }
+        S.makeDaily(club); S.makeDaily(clubA)
+        local today = S.dailyLevel(day, 'flappy').path
+        check(solo.game == 'flappy' and solo.mode == 'flight' and solo.level == today and solo.solo and club.mode == 'flight' and club.level == today
+            and clubA.mode == 'race' and clubA.level == S.dailyLevel(day).path, 'dia_salas', ('%s, %s en %s'):format(solo.game, solo.mode, solo.level))
+        check(S.roomListed(club, true, 'flappy') and not S.roomListed(club, true) and not S.roomListed(club, false, 'flappy')
+            and S.roomListed(clubA, true) and not S.roomListed(clubA, true, 'flappy'), 'dia_listas', 'la del club de cada juego, solo en la suya')
+        round(today, { { 'Ana', 1100, 0 } }, solo)
+        check(names(get({ game = 'flappy' }).daily.list) == 'Ana:1100' and #get({}).daily.list == 0, 'dia_tabla', 'su tabla del día: ' .. names(get({ game = 'flappy' }).daily.list))
+        boot()
+        check(names(get({ game = 'flappy' }).daily.list) == 'Ana:1100' and #get({}).index == 1, 'rec_disco', 'siguen tras reiniciar el servidor')
+    end)
+    fs.read, fs.write, os.date = read, write, date
+    if not ok then check(false, 'records', tostring(err)) end
 end
 
 -- ── LA AYUDA DEL JEFE con varios (directors/bossdrops.lua): cada uno coge su copia, y luego se va para poder volver a salir ──
@@ -427,10 +513,10 @@ function love.load()
     FONT_BIG   = love.graphics.newFont('assets/fonts/PressStart2P.ttf', 28)
     Input.load(); Sound.load(); love.audio.setVolume(0)
     if env('CASE') == 'estado' then
-        caseEstado(); caseReglas(); casePaso(); caseAyuda()
+        caseEstado(); caseReglas(); casePaso(); caseRecords(); caseAyuda()
         print(fails == 0 and 'TODO OK' or ('FALLAN ' .. fails)); love.event.quit(fails == 0 and 0 or 1); return
     end
-    caseEstado(); caseReglas(); casePaso(); caseAyuda()
+    caseEstado(); caseReglas(); casePaso(); caseRecords(); caseAyuda()
     Pilot = require 'src/ai/FlappyPilot'
     -- (dónde se dibuja el bocadillo de una jaula: su caja, el primer rectángulo)
     do
@@ -448,7 +534,7 @@ function love.load()
         update = function() end, render = function() end, exit = function() end } }) end }
     gStateMachine = StateMachine:new({ online_adventure = function() return OnlineAdventureState:new() end,
                                        online_results = Done.new, online_room = Done.new })
-    NC:on('login_success', function() NC:send('create_room', { name = 'Vuelo', maxPlayers = 8, game = 'flappy' }) end)
+    NC:on('login_success', function() NC:send('get_records', { game = 'flappy', level = LEVEL }); NC:send('create_room', { name = 'Vuelo', maxPlayers = 8, game = 'flappy' }) end)
     NC:on('room_error', function(d) error('room_error ' .. tostring(d.key) .. ' ' .. tostring(d.msg)) end)
     local first = true
     NC:on('room_update', function(d)
@@ -459,6 +545,12 @@ function love.load()
         if first then first = false
             NC:send('set_mode', { mode = 'flight', level = LEVEL }); roomId = d.id end
     end)
+    -- (WANT=record: su marca en esta etapa antes de volar y después)
+    NC:on('records', function(d)
+        local mine = 'no'
+        for _, e in ipairs(d.list or {}) do if e.name == NC.myName then mine = e.score end end
+        if me.result then me.recAfter, me.recGame = mine, d.game else me.recBefore = mine end
+    end)
     NC:connect('localhost', PORT, 'Prueba')
     local fire, sendState = NC._fire, NC.sendState
     NC._fire = function(self, ev, data)
@@ -468,7 +560,7 @@ function love.load()
                 if x.type == 'pickup' and x.playerId == NC.myId and x.own then me.picks[x.own] = true end
                 if x.type == 'finish' and x.playerId == NC.myId then me.finished, me.clean = true, x.clean end
                 if x.type == 'score' and x.playerId == NC.myId and x.delta == 200 then me.cagePts = (me.cagePts or 0) + 1 end
-                if x.type == 'round_end' then me.result = x end
+                if x.type == 'round_end' then me.result = x; NC:send('get_records', { game = 'flappy', level = LEVEL }) end
                 if x.type == 'burst' and x.playerId == NC.myId then me.srvFired = (me.srvFired or 0) + 1 end
                 if x.type == 'burst' and x.playerId ~= NC.myId then me.bursts = me.bursts + 1 end
             end
@@ -551,6 +643,12 @@ local function finish()
             res and #res.entries or 0, tostring(order), tostring(mine and mine.score), tostring(mine and mine.hits), tostring(mine and mine.cages)))
         check(mine and me.clean and me.clean <= math.max(0, 500 - 75 * mine.hits) and mine.score >= me.clean, 'vuelo_limpio', ('al llegar, +%s con %s golpes'):format(tostring(me.clean), tostring(mine and mine.hits)))
         if w('cage') then check(mine and mine.cages == 1 and me.cagePts == 1 and mine.score >= me.clean + 200, 'jaula_suya', ('jaulas %s, avisos de +200: %s'):format(tostring(mine and mine.cages), tostring(me.cagePts))) end
+    end
+    if w('record') then
+        local mine
+        for _, e in ipairs(res and res.entries or {}) do if e.id == NC.myId then mine = e.score end end
+        local want = math.max(tonumber(me.recBefore) or 0, mine or 0)
+        check(mine and me.recBefore ~= nil and me.recGame == 'flappy' and me.recAfter == want, 'record', ('antes %s, esta ronda %s → en la tabla %s'):format(tostring(me.recBefore), tostring(mine), tostring(me.recAfter)))
     end
     -- EL JEFE: la pelea entera vista por el cliente, y la ayuda, que sigue saliendo después de coger la primera
     if w('boss') then

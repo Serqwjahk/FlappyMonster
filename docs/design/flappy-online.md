@@ -1,6 +1,6 @@
 # Online Flappy (project 3 of the Flappy prequel)
 
-**Status: APPROVED by the user on 2026-12-23. Steps 1 (0.6.52), 2 (0.6.53) and 3 (0.6.54, the first version to play) of 5 are built; step 4, the bosses, is next.** Parent: [flappy-prequel](flappy-prequel.md).
+**Status: APPROVED by the user on 2026-12-23. Steps 1 (0.6.52), 2 (0.6.53) and 3 (0.6.54, the first version to play) of 5 are built, and so are 4 (the bosses, 0.6.55) and 5 (daily challenge and records, 0.6.56): the project is complete, except "Last one flying", which waits for the user.** Parent: [flappy-prequel](flappy-prequel.md).
 
 The user asked for it on 2026-12-23 ("Si, empieza con la propuesta del Flappy online") and approved it the same day ("Si,
 aprobado, empieza con la base de red"). The approval covers all that is recommended here: "Cleanest flight" by points,
@@ -110,7 +110,7 @@ Each step leaves the game playable and the battery green. Until step 3 nothing s
 | 2 ✓ | The entities, zone by zone, until the 18 stages work | the same test on every stage; `flappy_net` compares what single player and the online client draw for each entity, call by call (instead of captures judged by eye); snapshot size under 1200 bytes |
 | 3 ✓ | The mode, the choice, the stage list, HUD and results. **First version to play** | `online_menus`, and the user with a second person |
 | 4 ✓ | The 6 bosses in co-operative play, the duel with several players | `online_flappy WANT=boss` on the six, with 2 and 8 clients, and with one left alone; `flappy_net BOSS=1` and `CASE=jefes` |
-| 5 | Daily challenge and records; "Last one flying" if wanted | `online_menus` |
+| 5 ✓ | Daily challenge and records; "Last one flying" if wanted (not built) | `online_menus`, `online_flappy CASE=estado` and `WANT=record` |
 
 **What tests cannot say:** how it feels with a real connection, and whether the points are fair between people. Both
 need the user playing with somebody else after step 3.
@@ -150,3 +150,6 @@ gas bubble at 250 ms is about 2 px.
   online, so no more help would have come: fixed. Not judged by people yet: how hard the bosses are with several players.
 - 2026-12-24 (0.6.55): the user: "creo que deberiamos poner el boton de online como tercera opcion entre Flappy y aventura […] De lo
   contrario, si no desbloqueas el modo aventura actualmente no puedes acceder al online" → [menus](../architecture/menus.md#adventure-lock).
+- 2026-12-24 (0.6.56): step 5 built (the user: "Si, inicia con el paso 5"): [netcode](../architecture/netcode.md) (Flappy records and daily challenge),
+  [menus](../architecture/menus.md#online-screens). Decided while building, for the user to confirm: Easy does not count on the boards,
+  and solo and club scores share the daily board. "Last one flying" is still undecided.

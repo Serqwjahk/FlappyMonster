@@ -173,22 +173,29 @@ local function run()
     shots('login')
     press('confirm', 0)                       -- (Enter = la acción confirm, como en el juego)
     waitFor(function() return name(top()) == 'OnlineGameState' end, 6)
-    -- lo primero, FLAPPY o AVENTURA: Flappy abre SU lista de salas y VOLVER trae aquí; Aventura, el menú de siempre
+    -- lo primero, FLAPPY o AVENTURA: los dos abren el mismo menú, cada uno con lo suyo, y VOLVER trae aquí
     local atGame = name(top()) == 'OnlineGameState'
     wait(0.6)
     shots('game_choice')
     press('confirm', 0.1)
+    waitFor(function() return name(top()) == 'OnlineMenuState' end, 4)
+    local fMenu = name(top()) == 'OnlineMenuState' and top().game == 'flappy'
+    wait(0.6)
+    shots('flappy_menu')
+    press('confirm', 0.1)
     waitFor(function() return name(top()) == 'OnlineHubState' end, 4)
-    local fHub = name(top()) == 'OnlineHubState' and top().game == 'flappy'
+    local fHub = fMenu and name(top()) == 'OnlineHubState' and top().game == 'flappy'
     wait(0.8)
     local noMix = #top().roomList == 0                                -- (las de los bots son de Aventura)
     shots('flappy_hub')
     top():_leave(); wait(0.6)
-    local fBack = name(top()) == 'OnlineGameState' and NC:isConnected()
+    local fBack = name(top()) == 'OnlineMenuState' and top().game == 'flappy'
+    top():_back(); wait(0.6)
+    fBack = fBack and name(top()) == 'OnlineGameState' and top().list.selected == 1 and NC:isConnected()
     press('nav_down', 0.1); press('confirm', 0.1)
     waitFor(function() return name(top()) == 'OnlineMenuState' end, 6)
-    check('juego', atGame and fHub and noMix and fBack and name(top()) == 'OnlineMenuState',
-        ('el nombre lleva a elegir=%s · FLAPPY → su lista=%s, sin las de Aventura=%s · VOLVER → elegir=%s · AVENTURA → su menú=%s'):format(
+    check('juego', atGame and fHub and noMix and fBack and name(top()) == 'OnlineMenuState' and top().game == 'adventure',
+        ('el nombre lleva a elegir=%s · FLAPPY → su menú → su lista=%s, sin las de Aventura=%s · VOLVER → elegir=%s · AVENTURA → su menú=%s'):format(
         tostring(atGame), tostring(fHub), tostring(noMix), tostring(fBack), tostring(name(top()) == 'OnlineMenuState')))
     local atMenu = name(top()) == 'OnlineMenuState'
     wait(0.6)
@@ -583,6 +590,20 @@ local function run()
             gStateMachine:change('online_records'); wait(0.6)          -- (desde el menú online)
             top():_onRecords(index); wait(0.3)
             shots('records')
+            -- los de FLAPPY, por puntos (y lo que llegue de Aventura no se mezcla)
+            local pts = {}
+            for i = 1, 10 do pts[i] = { name = i == 3 and NC.myName or (i == 4 and 'MonstruoLargo16' or 'Piloto' .. i), score = 2475 - i * 137, hits = i } end
+            gStateMachine:change('online_records', { game = 'flappy' }); wait(0.6)
+            top():_onRecords(index)
+            local clean = #(top().items or {}) == 0 or top().items[1].level ~= index.daily.level
+            top():_onRecords({ game = 'flappy', index = { { level = 'v', name = 'Valle de los Pilares 1', best = pts[1] }, { level = 'o', name = 'El Armatoste', best = pts[2] } },
+                daily = { date = '2026-12-24', level = 'p', name = 'El Pantano 1', list = pts } })
+            wait(0.3)
+            shots('flappy_records')
+            local rs = top()
+            rs:_back(); wait(0.6)
+            check('f_records', clean and rs.game == 'flappy' and name(top()) == 'OnlineMenuState' and top().game == 'flappy' and top().list.selected == 3,
+                ('no se mezclan con los de Aventura=%s · VOLVER → el menú de Flappy=%s'):format(tostring(clean), tostring(name(top()) == 'OnlineMenuState' and top().game)))
         end
         -- el desafío EN SOLITARIO: una sala de uno, privada y fuera de las listas, con el nivel del día; no se cambia
         -- y se empieza solo
@@ -621,6 +642,26 @@ local function run()
         check('club', c.daily ~= nil and c.mode == 'race' and c.level == r.level and not c.solo and inClub and clubOnlyDaily and not leaked,
             ('sala del club %s en %s (%s) · en la lista del club=%s (solo del club=%s) · se cuela en la normal=%s'):format(
             tostring(c.daily), tostring(c.level), tostring(c.mode), tostring(inClub), tostring(clubOnlyDaily), tostring(leaked)))
+        -- el desafío de FLAPPY: una etapa de la campaña, en Vuelo limpio; empieza solo aunque no la haya abierto; su club, en su lista
+        local FZ = require 'src/flappy/Zones'
+        local function stageOf(room) local z, k = FZ.find((tostring(room.level):match('([^/]+)%.json$'))); return z and k <= 3 end
+        b5.c:send('leave_room', {}); wait(0.4); b5.room, b5.inGame = nil, nil
+        b5.c:send('join_daily', { game = 'flappy' })
+        waitFor(function() return b5.room ~= nil end, 3)
+        local fr = b5.room or {}
+        b5.c:send('set_ready', { ready = true }); wait(0.2); b5.c:send('start_game', {})
+        waitFor(function() return b5.inGame end, 5)
+        check('f_diario', fr.game == 'flappy' and fr.mode == 'flight' and fr.solo == true and fr.daily == r.daily and stageOf(fr) and b5.inGame == true,
+            ('solitario en %s (%s), empieza solo=%s'):format(tostring(fr.level), tostring(fr.mode), tostring(b5.inGame)))
+        b5.c:send('leave_room', {}); wait(0.4); b5.room = nil
+        b5.c:send('create_room', { name = 'Club volador', isPublic = true, password = '', maxPlayers = 4, daily = true, game = 'flappy' })
+        waitFor(function() return b5.room ~= nil end, 3)
+        local fc = b5.room or {}
+        local function has(q) b4.list = nil; b4.c:send('get_rooms', q); waitFor(function() return b4.list ~= nil end, 3)
+            for _, x in ipairs(b4.list or {}) do if x.id == fc.id then return true end end return false end
+        local l1, l2, l3 = has({ daily = true, game = 'flappy' }), has({ daily = true }), has({ game = 'flappy' })
+        check('f_club', fc.game == 'flappy' and fc.mode == 'flight' and fc.level == fr.level and not fc.solo and l1 and not l2 and not l3,
+            ('en %s · en su lista=%s · en la del club de Aventura=%s · en la normal=%s'):format(tostring(fc.level), tostring(l1), tostring(l2), tostring(l3)))
     end
 
     -- ── 5d. LAS PANTALLAS DEL DESAFÍO: su menú (solitario · club), la lista del club y sus salas (solo LISTO / EMPEZAR /
@@ -679,6 +720,29 @@ local function run()
         check('d_club', onlyClub and clubIds == 'ready,start,leave' and backClub and backMenu,
             ('lista del club (solo sus salas: %d)=%s · botones: %s · SALIR → lista del club=%s · VOLVER → menú del desafío=%s'):format(
             #hub.roomList, tostring(onlyClub), clubIds, tostring(backClub), tostring(backMenu)))
+        -- lo mismo en FLAPPY: solitario y club, y al salir se vuelve al desafío y a la lista de Flappy
+        gStateMachine:change('online_daily', { game = 'flappy' }); wait(0.8)
+        shots('flappy_daily')
+        press('confirm', 0.1)
+        waitFor(function() return name(top()) == 'OnlineRoomState' end, 4)
+        st = top(); wait(0.6)
+        local fSolo = name(st) == 'OnlineRoomState' and st.currentRoom.solo and st.currentRoom.game == 'flappy' and ids() == 'ready,start,leave'
+        shots('flappy_daily_solo')
+        st:_executeAction('leave')
+        waitFor(function() return name(top()) == 'OnlineDailyState' end, 4)
+        local fb = name(top()) == 'OnlineDailyState' and top().game == 'flappy'
+        wait(0.6); top().list.selected = 2; press('confirm', 0.1)
+        waitFor(function() return name(top()) == 'OnlineHubState' end, 4)
+        waitFor(function() return #top().roomList >= 1 end, 4)
+        wait(0.4)
+        local fh = top().daily and top().game == 'flappy' and #top().roomList == 1 and top().roomList[1].name == 'Club volador'
+        shots('flappy_daily_hub')
+        top():_leave(); wait(0.8)
+        local fm = name(top()) == 'OnlineDailyState' and top().game == 'flappy'
+        top():_back(); wait(0.8)
+        fm = fm and name(top()) == 'OnlineMenuState' and top().game == 'flappy' and top().list.selected == 2
+        check('f_desafio', fSolo and fb and fh and fm, ('sala en solitario=%s · SALIR → su menú=%s · lista de su club=%s · VOLVER, dos veces → el menú de Flappy=%s'):format(
+            tostring(fSolo), tostring(fb), tostring(fh), tostring(fm)))
     end
 
     -- ── 9b. LA SALA FLAPPY EN PANTALLA: elegir la etapa por zonas, con candado lo que no se abrió ──

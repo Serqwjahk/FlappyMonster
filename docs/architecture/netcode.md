@@ -306,6 +306,16 @@ piece took damage, immortal online), and a rewound "stomp" may hit a boss that i
   (`srv.daily_fixed`); club rooms' finishes count for the daily board too. `get_records {}` → the index (each level with its best + the
   daily); `get_records { level }` → its top 10. Client: the online menu after login (`OnlineMenuState`: rooms · daily challenge · records), `OnlineRecordsState`. Harness:
   `online_menus META=…` `records`, `diario`.
+- **Flappy records and daily challenge (0.6.56)** — the same file and messages, with an optional `game = 'flappy'` in `get_records`,
+  `join_daily`, `get_rooms { daily }` and `create_room { daily }` (without it, Adventure: older clients keep working, so the protocol
+  did not change). What differs is one table, `GAMES` in `records.lua`:
+  - boards by POINTS of Clean flight, highest first, then fewer hits; if still equal, whoever did it first (also in Adventure now).
+    Stored apart (`records.json` → `flappy = { levels, daily }`), listed in the campaign's order, bosses included.
+  - rounds on EASY do not count: points come from not being hit and everything is slower there. The other difficulties do.
+  - the daily stage is one of the 18 without a boss, open to everyone. Consecutive days step 7 places along the campaign, so the zone changes every day.
+  - alone you can take every mote and cage, so SOLO allows higher scores than a club room, where they are shared. Not judged by the user yet.
+  - Harness: `online_flappy CASE=estado` (`rec_*`, `dia_*`: the rules, without a server), `WANT=record` (a real round reaches
+    the board), `online_menus` (`f_diario`, `f_club`, `f_records`, `f_desafio`).
 - **Block and report (2026-11-02)** — in the room, ANY player opens another player's menu (the admin also has give
   admin / kick / ban). BLOCK is local: the name goes to `Settings.blocked` (options.cfg) and `src/network/Blocks.lua`
   shows `room.blocked_name` instead of it everywhere (room list, name over the player, HUD, banners, results, the Mega
