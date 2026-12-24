@@ -69,8 +69,10 @@ function OnlineAdventureState:_updateFlight(dt)
     -- mis copias ya cogidas (tras la foto, que las trae enteras)
     for i, t in pairs(self.mine) do
         local er = self.enemyRenderers[i]
-        self.mine[i] = math.min(TAKEN_T, t + dt)
-        if er then er.state, er.deadTimer, er.alive = 'dead', self.mine[i], self.mine[i] < TAKEN_T end
+        if er and er.summonOf and er.state == 'reserve' then self.mine[i] = nil        -- (la ayuda de un jefe: se fue; la próxima es otra)
+        else self.mine[i] = math.min(TAKEN_T, t + dt)
+            if er then er.state, er.deadTimer, er.alive = 'dead', self.mine[i], self.mine[i] < TAKEN_T end
+        end
     end
 end
 

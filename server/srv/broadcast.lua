@@ -259,6 +259,7 @@ local function broadcastSnapshot(room)
                 snap.a  = ps.lastProcSeq
                 snap.o  = Protocol.packOwnState(ps.pa)
                 snap.bs = ps.bounceSeq
+                snap.bq = S.BossZones.netPin(sim.level, ps.pa)      -- (en qué input suyo lo congela o lo suelta la entrada de un jefe)
             end
             -- (FM_PERF: el tamaño de la foto; pasada la MTU (~1200 B) ENet la manda en trozos FIABLES)
             if PERF_SNAP then

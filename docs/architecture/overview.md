@@ -36,7 +36,7 @@ callbacks); `src/core/StateMachine.lua` keeps a stack (`change`, `push`, `pop`):
 
 | Folder | States (registry name) |
 |---|---|
-| `menu/` | `UpdateState` (update), `StartupState` (startup: the logo), `TitleState` (title, and main_menu: the same screen with the buttons — [menus](menus.md)), `SettingsState` (settings), `AdventureModeSelectState` (adv_mode_select: Story / Online / Free Play) |
+| `menu/` | `UpdateState` (update), `StartupState` (startup: the logo), `TitleState` (title, and main_menu: the same screen with the buttons — [menus](menus.md)), `SettingsState` (settings), `AdventureModeSelectState` (adv_mode_select: Tutorial / Story) |
 | `flappy/` | `DifficultySelectionState` (difficulty), `PlayState` (play) |
 | `adventure/` | `AdventureState` (adventure: every single-player level, story or not), `FreePlayState` (free_play), `PauseState` (pause) |
 | `online/` | `OnlineLoginState`, `OnlineHubState`, `OnlineRoomState`, `OnlineAdventureState`, `OnlineResultsState`, `OnlineErrorState` |

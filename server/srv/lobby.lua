@@ -460,7 +460,7 @@ on("get_levels", function(data, client, player)
             for id in pairs(info.modes) do modes[#modes+1] = id end
             -- (solo lo que se puede jugar en esta sala; las copias de las pruebas, zz_tmp_*, no salen en la de Flappy)
             if info.game == room.game and (room.game ~= 'flappy' or (#modes > 0 and not info.path:match('zz_tmp_'))) then list[#list+1] = { path = info.path, name = info.name, name_en = info.name_en, w = info.w, h = info.h,
-                              enemies = info.enemies, cages = info.cages, finish = info.finish, modes = modes,
+                              enemies = info.enemies, cages = info.cages, bosses = info.bosses, bossTypes = info.bossTypes, finish = info.finish, modes = modes,
                               preview = info.preview } end
         end
         S.levelCatalogMsg[room.game] = { levels = list }

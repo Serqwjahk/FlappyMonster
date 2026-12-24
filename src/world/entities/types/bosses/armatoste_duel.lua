@@ -52,6 +52,32 @@ function AR:title()
     if self.duel and self.state ~= 'p2_break' and self.state ~= 'p2_fall' then return require('src/core/Lang')('boss.miniboss1') end
     return Boss.title(self)
 end
+-- A POR QUIÉN VA: con un jugador, él (como siempre: el más cercano). Con varios en línea, cada ataque va a por otro — `nextOne`: el que
+-- lleva más tiempo sin que le toque; a igualdad, el más cercano — y lo mantiene hasta que acaba, también al devolver la bomba: nadie
+-- se esconde detrás de los demás (docs/design/flappy-online.md)
+function AR:duelTarget(level, nextOne)
+    local near = self:nearestPlayer(level)
+    local n, here = 0, false
+    local function up(pa) return not pa.dying and pa.alive ~= false end
+    for _, pa in ipairs(level and level.players or {}) do
+        if up(pa) then n = n + 1; here = here or pa == self.foe end
+    end
+    if n < 2 then self.foe = nil; return near end
+    if nextOne or not here then
+        self.turns = self.turns or setmetatable({}, { __mode = 'k' })
+        local best, bt, bd
+        for _, pa in ipairs(level.players) do
+            if up(pa) then
+                local t, d = self.turns[pa] or 0, math.abs(pa.x - self.x) + math.abs(pa.y - self.y) * 0.3
+                if not best or t < bt or (t == bt and d < bd) then best, bt, bd = pa, t, d end
+            end
+        end
+        self.turnN = (self.turnN or 0) + 1
+        self.foe, self.turns[best] = best, self.turnN
+    end
+    return self.foe.decoy or self.foe
+end
+
 -- Pasa a ser él: su cuerpo, no el de la máquina
 function AR:becomeDuelist()
     self.CABIN, self.ART, self._cabin = D_CABIN, D_ART, nil
@@ -92,7 +118,7 @@ end
 function AR:batBack(b)
     if not self.duel or self.state ~= 'd_serve' or (self.rally or 0) + 1 >= T.RALLY[rage(self) and 2 or 1] then return false end
     self.rally, self.swingT = (self.rally or 0) + 1, 0.3
-    local pa = self:nearestPlayer(self.levelRef)
+    local pa = self:duelTarget(self.levelRef)
     b.state, b.fuseT, b.deadTimer, b.offT, b.reflectedBy = 'falling', 0, 0, 0.12, nil
     self:lobAt(b, pa, self.rally + 1)
     Sound.play('racketHit')
@@ -245,7 +271,7 @@ function AR:updateDuel(dt, level, t, pa)
     end
 
     if st == 'd_idle' then
-        if t >= self.holdT and self:mayAttack(level) then self:nextDuel(pa) end
+        if t >= self.holdT and self:mayAttack(level) then self:nextDuel(self:duelTarget(level, true)) end
     elseif st == 'd_serve' then
         -- (quieto: la bomba devuelta le da si va bien)
         if not self.thrown and t >= T.SERVE_AT then self.thrown = true; self:serve(level, pa) end
@@ -266,12 +292,6 @@ function AR:updateDuel(dt, level, t, pa)
     elseif st == 'd_throw_warn' then
         if t >= T.THROW_WARN then self:enter('d_throw'); Sound.play('gustBlow', 1.2) end
     elseif st == 'd_throw' then
-        local bx, by = self:brollyAt(self:throwK())
-        for _, q in ipairs(level.players or {}) do
-            if not q.dying and q.alive ~= false and not q:isInvulnerable() and (q.x - bx) ^ 2 + (q.y + 10 - by) ^ 2 < T.BROLLY_R ^ 2 then
-                Boss.strike(q, T.HIT_BODY, q.x < bx and -1 or 1, require('src/player/DamageSource').of(self, 'body'))
-            end
-        end
         if self:throwK() >= 1 then Sound.play('umbrellaClose'); self:toIdle() end
     elseif st == 'd_spin' then
         local n = T.RINGS[rage(self) and 2 or 1]

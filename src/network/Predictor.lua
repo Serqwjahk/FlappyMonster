@@ -59,7 +59,7 @@ function Predictor:_step(bits, silent, seq, h)
         if not silent then h.seen = require('src/world/entities/Entities').rememberMovers(self.level, pa.x, h.seen) end
         self.level.viewer = pa
     end
-    pa.resim, pa.stepSeq, pa.stepH = silent or nil, seq, h     -- (h.grab: lo que lo agarró en ese tick — PlayerFlight —)
+    pa.resim, pa.stepSeq, pa.stepH = silent or nil, seq, h     -- (stepSeq: también la entrada de un jefe, BossZones.frozenAt; h.grab: lo que lo agarró en ese tick — PlayerFlight —)
     Protocol.decodeInput(bits, self.inputStub.state)
     self.pa.reading = self.inputStub.state.reading or nil     -- (como el servidor: server/srv/sim.lua)
     Input = self.inputStub

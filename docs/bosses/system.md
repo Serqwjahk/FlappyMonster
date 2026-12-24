@@ -50,7 +50,8 @@ only seeds `love.math`, so every launch repeated the same "random" choices; the 
 `difficulty_rules` (`azar`). Every attack is telegraphed; one clear vulnerable window (stomp 1, ground
 pound 2, ONE HIT PER KNOCKOUT, enforced by `Boss:damage` for the `OPENINGS` states: `inv` covers the rest of the window, harness `giantscorpion_rules` `un_golpe` checks every boss); outside it, landing on the boss bounces you off sideways; damage to players goes
 through `Boss.withPlayer` / `Boss.strike`; everything drawn derives from `state + deadTimer + x, y + netPackExtra`.
-Online, levels with bosses are Race-only.
+Online, Adventure levels with bosses are Race-only, and Flappy boss stages are played in mode `flight`, both as **Co-op** (variant `boss`): one
+boss for everybody, more life per player, and everyone who reaches the goal wins.
 
 **Harnesses:** `boss_sim`, `boss_intro`, `boss_frames`, `sp_boss` (`DIFF=xtra`, `MOBILE=1`, `RETRY=level`),
 `online_boss`, plus one `<boss>_rules` per boss; test arenas in `tools/levelgen/arenas/`.

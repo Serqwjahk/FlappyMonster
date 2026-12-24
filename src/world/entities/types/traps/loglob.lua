@@ -9,6 +9,7 @@ local Chute   = require('src/world/entities/types/traps/logchute').class
 
 local Log = Entity.extend(Dropper, { debugColor = { 0.7, 0.5, 0.3 } })
 Log.WARN_T = 0.8
+Log.wantsLevel = true                            -- (su marca va sobre la superficie: también en el cliente en línea)
 Log.HW, Log.HH = Chute.HW, Chute.HH
 Log.UP = 0.55                                    -- s hasta perderse por arriba
 Log.TOP = 18                                     -- px: la altura a la que asoma

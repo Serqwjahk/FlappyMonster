@@ -48,7 +48,7 @@ local function initRoomSim(room)
 
     -- Zonas de jefe (world/BossZones.lua): el servidor decide cuándo empieza
     -- y termina cada pelea; los clientes reciben el estado en cada snapshot
-    sim.bossCtl = S.BossZones.newController(level, sim.enemies)
+    sim.bossCtl = S.BossZones.newController(level, sim.enemies, level.flappy and S.BossZones.LEAD or nil)
 
     -- Estado de la ronda para el modo de juego (ver src/world/modes/)
     sim.match = { players = sim.playerSims, enemies = sim.enemies, time = 0, data = {}, level = level,
@@ -456,7 +456,9 @@ local function makeSimHooks(room, sim)
                 sim.testDmgT = 0
                 for _, e in ipairs(sim.enemies) do
                     local ev = e.eventRef
-                    if ev then                                 -- (evento: acaba el turno del que pelea, sea cual sea su ventana)
+                    if sim.level.flappy then                   -- (los jefes Flappy: con su ventana)
+                        if e.def and e.def.boss then require('tools/tests/lib/boss_open').turn(e) end
+                    elseif ev then                                 -- (evento: acaba el turno del que pelea, sea cual sea su ventana)
                         if not e.eventFrozen and e:isActive() and ev:isTurnOf(e) then ev:crabDown(e) end
                     elseif e.def and e.def.boss and e.state ~= 'parts'
                        and not (e.hall and (e.hall.t or 0) < 2.5) then e:damage(1, 'stomp') end

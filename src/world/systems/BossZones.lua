@@ -164,10 +164,14 @@ end
 local Controller = {}
 Controller.__index = Controller
 
-function BossZones.newController(level, entities)
+-- `lead` (s, solo el servidor en etapas Flappy): congelar para la entrada y soltar al acabarla se ANUNCIA con ese adelanto. A cada jugador
+-- se le fija UNA vez en qué input suyo le toca (z.pins[pa]; netPin, en su foto): el servidor y su predicción lo hacen en ese mismo paso,
+-- lea el servidor los inputs como los lea. Volando, enterarse una ida y vuelta tarde movía al jugador 30-70 px (docs: netcode.md)
+BossZones.LEAD = 0.35
+function BossZones.newController(level, entities, lead)
     BossZones.link(level, entities)
     return setmetatable({
-        level = level,
+        level = level, lead = lead,
         safe  = setmetatable({}, { __mode = 'k' }),   -- [pa] = {x, y} último suelo dentro
         wasDying = setmetatable({}, { __mode = 'k' }),
     }, Controller)
@@ -206,6 +210,8 @@ function Controller:update(dt)
         if pa.alive ~= false then players[#players+1] = pa end
     end
     for _, z in ipairs(self.level.bossZones or NONE) do
+        if z.switchT then z.switchT = z.switchT > -1 and z.switchT - dt or nil end
+        if not z.switchT then z.pins = nil end
         if z.event then
             -- (de evento: cuántos hay dentro, para el director; los estados los pone él)
             local inside = 0
@@ -247,6 +253,7 @@ function Controller:update(dt)
                     if intro then
                         -- Entrada del jefe: congelados, sin música, hasta que acabe
                         z.state = 'intro'
+                        self:announce(z, players)
                         self:purge(z)
                         for _, b in ipairs(z.bosses) do
                             if b.startIntro then b:startIntro(self.level, players, z) end
@@ -263,7 +270,7 @@ function Controller:update(dt)
                 for _, b in ipairs(z.bosses) do
                     if b.introDone and not b:introDone() then done = false end
                 end
-                if done then self:beginFight(z, players, events) end
+                if done then self:beginFight(z, players, events); self:announce(z, players) end
             elseif z.state == 'fight' then
                 local any = false
                 for _, b in ipairs(z.bosses) do if bossAlive(b) then any = true end end
@@ -313,6 +320,14 @@ function Controller:purge(z)
     end
 end
 
+-- (lo que cambia ahora se le aplica a cada uno `lead` s después, en un input ya decidido)
+function Controller:announce(z, players)
+    z.switchT, z.pins = self.lead, nil
+    if not self.lead then return end
+    z.pins = {}
+    for _, pa in ipairs(players) do if pa.stepSeq then z.pins[pa] = pa.stepSeq + math.ceil(self.lead * 60) end end
+end
+
 function Controller:beginFight(z, players, events)
     if z.state ~= 'intro' then self:purge(z) end
     z.state, z.fought = 'fight', true
@@ -325,10 +340,14 @@ function Controller:beginFight(z, players, events)
     events[#events+1] = { type = 'boss_start', zone = z.id }
 end
 
--- ¿Está congelado quien está en (x, y)? (entrada del jefe de su zona)
-function BossZones.frozenAt(level, x, y)
+-- ¿Está congelado quien está en (x, y)? (entrada del jefe de su zona; `pa` = quién, para saber por qué input suyo va)
+function BossZones.frozenAt(level, x, y, pa)
     for _, z in ipairs(level.bossZones or {}) do
-        if z.state == 'intro' and contains(z, x, y) then return true end
+        -- (con adelanto, `ahead` = este paso aún es de antes del cambio: BossZones.LEAD; se sabe por el número de su input)
+        local ahead = (z.switchT or 0) > 0
+        local pin = pa and (z.pins and z.pins[pa] or z.switchSeq)
+        if pin and pa.stepSeq then ahead = pa.stepSeq <= pin end
+        if (z.state == 'intro' and not ahead or z.state == 'fight' and ahead) and contains(z, x, y) then return true end
         -- (un jefe puede pararlo también: el duelo de ritmo del Cangrejo Groove)
         if z.state == 'fight' and contains(z, x, y) then
             for _, b in ipairs(z.bosses or {}) do
@@ -471,7 +490,13 @@ function BossZones.netPack(level)
     return out
 end
 
-function BossZones.netApply(level, list)
+-- En qué input de `pa` cae lo anunciado (va solo en SU foto; nil = nada pendiente)
+function BossZones.netPin(level, pa)
+    for _, z in ipairs(level.bossZones or {}) do if z.pins and z.pins[pa] then return z.pins[pa] end end
+end
+
+-- `pin` = lo de netPin
+function BossZones.netApply(level, list, pin)
     if type(list) ~= 'table' then return end
     for i, z in ipairs(level.bossZones or {}) do
         local d = list[i]
@@ -480,6 +505,7 @@ function BossZones.netApply(level, list)
             z.arrived = tonumber(d[2]) or 0
             z.needed  = tonumber(d[3]) or 0
             z.phase   = tonumber(d[4]) or 1
+            z.switchSeq = tonumber(pin)
             if z.state == 'fight' then z.fought = true end
         end
     end

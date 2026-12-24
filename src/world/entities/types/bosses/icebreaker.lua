@@ -314,22 +314,10 @@ function IB:rollStart(r)
 end
 
 function IB:harmful() return self:isActive() and self.state ~= 'dazzled' and self.state ~= 'recover' end
-function IB:hurtPlayers(level)
-    if not self:harmful() then return end
-    local boxes = self:contactBoxes()
-    for _, pa in ipairs(level.players or {}) do
-        if not pa.dying and pa.alive ~= false and not pa:isInvulnerable() then
-            local ob = pa:getOuterBounds()
-            for _, b in ipairs(boxes) do
-                if Boss.overlap(ob, b) then
-                    local src = require('src/player/DamageSource').of(self, 'body')
-                    if self.state == 'ram' then Boss.strike(pa, T.HIT_RAM, self:face(), src)
-                    else Boss.strike(pa, T.HIT_BODY, pa.x < self.x and -1 or 1, src) end
-                    break
-                end
-            end
-        end
-    end
+function IB:strikeFor(pa)
+    if not self:harmful() or not self:boxTouched(pa:getOuterBounds()) then return nil end
+    if self.state == 'ram' then return T.HIT_RAM, self:face(), 'body' end
+    return T.HIT_BODY, pa.x < self.x and -1 or 1, 'body'
 end
 -- Navegando deprisa rompe el hielo por delante
 function IB:crackIce()

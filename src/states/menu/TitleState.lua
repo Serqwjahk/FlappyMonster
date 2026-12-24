@@ -5,11 +5,11 @@
 --     una a una y luego se mecen en ola;
 --     "Presiona ENTER" parpadea debajo.
 --   · Al pulsar, el logo SUBE y entran los botones desde abajo, uno detrás de otro: CONTINUAR (solo si hay una
---     partida de la historia: la última que se jugó), FLAPPY, AVENTURA y CONFIGURACIÓN. Atrás = vuelta al título.
+--     partida: la última que se jugó), FLAPPY, AVENTURA y ONLINE (y el engranaje de la esquina). Atrás = vuelta al título.
 --   · Al elegir, los botones y el logo SALEN y se pasa a la pantalla siguiente (que entra sobre el mismo fondo);
 --     CONTINUAR va directamente al mapa de la historia con la transición de bloques (src/ui/menu/Transition).
 -- Dos nombres de estado: `title` (empieza en el título) y `main_menu` (empieza con los botones; a él vuelven las
--- demás pantallas: args.select = el id del botón que queda elegido: 'classic' (FLAPPY), 'adventure', 'settings').
+-- demás pantallas: args.select = el id del botón que queda elegido: 'classic' (FLAPPY), 'adventure', 'online', 'settings').
 local BaseState  = require 'src/core/BaseState'
 local L          = require 'src/core/Lang'
 local CornerButtons = require 'src/ui/CornerButtons'
@@ -52,7 +52,7 @@ function TitleState:enter(args)
     self.logoUp = self.menu and 1 or 0            -- 0 = logo en el centro (título), 1 = arriba (menú)
     self.dropped = self.menu                      -- (en el menú directo no vuelven a caer las letras)
     self.logoSlide = self.menu                    -- (… sino que el logo entra desde arriba)
-    self.anim = MenuAnim.new({ n = 6 })
+    self.anim = MenuAnim.new({ n = 7 })
     self:_buildList(args.select)
     Sound.playMusic('menus')
 end
@@ -78,6 +78,10 @@ function TitleState:_buildList(select)
         items[#items + 1] = { text = 'menu.adventure', color = 'green', desc = 'menu.desc_adventure', id = 'adventure',
                               go = function() self:_leave('adv_mode_select') end }
     end
+    -- ONLINE, el tercero (el usuario, 2026-12-24): estaba dentro de Aventura, y con ella bloqueada no se podía entrar. No
+    -- lleva candado: dentro, lo bloqueado es solo AVENTURA (src/states/online/OnlineGameState.lua)
+    items[#items + 1] = { text = 'menu.online', color = 'purple', desc = 'menu.desc_online', id = 'online',
+                          go = function() self:_leave('online_login') end }
     -- (CONFIGURACIÓN ya no es un botón de la lista: es el ENGRANAJE de la esquina — docs/design/settings-menu-rework.md —)
     -- `select` = id del botón elegido al volver de otra pantalla (sin él, el primero: CONTINUAR si está); 'settings' =
     -- el engranaje
@@ -90,7 +94,7 @@ end
 -- Abrir el menú (del título) y volver al título (del menú)
 function TitleState:_open()
     self.menu, self.logoSlide, self.dropped = true, false, true
-    self.anim = MenuAnim.new({ n = 6 })
+    self.anim = MenuAnim.new({ n = 7 })
     self.list.anim = self.anim
     self.anim.t = -0.12                           -- (los botones esperan a que el logo empiece a subir)
     Sound.play('select', 1.2)
@@ -100,7 +104,7 @@ function TitleState:_close()
     self.logoSlide = false
     self.anim:leave(function()
         self.menu = false
-        self.anim = MenuAnim.new({ n = 6 })
+        self.anim = MenuAnim.new({ n = 7 })
         self.list.anim = self.anim
     end, #self.list.items + 1)
     Sound.play('select', 0.85)

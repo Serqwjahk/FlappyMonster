@@ -1,5 +1,5 @@
 -- src/states/menu/AdventureModeSelectState.lua
--- Menú intermedio: TUTORIAL (0.5.190), HISTORIA (un jugador) u ONLINE (multijugador). (JUEGO LIBRE salió de aquí el 2026-11-07: está en
+-- Menú intermedio: TUTORIAL (0.5.190) o HISTORIA. (ONLINE salió al menú principal en 0.6.55: src/states/menu/TitleState.lua; JUEGO LIBRE salió de aquí el 2026-11-07: está en
 -- el menú de depuración — DebugMenuState —.)
 -- Se muestra al elegir Aventura en el menú principal. Como todas las pantallas de menú (docs/architecture/menus.md): sobre
 -- el fondo vivo (MenuScene), rótulo arriba, botones de colores que entran y salen escalonados (MenuList, MenuAnim)
@@ -24,7 +24,6 @@ function AdventureModeSelectState:enter(args)
         { text = 'adv.tutorial', color = 'green', desc = 'adv.desc_tutorial',
           go = function() TutorialOffer.markOffered(); self:_leave('adventure', { level = TutorialOffer.LEVEL, returnTo = 'adv_mode_select' }) end },
         { text = 'adv.story',  color = 'yellow', desc = 'adv.desc_story',  go = go('story_slots') },
-        { text = 'adv.online', color = 'purple', desc = 'adv.desc_online', go = go('online_login') },
     } })
     Sound.playMusic('menus')
 end

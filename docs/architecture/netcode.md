@@ -198,6 +198,18 @@ player 42-71 px, smoothed. Seen at the end of the cage gallery in `tundra_2` (co
 of the runs of that stretch alone, because `FlappyPilot` flaps exactly when the ceiling ends. Not fixed: it is a tie, and
 no tolerance would settle it on both sides.
 
+### Bosses (0.6.55)
+
+| What | How |
+|---|---|
+| Touching the machine | each boss only says what blow it gives, `strikeFor(pa)`; `EvilMachine:hurtPlayers` asks it through `Seen`, for each player as that player saw it. Explosions are judged in the present, as in Adventure |
+| The entrance freezes everybody, its end lets them go | announced `BossZones.LEAD` (0.35 s) ahead. The server fixes ONCE, for each player, on which of their inputs it happens (`z.pins`, sent as `bq`), and both sides do it on that input (`BossZones.frozenAt`). Before this, both moments moved the player 30-70 px in every fight. Rejected: sending the ticks left and adding them to the last confirmed input; the server reads 0, 1 or 2 inputs per tick, so the step moved from one snapshot to the next and a flap right there jumped 55 px down and 55 back (test `jefe_paso`). Only on the server and only in Flappy levels: single player freezes at once, as always |
+| Help (charges, food) | a copy per player. It goes when everybody flying has taken it, or `SHARE_T` (6 s) after the first; then it can come out again. The client forgets it had taken it when it sees it go |
+
+Measured with 2 and 8 real clients (60 and 40 ms each way; 2 % loss with 2), also with nine fights at once loading the computer: the six
+fights finished every time; corrections in flight under 24 px outside hits and gas; hits up to 141 px. Still open: a gas bubble breaking
+in the swamp (the server decides when) moved the player up to 56 px (the test allows 64: `gas_tope`).
+
 Still jumps: a hit (the server decides it, as in Adventure), and a branch's snow when another player takes it one step earlier.
 
 ## Entities near each player (and the flickering boss walls)
@@ -323,6 +335,7 @@ v194: new types `pinechopper`, `loglob` (the Taiga's boss) and a netPack for eve
 v195: new types `icespike`, `frostjet`, `iceshot`, `searchlight`, `whiteout`, `lightcrystal`, `snowlob`, `icebreaker` (the Tundra) and the damage cause `cold` (Flappy only) (0.6.41).
 v196: new types `swell`, `quarry`, `leapfish`, `waterspout`, `cannonball`, `gunboat`, `armatoste` (the Ocean) and the power-ups `racket` and `float` (Flappy only) (0.6.44).
 v198: Flappy levels over the network: input bit `IN_SPECIAL_P`, own-state field 52 (the flight), events `burst` / `burst_end`, pickup event `own`, `game_init.got` (0.6.52).
+v201: Flappy bosses online: `bq` in the snapshot (the input on which the boss entrance freezes or releases that player), new packed fields in `armatoste`, `swampsucker` and `swampspit`; `bosses` and `bossTypes` in `level_catalog` (0.6.55).
 v200: Flappy rooms: `game` in `create_room`, `get_rooms` and `room_update`; mode `flight` (`finish.clean`, `finish.grace`, `hits` and `cages` in `round_end`) (0.6.54).
 v199: hazards of the Flappy levels: new packed fields in `gunboat`, `gasbubble`, `sandfall`, `searchlight` and `netshot`; player flags `PF_SNOW`, `PF_RESIN`, `PF_RESIN_L` (0.6.53).
 v197: new types `exitgate` and `junklob`; `armatoste` packs 8 more numbers (its duel) (0.6.45).

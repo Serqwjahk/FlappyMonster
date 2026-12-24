@@ -14,6 +14,7 @@
 --   redes       avisa y dispara 2 o 3 a tu altura; moviéndote siempre hacia el mismo lado se esquivan; quieto, −1
 --   troncos     caen donde dicen sus marcas, uno encima de ti, y al lado siempre hay un hueco; él no se para
 --   vendaval    fase 2: empuja hacia abajo y lejos de él, menos de lo que se vuela; con balas
+--   turnos      con varios (en línea), cada ataque del duelo va a por otro y lo mantiene; uno caído no cuenta; uno solo, siempre él
 --   duelo       sin vida no muere: máquina a la cantera, silencio, y vuelve él con otra barra y otra música; nadie le hace daño mientras
 --   paragolpe   en el duelo la ráfaga da en el paraguas; mareado, le quita vida
 --   peloteo     te devuelve la bomba (1 vez; con media vida, 2), más rápida; la siguiente lo marea sin quitarle vida; en cada dificultad se puede
@@ -585,6 +586,42 @@ function cases.vendaval()
     end
 end
 
+-- EN LÍNEA: con varios, cada ataque del duelo va a por otro; lo mantiene hasta acabar el ataque; quien cae deja de contar
+function cases.turnos()
+    local level, es, boss, pa, ctrl = fight(nil)
+    duel(level, es, boss, pa)
+    local p2, p3 = player(level, 13 * T, 6 * T, 0), player(level, 20 * T, 4 * T, 0)
+    local all = { pa, p2, p3 }
+    local names = { [pa] = 'a', [p2] = 'b', [p3] = 'c' }
+    local function hold() for i, q in ipairs(all) do q.x, q.y, q.vy, q.invT, q.hp = (10 + 2 * i) * T, (3 + i) * T, 0, 999, 3 end end
+    local got, last, steady, foe = {}, 'd_idle', true, nil
+    local function watch(n)
+        return function()
+            if boss.state ~= last then
+                if last == 'd_idle' and boss.state:match('^d_') then foe = boss.foe; got[#got + 1] = names[foe] or '?' end
+                last = boss.state
+            end
+            if boss.state ~= 'd_idle' and foe and boss.foe ~= foe then steady = false end
+            return #got >= n and boss.state == 'd_idle'
+        end
+    end
+    boss.holdT = 0
+    run(level, es, 90, watch(6), ctrl, hold)
+    local s = table.concat(got)
+    local each = s:sub(1, 3)
+    check('turnos', #s >= 6 and each:find('a') and each:find('b') and each:find('c') and s:sub(4, 6) == each and steady, ('a por: %s (cada uno una vez y vuelta a empezar); el mismo todo el ataque=%s'):format(s, tostring(steady)))
+    p2.dying = true
+    got = {}
+    boss.holdT = 0
+    run(level, es, 60, watch(4), ctrl, hold)
+    s = table.concat(got)
+    check('turnos', #s >= 4 and not s:find('b') and s:find('a') and s:find('c') and not s:find('aa') and not s:find('cc'), 'uno caído: ' .. s)
+    level.players = { pa }
+    got = {}
+    boss.holdT = 0
+    run(level, es, 30, watch(2), ctrl, hold)
+    check('turnos', boss:duelTarget(level) == pa, 'uno solo: siempre él')
+end
 function cases.duelo()
     local level, es, boss, pa, ctrl, z = fight(nil)
     attack(boss, 1, 'volley')
@@ -935,7 +972,7 @@ function cases.pelea()
     Difficulty.bind(nil)
 end
 
-local ORDER = { 'vida', 'chapa', 'bomba', 'ocasion', 'ventana', 'raqueta', 'salva', 'carga', 'aspira', 'foco', 'fases', 'redes', 'troncos', 'vendaval', 'duelo', 'paragolpe', 'peloteo', 'estocada', 'lanzado', 'marca', 'caras', 'contacto', 'entrada', 'derrota',
+local ORDER = { 'vida', 'chapa', 'bomba', 'ocasion', 'ventana', 'raqueta', 'salva', 'carga', 'aspira', 'foco', 'fases', 'redes', 'troncos', 'vendaval', 'turnos', 'duelo', 'paragolpe', 'peloteo', 'estocada', 'lanzado', 'marca', 'caras', 'contacto', 'entrada', 'derrota',
                 'paquete', 'risa', 'etapa_jefe', 'pelea' }
 function love.load()
     local only = os.getenv('CASE')

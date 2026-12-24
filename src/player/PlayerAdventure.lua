@@ -482,7 +482,7 @@ function PlayerAdventure:update(dt, level)
     require('src/world/systems/StompChain').update(self)          -- (la racha de pisotones: en el suelo o el agua, se corta)
     self.peaceful = level ~= nil and level.peaceful == true          -- (nivel de enemigos inofensivos)
     self.flight = level ~= nil and level.flappy == true              -- (nivel Flappy: vuela — PlayerFlight.lua —)
-    self.frozen = level ~= nil and level.frozenAt ~= nil and not self.dying and level:frozenAt(self.x, self.y)
+    self.frozen = level ~= nil and level.frozenAt ~= nil and not self.dying and level:frozenAt(self.x, self.y, self)
     -- (`forceFrozen`: lo pone quien lleva la partida cuando ya ha terminado — el bonus contra el bot —: sin control
     -- e invulnerable, como en la entrada de un jefe)
     -- (`reading`: viendo una minicinemática con el mundo en marcha — src/ui/Showcase.lua —: sin control, como en la

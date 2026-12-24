@@ -22,6 +22,7 @@ local Boss       = require 'src/world/entities/base/Boss'
 local Explosions = require 'src/world/systems/Explosions'
 local Shimmer    = require 'src/fx/Shimmer'
 local Sight      = require 'src/fx/Sight'
+local Seen       = require 'src/world/systems/Seen'
 
 local GlowBomb = Entity.extend(Entity, { debugColor = { 1, 0.7, 0.2 },
     hitbox = { outerW = 0.8, outerH = 0.7, innerW = 0.6, innerH = 0.5 } })
@@ -140,6 +141,7 @@ local function solidAt(level, x, y, bottom)
 end
 local overlap = Boss.overlap
 
+local function meets(self, pa) return overlap(self:getOuterBounds(), pa:getOuterBounds()) end
 function GlowBomb:updateCustom(dt, level)
     local st = self.state
     if st == 'exploding' then
@@ -159,11 +161,10 @@ function GlowBomb:updateCustom(dt, level)
             or (self.vy < 0 and self.y - hh > 0 and solidAt(level, self.x, self.y - hh))   -- (por encima del nivel: cielo)
             or (self.vx ~= 0 and solidAt(level, self.x + (self.vx > 0 and hw or -hw), self.y))
         if not hit then
-            local b = self:getOuterBounds()
             for _, pa in ipairs(level.players or {}) do
                 -- (subiendo y volando: es la devolución, no el choque; lo decide Interactions.run con este mismo criterio)
                 if not pa.dying and pa.alive ~= false and (self.fake or not (pa.flight and (pa.vy or 0) < 0))
-                   and overlap(b, pa:getOuterBounds()) then
+                   and Seen.by(level, pa, self, meets, pa) then       -- (donde ese jugador la veía)
                     -- (el PARAGUAS: rebota en él y lo cierra, una vez; recién rebotada no explota)
                     if (self.offT or 0) > 0 then
                     elseif not self.fake and pa.umbrellaSheds and pa:umbrellaSheds(self.y) then

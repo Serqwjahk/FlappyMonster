@@ -357,24 +357,11 @@ function PC:rollStart(r)
 end
 
 function PC:harmful() return self:isActive() and self.state ~= 'jam' and self.state ~= 'shake' end
-function PC:hurtPlayers(level)
-    if not self:harmful() then return end
-    local boxes = self:contactBoxes()
-    for _, pa in ipairs(level.players or {}) do
-        if not pa.dying and pa.alive ~= false and not pa:isInvulnerable() then
-            local ob = pa:getOuterBounds()
-            for i, b in ipairs(boxes) do
-                if Boss.overlap(ob, b) then
-                    local src = require('src/player/DamageSource').of(self, 'body')
-                    if i == 1 then
-                        Boss.strike(pa, T.HIT_SAW, self:face(), src)
-                        Sound.play('sawCut')
-                    else Boss.strike(pa, T.HIT_BODY, pa.x < self.x and -1 or 1, src) end
-                    break
-                end
-            end
-        end
-    end
+function PC:strikeFor(pa)
+    if not self:harmful() then return nil end
+    local i = self:boxTouched(pa:getOuterBounds())
+    if i == 1 then return T.HIT_SAW, self:face(), 'body', 'sawCut' end
+    if i then return T.HIT_BODY, pa.x < self.x and -1 or 1, 'body' end
 end
 function PC:footsteps()
     if math.abs(self.x - self.stepX) >= T.STEP then self.stepX = self.x; Sound.play('stiltStep') end

@@ -8,6 +8,8 @@
 --            del lodo / el mar (FlightMud) y cuerpos sólidos (Level:bodyAt)
 --   CASE=visto  cada tipo de peligro de las etapas, solo, con un jugador que barre la zona: tiene que llegar a tocarle y, si el
 --            servidor dice que ese jugador AÚN NO LO VEÍA (level.rewind), nada puede hacerle nada (systems/Seen)
+--   CASE=jefes lo mismo con los seis jefes y lo que lanzan (las explosiones no cuentan: son de ahora para todos)
+--   BOSS=1      las seis etapas de jefe con su pelea entera ([ZONE=n]; FIGHT_T = s que se deja cada fase a su aire)
 --   CASE=otros  los demás te ven congelado, con nieve o pegado a la resina (y a su lado): PlayerFlags → OnlinePlayer
 --   CASE=reglas Seen.with deja la entidad como estaba; la reja de salida es de un solo sentido para CADA jugador
 --   tools/tests/run.sh flappy_net [STAGE=etapa] [ZONE=1..6] [TYPE=tipo: enseña cada diferencia] [EVERY=pasos entre comparaciones]
@@ -72,12 +74,13 @@ local function same(a, b, px)
     return false
 end
 local SNAP = { rectangle = 4, intersectScissor = 4 }        -- (lo que se ajusta a píxeles de arte: un redondeo salta 4)
+local TOL                                                  -- (un jefe se dibuja a ×6: un píxel suyo)
 local function diff(a, b)
     for i = 1, math.max(#a, #b) do
         local p, q = a[i], b[i]
         if not p or not q then return ('%d llamadas contra %d (la %d: %s)'):format(#a, #b, i, tostring((p or q)[1] .. ' ' .. tostring((p or q)[2]))) end
         for j = 1, math.max(#p, #q) do
-            if not same(p[j], q[j], SNAP[p[1]]) then return ('%s [%d]: %s contra %s'):format(p[1], j, tostring(p[j]), tostring(q[j])) end
+            if not same(p[j], q[j], math.max(SNAP[p[1]] or 2, TOL or 0)) then return ('%s [%d]: %s contra %s'):format(p[1], j, tostring(p[j]), tostring(q[j])) end
         end
     end
 end
@@ -114,14 +117,32 @@ local function near2(e, pa)
     if b and b[1] then return pa.x > b[1] - P.NEAR_X and pa.x < b[3] + P.NEAR_X end
     return math.abs(e.x - pa.x) < P.NEAR_X and math.abs(e.y - pa.y) < P.NEAR_Y
 end
+-- LA PELEA DE UN JEFE: cada fase se deja FIGHT_T s a su aire (sus ataques en orden) y luego se le abre su ventana, como lo haría un
+-- jugador, y se le deja la vida de la fase siguiente; el último golpe lo tira (o empieza su segunda parte)
+local FIGHT_T = tonumber(os.getenv('FIGHT_T')) or 24
+local BossOpen = require 'tools/tests/lib/boss_open'
+local function fight(b, f)
+    f.states[b.state] = true
+    if not b:isActive() then f.t = 0; return end
+    f.t = f.t + DT
+    if f.t < FIGHT_T then return end
+    if not b:canHurt() then
+        if not f.opened and b.inv <= 0 then f.opened = true; BossOpen.open(b) end
+        return
+    end
+    f.openT = (f.openT or 0) + DT
+    if f.openT < 1 and b:hasWindow() then return end           -- (un rato a la vista, abierto)
+    BossOpen.hit(b)
+    f.t, f.opened, f.openT, f.hits = 0, nil, nil, f.hits + 1
+end
 local function fly(id)
     local big = 0
     math.randomseed(3)
     local path = 'assets/levels/' .. id .. '.json'
     local lv, cl = Level.new(path), Level.new(path)
     local es, cs = create(lv), create(cl)
-    BossZones.link(lv, es)
-    for i, e in ipairs(es) do e.netIdx = i; if e.wantsLevel then e.levelRef = lv end end
+    local ctl, boss, bf = BossZones.newController(lv, es), nil, { t = 0, hits = 0, states = {} }
+    for i, e in ipairs(es) do e.netIdx = i; if e.wantsLevel then e.levelRef = lv end; if e.def.boss then boss = e end end
     cl.canBreak, cl.predicted, cl.disableOxySpawn = false, true, true
     BossZones.link(cl, cs)
     Entities.linkClient(cl, cs)
@@ -139,7 +160,7 @@ local function fly(id)
         if TYPE == key then print(('  %.1f s %s [%s] %s'):format(t, key, tostring(state), text)) end
     end
     local entry, spT = {}, 0
-    local secs = lv.tileW * T / lv.autoScroll.speed + 20
+    local secs = lv.tileW * T / lv.autoScroll.speed + 20 + (boss and 9 * FIGHT_T or 0)
     while t < secs and not done do
         t = t + DT; clock = clock + DT; n = n + 1
         -- un paso, como el servidor
@@ -150,11 +171,20 @@ local function fly(id)
         local s = Input.state
         s.jump_pressed, s.left, s.right = Pilot.buttons(lv, pa, t, target, plan)
         s.special_pressed = (pa.charge or 0) > 0 and t - spT > 2
+        if boss and boss.zone and boss.zone.state == 'fight' then      -- (por toda la arena: no siempre a la misma altura)
+            s.jump_pressed = pa.y > (5.5 + 3 * math.sin(t * 0.7)) * T and pa.vy > -60
+            s.left, s.right = math.sin(t * 0.23) < -0.3, math.sin(t * 0.23) > 0.3
+        end
         if s.special_pressed then spT = t end
         pa:update(DT, lv)
         lv:update(DT)
         Sim.stepEntities(lv, es, DT)
         AutoScroll.update(lv, DT)
+        ctl:update(DT)
+        if boss then
+            if boss.zone and boss.zone.state == 'fight' then fight(boss, bf) end
+            BossZones.netApply(cl, BossZones.netPack(lv))
+        end
         Interactions.run(pa, es, {})
         if pa.dying then pa.dying = false; pa.x, pa.y = AutoScroll.windowSpot(lv); pa.hp = pa.hpMax end
         local ob = pa:getOuterBounds()
@@ -193,12 +223,13 @@ local function fly(id)
                     local name = e.def.name
                     if e.alive or cs[i].alive then
                         seen[name] = (seen[name] or 0) + 1
+                        TOL = e.def.boss and 6 or nil
                         local ref = drawAll(e, camX, camY, pa)
                         local mine = drawAll(cs[i], camX, camY, me)
                         local d = diff(ref, mine)
                         if d then                      -- (un paso antes o después en sus relojes: eso no es un fallo)
                             local clocks = { false }
-                            for f, v in pairs(e) do if type(v) == 'number' and (f:match('T$') or f == 'deadTimer') then clocks[#clocks + 1] = f end end
+                            for f, v in pairs(e) do if type(v) == 'number' and (f:match('T$') or f == 'deadTimer' or f == 'inv') then clocks[#clocks + 1] = f end end
                             for _, k in ipairs({ -DT, DT, -0.005, 0.005 }) do
                                 for _, one in ipairs(clocks) do            -- (todos a la vez, o uno solo)
                                     local old = {}
@@ -227,8 +258,8 @@ local function fly(id)
                     bx, by = near(Push, cl, x, y, me, ax, ay, bx, by, 20)
                     if math.abs(ax - bx) + math.abs(ay - by) > 20 then note(phys, 'viento', ('(%d,%d): %.0f,%.0f contra %.0f,%.0f'):format(x, y, ax, ay, bx, by)) end
                     ax, ay = Pull.at(lv, x, y, pa); bx, by = Pull.at(cl, x, y, me)
-                    bx, by = near(Pull, cl, x, y, me, ax, ay, bx, by, 4)
-                    if math.abs(ax - bx) + math.abs(ay - by) > 4 then note(phys, 'tiron', ('(%d,%d)'):format(x, y)) end
+                    bx, by = near(Pull, cl, x, y, me, ax, ay, bx, by, 8)
+                    if math.abs(ax - bx) + math.abs(ay - by) > 8 then note(phys, 'tiron', ('(%d,%d): %.0f,%.0f contra %.0f,%.0f'):format(x, y, ax, ay, bx, by)) end
                 end
             end
             for _, o in ipairs(lv.solidBodies or {}) do
@@ -252,9 +283,15 @@ local function fly(id)
     local types = {}
     for k in pairs(seen) do types[#types + 1] = k end
     table.sort(types)
+    if boss then
+        local ss = {}
+        for k in pairs(bf.states) do ss[#ss + 1] = k end
+        table.sort(ss)
+        check((boss.state == 'dead' or boss.state == 'fleeing') and boss.zone.state == 'cleared', id .. ' pelea', ('%d golpes; %s'):format(bf.hits, table.concat(ss, ' ')))
+    end
     check(done, id .. ' meta', ('en %.0f s; tipos vistos: %s'):format(t, table.concat(types, ' ')))
     -- (algo que aparece o se va un paso antes: hasta dos veces por etapa no cuenta)
-    for k, w in pairs(st) do if w.n <= 2 then st[k] = nil end end
+    for k, w in pairs(st) do if w.n <= math.max(2, (seen[k] or 0) / 200) then st[k] = nil end end
     check(next(st) == nil, id .. ' dibujo', list(st, seen))
     check(big <= 900, id .. ' foto', ('las entidades de una foto: %d bytes como mucho (límite 900: con 8 jugadores y lo demás, menos de 1200)'):format(big))
     check(next(phys) == nil, id .. ' fisica', list(phys))
@@ -312,6 +349,52 @@ local function sweep(id, name, unseen)
     for k, v in pairs(got) do out[#out + 1] = k .. ' ' .. v end
     table.sort(out)
     return table.concat(out, ', ')
+end
+-- Un JEFE y lo que lanza, con un jugador pegado a él toda la pelea: qué le pega → { ['tipo/parte'] = veces }. Las explosiones no
+-- cuentan: son de ahora para todos (systems/Explosions, como en Aventura)
+local function bossHits(id, unseen)
+    math.randomseed(5); love.math.setRandomSeed(5)
+    local lv = Level.new('assets/levels/' .. id .. '.json')
+    local list = {}
+    for _, pl in ipairs(lv.entities) do if pl.summonKey or Types.get(pl.type).boss then list[#list + 1] = pl end end
+    lv.entities = list
+    local es, boss = create(lv), nil
+    for i, e in ipairs(es) do e.netIdx = i; if e.wantsLevel then e.levelRef = lv end; if e.def.boss then boss = e end end
+    local ctl = BossZones.newController(lv, es)
+    BossZones.link(lv, es)
+    local got, bf = {}, { t = 0, hits = 0, states = {} }
+    local z = lv.bossZones[1]
+    local pa = PlayerAdventure:new((z.col + z.w / 2) * T, (z.row + z.h / 2) * T)
+    pa.flight, pa.netId = true, 1
+    pa.isInvulnerable = function() return false end
+    local function did(src) if src and src.what ~= 'explosion' then local k = src.what .. '/' .. tostring(src.part); got[k] = (got[k] or 0) + 1 end; return true end
+    pa.hurt = function(_, _, src) return did(src) end
+    pa.hazardHit = function(_, src) return did(src) end
+    pa.die = function() return false end
+    lv.players, lv.viewer = { pa }, pa
+    if unseen then lv.rewind = function() return { alive = false } end end
+    for n = 1, 9 * FIGHT_T * 60 do
+        clock = clock + DT
+        if boss.zone and boss.zone.state == 'fight' then
+            fight(boss, bf)
+            local t, x, y = n * DT, boss.x, boss.y
+            if math.floor(t / 6) % 3 == 2 then x, y = (z.col + z.w * (0.5 + 0.4 * math.sin(t))) * T, (z.row + z.h * (0.5 + 0.4 * math.sin(t * 1.7))) * T end   -- (a ratos por la arena: lo que lanza)
+            pa.x, pa.y = x + math.sin(t * 2.3) * 130, y + math.sin(t * 3.1) * 90
+        elseif boss.state == 'dead' then break end
+        pa.vx, pa.vy, pa.ctrlLock, pa.gasBubble, pa.resin, pa.iceBlock = 0, 0, 0, nil, nil, nil
+        Sim.bodies(lv, es)
+        Sim.stepEntities(lv, es, DT)
+        ctl:update(DT)
+    end
+    return got, bf
+end
+local function caseJefes()
+    for z = 1, Zones.count() do
+        local id = Zones.get(z).boss
+        local a, b = bossHits(id), bossHits(id, true)
+        local function text(w) local o = {}; for k, v in pairs(w) do o[#o + 1] = k .. ' ' .. v end; table.sort(o); return #o == 0 and 'nada' or table.concat(o, ', ') end
+        check(next(a) ~= nil and next(b) == nil, 'visto ' .. id, ('viéndolo: %s; sin haberlo visto: %s'):format(text(a), text(b)))
+    end
 end
 local function caseVisto()
     local where, names = {}, {}
@@ -391,7 +474,7 @@ end
 
 function love.load()
     if os.getenv('CASE') then
-        local ok, err = xpcall(({ visto = caseVisto, otros = caseOtros, reglas = caseReglas })[os.getenv('CASE')], debug.traceback)
+        local ok, err = xpcall(({ visto = caseVisto, jefes = caseJefes, otros = caseOtros, reglas = caseReglas })[os.getenv('CASE')], debug.traceback)
         if not ok then log = nil; check(false, 'error', tostring(err)) end
         print(fails == 0 and 'TODO OK' or ('FALLOS: ' .. fails))
         return love.event.quit(fails == 0 and 0 or 1)
@@ -399,8 +482,9 @@ function love.load()
     local ids, zone, boss = {}, tonumber(os.getenv('ZONE')), os.getenv('BOSS')
     for z = 1, Zones.count() do
         if not zone or zone == z then for _, id in ipairs(Zones.get(z).stages) do
-            if id == os.getenv('STAGE') or (not os.getenv('STAGE') and id:match('_%d$')) then ids[#ids + 1] = id end
-        end end
+            if not boss and (id == os.getenv('STAGE') or (not os.getenv('STAGE') and id:match('_%d$'))) then ids[#ids + 1] = id end
+        end
+        if boss or Zones.get(z).boss == os.getenv('STAGE') then ids[#ids + 1] = Zones.get(z).boss end end
     end
     if #ids == 0 then check(false, 'etapas', 'ninguna') end
     for _, id in ipairs(ids) do

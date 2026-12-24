@@ -5,6 +5,7 @@
 -- Cada jefe pone, en su clase:
 --   T            su tabla de números (aquí se usan LAUGH_AT, LAUGH_T, LAUGH_DEATH, HURT_T, ANGRY_T, FLEE_SPD)
 --   CABIN        lo que hace daño al tocarlo: cajas { x, y, w, h } en px de ARTE de su cuadro, mirando a la izquierda
+--   strikeFor(pa)  qué golpe le da a quien la toca (hurtPlayers, que llama en su updateBoss, hace el resto)
 --   ART          { cx, cy, s[, h] }: el centro del cuadro (px de arte), la escala y su alto (con él, markBox es el dibujo entero)
 --   PARTS        los trozos que se caen: { dx, dy, vx, vy, giro }
 --   HURT_STATES  estados en los que el piloto está MAREADO (sus ventanas, la derrota): ojos en espiral; REST_POSE su postura de siempre
@@ -12,6 +13,8 @@
 local Entity = require 'src/world/entities/base/Entity'
 local Boss   = require 'src/world/entities/base/Boss'
 local EvilMonster = require 'src/world/entities/base/EvilMonster'
+local DamageSource = require 'src/player/DamageSource'
+local Seen = require 'src/world/systems/Seen'
 
 local Machine = Entity.extend(Boss, {})
 Machine.HURT_STATES = { dying_hold = true }
@@ -127,6 +130,25 @@ function Machine:drawPilotAt(px, py, s, rest)
     else rest(px, py) end
 end
 
+-- ── Tocarla ───────────────────────────────────────────────────────────────────
+-- Cada máquina dice SOLO qué golpe le da a quien la toca: strikeFor(pa) → golpe, sentido, parte[, sonido], o nil. Se le pregunta tal como
+-- la veía cada jugador (systems/Seen: en línea va por detrás de lo que hay en el servidor)
+function Machine:strikeFor() return nil end
+function Machine:boxTouched(ob)                      -- qué caja de contactBoxes toca `ob` (su número), o nil
+    for i, b in ipairs(self:contactBoxes()) do if Boss.overlap(ob, b) then return i end end
+end
+function Machine:hurtPlayers(level)
+    for _, pa in ipairs(level.players or {}) do
+        if not pa.dying and pa.alive ~= false and not pa:isInvulnerable() then
+            local hit, dir, part, sound = Seen.by(level, pa, self, self.strikeFor, pa)
+            if hit then
+                Boss.strike(pa, hit, dir, DamageSource.of(self, part))
+                if sound then Sound.play(sound) end
+            end
+        end
+    end
+end
+
 -- ── La huida ──────────────────────────────────────────────────────────────────
 function Machine:onDeathFall()
     self.fleeX0, self.fleeY0 = math.floor(self.x), math.floor(self.y)
@@ -144,7 +166,7 @@ end
 -- Los trozos que se caen al huir (strip con un cuadro por trozo; giran a cuartos de vuelta)
 function Machine:drawFallingParts(parts, camX, camY)
     local t, s, P = self.deadTimer, self.ART.s, self.PART
-    if not self.fleeX0 or t > 2.5 then return end
+    if (self.fleeX0 or 0) == 0 or t > 2.5 then return end             -- (0: en línea, «todavía no huye»)
     for i, p in ipairs(self.PARTS) do
         local x = self.fleeX0 + p[1] + p[3] * t
         local y = self.fleeY0 + p[2] + p[4] * t + self.PART_G * t * t / 2

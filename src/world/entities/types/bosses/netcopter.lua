@@ -374,19 +374,12 @@ local function touches(ob, boxes)
     return false
 end
 
-function NC:hurtPlayers(level)
-    local claw, cabin = self:clawBox(), self:contactBoxes()
-    for _, pa in ipairs(level.players or {}) do
-        if not pa.dying and pa.alive ~= false and not pa:isInvulnerable() then
-            local ob = pa:getOuterBounds()
-            local f = self.facing or -1
-            if claw and overlap(ob, claw) then Boss.strike(pa, T.HIT_CLAW, f, require('src/player/DamageSource').of(self, 'claw'))
-            elseif touches(ob, cabin) then
-                if self.state == 'cross' then Boss.strike(pa, T.HIT_CROSS, pa.x < self.x and -1 or 1, require('src/player/DamageSource').of(self, 'dash'))
-                else Boss.strike(pa, T.HIT_BODY, f, require('src/player/DamageSource').of(self, 'body')) end
-            end
-        end
-    end
+function NC:strikeFor(pa)
+    local ob, claw, f = pa:getOuterBounds(), self:clawBox(), self.facing or -1
+    if claw and overlap(ob, claw) then return T.HIT_CLAW, f, 'claw' end
+    if not touches(ob, self:contactBoxes()) then return nil end
+    if self.state == 'cross' then return T.HIT_CROSS, pa.x < self.x and -1 or 1, 'dash' end
+    return T.HIT_BODY, f, 'body'
 end
 
 -- Los ruidos de la máquina viva: pedal, hélice y (fase 2) la fuga del globo. Cada uno con su reloj, para no sonar

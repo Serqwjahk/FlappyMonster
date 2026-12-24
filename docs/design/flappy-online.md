@@ -20,15 +20,17 @@ unbalanced", because time and points gave an S to everybody).
 ## What the player sees
 
 ```
-name ─► FLAPPY / ADVENTURE ─► ROOMS · DAILY CHALLENGE · RECORDS ─► room ─► stage ─► results
+main menu: ONLINE ─► name ─► FLAPPY / ADVENTURE ─► ROOMS · DAILY CHALLENGE · RECORDS ─► room ─► stage ─► results
 ```
 
 - **Decided:** the FLAPPY / ADVENTURE choice comes before the online menu's options. BACK returns to it.
 - Each game has its own room list, daily challenge and records. A room belongs to one game for as long as it exists.
 - In a Flappy room the host picks a stage from a list by zones (3 stages + the boss, six zones).
-- **Decided (project 2):** online needs Adventure unlocked; the host can only pick what the host has unlocked; guests
-  play whatever the host picks; the daily challenge is open to all. Adventure opens by finishing the Flappy campaign,
-  so in practice nearly every host has all 24 stages. The check is still made, on the Flappy saves.
+- **Changed by the user (2026-12-24):** ONLINE is the third button of the main menu and needs nothing unlocked; inside, ADVENTURE
+  keeps its lock until the Flappy campaign is finished.
+- **Decided (project 2):** the host can only pick what the host has unlocked; guests
+  play whatever the host picks; the daily challenge is open to all. The check is made on the Flappy saves:
+  a new player has only the first stage open to host, and can play any stage as a guest.
 
 ## How to compete: three approaches
 
@@ -107,7 +109,7 @@ Each step leaves the game playable and the battery green. Until step 3 nothing s
 | 1 ✓ | Button, own state, bursts, own copies; `valle_pilares_1` with real clients | new test `online_flappy`: 2 and 8 clients flown by `FlappyPilot`, with and without lag; count the corrections |
 | 2 ✓ | The entities, zone by zone, until the 18 stages work | the same test on every stage; `flappy_net` compares what single player and the online client draw for each entity, call by call (instead of captures judged by eye); snapshot size under 1200 bytes |
 | 3 ✓ | The mode, the choice, the stage list, HUD and results. **First version to play** | `online_menus`, and the user with a second person |
-| 4 | The 6 bosses in co-operative play, the duel with several players | `online_boss` on the six, with 1, 2 and 8 clients |
+| 4 ✓ | The 6 bosses in co-operative play, the duel with several players | `online_flappy WANT=boss` on the six, with 2 and 8 clients, and with one left alone; `flappy_net BOSS=1` and `CASE=jefes` |
 | 5 | Daily challenge and records; "Last one flying" if wanted | `online_menus` |
 
 **What tests cannot say:** how it feels with a real connection, and whether the points are fair between people. Both
@@ -143,3 +145,8 @@ gas bubble at 250 ms is about 2 px.
   screens: [menus](../architecture/menus.md#online-screens). Two decisions made while building, for the user to confirm: FLAPPY opens its room
   list directly until the daily challenge and records exist (step 5), and being the only one left flying does not win: the goal
   still has to be reached. The points are the proposal's, not tuned yet: that needs people playing.
+- 2026-12-24 (0.6.55): step 4 built (the user: "Si, empieza con los seis jefes en cooperativo"): [game-modes](../gameplay/game-modes.md#clean-flight-flappy-rooms),
+  [netcode](../architecture/netcode.md#bosses-0655), [the duel](../bosses/armatoste.md). The first charge taken in a fight would never have gone away
+  online, so no more help would have come: fixed. Not judged by people yet: how hard the bosses are with several players.
+- 2026-12-24 (0.6.55): the user: "creo que deberiamos poner el boton de online como tercera opcion entre Flappy y aventura […] De lo
+  contrario, si no desbloqueas el modo aventura actualmente no puedes acceder al online" → [menus](../architecture/menus.md#adventure-lock).

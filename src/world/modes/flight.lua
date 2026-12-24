@@ -5,6 +5,8 @@
 --   · abrir una jaula: CAGE para quien la abre (las motas, las cargas y las máquinas dan lo de siempre).
 -- Quien llega va delante de quien no; llegar primero no da nada. A igualdad de puntos, menos golpes; si siguen igual, la
 -- victoria es compartida. Acaba cuando ha llegado todo el que sigue volando o GRACE s después del primero.
+-- La etapa de un JEFE, en COOPERATIVO (variante `boss`, textos mode.flight.boss.*, como la Carrera): los mismos puntos, pero ganan
+-- todos los que llegan a la meta; quien se queda solo tiene que llegar igual.
 -- `hits` y `cages` de cada jugador van también en los resultados (server/srv/sim.lua buildResults).
 local L = require 'src/core/Lang'
 
@@ -32,18 +34,19 @@ return {
     color = { 1.0, 0.82, 0.3 }, button = 'yellow',
     lastStanding = false,                    -- (quedarse solo volando no basta: hay que llegar)
     GRACE = GRACE,
+    variant = function(info) return (info.bosses or 0) > 0 and 'boss' or nil end,
 
-    hudLine = function(md, _, me)
+    hudLine = function(md, v, me)
         if md.cd then
             local secs = md.cd / 100
             return L('mode.flight.hurry'), secs <= 5, string.format('%d.%d', math.floor(secs), math.floor(secs * 10) % 10)
         end
+        if v == 'boss' then return L('mode.flight.boss.together'), false end
         return L('mode.flight.clean', { n = md.c and md.c[me] or CLEAN }), false
     end,
     triggers = { 'finish' },
 
     requires = function(info)
-        if (info.bosses or 0) > 0 then return false, L('mode.why.boss_stage') end      -- (paso 4: en cooperativo)
         if (info.finish or 0) > 0 then return true end
         return false, L('mode.why.no_finish')
     end,
@@ -95,13 +98,17 @@ return {
         return out
     end,
 
-    rank = function(_, entries)
+    rank = function(m, entries)
         table.sort(entries, function(a, b)
             if a.finished ~= b.finished then return a.finished end
             if a.score ~= b.score then return a.score > b.score end
             if (a.hits or 0) ~= (b.hits or 0) then return (a.hits or 0) < (b.hits or 0) end
             return (a.order or 0) < (b.order or 0)
         end)
+        if #(m.level and m.level.bossZones or {}) > 0 then
+            for _, e in ipairs(entries) do e.winner = e.finished end
+            return
+        end
         local top, n = entries[1], 0
         if not (top and top.finished) then return end
         for _, e in ipairs(entries) do

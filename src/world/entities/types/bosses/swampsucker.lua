@@ -329,19 +329,12 @@ function SS:onDamaged(n, kind)
 end
 
 local overlap = Boss.overlap
-function SS:hurtPlayers(level)
-    local cabin = self:contactBoxes()
+function SS:strikeFor(pa)
+    local ob = pa:getOuterBounds()
     local nz = (self.state ~= 'choke') and self:nozzleBox() or nil
-    for _, pa in ipairs(level.players or {}) do
-        if not pa.dying and pa.alive ~= false and not pa:isInvulnerable() then
-            local ob = pa:getOuterBounds()
-            if nz and overlap(ob, nz) then
-                Boss.strike(pa, T.HIT_NOZZLE, self:face(), require('src/player/DamageSource').of(self, 'body'))
-            elseif overlap(ob, cabin[1]) or overlap(ob, cabin[2]) then
-                Boss.strike(pa, T.HIT_BODY, pa.x < self.x and -1 or 1, require('src/player/DamageSource').of(self, 'body'))
-            end
-        end
-    end
+    if nz and overlap(ob, nz) then return T.HIT_NOZZLE, self:face(), 'body' end
+    local i = self:boxTouched(ob)
+    if i == 1 or i == 2 then return T.HIT_BODY, pa.x < self.x and -1 or 1, 'body' end
 end
 
 -- El siguiente ataque: fase 1 siempre aspirar; fase 2, aspirar y soplar alternos (soplar solo tras aspirar)
@@ -495,7 +488,7 @@ end
 
 -- ── Red ───────────────────────────────────────────────────────────────────────
 function SS:netPackExtra()
-    return { math.floor((self.laughT or 0) * 100 + 0.5), math.floor(self.nx or self.x), math.floor(self.ny or self.y),
+    return { math.floor((self.laughT or 0) * 100 + 0.5), math.floor((self.nx or self.x) + 0.5), math.floor((self.ny or self.y) + 0.5),
              self.gas or 0, self:face(), self.fleeX0 or 0, self.fleeY0 or 0 }
 end
 function SS:netApplyExtra(a, b, f)
@@ -537,8 +530,9 @@ end
 -- La manguera: del collar al cuello de la boquilla, en curva (sale hacia delante y sube), trozos cada 3 px de arte
 function SS:drawHose(camX, camY, now)
     local f = self:face()
-    local cx, cy = self.x + f * (CX - COLLAR_X) * S, self.y + (COLLAR_Y - CY) * S
-    local ex, ey = self.nx - f * (NZ_NECK - NZ_MOUTH) * S, self.ny
+    local function r(v) return math.floor(v + 0.5) end         -- (a píxeles enteros, como viaja: si no, en línea le bailaban los trozos)
+    local cx, cy = r(self.x) + f * (CX - COLLAR_X) * S, r(self.y) + (COLLAR_Y - CY) * S
+    local ex, ey = r(self.nx) - f * (NZ_NECK - NZ_MOUTH) * S, r(self.ny)
     local d = math.sqrt((ex - cx) ^ 2 + (ey - cy) ^ 2)
     local n = math.max(3, math.floor(d / (3 * S)))
     local run = (self.state == 'suck') and math.floor(now * 12) or 0

@@ -366,22 +366,11 @@ function SB:rollStart(r)
     self.swayT = r(0, 3)
 end
 
-function SB:hurtPlayers(level)
-    if not self:isSolidNow() then return end
-    local boxes = self:contactBoxes()
-    for _, pa in ipairs(level.players or {}) do
-        if not pa.dying and pa.alive ~= false and not pa:isInvulnerable() then
-            local ob, src = pa:getOuterBounds(), nil
-            for i, b in ipairs(boxes) do
-                if Boss.overlap(ob, b) then
-                    src = require('src/player/DamageSource').of(self, 'body')
-                    if i == 1 then Boss.strike(pa, T.HIT_FAN, self:face(), src)
-                    else Boss.strike(pa, T.HIT_BODY, pa.x < self.x and -1 or 1, src) end
-                    break
-                end
-            end
-        end
-    end
+function SB:strikeFor(pa)
+    if not self:isSolidNow() then return nil end
+    local i = self:boxTouched(pa:getOuterBounds())
+    if i == 1 then return T.HIT_FAN, self:face(), 'body' end
+    if i then return T.HIT_BODY, pa.x < self.x and -1 or 1, 'body' end
 end
 
 function SB:updateBoss(dt, level)

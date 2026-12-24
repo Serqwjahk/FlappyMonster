@@ -22,7 +22,8 @@
 -- 4 casillas o más del jefe y a 2-6 del jugador que la necesita, y flotan. Dos reglas: la COMIDA, con las mismas reglas
 -- de «cuándo hace falta» y su ritmo FLAPPY_FOOD; y la CARGA de aleteo (`flapcharge`), controlada: como mucho UNA a la
 -- vez, una cada FLAPPY_CHARGE s al jugador con menos carga, y si todos los de la zona están a 0 durante PITY_T s, una
--- ya (sin esperar al reloj). Sin vidas extra.
+-- ya (sin esperar al reloj). Sin vidas extra. EN LÍNEA cada jugador coge su copia (Interactions.ownCopies): la ayuda se va cuando la
+-- han cogido todos los que vuelan, o SHARE_T s después del primero, y entonces puede volver a salir.
 --
 -- No va en ningún nivel: Level.fromData lo añade solo, con su reserva de comidas y vidas (súbditos de reserva,
 -- `summonKey` 'bossdrops': mismos índices en servidor y clientes). Lo simula el servidor online; lo que cae son
@@ -48,6 +49,7 @@ Drops.EVENT_LIVES = { easy = 40, normal = 55, hard = 75 }
 Drops.FLAPPY_FOOD   = { easy = 10, normal = 14, hard = 18 }
 Drops.FLAPPY_CHARGE = { easy = 6, normal = 8, hard = 10 }
 Drops.PITY_T = 12
+Drops.SHARE_T = 6
 Drops.STRUGGLE_T, Drops.NO_DAMAGE_T, Drops.DEATH_T = 12, 25, 20
 
 function Drops.loadAssets() end
@@ -258,6 +260,7 @@ function Drops:updateCustom(dt, level)
         self.lastHp[pa], self.wasDying[pa] = pa.hp, pa.dying
     end
     for kind in pairs(self.cool) do self.cool[kind] = math.max(0, self.cool[kind] - dt) end
+    self:retire(dt, level)
     if level.helpRain then self:rain(level, level.helpRain); level.helpRain = nil end
     for _, z in ipairs(level.bossZones or {}) do
         if z.state == 'fight' or (z.event and z.state == 'intro') then
@@ -278,6 +281,22 @@ function Drops:updateCustom(dt, level)
     end
     level.helpHint = nil                                 -- (el aviso dura un paso: lo vuelve a poner quien lo da)
     return true
+end
+
+-- Con copias propias, lo que ya cogieron todos (o lo que alguien cogió hace SHARE_T s) se va
+function Drops:retire(dt, level)
+    for _, list in pairs(self.pool) do
+        for _, e in ipairs(list) do
+            if e.alive and e.takenBy then
+                local all = true
+                for _, pa in ipairs(level.players or {}) do
+                    if not e.takenBy[pa] and not pa.dying and pa.alive ~= false then all = false end
+                end
+                e.shareT = (e.shareT or 0) + dt
+                if all or e.shareT >= Drops.SHARE_T then e.alive, e.state, e.takenBy, e.shareT = false, 'dead', nil, nil end
+            end
+        end
+    end
 end
 
 -- La carga de aleteo en un nivel Flappy: una cada FLAPPY_CHARGE s, como mucho una a la vez, al jugador de la zona

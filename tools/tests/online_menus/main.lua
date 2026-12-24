@@ -153,6 +153,7 @@ end
 
 local function run()
     unlockRules()
+    require('src/flappy/Campaign').unlockAdventure()      -- (dentro de ONLINE, Aventura lleva el candado de la campaña: menu_flow `candado onl`)
     -- dos bots con sus salas (una pública esperando, otra con contraseña)
     local b1, b2 = newBot('Gummy'), newBot('Crabby')
     -- (hasta 60 s, pero sigue en cuanto entran: el PRIMER arranque del servidor con una versión nueva publica la
@@ -533,7 +534,7 @@ local function run()
         end
         local f1, a1 = catalog(h)
         local f2, a2 = catalog(g)
-        check('f_catalogo', f1 == 18 and a1 == 0 and f2 == 0 and a2 > 10, ('Flappy: %d etapas y %d ajenos · Aventura: %d etapas y %d niveles'):format(f1, a1, f2, a2))
+        check('f_catalogo', f1 == 24 and a1 == 0 and f2 == 0 and a2 > 10, ('Flappy: %d etapas y %d ajenos · Aventura: %d etapas y %d niveles'):format(f1, a1, f2, a2))
     end
 
     -- ── 5c. RÉCORDS y DESAFÍO DEL DÍA ────────────────────────────────────
@@ -704,14 +705,16 @@ local function run()
                 ids[#ids + 1] = U.idOf(l.path); total = total + 1
                 if not menu:isLocked(l) then open = open + 1 end
             end
-            if table.concat(ids, ',') ~= table.concat(Z.get(z).stages, ',') then good = false end
+            if table.concat(ids, ',') ~= table.concat(Z.get(z).stages, ',') .. ',' .. Z.get(z).boss then good = false end
+            local last = menu:levels()[#ids]
+            if not last or menu:_cardName(last) ~= require('src/core/Lang').bossName(last.bossTypes[1], {}) then good = false end   -- (el jefe, por su nombre)
         end
         menu:_setTab(2); menu.focus = 'levels'; wait(0.6); shots('flappy_stages')
         press('confirm', 0.4)                                            -- (El Pantano 1: con candado)
         local stays = st.modeMenu == menu and st.currentRoom.level == born
-        menu:_setTab(1); menu.focus, menu.sel = 'levels', 1; wait(0.4); shots('flappy_stages_1')
+        menu:_setTab(1); menu.focus, menu.sel = 'levels', 4; wait(0.4); shots('flappy_stages_boss'); menu.sel = 1; wait(0.4); shots('flappy_stages_1')
         press('confirm', 0.3)
-        check('f_etapas', catalog and good and total == 18 and open == 1 and stays and st.modeMenu == nil and born == 'assets/levels/valle_pilares_1.json',
+        check('f_etapas', catalog and good and total == 24 and open == 1 and stays and st.modeMenu == nil and born == 'assets/levels/valle_pilares_1.json',
             ('una pestaña por zona con sus etapas en orden=%s · %d etapas, %d abierta con una partida nueva · con candado no se elige=%s · la sala nace en %s'):format(
             tostring(good), total, open, tostring(stays), tostring(born)))
         st:_executeAction('leave')

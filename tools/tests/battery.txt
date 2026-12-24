@@ -29,6 +29,13 @@ flappy_net ZONE=4
 flappy_net ZONE=5
 flappy_net ZONE=6
 flappy_net CASE=visto
+flappy_net CASE=jefes
+flappy_net BOSS=1 ZONE=1
+flappy_net BOSS=1 ZONE=2
+flappy_net BOSS=1 ZONE=3
+flappy_net BOSS=1 ZONE=4
+flappy_net BOSS=1 ZONE=5
+flappy_net BOSS=1 ZONE=6
 flappy_net CASE=reglas
 flappy_net CASE=otros
 powerup_wheel
@@ -112,6 +119,14 @@ online_flappy FM_TEST_LIVES=99 LEVEL=tools/tests/online_flappy/tormenta.json BOT
 online_flappy FM_TEST_LIVES=99 LEVEL=tools/tests/online_flappy/nieve.json BOTS=1 LAG=60 LOSS=2 WANT=finish
 online_flappy FM_TEST_LIVES=99 LEVEL=tools/tests/online_flappy/mar.json BOTS=1 LAG=60 LOSS=2 WANT=finish
 online_flappy FM_TEST_CONN=8 LEVEL=tools/tests/online_flappy/corto.json BOTS=7 LAG=40 WANT=charge,burst,copies,finish
+online_flappy FM_TEST_LIVES=99 FM_TEST_BOSSDMG=4 LEVEL=assets/levels/valle_redcoptero.json BOTS=1 LAG=60 LOSS=2 SECS=130 WANT=finish,results,boss
+online_flappy FM_TEST_LIVES=99 FM_TEST_BOSSDMG=4 LEVEL=assets/levels/pantano_chupacienagas.json BOTS=1 LAG=60 LOSS=2 SECS=130 WANT=finish,results,boss
+online_flappy FM_TEST_LIVES=99 FM_TEST_BOSSDMG=4 LEVEL=assets/levels/desierto_sopladunas.json BOTS=1 LAG=60 LOSS=2 SECS=130 WANT=finish,results,boss
+online_flappy FM_TEST_LIVES=99 FM_TEST_BOSSDMG=4 LEVEL=assets/levels/taiga_talapinos.json BOTS=1 LAG=60 LOSS=2 SECS=130 WANT=finish,results,boss
+online_flappy FM_TEST_LIVES=99 FM_TEST_BOSSDMG=4 LEVEL=assets/levels/tundra_rompehielos.json BOTS=1 LAG=60 LOSS=2 SECS=130 WANT=finish,results,boss
+online_flappy FM_TEST_LIVES=99 FM_TEST_BOSSDMG=3 LEVEL=assets/levels/oceano_armatoste.json BOTS=1 LAG=60 LOSS=2 SECS=130 WANT=finish,results,boss
+online_flappy FM_TEST_CONN=8 FM_TEST_LIVES=99 FM_TEST_BOSSDMG=3 LEVEL=assets/levels/oceano_armatoste.json BOTS=7 LAG=40 SECS=130 WANT=finish,results,boss
+online_flappy FM_TEST_LIVES=99 FM_TEST_BOSSDMG=4 LEVEL=assets/levels/valle_redcoptero.json BOTS=1 LAG=60 LOSS=2 SECS=130 LEAVE=4 WANT=finish,results,boss
 online_smoke LEVEL=assets/levels/isla_flotante.json MODE=koth SECS=16
 online_smoke LEVEL=assets/levels/jardin_gummies.json MODE=race SECS=14 LAG=120 LOSS=10
 online_smoke LEVEL=assets/levels/templo_del_eco.json MODE=hunt SECS=14 STALL=4.5

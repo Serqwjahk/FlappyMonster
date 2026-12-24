@@ -71,9 +71,11 @@ approved with the proposal ([flappy-online](../design/flappy-online.md)) and **s
   (`lastStanding = false`): the goal still has to be reached.
 - Three mode fields were added for it: `lastStanding`, `detail(entry)` (second line of each player in the results: hits and
   cages) and the third argument of `hudLine` (this player's number: the panel shows what is left of YOUR clean flight).
-- Boss stages accept no mode until step 4 of the proposal.
+- **Boss stages are CO-OP** (0.6.55; variant `boss`, texts `mode.flight.boss.*`): the points are the same, but everyone who reaches the
+  goal wins and there are no tie notes. Being the last one flying still means reaching the goal. If the others leave, the
+  fight goes on.
 
-**Tests:** `online_flappy` (`CASE=estado` runs the rules without a server; `WANT=results,cage` a whole round),
+**Tests:** `online_flappy` (`CASE=estado` runs the rules without a server; `WANT=results,cage` a whole round; `WANT=boss` a boss stage),
 `online_menus` (`juego`, `f_*`).
 
 ## King of the Hill and point zones

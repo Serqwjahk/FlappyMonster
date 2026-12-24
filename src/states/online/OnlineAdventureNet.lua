@@ -169,7 +169,7 @@ function OnlineAdventureState:_onSnapshot(snap)
     end
     if type(snap.lt) == 'number' then self.levelTime = snap.lt / 100 end
     -- Zonas de jefe: el más reciente (la predicción usa sus paredes)
-    BossZones.netApply(self.level, snap.bz)
+    BossZones.netApply(self.level, snap.bz, snap.bq)
     AutoScroll.netApply(self.level, snap.sc, NC:getPing() / 1000, not self:_startFrozenAhead(),
                         self.predictor, snap.a)          -- cámara automática (paredes de la predicción)
     Floods.netApply(self.level, snap.fc, TICK_DT) -- inundaciones controladas (el agua: en su tiempo predicho)

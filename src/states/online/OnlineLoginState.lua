@@ -171,7 +171,7 @@ end
 function OnlineLoginState:_back()
     NC:disconnect()
     if self.anim:busy() then return end
-    self.anim:leave(function() gStateMachine:change('adv_mode_select') end)
+    self.anim:leave(function() gStateMachine:change('main_menu', { select = 'online' }) end)
 end
 
 -- ── Render ────────────────────────────────────────────────────────────────────

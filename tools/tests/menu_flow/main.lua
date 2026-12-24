@@ -691,7 +691,23 @@ local function run()
         if shotName then shot(shotName) end
         return s
     end
+    do      -- FLAPPY, AVENTURA y ONLINE, en ese orden (el usuario, 2026-12-24: en línea ya no está dentro de Aventura)
+        local ids = {}
+        for _, it in ipairs(top().list.items) do if it.id ~= 'continue' then ids[#ids + 1] = it.id end end
+        check('orden', table.concat(ids, ',') == 'classic,adventure,online', 'botones ' .. table.concat(ids, ','))
+    end
+    go('online', 'OnlineLoginState', 'online')
+    press('back', 0.6)
+    check('vuelve onl', name(top()) == 'TitleState' and selId(top()) == 'online', 'atrás → menú con ONLINE elegido: ' .. tostring(selId(top())))
+    gStateMachine:change('online_error', { code = 'X', msg = 'x' }); wait(0.6)
+    press('back', 0.6)
+    check('error onl', name(top()) == 'TitleState' and selId(top()) == 'online', 'el error de conexión → ' .. name(top()) .. ' ' .. tostring(selId(top())))
     go('adventure', 'AdventureModeSelectState', 'adventure')
+    do
+        local ids = {}
+        for _, it in ipairs(top().list.items) do ids[#ids + 1] = it.text end
+        check('aventura', table.concat(ids, ',') == 'adv.tutorial,adv.story' and top().list.selected == 2, 'botones ' .. table.concat(ids, ',') .. ', elegido ' .. top().list.selected)
+    end
     press('back', 0.6)
     check('vuelve adv', top().startInMenu and selId(top()) == 'adventure', 'atrás → menú con AVENTURA elegido: ' .. tostring(selId(top())))
     go('classic', 'FlappyCampaignState', 'classic')
@@ -720,6 +736,22 @@ local function run()
         shot('locked')
         press('confirm', 0.75)
         local stays = name(top()) == 'TitleState'
+        -- ONLINE no lleva candado (se juega al Flappy); dentro, AVENTURA sí
+        local function item(id) for i, x in ipairs(top().list.items) do if x.id == id then return x, i end end end
+        local onlFree = item('online') ~= nil and not item('online').locked
+        gStateMachine:change('online_game'); wait(0.6)
+        local og, _, oi = top(), item('adventure')
+        local ogLocked = item('adventure') ~= nil and item('adventure').locked == true and not item('flappy').locked
+        if oi then og.list.selected = oi end
+        shot('online_locked')
+        press('confirm', 0.75)
+        ogLocked = ogLocked and top() == og
+        Campaign.debugOpen = true
+        gStateMachine:change('online_game'); wait(0.1)
+        local ogOpen = item('adventure') ~= nil and not item('adventure').locked
+        Campaign.debugOpen = false
+        check('candado onl', onlFree and ogLocked and ogOpen, ('ONLINE abierto con Aventura bloqueada=%s; dentro, AVENTURA con candado=%s; desbloqueada, se abre=%s'):format(
+            tostring(onlFree), tostring(ogLocked), tostring(ogOpen)))
         gStateMachine:change('flappy_campaign'); wait(0.3)
         local noEndless = #top().list.items == 1
         Campaign.debugOpen = true
@@ -1607,7 +1639,7 @@ local function run()
     gStateMachine:change('main_menu')
     local order = {}
     for _, x in ipairs(top().list.items) do order[#order + 1] = x.id end
-    check('sin partida', top().slot == nil and table.concat(order, ',') == 'classic,adventure',
+    check('sin partida', top().slot == nil and table.concat(order, ',') == 'classic,adventure,online',
           'sin partidas no hay CONTINUAR; orden: ' .. table.concat(order, ','))
     Save.write(2, Save.new('normal'))
     gStateMachine:change('main_menu')

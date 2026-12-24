@@ -270,7 +270,7 @@ end
 function ModeSelectMenu:_modeLevels()
     local zone = self.tabs[self.tab].zone
     if not zone then return self:_allLevels() end
-    -- las etapas de la zona, en su orden (las que el servidor ofrece: la del jefe, cuando se pueda jugar en línea)
+    -- las etapas de la zona, en su orden y la del jefe al final (las que el servidor ofrece)
     local by, out = {}, {}
     for _, l in ipairs(self:_allLevels()) do by[OnlineUnlocks.idOf(l.path) or ''] = l end
     for _, n in ipairs(Zones.nodes(zone)) do out[#out + 1] = by[n.id] end
@@ -412,10 +412,12 @@ local function arrow(x, y, w, h, dir, enabled)
     MenuKit.arrow(math.floor(x + w / 2) + (dir < 0 and 8 or -8), math.floor(y + (h - 4) / 2), 28, dir, enabled and 1 or 0.5, { 1, 1, 1 })
 end
 
--- El nombre de una tarjeta: el del nivel; el de una etapa, su número (la zona ya está en el panel, y «Valle de los Pilares 2» no cabe)
+-- El nombre de una tarjeta: el del nivel; el de una etapa, su número (la zona ya está en el panel, y «Valle de los Pilares 2» no cabe),
+-- y el de la del jefe, el del jefe
 function ModeSelectMenu:_cardName(lvl)
     if self.flappy then
         local _, k = Zones.find(OnlineUnlocks.idOf(lvl.path))
+        if k and (lvl.bosses or 0) > 0 and (lvl.bossTypes or {})[1] then return L.bossName(lvl.bossTypes[1], {}) or L.localName(lvl) or '?' end
         if k then return L('msm.stage', { n = k }) end
     end
     return L.localName(lvl) or '?'
@@ -465,6 +467,8 @@ function ModeSelectMenu:render()
     MenuKit.text(FONT_MED, fitText(FONT_MED, self:_tabTitle(), INFO_W - 48), ix + 26, INFO_Y + 14 + oy, INFO_W, 'left',
                  { col[1] * 0.6 + 0.4, col[2] * 0.6 + 0.4, col[3] * 0.6 + 0.4 }, appear)
     love.graphics.setFont(FONT_SMALL)
+    -- (en la etapa de un jefe, lo suyo: cooperativo)
+    if self.flappy and self.focus == 'levels' then mode = require('src/world/modes/Modes').forLevel(mode, self:levels()[self.sel]) end
     local _, lines = FONT_SMALL:getWrap(mode.tagline, INFO_W - 48)
     for li, line in ipairs(lines) do
         MenuKit.text(FONT_SMALL, line, ix + 26, INFO_Y + 40 + (li - 1) * (FONT_SMALL:getHeight() + 6) + oy, INFO_W, 'left', { 0.82, 0.86, 1 }, appear)

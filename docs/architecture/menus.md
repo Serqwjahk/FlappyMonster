@@ -17,7 +17,7 @@ save slots are **cartridges** (Sonic 3 style save select).
 
 | File | Role |
 |---|---|
-| `src/states/menu/TitleState.lua` | title + main menu (`title` starts on the title, `main_menu` starts with the buttons; buttons CONTINUE (when a story save exists) · FLAPPY (id `classic`) · ADVENTURE · SETTINGS; `args.select` = the id of the button selected when coming back) |
+| `src/states/menu/TitleState.lua` | title + main menu (`title` starts on the title, `main_menu` starts with the buttons; buttons CONTINUE (when a story save exists) · FLAPPY (id `classic`) · ADVENTURE · ONLINE; settings = the gear in the corner; `args.select` = the id of the button selected when coming back) |
 | `src/states/menu/AdventureModeSelectState.lua`, `SettingsState.lua`, `src/states/flappy/DifficultySelectionState.lua`, `src/states/flappy/FlappyCampaignState.lua` (CLÁSICO), `src/states/menu/DebugMenuState.lua` | the sub-menus, built with the pieces below |
 | `src/flappy/Campaign.lua` | the Adventure lock (below) |
 | `src/states/story/StorySlotState.lua` | the save slots as cartridges (see below), for the story or the Flappy campaign (`args.campaign`, descriptors in `src/story/Campaigns.lua`) |
@@ -128,11 +128,15 @@ entry now; BACK in them returns here). BACK → main menu. Texts `dbg.*`. Until 
 
 ## Adventure lock
 
-`src/flappy/Campaign.lua`. Adventure (story, Free Play, online) is locked until the Flappy campaign is finished in ANY
+`src/flappy/Campaign.lua`. Adventure (story, Free Play, Adventure rooms online) is locked until the Flappy campaign is finished in ANY
 Flappy slot: `Campaign.unlockAdventure()` writes `adventure = true` into `story.sav` (global, like the unlocked
 difficulties). `Campaign.adventureLocked()` is true only when `Campaign.READY` is true, the session was not opened from
 the debug menu and `story.sav` has no `adventure`. Locked, the main menu shows AVENTURA grey with
 `menu.desc_adventure_locked` (choosing it bumps) and hides CONTINUAR (the story saves stay on disk).
+
+**ONLINE is never locked** (0.6.55; the user, 2026-12-24: a third button after FLAPPY and ADVENTURE, because with Adventure
+locked there was no way in). What stays locked is ADVENTURE inside it (`OnlineGameState`): grey, same message. This keeps the
+user's Adventure lock; opening Adventure rooms to everybody would be one line there. Test: `menu_flow` `candado onl`.
 
 **The lock is ON since 0.6.49** (`Campaign.READY = true`; the user, 2026-12-23: "Si, bloquea Aventura hasta terminar la
 campaña Flappy"). The endless mode left the FLAPPY screen at the same time, as designed: only the debug menu has it.
@@ -166,11 +170,14 @@ at 1280 / 960 / 1600 (`<save>/menu_*.png`). `story_flow` waits while a cartridge
 
 ## Online screens
 
+**Way in (0.6.55):** main menu → ONLINE → login. BACK from the login and from the error screen returns to the main menu with ONLINE
+selected. Until 0.6.54 ONLINE was inside the ADVENTURE menu, which now has TUTORIAL and STORY.
+
 **First, the game (0.6.54, [flappy-online](../design/flappy-online.md)):** login → FLAPPY or ADVENTURE (`OnlineGameState`; back =
 disconnect, to the login). ADVENTURE opens the online menu below. FLAPPY goes straight to its own room list
 (`OnlineHubState` with `{ game = 'flappy' }`): its daily challenge and records come with step 5, and until then a menu with one option
 would be one press for nothing. A Flappy room shows PICK STAGE instead of GAME MODE: the same window (`ModeSelectMenu`) with
-one tab per zone (its number; the name is in the panel below) and the zone's stages in order, named "Stage 1…3" because
+one tab per zone (its number; the name is in the panel below) and the zone's stages in order, then its boss (the card has the boss's name; 24 in all), named "Stage 1…3" because
 "Valley of the Pillars 2" did not fit and lost its number.
 
 **Flow (2026-11-03, the user's design):** ADVENTURE → the ONLINE MENU (`OnlineMenuState`: ROOMS · DAILY CHALLENGE · RECORDS;

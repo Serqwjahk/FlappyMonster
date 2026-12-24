@@ -383,22 +383,14 @@ function AR:rollStart(r)
 end
 
 function AR:harmful() return self:isActive() and (self.inv <= 0 or not self.duel) and self.state ~= 'stalled' and self.state ~= 'recover' end
-function AR:hurtPlayers(level)
-    if not self:harmful() then return end
-    local boxes = self:contactBoxes()
-    for _, pa in ipairs(level.players or {}) do
-        if not pa.dying and pa.alive ~= false and not pa:isInvulnerable() then
-            local ob = pa:getInnerBounds()
-            for _, b in ipairs(boxes) do
-                if Boss.overlap(ob, b) then
-                    local src = require('src/player/DamageSource').of(self, 'body')
-                    if self.state == 'charge' or self.state == 'd_dash' then Boss.strike(pa, T.HIT_CHARGE, self:face(), src)
-                    else Boss.strike(pa, T.HIT_BODY, pa.x < self.x and -1 or 1, src) end
-                    break
-                end
-            end
-        end
+function AR:strikeFor(pa)
+    if self.state == 'd_throw' then                                    -- (el paraguas lanzado: también con él intocable)
+        local bx, by = self:brollyAt(self:throwK())
+        if (pa.x - bx) ^ 2 + (pa.y + 10 - by) ^ 2 < T.BROLLY_R ^ 2 then return T.HIT_BODY, pa.x < bx and -1 or 1, 'body' end
     end
+    if not self:harmful() or not self:boxTouched(pa:getInnerBounds()) then return nil end
+    if self.state == 'charge' or self.state == 'd_dash' then return T.HIT_CHARGE, self:face(), 'body' end
+    return T.HIT_BODY, pa.x < self.x and -1 or 1, 'body'
 end
 function AR:puffSmoke(dt)
     self.smokeT = self.smokeT - dt
@@ -418,7 +410,7 @@ function AR:updateBoss(dt, level)
     local t = self.deadTimer
     self:tickPilot(dt)
     if st == 'fleeing' then return self:fallStep(level, dt, t) end
-    if self.duel and self.state ~= 'dying_hold' and self.alive then self:updateDuel(dt, level, t, self:nearestPlayer(level)); return end
+    if self.duel and self.state ~= 'dying_hold' and self.alive then self:updateDuel(dt, level, t, self:duelTarget(level)); return end
     if not self:isActive() then return end
     local ph, pa = self:phase(), self:nearestPlayer(level)
     if st ~= 'stalled' and st ~= 'recover' then
@@ -586,9 +578,9 @@ end
 function AR:netPackExtra()
     local p = self.path or {}
     return { math.floor((self.laughT or 0) * 100 + 0.5), self:face(), self.side, self.laneY or 0, math.floor(math.deg(self.ang) * 10 + 0.5),
-             self.fleeX0 or 0, self.fleeY0 or 0, self.plateT and math.floor(self.plateT * 100) or -1, math.floor(self.plateX or 0), math.floor(self.plateY or 0),
+             self.fleeX0 or 0, self.fleeY0 or 0, self.plateT and math.floor(self.plateT * 100 + 0.5) or -1, math.floor(self.plateX or 0), math.floor(self.plateY or 0),
              self.duel and 1 or 0, math.floor(math.max(0, self.swingT or 0) * 100), math.floor(math.max(0, self.shieldT or 0) * 100),
-             p[1] or 0, p[2] or 0, p[3] or 0, p[4] or 0, p[5] or 0 }
+             p[1] or 0, p[2] or 0, p[3] or 0, p[4] or 0, p[5] or 0, self.litT > 0 and 1 or 0 }
 end
 function AR:netApplyExtra(a, b, f)
     if type(b[1]) ~= 'number' then return end
@@ -597,6 +589,7 @@ function AR:netApplyExtra(a, b, f)
     self.plateT, self.plateX, self.plateY = b[8] >= 0 and b[8] / 100 or nil, b[9], b[10]
     self.duel, self.swingT, self.shieldT = b[11] == 1, (b[12] or 0) / 100, (b[13] or 0) / 100
     self.path = (b[18] or 0) ~= 0 and { b[14], b[15], b[16], b[17], b[18] } or nil
+    self.litT = b[19] or 0                                        -- (el foco te tiene: la luz cambia de color)
     if self.duel and self.state ~= 'p2_break' and self.CABIN == AR.CABIN then self:becomeDuelist() end
 end
 
@@ -732,7 +725,7 @@ function AR:render(camX, camY)
     -- la plancha que se le acaba de caer
     if self.plateT and self.plateT < 2 and self.plateX then
         local pt = self.plateT
-        love.graphics.draw(imgs.parts.image, imgs.parts.quads[self.ph == 3 and 4 or 1], math.floor(self.plateX - 60 * pt * -self:face() - camX),
+        love.graphics.draw(imgs.parts.image, imgs.parts.quads[self:phase() == 3 and 4 or 1], math.floor(self.plateX - 60 * pt * -self:face() - camX),
             math.floor(self.plateY + 40 - 260 * pt + self.PART_G * pt * pt / 2 - camY), math.floor(pt * 8) * math.pi / 2, S, S, 8, 8)
     end
     local a = self:hitAge()

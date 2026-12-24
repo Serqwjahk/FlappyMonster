@@ -124,6 +124,10 @@ function Spit:updateCustom(dt, level)
     return true
 end
 
+-- Red: qué es (barro o tronco)
+function Spit:netPack() return { self.kind == 'log' and 1 or 0 } end
+function Spit:netApply(a, b) if type(b) == 'table' then self.kind = b[1] == 1 and 'log' or 'mud' end end
+
 function Spit:render(camX, camY)
     if not self.alive then return end
     local x, y = math.floor(self.x - camX), math.floor(self.y - camY)

@@ -95,6 +95,9 @@ Shared simulation. Drawn from `state`, `deadTimer`, `x, y` and `netPackExtra` (l
 - The user's corrections to the earlier bosses apply from the start: easy to open, it shows what to do, one turn per crossing, and the pilot's face is never blank (dizzy when it stops).
 - The bomb takes no life, in either part (the user, 0.6.45): it only opens the window. Hp went from 20 to 14, because every point now has to come from a burst.
 - The bomb comes every other round, in every phase: the way to open it never depends on the attack that comes up, but there is a full attack without a gift in between.
+- **Online, the duel changes target at each attack** (`AR:duelTarget`, 0.6.55; approved with [flappy-online](../design/flappy-online.md)): whoever
+  has gone longest without being the target, then the nearest; kept until the attack ends, the rally included. Nobody can hide
+  behind the rest. With one player nothing changes. Test: `armatoste_rules CASE=turnos`.
 - The duel has ONE opening, the same idea as the machine's with one more step: the player has already learned it.
 - Everything in the duel is drawn before it hurts: the line, the ellipse, the marks.
 - The marks go outside the machine and the bomb, never on them ([system](system.md#where-the-marks-go-0647)).

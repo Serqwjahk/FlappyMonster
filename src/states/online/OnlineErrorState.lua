@@ -34,7 +34,7 @@ end
 function OnlineErrorState:_back()
     if self.anim:busy() then return end
     Sound.play('select', 1.25)
-    self.anim:leave(function() gStateMachine:change('adv_mode_select') end)
+    self.anim:leave(function() gStateMachine:change('main_menu', { select = 'online' }) end)
 end
 
 function OnlineErrorState:update(dt)

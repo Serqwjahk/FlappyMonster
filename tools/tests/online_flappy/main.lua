@@ -3,7 +3,9 @@
 -- etapa con el piloto (src/ai/FlappyPilot.lua) contra un servidor LOCAL, en una sala Flappy (modo «Vuelo limpio»).
 --   tools/tests/run.sh online_flappy LEVEL=tools/tests/online_flappy/corto.json BOTS=1
 -- BOTS=n (1..7; con más de 3, FM_TEST_CONN=8: el servidor deja 4 conexiones por equipo) · LAG=ms LOSS=% (red mala para todos) · SECS=límite · ERR=px corrección máxima permitida volando
--- WANT=charge,burst,copies,gas,finish,results,cage: qué tiene que haber pasado · CASE=estado: solo lo que no necesita servidor
+-- Una etapa de JEFE (WANT=boss; con FM_TEST_BOSSDMG=s y FM_TEST_LIVES=99): el servidor lo abre y le pega cada s segundos
+-- LEAVE=s: los bots se van a los s segundos de pelea · SHOT=1 capturas, W=960 a ese ancho
+-- WANT=charge,burst,copies,gas,finish,results,cage,boss: qué tiene que haber pasado · CASE=estado: solo lo que no necesita servidor
 -- LOG=1: cada corrección de más de 2 px con lo que pasaba
 io.stdout:setvbuf("no")
 love.filesystem.setSymlinksEnabled(true)
@@ -138,6 +140,14 @@ local function caseReglas()
     local r3 = step(m, 9.8); local r4 = step(m, 0.3)
     check(r3 == nil and r4 == 'time_up', 'fin_tiempo', 'a los 10 s del primero: ' .. tostring(r4))
     check(F.lastStanding == false, 'ultimo', 'quedar solo volando no acaba la ronda: tiene que llegar')
+    -- CON UN JEFE, en cooperativo: ganan todos los que llegan, con los mismos puntos por no recibir golpes; sin desempates
+    m, a, b, c = match(3); m.level = { bossZones = { {} } }
+    hit(m, b); goal(m, a); goal(m, b)
+    local lb, wb, tb, nb = entries(m)
+    local view = M.forLevel(F, { bosses = 1 })
+    check(wb == 'p1p2' and lb[1].id == 'p1' and not tb and nb == nil, 'jefe_todos', 'ganan ' .. wb .. ' (los dos que llegaron), delante el de menos golpes')
+    check(view.label ~= F.label and view.objective ~= F.objective and view.hudLine({ c = {} }, nil, 1) ~= F.hudLine({ c = {} }, nil, 1), 'jefe_textos',
+        ('%s · %s · %s'):format(view.label, view.objective, view.hudLine({ c = {} }, nil, 1)))
     -- cada modo en su juego
     local Cat = require 'src/world/level/LevelCatalog'
     local function modes(id) local i = Cat.load('assets/levels/' .. id .. '.json', id .. '.json'); return table.concat(i.modeList, ','), i.game end
@@ -145,8 +155,97 @@ local function caseReglas()
     local s2 = modes('valle_redcoptero')
     local s3, g3 = modes('valle_soleado')
     check(s1 == 'flight' and g1 == 'flappy', 'modos_etapa', 'una etapa: ' .. s1)
-    check(s2 == '', 'modos_jefe', 'la de un jefe, ninguno todavía (paso 4): ' .. s2)
+    check(s2 == 'flight', 'modos_jefe', 'la de un jefe, en cooperativo: ' .. s2)
     check(s3 ~= '' and not s3:find('flight') and g3 == 'adventure', 'modos_aventura', 'un nivel de Aventura: ' .. s3)
+end
+
+-- ── LA ENTRADA DEL JEFE: el servidor fija en qué input de CADA jugador lo congela y lo suelta. Leyendo a tirones (0, 1 o 2 inputs por
+-- paso, como con mala red), lo que dice cada foto no cambia y es justo el paso en que el servidor lo hace
+local function casePaso()
+    local Zones = require 'src/world/systems/BossZones'
+    local function side() return { bossZones = Zones.build({ { id = 1, col = 0, row = 0, w = 20, h = 11 } }) } end
+    local lv, cl = side(), side()
+    local ready = false
+    local boss = { alive = true, hasIntro = function() return true end, startIntro = function() end, introDone = function() return ready end, startFight = function() end }
+    lv.bossZones[1].bosses, cl.bossZones[1].bosses = { boss }, {}
+    local steady, own = { x = 300, y = 300, stepSeq = 0, alive = true }, { x = 400, y = 300, stepSeq = 0, alive = true }
+    lv.players = { steady, own }
+    local ctl = Zones.newController(lv, {}, Zones.LEAD)
+    lv.bossZones[1].bosses = { boss }
+    local server, client, moved, last = {}, {}, 0, nil
+    local reads = { 0, 2, 1, 0, 0, 2, 2, 1, 1, 0, 2, 1 }
+    local me = { x = 400, y = 300 }
+    for n = 1, 240 do
+        if n == 120 then ready = true end
+        for _ = 1, reads[n % #reads + 1] do
+            own.stepSeq = own.stepSeq + 1
+            server[own.stepSeq] = Zones.frozenAt(lv, own.x, own.y, own)
+        end
+        steady.stepSeq = steady.stepSeq + 1
+        ctl:update(1 / 60)
+        Zones.netApply(cl, Zones.netPack(lv), Zones.netPin(lv, own))
+        -- (el cliente vuelve a simular lo que el servidor aún no ha leído: 12 inputs por delante)
+        for s = own.stepSeq + 1, own.stepSeq + 12 do
+            me.stepSeq = s
+            local f = Zones.frozenAt(cl, me.x, me.y, me)
+            if client[s] ~= nil and client[s] ~= f and last ~= n then moved, last = moved + 1, n end
+            client[s] = f
+        end
+    end
+    local bad, froze = 0, 0
+    for s, f in pairs(server) do if f then froze = froze + 1 end; if client[s] ~= nil and client[s] ~= f then bad = bad + 1 end end
+    check(froze > 60 and bad == 0 and moved == 0, 'jefe_paso', ('congelado %d inputs; distintos en el cliente: %d; fotos que cambian lo ya dicho: %d'):format(froze, bad, moved))
+end
+
+-- ── LA AYUDA DEL JEFE con varios (directors/bossdrops.lua): cada uno coge su copia, y luego se va para poder volver a salir ──
+local function caseAyuda()
+    local Level, Entities, Zones = require 'src/world/level/Level', require 'src/world/entities/Entities', require 'src/world/systems/BossZones'
+    local function arena()
+        local lv = Level.new('assets/levels/valle_redcoptero.json')
+        local es, dir, item = {}, nil, nil
+        for i, pl in ipairs(lv.entities) do es[i] = Entities.create(pl) end
+        for i, e in ipairs(es) do
+            if e.def.name == 'bossdrops' then dir = e end
+            if e.summonOf == 'bossdrops' and e.def.name == 'flapcharge' then item = { e, i } end
+        end
+        Entities.interactions.ownCopies(lv, es)
+        Zones.link(lv, es)
+        local z = lv.bossZones[1]
+        z.state = 'fight'
+        lv.liveEntities, lv.players = es, {}
+        for i = 1, 3 do
+            local pa = real:new((z.col + 3 * i) * TILE_PX, (z.row + 4) * TILE_PX)
+            pa.flight, pa.charge = true, 0
+            lv.players[i] = pa
+        end
+        return lv, dir, item[1], item[2]
+    end
+    local lv, dir, e, idx = arena()
+    local function wait(secs, stop) for i = 1, secs * 60 do dir:updateCustom(1 / 60, lv); if stop and stop() then return i / 60 end end end
+    local function take(pa) local x, y = pa.x, pa.y; pa.x, pa.y = e.x, e.y; Entities.interactions.run(pa, { e }, {}); pa.x, pa.y = x, y end
+    local out = function() return e.alive end
+    local gone = function() return not e.alive end
+    check(wait(20, out), 'ayuda_sale', 'sale una carga')
+    local p1, p2, p3 = lv.players[1], lv.players[2], lv.players[3]
+    for _, pa in ipairs(lv.players) do pa.charge = 0 end
+    take(p1); take(p1); take(p2)
+    wait(0.5)
+    check(e.alive and p1.charge == 1 and p2.charge == 1, 'ayuda_copias', ('cada uno la suya, una vez (%d, %d), y sigue para el tercero=%s'):format(p1.charge, p2.charge, tostring(e.alive)))
+    take(p3)
+    check(wait(1, gone) and p3.charge == 1, 'ayuda_todos', 'cogida por todos, se va')
+    check(wait(20, out) ~= nil and not (e.takenBy and next(e.takenBy)), 'ayuda_vuelve', 'y vuelve a salir')
+    take(p1)
+    check(p1.charge == 2, 'ayuda_otra_vez', 'quien cogió la primera puede coger la segunda: ' .. p1.charge)
+    local s = wait(20, gone)
+    check(s and s > 3 and s < 12, 'ayuda_espera', ('si alguien no la coge, se va %s s después del primero'):format(tostring(s and math.floor(s))))
+    -- en el cliente: lo mío, ya cogido, no se ve; cuando se va y vuelve a salir, sí
+    local cl = setmetatable({ level = lv, localPa = { bursts = {} }, enemyRenderers = { [idx] = e } }, { __index = OnlineAdventureState })
+    cl:_flightInit({ got = { idx } })
+    e.alive, e.state = true, 'idle'; cl:_updateFlight(0.1)
+    local hidden = not e.alive
+    e:netRest(); cl:_updateFlight(0.1)
+    e.alive, e.state = true, 'idle'; cl:_updateFlight(0.1)
+    check(hidden and e.alive, 'ayuda_cliente', ('la mía se esconde=%s; la siguiente se ve=%s'):format(tostring(hidden), tostring(e.alive)))
 end
 
 -- ── Red mala: una cola para lo que llega y lo que sale ──────────────────────────────────────────────────────
@@ -170,6 +269,17 @@ local function decide(who, pa, level, ents, dt)
     for _, e in pairs(ents or {}) do if e.alive then list[#list + 1] = e end end
     lv.liveEntities = list
     local target, plan = Pilot.target(lv, pa.x), 0
+    local z = level.bossZones and level.bossZones[1]
+    if z and (z.state == 'fight' or z.state == 'intro' or z.state == 'waiting') then
+        -- (en la arena de un jefe: arriba y abajo y de lado a lado, cada uno a su aire; con carga, dispara)
+        local k = who.i or 0
+        local special = z.state == 'fight' and (pa.charge or 0) > 0 and who.pt - (who.spT or 0) > 2
+        if special then who.spT = who.pt end
+        local flap = pa.y > (5.2 + 2.6 * math.sin(who.pt * 0.8 + k)) * TILE_PX and pa.vy > -60
+        if pa.gasBubble or pa.resin or pa.inMud or pa.iceBlock then flap = math.floor(who.pt * 60) % 8 == 0 end
+        local side = math.sin(who.pt * 0.35 + k * 0.9)
+        return flap, side < -0.4 and pa.x > z.x0 + 150, side > 0.4 and pa.x < z.x1 - 150, special
+    end
     if lv.mud and not who.catchGas then plan, target = Pilot.plan(lv, pa, target) end
     -- (WANT=gas: va a buscar la burbuja más cercana por delante)
     if who.catchGas and not pa.gasBubble then
@@ -228,6 +338,7 @@ local function newBot(i)
             if not b.pred or (b.lastT and s.t <= b.lastT) then return end
             b.lastT = s.t
             b.clock, b.clockAt = s.t, love.timer.getTime()
+            require('src/world/systems/BossZones').netApply(b.level, s.bz, s.a)
             require('src/world/systems/AutoScroll').netApply(b.level, s.sc, LAG * 2, nil, b.pred, s.a)
             if s.a and s.o then
                 local was = b.pa.dying
@@ -269,6 +380,12 @@ end
 local me = { errs = 0, big = {}, maxErr = 0, picks = {}, fired = 0, bursts = 0, gas = 0, catchGas = (env('WANT') or ''):find('gas') ~= nil,
              openCage = (env('WANT') or ''):find('cage') ~= nil, hud = {}, bubble = {} }
 local stub = P.newInputStub()
+local function bossNow()                -- (para LOG=1: en qué está el jefe)
+    for _, er in pairs(st and st.enemyRenderers or {}) do
+        if er.def.boss then return (' · t=%.1f %s %s %.2f (%d,%d) inv %.2f gas %.2f'):format(t, st.level.bossZones[1].state, tostring(er.state), er.deadTimer or 0, er.x, er.y, st.localPa.invT or 0, st.localPa.gasT or 0) end
+    end
+    return ''
+end
 local function watchPredictor(pr)
     local rec = pr.reconcile
     pr.reconcile = function(self, a, o, bs)
@@ -283,10 +400,16 @@ local function watchPredictor(pr)
             if pa.gasBubble ~= gas0 then why = 'gas' elseif pa.hp ~= hp0 then why = 'golpe'
             elseif (pa.iceBlock ~= nil) ~= ice0 then why = 'hielo' elseif pa.resin ~= res0 then why = 'resina'
             elseif ((pa.snowLoad or 0) > 0) ~= snow0 then why = 'nieve' end
-            if e > 2 and env('LOG') then print(('  corrección %.1f px en x=%d (%s) vx=%d vy=%d · d=%d,%d vida %d · snow %s ice %s mud %s'):format(e, pa.x, why or 'nada', pa.vx, pa.vy,
-                pa.x - x0, pa.y - y0, pa.hp, tostring(pa.snowLoad), tostring(pa.iceBlock), tostring(pa.inMud))) end
+            if why == 'golpe' then me.hitAt = t end
+            -- (lo que sigue a un golpe o a volver a salir también lo decide el servidor)
+            if not why and t - (me.hitAt or -9) < 0.6 then why = 'tras un golpe' end
+            if not why and t - (me.deadAt or -9) < 0.6 then why = 'al volver' end
+            -- (dentro de una burbuja de gas o recién salido — su reloj —: cuándo se rompe lo decide el servidor)
+            if not why and e > 2 and (pa.gasBubble or (pa.gasT or 0) > 0) then why = 'tras el gas' end
+            if e > 2 and env('LOG') then print(('  corrección %.1f px en x=%d (%s) vx=%d vy=%d · d=%d,%d vida %d · snow %s ice %s mud %s%s'):format(e, pa.x, why or 'nada', pa.vx, pa.vy,
+                pa.x - x0, pa.y - y0, pa.hp, tostring(pa.snowLoad), tostring(pa.iceBlock), tostring(pa.inMud), bossNow())) end
             if why then local w = me.why or {}; me.why = w; w[why] = math.max(w[why] or 0, e) end
-            if why == 'gas' then me.gasErr = math.max(me.gasErr or 0, e)
+            if why == 'gas' or why == 'tras el gas' then me.gasErr = math.max(me.gasErr or 0, e)
             elseif why == nil then
                 if e > 2 then me.errs = me.errs + 1 end
                 me.maxErr = math.max(me.maxErr, e)
@@ -298,15 +421,16 @@ end
 function love.load()
     love.graphics.setDefaultFilter('nearest', 'nearest')
     lovesize.set(1280, 720)
+    if env('W') then love.window.setMode(tonumber(env('W')), 720, { resizable = true }); lovesize.resize(tonumber(env('W')), 720) end
     FONT_SMALL = love.graphics.newFont('assets/fonts/PressStart2P.ttf', 10)
     FONT_MED   = love.graphics.newFont('assets/fonts/PressStart2P.ttf', 16)
     FONT_BIG   = love.graphics.newFont('assets/fonts/PressStart2P.ttf', 28)
     Input.load(); Sound.load(); love.audio.setVolume(0)
     if env('CASE') == 'estado' then
-        caseEstado(); caseReglas()
+        caseEstado(); caseReglas(); casePaso(); caseAyuda()
         print(fails == 0 and 'TODO OK' or ('FALLAN ' .. fails)); love.event.quit(fails == 0 and 0 or 1); return
     end
-    caseEstado(); caseReglas()
+    caseEstado(); caseReglas(); casePaso(); caseAyuda()
     Pilot = require 'src/ai/FlappyPilot'
     -- (dónde se dibuja el bocadillo de una jaula: su caja, el primer rectángulo)
     do
@@ -378,6 +502,7 @@ local function finish()
         print('      lo que más saltó al: ' .. table.concat(l, ' · '))
     end
     -- (pegado al borde de la ventana, una ventana mal puesta se nota poco pero en CADA foto: de 8 a 390 por vuelo)
+    check((me.gasErr or 0) <= 64, 'gas_tope', ('una burbuja de gas lo mueve %.1f px como mucho (límite 64)'):format(me.gasErr or 0))
     check(me.errs <= 20, 'prediccion_seguida', ('%d correcciones de más de 2 px (límite 20)'):format(me.errs))
     if w('charge') then
         local c = 0
@@ -415,7 +540,7 @@ local function finish()
     -- LOS RESULTADOS del modo: golpes, jaulas y puntos de cada uno, y el vuelo limpio que toca
     local res = me.result
     if w('results') then
-        local mine, sane, order = nil, res ~= nil and res.mode == 'flight' and #res.entries == NB + 1, true
+        local mine, sane, order = nil, res ~= nil and res.mode == 'flight' and (#res.entries == NB + 1 or env('LEAVE') ~= nil), true
         for i, e in ipairs(res and res.entries or {}) do
             if e.id == NC.myId then mine = e end
             if type(e.hits) ~= 'number' or type(e.cages) ~= 'number' then sane = false end
@@ -426,6 +551,20 @@ local function finish()
             res and #res.entries or 0, tostring(order), tostring(mine and mine.score), tostring(mine and mine.hits), tostring(mine and mine.cages)))
         check(mine and me.clean and me.clean <= math.max(0, 500 - 75 * mine.hits) and mine.score >= me.clean, 'vuelo_limpio', ('al llegar, +%s con %s golpes'):format(tostring(me.clean), tostring(mine and mine.hits)))
         if w('cage') then check(mine and mine.cages == 1 and me.cagePts == 1 and mine.score >= me.clean + 200, 'jaula_suya', ('jaulas %s, avisos de +200: %s'):format(tostring(mine and mine.cages), tostring(me.cagePts))) end
+    end
+    -- EL JEFE: la pelea entera vista por el cliente, y la ayuda, que sigue saliendo después de coger la primera
+    if w('boss') then
+        local s = {}
+        for k in pairs(me.bossSt or {}) do s[#s + 1] = k end
+        table.sort(s)
+        local z = me.zoneSt or {}
+        check(z.intro and z.fight and z.cleared, 'jefe_zona', ('entrada=%s pelea=%s superada=%s; %.0f s de pelea; vida máxima %s'):format(tostring(z.intro), tostring(z.fight), tostring(z.cleared), (me.fightT or 0), tostring(me.bossMax)))
+        check(#s >= 6, 'jefe_estados', table.concat(s, ' '))
+        check((me.helpSeen or 0) >= 1, 'jefe_ayuda', ('ayudas que vio salir: %d; cogidas por él: %d'):format(me.helpSeen or 0, me.helpGot or 0))
+        check((me.outside or 0) == 0, 'jefe_dentro', ('vivo y fuera de la arena en plena pelea: %d fotogramas; caídas %d'):format(me.outside or 0, me.falls or 0))
+        local win, fin = 0, 0
+        for _, e in ipairs(res and res.entries or {}) do if e.winner then win = win + 1 end; if e.finished then fin = fin + 1 end end
+        check(fin == NB + 1 and win == fin, 'jefe_ganan', ('llegan %d de %d y ganan %d'):format(fin, NB + 1, win))
     end
     -- EL HUD: lo de Flappy, a la vista, y nada se pisa ni queda debajo
     do
@@ -447,7 +586,12 @@ function love.update(dt)
     Timer.update(dt); Sound.update(dt); NC:update(dt)
     local now, i = love.timer.getTime(), 1
     while i <= #netQ do if netQ[i].at <= now then table.remove(netQ, i).fn() else i = i + 1 end end
-    for _, b in ipairs(bots) do botStep(b, dt) end
+    for _, b in ipairs(bots) do if not b.gone then botStep(b, dt) end end
+    -- (LEAVE=s: a los s segundos de pelea los bots se van, y el cliente se queda solo con el jefe)
+    if env('LEAVE') and (me.fightT or 0) > tonumber(env('LEAVE')) and NB > 0 then
+        for _, b in ipairs(bots) do b.gone = true; b.c:disconnectNow() end
+        NB, bots = 0, {}
+    end
     if not me.startAt then
         local all = #bots > 0 or roomId ~= nil
         for _, b in ipairs(bots) do all = all and b.ready end
@@ -474,6 +618,7 @@ function love.update(dt)
     if st and st.localPaInit and not st.showGameOver then
         local pa = st.localPa
         me.maxCharge = math.max(me.maxCharge or 0, pa.charge or 0)
+        if pa.dying then me.deadAt = t end
         -- (las ráfagas propias: cada una con su número de input, una vez)
         me.seen, me.objs = me.seen or {}, me.objs or {}
         for _, b in ipairs(pa.bursts or {}) do
@@ -484,6 +629,27 @@ function love.update(dt)
                 me.seen[b.seq or b] = true
             end
         end
+        local z = st.level.bossZones and st.level.bossZones[1]
+        if z then
+            me.zoneSt = me.zoneSt or {}; me.zoneSt[z.state] = true
+            for i, er in pairs(st.enemyRenderers) do
+                if er.def.boss then
+                    me.bossSt = me.bossSt or {}; me.bossSt[tostring(er.state)] = true
+                    if z.state == 'fight' then me.bossMax = math.max(me.bossMax or 0, er.hpMax or 0) end
+                elseif er.summonOf == 'bossdrops' then
+                    me.help = me.help or {}
+                    if er.alive and not me.help[i] then me.helpSeen = (me.helpSeen or 0) + 1 end
+                    if me.help[i] and not er.alive and er.state == 'dead' then me.helpGot = (me.helpGot or 0) + 1 end
+                    me.help[i] = er.alive
+                end
+            end
+            if z.state == 'fight' then
+                me.fightT = (me.fightT or 0) + dt
+                if pa.dying and not me.fell then me.falls = (me.falls or 0) + 1 end
+                me.fell = pa.dying
+                if not pa.dying and (pa.x < z.x0 or pa.x > z.x1) then me.outside = (me.outside or 0) + 1 end
+            end
+        end
         if #(st.remoteBursts or {}) > 0 then me.remoteDrawn = (me.remoteDrawn or 0) + 1 end
         if pa.gasBubble then
             me.gas = me.gas + 1
@@ -492,7 +658,7 @@ function love.update(dt)
         elseif me.gas > 0 and not pa.dying then me.gasOut = true end
         for idx, er in pairs(st.enemyRenderers) do
             local own = er.def.pickup and (er.def.pickup.charge or er.def.pickup.heal)
-            if own then
+            if own and not er.summonOf then
                 me.at = me.at or {}
                 if me.picks[idx] and not me.at[idx] then me.at[idx] = t end
                 local seen = er.alive and er.state ~= 'dead'
