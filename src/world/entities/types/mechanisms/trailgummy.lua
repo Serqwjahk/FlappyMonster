@@ -4,6 +4,7 @@
 --     (moveAndCollide cambia `vx` y `facing` al chocar). Cae de los bordes y sigue.
 --   * Un trampolín lo lanza (LAUNCH_V de lado hasta que se posa), también si llega a él andando, por el costado; uno
 --     recogiéndose es una pared. Los de lado le cambian el sentido.
+--   * Una Flecha (types/mechanisms/turnarrow) lo manda hacia donde apunta.
 --   * EXPLOTA (`boom`) si algo sólido lo para de lado, si toca pinchos, lava o a un enemigo, si se sale del nivel, y si lo
 --     alcanzan un Aplastador embistiendo (`onSwept`) o una explosión (`onBlastHit`). No daña ni rompe nada, y BOOM_T s después
 --     vuelve a esperar en su madriguera: fallar solo cuesta el paseo.
@@ -120,12 +121,30 @@ function TrailGummy:arrived(level)
     return false
 end
 
+-- La Flecha (types/mechanisms/turnarrow) cuyo centro cruza en este paso, en el suelo: sale de él hacia donde apunta → true
+function TrailGummy:turnAt(level, x0)
+    if not self.onGround then return false end
+    for _, e in ipairs(level.liveEntities or {}) do
+        if e.alive and e.dirNow and math.floor(self.y / T) + 1 == e.row and (x0 - e.x) * (self.x - e.x) <= 0 and x0 ~= e.x then
+            local d = e:dirNow(level)
+            if d ~= self.dir then
+                self.dir, self.x = d, e.x
+                self.vx, self.facing = d * WALK_V, d
+                return true
+            end
+        end
+    end
+    return false
+end
+
 function TrailGummy:stepWalk(dt, level)
+    local x0 = self.x
     local hit = self:advance(dt, level)
     if self:arrived(level) then
         self.state, self.deadTimer, self.vx, self.vy = 'home', 0, 0, 0
         return
     end
+    if self:turnAt(level, x0) then hit = false end          -- (pegada a un muro: se da la vuelta antes de tocarlo)
     local b = self:getOuterBounds(B)
     if hit or self:inVoid(level) or self:fellOut(level) or self:feetInLava(level) or self:spikesAt(level, b.x, b.y, b.w, b.h)
        or self:touchesEnemy(level) then return self:boom() end

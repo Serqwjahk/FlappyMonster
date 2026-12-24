@@ -8,6 +8,9 @@
 #   trailHome    (mechanics/trail_home.wav, 0,8 s) llega a su madriguera: cuatro notas que suben y la última se queda
 #   popOut       (mechanics/pop_out.wav, 0,28 s) el Bloque sorpresa saca su objeto: toque y silbido que sube
 #   popIn        (mechanics/pop_in.wav, 0,24 s) lo recoge: silbido que baja y toque
+#   arrowFlip    (mechanics/arrow_flip.wav, 0,2 s) la Flecha se da la vuelta: dos clics, el segundo más agudo
+#   spikesOut    (mechanics/spikes_out.wav, 0,3 s) los Pinchos retráctiles salen: roce metálico y golpe
+#   spikesIn     (mechanics/spikes_in.wav, 0,22 s) se esconden: el roce al revés, más flojo
 #   python3 tools/sounds/trailgummy.py [--apply]     (sin --apply: solo a FlappyMonster_pruebas/gummy_camino/sonidos/)
 # Se comprueban con números: NO se han escuchado.
 import os, sys
@@ -59,8 +62,26 @@ def pop_in():
     return fades(mix(np.zeros(n_(0.24)), sweep(820, 240, 0.15) * env(n_(0.15), 0.008, 0.06), at(click(520, 0.9), 0.15)), 0.001, 0.03)
 
 
+def arrow_flip():
+    return fades(mix(np.zeros(n_(0.2)), click(900, 0.8), at(click(1350, 0.8), 0.08), at(note(1350, 0.08, 0.25), 0.08)), 0.001, 0.03)
+
+
+def ring(d, k=1.0): return sum(np.sin(2 * np.pi * f * t_(d)) for f in (2100, 3170, 4530)) / 3 * env(n_(d), 0.001, d / 4) * k
+
+
+def spikes_out():
+    slide = band(noise(0.06), 1800, 6000) * np.linspace(0.2, 1, n_(0.06))
+    return fades(mix(np.zeros(n_(0.3)), slide, at(mix(ring(0.22, 0.6), sweep(240, 120, 0.08) * env(n_(0.08), 0.001, 0.025)), 0.05)), 0.001, 0.05)
+
+
+def spikes_in():
+    slide = band(noise(0.09), 1500, 5000) * np.linspace(1, 0.1, n_(0.09)) * 0.7
+    return fades(mix(np.zeros(n_(0.22)), slide, at(sweep(200, 130, 0.08) * env(n_(0.08), 0.001, 0.025), 0.08)), 0.002, 0.03)
+
+
 SOUNDS = [('plate_press', plate_press), ('plate_release', plate_release), ('trail_go', trail_go), ('trail_boom', trail_boom),
-          ('trail_home', trail_home), ('pop_out', pop_out), ('pop_in', pop_in)]
+          ('trail_home', trail_home), ('pop_out', pop_out), ('pop_in', pop_in),
+          ('arrow_flip', arrow_flip), ('spikes_out', spikes_out), ('spikes_in', spikes_in)]
 
 
 def main():

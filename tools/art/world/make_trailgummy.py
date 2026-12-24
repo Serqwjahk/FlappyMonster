@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """EL CAMINO DEL GUMMY (docs/design/puzzle-rooms.md §§ 6, 7): la imagen de cada objeto de sus salas de puzle. 16 px por
-casilla, pocos colores planos. Todas en assets/images/mechanisms/<objeto>/.
+casilla, pocos colores planos. Todas en assets/images/mechanisms/<objeto>/ (los pinchos, en assets/images/traps/).
 
     plate/plate-Sheet.png   2 cuadros de 16x16: suelta (tapa roja, como un Activador en OFF) y pisada (verde, como en ON)
     trailgummy/trailgummy-Sheet.png  5 cuadros de 16x16: asomado, esperando A y B, andando A y B (el Gummy de siempre con un
                             sombrero de explorador: así no se confunde con el enemigo; su dibujo se lee, no se toca)
     trailgummy/burrow-Sheet.png      3 cuadros de 16x16: la de salida, la final (con banderín) y la final ya con él dentro
     popblock/popblock-Sheet.png      2 cuadros de 16x16: lleno (flecha hacia arriba) y vacío (apagado)
+    turnarrow/turnarrow-Sheet.png    2 cuadros de 16x16: un cartel con una flecha a la derecha que late (a la izquierda, volteado)
+    ../traps/popspikes/popspikes-Sheet.png   2 cuadros de 16x16: la placa de la que salen (apagada y encendida); los pinchos
+                            son los del nivel (SpikeSkins)
 
     python3 tools/art/world/make_trailgummy.py [--apply]     (sin --apply: solo la vista previa en FlappyMonster_pruebas)
 """
@@ -111,10 +114,32 @@ def popblock(full):
     return im
 
 
+BLUE, BLUE_L, BLUE_D = (52, 112, 200, 255), (120, 176, 244, 255), (34, 70, 140, 255)
+
+
+def turnarrow(b):
+    im = blank()
+    rect(im, 7, 12, 8, 15, INK)                                                      # (el poste)
+    rect(im, 1, 3, 14, 12, INK); rect(im, 2, 4, 13, 11, BLUE); rect(im, 2, 4, 13, 4, BLUE_L); rect(im, 2, 11, 13, 11, BLUE_D)
+    x = 4 + b
+    rect(im, x, 7, x + 3, 8, WHITE)
+    for i in range(3): rect(im, x + 4 + i, 5 + i, x + 4 + i, 10 - i, WHITE)
+    return im
+
+
+def popspikes(on):
+    im = blank()
+    rect(im, 0, 14, 15, 15, INK); rect(im, 1, 14, 14, 14, STEEL)
+    for x in (2, 5, 9, 12): rect(im, x, 14, x + 1, 14, RED_L if on else STEEL_L)
+    return im
+
+
 SHEETS = {'plate/plate-Sheet.png': lambda: sheet([plate(False), plate(True)]),
           'trailgummy/trailgummy-Sheet.png': lambda: sheet([peek(), explorer('gummy'), explorer('gummy1', 1), explorer('gummy1'), explorer('gummy2')]),
           'trailgummy/burrow-Sheet.png': lambda: sheet([mound(), mound(True), mound(True, True)]),
-          'popblock/popblock-Sheet.png': lambda: sheet([popblock(True), popblock(False)])}
+          'popblock/popblock-Sheet.png': lambda: sheet([popblock(True), popblock(False)]),
+          'turnarrow/turnarrow-Sheet.png': lambda: sheet([turnarrow(0), turnarrow(1)]),
+          '../traps/popspikes/popspikes-Sheet.png': lambda: sheet([popspikes(False), popspikes(True)])}
 
 
 def main():
@@ -127,7 +152,7 @@ def main():
         big = im.resize((im.width * k, im.height * k), Image.NEAREST)
         prev.paste(big, (pad, y), big); y += big.height + pad
         if '--apply' in sys.argv:
-            path = os.path.join(OUT, name)
+            path = os.path.normpath(os.path.join(OUT, name))
             os.makedirs(os.path.dirname(path), exist_ok=True)
             im.save(path); print('  ' + os.path.relpath(path, ROOT))
     os.makedirs(PREV, exist_ok=True)

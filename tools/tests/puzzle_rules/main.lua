@@ -7,7 +7,8 @@
 --   cierra y cierra_puerta (la anterior, para siempre), campana (el eco), su_sitio (lo que reaparece no sale dentro del Aplastador)
 --   en el juego entero (AdventureState): camara y camara_enorme (la sala entera, centrada), boton, pausa, cancelar, jefe, doble (una sola vez, a 60 y a 20 FPS), puntos
 --   el PASO 2: placa, placa_quien, placa_fija, placa_bloques (la placa de presión), soltar, camino, estalla, inofensivo, trampolin, llega,
---   asoma (el Gummy del camino y su madriguera), sorpresa, sorpresa_caja, ocupado (el Bloque sorpresa)
+--   asoma (el Gummy del camino y su madriguera), sorpresa, sorpresa_caja, ocupado (el Bloque sorpresa),
+--   flecha, pinchos, restaura_2 (el reinicio, con el Gummy en cada estado) y lento_2 (a 20 FPS)
 --   el NIVEL DE PRUEBA (assets/levels/prueba_aplastador.json): solucion_1..3 (cada sala, con un jugador de verdad), salida_3 y estropeado
 --   (un lanzamiento malo, reinicio, y la solución sigue valiendo). Que sin ella no se llega: level_solve (battery.txt)
 --   tools/tests/run.sh puzzle_rules     (CASE=nombre: solo ese; SHOT=1 guarda capturas en <save>/)
@@ -74,8 +75,9 @@ local function player(level, x, feet)
 end
 
 -- `secs` s del paso de verdad (el mismo que AdventureState y el servidor); `dt` opcional; `each()` true = corta
+local slow                                                              -- (lento_2: los mismos casos a otro ritmo)
 local function step(level, es, secs, each, dt)
-    dt = dt or DT
+    dt = dt or slow or DT
     local h = { prune = true }
     h.players = function()
         for _, pa in ipairs(level.players) do pa:update(dt, level); Interactions.run(pa, es, {}) end
@@ -1222,6 +1224,148 @@ case('ocupado', function()
     function p2:update() end
     headbutt(level, es, 0.8)
     check('ocupado', tr.alive, 'con alguien en el trampolín, no se recoge')
+end)
+
+-- ── Paso 2: la Flecha y los Pinchos retráctiles ─────────────────────────────────────────────────────────────────────
+local function arrow(col, row, dir, id) return { type = 'turnarrow', col = col, row = row, props = { dir = dir, id = id } } end
+local function popspikes(col, row, id, isOut, dir) return { type = 'popspikes', col = col, row = row, props = { id = id, out = isOut, dir = dir } } end
+
+case('flecha', function()
+    -- (entre dos flechas, una pegada a un muro: va y viene sin chocar)
+    local level, es = room(24, 12, { trail(6, 11), arrow(12, 11, 'left', 8), arrow(3, 11, 'right', 9) }, withSwitches({ { 13, 11 } }), LINKS)
+    local g, turns, dir, maxX, minX = es[1], 0, 1, 0, 1e9
+    step(level, es, 0.3); fire(level)
+    local boomed = step(level, es, 12, function()
+        if g.dir ~= dir then turns, dir = turns + 1, g.dir end
+        maxX, minX = math.max(maxX, g.x), math.min(minX, g.x)
+        return g.state ~= 'walk'
+    end)
+    check('flecha', not boomed and turns >= 3 and math.abs(maxX - cx(12)) < 1 and math.abs(minX - cx(3)) < 1,
+          ('%d vueltas entre las dos, justo en su centro (%.0f y %.0f)'):format(turns, maxX - cx(12), minX - cx(3)))
+    shot(level, es, 'puzzle_flecha.png')
+    -- (su Activador la gira)
+    for _, on in ipairs({ false, true }) do
+        local l2, e2 = room(24, 12, { trail(6, 11), arrow(10, 11, 'right', 2) }, withSwitches(), LINKS)
+        step(l2, e2, 0.2)
+        if on then fire(l2, 2) end
+        fire(l2)
+        step(l2, e2, 3)
+        check('flecha', e2[1].state == 'walk' and e2[1].dir == (on and -1 or 1) and e2[2]:dirNow(l2) == e2[1].dir,
+              (on and 'con su Activador en ON, al revés: ' or 'sin él, sigue recto: ') .. at(e2[1]))
+    end
+    -- (un Gummy cualquiera no le hace caso)
+    local l3, e3 = room(24, 12, { { type = 'gummy', col = 6, row = 11, props = { pauses = false, patrol = { left = 2, right = 20 } } }, arrow(9, 11, 'left', 2) })
+    step(l3, e3, 7, function() return e3[1].x > cx(11) end)
+    check('flecha', e3[1].x > cx(11), 'un Gummy cualquiera pasa de largo: ' .. at(e3[1]))
+end)
+
+case('pinchos', function()
+    -- (lo que hace un pincho del nivel al jugador, para comparar)
+    local l0, e0 = room(24, 12, nil, { { 8, 11, SPIKY } })
+    local p0 = player(l0, cx(8), 11 * T)
+    step(l0, e0, 0.3)
+    for _, dir in ipairs({ 'up', 'down' }) do
+        local row = dir == 'up' and 11 or 9
+        local blocks = dir == 'down' and { { 8, 8 }, { 7, 8 }, { 9, 8 } } or nil
+        local function scene() return room(24, 12, { popspikes(8, row, 1, true, dir) }, withSwitches(blocks), LINKS) end
+        local function touch(level, es)
+            local pa = player(level, cx(8), 11 * T)
+            if dir == 'down' then pa.y = pa.y + 8 * T + 2 - pa:getOuterBounds().y end       -- (la cabeza, contra el techo)
+            local hp = pa.hp
+            step(level, es, 0.1)
+            level.players = {}
+            return hp - pa.hp, pa.dying
+        end
+        local level, es = scene()
+        step(level, es, 0.2)
+        local lost, dying = touch(level, es)
+        check('pinchos', es[1].state == 'out' and (lost == 3 - p0.hp) and (dying or false) == (p0.dying or false) and (lost > 0 or dying),
+              ('%s: fuera, como los del nivel: quita %d'):format(dir, lost))
+        fire(level); step(level, es, 0.1)
+        lost, dying = touch(level, es)
+        check('pinchos', es[1].state == 'in' and lost == 0 and not dying, dir .. ': dentro, nada')
+        fire(level)
+        step(level, es, 0.2)
+        local rising = es[1].state == 'rise' and not es[1]:getHazardBoxes() and not es[1]:spikeWall()
+        step(level, es, 0.1)
+        check('pinchos', rising and es[1].state == 'out' and es[1]:getHazardBoxes() ~= nil, dir .. ': al volver a salir avisan 0,25 s')
+    end
+    local level, es = room(24, 12, { trail(6, 11), popspikes(10, 11, 2) }, withSwitches(), LINKS)
+    local g = release(level, es, 4, 'boom')
+    check('pinchos', g.state == 'boom' and g.x > cx(9), 'fuera, el Gummy explota: ' .. at(g))
+    shot(level, es, 'puzzle_pinchos.png')
+    step(level, es, 1.5)
+    fire(level, 2); step(level, es, 0.2); fire(level)
+    step(level, es, 3.5)
+    check('pinchos', g.state == 'walk' and g.x > cx(12), 'dentro, pasa: ' .. at(g))
+    local l2, e2 = room(24, 12, { popspikes(10, 11, 1, false) }, withSwitches(), LINKS)
+    step(l2, e2, 0.3)
+    local a = e2[1].state
+    fire(l2); step(l2, e2, 0.5)
+    check('pinchos', a == 'in' and e2[1].state == 'out', 'los que empiezan dentro salen con su Activador')
+end)
+
+-- Dos salas con los seis objetos del paso 2 (`o` = 0 y 18): el Gummy pisa la placa, salta los pinchos altos con el trampolín
+case('restaura_2', function()
+    local ents, blocks, links = {}, {}, {}
+    for _, o in ipairs({ 0, 18 }) do
+        local id = o == 0 and 1 or 11
+        blocks[#blocks + 1] = { 4 + o, 3, SW_OFF }; blocks[#blocks + 1] = { 6 + o, 3, SW_OFF }
+        links[#links + 1] = { col = 4 + o, row = 3, to = id }; links[#links + 1] = { col = 6 + o, row = 3, to = id + 1 }
+        links[#links + 1] = { col = 17 + o, row = 11, to = id + 2 }; links[#links + 1] = { col = 6 + o, row = 11, to = id + 3 }
+        for _, e in ipairs({ trail(4 + o, 11, 'right', id), plate(6 + o, 11, 'latch'), pad(9 + o, 11), popspikes(14 + o, 11, id + 1),
+                             burrow(17 + o, 11), gateDoor(19 + o, 6, id + 2, true), arrow(3 + o, 11, 'right', id + 3),
+                             pop(12 + o, 5, 'smallbox') }) do ents[#ents + 1] = e end
+    end
+    local level, es = room(38, 12, ents, blocks, links, TWO)
+    player(level, cx(3), 11 * T)
+    player(level, cx(21), 11 * T)
+    step(level, es, 0.3)
+    local function use(o, stage)
+        local id = o == 0 and 1 or 11
+        local g = find(es, 'trailgummy', o + 2)
+        if stage == 'home' then level:hitTile(6 + o, 3, 'head') end                 -- (los pinchos, dentro)
+        find(es, 'popblock', o + 2):onHeadBump(nil, level)
+        level:hitTile(4 + o, 3, 'head')
+        local got = step(level, es, 8, function()
+            if stage == 'fly' then return g.state == 'walk' and g.y < 9 * T end
+            if stage == 'walk' then return g.x > cx(7 + o) end
+            return g.state == stage
+        end)
+        return got and level:signal(id + 3) and (stage ~= 'home' or level:signal(id + 2))
+    end
+    local function reserves(o)
+        local n = 0
+        for _, e in ipairs(es) do if e.summonOf == 'pop' .. (12 + o) .. ',5' and not e.alive then n = n + 1 end end
+        return n
+    end
+    check('restaura_2', use(18, 'home'), 'la sala 2, resuelta')
+    step(level, es, 2.5)
+    local rm2, inst = level.rooms[2], {}
+    for _, e in ipairs(es) do if e.placeIdx and e.col >= rm2.col then inst[e.placeIdx] = { e, e.x, e.state } end end
+    local tiles2 = tilesOf(level, rm2)
+    for _, stage in ipairs({ 'walk', 'fly', 'boom', 'home' }) do
+        local used = use(0, stage)
+        Rooms.reset(level, level.rooms[1], es, level.players)
+        local why = notFresh(level, es, level.rooms[1])
+        check('restaura_2', used and why == nil, ('reiniciada con él en «%s»: cada objeto, como recién creado (%s)'):format(stage, tostring(why or 'sí')))
+        step(level, es, 0.5)
+        check('restaura_2', not level:sourceOn(17, 11) and not level:sourceOn(6, 11) and find(es, 'door', 2).state == 'closed' and reserves(0) == 1
+              and find(es, 'trailgummy', 2).state == 'wait', stage .. ': fuentes apagadas, puerta cerrada y una caja en reserva')
+    end
+    local same = tilesOf(level, rm2) == tiles2 and level:sourceOn(35, 11) and level:sourceOn(24, 11) and reserves(18) == 0
+    for _, e in ipairs(es) do
+        local i = e.placeIdx and inst[e.placeIdx]
+        if i and (i[1] ~= e or i[2] ~= e.x or i[3] ~= e.state) then same = false end
+    end
+    check('restaura_2', same, 'la sala 2 no ha cambiado')
+end)
+
+case('lento_2', function()
+    slow = 1 / 20
+    local ok, err = pcall(function() cases.trampolin(); cases.flecha(); cases.llega() end)
+    slow = nil
+    check('lento_2', ok, 'los tres casos de arriba, a 20 FPS' .. (ok and '' or ': ' .. tostring(err)))
 end)
 
 -- ── El nivel de prueba ──────────────────────────────────────────────────────────────────────────────────────────────
