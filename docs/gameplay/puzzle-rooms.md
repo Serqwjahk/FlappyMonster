@@ -1,10 +1,11 @@
 # Puzzle rooms: the Crusher, the trail Gummy and the room reset
 
 Levels made of ROOMS that are solved by placing objects and setting them off. Each room can be put back as it was at the
-start without touching the others. Single player only. Design, with what is still to come (the secret levels):
-[puzzle-rooms](../design/puzzle-rooms.md). This page describes what is built (step 1, 0.6.61; step 2, 0.6.62).
+start without touching the others. Single player only. Design, with what is still to come (the other islands):
+[puzzle-rooms](../design/puzzle-rooms.md). This page describes what is built (step 1, 0.6.61; step 2, 0.6.62; step 3, the two
+levels of the Fortress, 0.6.63).
 
-To play it, Free Play:
+In the story: [the two secret levels of the Fortress](#the-levels-of-the-fortress). The test levels, in Free Play:
 - "Prueba: el Aplastador" / "Test: the Crusher" (`assets/levels/prueba_aplastador.json`).
 - "Prueba: el Gummy del camino" / "Test: the trail Gummy" (`assets/levels/prueba_gummy_camino.json`, written by
   `tools/levelgen/prueba_gummy_camino.py`).
@@ -121,6 +122,43 @@ travel. The reset only exists in single player. The new types raise
 `Protocol.VERSION` anyway (205 and 206: the type list is shared); on an online client none of these objects decides anything by
 itself (`level.canBreak`).
 
+## The levels of the Fortress
+
+Two optional secret levels ([how they open](../story/story-mode.md#the-secrets-secret-exits-splinters-the-groove-and-the-mashup)),
+five rooms each. Written by `tools/levelgen/prensa_abandonada.py` and `linea_de_montaje.py`: they OVERWRITE the level, so once
+one is edited by hand its generator must not run again. No enemies and no stars; `modes` is empty (not offered online).
+
+**La Prensa Abandonada / The Abandoned Press** (`prensa_abandonada`, 128 × 13, par time 5:00), for the Crusher:
+
+| Room | Idea | Solution |
+|---|---|---|
+| 1 | aim, then launch | push it down one tile from the platform, hit the Activator: it passes under the pillar and breaks the wall |
+| 2 | it also WEIGHS | bump it up one tile, push it along the ledge over the lava, pound it down to the floor and push it onto the plate: the door stays open only while something is on it |
+| 3 | the launch carries the weight | there is no ledge to push it along: pound it down to the floor and launch it over the lava; it stops against the step, on the plate |
+| 4 | one opens the way for the other | pound the first one down in line with the exit; push the second one under the cracked ceiling and launch it up; upstairs is the Activator of the first |
+| 5 | one Activator, two Crushers | push the upper one over its cracked floor; the first hit opens the hole and carries the lower one to the end; go down, pound it in line with the exit, hit again |
+
+**Línea de Montaje / Assembly Line** (`linea_de_montaje`, 138 × 15, par time 5:30), for the trail Gummy (it walks above, the
+player works below):
+
+| Room | Idea | Solution |
+|---|---|---|
+| 1 | prepare everything first | the trampoline of the pop block and the gate, then release it |
+| 2 | two gates at once | turn the belt, the small box on one plate and yourself on the other |
+| 3 | the Crusher as a bridge | bump it up into the gap of the floor |
+| 4 | walk with it | hide the spikes in turns from the plates below, jumping over the trap plate in the middle |
+| 5 | everything together | bridge, belt, pop block, arrow back along the upper floor and spikes |
+
+Exact pushes and hits: the tables `PRENSA` and `LINEA` of `tools/tests/puzzle_rules`.
+
+**The prize:** each level gives a puzzle PIECE the first time it is finished; the two make the island's picture in the PUZZLES
+tab of the Collection ([story-mode](../story/story-mode.md#the-puzzles-tab)).
+
+**Limits learned while building them** (for the next islands): steps of at most 2 tiles (3 is the exact limit of the double
+jump); a small box breaks when it falls more than about 2 tiles; `crackwall` is anchored at its BOTTOM row; the pit of a bridge
+Crusher must be one row deep (deeper, the last bump fails at 20 FPS); a room whose exit is a `hold` door must not let the player
+wait beside it for something that arrives on its own (a Dispenser was dropped from room 3 of the Press for that).
+
 ## How to make a puzzle level
 
 1. Editor → Mecanismos → **Sala de puzle**: drag (a click = one screen). Drag the arrow to move its entry.
@@ -137,8 +175,10 @@ itself (`level.canBreak`).
 
 ## Tests
 
-`tools/tests/run.sh puzzle_rules` (rules, reset, button, pause, the solutions of both levels) · `editor_open ROOMS=1` · the four
-`level_solve` lines of `tools/tests/battery.txt`.
+`tools/tests/run.sh puzzle_rules` (rules, reset, button, pause, the solutions of the test levels and of the ten rooms of the
+Fortress: `prensa_1..5`, `linea_1..5`; ways round: `atajo_prensa`; doing things too early or too late: `directo_*`,
+`lento_linea`) · `editor_open ROOMS=1` · the `level_solve` lines of `tools/tests/battery.txt` (whole levels and room by room) ·
+`story_flow` `secreto_puzle` and `piezas_premio` · `collection` `piezas_puzle`.
 
 ## Decisions and history
 
@@ -165,4 +205,6 @@ itself (`level.canBreak`).
   living boss for a new one its zone did not know (the arena never opened again): hence `onRoomReset` and `Rooms.locked`.
 - **To be judged by the user** (nobody has played it yet): the 0.2 s push, the charge speed, whether the arrow is
   understood, the looks, the sounds (not listened to), the UP prompt on a phone; and of step 2, the Gummy's pace, whether
-  waiting for it is boring, and room 2's idea of losing one on purpose. The prize for the secret levels is open.
+  waiting for it is boring, and room 2's idea of losing one on purpose. Of step 3: whether the ten rooms are fun and clear, their
+  order of difficulty, the par times, whether the fake wall of the Quarry is fair.
+- **The prize (the user, 2026-12-24):** puzzle pieces, one per level, that make a picture in the Collection.

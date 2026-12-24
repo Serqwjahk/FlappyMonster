@@ -1,8 +1,8 @@
 # Puzzle rooms: the Crusher, the waiting Gummy and the room reset (2026-12-24)
 
 **Status: approved by the user (2026-12-24). Step 1 is BUILT (0.6.61: [what it does today](../gameplay/puzzle-rooms.md),
-[its plan](puzzle-rooms-plan.md)) and so is step 2 (0.6.62: [its plan](puzzle-rooms-plan-2.md)), to be played by the user; step 3
-has [its plan](puzzle-rooms-plan-3.md), to be approved; step 4 is not started.** Chosen by the user: restoring ONLY the room
+[its plan](puzzle-rooms-plan.md)) and so are step 2 (0.6.62: [its plan](puzzle-rooms-plan-2.md)) and step 3 (0.6.63: [its
+plan](puzzle-rooms-plan-3.md)), to be played by the user; step 4 is not started.** Chosen by the user: restoring ONLY the room
 (approach A, § 3) and a Gummy that WAITS until a button releases it. What the user said is marked "the user"; what is
 marked **(my call)** is a proposal they can change.
 
@@ -194,7 +194,7 @@ the puzzles lack.
 - **Shape:** 3 to 5 rooms. The first teaches the idea without danger, the next ones combine it, and the last asks for
   everything. One level of each pair is centred on the Crusher and the other on the Gummy.
 - **First island: the Fortress (my call)**, because belts, dispensers and Freezers belong there.
-- **What they give: to be decided by the user** (§ 11). It does not block steps 1 and 2.
+- **What they give (the user, 2026-12-24):** a puzzle piece each (§ 11).
 - The menu's demo bot must not pick them: it cannot solve them.
 
 ## 9. Order of work
@@ -203,7 +203,7 @@ the puzzles lack.
 |---|---|---|
 | 1 — **built, 0.6.61** | Rooms, reset, Crusher, cracked wall in 4 directions | a test level with 3 Crusher rooms |
 | 2 — **built, 0.6.62** | Waiting Gummy, burrows, plate, pop block, arrow, spikes | a test level with 3 Gummy rooms |
-| 3 | The two Fortress levels, on the map, with secret exit and prize | playable in the story |
+| 3 — **built, 0.6.63** | The two Fortress levels, on the map, with secret exit and prize | playable in the story |
 | 4 | Extra objects chosen by the user, and the other 8 islands, one at a time | the rest |
 
 Each step ends with the user playing it. Step 4 does not start until step 3 is approved.
@@ -228,7 +228,7 @@ Each step ends with the user playing it. Step 4 does not start until step 3 is a
 
 What only the user can judge: whether the puzzles are fun and clear, the 0.2 s push, the Gummy's pace, the looks and the sound.
 
-## 11. Open question for the user
+## 11. The prize for the puzzle levels
 
-**The prize for the puzzle levels.** Proposal: a puzzle piece per level, with the two pieces of an island forming a picture
+**Approved by the user (2026-12-24) and built in 0.6.63:** a puzzle piece per level, with the two pieces of an island forming a picture
 in the Collection. It uses the existing catalog (`collectibles.json`, `Collect.onFinish`) and needs new images only.

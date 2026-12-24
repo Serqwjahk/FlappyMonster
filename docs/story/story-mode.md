@@ -137,7 +137,8 @@ line in `Worlds.lua`, its branch in the map generator and, if it gives something
   `films[scene]`; the scene plays by itself when the rest holds). They are OPTIONAL: not progress, not needed for the
   next world, replayable. `Run.secretState(e[, noScene])`, `Worlds.secrets(w)`, `secretExitOf(level)`,
   `secretOf(level)`, `allSecrets()`. Today: Coast `guarida_cangrejo_rey` (from `arrecife_globo`, exit), Jungle `jardin_de_la_reina` (from
-  `templo_de_los_pesos`, exit; 2026-11-03), Fortress `tejados_del_tifon` (from `taller_trampas`, exit; 2026-11-04), Caves `gruta_lugubre` (from `templo_del_eco`, exit), Final `nido_del_escorpion`
+  `templo_de_los_pesos`, exit; 2026-11-03), Fortress `tejados_del_tifon` (from `taller_trampas`, exit; 2026-11-04) and the two puzzle levels, `prensa_abandonada` (from
+  `cantera_dinamita`, exit) and `linea_de_montaje` (from the first, after it; 2026-12-24, [puzzle-rooms](../gameplay/puzzle-rooms.md#the-levels-of-the-fortress)), Caves `gruta_lugubre` (from `templo_del_eco`, exit), Final `nido_del_escorpion`
   (from `caldera_roja`, exit; 2026-11-03, listed after the Groove and the Mashup so their map stops keep their numbers), Final `isla_del_groove` (from the bonus; after `ruta_del_espejo`,
   every `splinter`, scene `groove`) and `mashup_cangrejos` (from the Groove; after it, scene `regrow`), plus the Final's
   `epilogue = { after = 'mashup_cangrejos', scene = 'disco' }`. The old single `secret` field is gone.
@@ -167,15 +168,18 @@ line in `Worlds.lua`, its branch in the map generator and, if it gives something
   - `taller_trampas` (2, 3-4), 2026-11-04: a stone chimney against the left wall beside the start — a real base, a FAKE
     shaft, the exit on top under fake stone. An upward Ventisca inside lifts whoever jumps into the shaft; walking into
     the base does nothing. Harness `mechanics secreto_tifon` ([tifon](../bosses/tifon.md#the-secret-exit-in-taller_trampas)).
+  - `cantera_dinamita` (35, 23-25), 2026-12-24: at the far end of the miners' tunnel, two columns of FAKE dirt (38-39) hide the
+    exit. `run.sh level_solve GOAL=secret_exit BREAK=1 -- assets/levels/cantera_dinamita.json`.
 - **Collectibles** — `assets/story/collectibles.json` (ids `astilla_crabby` = the Shell Crown, `astilla_gloomy` = the
   Gloomy Amulet, `astilla_reina` = the Dewdrop Flower, `astilla_escorpion` = the Obsidian Clasp, `astilla_tifon` = the Brass Weather Vane, kind `splinter` — the
-  Groove's gate asks for ALL of them; `bola_disco` = the Disco Ball, kind `trophy`). Save `data.collect[id]`: nil = not
+  Groove's gate asks for ALL of them; `bola_disco` = the Disco Ball, kind `trophy`; `pieza_fortaleza_1` / `_2`, kind `puzzle`: [the puzzles tab](#the-puzzles-tab)). Save `data.collect[id]`: nil = not
   yet, `true` = owned, any other value is a state (`'stolen'` today); every state counts as EARNED (`Collect.has`,
   `hasAll` — the Groove gate counts owned-or-stolen). A collectible with `source.boss` is DROPPED by that boss like
   a shard (`Shards.drops` `collect` / `onCollect`: the same floating piece, drawn with its icon; only the boss of that
   type drops it; a level with one ends by itself when the boss falls — `auto` — as do all secret levels). One without
-  a boss is given when the level is FINISHED (`Collect.onFinish`: the Disco Ball at the end of the Mashup). Both only
-  reach the save in `onFinish` (rule 7). A boss already beaten whose piece is owned does not drop it again.
+  a boss is given when the level is FINISHED (`Collect.onFinish`: the Disco Ball at the end of the Mashup, the puzzle pieces). Both only
+  reach the save in `onFinish` (rule 7), which passes the ones won NOW to the results (`collected`): icon + "You got: …!" under the
+  points (0.6.63); replaying the level announces nothing. A boss already beaten whose piece is owned does not drop it again.
 - **Event levels keep their finish** — `AdventureState` no longer removes the finish (nor auto-wins) on a level with
   `event = true` (the Mega Mashup ends at its own exit, with its own script). A boss that never drops anything (the
   Groove: `shardDrop` false) now counts as cleared when it dies (`Drops:cleared`): `isla_del_groove` could not end in
@@ -190,7 +194,7 @@ line in `Worlds.lua`, its branch in the map generator and, if it gives something
 - **Online:** nothing in the shared simulation changed (the tile has no collision and no online mode uses its trigger;
   the drops are single player). `Protocol.VERSION` unchanged by this work; the level files changed, so they travel with
   the next update.
-- **Harness** `story_flow`: `salida_secreta`, `astilla`, `secreto`, `mashup`, `migrar_secretos`.
+- **Harness** `story_flow`: `salida_secreta`, `astilla`, `secreto`, `mashup`, `migrar_secretos`, `secreto_puzle`, `piezas_premio`.
 
 ## Lives and Game Over
 
@@ -278,6 +282,21 @@ missing: "???" and how to get it) and THEATER (the five films: intro, ambush, la
 with confirm and comes back to the map with this tab open; the rest are "???" with when they are seen — intro: always;
 ambush / lair: `Run.data.films`; ending / credits: `ruta_del_espejo` done). Each tab shows its own count. UP from the first
 row focuses the tabs. Harness `collection` `pestanas`.
+
+### The PUZZLES tab
+
+(0.6.63) Between SHARDS and THEATER. One card per island that has pieces (`Collect.puzzles()`), counted in FINISHED pictures.
+A piece is an entry of `collectibles.json` with `kind: "puzzle"` and `puzzle = { world, index }`; it is given on finishing its
+level. Pieces are not cards of the first tab and do not count in its total nor on the map (`Collect.count(data)` leaves them
+out; `Collect.count(data, 'puzzle')` counts them); the Groove's gate only looks at splinters. The picture is
+`assets/images/story/puzzles/<world>.png` (64 × 48, drawn at 3), cut once per piece with `piece_<index>.png` (shared by every
+island) into its own image: no stencil. A missing piece is a dark shape with its cut drawn. The card shows the hint of the first
+missing piece, or `story.collect.puzzle.<world>.desc` when finished. The tab row takes its width from the number of tabs.
+
+A new island = two catalog lines, its picture and two icons (`tools/art/story/make_puzzles.py`), the four texts of each piece and
+the two of the picture. Harness `collection` `piezas_puzle`. The looks are to be judged by the user.
+
+### The collectibles
 
 The secrets' collectibles (catalog `assets/story/collectibles.json`, logic `src/story/Collect.lua`, saved in
 `data.collect[id]` only when the level is finished) have their own screen and art. The user's design (2026-10-29): each

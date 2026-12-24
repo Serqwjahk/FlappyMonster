@@ -188,7 +188,8 @@ its place along the path, `u`) and the node pops out at `SECRET_OPEN_AT` 1.5 s w
   Today: the Mega Crabby's lair on a sand spit north of Arrecife Globo; the Carnivorous Queen's garden inland north of
   Templo de los Pesos; the Scorpion's nest on a rocky islet off the volcano's south-west, from Caldera Roja (2026-11-03); the Mega Gloomy's grotto west of Templo del Eco
   on the flat; the Groove's islet NE of the volcano (its path, which crossed water as a bridge, now runs on a sand spit);
-  the Mega Mashup a little east on the same islet (slightly enlarged).
+  the Mega Mashup a little east on the same islet (slightly enlarged); the two puzzle levels on one islet south of the
+  Fortress, from Cantera Dinamita (2026-12-24: one islet for both; two left spikes and a hole in the coast).
 - **The map is a TREE** (rewritten 2026-10-29 for the secrets, which hang mid-sequence): every stop hangs from another
   by one leg — a level from the previous one (`seg`), the bonus from the castle (`branch`), a secret from its `from`
   (`secret`), a world's first level from the previous castle (`bridge` = the crossing, the cannon flight of

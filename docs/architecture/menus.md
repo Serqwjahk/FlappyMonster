@@ -81,7 +81,7 @@ one rises and bobs; DELETE is a button UNDER the selected cartridge (second pres
 information. Choosing one makes the cartridge "go in" (rises a bit, drops) and the iris closes on it. An empty one
 asks the difficulty (muted coloured buttons, locked ones grey with a lock, the description in the footer).
 
-**The Collection** (`story_collection`, 2026-10-29): one card per entry of `assets/story/collectibles.json`
+**The Collection** (`story_collection`, 2026-10-29; four tabs, [story-mode](../story/story-mode.md#the-collection)): one card per entry of `assets/story/collectibles.json`
 (`src/story/Collect.lua`), any number of them. It is PUSHED over the world map (`StoryMapState:_collection`: `{alt}` =
 the light button, [F] / [Y], shown in `story.map_hint`; or tapping the mirror-shard card, which now also says
 "Colección n/N"), so BACK (`back`, the light button again, or the corner VOLVER) pops it and the map is exactly where
