@@ -1567,3 +1567,17 @@ number of bars (about 6-8 s).
 - **Fixed on the way:** a major 7th under the second try in `envy` and under the shard in `salvage`; a bell ringing G♯ into the logo's A; noise risers that hid the hits at `rise` and `net`.
 - **On purpose:** two gaps of about a quarter of a second in `envy`, after the first fall and before the idea.
 - **Verified by numbers only, not listened to, not judged by the user yet.** To judge by ear: whether the failed calls are funny, the cage clangs, the join with `map_flappy`, and "Aleteo" growing out of the map tune in `home`.
+
+### `story_flappy_ending` and `story_intro`, recomposed scenes (after 0.6.49, 2026-12-23): waiting for the user's verdict
+
+- **Why:** the films changed. The Flappy campaign now ends on the Evil Monster alive in the quarry (`alive` replaces `horizon`), the Adventure's intro opens straight on `glint` (`quarry` is gone) and `salvage` is longer: he builds his ship with
+  three hammer blows. This replaces what the entry above says about `horizon`, `quarry`, `glint` and `salvage`.
+- **`alive`** (D minor, the dark side of the D major just heard): a pedal and his motif (1-1-♭3-1-5) in 8ths, twice. The first time it starts with the claw and its 5th IS the claw snapping shut; two bells for the eyes; the second time, an octave
+  up and on tiptoe, its 5th is the light (`show`). The laugh is ♭6-5, then the same sway on the tonic (♭2-1, the dark turn). A last hit in D minor on beat 12, and the two eye bells again as it goes black.
+- **`free`:** same music; the close gains la llamada in the soft voice (beat 18) under the farewell bells, for the monster flying off alone.
+- **`glint`** (C major → E): map tune bars 1-2, light; the band stops at the glint (two bells, the tune hanging on D); two higher bells at `turn`; from `cross` la llamada climbs to A and comes down F → E, the dominant of the mirror's A minor.
+- **`salvage`** (A minor): from the first blow everything goes in cells of a beat and a half, the distance between blows: the head of his motif, one step higher each time, over a bass that climbs A, C, D (the blows), E (pushing the shard in), F, G
+  (`engine`, full band, chip lead an octave above the saw) and A (`rise`), where the motif runs into the laugh. Each blow adds a layer. The last beat is E, into `fury` as before.
+- **Numbers:** 62.47 s and 27.71 s (film + 2 s); −13.1 and −13.0 LUFS, volume 0.90 (unchanged) → −14.0 in game; no clipped sample (ogg peaks 0.98 and 0.93). Every hit and every cue of the new scenes has an attack on its beat. The scenes not touched
+  keep their notes and mix; their level moved −0.4 to −0.7 dB in the intro and +0.4 dB in the ending (one mastering for the whole track).
+- **Verified by numbers only, NOT listened to.** To judge by ear: whether the two eyes and the last hit are menacing or only quiet, whether the blows feel like they grow, and the strut at `rise`.

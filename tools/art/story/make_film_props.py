@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
 # tools/art/story/make_film_props.py
 # Lo que solo sale en las CINEMÁTICAS de la campaña Flappy y de la intro (assets/images/story/film/):
-#   evil-Sheet.png     el MONSTRUO MALVADO a pie, 5 cuadros 9x16: quieto · brazos arriba (intenta aletear) · triste (cabeza
-#                      baja) · agachado · tirado (la cara en blanco: los ojos, aparte — EvilMonster.drawEyes —). Montado con
-#                      las piezas de los suyos (bosses/netcopter/pilot*-Sheet.png): si aquellos cambian, se regenera.
-#                      Andar = los cuadros 1 y 2 de pilot-Sheet. NO tiene alas (ni aletea: es de lo que va la historia)
+#   evil-Sheet.png     el MONSTRUO MALVADO a pie, cuadros de 13x16 (POSES, en orden): los CUERPOS son los del monstruo (monstrito1-5 y
+#                      sus poses de acción, player/actions/) en negro puro, y la CABEZA, la suya, abovedada (make_netcopter.evil_head).
+#                      Enfadado = pilot_angry; la risa = pilot_laugh-Sheet. NO tiene alas (ni aletea: es de lo que va la historia)
+#   wreck-Sheet.png    los RESTOS del Armatoste, 5 trozos de 40x36 (cortados de su casco roto: la bocina, la chapa con el embudo, el
+#                      motor apagado, la hélice partida con su mástil, planchas y la sierra), apoyados abajo
+#   ship_build-Sheet.png  LA NAVE pequeña hecha con esos trozos, 3 cuadros de 26x21 (la silueta de miniboss1/ship.png): el fondo ·
+#                      con los costados · con la cúpula. El fragmento la convierte en la de verdad
 #   hammer-Sheet.png   el martillo, 2 cuadros 13x13: en alto · golpeando
 #   junk.png           el MONTÓN DE CHATARRA que se encuentra, 44x20 (tablas, una pala de hélice, un tubo, un cubo)
 #   rubble-Sheet.png   los ESCOMBROS de la cantera, 2 trozos de 32x10 (tapan los bajos de los restos del Armatoste)
-#   eyes-Sheet.png     dos OJOS que se encienden a oscuras, 3 cuadros 11x5: una rendija · abiertos · entrecerrados
+#   eyes-Sheet.png     SUS OJOS encendidos a oscuras, 2 cuadros de 6x2 a media densidad (×3): rendija · abiertos
 #   ~/.venvs/fm-music/bin/python tools/art/story/make_film_props.py
-import os, random
+import os, random, sys
 from PIL import Image
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'assets', 'images')
@@ -19,7 +22,7 @@ K, W = (0, 0, 0, 255), (255, 255, 255, 255)
 STEEL = [(24, 26, 36, 255), (78, 86, 104, 255), (138, 148, 168, 255), (206, 214, 226, 255)]
 WOOD = [(40, 24, 18, 255), (104, 62, 32, 255), (150, 94, 48, 255), (190, 130, 72, 255)]
 RED = [(74, 20, 24, 255), (150, 40, 44, 255), (206, 60, 54, 255), (240, 122, 88, 255)]
-ROCK = [(48, 34, 46, 255), (74, 54, 68, 255), (116, 84, 88, 255), (196, 160, 124, 255)]
+ROCK = [(40, 34, 40, 255), (74, 74, 86, 255), (118, 80, 46, 255), (180, 129, 96, 255)]           # los de la cantera (make_quarry.py)
 
 
 def new(w, h): return Image.new('RGBA', (w, h), (0, 0, 0, 0))
@@ -42,26 +45,123 @@ def save(im, name, n):
     im.save(os.path.join(OUT, name)); print('  story/film/%s %dx%d (%d)' % (name, im.width, im.height, n))
 
 
-def evil():
-    L = src('pilot_laugh-Sheet.png')
-    f = lambda i: L.crop((i * 9, 0, i * 9 + 9, 16))                    # brazos abajo · arriba · cabeza arriba · cabeza abajo
-    im = new(45, 16)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'bosses'))
+import make_netcopter as NC                                              # (su cabeza y sus colores)
 
-    def put(i, body, head, dy=0, eyes=None, y0=0):
-        c = new(9, 16)
-        c.alpha_composite(f(body)); c.alpha_composite(f(head), (0, dy) if dy >= 0 else (0, 0))
-        for (x, y) in eyes or (): c.putpixel((x, y), K)
-        im.alpha_composite(c, (i * 9, y0))
-    put(0, 0, 2, 0, ((3, 5), (5, 5)))
-    put(1, 1, 2, 0, ((3, 5), (5, 5)))
-    put(2, 0, 3, 1, ((3, 6), (5, 6)))                                   # mira al suelo, antenas caídas
-    # agachado: la cabeza baja y los pies pegados a ella (como el monstrito5)
-    c = new(9, 16); h = f(3); c.alpha_composite(h, (0, 6))
-    c.putpixel((3, 11), K); c.putpixel((5, 11), K)
-    rect(c, 2, 14, 6, 14, K); rect(c, 1, 15, 3, 15, K); rect(c, 5, 15, 7, 15, K)
-    im.alpha_composite(c, (27, 0))
-    put(4, 1, 3, 1)                                                     # tirado: sin ojos
-    save(im, 'evil-Sheet.png', 5)
+BODY_OF = lambda n: Image.open(os.path.join(ROOT, 'player', n + '.png')).convert('RGBA')
+# (nombre, cuerpo del monstruo, antenas, ojos: nil = la cara en blanco (los pone el juego), cuánto baja la cabeza)
+POSES = [('idle', 'monstrito3', 'curl', 0, 0), ('glide', 'monstrito1', 'up', 0, 0), ('jump', 'monstrito2', 'curl', 0, 0),
+         ('dead', 'monstrito4', 'droop', None, 0), ('crouch', 'monstrito5', 'curl', 0, 0), ('sad', 'monstrito3', 'droop', 0, 1),
+         ('land1', 'actions/land_hard1', 'droop', 0, 0), ('land2', 'actions/land_hard2', 'curl', 0, 0),
+         ('push1', 'actions/push1', 'curl', 0, 0), ('push2', 'actions/push2', 'curl', 0, 0), ('throw', 'actions/throw', 'up', 0, 0),
+         ('cheer1', 'actions/victory1', 'curl', 0, 0), ('cheer2', 'actions/victory2', 'up', 0, 0), ('cheer3', 'actions/victory3', 'up', 0, 0),
+         ('look_up', 'actions/look_up', 'up', -1, 0), ('walk1', 'walk1', 'curl', 0, 0), ('walk2', 'walk2', 'curl', 0, 0)]
+
+
+def body_of(name):
+    """el cuerpo (sin cabeza ni antenas) en negro, con la sombra del torso; y dónde iba su cabeza: x del centro, fila de la barbilla"""
+    walk = {'walk1': 0, 'walk2': 1}.get(name)
+    im = BODY_OF('monstrito3' if walk is not None else name)
+    face = [(x, y) for y in range(16) for x in range(im.width) if im.getpixel((x, y))[3] and sum(im.getpixel((x, y))[:3]) > 450]
+    x0, x1 = min(p[0] for p in face), max(p[0] for p in face)
+    top, chin = min(p[1] for p in face), max(p[1] for p in face) + 1
+    out = new(13, 16); dx = (13 - im.width) // 2
+    for y in range(16):
+        for x in range(im.width):
+            p = im.getpixel((x, y))
+            if not p[3]: continue
+            if y <= chin and (x0 - 1 <= x <= x1 + 1 or y < top): continue           # la cabeza y las antenas (los brazos en alto, no)
+            if walk is not None and y >= 13: continue
+            out.putpixel((x + dx, y), NC.SHADE if sum(p[:3]) > 110 else K)
+    if walk is not None:
+        legs = new(9, 16); NC.draw_rows(legs, 13, NC.LEGS[walk]); out.alpha_composite(legs, (2, 0))
+    return out, (x0 + x1) // 2 + dx, chin
+
+
+def evil():
+    im = new(13 * len(POSES), 16)
+    for i, (_, body, ant, eyes, down) in enumerate(POSES):
+        c, cx, chin = body_of(body)
+        h = NC.evil_head(ant)
+        if eyes is not None:
+            for x in (3, 5): h.putpixel((x, 5 + eyes), K)
+        full = new(13, 24); full.alpha_composite(c, (0, 8)); full.alpha_composite(h, (cx - 4, chin - 7 + down + 8))
+        im.alpha_composite(full.crop((0, 8, 13, 24)), (i * 13, 0))
+    save(im, 'evil-Sheet.png', len(POSES))
+
+
+# ── Los restos del Armatoste y la nave ────────────────────────────────────────────────────────────────
+def outline(im, c=(24, 18, 24, 255)):
+    """un borde oscuro por donde se rompió"""
+    out = im.copy()
+    for y in range(im.height):
+        for x in range(im.width):
+            if im.getpixel((x, y))[3]: continue
+            if any(0 <= x + a < im.width and 0 <= y + b < im.height and im.getpixel((x + a, y + b))[3] for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                out.putpixel((x, y), c)
+    return out
+
+
+def chunk(src, box_, seed, jag=(1, 1, 1, 1), turn=0):
+    """un trozo del casco con los cantos a mordiscos (izquierda, arriba, derecha, abajo)"""
+    p, r = src.crop(box_), random.Random(seed)
+    w, h = p.size
+    L = [r.choice((0, 1, 2, 3)) for _ in range(h)]; R = [r.choice((0, 1, 2, 3)) for _ in range(h)]
+    U = [r.choice((0, 1, 2, 3)) for _ in range(w)]; D = [r.choice((0, 1, 2, 3)) for _ in range(w)]
+    for y in range(h):
+        for x in range(w):
+            if (jag[0] and x < L[y // 2 * 2]) or (jag[2] and x >= w - R[y // 2 * 2]) or (jag[1] and y < U[x // 2 * 2]) or (jag[3] and y >= h - D[x // 2 * 2]):
+                p.putpixel((x, y), (0, 0, 0, 0))
+    return p.rotate(turn, Image.NEAREST, expand=True) if turn else p
+
+
+def wreck():
+    A = os.path.join(ROOT, 'bosses', 'armatoste')
+    o = lambda n: Image.open(os.path.join(A, n)).convert('RGBA')
+    hull, parts, rotor, eng = o('hull-Sheet.png').crop((128, 0, 192, 56)), o('parts.png'), o('rotor-Sheet.png').crop((0, 0, 64, 56)), o('engine-Sheet.png').crop((30, 0, 45, 15))
+    W, H, im = 40, 36, new(40 * 5, 36)
+
+    def put(i, *layers):
+        f = new(W, H)
+        for (p, x, base) in layers: f.alpha_composite(p, (x, H - base - p.height)) if x >= 0 and H - base - p.height >= 0 else None
+        im.alpha_composite(outline(f), (i * W, 0))
+    put(0, (chunk(hull, (2, 24, 32, 50), 3, (0, 1, 1, 0)), 5, 0))                                       # la bocina con su chapa
+    put(1, (chunk(hull, (40, 14, 64, 50), 5, (1, 0, 0, 1)), 8, 0))                                      # el embudo y la popa
+    e = new(23, 21); e.alpha_composite(chunk(hull, (24, 26, 47, 47), 9), (0, 0)); e.alpha_composite(eng, (4, 3))
+    put(2, (e, 8, 0))                                                                                    # el motor, apagado, en su trozo de casco
+    mast = chunk(hull, (24, 7, 44, 27), 4, (0, 0, 0, 1)); blade = rotor.crop((0, 0, 34, 16)); blade = blade.crop(blade.getbbox())
+    put(3, (mast, 14, 0), (blade.rotate(28, Image.NEAREST, expand=True), 0, 2))                         # el mástil y media hélice
+    pt = [parts.crop((k * 16, 0, k * 16 + 16, 16)) for k in range(4)]; pt = [q.crop(q.getbbox()) for q in pt]
+    put(4, (pt[0], 2, 0), (pt[3], 14, 0), (pt[2], 22, pt[3].height - 1), (pt[1], 6, pt[0].height))      # planchas, la sierra y un palo
+    save(im, 'wreck-Sheet.png', 5)
+
+
+def ship_build():
+    ship = Image.open(os.path.join(ROOT, 'bosses', 'miniboss1', 'ship.png')).convert('RGBA')
+    GREEN = [(24, 44, 30, 255), (52, 96, 60, 255), (86, 142, 82, 255), (128, 178, 108, 255)]
+    im = new(26 * 3, 21)
+
+    def part(x, y):                                                      # 0 = el fondo, 1 = los costados, 2 = la cúpula
+        return 2 if y < 11 else 0 if 7 <= x <= 18 else 1
+    for f in range(3):
+        c = new(26, 21)
+        for y in range(21):
+            for x in range(26):
+                p = ship.getpixel((x, y))
+                if not p[3] or part(x, y) > f: continue
+                lum = sum(p[:3]) / 3
+                if lum < 12: q = K
+                elif part(x, y) == 2:                                    # la cúpula: el cristal de la cabina, remendado con una tabla
+                    q = (150, 176, 178, 255) if (x + y) % 9 in (0, 1) else (104, 134, 142, 255)
+                    if x - y in (6, 7, 8): q = WOOD[2] if x - y == 7 else WOOD[1]
+                elif part(x, y) == 0: q = RED[3] if y < 13 else RED[1] if y > 17 else RED[2]
+                elif x < 13: q = GREEN[3] if y < 14 else GREEN[1] if y > 17 else GREEN[2]      # un costado, de la bocina
+                else: q = STEEL[3] if y < 14 else STEEL[1] if y > 17 else STEEL[2]             # el otro, de una plancha
+                c.putpixel((x, y), q)
+        for (x, y) in ((10, 14), (15, 17), (3, 15), (22, 16), (5, 18), (20, 18)):               # remaches
+            if c.getpixel((x, y))[3]: c.putpixel((x, y), K)
+        im.alpha_composite(c if f == 2 else c, (f * 26, 0))
+    save(im, 'ship_build-Sheet.png', 3)
 
 
 def hammer():
@@ -97,16 +197,13 @@ def rubble():
 
 
 def eyes():
-    R, Y, HOT = (150, 24, 20, 255), (255, 190, 60, 255), (255, 246, 196, 255)
-    im = new(33, 5)
-    for x in (0, 7): rect(im, x, 2, x + 3, 2, R)
-    for x in (11, 18): rect(im, x, 0, x + 3, 4, R); rect(im, x, 1, x + 3, 3, Y); rect(im, x + 1, 1, x + 2, 3, HOT)
-    for (x, s) in ((22, 1), (29, -1)):                                                                             # entrecerrados: malos
-        for i in range(4):
-            y0 = i // 2 + 1 if s > 0 else (3 - i) // 2 + 1
-            rect(im, x + i, y0, x + i, 3, Y); im.putpixel((x + i, y0 - 1), R)
-    save(im, 'eyes-Sheet.png', 3)
+    """SUS ojos a oscuras: los dos puntos de su cara, encendidos, del mismo tamaño y a la misma distancia (el usuario, 2026-12-23: «los
+    ojos brillantes se ven mucho más grandes que los del monstruito malvado»). Cuadros: rendija (a media densidad) · abiertos"""
+    im = new(12, 2)
+    for x in (0, 4):
+        rect(im, x, 1, x + 1, 1, (230, 120, 40, 255)); rect(im, 6 + x, 0, 6 + x + 1, 1, (255, 226, 120, 255))
+    save(im, 'eyes-Sheet.png', 2)
 
 
 if __name__ == '__main__':
-    evil(); hammer(); junk(); rubble(); eyes()
+    evil(); wreck(); ship_build(); hammer(); junk(); rubble(); eyes()

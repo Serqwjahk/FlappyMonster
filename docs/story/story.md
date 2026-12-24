@@ -84,28 +84,27 @@ more of them (`plus` in films.json); the times below are for today's 7 bosses + 
 | `raid` The raid | 25.1–34.7 s | The Net-Copter falls on the Valley: three nets, three flappies caged. He sees the monster, aims… and misses. | "Aleteo" cut off; "Persecución"; a hit and a cage clang per net; la llamada at the dodge. |
 | `hunt` The hunt | 34.7–41.1 s | The monster flees and he goes after it. → the zone map. | The two tunes, one chasing the other; it ends open and the map's music resolves it. |
 
-### Flappy campaign ending (the first time the Armatoste is beaten) — 22.7 s
+### Flappy campaign ending (the first time the Armatoste is beaten) — 25.7 s
 
 | Scene | Time | What is seen | Music and sound |
 |---|---|---|---|
 | `fall` Into the quarry | 0.0–5.7 s | The last machine falls into the quarry of the fortress island; smoke. | Debris, a low clank. |
-| `free` Free | 5.7–15.7 s | The Valley again: the caged flappies come home and celebrate; the monster goes on its way. | "Aleteo", whole and happy. |
-| `horizon` The glint | 15.7–22.7 s | Over the quarry, facing the sea: something glints on the volcano. The monster flies there. → results → creating an Adventure save (whoever already has one goes back to the map). | The same two bells as the intro's glint; it ends open, where the Adventure intro starts. |
+| `free` Free | 5.7–15.7 s | Over the quarry: the caged flappies come free and celebrate around the monster, then go home; it waves goodbye and goes on its way. | "Aleteo", whole and happy. |
+| `alive` Still alive | 15.7–25.7 s | The dark bottom of the quarry, the last machine in pieces. A claw comes out of the rubble and snaps shut; two small eyes light up; the light comes back and he is right there, behind those eyes. He laughs. → results → creating an Adventure save (whoever already has one goes back to the map). | A sly, sinister close on the Evil Monster's motif. |
 
-### Intro (when an Adventure save is created) — 62.7 s
+### Intro (when an Adventure save is created) — 60.5 s
 
 | Scene | Time | What is seen | Music and sound |
 |---|---|---|---|
-| `quarry` Someone is alive | 0.0–9.1 s | Where the Flappy campaign ends: the monster flies over the quarry, looks down at the smoke and goes on. At the bottom, among the wreck of the Armatoste, a claw comes out of the rubble and two eyes light up. | The map tune; the band stops when it looks; the Evil Monster's motif, soft, with the eyes. |
-| `glint` The glint | 9.1–14.5 s | The sea; something glints on the far volcano; then the world map: the monster flaps from the fortress island to the volcano. | The theme hangs; two bells (the glint); the bass darkens. |
-| `mirror` The old mirror | 14.5–20.3 s | It comes down the crater chimney (set: a real level). A golden mirror; its reflection imitates it. | Music box: la llamada… and the mirror returns it UPSIDE DOWN. |
-| `crash` CRACK! | 20.3–23.1 s | It flaps too close and crashes: flash, shake, the glass split in pieces. | Two heartbeats, a tremolo… and the hit (glass). |
-| `reflex` The Reflection steps out | 23.1–28.1 s | The shards float around the empty frame; inside, its REFLECTION (inverted colours) appears and jumps out. | Low galloping drone; the mirror motif; when it lands, the head of the Mirror boss theme. |
-| `steal` It steals the flap | 28.1–35.6 s | The Reflection rips the flap out (an orb of magic), rises flapping and laughs; it keeps the centre shard. The monster tries: a jump, a second jump… and falls. The Reflection throws everything out of the crater. | La llamada, torn away, deflates; the Reflection sings it in its own voice; the laugh; drum roll. |
-| `scatter` A shard for each island | 35.6–41.2 s | On the map (all the islands): the bosses' shards (and the monster) cross the sky from the volcano and fall one by one. | One bell going DOWN per shard (the scale down to G#). |
-| `salvage` The engine | 41.2–48.7 s | The quarry. The Evil Monster tries to flap once more and falls; his shard drops beside him. He does not grow: he puts it in the engine of the wreck, everything lights up, and he rises laughing. | La llamada fails him too; bells as the shard falls; his motif climbs with the engine; the laugh. |
-| `fury` The fury of the mirror | 48.7–56.7 s | One by one, close up: whoever finds a shard grows and becomes furious (before the shard each is its normal small enemy; the jungle's is a small Rhino Beetle; the Evil Monster's ship does not grow: it LIGHTS UP, the shard powers it). Then all the islands, reddened. | One hit going UP per boss; the dominant with a roll. |
-| `onfoot` On foot | 56.7–62.7 s | The monster lands in the Meadow. It gets up, tries to flap (just a little hop)… and starts walking. → MAP. | Silence; la llamada does not come out; and then it does, determined: it leads into the map music. |
+| `glint` The glint | 0.0–7.3 s | The monster flies over the sea, free and in no hurry; something glints on the far volcano; then the world map: it flaps from the fortress island to the volcano. | The map tune; two bells (the glint); the bass darkens. |
+| `mirror` The old mirror | 7.3–13.0 s | It comes down the crater chimney (set: a real level). A golden mirror; its reflection imitates it. | Music box: la llamada… and the mirror returns it UPSIDE DOWN. |
+| `crash` CRACK! | 13.0–15.8 s | It flaps too close and crashes: flash, shake, the glass split in pieces. | Two heartbeats, a tremolo… and the hit (glass). |
+| `reflex` The Reflection steps out | 15.8–20.8 s | The shards float around the empty frame; inside, its REFLECTION (inverted colours) appears and jumps out. | Low galloping drone; the mirror motif; when it lands, the head of the Mirror boss theme. |
+| `steal` It steals the flap | 20.8–28.3 s | The Reflection rips the flap out (an orb of magic), rises flapping and laughs; it keeps the centre shard. The monster tries: a jump, a second jump… and falls. The Reflection throws everything out of the crater. | La llamada, torn away, deflates; the Reflection sings it in its own voice; the laugh; drum roll. |
+| `scatter` A shard for each island | 28.3–34.0 s | On the map (all the islands): the bosses' shards (and the monster) cross the sky from the volcano and fall one by one. | One bell going DOWN per shard (the scale down to G#). |
+| `salvage` The small ship | 34.0–46.5 s | The same bottom of the quarry, the same pieces. The Evil Monster tries to flap once more and falls; his shard drops nearby. He does not grow: with three hammer blows he makes a SMALL ship out of the junk of the big one, puts the shard inside, and it becomes the ship he fights in later (`miniboss1`). He takes off laughing. | La llamada fails him too; bells as the shard falls; his motif grows with each blow and bursts with the engine; the laugh. |
+| `fury` The fury of the mirror | 46.5–54.5 s | One by one, close up: whoever finds a shard grows and becomes furious (before the shard each is its normal small enemy; the jungle's is a small Rhino Beetle; the Evil Monster's ship does not grow: it LIGHTS UP, the shard powers it). Then all the islands, reddened. | One hit going UP per boss; the dominant with a roll. |
+| `onfoot` On foot | 54.5–60.5 s | The monster lands in the Meadow. It gets up, tries to flap (just a little hop)… and starts walking. → MAP. | Silence; la llamada does not come out; and then it does, determined: it leads into the map music. |
 
 ### Ending (on picking up the last shard) — 65.7 s
 

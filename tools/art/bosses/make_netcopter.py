@@ -412,12 +412,41 @@ def net_frame(k):
     return im
 
 
+# ══ LA CABEZA del Monstruo Malvado, sin ojos y con las antenas como se pidan ═══════════════════════════════════════════
+# Es ABOVEDADA (la coronilla, 3 px más estrecha que la cara): lo que lo distingue del monstruo, que la tiene plana. TODO lo suyo la
+# lleva (el usuario, 2026-12-23: «a veces usa el pack de animaciones del monstruito normal cuando debería usar los suyos»: la risa y
+# las poses de las películas llevaban la cabeza plana)
+ANTENNAE = {'up': ((2, 0), (6, 0), (3, 1), (5, 1)),                          # tiesas
+            'curl': ((1, 0), (2, 0), (6, 0), (7, 0), (3, 1), (5, 1)),        # las de Idle1
+            'droop': ((0, 2), (1, 1), (2, 1), (6, 1), (7, 1), (8, 2), (3, 1), (5, 1))}   # caídas
+
+
+def evil_head(antennae='curl', eyes=False):
+    """filas 0..7 del cuerpo (la barbilla, en la 7)"""
+    h = head('Idle1')
+    rect(h, 0, 0, 8, 1, (0, 0, 0, 0))
+    if not eyes:
+        px(h, 3, 5, WHITE); px(h, 5, 5, WHITE)
+    for (x, y) in ANTENNAE[antennae]:
+        px(h, x, y, BLACK)
+    return h
+
+
 # ══ LA RISA: las piezas de la del Espejo (assets/images/bosses/mirror/), con los colores del piloto ═══════════════════
 # pilot_laugh-Sheet (9x16 ×4): brazos ABAJO · brazos ARRIBA · cabeza ARRIBA · cabeza ABAJO, cuerpo y cabeza aparte: el
 # juego los junta al revés uno de otra (cabeza arriba con brazos abajo: src/world/entities/base/EvilMonster.lua).
 # joy_eyes.png (6x4): UN ojo de alegría «^» a media densidad (se dibuja dos veces). Antes (hasta 0.6.18) eran dos cuadros
 # enteros con los brazos cambiados y los dos ojos pegados en zigzag: el usuario lo vio mal.
+# Desde 0.6.50 las CABEZAS son la suya (evil_head): arriba, antenas tiesas; abajo, enroscadas. Se escribe suelta con --laugh
 LAUGH_PIECES = ('Body_ArmsDown', 'Body_ArmsUp', 'Head_Up', 'Head_Down')
+
+
+def laugh_piece(name):
+    if not name.startswith('Head'):
+        return mirror_piece(name)
+    im = new(9, 16)
+    im.alpha_composite(evil_head('up' if name == 'Head_Up' else 'curl'), (0, 0))
+    return im
 
 
 def mirror_piece(name):
@@ -435,8 +464,8 @@ def mirror_piece(name):
 
 def pilot_laugh(body, head):
     """La risa montada (sin ojos), para las vistas previas: cuadro A = (0, 2), cuadro B = (1, 3)."""
-    im = mirror_piece(LAUGH_PIECES[body])
-    im.alpha_composite(mirror_piece(LAUGH_PIECES[head]), (0, 0))
+    im = laugh_piece(LAUGH_PIECES[body])
+    im.alpha_composite(laugh_piece(LAUGH_PIECES[head]), (0, 0))
     return im
 
 
@@ -603,7 +632,7 @@ def build():
         'propeller-Sheet.png': sheet([propeller(i) for i in range(4)]),
         'claw-Sheet.png': sheet([claw(0), claw(1), claw(2)]),
         'pilot-Sheet.png': sheet([pilot('pedal1'), pilot('pedal2'), pilot('laugh'), pilot('hurt')]),
-        'pilot_laugh-Sheet.png': sheet([mirror_piece(n) for n in LAUGH_PIECES]),
+        'pilot_laugh-Sheet.png': sheet([laugh_piece(n) for n in LAUGH_PIECES]),
         'joy_eyes.png': mirror_piece('JoyEyes'),
         'pilot_eyes-Sheet.png': pilot_eyes(),
         'pilot_angry.png': pilot_angry(),
@@ -690,6 +719,9 @@ def main():
     if '--eyes' in sys.argv:
         pilot_eyes().save(os.path.join(DEST, 'pilot_eyes-Sheet.png'))
         return print('escrito pilot_eyes-Sheet.png')
+    if '--laugh' in sys.argv:
+        sheet([laugh_piece(n) for n in LAUGH_PIECES]).save(os.path.join(DEST, 'pilot_laugh-Sheet.png'))
+        return print('escrito pilot_laugh-Sheet.png')
     files = build()
     os.makedirs(OUT, exist_ok=True)
     preview(files).convert('RGB').save(os.path.join(OUT, 'vista_previa.png'))

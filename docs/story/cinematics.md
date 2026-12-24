@@ -5,7 +5,7 @@ sprites, real backgrounds, a real level as the set, the real world map, the real
 scene: [story](story.md).
 
 **Files:** `src/story/Film.lua` (the player: scenes, cue events, fades, letterbox bars), `src/story/Stage.lua` (the
-pieces: monster, laugh, mirror, shards, orb, sets), `src/story/films/` (`flappy_intro.lua`, `flappy_ending.lua`, `intro.lua`, `ending.lua`, `chase.lua`, `lair.lua`, `mind.lua`, `common.lua`; `evil.lua` = the Evil Monster and his machines), `src/story/Actor.lua` (real bodies for the pre-level films),
+pieces: monster, laugh, mirror, shards, orb, sets), `src/story/films/` (`flappy_intro.lua`, `flappy_ending.lua`, `intro.lua`, `ending.lua`, `chase.lua`, `lair.lua`, `mind.lua`, `common.lua`; `evil.lua` = the Evil Monster and his machines; `quarry.lua` = the bottom of the quarry, shared by `alive` and `salvage`), `src/story/Actor.lua` (real bodies for the pre-level films),
 `src/states/story/StoryFilmState.lua` (hold any button 1 s to skip), **`assets/story/films.json`** (the timing: the
 ONE source for picture and music), `assets/story/sets/crater.json`, `ladera.json`, `ladera_noche.json`, `valle.json`, `cantera.json` (the sets, real levels made
 by `tools/levelgen/make_sets.py [names]`), film-only sprites `assets/images/story/film/` (`tools/art/story/make_film_props.py`), music from `tools/music/story_music.py`, sounds from `tools/sounds/story.py`.
@@ -208,3 +208,19 @@ conflicts with the sections above, the sections above describe the current behav
   Fixed while looking at captures: the Evil Monster's eyes lit up on top of the engine; the raid's prey sat on the cannon's
   mouth; `horizon` began with a jump cut (now a camera pan). The piloted `Player` / `Pipe` helpers (`flappyRig`…) are gone
   from `common.lua`. Music by a fresh agent, numbers only. **Not watched or listened to by the user yet.**
+
+- 0.6.50 (2026-12-23), after watching them. The user's words and what was done:
+  - "a veces el evil monster [...] usa el pack de animaciones del monstruito normal cuando debería usar los suyos": his film poses had the
+    normal monster's flat head. Rule: **the Evil Monster ALWAYS has his own domed head**, also when he laughs, in every fight.
+    `film/evil-Sheet.png` is now a full pack (17 poses of 13x16, `make_film_props.py`), by name in `evil.lua` `FRAME`.
+  - "los ojos brillantes en la ocuridad salen salen en un lugar diferente de donde luego sale el monstruito [...] se ven mucho más grandes":
+    `Evil.eyes(x, y, open)` draws the exact pixels of his eyes for a body standing at (x, y); the light then shows him in that same place.
+  - "en la cinemática de inicio del modo aventura, la máquina se ve completa [...] debería, con los pedazos de basura de la máquina
+    primera, construir la máquina más chiquita pero más poderosa": the wreck is five loose pieces (`Evil.piece`); `salvage` builds the ship in three stages
+    (`Evil.ship` 1-3) and the shard turns it into the real one (4). `Evil.wreck` is gone.
+  - "el final de la cinemática del modo Flappy y el inicio de la cinemática del modo aventura es un poco redundante": the claw and
+    the eyes moved to the end of the campaign (`alive`, instead of `horizon`); the intro lost `quarry` and opens on the glint. The glint is only in the intro.
+  - "la cantera en el modo aventura del juego es bastante diferente": one quarry everywhere. The campaign's drawing and the set `cantera`
+    take the earth, stone and planks of `cantera_dinamita`; the level gets their cranes, carts and the machine's pieces as decorations.
+
+  Music of both by a fresh agent, numbers only. **Not watched or listened to by the user yet.**

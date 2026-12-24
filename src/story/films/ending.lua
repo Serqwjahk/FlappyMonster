@@ -415,7 +415,7 @@ F.home = {
                 local u = c.k(c.at('ocean') + c.b(0.6), c.at('tundra') + c.b(1))
                 local qx = lerp(-1280, 1180, u)
                 K.ocean(cam, qx)
-                Evil.draw('angry', qx + 390, K.QUARRY_Y + 16 * 4 - 48, t, { facing = 1 })
+                Evil.draw('angry', qx + 304, K.QUARRY_Y + 54 * 4 - 48, t, { facing = 1 })
             elseif id == 'valley' then
                 Stage.drawSet(c.v.set, math.max(0, 1050 - 160 * (t - tv)), K.VCAMY)
             else Stage.sky({ background = id, time = 'day' }, cam, 0) end

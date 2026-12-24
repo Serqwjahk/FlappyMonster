@@ -7,9 +7,11 @@
 --   EvilMonster.LAUGH_FRAME              s por cuadro
 --   EvilMonster.laughParts(t)            → cuadro del cuerpo, cuadro de la cabeza (en pilot_laugh-Sheet)
 --   EvilMonster.laughSounds(t0, t1)      las carcajadas que tocan entre t0 y t1 (s de risa): las hace sonar
+--   EvilMonster.drawJoyEyes(cx, cy, S)   solo los ojos de alegría (el centro del par)
 --   EvilMonster.drawLaugh(px, py, S, t)  lo dibuja; px, py = la esquina del cuadro del piloto (9x16), S = su escala
 -- Arte: assets/images/bosses/netcopter/pilot_laugh-Sheet.png (9x16 ×4: brazos abajo, brazos arriba, cabeza arriba, cabeza
--- abajo) y joy_eyes.png (6x4: UN ojo, a media densidad), sacados de los del Espejo (tools/art/bosses/make_netcopter.py).
+-- abajo; las cabezas, la SUYA, abovedada, desde 0.6.50) y joy_eyes.png (6x4: UN ojo, a media densidad), sacados de los del
+-- Espejo (tools/art/bosses/make_netcopter.py).
 -- LOS OJOS de su cara dolida, que va en blanco (el usuario, 2026-12-23: «muchas veces queda con la cara en blanco»):
 --   EvilMonster.drawEyes(kind, px, py, S, t)   'dizzy' (dos espirales que giran) · 'blind' (dos destellos: lo acaban de deslumbrar)
 --                                              · 'hurt' («> <»: un golpe); pilot_eyes-Sheet.png, 7 cuadros de 14x8 a media densidad
@@ -48,9 +50,14 @@ function EvilMonster.drawLaugh(px, py, S, t)
     love.graphics.draw(sheet, quads[body], px, py, 0, S, S)
     love.graphics.draw(sheet, quads[head], px, py + bob, 0, S, S)
     -- los ojos, donde los del Espejo: a 1,2 px de arte del centro, 2,5 por encima
+    EvilMonster.drawJoyEyes(px + FW * S / 2, py + FH * S / 2 + bob - 2.5 * S, S)
+end
+
+-- Los dos ojos de alegría con el centro del par en (cx, cy)
+function EvilMonster.drawJoyEyes(cx, cy, S)
+    EvilMonster.loadAssets()
     local cell = math.max(1, math.floor(S / 2 + 0.5))
     local ew, eh = eye:getDimensions()
-    local cx, cy = px + FW * S / 2, py + FH * S / 2 + bob - 2.5 * S
     for side = -1, 1, 2 do
         love.graphics.draw(eye, math.floor(cx + side * 1.2 * S + 0.5) - math.floor(ew * cell / 2),
             math.floor(cy + 0.5) - math.floor(eh * cell / 2), 0, cell, cell)

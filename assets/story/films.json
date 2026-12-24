@@ -15,20 +15,19 @@
     "scenes": [
       { "id": "fall",    "bpm": 84,  "beats": 8,  "in": "white", "cues": { "clank": 3, "calm": 5 } },
       { "id": "free",    "bpm": 120, "beats": 20, "in": "cut",   "cues": { "arrive": 2, "party": 8, "leave": 14 } },
-      { "id": "horizon", "bpm": 120, "beats": 14, "in": "cut",   "cues": { "glint": 4, "look": 5.5, "go": 9 } }
+      { "id": "alive",   "bpm": 84,  "beats": 14, "in": "fade",  "cues": { "claw": 2, "grab": 4, "eyes": 6, "show": 8.5, "laugh": 9.5 } }
     ]
   },
   "intro": {
     "music": "story_intro",
     "scenes": [
-      { "id": "quarry",  "bpm": 132, "beats": 20, "in": "fade",  "cues": { "look": 4, "pit": 8, "claw": 10, "eyes": 13, "grab": 16 } },
-      { "id": "glint",   "bpm": 132, "beats": 12, "in": "cut",   "cues": { "glint": 2, "turn": 5, "cross": 6 } },
+      { "id": "glint",   "bpm": 132, "beats": 16, "in": "fade",  "cues": { "glint": 5, "turn": 9, "cross": 10 } },
       { "id": "mirror",  "bpm": 84,  "beats": 8,  "in": "fade",  "cues": { "land": 3, "wave": 5 } },
       { "id": "crash",   "bpm": 84,  "beats": 4,  "in": "cut",   "cues": { "flap": 1, "crash": 2 } },
       { "id": "reflex",  "bpm": 96,  "beats": 8,  "in": "cut",   "cues": { "peek": 1, "step": 3, "land": 4 } },
       { "id": "steal",   "bpm": 96,  "beats": 12, "in": "cut",   "cues": { "pull": 1, "got": 4, "laugh": 5, "try": 8, "fall": 9, "blast": 11 } },
       { "id": "scatter", "bpm": 96,  "beats": 2,  "plus": { "bosses": 1 }, "in": "white", "cues": { "first": 1 } },
-      { "id": "salvage", "bpm": 96,  "beats": 12, "in": "cut",   "cues": { "try": 1, "shard": 3, "land": 4, "pick": 5.5, "engine": 7, "rise": 9, "laugh": 10 } },
+      { "id": "salvage", "bpm": 96,  "beats": 20, "in": "cut",   "cues": { "try": 1, "shard": 3, "land": 4, "pick": 5.5, "hit1": 7.5, "hit2": 9, "hit3": 10.5, "engine": 13, "rise": 16, "laugh": 17 } },
       { "id": "fury",    "bpm": 120, "beats": 2,  "plus": { "bosses": 2 }, "in": "cut",   "cues": { "first": 0, "each": 2 } },
       { "id": "onfoot",  "bpm": 120, "beats": 12, "in": "fade",  "cues": { "land": 2, "up": 5, "walk": 8 } }
     ]

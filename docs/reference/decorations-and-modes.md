@@ -89,8 +89,15 @@ Registered in `src/world/decorations/Decorations.lua` (level JSON key `foliage`)
 | `broken_column` | Columna partida | Fortaleza | cell |  |
 | `cypress` | Ciprés | Fortaleza | cell |  |
 | `ivy_hang` | Hiedra colgante | Fortaleza | cell |  |
+| `mine_cart` | Vagoneta | Fortaleza | cell |  |
 | `old_tree` | Árbol viejo | Fortaleza | cell |  |
+| `quarry_crane` | Grúa de la cantera | Fortaleza | cell |  |
 | `urn` | Maceta con flores | Fortaleza | cell |  |
+| `wreck_engine` | Restos: el motor | Fortaleza | cell |  |
+| `wreck_horn` | Restos: la bocina | Fortaleza | cell |  |
+| `wreck_hull` | Restos: el casco | Fortaleza | cell |  |
+| `wreck_plates` | Restos: las planchas | Fortaleza | cell |  |
+| `wreck_rotor` | Restos: el rotor | Fortaleza | cell |  |
 | `banana_plant` | Platanera | Jungla | cell |  |
 | `broken_pillar` | Columna rota | Jungla | cell |  |
 | `bromeliad` | Bromelia | Jungla | sub |  |

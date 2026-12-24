@@ -249,7 +249,7 @@ end
 -- EL MAR y LA CANTERA de la isla fortaleza, vistos desde el aire (los de la zona 6). `qx` = la x en pantalla de la
 -- izquierda de la cantera (una pantalla de ancho); nil = solo mar
 C.SEA_Y = 560
-C.QUARRY_Y = 520                                   -- (arriba de su dibujo; el borde de la mina, unas 9 filas más abajo)
+C.QUARRY_Y = 368                                   -- (arriba de su dibujo: las grúas; el suelo, 44 filas más abajo)
 local seaQ
 function C.ocean(camX, qx, time)
     Stage.sky({ background = 'ocean', time = time }, camX, 0)
@@ -261,7 +261,7 @@ function C.ocean(camX, qx, time)
         local im = Stage.img('assets/images/world/flappy/quarry.png')
         love.graphics.draw(im, math.floor(qx), C.QUARRY_Y, 0, 4, 4)
         love.graphics.setColor(0.15, 0.11, 0.17, 1)
-        love.graphics.rectangle('fill', math.floor(qx), C.QUARRY_Y + 176, 1280, WINDOW_H)
+        love.graphics.rectangle('fill', math.floor(qx), C.QUARRY_Y + 328, 1280, WINDOW_H)
         love.graphics.setColor(1, 1, 1, 1)
     end
 end

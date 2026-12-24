@@ -60,6 +60,7 @@
 --   espuma      la ventisca con agua (`look = 'spray'`): tapa, empuja y trae tablones
 --   raqueta     devuelve subiendo cualquier disparo; cayendo, duele; hunde un barco, rompe un foco
 --   flotador    cualquier fondo te rebota (no el vacío del Valle ni la cantera)
+--   victoria    al llegar a la meta se queda en el aire y celebra (la pose de Aventura), también si ganó cayendo o atrapado
 --   normal      en un nivel normal el jugador NO vuela (salto de plataformas de siempre)
 --   etapa       la etapa de prueba (assets/levels/_flappy_vuelo.json) y las del Valle (src/flappy/Zones.lua, con sus
 --               lanzarredes) se pueden pasar: un piloto sencillo (aletea cuando está por debajo del centro del hueco
@@ -240,6 +241,31 @@ function cases.pilar()
     clearInput()
     check('pilar', hits == 1 and pa.hp == hp0 - 1 and pa.x > 13 * T and not pa.dying,
           ('golpes %d (vida %d → %d); pasa al otro lado: x %.0f (pilar acaba en %d)'):format(hits, hp0, pa.hp, pa.x, 12 * T))
+end
+
+-- META (el usuario, 2026-12-23: «el monstruito no tiene una animación de victoria, simplemente se cae y ya»): se queda en el aire
+-- donde ganó y celebra con la pose de victoria de Aventura; también si ganó cayendo a plomo, abajo del todo o atrapado
+function cases.victoria()
+    local PS = require 'src/player/PlayerSprite'
+    local bad, said = {}, {}
+    for _, c in ipairs({ { 'volando', 5 * T, 0 }, { 'cayendo', 6 * T, 900 }, { 'abajo', 11 * T + 10, 300 }, { 'en el lodo', 10 * T, 0, true } }) do
+        local level = stage(40, nil, 60, true)
+        if c[4] then muddy(level) end
+        local pa = player(level, 8 * T, c[2])
+        if c[4] then step(level, 1.2) end
+        pa.vy = c[3]
+        local y0, hp0, lo = math.min(pa.y, 10 * T), pa.hp, 0
+        pa.victory = true; pa:grantInvulnerability(5)
+        local pose = true
+        stub.state.right = true                              -- (sin mando: ni a los lados ni aletear)
+        step(level, 2.6, function() pose = pose and pa.frame == PS.VICTORY; lo = math.max(lo, pa.y - y0) end)
+        clearInput()
+        said[#said + 1] = ('%s: baja %.0f px'):format(c[1], lo)
+        if not pose or lo > 1.2 * T or pa.y > 10 * T + 12 or pa.hp ~= hp0 or pa.inMud then
+            bad[#bad + 1] = ('%s (pose=%s, y %.0f, atrapado=%s)'):format(c[1], tostring(pose), pa.y, tostring(pa.inMud))
+        end
+    end
+    check('victoria', #bad == 0, table.concat(said, ' · ') .. (#bad > 0 and ('; MAL: ' .. table.concat(bad, ', ')) or '; celebra en el aire'))
 end
 
 -- Sin suelo: caer por el borde de abajo quita 1 una vez, invulnerable después, y lo devuelve al nivel de un bote
@@ -2575,16 +2601,19 @@ function cases.flotador()
     check('flotador', ok and pa.hp == pa.hpMax - 1, ('rebotes en 4 s: %s; sin fondo que rebote (el Valle), quita 1=%s'):format(table.concat(out, ', '), tostring(pa.hp == pa.hpMax - 1)))
 end
 
-local ORDER = { 'aleteo', 'ventana', 'pilar', 'fondo', 'soporte', 'reaparece', 'exclusivo', 'normal', 'carga', 'ataque', 'jaula', 'lanzarredes', 'lanzarredes_techo', 'muro', 'reja', 'lodo', 'hundirse', 'burbuja', 'explosion', 'movedizas', 'tormenta', 'racha', 'cortina', 'suave', 'espejismo', 'nieve', 'resina', 'goteron', 'serreria', 'paraguas', 'jabon', 'nieve_honda', 'hielo', 'pinchos', 'costra', 'ventisca', 'granizo', 'foco', 'senuelo', 'carga_plena', 'tundra_apoyada', 'mar', 'pez', 'tromba', 'barco', 'espuma', 'raqueta', 'flotador', 'liana', 'farol', 'powerups', 'etapa', 'etapa_arriba', 'motas', 'cargas' }
+local ORDER = { 'aleteo', 'ventana', 'pilar', 'fondo', 'victoria', 'soporte', 'reaparece', 'exclusivo', 'normal', 'carga', 'ataque', 'jaula', 'lanzarredes', 'lanzarredes_techo', 'muro', 'reja', 'lodo', 'hundirse', 'burbuja', 'explosion', 'movedizas', 'tormenta', 'racha', 'cortina', 'suave', 'espejismo', 'nieve', 'resina', 'goteron', 'serreria', 'paraguas', 'jabon', 'nieve_honda', 'hielo', 'pinchos', 'costra', 'ventisca', 'granizo', 'foco', 'senuelo', 'carga_plena', 'tundra_apoyada', 'mar', 'pez', 'tromba', 'barco', 'espuma', 'raqueta', 'flotador', 'liana', 'farol', 'powerups', 'etapa', 'etapa_arriba', 'motas', 'cargas' }
 function love.load()
     local only = os.getenv('CASE')
     if os.getenv('SEED') then math.randomseed(tonumber(os.getenv('SEED'))) end
+    local ran = 0
     for _, name in ipairs(ORDER) do
         if not only or only == name then
+            ran = ran + 1
             local ok, err = pcall(cases[name])
             if not ok then check(name, false, 'error de Lua: ' .. tostring(err)) end
         end
     end
+    if ran == 0 then check(only, false, 'ese caso no existe (o no está en ORDER)') end       -- (sin esto daba OK sin probar nada)
     print(fails == 0 and 'TODO OK' or ('FALLOS: ' .. fails))
     love.event.quit(fails == 0 and 0 or 1)
 end

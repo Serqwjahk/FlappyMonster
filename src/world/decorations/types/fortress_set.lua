@@ -1,7 +1,8 @@
 -- Decoraciones de la FORTALEZA (sprites: assets/images/world/decorations/fortress/, generados por
 -- tools/art/world/make_big_trees.py). No chocan ni hacen daño.
 --   grandes:  Árbol viejo (5 casillas; se mece, suelta hojas), Ciprés (6 casillas; se mece)
---   celda:    Estandarte (cuelga del techo y ondea), Hiedra colgante (cuelga y se mece), Columna partida, Maceta con flores
+--   celda:    Estandarte (cuelga del techo y ondea), Hiedra colgante (cuelga y se mece), Columna partida, Maceta con flores,
+--             la cantera: Grúa, Vagoneta y los cinco trozos del Armatoste (Restos: …)
 local DecoFx = require 'src/world/decorations/DecoFx'
 
 -- (sus animaciones, por nombre: assets/anim/world/decorations/fortress.json)
@@ -50,4 +51,12 @@ return {
     hanging('ivy_hang', 'Hiedra colgante', 0.55, 44, 0.5, 0.9),
     static('broken_column', 'Columna partida', 0.34),
     static('urn', 'Maceta con flores', 0.74),
+    -- LA CANTERA (tools/art/world/make_quarry.py) y los trozos del Armatoste (make_film_props.py: los de las películas)
+    static('quarry_crane', 'Grúa de la cantera', 0.36),
+    static('mine_cart', 'Vagoneta', 0.7),
+    static('wreck_horn', 'Restos: la bocina', 0.4),
+    static('wreck_hull', 'Restos: el casco', 0.4),
+    static('wreck_engine', 'Restos: el motor', 0.4),
+    static('wreck_rotor', 'Restos: el rotor', 0.4),
+    static('wreck_plates', 'Restos: las planchas', 0.4),
 }

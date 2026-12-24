@@ -7,7 +7,7 @@
 #   world/flappy/cannonball-Sheet.png   5 cuadros de 12x12: dos de la bala, el estallido, dos del tablón     (traps/cannonball.lua)
 #   world/flappy/gunboat-Sheet.png      el barco cañonero, 4 cuadros de 32x28: apuntar, abanico, arco, fogonazo; agua en y 22  (traps/gunboat.lua)
 #   world/flappy/spray.png              320x320: lo que tapa la espuma ciega · spraygust-Sheet.png, 3 cuadros de 32x8 (mechanisms/whiteout.lua)
-#   world/flappy/quarry.png             320x44: la costa de la isla fortaleza y su cantera                    (mechanisms/quarry.lua)
+# (la cantera, desde 0.6.50: tools/art/world/make_quarry.py)
 #   world/tiles/pillar_ocean.png, _cap, _under   los pilares, roca de mar con percebes y algas (tiles/types/pillar.lua), 64x64
 # Todo a 1 px de arte = 1 px (el juego lo dibuja ×4).
 #   ~/.venvs/fm-music/bin/python tools/art/world/make_flappy_ocean.py      (nada de esto está retocado a mano)
@@ -220,37 +220,6 @@ def spray():
     save(g, W + 'spraygust-Sheet.png')
 
 
-def quarry():
-    """la costa por delante y, detrás, los bancales de la cantera que se hunden hacia el centro, fuera de la pantalla"""
-    WI, H = 320, 44
-    im, rng = new(WI, H), random.Random(5)
-    R = [hx(c) for c in ('4c3a48', '6e5058', '94706a', 'b8947c', 'dcc09c')]
-    BACK = [hx(c) for c in ('6e5058', '5a4250', '463446', '32283a')]
-    for x in range(WI):
-        d = abs(x - 159.5) / 160                                                          # 1 en la orilla, 0 en el centro
-        top = 6 + (0 if d > .62 else 10 if d > .5 else 20 if d > .37 else 30 if d > .25 else 40)
-        top += (x * 7 % 5 == 0) + (1 if (x // 9) % 3 == 0 else 0)
-        for y in range(12, top):                                                          # (la pared del fondo, a oscuras hacia abajo)
-            if d < .5: put(im, x, y, BACK[min(3, (y - 12) // 8)] if y > 12 + (x // 5) % 2 else R[2])
-        for y in range(top, H):
-            k = y - top
-            c = R[4] if k < 1 else R[3] if k < 3 else R[2] if k < 7 else R[1]
-            if k >= 3 and (x + (y // 4) * 5) % 11 == 0: c = R[0]                          # juntas de los bloques
-            if k >= 3 and y % 6 == 0: c = R[0] if rng.random() < .7 else c
-            put(im, x, y, c)
-        if d > .9 and x % 3: put(im, x, top - 1, WEEDL)
-    for x0 in (58, 252):                                                                  # una grúa a cada lado, y vagonetas
-        s = 1 if x0 < 160 else -1
-        for y in range(0, 8): put(im, x0, y, WD); put(im, x0 + 1, y, WM)
-        for k in range(16): put(im, x0 + s * k, 1 + (k == 0), WM); put(im, x0 + s * k, 2, WD)
-        for y in range(3, 14): put(im, x0 + s * 14, y, MD)
-        box(im, x0 + s * 14 - 2, 14, x0 + s * 14 + 2, 16, MM)
-    for x0 in (26, 286):
-        box(im, x0, 2, x0 + 8, 5, RR); box(im, x0, 2, x0 + 8, 2, RL); put(im, x0 + 1, 6, MK); put(im, x0 + 7, 6, MK)
-        for k in range(4): put(im, x0 + 1 + k * 2, 1, R[4])
-    save(im, W + 'quarry.png')
-
-
 def pillars():
     rng = random.Random(11)
     body = new(16, 16)
@@ -283,4 +252,4 @@ def pillars():
 
 
 if __name__ == '__main__':
-    sea(); fish(); spout(); ball(); boat(); spray(); quarry(); pillars()
+    sea(); fish(); spout(); ball(); boat(); spray(); pillars()

@@ -2,12 +2,14 @@
 -- EL FINAL de la campaña Flappy (la 1ª vez que se vence al Armatoste; docs/design/flappy-prequel.md): el Monstruo Malvado
 -- cayó a la cantera de la isla fortaleza. Sin texto. Tiempos: assets/story/films.json. Guion: docs/story/story.md.
 --   fall      el polvo de la caída; trozos y su paraguas bajan a la mina; un último golpe allá abajo... y calma
---   free      llegan los flappies que liberó por el camino: fiesta en el aire, y se van a casa
---   horizon   solo, sobre el mar: algo brilla a lo lejos. Va hacia allí: donde empieza la intro de Aventura
+--   free      llegan los flappies que liberó por el camino: fiesta en el aire, se van a casa y él sigue su camino
+--   alive     en el fondo de la cantera, a oscuras, entre los restos: sale una garra, se encienden dos ojos... y es él. Se ríe.
+--             (hasta 0.6.49 acababa con el destello del volcán, que la intro de Aventura repetía; el usuario: «un poco redundante»)
 local Stage = require 'src/story/Stage'
 local K = require 'src/story/films/common'
 local Evil = require 'src/story/films/evil'
 local Particles = require 'src/fx/Particles'
+local Q = require 'src/story/films/quarry'
 
 local lerp, smooth, easeIn, easeOut = K.lerp, K.smooth, K.easeIn, K.easeOut
 local F = {}
@@ -96,6 +98,9 @@ F.free = {
         local x, y = lerp(430, HX, smooth(c.k(0, c.at('arrive') + c.b(3)))), lerp(300, HY, smooth(c.k(0, party)))
         if hu > 0 and hu < 1 then
             Stage.monster(x, y - math.sin(hu * math.pi) * 110, { frame = 2, angle = hu * math.pi * 4 })
+        elseif t > leave + c.b(3.4) then                          -- (y él, a lo suyo: hacia el horizonte)
+            local u = t - leave - c.b(3.4)
+            K.hero(x + u * 120 + u * u * 620, y - u * 60, t, { facing = 1, per = 0.4 })
         elseif t > leave + c.b(1) then
             K.hero(x, y, t, { facing = -1, frame = (math.floor(t * 6) % 2 == 0) and 1 or 3 })         -- (les dice adiós con los brazos)
         else K.hero(x, y, t, { facing = (t < c.at('arrive') + c.b(4)) and -1 or 1 }) end
@@ -103,24 +108,43 @@ F.free = {
     end,
 }
 
--- ── 3. El horizonte ─────────────────────────────────────────────────────────
-F.horizon = {
+-- ── 3. Sigue vivo ───────────────────────────────────────────────────────────
+-- (los OJOS se encienden donde los tiene, de su tamaño; al volver la luz, está ahí mismo)
+F.alive = {
+    enter = function(c) c.v.set = Stage.set('cantera') end,
     events = {
-        { cue = 'glint', fn = function(c) c.sfx('storyGlint'); local px, py = K.peak(420); Stage.spark(px, py, 10, 6, 90, { life = 0.7, s = 4 }) end },
-        { cue = 'go', fn = function(c) c.sfx('storyGlint', 1.25, 0.7) end },
+        { beat = 1, fn = function(c) c.sfx('quarryThud', 1.2, 0.35) end },
+        { cue = 'claw', fn = function(c)
+            c.sfx('plateOff'); c.sfx('clawOpen', 0.85)
+            Particles.emit('shake_small', Q.CLAW_X, Q.GROUND)
+            Stage.spark(Q.CLAW_X, Q.GROUND - 20, 12, 20, 260, { life = 0.45, s = 4, vy = -120 })
+        end },
+        { cue = 'grab', fn = function(c) c.sfx('clawSnap', 0.85); Particles.emit('shake_small', Q.CLAW_X, Q.GROUND) end },
+        { cue = 'eyes', fn = function(c) c.sfx('lampOn', 0.7) end },
+        { cue = 'show', fn = function(c) c.sfx('lampOn', 1.1) end },
     },
-    update = function(c, t, dt) K.flapSfx(c, t, dt, 0.5, 0, nil, 1, 0.7) end,
+    update = function(c, t, dt)
+        local l = c.at('laugh')
+        if not c.film.mute and t >= l then require('src/world/entities/base/EvilMonster').laughSounds(math.max(0, t - dt - l), t - l) end
+    end,
     draw = function(c, t)
-        local go = c.at('go')
-        -- (sin corte: la cámara sale de la cantera hacia el mar, y luego lo sigue)
-        local cam = smooth(c.k(0, c.at('glint'))) * 420 + easeIn(c.k(go, c.dur)) * 500
-        K.ocean(cam, -cam)
-        K.smoke(PIT_X - cam, PIT_Y + 20, t, 0.35)
-        local px, py = K.peak(cam)
-        K.glint(px, py, t, c.at('glint'))
-        local x = lerp(HX, 460, smooth(c.k(0, c.at('glint')))) + easeIn(c.k(go, c.dur)) * 760
-        K.hero(x, lerp(HY, 270, smooth(c.k(go, c.dur))), t, { facing = (t < c.at('look')) and -1 or 1 })
-        Stage.drawSparks()
+        local claw, grab, eyes, show, laugh = c.at('claw'), c.at('grab'), c.at('eyes'), c.at('show'), c.at('laugh')
+        local sx, sy = Particles.shakeOffset()
+        local len = (t >= claw) and (150 * K.elastic(c.k(claw, claw + c.b(1))) + math.floor(math.sin(t * 3)) * 6) or 0
+        local open = (t >= grab) and ((t < grab + 0.08) and 2 or 1) or 3
+        local on = t >= show
+        local blink = t < eyes + c.b(0.25) or (t >= eyes + c.b(1.3) and t < eyes + c.b(1.55))
+        Q.draw(c.v.set, sx, sy, {
+            lights = { Stage.light(Q.CLAW_X, Q.GROUND - 90, 240, (t >= claw) and 0.6 or 0.1, { 1, 0.85, 0.7 }),
+                       Stage.light(1130, Q.GROUND - 120, 220, 0.3, { 0.8, 0.86, 1 }),
+                       Stage.light(Q.EVIL_X, Q.EVIL_Y, 70, (t >= eyes and not on) and 0.25 or 0, { 1, 0.6, 0.3 }),
+                       Stage.light(Q.EVIL_X, Q.EVIL_Y - 30, 330, on and 0.85 or 0, { 1, 0.86, 0.66 }) },
+            front = function()
+                Evil.claw(Q.CLAW_X, Q.GROUND, len, open)
+                if on then Evil.draw((t >= laugh) and 'laugh' or 'idle', Q.EVIL_X, Q.EVIL_Y, (t >= laugh) and t - laugh or t, { facing = -1 }) end
+            end,
+            glow = function() if t >= eyes and not on then Evil.eyes(Q.EVIL_X, Q.EVIL_Y, not blink) end end,
+        })
     end,
 }
 

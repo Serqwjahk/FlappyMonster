@@ -15,7 +15,7 @@ Try it: Free Play → FLAPPY tab → `oceano_armatoste`, or `love . --editor too
 | `src/world/entities/types/bosses/armatoste.lua` | the boss (tuning table `T` at the top: every number below); extends [EvilMachine](system.md#the-evil-monsters-machines) |
 | `src/world/entities/types/bosses/armatoste_duel.lua` | PART of it: the change of phase and [the duel](#the-fight-part-2-the-duel) |
 | `src/world/entities/types/traps/netshot.lua`, `loglob.lua`, `junklob.lua` | its nets, logs and scrap (reserve minions) |
-| `src/world/entities/types/mechanisms/quarry.lua` | the arena's floor: an area with no sea (`drySea`), the coast of the fortress island and its quarry. The bottom edge there is the Valley's |
+| `src/world/entities/types/mechanisms/quarry.lua` | the arena's floor: an area with no sea (`drySea`), the coast of the fortress island and its quarry. The bottom edge there is the Valley's. Always drawn ×4: a wider area repeats the pit's middle, never stretches (0.6.50) |
 | `src/world/entities/types/traps/cannonball.lua`, `traps/glowbomb.lua` | its shots and planks (the gunboat's ball), and the Net-Copter's bomb, reused |
 | `src/world/systems/Racket.lua` | the racket that returns its shots |
 | `tools/art/bosses/make_armatoste.py` | art (`--apply`; preview in `FlappyMonster_pruebas/armatoste/`) |

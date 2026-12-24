@@ -152,7 +152,9 @@ function PlayerAdventure:updateFlight(dt, level, pJump, inX)
 
     -- Sin control (entrada de un jefe, partida terminada): se queda flotando a la altura a la que estaba, con aleteos
     -- pequeños automáticos (el dibujo sigue aleteando), sin caer al borde de abajo ni hacerse daño
-    if self.frozen then
+    -- La META (self.victory) es lo mismo, y además celebra: la pose de victoria de Aventura (el usuario: «simplemente se cae y ya»)
+    local held = self.frozen or self.victory
+    if held then
         if not self.hoverY then self.hoverY = math.min(self.y, level and level.heightPx and (level.heightPx - TILE_PX) or self.y) end
         if self.y >= self.hoverY and self.vy >= 0 and not stunned then
             self.vy = HOVER_FLAP
@@ -167,7 +169,7 @@ function PlayerAdventure:updateFlight(dt, level, pJump, inX)
     local minX = a and a.state == 'run' and a.x + OUTER_W / 2 or nil
     if (self.gasT or 0) > 0 then self.gasT = self.gasT - dt end
     if self.inMud then
-        if self.frozen then self.inMud, self.mudK = nil, nil else
+        if held then self.inMud, self.mudK = nil, nil else
             local flap = pJump and not stunned
             if flap then self.puff = PUFF_SCALE end
             if Input.pressed('special') and not stunned then self:fireSpecial() end
@@ -183,7 +185,7 @@ function PlayerAdventure:updateFlight(dt, level, pJump, inX)
     -- RESINA: pegado hasta machacar bastante (la última pulsación es un aleteo)
     if (self.resinT or 0) > 0 then self.resinT = self.resinT - dt end
     if self.resin then
-        if self.frozen then self.resin:release(self) else
+        if held then self.resin:release(self) else
             local n = self:mashPresses(pJump and true or false)
             if stunned then n = 0 end
             if n > 0 then self.puff = PUFF_SCALE end
@@ -202,7 +204,7 @@ function PlayerAdventure:updateFlight(dt, level, pJump, inX)
     -- HIELO: en un bloque, sin control, hasta machacar bastante
     if (self.iceSafeT or 0) > 0 then self.iceSafeT = self.iceSafeT - dt end
     if self.iceBlock then
-        if self.frozen then Ice.release(self) else
+        if held then Ice.release(self) else
             local n = self:mashPresses(pJump and true or false)
             if stunned then n = 0 end
             if n > 0 then self.puff = 1 + (PUFF_SCALE - 1) * 0.4 end
@@ -215,8 +217,9 @@ function PlayerAdventure:updateFlight(dt, level, pJump, inX)
         end
     end
 
+    if self.victory and self.gasBubble then self.gasBubble:pop() end
     -- BURBUJA DE GAS: machacar para salir (la última pulsación la revienta y es un aleteo)
-    if self.gasBubble and not stunned and not self.frozen then
+    if self.gasBubble and not stunned and not held then
         local b, n = self.gasBubble, self:mashPresses(pJump and true or false)
         if n > 0 then
             self.gasMash, b.shakeT = (self.gasMash or 0) + n, 0.12
@@ -261,7 +264,7 @@ function PlayerAdventure:updateFlight(dt, level, pJump, inX)
     -- y los EMPUJONES de aire y de arena (src/world/systems/Push.lua, los mismos que en Aventura). Con el ANCLA, el viento
     -- no lo mueve y el tirón de un jefe es la mitad
     local pvx, pvy = 0, 0
-    if level and not self.frozen and not self.gasBubble then
+    if level and not held and not self.gasBubble then
         local Push = require 'src/world/systems/Push'
         pvx, pvy = require('src/world/systems/Pull').at(level, self.x, self.y, self)
         if Push.anchored(self) then pvx, pvy = pvx * ANCHOR_PULL, pvy * ANCHOR_PULL end
@@ -282,7 +285,7 @@ function PlayerAdventure:updateFlight(dt, level, pJump, inX)
     -- al nivel (invulnerable, solo el bote)
     -- (se hunde hasta que solo se ve la coronilla — ver edgeDepth —; ahí se queda hasta que el bote lo sube)
     local wet = level and Mud.wet(level, self.x)                       -- (el mar no llega a la cantera: allí, el borde de siempre)
-    if wet and not self.frozen and not self.gasBubble then Mud.catch(self, level) end
+    if wet and not held and not self.gasBubble then Mud.catch(self, level) end
     local depth = level and level.openBottom and not wet and edgeDepth(level)
     local out = depth and self.y >= depth
     if out then self.y = depth end
@@ -303,6 +306,7 @@ function PlayerAdventure:updateFlight(dt, level, pJump, inX)
             self.frame = (self.frame == 1) and 3 or 1
         end
     end
+    if self.victory then self.frame = require('src/player/PlayerSprite').VICTORY end
     self.puff = self.puff + (1 - self.puff) * PUFF_SPD * dt
 end
 

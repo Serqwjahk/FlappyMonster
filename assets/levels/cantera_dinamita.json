@@ -100,6 +100,17 @@
     {"col":49,"row":24,"type":"apple"}
   ],
   "foliage": [
+    {"col":20,"plane":"bg","row":9,"type":"quarry_crane"},
+    {"col":3,"props":{"layer":"back"},"row":9,"type":"mine_cart"},
+    {"col":116,"plane":"bg","props":{"flip":true},"row":9,"type":"quarry_crane"},
+    {"col":134,"props":{"flip":true,"layer":"back"},"row":9,"type":"mine_cart"},
+    {"col":30,"props":{"flip":true,"layer":"back"},"row":13,"type":"mine_cart"},
+    {"col":110,"props":{"layer":"back"},"row":13,"type":"mine_cart"},
+    {"col":63,"plane":"bg","row":25,"type":"wreck_engine"},
+    {"col":67,"plane":"bg","row":25,"type":"wreck_hull"},
+    {"col":70,"plane":"bg","row":25,"type":"wreck_plates"},
+    {"col":76,"plane":"bg","props":{"flip":true},"row":25,"type":"wreck_horn"},
+    {"col":81,"plane":"bg","row":25,"type":"wreck_rotor"},
     {"col":89,"props":{"flip":true},"row":21,"type":"giant_mushroom"},
     {"col":49,"row":20,"type":"giant_mushroom"},
     {"col":26,"row":9,"type":"giant_mushroom"},

@@ -360,6 +360,8 @@ ground pound):
   had (clamped to one tile above the bottom edge) with small automatic flaps (`HOVER_FLAP` -170, the sprite keeps
   flapping), so it neither falls to the bottom edge nor takes damage. Generic in `updateFlight`, not the Net-Copter's.
   Test: `netcopter_rules intro_planea`.
+- GOAL (0.6.50; the user: "no tiene una animación de victoria, simplemente se cae y ya"): with `victory` it hovers the same way, whatever held it
+  (mud, resin, ice, gas) lets go, nothing pushes or hurts it, and it shows Adventure's victory pose (`PlayerSprite.VICTORY`). Test: `flappy_flight victoria`.
 - Respawn: `AutoScroll.respawnPoint` in a Flappy level = in the air at a third of the window, the free cell closest to
   mid-height (never inside a pillar): `Level:flightSpot(x, minRow, maxRow)`. In a Flappy boss fight
   `BossZones.respawnPoint` uses the same rule at a third of the zone (away from the bottom edge).

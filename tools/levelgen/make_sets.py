@@ -11,7 +11,7 @@
 #   valle.json         el VALLE DE LOS PILARES (nivel Flappy): los pilares por donde vuela la raza, el pilar ROTO y el
 #                      saliente de hierba donde el Monstruo Malvado encuentra la chatarra, y un tramo de pilares bajos
 #                      (la primera captura y la persecución: la máquina pasa por encima)
-#   cantera.json       el FONDO de la cantera de la isla fortaleza, donde cayó el Armatoste (la intro)
+#   cantera.json       el FONDO de la cantera de la isla fortaleza, donde cayó el Armatoste (el final de la campaña y la intro)
 #   python3 tools/levelgen/make_sets.py [nombre ...]      (sin nombres, todos)
 import json, os, sys
 
@@ -19,7 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', '..', 'assets', 'story', 'sets')
 EMPTY, LAVA, BORDER = 0, 3, 4
 BASALT, ASH = 262150, 262151          # (ids 38 y 39: la parte alta va en los bits 17+, src/world/tiles/TileCodec.lua)
-DIRT, GRASS, DEEP, PILLAR = 131072, 131073, 262148, 393227        # (ids 16, 17, 36 y 59)
+DIRT, GRASS, DEEP, PILLAR, SOLID = 131072, 131073, 262148, 393227, 1        # (ids 16, 17, 36, 59 y 1)
 
 
 def crater():
@@ -129,18 +129,31 @@ def cantera():
     def rect(c0, r0, c1, r1, v):
         for r in range(r0, r1 + 1):
             for c in range(c0, c1 + 1): g[r - 1][c - 1] = v
-    rect(1, 11, W, H, DEEP)                                        # el fondo
-    rect(1, 1, 2, 10, DEEP); rect(3, 6, 3, 10, DEEP); rect(4, 9, 4, 10, DEEP)                  # terrazas a la izquierda
-    rect(W - 1, 1, W, 10, DEEP); rect(W - 2, 5, W - 2, 10, DEEP); rect(W - 3, 8, W - 3, 10, DEEP)
+    # (los materiales del nivel `cantera_dinamita`: la MISMA cantera — el usuario, 2026-12-23 —: tierra sobre piedra, en terrazas)
+    def terrace(c0, c1, r0):
+        rect(c0, r0, c1, H, SOLID); rect(c0, r0, c1, r0 + 1, DIRT)
+    terrace(1, W, 11)                                              # el fondo
+    terrace(1, 1, 1); terrace(2, 2, 3); terrace(3, 3, 7); terrace(4, 4, 9)                      # terrazas a la izquierda
+    terrace(W, W, 1); terrace(W - 1, W - 1, 4); terrace(W - 2, W - 2, 6); terrace(W - 3, W - 3, 9)
+    bg = [[EMPTY] * W for _ in range(H)]                           # la pared del fondo, también en terrazas
+    for c0, c1, r0 in ((1, 6, 4), (7, 9, 6), (10, 14, 8), (15, 17, 6), (18, W, 4)):
+        for r in range(r0, H + 1):
+            for c in range(c0, c1 + 1): bg[r - 1][c - 1] = DIRT if r < r0 + 2 else SOLID
+    fol = [
+        {'col': 5, 'plane': 'bg', 'row': 3, 'type': 'quarry_crane'},
+        {'col': 18, 'plane': 'bg', 'row': 3, 'type': 'mine_cart', 'props': {'flip': True}},
+        {'col': 11, 'row': 10, 'sub': 3, 'type': 'torch', 'props': {'layer': 'back'}},
+    ]
     return {'name': 'Fondo de la cantera (decorado)', 'name_en': 'Bottom of the quarry (set)', 'width': W, 'height': H,
-            'playerStart': [8, 10], 'background': 'ocean', 'time': 'dusk', 'depth': 'stone', 'surfaceRow': 1,
-            'light': 'cave', 'echo': False, 'modes': [], 'tiles': g, 'entities': [], 'foliage': [], 'vents': []}
+            'playerStart': [8, 10], 'background': 'fortress', 'time': 'dusk', 'depth': 'stone', 'surfaceRow': 1,
+            'light': 'cave', 'echo': False, 'modes': [], 'tiles': g, 'bgTiles': bg, 'entities': [], 'foliage': fol, 'vents': []}
 
 
 def write(name, d):
     os.makedirs(OUT, exist_ok=True)
     rows = ',\n'.join('    ' + json.dumps(r) for r in d['tiles'])
-    head = {k: v for k, v in d.items() if k != 'tiles'}
+    head = {k: v for k, v in d.items() if k not in ('tiles', 'bgTiles')}
+    if 'bgTiles' in d: rows += '\n  ],\n  "bgTiles": [\n' + ',\n'.join('    ' + json.dumps(r) for r in d['bgTiles'])
     txt = json.dumps(head, ensure_ascii=False, indent=2)
     txt = txt[:-2] + ',\n  "tiles": [\n' + rows + '\n  ]\n}\n'
     open(os.path.join(OUT, name), 'w').write(txt)

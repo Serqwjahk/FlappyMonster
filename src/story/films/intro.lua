@@ -1,98 +1,28 @@
 -- src/story/films/intro.lua
 -- LA INTRO de la historia (al crear una partida). Sin texto: se cuenta con imagen, sonido y música.
 -- Tiempos y momentos (cues): assets/story/films.json. Guion: docs/story/story.md.
---   quarry   donde acaba la campaña Flappy: sobre la CANTERA en la que cayó el Monstruo Malvado. El monstruo mira abajo y
---            sigue su camino; en el fondo, entre los restos, sale una garra y se encienden dos ojos: está vivo
---   glint    algo brilla a lo lejos: cruza el mar, de la isla de la fortaleza al volcán
+--   glint    el monstruo vuela sobre el mar, libre; algo brilla a lo lejos: cruza el mapa, de la isla de la fortaleza al volcán
 --   mirror   baja por la chimenea del cráter: un espejo antiguo; su reflejo lo imita
 --   crash    aletea demasiado cerca: ¡CRAC! el cristal se rompe en pedazos (uno por jefe y el del centro: assets/story/shards.json)
 --   reflex   del marco vacío sale su REFLEJO
 --   steal    el Reflejo le arranca el aleteo (su magia), se ríe, y lo echa del cráter con los fragmentos
 --   scatter  los fragmentos (y el monstruo) cruzan el cielo y caen por las islas, uno por jefe; el del centro se lo queda
---   salvage  el del Monstruo Malvado cae en la cantera: él no crece, lo mete en el motor de sus restos y despega
+--   salvage  el del Monstruo Malvado cae en la cantera, entre los trozos de su máquina: con ellos se hace una nave PEQUEÑA y el
+--            fragmento la convierte en la de verdad (la de su pelea en Aventura: miniboss1). Él no crece
 --   fury     la FURIA DEL ESPEJO: quien encuentra un fragmento crece y se enfurece
 --   onfoot   el monstruo cae en la Pradera; ya no puede aletear: echa a andar
 local Stage = require 'src/story/Stage'
 local K = require 'src/story/films/common'
 local Evil = require 'src/story/films/evil'
+local Q = require 'src/story/films/quarry'
 local Particles = require 'src/fx/Particles'
 
 local lerp, smooth, easeIn, easeOut = K.lerp, K.smooth, K.easeIn, K.easeOut
 local F = {}
 
--- ── 1. La cantera ───────────────────────────────────────────────────────────
--- (hasta 0.6.47 empezaba con el modo Flappy antiguo: tuberías y fondo de cuadros. Ahora sigue a la campaña Flappy)
-local PIT_X, PIT_Y = 640, 640                       -- la mina, en pantalla
-local CLAW_X, EYES_X = 500, 1078                    -- en el decorado: por dónde sale la garra y dónde están sus ojos
-local WRECK_X, GROUND = 790, 640                    -- los restos del Armatoste, en el fondo
-
--- El fondo de la cantera, con sus restos: lo que va DETRÁS y DELANTE de los escombros; `glow` como en Stage.drawSet
-local function pit(c, sx, sy, lights, wreck, behind, front, glow)
-    Stage.drawSet(c.v.set, K.CAMX + sx, K.CAMY + sy, function()
-        Evil.wreck(WRECK_X, GROUND, c.t, wreck)
-        if behind then behind() end
-        Evil.rubble(CLAW_X - 84, GROUND, 1)
-        Evil.rubble(WRECK_X - 230, GROUND, 3)
-        Evil.rubble(EYES_X - 84, GROUND, 1)
-        if front then front() end
-    end, lights, glow)
-end
-
-F.quarry = {
-    enter = function(c) c.v.set = Stage.set('cantera') end,
-    events = {
-        { cue = 'look', fn = function(c) c.sfx('quarryThud', 0.8, 0.35) end },
-        { beat = 9, fn = function(c) c.sfx('step', 0.6) end },
-        { cue = 'claw', fn = function(c)
-            c.sfx('plateOff'); c.sfx('clawOpen', 0.85)
-            Particles.emit('shake_small', CLAW_X, GROUND)
-            Stage.spark(CLAW_X, GROUND - 20, 12, 20, 260, { life = 0.45, s = 4, vy = -120 })
-        end },
-        { cue = 'eyes', fn = function(c) c.sfx('lampOn', 0.7) end },
-        { beat = 15.4, fn = function(c) c.sfx('clawServo', 0.9) end },
-        { cue = 'grab', fn = function(c) c.sfx('clawSnap', 0.85); Particles.emit('shake_small', CLAW_X, GROUND) end },
-    },
-    update = function(c, t, dt) K.flapSfx(c, t, dt, 0.5, 0, c.at('pit'), 1, 0.7) end,
-    draw = function(c, t)
-        local look, cut = c.at('look'), c.at('pit')
-        if t < cut then
-            -- desde el aire: llega sobre la mina, mira el humo... y sigue
-            K.ocean(t * 30, 0)
-            K.smoke(PIT_X, PIT_Y + 20, t, 0.8)
-            local u = smooth(c.k(0, look))
-            local away = easeIn(c.k(look + c.b(2.4), cut))
-            local x = lerp(150, 560, u) + away * 420
-            local y = lerp(260, 320, smooth(c.k(look - c.b(1), look + c.b(1)))) - away * 120
-            K.hero(x, y, t, { facing = 1, amp = 30 })
-            Stage.drawSparks()
-            return
-        end
-        -- en el fondo: a oscuras, los restos... una garra... y dos ojos
-        local claw, eyes, grab = c.at('claw'), c.at('eyes'), c.at('grab')
-        local sx, sy = Particles.shakeOffset()
-        local len = (t >= claw) and (150 * K.elastic(c.k(claw, claw + c.b(1.2))) + math.floor(math.sin(t * 3)) * 6) or 0
-        local open = (t >= grab) and ((t < grab + 0.08) and 2 or 1) or 3
-        local lit = c.k(eyes, eyes + c.b(0.6))
-        pit(c, sx, sy, { Stage.light(CLAW_X, GROUND - 90, 240, (t >= claw) and 0.75 or 0.15, { 1, 0.85, 0.7 }),
-                         Stage.light(WRECK_X, GROUND - 170, 300, 0.4, { 0.8, 0.86, 1 }),
-                         Stage.light(EYES_X, GROUND - 70, 130, 0.45 * lit, { 1, 0.5, 0.25 }) }, nil,
-            function()
-                love.graphics.setColor(1, 1, 1, 1)
-                Evil.claw(CLAW_X, GROUND, len, open)
-            end, nil,
-            function()
-                if t >= eyes then
-                    local fr = (t < eyes + c.b(0.5)) and 1 or ((t >= grab) and 3 or 2)
-                    if t >= c.b(14.6) and t < c.b(14.9) then fr = 1 end            -- (parpadea)
-                    love.graphics.setColor(1, 1, 1, 1)
-                    Evil.frame('assets/images/story/film/eyes-Sheet.png', 11, 5, fr, EYES_X - 33, GROUND - 92, 0, 6, 6)
-                end
-            end)
-    end,
-}
-
--- ── 2. El destello ──────────────────────────────────────────────────────────
--- Sobre el mar, la isla de la fortaleza se queda atrás. A lo lejos, algo brilla. Corte al MAPA: cruza el mar, de la
+-- ── 1. El destello ──────────────────────────────────────────────────────────
+-- (hasta 0.6.49 abría sobre la cantera, con la garra y los ojos: eso es ahora el cierre de la campaña Flappy, y aquí no se repite)
+-- Sobre el mar, sin prisa: ha ganado. A lo lejos, algo brilla. Corte al MAPA: cruza el mar, de la
 -- cantera (la isla de la fortaleza, donde acaba la campaña Flappy) al volcán, hacia el destello.
 local function seaCam(t) return 300 + t * 150 end
 local farCam = K.far                    -- (x, y, zoom: todo el mapa en pantalla)
@@ -118,11 +48,12 @@ F.glint = {
         if t < turn then
             local cam = seaCam(t)
             local px, py = K.peak(cam)
-            K.ocean(cam, -500 - t * 260)
+            K.ocean(cam)
             K.glint(px, py, t, c.at('glint'))
             -- desde que lo ve, sube hacia allí
             local up = smooth(c.k(c.at('glint'), turn))
-            K.hero(lerp(360, 480, up), lerp(360, py - 70, up), t, { facing = 1 })
+            local come = easeOut(c.k(0, c.at('glint')))
+            K.hero(lerp(lerp(-80, 360, come), 480, up), lerp(360 + math.sin(t * 1.6) * 40, py - 70, up), t, { facing = 1 })
             Stage.drawSparks()
         else
             -- el mapa: de la isla de la fortaleza al volcán, aleteando sobre el mar
@@ -152,7 +83,7 @@ F.glint = {
     end,
 }
 
--- ── 3. El espejo antiguo ────────────────────────────────────────────────────
+-- ── 2. El espejo antiguo ────────────────────────────────────────────────────
 local MIRROR_X0 = 620                                -- donde aterriza, frente al espejo
 
 F.mirror = {
@@ -188,7 +119,7 @@ F.mirror = {
     end,
 }
 
--- ── 4. ¡CRAC! ───────────────────────────────────────────────────────────────
+-- ── 3. ¡CRAC! ───────────────────────────────────────────────────────────────
 local HIT_X, HIT_Y = K.MX - 78, K.MF - 150            -- donde choca con el cristal
 local ALL = Stage.shardIds(false)
 
@@ -248,7 +179,7 @@ local function floating(k, t, skip)
     end
 end
 
--- ── 5. El Reflejo sale ──────────────────────────────────────────────────────
+-- ── 4. El Reflejo sale ──────────────────────────────────────────────────────
 local REF_X = 778                                    -- donde se planta el Reflejo, delante del espejo
 F.reflex = {
     enter = function(c) c.v.set = Stage.set('crater') end,
@@ -286,7 +217,7 @@ F.reflex = {
     end,
 }
 
--- ── 6. Le roba el aleteo ────────────────────────────────────────────────────
+-- ── 5. Le roba el aleteo ────────────────────────────────────────────────────
 local HOVER_Y = K.FLOOR - 170
 F.steal = {
     enter = function(c) c.v.set = Stage.set('crater'); c.v.laughs = 0 end,
@@ -379,7 +310,7 @@ F.steal = {
     end,
 }
 
--- ── 7. Un fragmento a cada sitio (uno por jefe del catálogo) ───────────────────
+-- ── 6. Un fragmento a cada sitio (uno por jefe del catálogo) ───────────────────
 F.scatter = {
     enter = function(c)
         local map = Stage.map()
@@ -428,15 +359,20 @@ F.scatter = {
     end,
 }
 
--- ── 8. El trato con el fragmento ────────────────────────────────────────────
--- En el fondo de la cantera. El Monstruo Malvado sobre sus restos: sigue sin poder aletear. Le cae un fragmento; no lo
--- hace crecer (docs/story/story.md): lo mete en el motor, la chatarra despierta y se lo lleva por los aires
-local FALL_X = 470
+-- ── 7. La nave ──────────────────────────────────────────────────────────────
+-- En el fondo de la cantera, entre los trozos del Armatoste. El Monstruo Malvado sigue sin poder aletear. Le cae un fragmento, y tiene
+-- otra idea: a martillazos, con lo que queda de la grande, una nave PEQUEÑA. El fragmento, dentro, la vuelve la de verdad: no lo hace
+-- crecer a él (docs/story/story.md), lo hace poderoso
+local FALL_X = 470                                   -- donde cae el fragmento
+local STAND_X = Q.SHIP_X + 150                        -- donde da los martillazos
+local SHIP_Y = Q.GROUND - Evil.SHIP_FOOT
+local HITS = { 'hit1', 'hit2', 'hit3' }
+local USED = { { 2 }, { 1, 5 }, { 4 } }                -- los trozos que se gastan en cada golpe
 F.salvage = {
     enter = function(c) c.v.set = Stage.set('cantera') end,
     events = {
         { cue = 'try', fn = function(c) c.sfx('umbrellaClose', 1.4, 0.7) end },
-        { beat = 2.4, fn = function(c) c.sfx('gpImpact', 1.3, 0.45) end },
+        { beat = 2.2, fn = function(c) c.sfx('gpImpact', 1.3, 0.45) end },
         { cue = 'shard', fn = function(c) c.sfx('storyShard', 0.8) end },
         { cue = 'land', fn = function(c)
             c.sfx('storyShard', 1.2); Stage.spark(FALL_X, K.FLOOR + 20, 14, 10, 200, { life = 0.7, s = 4 })
@@ -444,14 +380,23 @@ F.salvage = {
         { cue = 'pick', fn = function(c) c.sfx('storyOrb', 1.3, 0.7) end },
         { cue = 'engine', fn = function(c)
             c.sfx('storyGrow', 0.9); c.sfx('engineStart')
-            Particles.emit('shake_small', WRECK_X, GROUND)
-            Stage.spark(WRECK_X + Evil.ENG_X, GROUND + Evil.ENG_Y, 26, 20, 320, { life = 0.8, s = 5 })
+            Particles.emit('shake_small', Q.SHIP_X, Q.GROUND)
+            Stage.spark(Q.SHIP_X, SHIP_Y, 30, 30, 340, { life = 0.8, s = 5 })
         end },
-        { beat = 7.6, fn = function(c) c.sfx('umbrellaClose', 1.5, 0.5) end },
-        { cue = 'rise', fn = function(c) c.sfx('storyBlast', 1.2, 0.7); Particles.emit('shake_big', WRECK_X, GROUND) end },
+        { beat = 15.2, fn = function(c) c.sfx('umbrellaClose', 1.5, 0.5) end },
+        { cue = 'rise', fn = function(c) c.sfx('storyBlast', 1.2, 0.7); Particles.emit('shake_big', Q.SHIP_X, Q.GROUND) end },
     },
     update = function(c, t, dt)
-        K.steps(c, t, dt, c.at('pick') + c.b(0.4), c.at('engine') - c.b(0.3))
+        K.steps(c, t, dt, c.b(4.2), c.at('pick'))
+        K.steps(c, t, dt, c.at('pick') + c.b(0.4), c.at('hit1') - c.b(0.6))
+        for i, h in ipairs(HITS) do
+            local at = c.at(h)
+            if t >= at and t - dt < at then
+                c.sfx('racketHit', 0.85 + i * 0.1); c.sfx('logToss', 0.9 + i * 0.1, 0.5)
+                Stage.spark(Q.SHIP_X + 50, Q.GROUND - 60, 10, 20, 260, { life = 0.45, s = 4, g = 500 })
+                Particles.emit('shake_small', Q.SHIP_X, Q.GROUND)
+            end
+        end
         local laugh = c.at('laugh')
         if not c.film.mute and t >= laugh then
             require('src/world/entities/base/EvilMonster').laughSounds(math.max(0, t - dt - laugh), t - laugh)
@@ -459,57 +404,78 @@ F.salvage = {
     end,
     draw = function(c, t)
         local try, shard, land, pick, eng, rise, laugh = c.at('try'), c.at('shard'), c.at('land'), c.at('pick'), c.at('engine'), c.at('rise'), c.at('laugh')
-        local cabX, cabY = WRECK_X + Evil.CAB_X, GROUND + Evil.CAB_Y
-        local engX, engY = WRECK_X + Evil.ENG_X, GROUND + Evil.ENG_Y
         local tid = K.targets()
         for _, tg in ipairs(tid) do if tg.powers then tid = tg.shard; break end end
-        local down, on = c.b(2.4), (t >= eng) and 1 or 0
-        local hopT = c.b(8.4)                                      -- (ya está otra vez en la cabina)
-        local dy = easeIn(c.k(rise, c.dur)) * 460
-        -- él: en la cabina → lo intenta → al suelo → coge el fragmento → al motor → de un salto, a la cabina
-        local x, y, pose, o = cabX, cabY, 'sad', { facing = -1 }
-        local sx0, sy0, srot, sshow = FALL_X, -40, t * 5, t >= shard and t < eng
-        if t < try then pose = 'sad'
-        elseif t < down then
-            local u = c.k(try, down)
-            x, y, pose = lerp(cabX, FALL_X + 100, u), lerp(cabY, K.FLOOR, u * u) - math.sin(u * math.pi) * 90, 'flail'
-        elseif t < land then x, y, pose = FALL_X + 100, K.FLOOR, (t < down + c.b(0.5)) and 'crouch' or 'sad'
-        elseif t < pick then x, y, pose = FALL_X + 100, K.FLOOR, (t < c.b(4.8)) and 'up' or 'idle'
-        elseif t < eng then
-            local u = c.k(pick + c.b(0.4), eng - c.b(0.3))
-            x, y = lerp(FALL_X + 100, engX - 110, u), K.FLOOR
-            pose, o.facing = (u > 0 and u < 1) and 'walk' or 'up', (u > 0) and 1 or -1
-        elseif t < hopT then
-            local u = c.k(c.b(7.6), hopT)
-            x, y, pose, o.facing = lerp(engX - 110, cabX, u), lerp(K.FLOOR, cabY, u) - math.sin(u * math.pi) * 110, 'up', 1
+        local down, hop0, hop1 = c.b(2.2), c.b(15.2), c.b(16)
+        -- cuántos martillazos van, y los trozos que VUELAN hacia la nave (medio pulso antes de cada uno)
+        local n, last = 0, nil
+        for i, h in ipairs(HITS) do if t >= c.at(h) then n, last = i, c.at(h) end end
+        local gone, flying = {}, {}
+        for i, list in ipairs(USED) do
+            local e = c.at(HITS[i]); local b = e - c.b(0.8)
+            if t >= b then
+                for _, p in ipairs(list) do gone[p] = true; if t < e then flying[#flying + 1] = { p, c.k(b, e) } end end
+            end
         end
-        -- el fragmento: cae, espera en el suelo y va sobre su cabeza hasta el motor
-        if t < land then local u = c.k(shard, land); sx0, sy0 = lerp(300, FALL_X, u), lerp(60, K.FLOOR + 20, u * u)
-        elseif t < pick then sx0, sy0, srot = FALL_X, K.FLOOR + 20, 0.4
-        elseif t < eng then
-            local g, e = smooth(c.k(pick, pick + c.b(0.4))), easeIn(c.k(eng - c.b(0.4), eng))
-            sx0, sy0 = lerp(lerp(FALL_X, x, g), engX, e), lerp(lerp(K.FLOOR + 20, y - 78, g), engY, e)
+        -- él: donde lo dejó la campaña; lo intenta → al suelo → mira el fragmento → lo coge → a la obra → dentro
+        local x, y, pose, o = Q.EVIL_X, Q.EVIL_Y, 'sad', { facing = -1 }
+        if t >= try and t < down then
+            local u = c.k(try, down)
+            y, pose = Q.EVIL_Y - math.sin(u * math.pi) * 110, 'flail'
+        elseif t < shard then pose = (t < try) and 'sad' or ((t < down + c.b(0.5)) and 'land' or 'sad')
+        elseif t < land then pose = 'look_up'
+        elseif t < c.b(4.2) then pose = 'idle'
+        elseif t < pick then x, pose = lerp(Q.EVIL_X, FALL_X + 40, c.k(c.b(4.2), pick)), 'walk'
+        elseif t < c.at('hit1') - c.b(0.6) then
+            local u = c.k(pick + c.b(0.4), c.at('hit1') - c.b(0.6))
+            x, pose, o.facing = lerp(FALL_X + 40, STAND_X, u), (u > 0) and 'walk' or 'cheer', (u > 0) and 1 or -1
+        elseif t < c.at('hit3') + c.b(0.7) then
+            x, pose, o.hit = STAND_X, 'hammer', last ~= nil and t < last + c.b(0.45)
+        elseif t < eng then x, pose = STAND_X, 'push'                         -- (le mete el fragmento)
+        elseif t < hop0 then x, pose = STAND_X, 'cheer'
+        else
+            local u = c.k(hop0, hop1)
+            x, y, pose = lerp(STAND_X, Q.SHIP_X, u), lerp(Q.EVIL_Y, SHIP_Y - 20, u) - math.sin(u * math.pi) * 130, 'jump'
+        end
+        -- el fragmento: cae, espera, va sobre su cabeza, espera junto a la nave y entra en ella
+        local sx0, sy0, srot, sshow = FALL_X, K.FLOOR + 20, 0.4, t >= shard and t < eng
+        if t < land then local u = c.k(shard, land); sx0, sy0, srot = lerp(300, FALL_X, u), lerp(60, K.FLOOR + 20, u * u), t * 5
+        elseif t >= pick then
+            local g, e = smooth(c.k(pick, pick + c.b(0.4))), easeIn(c.k(eng - c.b(0.5), eng))
+            local off = 84 * smooth(c.k(c.at('hit1') - c.b(1.4), c.at('hit1') - c.b(0.6)))       -- (a su espalda: no tapa el martillo)
+            sx0, sy0 = lerp(lerp(FALL_X, x, g) + off, Q.SHIP_X, e), lerp(lerp(K.FLOOR + 20, Q.EVIL_Y - 84, g), SHIP_Y + 20, e)
             srot = 0.4 * (1 - g)
         end
+        local lift = easeIn(c.k(rise, c.dur)) * 520
+        local real = t >= eng
+        local shipY = SHIP_Y - lift + ((t >= rise) and math.floor(math.sin(t * 5) * 6) or 0)
         local shx, shy = Particles.shakeOffset()
-        if on > 0 and t < rise then shx = shx + math.floor(math.sin(t * 60) * 2) end
-        pit(c, shx, shy, { Stage.light(WRECK_X - 160, GROUND - 200, 460, 0.6, { 0.85, 0.9, 1 }),
-                         Stage.light(sx0, sy0, 220, sshow and 0.7 or 0),
-                         Stage.light(engX, engY - dy, 340, on * 0.8, { 1, 0.75, 0.4 }) },
-            { on = on, spin = t >= c.b(8), dy = dy, pose = (t >= hopT) and ((t >= laugh) and 'laugh' or 'idle') or nil }, nil,
-            function()
-                if t < hopT then Evil.draw(pose, x, y, t, o) end
+        if real and t < rise then shx = shx + math.floor(math.sin(t * 60) * 2) end
+        Q.draw(c.v.set, shx, shy, {
+            gone = gone,
+            lights = { Stage.light(Q.EVIL_X, Q.EVIL_Y - 30, 420, 0.7, { 1, 0.9, 0.75 }), Stage.light(340, Q.GROUND - 160, 360, 0.5, { 0.85, 0.9, 1 }),
+                       Stage.light(sx0, sy0, 220, sshow and 0.7 or 0), Stage.light(Q.SHIP_X, shipY, 340, real and 0.85 or 0.2, { 0.8, 0.95, 1 }) },
+            front = function()
+                if n > 0 then
+                    Evil.ship(real and 4 or n, Q.SHIP_X, shipY, (t >= laugh) and t - laugh or t, { pose = (t >= hop1) and ((t >= laugh) and 'laugh' or 'idle') or nil })
+                end
+                for _, f in ipairs(flying) do
+                    local p, u = f[1], f[2]
+                    Evil.piece(p, lerp(Q.PIECES[p][2], Q.SHIP_X, u), lerp(Q.GROUND - 100, Q.GROUND - 60, u) - math.sin(u * math.pi) * 130, math.floor(u * 8) * math.pi / 4)
+                end
+                if t < hop1 then Evil.draw(pose, x, y, t, o) end
                 if sshow then Stage.shard(tid, sx0, sy0, { s = 4, rot = srot }) end
             end,
-            function()
+            glow = function()
                 if sshow then K.shardGlow(tid, sx0, sy0, 4, srot, 0.8, t) end
-                if on > 0 then Stage.rays(engX, engY - dy, t, 8, 90 + 160 * (1 - c.k(eng, eng + c.b(1.5))), 0.35, { 1, 0.85, 0.5 }) end
-            end)
-        if on > 0 then Stage.flash(0.5 * (1 - (t - eng) / 0.3), 1, 0.95, 0.8) end
+                local fade = 1 - c.k(eng, eng + c.b(1.8))
+                if real and fade > 0 then Stage.rays(Q.SHIP_X, shipY + 20, t, 8, 120 + 170 * fade, 0.4 * fade, { 0.7, 0.95, 1 }) end
+            end })
+        if real then Stage.flash(0.7 * (1 - (t - eng) / 0.35), 0.9, 1, 1) end
     end,
 }
 
--- ── 9. La furia del espejo ──────────────────────────────────────────────────
+-- ── 8. La furia del espejo ──────────────────────────────────────────────────
 local ZOOM_NEAR = 2
 F.fury = {
     enter = function(c) c.v.done = 0; c.v.sizes = K.before(K.SMALL) end,
@@ -567,7 +533,7 @@ F.fury = {
     end,
 }
 
--- ── 10. A pie ────────────────────────────────────────────────────────────────
+-- ── 9. A pie ────────────────────────────────────────────────────────────────
 F.onfoot = {
     enter = function(c)
         local map = Stage.map()

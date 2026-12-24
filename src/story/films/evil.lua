@@ -1,14 +1,18 @@
 -- src/story/films/evil.lua
--- EL MONSTRUO MALVADO y sus máquinas en las películas (la apertura de la campaña Flappy, la intro y el final de
--- Aventura): sus sprites de siempre, puestos a mano. Sin alas y sin aleteo: es de lo que va la historia.
---   Evil.draw(pose, x, y, t, o)     x, y = el centro (como Stage.monster). pose: idle | up (brazos arriba) | sad | crouch |
---                                   dizzy | flail (agita los brazos) | walk | angry | laugh | hammer (o.hit = golpeando).
---                                   o: facing (1 = derecha), scale
+-- EL MONSTRUO MALVADO y sus máquinas en las películas (la apertura y el final de la campaña Flappy, la intro y el final de
+-- Aventura). Sus poses a pie son SUYAS (story/film/evil-Sheet.png, tools/art/story/make_film_props.py): la cabeza abovedada de
+-- siempre en todas, nunca la del monstruo (el usuario, 2026-12-23). Sin alas y sin aleteo: es de lo que va la historia.
+--   Evil.draw(pose, x, y, t, o)     x, y = el centro (como Stage.monster). pose: idle | up (brazos arriba) | sad | crouch | land |
+--                                   dizzy | flail (agita los brazos) | walk | push | cheer | look_up | angry | laugh |
+--                                   hammer (o.hit = golpeando). o: facing (1 = derecha), scale, dark (sin su halo de luz)
+--   Evil.eyes(x, y, open)           solo SUS OJOS encendidos, donde y del tamaño que los tiene de pie en (x, y)
 --   Evil.copter(x, y, t, o)         el Redcóptero (x, y = el centro de su cuadro, como en su pelea; mira a la izquierda;
 --                                   o.facing = 1, en espejo). o: pose (la del piloto; false = sin él), cannon (false = no),
 --                                   glow, prop (false = no; 'stop'), balloon 0..1 (cuánto se ha hinchado), cages (flappies)
---   Evil.wreck(x, y, t, o)          los restos del Armatoste (x = su centro; y = el SUELO). o: on 0..1 (el motor), spin,
---                                   dy (cuánto se ha levantado), pose (el piloto)
+--   Evil.piece(i, x, y, rot)        un trozo del Armatoste roto (x = su centro; y = el SUELO): 1 bocina · 2 popa con el embudo ·
+--                                   3 motor apagado · 4 hélice partida · 5 planchas y sierra
+--   Evil.ship(k, x, y, t, o)        la nave PEQUEÑA que hace con ellos (x, y = su centro). k: 1 el fondo · 2 con los costados ·
+--                                   3 con la cúpula · 4 la de VERDAD (la de su pelea: miniboss1). o.pose = quien va dentro: 'idle' | 'laugh'
 --   Evil.claw(x, y, len, open)      la garra saliendo hacia ARRIBA desde (x, y), len px
 local Stage = require 'src/story/Stage'
 local EvilMonster = require 'src/world/entities/base/EvilMonster'
@@ -19,7 +23,7 @@ local floor = math.floor
 local S = 6
 Evil.S = S
 local owner = {}
-local NC, AR, FD = 'assets/images/bosses/netcopter/', 'assets/images/bosses/armatoste/', 'assets/images/story/film/'
+local NC, MB, FD = 'assets/images/bosses/netcopter/', 'assets/images/bosses/miniboss1/', 'assets/images/story/film/'
 
 local cache = {}
 local function quad(path, x, y, w, h)
@@ -34,27 +38,36 @@ local function frame(path, fw, fh, i, x, y, ...)
 end
 Evil.frame = frame
 
-local FRAME = { idle = 1, up = 2, sad = 3, crouch = 4 }
--- el piloto con la esquina de su cuadro (9x16) en px, py
+-- Los cuadros de evil-Sheet, de 13x16 (POSES de make_film_props.py, en su orden)
+local FRAME = {}
+for i, n in ipairs({ 'idle', 'glide', 'jump', 'dead', 'crouch', 'sad', 'land', 'land2', 'push', 'push2', 'throw', 'cheer1', 'cheer2', 'cheer3',
+                     'look_up', 'walk1', 'walk2' }) do FRAME[n] = i end
+FRAME.up = FRAME.glide
+-- él, con la esquina de su CUERPO (9x16) en px, py (los cuadros de 13 llevan 2 columnas de más a cada lado)
 local function body(pose, px, py, s, t, o)
     if pose == 'laugh' then return EvilMonster.drawLaugh(px, py, s, t) end
     if pose == 'angry' then
         love.graphics.draw(Stage.img(NC .. 'pilot_angry.png'), px - 2 * s, py + ((floor(t * 8) % 2 == 0) and 0 or s), 0, s, s)
         return
     end
-    if pose == 'walk' or pose == 'pedal' then return frame(NC .. 'pilot-Sheet.png', 9, 16, floor(t * 8) % 2 + 1, px, py, 0, s, s) end
-    if pose == 'dizzy' then
-        frame(FD .. 'evil-Sheet.png', 9, 16, 5, px, py, 0, s, s)
-        return EvilMonster.drawEyes('dizzy', px, py, s, t)
+    if pose == 'pedal' then return frame(NC .. 'pilot-Sheet.png', 9, 16, floor(t * 8) % 2 + 1, px, py, 0, s, s) end
+    local hit = o and o.hit
+    local f = pose
+    if pose == 'walk' then f = (floor(t * 8) % 2 == 0) and 'walk1' or 'walk2'
+    elseif pose == 'push' then f = (floor(t * 6) % 2 == 0) and 'push' or 'push2'
+    elseif pose == 'flail' then f = (floor(t * 14) % 2 == 0) and 'glide' or 'jump'
+    elseif pose == 'cheer' then f = 'cheer' .. ({ 1, 2, 3, 2 })[floor(t * 6) % 4 + 1]
+    elseif pose == 'hammer' then f = hit and 'push' or 'throw'
+    elseif pose == 'dizzy' then f = 'dead' end
+    frame(FD .. 'evil-Sheet.png', 13, 16, FRAME[f] or 1, px - 2 * s, py, 0, s, s)
+    if pose == 'dizzy' then EvilMonster.drawEyes('dizzy', px, py + s, s, t) end
+    if pose == 'hammer' then                                          -- (el mango, en la mano)
+        frame(FD .. 'hammer-Sheet.png', 13, 13, hit and 2 or 1, px + (hit and 10 or 5) * s, py + (hit and 2 or -5) * s, 0, s, s)
     end
-    if pose == 'flail' then pose = (floor(t * 14) % 2 == 0) and 'up' or 'idle' end
-    if pose == 'hammer' then
-        local hit = o and o.hit
-        frame(FD .. 'evil-Sheet.png', 9, 16, hit and 1 or 2, px, py, 0, s, s)
-        frame(FD .. 'hammer-Sheet.png', 13, 13, hit and 2 or 1, px + (hit and 8 or 5) * s, py + (hit and 6 or -7) * s, 0, s, s)
-        return
-    end
-    frame(FD .. 'evil-Sheet.png', 9, 16, FRAME[pose] or 1, px, py, 0, s, s)
+end
+function Evil.eyes(x, y, open)
+    love.graphics.setColor(1, 1, 1, 1)
+    frame(FD .. 'eyes-Sheet.png', 6, 2, open and 2 or 1, floor(floor(x) - 4.5 * S) + 3 * S, floor(y) - 3 * S, 0, S / 2, S / 2)
 end
 
 local function mirrored(x, on, fn, ...)
@@ -77,7 +90,7 @@ local NONE = {}
 function Evil.draw(pose, x, y, t, o)
     o = o or NONE
     Edge.draw(owner, x, y, shifted, pose, x, y, t, o)
-    if Stage._lit then Stage._lit[#Stage._lit + 1] = { x = x, y = y } end
+    if Stage._lit and not o.dark then Stage._lit[#Stage._lit + 1] = { x = x, y = y } end
     love.graphics.setColor(1, 1, 1, 1)
 end
 
@@ -143,20 +156,29 @@ function Evil.copter(x, y, t, o)
     love.graphics.setColor(1, 1, 1, 1)
 end
 
--- ── Los restos del Armatoste ────────────────────────────────────────────────
-local BURIED = 47                                    -- la fila del casco que queda a ras del suelo (lo demás, enterrado)
-Evil.ENG_X, Evil.ENG_Y = (46 - 32) * S, (33 - BURIED) * S                    -- el motor y el sitio del piloto, desde (x, suelo)
-Evil.CAB_X, Evil.CAB_Y = (35 + 4.5 - 32) * S, (8 + 8 - BURIED) * S
-local function wreck(x, y, t, o)
-    local ox, oy = x - 32 * S, y - BURIED * S - floor(o.dy or 0)
+-- ── Los restos del Armatoste y la nave pequeña ──────────────────────────────
+function Evil.piece(i, x, y, rot)
     love.graphics.setColor(1, 1, 1, 1)
-    if o.pose then body(o.pose, ox + 35 * S, oy + 8 * S, S, t, o) end
-    frame(AR .. 'hull-Sheet.png', 64, 56, 3, ox, oy, 0, S, S)
-    frame(AR .. 'rotor-Sheet.png', 64, 56, o.spin and floor(t * 18) % 3 + 2 or 1, ox, oy, 0, S, S)
-    frame(AR .. 'engine-Sheet.png', 15, 15, (o.on and o.on > 0) and floor(t * 10) % 2 + 1 or 3, ox + 39 * S, oy + 26 * S, 0, S, S)
+    frame(FD .. 'wreck-Sheet.png', 40, 36, i, floor(x), floor(y), rot or 0, S, S, 20, rot and 18 or 36)
 end
-function Evil.wreck(x, y, t, o)
-    wreck(floor(x), floor(y), t, o or NONE)
+
+local CX2, CY2 = 13, 10.5                            -- (el centro de su lienzo de 26x21, como en miniboss1.lua)
+Evil.SHIP_FOOT = CY2 * S                             -- de su centro al suelo
+Evil.SHIP_SEAT = -5 * S                              -- de su centro a la cara de quien va dentro
+function Evil.ship(k, x, y, t, o)
+    o = o or NONE
+    x, y = floor(x), floor(y)
+    love.graphics.setColor(1, 1, 1, 1)
+    if k < 4 then return frame(FD .. 'ship_build-Sheet.png', 26, 21, k, x - CX2 * S, y - CY2 * S, 0, S, S) end
+    local function img(n, fx) love.graphics.draw(Stage.img(MB .. n .. '.png'), x, y, 0, S * (fx or 1), S, CX2, CY2) end
+    if o.pose == 'laugh' then
+        local down = floor(t / EvilMonster.LAUGH_FRAME) % 2 == 1
+        love.graphics.push(); love.graphics.translate(0, down and S / 2 or 0)
+        img('monster/hurt')
+        EvilMonster.drawJoyEyes(x, y - 5 * S, S)
+        love.graphics.pop()
+    elseif o.pose then img((floor(t * 3) % 2 == 0) and 'monster/Idle1' or 'monster/idle2_forflipping') end
+    img('ship')
     love.graphics.setColor(1, 1, 1, 1)
 end
 -- Los escombros que tapan sus bajos (delante de todo)

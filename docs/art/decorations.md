@@ -48,7 +48,8 @@ to hang. A script that writes `foliage` must set it: without `sub` it used to fl
   `ice_set` snowy_fir, snowy_fir_small (snow falls from the branches), snow_rock, snow_stump, winter_grass;
   `volcano_set` dead_tree (glowing cracks, embers, light), charred_stump (smoke), obsidian_shards, burnt_shrub;
   `cave_set` giant_mushroom, giant_mushroom_violet (cap glow, light, falling spores), mushroom_cluster, hanging_roots,
-  cave_boulder; new `fortress_set` old_tree, cypress, banner (hangs and flutters), ivy_hang, broken_column, urn.
+  cave_boulder; new `fortress_set` old_tree, cypress, banner (hangs and flutters), ivy_hang, broken_column, urn; the quarry's (0.6.50) quarry_crane,
+  mine_cart and the Armatoste's pieces wreck_horn, wreck_hull, wreck_engine, wreck_rotor, wreck_plates (with `plane: bg`, dark, behind the play).
 - **`tools/art/world/make_jungle_decor.py --apply`**: `jungle_set` (category Jungla): ceiba (8 tiles) and
   strangler_fig (6) in two layers (`_trunk` still, `_canopy` waves; leaves fall to the ground), banana_plant,
   tree_fern, heliconia (pollen), elephant_ear, jungle_fern, ruined_arch (drips), broken_pillar, stone_idol (eyes pulse,

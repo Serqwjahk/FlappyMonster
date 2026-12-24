@@ -1187,18 +1187,37 @@ function cases.risa()
         return shot and not boss:laughing()
     end, ctrl, hold)
     check('risa', frames[1] and frames[2], ('la cabeza sube y baja: cuadros %s %s'):format(tostring(frames[1]), tostring(frames[2])))
-    -- las PIEZAS son las del Espejo (el usuario, 2026-12-22): cabeza arriba con los brazos ABAJO, cabeza abajo con los
-    -- brazos ARRIBA, y los ojos de alegría sueltos, uno a cada lado; suena una carcajada cada vez que baja la cabeza
+    -- la risa del Espejo (el usuario, 2026-12-22): cabeza arriba con los brazos ABAJO, cabeza abajo con los brazos ARRIBA, y los ojos de alegría sueltos, uno a cada lado; suena una carcajada cada vez que baja la cabeza
     local EM = require 'src/world/entities/base/EvilMonster'
     local sheet = love.image.newImageData('assets/images/bosses/netcopter/pilot_laugh-Sheet.png')
     local same = sheet:getWidth() == 36
     for i, name in ipairs({ 'Body_ArmsDown', 'Body_ArmsUp', 'Head_Up', 'Head_Down' }) do
         local m = love.image.newImageData('assets/images/bosses/mirror/' .. name .. '.png')
-        for y = 0, 15 do for x = 0, 8 do
+        if i <= 2 then for y = 0, 15 do for x = 0, 8 do
             if same and (select(4, sheet:getPixel((i - 1) * 9 + x, y)) > 0) ~= (select(4, m:getPixel(x, y)) > 0) then same = false end
-        end end
+        end end end
     end
-    check('risa', same, 'las piezas (brazos abajo, brazos arriba, cabeza arriba, cabeza abajo) son las del Espejo')
+    check('risa', same, 'los brazos (abajo, arriba) son los del Espejo')
+    -- (las CABEZAS, las suyas — el usuario, 2026-12-23: «debería usar los suyos» —: la coronilla en cúpula, más estrecha que la cara)
+    local function widths(i)
+        local out = {}
+        for y = 0, 15 do
+            local a, b
+            for x = 0, 8 do if select(4, sheet:getPixel((i - 1) * 9 + x, y)) > 0 then a = a or x; b = x end end
+            if a then out[#out + 1] = b - a + 1 end
+        end
+        return out
+    end
+    local dome, txt = true, {}
+    for i = 3, 4 do
+        local w, full = widths(i), 0
+        for _, v in ipairs(w) do full = math.max(full, v) end
+        local crown                                                  -- (la fila justo encima de la primera a todo lo ancho)
+        for k = 2, #w do if w[k] >= 7 and w[k - 1] < w[k] then crown = w[k - 1]; break end end
+        txt[#txt + 1] = table.concat(w, ',')
+        dome = dome and crown ~= nil and crown >= 4 and crown < full
+    end
+    check('risa', dome, 'las cabezas son las suyas, en cúpula (anchos por fila: ' .. table.concat(txt, ' | ') .. ')')
     local bA, hA = EM.laughParts(0)
     local bB, hB = EM.laughParts(EM.LAUGH_FRAME * 1.5)
     check('risa', bA == 1 and hA == 3 and bB == 2 and hB == 4, ('cuadro A: brazos %d, cabeza %d; cuadro B: brazos %d, cabeza %d'):format(bA, hA, bB, hB))
