@@ -2,6 +2,7 @@
 -- a mano con el paso de verdad (Sim.step) y un jugador real con mandos de prueba; los de la pantalla, con el juego entero.
 --   muro_*       el muro agrietado (`breakBy = ram`) se rompe embistiéndolo por los cuatro lados; `cols` = su ancho
 --   el Aplastador, EMPUJADO (una casilla cada vez): cabezazo, culetazo, lado, una_a_una, atraviesa, dos_juntos, quieto
+--   …y LANZADO por su Activador: lanza_4 (las 4 direcciones), otra_vez, ladrillos, golpe, encima, dos, lento, enemigos
 --   tools/tests/run.sh puzzle_rules     (CASE=nombre: solo ese; SHOT=1 guarda capturas en <save>/)
 io.stdout:setvbuf('no')
 love.filesystem.setSymlinksEnabled(true)
@@ -141,7 +142,7 @@ end)
 
 -- ── El Aplastador, empujado ─────────────────────────────────────────────────────────────────────────────────────────
 local function crusher(col, row, dir, id) return { type = 'crusher', col = col, row = row, props = { dir = dir, id = id } } end
-local DROP, BRICK, BOMB_ROCK = 10, 12, 71
+local DROP, BRICK, BOMB_ROCK = 10, 12, require('src/world/tiles/TileCodec').encode(71)
 
 -- ¿Está quieto y justo en el centro de su casilla?
 local function centred(e) return e.x == cx(e.cc) and e.y == cx(e.cr) end
@@ -299,6 +300,123 @@ case('quieto', function()
     local l2, e2 = room(16, 10, { crusher(8, 4) })
     step(l2, e2, 3)
     check('quieto', e2[1].cr == 4 and centred(e2[1]), 'y en el aire no cae')
+end)
+
+-- ── El Aplastador, lanzado ──────────────────────────────────────────────────────────────────────────────────────────
+-- Su Activador está siempre en (3,3) y va conectado al id 1 (hay más de uno: {3,3} → 1, {5,3} → 2)
+local LINKS = { { col = 3, row = 3, to = 1 }, { col = 5, row = 3, to = 2 } }
+local function withSwitches(blocks)
+    local b = { { 3, 3, SW_OFF }, { 5, 3, SW_OFF } }
+    for _, x in ipairs(blocks or {}) do b[#b + 1] = x end
+    return b
+end
+local function fire(level, id) level:hitTile(id == 2 and 5 or 3, 3, 'head') end
+
+-- (Aplastador en (10,10); muro agrietado a 4 casillas; piedra a 7)
+local FOUR = {
+    { dir = 'right', wall = function() return wall(14, 11, 3) end, stone = { 17, 10 }, stop = { 16, 10 } },
+    { dir = 'left',  wall = function() return wall(6, 11, 3) end,  stone = { 3, 10 },  stop = { 4, 10 } },
+    { dir = 'up',    wall = function() return wall(9, 6, 1, 3) end, stone = { 10, 3 }, stop = { 10, 4 } },
+    { dir = 'down',  wall = function() return wall(9, 14, 1, 3) end, stone = { 10, 17 }, stop = { 10, 16 } },
+}
+local function launchFour(name, dt)
+    for _, d in ipairs(FOUR) do
+        local level, es = room(20, 20, { crusher(10, 10, d.dir, 1), d.wall() }, withSwitches({ d.stone }), LINKS)
+        step(level, es, 0.5, nil, dt)
+        fire(level)
+        step(level, es, 0.3, nil, dt)
+        local warned = es[1].state == 'angry' and es[1].cc == 10 and es[1].cr == 10
+        step(level, es, 1.2, nil, dt)
+        local e = es[1]
+        check(name, warned and es[2].state == 'broken' and e.state == 'rest' and centred(e) and e.cc == d.stop[1] and e.cr == d.stop[2],
+              ('%s: avisa %s, muro %s, para en %s'):format(d.dir, tostring(warned), es[2].state, where(e)))
+    end
+end
+case('lanza_4', function() launchFour('lanza_4') end)
+case('lento', function() launchFour('lento', 1 / 20) end)
+
+case('otra_vez', function()
+    local level, es = room(20, 12, { crusher(8, 8, 'right', 1) }, withSwitches(), LINKS)
+    local e = es[1]
+    step(level, es, 0.5)
+    check('otra_vez', e.state == 'rest' and e.cc == 8, 'al empezar no sale solo')
+    fire(level); step(level, es, 2)
+    local first = e.cc == 19 and e.state == 'rest'
+    e.cc, e.x = 8, cx(8)                                                  -- (recolocado)
+    fire(level); step(level, es, 2)                                       -- (ON → OFF)
+    check('otra_vez', first and e.cc == 19 and e.state == 'rest', 'se lanza al pasar a ON y otra vez al pasar a OFF')
+    fire(level, 2); step(level, es, 1)
+    check('otra_vez', e.cc == 19 and (played.crusherAngry or 0) == 2, 'el Activador de otro no le hace nada')
+end)
+
+case('ladrillos', function()
+    local level, es = room(20, 12, { crusher(6, 8, 'right', 1) }, withSwitches({ { 9, 8, BRICK }, { 10, 8, BRICK }, { 11, 8, BRICK }, { 15, 8, BOMB_ROCK } }), LINKS)
+    step(level, es, 0.5); fire(level); step(level, es, 2)
+    local left = 0
+    for c = 9, 11 do if level:getDef(c, 8).name == 'breakable' then left = left + 1 end end
+    check('ladrillos', left == 0 and level:getDef(15, 8).name == 'bomb_rock' and es[1].cc == 14,
+          ('rompe los tres (quedan %d); la roca de bomba lo para: %s'):format(left, where(es[1])))
+    -- (contra su propio Activador: no lo golpea)
+    local l2, e2 = room(20, 12, { crusher(9, 3, 'left', 1) }, withSwitches(), LINKS)
+    step(l2, e2, 0.5); fire(l2); step(l2, e2, 2)
+    check('ladrillos', e2[1].cc == 6 and l2:getDef(5, 3).name == 'switch_off', 'un Activador lo para y no cambia: ' .. where(e2[1]))
+end)
+
+case('golpe', function()
+    local level, es = room(24, 12, { crusher(5, 11, 'right', 1) }, withSwitches(), LINKS)
+    local pa = player(level, cx(12), 11 * T)
+    step(level, es, 0.5)
+    local hp, maxStep, x0 = pa.hp, 0, pa.x
+    fire(level)
+    step(level, es, 2.5, function() maxStep = math.max(maxStep, math.abs(pa.x - x0)); x0 = pa.x end)
+    check('golpe', hp - pa.hp == 1 and not pa.dying and maxStep <= 24 and es[1].cc == 23,
+          ('quita %d; el jugador nunca salta de sitio (máx. %.0f px por paso); él sigue: %s'):format(hp - pa.hp, maxStep, where(es[1])))
+end)
+
+case('encima', function()
+    local level, es = room(16, 12, { crusher(5, 11, 'right', 1) }, withSwitches(), LINKS)
+    local pa = player(level, 15 * T - 24, 11 * T)                         -- (pegado a la pared: donde se para)
+    step(level, es, 0.5)
+    local hp, maxStep, x0 = pa.hp, 0, pa.x
+    fire(level)
+    step(level, es, 3, function() maxStep = math.max(maxStep, math.abs(pa.x - x0)); x0 = pa.x end)
+    local e = es[1]
+    check('encima', e.cc == 15 and e.state == 'settle' and hp - pa.hp == 1 and maxStep <= 24 and not pa.dying,
+          ('para donde está el jugador y espera sin ser sólido: %s, quita %d, salto máx. %.0f px'):format(where(e), hp - pa.hp, maxStep))
+    stub.state.left = true
+    step(level, es, 1)
+    clearInput()
+    step(level, es, 0.3)
+    check('encima', e.state == 'rest' and pa.x < 14 * T and hp - pa.hp == 1, 'al salir el jugador vuelve a ser sólido: ' .. where(e))
+    stub.state.right = true
+    step(level, es, 1.5)
+    clearInput()
+    local b = pa:getOuterBounds()
+    check('encima', b.x + b.w <= 14 * T + 1, 'y ya no se atraviesa')
+end)
+
+case('dos', function()
+    local function scene() return room(22, 12, { crusher(4, 8, 'right', 1), crusher(10, 8, 'up', 2), wall(16, 9, 3) }, withSwitches(), LINKS) end
+    local level, es = scene()
+    step(level, es, 0.5); fire(level); step(level, es, 2)
+    check('dos', es[1].cc == 9 and es[2].cc == 10 and es[3].state == 'intact', 'B estorba: A para a su lado ' .. where(es[1]))
+    local l2, e2 = scene()
+    step(l2, e2, 0.5); fire(l2, 2); step(l2, e2, 1.5); fire(l2, 1); step(l2, e2, 2)
+    check('dos', e2[2].cr == 2 and e2[3].state == 'broken' and e2[1].cc == 21, 'con B lanzado antes, A rompe el muro: ' .. where(e2[1]))
+    -- (los dos a la vez, de frente)
+    local l3, e3 = room(22, 12, { crusher(4, 8, 'right', 1), crusher(17, 8, 'left', 2) }, withSwitches(), LINKS)
+    step(l3, e3, 0.5); fire(l3, 1); fire(l3, 2); step(l3, e3, 2)
+    check('dos', e3[2].cc - e3[1].cc == 1 and centred(e3[1]) and centred(e3[2]), ('de frente, uno junto al otro: %s %s'):format(where(e3[1]), where(e3[2])))
+end)
+
+case('enemigos', function()
+    local level, es = room(24, 12, { crusher(5, 11, 'right', 1), { type = 'gummy', col = 12, row = 11, props = { movement = 'static' } } },
+                           withSwitches(), LINKS)
+    step(level, es, 0.5)
+    local g, flew = es[2], false
+    fire(level)
+    step(level, es, 2, function() if g.state == 'stunned' or g.state == 'dead_fling' then flew = true end end)
+    check('enemigos', flew and es[1].cc >= 22, ('el Gummy sale despedido: %s; él no se para: %s'):format(tostring(flew), where(es[1])))
 end)
 
 function love.load(a)
