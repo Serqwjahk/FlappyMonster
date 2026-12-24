@@ -388,7 +388,7 @@ function Level:boxTaken(x, y, w, h, except)
         end
     end
     for _, e in ipairs(self.liveEntities or {}) do
-        if e ~= except and e.alive and not e.flying and e.getOuterBounds and e.state ~= 'carried'
+        if e ~= except and e.alive and (not e.flying or e.takesCell) and e.getOuterBounds and e.state ~= 'carried'
            and (e.solidFull or (e.isObstacle and e:isObstacle())) then
             e:getOuterBounds(b)
             if b.x < x + w and b.x + b.w > x and b.y < y + h and b.y + b.h > y then return true end

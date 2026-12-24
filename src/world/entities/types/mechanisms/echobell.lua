@@ -87,6 +87,12 @@ function Bell:stopListening(level)
     self.state, self.t = 'idle', 0
 end
 
+-- La sala de puzle en la que está se reinicia (systems/Rooms): ni escucha ni suena
+function Bell:onRoomReset(level)
+    if self.state == 'listen' then self:stopListening(level); self.rec = nil end
+    self:dropEcho(level)
+end
+
 -- Suena: el jugador vuelve y empieza el eco
 function Bell:ring(pa, level)
     local rec = self.rec

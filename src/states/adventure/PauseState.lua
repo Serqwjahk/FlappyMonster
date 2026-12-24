@@ -52,7 +52,7 @@ function PauseState:update(dt)
 
     -- (cancelar —Esc, Start, el botón de volver— SIEMPRE reanuda; antes ejecutaba lo elegido y con MENÚ salía del nivel)
     if Input.pressed('pause') or Input.pressed('back') then
-        if self.confirm then self.confirm, self.selected = false, 2; Sound.play('select', 0.85); return end
+        if self.confirm then self:_unask(); Sound.play('select', 0.85); return end
         gStateMachine:pop()
         return
     end
@@ -60,6 +60,8 @@ function PauseState:update(dt)
 end
 
 local CONFIRM_OPTIONS, CONFIRM_COLORS = { 'pause.retry_yes', 'common.cancel' }, { 'yellow', 'green' }
+-- (cancelar la pregunta vuelve a la opción que la abrió — REINTENTAR —, esté donde esté en la lista)
+function PauseState:_unask() self.confirm, self.selected = false, self.asked or 1 end
 function PauseState:_options() return self.confirm and CONFIRM_OPTIONS or self.options end
 
 function PauseState:_choose(i)
@@ -72,7 +74,7 @@ function PauseState:_choose(i)
             u:retryNow()
         else
             Sound.play('select', 0.85)
-            self.confirm, self.selected = false, 2
+            self:_unask()
         end
         return
     end
@@ -90,6 +92,7 @@ function PauseState:_choose(i)
         local u = under()
         -- (si cuesta una vida, antes se pregunta: la ventana cambia a SÍ / NO con el aviso)
         if u.retryCostsLife and u:retryCostsLife() and not self.confirm then
+            self.asked = i
             self.confirm, self.selected = true, 2
             return
         end

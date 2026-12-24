@@ -619,6 +619,10 @@ function roomsCase()
             { 'conexion', 'conexion', function(k) linkTo(k, 'crusher', 20, 11) end },
             { 'conexion_bloque', 'conexion', function(k)
                 k:placeBlock(6, 11, N('switch_on')); k:placeBlock(20, 9, N('switchblock_on')); k:setBlockLink(20, 9, { 6, 11 }) end },
+            -- (un Bloque ON/OFF sin conectar obedece al Activador más cercano, esté donde esté)
+            { 'conexion_auto', 'conexion', function(k) k:placeBlock(6, 11, N('switch_on')); k:placeBlock(20, 9, N('switchblock_on')) end },
+            { 'auto_en_su_sala', nil, function(k) k:placeBlock(6, 11, N('switch_on')); k:placeBlock(9, 9, N('switchblock_on')) end },
+            { 'auto_beep', nil, function(k) k:placeBlock(6, 11, N('switch_on')); k:placeBlock(20, 9, N('beepblock_pink')) end },
             { 'inundacion', 'jefe', function(k) assert(k:addEntity('flood', 8, 9)) end },
         }
         for _, cs in ipairs(CASES) do

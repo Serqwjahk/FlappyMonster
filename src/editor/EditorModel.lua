@@ -945,6 +945,23 @@ function Model:validateRooms(w)
         if e then link(l.col, l.row, e.col, e.row) end
     end
     for _, l in ipairs(self.blockLinks or {}) do link(l.from[1], l.from[2], l.col, l.row) end
+    -- (un Bloque ON/OFF sin conectar obedece al Activador más cercano, como en el juego: Level:initSwitchBlocks)
+    if #self.rooms == 0 then return end
+    local acts, loose = {}, {}
+    for r = 1, self.height do
+        for c = 1, self.width do
+            if self:isSwitch(c, r) then acts[#acts+1] = { c, r }
+            elseif self:isSwitchBlock(c, r) and not self:blockLinkAt(c, r) then loose[#loose+1] = { c, r } end
+        end
+    end
+    for _, b in ipairs(loose) do
+        local src, bd
+        for _, a in ipairs(acts) do
+            local d = (a[1] - b[1]) ^ 2 + (a[2] - b[2]) ^ 2
+            if not bd or d < bd then src, bd = a, d end
+        end
+        if src then link(src[1], src[2], b[1], b[2]) end
+    end
 end
 
 -- Zona a la que pertenece un jefe (su prop `zone`, o la que lo contiene)

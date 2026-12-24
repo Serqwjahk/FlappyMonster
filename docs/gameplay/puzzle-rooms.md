@@ -34,7 +34,10 @@ To play it: Free Play → "Prueba: el Aplastador" / "Test: the Crusher" (`assets
 - **It is free:** no life, no lost progress. The clock stops during the transition and input is ignored.
 - **How the player asks for it:** UP next to the button (its tag shows the icon and the button to press; not while carrying
   something, because UP throws it) or "Reiniciar sala" in the pause, which only appears inside a room.
-- Bosses and floods are not restored: the editor warns.
+- **What an object left on the LEVEL** (the Echo Bell: listening, its echo) is taken away by the object itself, in the
+  generic hook `onRoomReset(level)`, called just before it is replaced. A new object that writes on the level needs one.
+- **Bosses are never replaced** (they belong to their boss zone) and nothing can be reset while a boss fight is on
+  (`Rooms.locked`: no tag on the button, no option in the pause). Floods are not restored. The editor warns about both.
 
 ## The Crusher
 
@@ -53,6 +56,8 @@ A one-tile cube with no physics (no gravity, wind or belts). Always exactly on a
   something solid stops it. It is not solid: it takes 1 from each player it touches, once, and flings enemies.
 - **It never crushes anybody:** if it stops on top of a player it waits (state `settle`), not solid, until they leave.
 - Two under the same feet or over the same head: only the one under the player's centre moves.
+- **It takes up its cell** although it is flagged `flying` (`takesCell`): a broken box or thin ice does not come back inside
+  it, it waits until the Crusher moves away (`Level:boxTaken`).
 - States: `rest` → `slide` → `rest`; `rest` → `angry` → `charge` → `settle` → `rest`. Props: `dir`, `id` (links, tool Conectar).
 
 ## Server / online
@@ -67,7 +72,8 @@ These levels are not offered online: `modes: []`. The reset only exists in singl
 2. Put a **Botón de reinicio** inside, next to the entry, and the Crushers with their Activators (tool Conectar).
 3. Cracked walls with "Se rompe con" = Embestida, `rows` × `cols` tiles.
 4. Look at Avisos: overlapping rooms, a bad entry, a room without a button, a Crusher or a button outside every room, a
-   connection from one room to another, a boss or flood inside.
+   connection from one room to another (also an ON/OFF block left unlinked, which obeys the nearest Activator), a boss or
+   flood inside.
 5. Write the solution as a test. `tools/tests/puzzle_rules` has one per room of the test level (`SOLUTION`), run with a real
    player. `level_solve` does not move objects: `EXPECT=no` proves there is no way round, `RAM=1 CRUSHERS=col,row;…` that the
    solved room can be crossed.
@@ -83,5 +89,7 @@ These levels are not offered online: `modes: []`. The reset only exists in singl
 - UP and not touch: nobody resets a room by jumping onto the button.
 - Objects are created again instead of repaired: `resetToHome` left routes and waits behind.
 - A room is reset, not the attempt: dying keeps the room as it was, so a near miss does not cost the preparation.
+- The review before release (2026-12-24) found that the reset left the Echo Bell's state on the level and that it swapped a
+  living boss for a new one its zone did not know (the arena never opened again): hence `onRoomReset` and `Rooms.locked`.
 - **To be judged by the user** (nobody has played it yet): the 0.2 s push, the charge speed, whether the arrow is
   understood, the looks, the sounds (not listened to), the UP prompt on a phone. The prize for the secret levels is open.

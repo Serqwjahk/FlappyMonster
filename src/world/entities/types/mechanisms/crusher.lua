@@ -19,6 +19,7 @@ local Rooms = require 'src/world/systems/Rooms'
 local Crusher = Entity.extend(Entity, { debugColor = { 1, 0.8, 0.3 },
     hitbox = { outerW = 1, outerH = 1, innerW = 1, innerH = 1 } })
 Crusher.solidFull  = true
+Crusher.takesCell  = true            -- (`flying` — no cae — pero ocupa su sitio: nada reaparece dentro — Level:boxTaken)
 Crusher.moves      = true            -- (quien va encima se mueve con él: Entities.solidBodies)
 Crusher.wantsLevel = true
 

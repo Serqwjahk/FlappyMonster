@@ -6,6 +6,8 @@
 --     queda nada de antes (rutas, esperas, lo que llevaba encima).
 --   * Lo que ya se cogió (estrellas, vidas) sigue cogido, y un enemigo ya vencido vuelve marcado (`counted`): no vuelve a
 --     dar puntos.
+--   * Lo que un objeto dejó puesto en el NIVEL (el eco de la Campana) lo quita él antes de que lo cambien: `onRoomReset`.
+--   * Los jefes no se tocan: son de su zona (BossZones), y con la pelea en marcha no se reinicia nada (Rooms.locked).
 -- Datos y reglas, sin dibujo ni sonido. El reinicio solo lo pide un jugador (AdventureState): estos niveles no van online.
 -- En el JSON del nivel:  "rooms": [ { "id":1, "col":2, "row":2, "w":20, "h":11, "entry":[3,11] } ]
 local Rooms = {}
@@ -122,6 +124,14 @@ function Rooms.step(level, players, entities, onEnter)
 end
 
 -- ── El reinicio ─────────────────────────────────────────────────────────────────
+-- ¿Hay una pelea de jefe en marcha? (la sala no se reinicia hasta que acabe: ni el botón ni la pausa)
+function Rooms.locked(level)
+    for _, z in ipairs(level.bossZones or {}) do
+        if z.state == 'intro' or require('src/world/systems/BossZones').wallsUp(z) then return true end
+    end
+    return false
+end
+
 local ICE = { 'iceWear', 'iceRegrow', 'iceMelt', 'iceHeadAt', 'iceBrokeAt', 'tileAnim', 'hiddenVis' }
 local DEAD = { dead = true, dead_fling = true, dead_burst = true }
 
@@ -137,6 +147,9 @@ local function restoreTiles(level, rm)
     level:updateSwitchBlocks(true)                           -- (los bloques ON/OFF y Beep, según su Activador y su reloj)
 end
 
+-- (lo que el objeto que se va dejó puesto en el nivel: lo quita él)
+local function forget(level, e) if e and e.onRoomReset then e:onRoomReset(level) end end
+
 -- Los objetos: `old` = los que había, por índice de colocación
 local function restoreObjects(level, rm, entities, prepare)
     local Entities = require 'src/world/entities/Entities'
@@ -144,7 +157,7 @@ local function restoreObjects(level, rm, entities, prepare)
     -- (lo nacido durante la partida — proyectiles, trozos — que está dentro, fuera)
     for i = #entities, 1, -1 do
         local e = entities[i]
-        if not e.placeIdx and Rooms.at(level, e.x or 0, e.y or 0) == rm then table.remove(entities, i) end
+        if not e.placeIdx and Rooms.at(level, e.x or 0, e.y or 0) == rm then forget(level, e); table.remove(entities, i) end
     end
     local at = {}
     for i, e in ipairs(entities) do if e.placeIdx then at[e.placeIdx] = i end end
@@ -156,7 +169,8 @@ local function restoreObjects(level, rm, entities, prepare)
         local own = not o.placement.reserve
         local gone = not old or DEAD[old.state] == true or (not old.alive and not old.buried)
         if own and gone and def.category == 'Enemigos' then rm.beaten[o.placeIdx] = true end
-        if not (def.checkpoint or (own and def.pickup and gone)) then
+        if not (def.boss or def.checkpoint or (own and def.pickup and gone)) then
+            forget(level, old)
             local e = Entities.create(o.placement)
             e.placeIdx, e.room = o.placeIdx, rm
             if e.wantsLevel then e.levelRef = level end

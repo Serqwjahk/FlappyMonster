@@ -3,8 +3,9 @@
 --   muro_*       el muro agrietado (`breakBy = ram`) se rompe embistiéndolo por los cuatro lados; `cols` = su ancho
 --   el Aplastador, EMPUJADO (una casilla cada vez): cabezazo, culetazo, lado, una_a_una, atraviesa, dos_juntos, quieto
 --   …y LANZADO por su Activador: lanza_4 (las 4 direcciones), otra_vez, ladrillos, golpe, encima, dos, lento, enemigos
---   las SALAS y su reinicio: restaura, vecina, llevada, en_marcha, una_vez, enterrada, muerte, borde, entrada
---   en el juego entero (AdventureState): boton, pausa, doble (una sola vez, a 60 y a 20 FPS), puntos
+--   las SALAS y su reinicio: restaura, vecina, llevada, en_marcha, una_vez, enterrada, muerte, borde, entrada,
+--   campana (el eco), su_sitio (lo que reaparece no sale dentro del Aplastador)
+--   en el juego entero (AdventureState): boton, pausa, cancelar, jefe, doble (una sola vez, a 60 y a 20 FPS), puntos
 --   el NIVEL DE PRUEBA (assets/levels/prueba_aplastador.json): solucion_1..3 (cada sala, con un jugador de verdad) y estropeado
 --   (un lanzamiento malo, reinicio, y la solución sigue valiendo). Que sin ella no se llega: level_solve (battery.txt)
 --   tools/tests/run.sh puzzle_rules     (CASE=nombre: solo ese; SHOT=1 guarda capturas en <save>/)
@@ -622,6 +623,56 @@ realCase('ancho', function()
     check('ancho', ok, 'cerrada cubre de 960 a 1920 px, y abierta no queda nada')
 end)
 
+-- (la Campana del Eco escucha y graba en el NIVEL: reiniciar la sala la calla y se lleva su eco)
+case('campana', function()
+    local function prepare(level) return { prepare = function(e) if e.onSoloStart then e:onSoloStart(level) end end } end
+    local function scene(time)
+        local level, es = room(20, 12, { { type = 'echobell', col = 8, row = 11, props = { time = time } }, crusher(12, 5, 'right', 1) },
+                               { { 6, 8, SW_OFF } }, { { col = 6, row = 8, to = 1 } }, { { id = 1, col = 2, row = 2, w = 18, h = 10, entry = { 3, 11 } } })
+        for _, e in ipairs(es) do if e.onSoloStart then e:onSoloStart(level) end end
+        player(level, cx(8), 11 * T)
+        return level, es
+    end
+    local level, es = scene(20)
+    step(level, es, 1)
+    local heard = level.echoEar ~= nil
+    Rooms.reset(level, level.rooms[1], es, level.players, prepare(level))
+    step(level, es, 0.5)
+    level:playerHitTile(6, 8, 'head')
+    step(level, es, 2)
+    check('campana', heard and level.echoEar == nil and level:getDef(6, 8).name == 'switch_on' and find(es, 'crusher').cc > 12,
+          'reiniciada mientras escuchaba: los Activadores vuelven a funcionar')
+    local l2, e2 = scene(3)
+    step(l2, e2, 4)
+    local had = #l2.echoes
+    Rooms.reset(l2, l2.rooms[1], e2, l2.players, prepare(l2))
+    check('campana', had == 1 and #l2.echoes == 0, ('y el eco que sonaba se va: %d → %d'):format(had, #l2.echoes))
+end)
+
+-- (lo que reaparece — una caja rota, el hielo fino — espera a que el Aplastador deje libre su casilla)
+case('su_sitio', function()
+    local ONE = { { id = 1, col = 2, row = 2, w = 18, h = 10, entry = { 3, 11 } } }
+    local level, es = room(20, 12, { { type = 'box', col = 8, row = 11, props = {} }, crusher(9, 11, 'left', 1) }, {}, nil, ONE)
+    player(level, cx(3), 11 * T)
+    step(level, es, 0.3)
+    local b, c = es[1], es[2]
+    b.x = cx(16)
+    c:tryMove(level, -1, 0); step(level, es, 0.3)
+    b:onBlastHit(1)
+    step(level, es, 12)
+    local waits = not (b.alive and b.state ~= 'gone' and math.abs(b.x - c.x) < T and math.abs(b.y - c.y) < T)
+    c:tryMove(level, 1, 0); step(level, es, 0.5)
+    for _ = 1, 3 do c:tryMove(level, 1, 0); step(level, es, 0.3) end
+    step(level, es, 12)
+    check('su_sitio', c.cc > 8 and waits and b.alive and math.abs(b.x - cx(8)) < 2, ('la caja no reaparece dentro de él (%s) y sí al apartarlo (x %.0f)'):format(tostring(waits), b.x))
+    local l2, e2 = room(20, 12, { crusher(12, 9, 'left', 1) }, { { 11, 9, THIN } }, nil, ONE)
+    player(l2, cx(3), 11 * T)
+    step(l2, e2, 0.3)
+    l2:crackIce(11, 9, 4, 'blast'); step(l2, e2, 0.1)
+    e2[1]:tryMove(l2, -1, 0); step(l2, e2, 8)
+    check('su_sitio', e2[1].cc == 11 and not l2:getDef(11, 9).thinIce, 'ni el hielo fino crece a través de él: ' .. l2:getDef(11, 9).name)
+end)
+
 case('enterrada', function()
     local level, es = room(20, 12, { { type = 'smallbox', col = 8, row = 9, props = {} } }, { { 8, 9, SNOW } }, nil,
                            { { id = 1, col = 2, row = 2, w = 18, h = 10 } })
@@ -801,10 +852,12 @@ end)
 local function top() return gStateMachine:_top() end
 
 -- Un nivel escrito por la prueba (en la carpeta de guardado, que el juego lee igual)
-local function play(data)
+local function play(data, args)
     love.filesystem.createDirectory('assets/levels')
     love.filesystem.write('assets/levels/zz_puzzle_test.json', json.encode(data))
-    gStateMachine:change('adventure', { level = 'assets/levels/zz_puzzle_test.json', returnTo = 'free_play' })
+    args = args or {}
+    args.level, args.returnTo = 'assets/levels/zz_puzzle_test.json', 'free_play'
+    gStateMachine:change('adventure', args)
     local st = top()
     if st.introScene then st.introScene:finish(); st.introScene = nil end
     st.card, st.startCd, st.startGoT = nil, nil, nil
@@ -893,6 +946,49 @@ realCase('pausa', function()
     list = table.concat(top().options, ' ')
     check('pausa', list == 'common.resume common.retry common.menu', 'fuera de una sala: ' .. list)
     gStateMachine:pop()
+end)
+
+-- (con vidas, REINTENTAR pregunta: cancelar vuelve a REINTENTAR, no a REINICIAR SALA, que no pregunta)
+realCase('cancelar', function()
+    for _, inRoom in ipairs({ true, false }) do
+        local st = play(oneRoom(), { lives = 5 })
+        if not inRoom then stand(st, 30) end
+        for _, how in ipairs({ 'confirm', 'back' }) do
+            gStateMachine:push('pause')
+            local p = top()
+            for i, k in ipairs(p.options) do if k == 'common.retry' then p.selected = i end end
+            press({ confirm = true })
+            local asked = p.confirm
+            press({ [how] = true })                                        -- (CANCELAR ya está elegido; o el botón de volver)
+            check('cancelar', asked and not p.confirm and p.options[p.selected] == 'common.retry' and st.roomWipe == nil,
+                  ('%s, con %s: queda en %s'):format(inRoom and 'en una sala' or 'fuera', how, tostring(p.options[p.selected])))
+            gStateMachine:pop()
+        end
+    end
+end)
+
+-- (en plena pelea de jefe no se reinicia; antes y después, el jefe y su zona siguen siendo los mismos)
+realCase('jefe', function()
+    local d = oneRoom({ { type = 'megacrabby', col = 14, row = 11, props = {} } })
+    d.bossZones = { { id = 1, col = 2, row = 2, w = 18, h = 10 } }
+    local st = play(d)
+    local pad = find(st.enemies, 'roomreset')
+    for _ = 1, 60 * 6 do st:update(DT); st.player.hp = 3 end
+    local z = st.level.bossZones[1]
+    st.player.x, st.player.y = pad.x, pad.y
+    check('jefe', z.state == 'fight' and not st:canResetRoom() and not pad:near(st.player), ('zona %s: ni la pausa ni el botón'):format(z.state))
+    local boss = z.bosses[1]
+    boss.alive = false
+    for i = #st.enemies, 1, -1 do if st.enemies[i] == boss then table.remove(st.enemies, i) end end
+    for _ = 1, 30 do st:update(DT); st.player.hp = 3 end
+    st:resetRoom()
+    for _ = 1, 70 do st:update(DT); st.player.hp = 3 end
+    check('jefe', z.state == 'cleared' and st.roomWipe == nil and find(st.enemies, 'megacrabby') == nil and clean(st), 'vencido, la sala se reinicia y él no vuelve')
+    -- (la regla de las salas: un jefe vivo no se cambia por otro)
+    local s2 = play(d)
+    local b2 = find(s2.enemies, 'megacrabby')
+    Rooms.reset(s2.level, s2.level.rooms[1], s2.enemies, { s2.player })
+    check('jefe', b2 ~= nil and find(s2.enemies, 'megacrabby') == b2 and s2.level.bossZones[1].bosses[1] == b2, 'y uno vivo sigue siendo el mismo')
 end)
 
 realCase('doble', function()

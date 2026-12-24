@@ -635,7 +635,7 @@ end
 function AdventureState:canResetRoom()
     local pa = self.player
     return not (self.demo or self.bonus or self.won or self.endingT or self.dead or self.respawning or self.roomWipe or self.showcase)
-           and not pa.dying and pa.room ~= nil and pa.room.tiles ~= nil
+           and not pa.dying and pa.room ~= nil and pa.room.tiles ~= nil and not Rooms.locked(self.level)
 end
 function AdventureState:resetRoom()
     if not self:canResetRoom() then return false end
