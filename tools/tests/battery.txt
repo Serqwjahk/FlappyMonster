@@ -68,6 +68,11 @@ level_solve EXPECT=no MAXN=20000 -- assets/levels/prueba_aplastador.json
 level_solve RAM=1 CRUSHERS=no GOALCOL=63 -- assets/levels/prueba_aplastador.json
 level_solve EXPECT=no MAXN=20000 -- assets/levels/prueba_gummy_camino.json
 level_solve DOORS=all -- assets/levels/prueba_gummy_camino.json
+level_solve EXPECT=no MAXN=20000 -- assets/levels/prensa_abandonada.json
+level_solve EXPECT=no MAXN=20000 START=25,11 GOALCOL=47 -- assets/levels/prensa_abandonada.json
+level_solve EXPECT=no MAXN=20000 START=49,11 GOALCOL=73 -- assets/levels/prensa_abandonada.json
+level_solve EXPECT=no MAXN=20000 START=75,11 GOALCOL=97 -- assets/levels/prensa_abandonada.json
+level_solve EXPECT=no MAXN=20000 START=99,11 GOALCOL=121 -- assets/levels/prensa_abandonada.json
 step_rules
 megagloomy_rules
 giantpuffer_rules

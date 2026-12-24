@@ -11,6 +11,8 @@
 --   flecha, pinchos, restaura_2 (el reinicio, con el Gummy en cada estado) y lento_2 (a 20 FPS)
 --   el NIVEL DE PRUEBA (assets/levels/prueba_aplastador.json): solucion_1..3 (cada sala, con un jugador de verdad), salida_3 y estropeado
 --   (un lanzamiento malo, reinicio, y la solución sigue valiendo); y el del paso 2 (prueba_gummy_camino.json): gummy_1..3 y gummy_directo. Que sin ella no se llega: level_solve (battery.txt)
+--   los NIVELES SECRETOS de la Fortaleza: prensa_1..5 (la solución de cada sala, con los saltos que pide), directo_prensa (sin preparar
+--   no se abre; reinicio; y se resuelve) y atajo_prensa (la puerta de una placa no se cruza sin el peso)
 --   tools/tests/run.sh puzzle_rules     (CASE=nombre: solo ese; SHOT=1 guarda capturas en <save>/)
 io.stdout:setvbuf('no')
 love.filesystem.setSymlinksEnabled(true)
@@ -92,15 +94,19 @@ end
 local function cx(c) return (c - 0.5) * T end                          -- (centro de una casilla)
 
 -- Dibujo de una sala (SHOT=1): bloques y entidades, en <save>/<file>
-local function shot(level, es, file)
+-- (`o`, `w`: solo esas columnas — la sala entera, aunque sea más ancha que la pantalla —)
+local function shot(level, es, file, o, w)
     if not SHOT then return end
-    local cv = love.graphics.newCanvas(level.tileW * T, level.tileH * T)
+    local X, W0, H0 = (o or 0) * T, WINDOW_W, WINDOW_H
+    if o then WINDOW_W, WINDOW_H = w * T, level.tileH * T end
+    local cv = love.graphics.newCanvas((w or level.tileW) * T, level.tileH * T)
     love.graphics.setCanvas(cv); love.graphics.clear(0.3, 0.42, 0.34, 1)
-    level:render(0, 0)
-    Entities.renderBack(es, 0, 0)
-    for _, e in ipairs(es) do if e.alive then e:render(0, 0) end end
-    for _, pa in ipairs(level.players) do pa:render(0, 0) end
+    level:render(X, 0)
+    Entities.renderBack(es, X, 0)
+    for _, e in ipairs(es) do if e.alive then e:render(X, 0) end end
+    for _, pa in ipairs(level.players) do pa:render(X, 0) end
     love.graphics.setCanvas()
+    WINDOW_W, WINDOW_H = W0, H0
     cv:newImageData():encode('png', file)
     print('guardado ' .. love.filesystem.getSaveDirectory() .. '/' .. file)
 end
@@ -1605,6 +1611,180 @@ case('gummy_directo', function()
         check('gummy_directo', ok and last2 == 'home' and done2 and open2, ('sala %d: reiniciada, la solución vale'):format(i))
     end
 end)
+-- ── Los dos niveles secretos de la Fortaleza (paso 3) ───────────────────────────────────────────────────────────────
+-- Salta (con el segundo salto arriba) desde la casilla `a` hasta quedar de pie en la `b`, con los mandos; `up` = recto hasta
+-- pasar la altura de `b`, y entonces de lado (por un agujero)
+local function hop(level, es, a, b, up)
+    if not put(level, es, a[1], a[2]) then return false end
+    local pa = level.players[1]
+    local x, landed = cx(b[1]), nil
+    local function steer()
+        local q = pa:getOuterBounds()
+        local go = not up or q.y + q.h <= b[2] * T
+        stub.state.right, stub.state.left = go and pa.x < x - 8, go and pa.x > x + 8
+        if pa.onGround and landed ~= nil then return true end
+        landed = landed or (pa.vy > 0 and pa.vy) or nil
+    end
+    stub.state.jump, stub.state.jump_pressed = true, true
+    step(level, es, DT); stub.state.jump_pressed = false
+    step(level, es, 0.7, function() steer(); return pa.vy > -30 end)
+    stub.state.jump = false; step(level, es, DT)
+    stub.state.jump, stub.state.jump_pressed = true, true
+    step(level, es, DT); stub.state.jump_pressed = false; landed = nil
+    step(level, es, 2, steer)
+    clearInput(); step(level, es, 0.3)
+    local q = pa:getOuterBounds()
+    return pa.onGround and math.floor((q.y + q.h - 2) / T) + 1 == b[2] and math.abs(pa.x - x) < T
+end
+-- Todos los saltos de una lista de casillas; el primero que no sale, por su nombre. En la 3.ª: `true` = hasta ahí, andando; 'up' = hop(up)
+local function route(level, es, o, list)
+    for i = 2, #list do
+        local a, b = list[i - 1], list[i]
+        if b[3] ~= true and not hop(level, es, { o + a[1], a[2] }, { o + b[1], b[2] }, b[3] == 'up') then return false, ('de %d,%d a %d,%d'):format(a[1], a[2], b[1], b[2]) end
+    end
+    return true
+end
+-- Lo que hace falta para juzgar un paso: el primero que falla queda en `why`
+local function steps()
+    local S = { ok = true }
+    function S.must(v, what) if not v and S.ok then S.ok, S.why = false, what end; return v end
+    function S.route(level, es, o, list, what)
+        local ok, leg = route(level, es, o, list)
+        return S.must(ok, what .. ' (' .. tostring(leg) .. ')')
+    end
+    return S
+end
+local function poundTo(level, es, cr, row)
+    while cr.cr < row do
+        local r0 = cr.cr
+        if not put(level, es, cr.cc, r0 - 1) then return false end
+        pound(level, es)
+        if cr.cr == r0 then return false end
+    end
+    return cr.cr == row
+end
+
+-- LA PRENSA ABANDONADA: `o` = lo que se suma a las columnas de la sala; `sw` = sus Activadores tal cual (de pie en…)
+local PRENSA = {
+    { o = 0, w = 22, sw = { { 5, 9 } }, solve = function(level, es, o, S)
+        local k = placed(es, 'crusher', o + 9, 8)
+        S.route(level, es, o, { { 3, 11 }, { 5, 9 }, { 7, 9, true }, { 9, 7 } }, 'subir al Aplastador')
+        S.must(poundTo(level, es, k, 9), 'bajarlo una')
+        S.must(bump(level, es, o + 5, 9), 'el Activador')
+    end },
+    { o = 22, w = 24, sw = {}, solve = function(level, es, o, S)
+        local k = placed(es, 'crusher', o + 6, 8)
+        S.must(bump(level, es, o + 6, 11) and k.cr == 7, 'subirlo una')
+        S.route(level, es, o, { { 5, 11 }, { 3, 9 }, { 4, 7 } }, 'subir a la repisa')
+        S.must(pushTo(level, es, k, o + 5, 7, o + 14), 'empujarlo por la repisa')
+        S.route(level, es, o, { { 12, 7 }, { 14, 6 } }, 'subirse a él')
+        S.must(poundTo(level, es, k, 11), 'bajarlo al suelo')
+        S.must(pushTo(level, es, k, o + 13, 11, o + 18), 'llevarlo a la placa')
+    end },
+    { o = 46, w = 26, sw = { { 5, 9 } }, solve = function(level, es, o, S)
+        local k = placed(es, 'crusher', o + 8, 8)
+        S.route(level, es, o, { { 3, 11 }, { 5, 9 }, { 6, 9, true }, { 8, 7 } }, 'subir al Aplastador')
+        S.must(poundTo(level, es, k, 11), 'bajarlo al suelo')
+        S.must(bump(level, es, o + 5, 9), 'el Activador'); step(level, es, 2.5)
+        S.must(k.cc == o + 19 and k.cr == 11, 'cruza la lava')
+        S.route(level, es, o, { { 9, 11 }, { 11, 9 }, { 14, 9 }, { 17, 9 }, { 22, 11 } }, 'cruzar la lava')
+    end },
+    { o = 72, w = 24, sw = { { 11, 11 } }, solve = function(level, es, o, S)
+        local k1, k2 = placed(es, 'crusher', o + 5, 8), placed(es, 'crusher', o + 9, 10)
+        S.route(level, es, o, { { 3, 11 }, { 3, 9 }, { 5, 7 } }, 'subir al primero')
+        S.must(poundTo(level, es, k1, 10), 'bajar el primero')
+        S.route(level, es, o, { { 7, 11 }, { 9, 9 } }, 'subir al segundo')
+        S.must(poundTo(level, es, k2, 11), 'bajar el segundo')
+        S.must(pushTo(level, es, k2, o + 8, 11, o + 12), 'llevarlo bajo el muro')
+        S.must(bump(level, es, o + 11, 11), 'el Activador de abajo'); step(level, es, 2)
+        S.must(not k2.alive, 'rompe el muro del techo')
+        S.route(level, es, o, { { 17, 11 }, { 16, 9 }, { 13, 8 }, { 12, 6 }, { 11, 6, true }, { 10, 4, 'up' } }, 'subir por el agujero')
+        S.must(bump(level, es, o + 9, 4), 'el Activador de arriba')
+    end },
+    { o = 96, w = 24, sw = { { 5, 11 } }, solve = function(level, es, o, S, late)
+        local k2, k3 = placed(es, 'crusher', o + 15, 4), placed(es, 'crusher', o + 15, 8)
+        S.route(level, es, o, { { 3, 11 }, { 3, 9 }, { 3, 7 }, { 3, 5 }, { 6, 5, true } }, 'subir al piso de arriba')
+        if not late then
+            S.route(level, es, o, { { 13, 5 }, { 15, 3 } }, 'subir al Aplastador de arriba')
+            S.must(poundTo(level, es, k2, 5), 'bajarlo una')
+        end
+        S.must(pushTo(level, es, k2, o + 14, 5, o + 19), 'llevarlo sobre el muro')
+        S.must(bump(level, es, o + 5, 11), 'el Activador'); step(level, es, 2)
+        S.must(not k2.alive and k3.cc == o + 20, 'se abre el agujero, con el otro debajo')
+        S.route(level, es, o, { { 16, 5 }, { 20, 7 } }, 'bajar por el agujero')
+        S.must(poundTo(level, es, k3, 9), 'bajar el otro')
+        S.must(bump(level, es, o + 5, 11), 'el Activador otra vez')
+    end },
+}
+-- (la salida es una puerta o un muro agrietado, que no es un cuerpo: su estado)
+local function exitOpen(level, es, room)
+    local w = placed(es, 'crackwall', room.o + room.w, 11)
+    if w and w.state ~= 'broken' then return false end
+    return openAt(level, es, room.o + room.w, 11) and openAt(level, es, room.o + room.w, 10)
+end
+local function solveIt(level, es, room, arg)
+    local S = steps()
+    put(level, es, room.o + 3, 11)
+    local shut = not exitOpen(level, es, room)
+    room.solve(level, es, room.o, S, arg)
+    step(level, es, 2.5)
+    local pa = level.players[1]
+    return shut and S.ok and exitOpen(level, es, room) and not pa.dying and pa.hp == 3,
+           ('falla: %s; salida %s, vida %s'):format(tostring(S.why or 'nada'), exitOpen(level, es, room) and 'abierta' or 'cerrada', tostring(pa.hp))
+end
+for i, room in ipairs(PRENSA) do
+    case('prensa_' .. i, function()
+        local level, es = testLevel('prensa_abandonada')
+        put(level, es, room.o + 3, 11)
+        shot(level, es, 'prensa_' .. i .. '.png', room.o, room.w)
+        local ok, what = solveIt(level, es, room)
+        check('prensa_' .. i, ok, what)
+    end)
+end
+case('directo_prensa', function()
+    for i, room in ipairs(PRENSA) do
+        local function direct()
+            local level, es = testLevel('prensa_abandonada')
+            put(level, es, room.o + 3, 11)
+            for _, sw in ipairs(room.sw) do bump(level, es, room.o + sw[1], sw[2]) end
+            step(level, es, 2.5)
+            return level, es, not exitOpen(level, es, room)
+        end
+        local level, es, shut = direct()
+        Rooms.reset(level, level.rooms[i], es, level.players)
+        step(level, es, 0.5)
+        local ok, what = solveIt(level, es, room)
+        check('directo_prensa', shut and ok, ('sala %d: sin preparar no se abre=%s; tras restaurar, %s'):format(i, tostring(shut), what))
+        if i == 5 then
+            local l2, e2 = direct()
+            local ok2, what2 = solveIt(l2, e2, room, true)
+            check('directo_prensa', ok2, 'sala 5 sin restaurar: ' .. what2)
+        end
+    end
+end)
+-- La puerta de una placa `hold` no se cruza sin el peso: pisarla, y correr (con saltos y sin ellos)
+case('atajo_prensa', function()
+    for _, k in ipairs({ { 2, 18 }, { 3, 19 } }) do for _, jumps in ipairs({ false, true }) do
+        local room = PRENSA[k[1]]
+        local level, es = testLevel('prensa_abandonada')
+        put(level, es, room.o + k[2], 11); step(level, es, 1)
+        local open = exitOpen(level, es, room)
+        local pa, far = level.players[1], 0
+        stub.state.right, stub.state.run = true, true
+        for n = 1, 8 do
+            if jumps or n == 1 then stub.state.jump, stub.state.jump_pressed = true, true end
+            step(level, es, DT); stub.state.jump_pressed = false
+            step(level, es, 0.45, function() far = math.max(far, pa.x) end)
+            stub.state.jump = false; step(level, es, DT)
+        end
+        clearInput()
+        check('atajo_prensa', open and far < (room.o + room.w - 1) * T,
+              ('sala %d, %s: pisándola abierta=%s; corriendo llega a la columna %.1f de %d'):format(k[1], jumps and 'a saltos' or 'a la carrera',
+              tostring(open), far / T + 1 - room.o, room.w))
+    end end
+end)
+
+
 
 case('nivel', function()                                                -- (SHOT=1: el nivel tal como empieza)
     if not SHOT then return end

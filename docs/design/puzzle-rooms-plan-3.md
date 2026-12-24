@@ -67,14 +67,14 @@ Columns are local to the room. P = one-way platform. Every Crusher and door not 
 
 | Room, width | Objects | Solution | Teaches |
 |---|---|---|---|
-| 1, 22 | Crusher → right (9, 8); P row 10, columns 3-5; pillar column 15, rows 2-8; Activator (5, 7) → Crusher; cracked wall = exit | pound once, hit the Activator | aim, then launch |
+| 1, 22 | Crusher → right (9, 8); P row 10, columns 3-7; pillar column 15, rows 2-8; Activator (5, 7) → Crusher; cracked wall = exit | pound once, hit the Activator | aim, then launch |
 | 2, 24 | Crusher (6, 8), no Activator; P row 8, columns 3-13, and row 10, columns 2-3; lava (9-12, 12); plate `hold` (18, 11) → exit door | bump it to row 7, push it to column 14, pound it to row 11, push it to column 18 | it is also a weight |
-| 3, 26 | Crusher → right (8, 8); P row 10, columns 3-5; Activator (5, 7); lava (10-17, 12); P row 9, columns 11, 14 and 17; stone (20, 11); plate `hold` (19, 11) → exit door | pound to row 11, launch: it crosses the lava and stops on the plate | the launch carries the weight where you cannot push |
-| 4, 24 | slab row 5 with a cracked wall 3 × 1 at (11-13, 5); K1 → right (5, 8); K2 → up (9, 9); Activator Y (11, 9) → K2; Activator X (9, 2) → K1; lintel column 22, rows 6-9; P row 10, columns 6-7 and 17-18; row 8, columns 14-16; cracked wall = exit | pound K1 twice; pound K2 to row 11, push it to column 12, hit Y; climb through the hole, hit X | one opens the way to the other |
+| 3, 26 | Crusher → right (8, 8); P row 10, columns 3-6; Activator (5, 7); lava (10-17, 12); P row 10, columns 11, 14 and 17; stone (20, 11); plate `hold` (19, 11) → exit door | pound to row 11, launch: it crosses the lava and stops on the plate | the launch carries the weight where you cannot push |
+| 4, 24 | slab row 5 with a cracked wall 3 × 1 at (11-13, 5); K1 → right (5, 8); K2 → up (9, 10); Activator Y (11, 9) → K2; Activator X (9, 2) → K1; lintel column 22, rows 6-9; P row 10, columns 2-3 and 15-17; row 9, columns 12-13; row 7, columns 11-13; cracked wall = exit | pound K1 twice; pound K2 to row 11, push it to column 12, hit Y; climb through the hole, hit X | one opens the way to the other |
 | 5, 24 | slab row 6 from column 5, with a cracked wall 3 × 1 at (18-20, 6); P rows 10, 8 and 6, columns 2-4; K2 → down (15, 4); K3 → right (15, 8); Activator (5, 9) → both; lintel column 21, rows 7-8; cracked wall = exit | pound K2 to row 5, push it to column 19, hit; pound K3 to row 9 through the hole, hit again | one Activator, two Crushers, two uses |
 
 Measured with the real physics while planning: the mechanics of rooms 2, 3 and 5, and the pushing of room 4. Limits that the rooms use:
-a bump moves a Crusher with 2-4 free rows under it (not 1 or 5); a pound needs 2 free rows above; the player climbs 3 tiles, not 4.
+a bump moves a Crusher with 2-4 free rows under it (not 1 or 5); a pound needs 2 free rows above; a 3-tile climb is the exact limit of the double jump, so no step is higher than 2.
 Room 5 has no dead end: hitting first leaves K2 on the slab, where it can still be pushed. In room 3 a Crusher launched from row 8, 9 or
 10 ends far from the plate: that is what the reset is for.
 
@@ -86,7 +86,8 @@ not give the solution.
   - `directo_prensa`: each room, its Activators hit with nothing prepared → exit closed; `Rooms.reset`; the solution works. In room 5,
     also without the reset.
   - `atajo_prensa`: rooms 2 and 3, the player stands on the plate for 1 s and runs to the exit jumping → its column stays under the door's.
-  - `level_solve EXPECT=no MAXN=20000` with `prensa_abandonada.json` in the battery.
+  - `level_solve EXPECT=no MAXN=20000` with `prensa_abandonada.json` in the battery, whole and room by room (`START` = the entry,
+    `GOALCOL` = one column past the exit).
 - [ ] **Step 2:** `CASE=prensa_1 tools/tests/run.sh puzzle_rules` → FAIL, the level does not exist.
 - [ ] **Step 3:** generator (`room(n, c0, w)` adds the offset, the reset button, the sign and the entry), level and texts.
 - [ ] **Step 4:** `run.sh puzzle_rules` and the `level_solve` line → OK. Look at one capture per room.
