@@ -15,6 +15,7 @@
 --   atlas_vacio  el atlas se VACÍA (Atlas.compact, al cambiar de nivel con él lleno): el primer fotograma sale igual (lo
 --                que ya no está dentro, desde su imagen), luego todo vuelve a entrar y la caché se graba de nuevo, igual;
 --                y cambiar de nivel con el atlas por encima de COMPACT_AT lo vacía (Atlas.gen sube), con el mismo nivel no
+--   ventana      tras cambiar el modo de la ventana (LÖVE vuelve a subir las imágenes), todo sigue dibujándose igual
 -- SHOT=1 guarda <save>/tile_cache_<caso>_{con,sin}.png.
 --
 --   tools/tests/run.sh tile_cache
@@ -208,12 +209,25 @@ function cases.atlas_vacio()
     check('atlas_vacio', g2 == g1 and g3 == g1 + 1, ('el mismo nivel no lo vacía (%d → %d), otro sí (→ %d)'):format(g1, g2, g3))
 end
 
+-- La tarjeta gráfica pierde lo que tenía (cambiar el modo de la ventana; en Android, volver del fondo): LÖVE vuelve a
+-- subir cada imagen desde sus datos, y el atlas tiene que volver con todo dentro (hasta 0.6.50 volvía VACÍO: el monstruo,
+-- los bloques y los objetos desaparecían)
+function cases.ventana()
+    local level = room()
+    warm(level, CAM, 0)
+    local a, b = shot(level, CAM, 0, true), shot(level, CAM, 0, false)
+    love.window.setMode(900, 500, { resizable = true })
+    canvas = love.graphics.newCanvas(W, H)
+    local n1, n2 = diff(shot(level, CAM, 0, true), a), diff(shot(level, CAM, 0, false), b)
+    check('ventana', n1 == 0 and n2 == 0, ('tras cambiar el modo de la ventana: %d píxeles distintos con la caché, %d sin ella'):format(n1, n2))
+end
+
 function love.load()
     WINDOW_W, WINDOW_H = W, H
     canvas = love.graphics.newCanvas(W, H)
     canvas:setFilter('nearest', 'nearest')
     if not Atlas.enabled() then print('el atlas está apagado (FM_ATLAS=0): sin caché que probar'); love.event.quit(1); return end
-    for _, n in ipairs({ 'igual', 'romper', 'borde', 'en_linea', 'sin_version', 'lava', 'invisible', 'saltito', 'recursos', 'atlas_vacio' }) do
+    for _, n in ipairs({ 'igual', 'romper', 'borde', 'en_linea', 'sin_version', 'lava', 'invisible', 'saltito', 'recursos', 'atlas_vacio', 'ventana' }) do
         local ok, err = pcall(cases[n])
         if not ok then check(n, false, 'ERROR: ' .. tostring(err)) end
     end

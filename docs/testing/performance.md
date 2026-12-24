@@ -140,6 +140,12 @@ and the atlas is above `Atlas.COMPACT_AT` (80 %; `FM_ATLAS_COMPACT=0` = on every
 harness flags it as resources created in steady state); a fresh start does not. Harness `tile_cache` case
 `atlas_vacio` (fails without the generation check: 16 584 px wrong).
 
+**Losing the graphics context (0.6.51).** When the window mode changes, or on Android coming back from the background, LÖVE
+uploads every image again FROM ITS DATA. The atlas's data was the empty square it was created with, so it came back empty
+and the monster, blocks and items disappeared until the images went in again. Every piece is now also pasted into that data
+(`master`; LÖVE kept it in memory anyway: no extra cost). The game never changes the window mode by itself, so on PC only the
+tests saw it (`menu_flow` captures after a resize); not tried on an Android device. Harness `tile_cache` case `ventana`.
+
 Quads: each quad's TEXTURE SIZE is cached (it was one more C call per draw); when it does not match the image, it is
 read again (DecoFx's `band` quad moves between sheets). The VIEWPORT is still read on every draw.
 

@@ -7,6 +7,7 @@ local sock     = require 'libs/sock'
 local bitser   = require 'libs/bitser'
 local Protocol = require 'src/network/Protocol'
 local Resolver = require 'src/network/Resolver'
+local OnlineUnlocks = require 'src/story/OnlineUnlocks'
 local Lang = require 'src/core/Lang'
 
 -- Nunca reconstruir metatablas desde datos de red.
@@ -99,7 +100,10 @@ function NC:_open(host, port, name)
     -- Al conectar a nivel ENet: handshake con versión de protocolo + nickname
     self.client:on("connect", function()
         -- (`rejoin`: el de la última partida, por si se cortó en medio — server/srv/lobby.lua S.findAway —)
-        self.client:send("hello", { v = Protocol.VERSION, name = name, rejoin = self.rejoin and self.rejoin.token })
+        -- (`unlocked`: los niveles que ya abrió, los únicos que puede elegir como anfitrión — src/story/OnlineUnlocks.lua —)
+        self.unlocked = OnlineUnlocks.current()
+        self.client:send("hello", { v = Protocol.VERSION, name = name, rejoin = self.rejoin and self.rejoin.token,
+                                    unlocked = OnlineUnlocks.toList(self.unlocked) })
     end)
 
     -- El servidor cerró la conexión (evento ENet DISCONNECT)

@@ -48,6 +48,7 @@ local function check(name, ok, msg)
 end
 
 function love.load()
+    require('src/flappy/Campaign').debugOpen = true          -- (todos los niveles, para elegir: src/story/OnlineUnlocks.lua)
     love.graphics.setDefaultFilter('nearest', 'nearest')
     lovesize.set(1280, 720)
     FONT_SMALL = love.graphics.newFont('assets/fonts/PressStart2P.ttf', 10)
@@ -64,7 +65,11 @@ function love.load()
                                        online_results = function() return Done.new() end,
                                        online_room = function() return Done.new() end })
     NC:on('login_success', function() NC:send('create_room', { name = 'Casco', maxPlayers = 4 }) end)
-    NC:on('room_error', function(d) print('room_error', d.key, d.msg) end)
+    -- (un nivel que el servidor no deja elegir dejaría la prueba jugando OTRO: es un fallo)
+    NC:on('room_error', function(d)
+        print('room_error', d.key, d.msg)
+        if d.key == 'srv.level_locked' then error('el servidor no deja elegir ' .. tostring(LEVEL)) end
+    end)
     local phase = 0
     NC:on('room_update', function(d)
         if not st and d.state == 'IN_GAME' then gStateMachine:change('online_adventure', { room = d }); st = gStateMachine:_top() end

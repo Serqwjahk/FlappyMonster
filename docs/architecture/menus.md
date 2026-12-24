@@ -26,6 +26,7 @@ save slots are **cartridges** (Sonic 3 style save select).
 | `src/ui/menu/MenuScene.lua` | the living background: `SCENES` (level + seed), `SCENE_MAX`, `STALL`, `CAM_X/CAM_Y` (where the monster sits on screen), iris timings; `update`, `draw`, `backdrop()` (background + big dark panel for content screens), `dim(a)` |
 | `src/states/adventure/AdventureState.lua` | `args.demo = { step, camX, camY }`: the demo mode MenuScene uses (no View lock, HUD, pause, music or recorder; endless lives; `step(dt, level)` moves the player instead of the pad); `rebindGlobals()` |
 | `src/ai/Bot.lua` | the bonus bot, reused: `opts.goal` (own goal instead of the point zones; returns goal nodes, kind, approach x), `opts.mortal`, `opts.dodge` (caution, below) |
+| `src/ai/FlappyPilot.lua` | the pilot that flies the Flappy stages of the background (below); its decisions are the ones the `flappy_flight` test uses to prove every stage can be passed |
 | `src/ui/menu/MenuAnim.lua` | per-screen enter / leave animation: `slide(i, dx, dy[, ex, ey])`, `pop(i)`, `leave(fn)`, `busy()`; offsets snap to 4 px |
 | `src/ui/menu/MenuList.lua` | a vertical list of buttons (one geometry for drawing, mouse and touch), plus `header` (title banner) and `footer` (description panel + controls hint) |
 | `src/ui/menu/MenuButton.lua` | draws a button / the panel from the 9-slice sheets |
@@ -48,6 +49,14 @@ save slots are **cartridges** (Sonic 3 style save select).
   the level, the bot or the physics change (`menu_flow` fails if a scene stops reaching the finish). A scene also
   ends after `SCENE_MAX` s, or after `STALLS` times `STALL` s without getting closer (it gives up: dies and retries
   from the checkpoint, then moves on).
+- **Flappy scenes (0.6.51;** the user, 2026-11-08: "when there are many Flappy levels, the menu bot should also play
+  Flappy levels"**):** `{ level, seed, flappy = true, from = column }`. One stage of each of the six zones, two between race and
+  race. They start at column `from` (a whole stage lasts 75–140 s; this way about 45 s, ending at the goal with the win
+  animation). `FlappyPilot` needs no graph: it flaps toward the next gap, imagines the next second and a half of going on,
+  hurrying or waiting, never uses the special attack and ignores motes. With nothing to dodge it goes back to its place
+  left of the buttons (`CAM_X` of the CAMERA, any screen width) and never waits closer than `Pilot.EDGE` to the left edge.
+  `menu_flow` checks that each one reaches the goal, is seen left of the buttons and is never cut by the edge. `tundra_1`
+  starts at 255 because before that column a frozen block drags the monster to the edge.
 - Button colours: `green orange blue pink purple yellow red teal grey` (the order of `button.json`). Adding one =
   a palette entry in the generator.
 - Continue: shown when any slot of any campaign exists; it opens the most recently written slot file of either
@@ -142,7 +151,8 @@ Tests: `menu_flow` `candado`, `continuar_flappy`; `flappy_campaign CASE=partida`
   another menu screen, or `Transition.go(...)` to anything else.
 - The DEBUG menu uses `MenuScene.flappyBg()`: the old endless-mode background (Background.png x15, tinted by the `normal` palette of `src/flappy/Palettes.lua`, shared with `PlayState`, scrolling like there). The Flappy menu and shop keep the living bot scene; the slot screen draws the story bricks (as Adventure's); the zone map keeps its Valley art. SoundTest / FilmTest stay on their bricks backdrop (not part of the debug menu's look).
 - A content screen designed over black (Free Play, online): `MenuScene.backdrop()` instead of its background.
-- A new background scene: build its graph, find a seed (`FINDSEED`), add `{ level, seed }`.
+- A new background scene: build its graph, find a seed (`FINDSEED`), add `{ level, seed }`. A Flappy one: no graph; try a
+  start column with `run.sh menu_flow ONLY=fondo LEVELS=<level> FROM=<column> SEED=1`, add `{ level, seed, flappy, from }`.
 - New player-facing text: a row in `assets/lang/translations.csv` with every language (`menu.*`, `adv.desc_*`, `story.slot_*`).
 - Code that runs inside the demo must not depend on drawing: `menu_flow DETCHECK2=<scene>` finds the first step where
   drawing changes the race.
@@ -198,11 +208,15 @@ drawn in the normal font (the pixel font lacks most symbols); labels, buttons an
 
 **Room difficulty (host):** in a WAITING room the host has a selector **◀ DIFFICULTY: X ▶** among the action buttons:
 left / right (or tapping either half) goes through "none" (the game as it is) and EVERY id of `Difficulty.ORDER`, wrapping
-round; online nothing is locked (unlocks are a story thing). Its button takes `Difficulty.COLORS[id]` (also used by
+round; online no DIFFICULTY is locked (those unlocks are a story thing; levels are: below). Its button takes `Difficulty.COLORS[id]` (also used by
 the story's difficulty picker); the bottom line shows `difficulty.desc.<id>`. It sends the existing
 `set_difficulty { difficulty }` (admin only, WAITING; no protocol change); until the server's `room_update` comes
 back the screen shows the requested one (`pendingDiff`). Everyone sees it as a pill on the game card, and it reaches
 the match in `game_init` as before (`docs/gameplay/difficulty.md`).
+
+**Levels the host has not reached (0.6.51):** in the game mode menu (`src/ui/ModeSelectMenu.lua`) the levels the host can pick
+come first; the others follow, darkened, with a padlock and "Reach it in Adventure" (`msm.locked`). Confirming one bumps and
+changes nothing. The rule and who enforces it: [netcode](netcode.md) § Levels the host can pick.
 
 **Tests:** `online_menus` (every screen at 1280 and 960 against the local server, the daily menu / solo room / club list and room (`d_solo`, `d_club`), the selector through every
 difficulty and back, the match starting with it). `online_smoke`, `online_boss`, `free_play` cover the rest.

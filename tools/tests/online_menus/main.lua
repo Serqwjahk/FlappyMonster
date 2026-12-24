@@ -12,7 +12,9 @@
 --     el menú de un jugador (admin); bloquear (el nombre deja de verse) y denunciar (llega y no se repite);
 --  5. la partida empieza (los dos listos) con la dificultad elegida; el menú de pausa;
 --  6. resultados (datos de prueba) y la pantalla de error;
---  7. contraseña de una sala privada del bot.
+--  7. contraseña de una sala privada del bot;
+--  8. los NIVELES DESBLOQUEADOS (src/story/OnlineUnlocks.lua): qué abre cada partida (`desbloqueos`), el anfitrión solo
+--     elige lo que ya abrió y el invitado juega lo que elija (`bloqueo`), y su tarjeta con candado (`candado`).
 -- Capturas a 1280 y 960 de ancho: <save>/online_*.png         tools/tests/run.sh online_menus
 io.stdout:setvbuf('no')
 love.filesystem.setSymlinksEnabled(true)
@@ -67,12 +69,12 @@ local function shot(n) wantShot = n; coroutine.yield('shot') end
 local function resize(w, h) love.window.setMode(w, h, { resizable = true }); love.resize(w, h) end
 local function shots(n) shot(n); resize(960, 720); wait(0.1); shot(n .. '_960'); resize(1280, 720); wait(0.1) end
 
--- Un bot: un cliente de sockets con su nombre
-local function newBot(nm)
+-- Un bot: un cliente de sockets con su nombre (`unlocked`: los niveles que dice tener abiertos; sin ella, todos)
+local function newBot(nm, unlocked)
     local b = { name = nm }
     b.c = sock.newClient('localhost', SERVER_PORT, P.CHANNELS)
     b.c:setSerialization(bitser.dumps, bitser.loads)
-    b.c:on('connect', function() b.c:send('hello', { v = P.VERSION, name = nm }) end)
+    b.c:on('connect', function() b.c:send('hello', { v = P.VERSION, name = nm, unlocked = unlocked }) end)
     b.c:on('login_success', function(d) b.logged, b.id = true, d.id end)
     b.c:on('room_update', function(d) b.room = d; if d.state == 'WAITING' and b.inGame then b.ended = true end end)
     b.c:on('room_error', function(d) b.err = d end)
@@ -83,7 +85,37 @@ local function newBot(nm)
     return b
 end
 
+-- ── 8a. qué niveles abre cada partida de Aventura (sin red ni archivos: partidas de mentira) ──
+local function unlockRules()
+    local U, Worlds, Save = require 'src/story/OnlineUnlocks', require 'src/story/Worlds', require 'src/story/Save'
+    local function count(t) local n = 0; for _ in pairs(t) do n = n + 1 end; return n end
+    local W1, W2 = Worlds.get(1), Worlds.get(2)
+    -- sin partidas: el primer nivel y los de fuera de la historia de su isla; lo que no es de ninguna isla (pruebas) no lleva candado
+    local none = U.compute({})
+    local fresh = none[W1.levels[1]] and not none[W1.levels[2]] and not none[W1.boss] and none.jardin_gummies and not none.marea_alta
+    local free = U.isOpen('EnemyTest', none) and U.isOpen('tutorial', none) and not U.isOpen('mashup_cangrejos', none) and U.isOpen('un_nivel_nuevo', none)
+                 and not U.isOpen(W1.boss, none) and U.isOpen(W1.boss, nil)
+    -- la Pradera entera: sus niveles, su jefe, su bonus, los suyos de fuera de la historia y el primero de la Costa
+    local d = Save.new('normal')
+    for _, n in ipairs(Worlds.nodes(1)) do d.done[n.id] = true end
+    local one = U.compute({ d })
+    local world = one[W1.boss] and one[W1.bonus] and one.jardin_gummies and one[W2.levels[1]] and one.marea_alta
+                  and not one[W2.levels[2]] and not one[W2.boss] and not one[W2.bonus] and not one.coliseo_pinchos
+    -- varias partidas: la unión; nunca se cierra lo que ya se abrió (borrar la partida, game over)
+    local e = Save.new('normal'); e.done[W1.levels[1]] = true
+    local both = U.compute({ e, d })
+    local g0 = love.filesystem.read('story.sav')
+    U.note({ d })
+    local kept = U.current()
+    if g0 then love.filesystem.write('story.sav', g0) else love.filesystem.remove('story.sav') end
+    fresh = fresh and table.concat(U.toList(none), ',') == 'ciudadela_cangrejos,jardin_gummies,valle_soleado'
+    check('desbloqueos', fresh and free and world and count(both) == count(one) and kept[W1.boss] == true and kept[W2.levels[1]] == true,
+        ('sin partidas, solo el principio=%s · lo que no es de ninguna isla, libre=%s · un mundo terminado abre lo suyo=%s · la unión: %d y %d · se recuerda=%s'):format(
+        tostring(fresh), tostring(free), tostring(world), count(both), count(one), tostring(kept[W1.boss] == true)))
+end
+
 local function run()
+    unlockRules()
     -- dos bots con sus salas (una pública esperando, otra con contraseña)
     local b1, b2 = newBot('Gummy'), newBot('Crabby')
     -- (hasta 60 s, pero sigue en cuanto entran: el PRIMER arranque del servidor con una versión nueva publica la
@@ -241,8 +273,35 @@ local function run()
     shots('room_difficulty')
     -- menú de modo de juego
     st:_executeAction('gamemode'); wait(0.5)
-    shots('room_modes')
-    st:_closeModeMenu(); wait(0.2)
+    -- (la partida de esta prueba es nueva: solo el Valle Soleado; los demás, detrás y con candado)
+    do
+        local menu, P1 = st.modeMenu, 'assets/levels/valle_soleado.json'
+        waitFor(function() return menu.catalog ~= nil end, 5)
+        for i, m in ipairs(require('src/world/modes/Modes').list) do if m.id == 'race' then menu:_setTab(i) end end
+        menu.focus = 'levels'
+        local list = menu:levels()
+        local sorted, wasLocked = true, false
+        for _, l in ipairs(list) do
+            local lk = menu:isLocked(l)
+            if wasLocked and not lk then sorted = false end
+            wasLocked = wasLocked or lk
+        end
+        local nLocked = 0
+        for i, l in ipairs(list) do if menu:isLocked(l) then nLocked = nLocked + 1; if nLocked == 1 then menu.sel = i end end end
+        local target = list[menu.sel]
+        wait(0.4); shots('room_modes')
+        local level0 = st.currentRoom.level
+        press('confirm', 0.6)
+        local stays = st.modeMenu == menu and st.currentRoom.level == level0
+        for i, l in ipairs(list) do if l.path == P1 then menu.sel = i end end
+        press('confirm', 0.3)
+        waitFor(function() return st.currentRoom.level == P1 and st.currentRoom.mode == 'race' end, 4)
+        check('candado', nLocked > 5 and sorted and menu:isLocked(target) and stays and st.modeMenu == nil and st.currentRoom.level == P1,
+            ('%d de %d con candado, detrás de los abiertos=%s · confirmar uno cerrado (%s) no lo elige=%s · el abierto, sí: %s'):format(
+            nLocked, #list, tostring(sorted), tostring(target and target.name), tostring(stays), tostring(st.currentRoom.level)))
+        if st.modeMenu then st:_closeModeMenu() end
+        wait(0.2)
+    end
     -- menú de un jugador
     st.focus, st.playerSel = 'players', 2
     press('confirm', 0.3)
@@ -319,6 +378,59 @@ local function run()
         -- mientras corren los bots de los récords; vuelve a la lista de donde entró — NC:toLobby —)
         NC:send('leave_room', {})
         waitFor(function() return name(top()) == 'OnlineHubState' end, 4)
+    end
+
+    -- ── 8b. EL ANFITRIÓN SOLO ELIGE LO QUE YA ABRIÓ; el invitado juega lo que elija (y el desafío del día, para todos) ──
+    do
+        for _, b in ipairs(bots) do b.c:disconnect() end
+        wait(1)
+        bots = {}
+        local VALLE, PRADERA = 'assets/levels/valle_soleado.json', 'assets/levels/pradera_explosiva.json'
+        local NEW = { 'ciudadela_cangrejos', 'jardin_gummies', 'valle_soleado' }       -- (lo que manda una partida nueva)
+        local h, g = newBot('Novato', NEW), newBot('Veterano', { 'valle_soleado', 'pradera_explosiva' })
+        waitFor(function() return h.logged and g.logged end, 4)
+        h.c:send('create_room', { name = 'Novatos', isPublic = true, password = '', maxPlayers = 4 })
+        waitFor(function() return h.room end, 3)
+        -- (la sala nace con un nivel que puede elegir)
+        local U = require 'src/story/OnlineUnlocks'
+        local born = h.room and h.room.level ~= nil and U.isOpen(U.idOf(h.room.level), U.fromList(NEW))
+        h.c:send('set_mode', { mode = 'race' })                        -- (sin nivel: el servidor pone uno suyo)
+        waitFor(function() return h.room.mode == 'race' end, 3)
+        born = born and h.room.level ~= nil and U.isOpen(U.idOf(h.room.level), U.fromList(NEW))
+        h.c:send('set_mode', { mode = 'race', level = VALLE })
+        waitFor(function() return h.room.level == VALLE end, 3)
+        local function refused(ev, msg)
+            h.err = nil; h.c:send(ev, msg); waitFor(function() return h.err ~= nil end, 3)
+            return h.err ~= nil and h.err.key == 'srv.level_locked' and h.room.level == VALLE and h.room.mode == 'race'
+        end
+        local no1 = refused('set_mode', { mode = 'hunt', level = PRADERA })
+        local no2 = refused('set_level', { level = PRADERA })
+        g.c:send('join_room', { id = h.room.id })
+        waitFor(function() return g.room end, 3)
+        h.c:send('give_admin', { playerId = g.id })
+        waitFor(function() return g.room and g.room.adminId == g.id end, 3)
+        g.c:send('set_mode', { mode = 'hunt', level = PRADERA })
+        waitFor(function() return h.room.level == PRADERA end, 3)
+        local yes = h.room.level == PRADERA and h.room.mode == 'hunt'
+        h.c:send('set_ready', { ready = true }); g.c:send('set_ready', { ready = true })
+        waitFor(function() local n = 0; for _, p in ipairs(g.room.players) do if p.isReady then n = n + 1 end end; return n == 2 end, 3)
+        g.c:send('start_game', {})
+        waitFor(function() return h.inGame and g.inGame end, 5)
+        local guest = h.inGame == true and h.room.level == PRADERA
+        -- (ceder el admin no cambia el nivel ya elegido)
+        g.c:send('give_admin', { playerId = h.id })
+        waitFor(function() return h.room.adminId == h.id end, 3)
+        local stays = h.room.adminId == h.id and h.room.level == PRADERA
+        h.c:send('leave_room', {}); g.c:send('leave_room', {}); wait(0.4)
+        h.room, h.inGame = nil, nil
+        h.c:send('join_daily', {})
+        waitFor(function() return h.room ~= nil end, 3)
+        h.c:send('set_ready', { ready = true }); wait(0.2)
+        h.c:send('start_game', {})
+        waitFor(function() return h.inGame end, 4)
+        check('bloqueo', born and no1 and no2 and yes and guest and stays and h.inGame == true,
+            ('la sala nace con un nivel suyo=%s · uno cerrado: set_mode no=%s, set_level no=%s · quien lo abrió, sí=%s · el invitado lo juega=%s · sigue al ceder el admin=%s · el desafío del día=%s'):format(
+            tostring(born), tostring(no1), tostring(no2), tostring(yes), tostring(guest), tostring(stays), tostring(h.inGame == true)))
     end
 
     -- ── 5c. RÉCORDS y DESAFÍO DEL DÍA ────────────────────────────────────

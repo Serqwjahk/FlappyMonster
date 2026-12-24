@@ -46,29 +46,33 @@ function Run.complete(id, result)
         out.unlocked = Run.unlockAfter(d.difficulty)
     end
     Run.save()
+    require('src/story/OnlineUnlocks').note({ d })            -- (lo que abre también vale para elegir nivel en línea)
     return out
 end
 
 -- BONUS (arena contra el bot): 'done' ganado · 'open' con el jefe del mundo vencido · 'locked'
-function Run.bonusState(w)
+-- (`R`: otra partida que mirar en vez de la abierta — src/story/OnlineUnlocks.lua —; también en secretState)
+function Run.bonusState(w, R)
+    R = R or Run
     local W, b = Worlds.get(w), Worlds.bonus(w)
-    if not (b and Run.data) then return 'locked' end
-    if Run.data.bonus[b.id] and Run.data.bonus[b.id].won then return 'done' end
-    return Run.isDone(W.boss) and 'open' or 'locked'
+    if not (b and R.data) then return 'locked' end
+    if R.data.bonus[b.id] and R.data.bonus[b.id].won then return 'done' end
+    return R.isDone(W.boss) and 'open' or 'locked'
 end
 
 -- NIVEL SECRETO (Worlds `secrets`; `e` = su entrada o el id de su nivel): 'done' superado · 'open' con todo lo que
 -- pide su entrada (la salida secreta usada — `found` —, los niveles de `after` superados, todos los coleccionables de su
 -- tipo `collect`, la ESCENA del mapa que lo abre ya vista — `scene`: StoryMapScenes —) · 'locked' (y, cerrado, ni se ve
 -- en el mapa). Superado una vez, ya no se cierra. `noScene`: sin contar la escena (¿le toca ya su escena?)
-function Run.secretState(e, noScene)
+function Run.secretState(e, noScene, R)
+    R = R or Run
     if type(e) == 'string' then e = Worlds.secretOf(e) end
-    if not (e and Run.data) then return 'locked' end
-    if Run.isDone(e.level) then return 'done' end
-    if e.exit and not (Run.data.found and Run.data.found[e.level]) then return 'locked' end
-    for _, id in ipairs(e.after or {}) do if not Run.isDone(id) then return 'locked' end end
-    if e.collect and not require('src/story/Collect').hasAll(Run.data, e.collect) then return 'locked' end
-    if e.scene and not noScene and not (Run.data.films and Run.data.films[e.scene]) then return 'locked' end
+    if not (e and R.data) then return 'locked' end
+    if R.isDone(e.level) then return 'done' end
+    if e.exit and not (R.data.found and R.data.found[e.level]) then return 'locked' end
+    for _, id in ipairs(e.after or {}) do if not R.isDone(id) then return 'locked' end end
+    if e.collect and not require('src/story/Collect').hasAll(R.data, e.collect) then return 'locked' end
+    if e.scene and not noScene and not (R.data.films and R.data.films[e.scene]) then return 'locked' end
     return 'open'
 end
 

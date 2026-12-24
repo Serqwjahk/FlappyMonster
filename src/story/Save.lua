@@ -149,10 +149,14 @@ function Save.migrate(d)
 end
 
 function Save.write(i, data) return write(file(i), data) end
-function Save.delete(i) SaveFile.remove(file(i)) end
+function Save.delete(i)
+    local d = Save.load(i)
+    if d then require('src/story/OnlineUnlocks').note({ d }) end          -- (lo que abrió sigue abierto en línea)
+    SaveFile.remove(file(i))
+end
 function Save.modtime(i) return SaveFile.modtime(file(i)) end
 
--- Lo global (desbloqueos): { unlocked = { extreme = true, ... } }
+-- Lo global (desbloqueos): { unlocked = { extreme = true, ... }, online = { [nivel] = true } (src/story/OnlineUnlocks.lua) }
 function Save.global()
     local g = read(GLOBAL) or {}
     g.unlocked = type(g.unlocked) == 'table' and g.unlocked or {}

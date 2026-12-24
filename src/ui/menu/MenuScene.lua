@@ -7,6 +7,8 @@
 -- vidas sin fin. Al llegar a la meta (o si se le acaba el tiempo a la escena) un IRIS de píxeles se cierra sobre el
 -- monstruo, se carga el nivel siguiente a oscuras y se abre sobre él. Todo en silencio. Es un módulo con estado
 -- propio: sigue igual al cambiar de pantalla de menú, así que las pantallas entran y salen sobre el mismo fondo.
+-- También vuela ETAPAS FLAPPY (`flappy = true`; el usuario, 2026-11-08: «when there are many Flappy levels, the menu bot
+-- should also play Flappy levels»): las lleva src/ai/FlappyPilot.lua, sin grafo, desde una columna avanzada hasta la meta.
 --   MenuScene.update(dt)   (cada pantalla de menú, en su update)
 --   MenuScene.draw()       (cada pantalla de menú, lo primero de su render)
 --   MenuScene.backdrop()   el fondo + un PANEL oscuro grande encima: para las pantallas de contenido (partidas,
@@ -27,12 +29,20 @@ local MenuScene = {}
 -- sus muertes por el camino —. Para elegirla: tools/tests/run.sh menu_flow FINDSEED=40 LEVELS=<nivel> (dice con qué
 -- semillas llega, en cuánto y con cuántas muertes). menu_flow comprueba que cada una llega. Añadir una = una línea
 -- + su grafo + su semilla; si cambia el nivel, el bot o la física, hay que volver a buscarlas.
+-- Una etapa FLAPPY: `flappy = true` y `from` = la columna donde empieza (enteras duran de 75 a 140 s: así, unos 45, y se ve
+-- la llegada a la meta); FINDSEED vale igual.
 MenuScene.SCENES = {
     { level = 'valle_soleado',    seed = 3 },      -- la Pradera (40 s, 0 muertes; 2026-12-19: el cartel del viento cambió la suerte)
+    { level = 'valle_pilares_1',  seed = 1, flappy = true, from = 120 },   -- Flappy: una de cada zona, dos entre carrera y carrera
+    { level = 'taiga_1',          seed = 1, flappy = true, from = 205 },   -- (todas: 38-47 s, 0 muertes)
     { level = 'menu_jungla',      seed = 1, dir = 'assets/story/sets' },   -- la Jungla: la Senda del Dosel de ANTES de la semilla única (58 s, 0 muertes; la de ahora necesita plantar la semilla y el bot no sabe; 2026-12-16: el Arrecife rehecho tiene una puerta que el bot no abre)
+    { level = 'desierto_1',       seed = 1, flappy = true, from = 205 },
+    { level = 'oceano_1',         seed = 1, flappy = true, from = 240 },
     { level = 'menu_volcan',      seed = 4, dir = 'assets/story/sets' },   -- el Volcán: el Sendero Relámpago de ANTES del rework
     -- (33 s, 0 muertes; el de ahora, carrera01, tiene una pared que solo rompe una bomba, y el bot no las usa. Solo del
     --  menú: no está en assets/levels, así que no sale en ninguna lista)
+    { level = 'pantano_1',        seed = 1, flappy = true, from = 125 },
+    { level = 'tundra_1',         seed = 1, flappy = true, from = 255 },   -- (antes de la 255 se hiela y el borde lo corta)
     -- (las Cumbres: sin escena desde 2026-12-16 — cumbres_escarcha rehecho tiene una puerta con llave y el bot no sube
     --  las repisas de la Torre del Viento ni pasa el Teleférico ni la Ladera del Alud —)
 }
@@ -123,6 +133,21 @@ local function finishGoals(nav, level)
     return best and { [best] = true } or nil, fx
 end
 
+-- Una etapa Flappy: la cámara y el monstruo, ya en la columna `from`, y el piloto que la vuela (a la izquierda de los
+-- botones, donde van también las carreras)
+local function startFlight(sc, def)
+    local FlappyPilot, AutoScroll = require 'src/ai/FlappyPilot', require 'src/world/systems/AutoScroll'
+    local st = sc.st
+    local level, p = st.level, st.player
+    local a = level.autoScroll
+    local function home(lv) return math.max(a.x + 1.5 * TILE_PX, AutoScroll.cameraX(lv) + WINDOW_W * MenuScene.CAM_X) end
+    a.x = math.min(a.endX, ((def.from or 1) - 1) * TILE_PX)
+    p.x, p.y = level:flightSpot(home(level))
+    p.spawnX, p.spawnY = p.x, p.y
+    sc.bot = FlappyPilot.new(p, { home = home })
+    st.camX, st.camY = AutoScroll.cameraX(level), 0
+end
+
 local function newScene(i)
     local def = MenuScene.SCENES[i]
     local AdventureState = require 'src/states/adventure/AdventureState'
@@ -138,6 +163,7 @@ local function newScene(i)
     sc.st = st
     -- (las decoraciones, con el azar normal: ver realRandom)
     st.level.updateFoliage = realRandom(st.level.updateFoliage)
+    if def.flappy then startFlight(sc, def); return sc end
     local nav = BotNav.load(def.level, st.level)
     sc.nav = nav
     if nav then
@@ -180,6 +206,8 @@ local function updateScene(sc, dt)
         for _, e in ipairs(b.path) do left = left + (e.cost or 0) end
         if left < sc.best - 20 then sc.best, sc.bestT = left, sc.t end
     end
+    -- (volando no hay grafo: avanza lo que avanza la cámara y, parada al final, él)
+    if sc.def.flappy and p.x > (sc.maxX or -math.huge) then sc.bestT = sc.t end
     if p.x > (sc.maxX or -math.huge) then sc.maxX = p.x end
     if not sc.reason then
         if not sc.bot then sc.reason = 'sin grafo'

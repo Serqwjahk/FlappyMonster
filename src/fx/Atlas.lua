@@ -31,6 +31,10 @@ local origNewImage = lg.newImage
 local enabled = os.getenv('FM_ATLAS') ~= '0'
 local srcOf = setmetatable({}, { __mode = 'k' })      -- Image → la ruta de su archivo
 local region = setmetatable({}, { __mode = 'k' })     -- Image → { x, y, w, h, quad, qmap } (o false: no entra)
+-- (master: los datos con los que se creó — LÖVE los guarda igualmente mientras exista la imagen: no ocupa más —. Al cambiar
+--  el modo de la ventana, o en Android al volver del fondo, la tarjeta pierde las texturas y LÖVE vuelve a subir cada una
+--  desde sus datos: si no llevaran lo que se ha ido metiendo, el atlas volvería vacío y casi todo desaparecería)
+local master
 local image, white, scratch                            -- el atlas, el quad de su píxel blanco y el quad de todo
 local shelfX, shelfY, shelfH = 0, 0, 0                 -- el empaquetado por estantes
 local full = false
@@ -72,14 +76,14 @@ local function blit(src, x, y)
     piece:paste(piece, 0, 0, 1, 0, 1, H)               -- (a los lados: la primera y la última columna, esquinas incluidas)
     piece:paste(piece, W - 1, 0, W - 2, 0, 1, H)
     image:replacePixels(piece, 1, 1, x, y, false)
+    master:paste(piece, x, y, 0, 0, W, H)              -- (y a sus datos: si la tarjeta pierde las texturas, LÖVE la sube de ahí)
     piece:release()
 end
 
 local function ensureAtlas()
     if image then return end
-    local data = love.image.newImageData(SIZE, SIZE)          -- (vacío; solo para crearlo: luego se suelta)
-    image = origNewImage(data)
-    data:release()
+    master = love.image.newImageData(SIZE, SIZE)              -- (vacío)
+    image = origNewImage(master)
     image:setFilter('nearest', 'nearest')
     local px = love.image.newImageData(1, 1)
     px:setPixel(0, 0, 1, 1, 1, 1)

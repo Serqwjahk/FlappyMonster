@@ -194,6 +194,22 @@ piece took damage, immortal online), and a rewound "stomp" may hit a boss that i
   state. Client: first option of the player menu in the room ("DAR ADMIN" / "GIVE ADMIN", `PMENU_ADMIN`). No in-match
   UI. `online_smoke` checks the round trip (client → bot → client).
 
+- **Levels the host can pick (0.6.51)** — the user's rules (`docs/design/flappy-prequel.md`, project 2): the host only picks
+  levels the host has unlocked; guests play whatever is picked; the daily challenge is open to everyone.
+  `src/story/OnlineUnlocks.lua`, loaded by client and server:
+  - open = playable or done in ANY of the three Adventure slots (levels, bosses, bonuses, secrets); levels outside the story
+    (`Worlds.MEMBERS`) open with their island; a level of no island (test levels, one just added) is never locked.
+  - what opened once stays open: remembered in `story.sav` (`online`) when a level is completed, when a slot is deleted and
+    when connecting. A game over or a deleted slot does not lock anything again.
+  - the client sends the list in `hello { unlocked }`; the server keeps it on the player. `set_mode` / `set_level` with a
+    locked level answer `srv.level_locked` and change nothing, and `S.ensureRoomLevel` only picks among the host's levels. A
+    level already chosen stays when the host changes. No list (test bots, a session opened from the debug menu) = everything
+    open: it is a rule of the game, not a security barrier — the server cannot see the save. Same protocol: an extra,
+    optional field.
+  - `online_smoke`, `online_boss` and `online_helmet` play with everything open (`Campaign.debugOpen`), and a refused level
+    is an error there: with an empty save the server kept another level and three of them passed without testing theirs.
+  - Harness `online_menus`: `desbloqueos` (what each save opens), `bloqueo` (server), `candado` (the menu).
+
 - **Watching a running match (2026-11-02)** — `join_room` on a room IN_GAME no longer fails: the player joins as a
   spectator (`addPlayerSim(..., late = true)`: no lives, `ps.late` keeps them out of this round's results), gets their own
   `game_init` (`late = true`: the HUD says `oadv.watching`) and plays from the next round like anyone in the room.

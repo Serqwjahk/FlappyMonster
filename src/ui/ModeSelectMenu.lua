@@ -16,6 +16,7 @@ local L = require 'src/core/Lang'
 local MenuButton = require 'src/ui/menu/MenuButton'
 local MenuKit    = require 'src/ui/menu/MenuKit'
 local PixelFont  = require 'src/ui/PixelFont'
+local OnlineUnlocks = require 'src/story/OnlineUnlocks'
 
 local ModeSelectMenu = {}
 ModeSelectMenu.__index = ModeSelectMenu
@@ -34,6 +35,7 @@ local INFO_Y, INFO_H = 184, 78
 local CARD_Y, CARD_W, CARD_H, CARD_GAP = 290, 320, 312, 40
 local VISIBLE = 3
 local PREV_H  = 206
+local BUMP_T  = 0.3             -- s que tiembla la tarjeta de un nivel con candado al confirmarla
 local ARROW_W, ARROW_H = 36, 110
 local PREVIEW_CELL = 4          -- px por celda al cachear la miniatura (todas juntas: unos 8 MB de vídeo)
 local PREVIEW_GAP = 0.012       -- s como mínimo entre miniatura y miniatura: una por fotograma, sin tirones
@@ -230,8 +232,29 @@ function ModeSelectMenu:setRoom(room) self.room = room or self.room end
 
 function ModeSelectMenu:mode() return Modes.list[self.tab] end
 
--- Niveles del modo de la pestaña actual
+-- ¿Con candado? (el anfitrión solo elige niveles que ya abrió en Aventura: src/story/OnlineUnlocks.lua; el que ya está
+-- puesto en la sala sigue valiendo)
+function ModeSelectMenu:isLocked(l)
+    if l.path == self.room.level then return false end
+    return not OnlineUnlocks.isOpen(OnlineUnlocks.idOf(l.path), NC.unlocked)
+end
+
+-- Niveles del modo de la pestaña actual: los abiertos primero, los que llevan candado detrás
+-- (guardada mientras no cambie nada de lo que depende: se pide varias veces por fotograma)
 function ModeSelectMenu:levels()
+    local id, c = self:mode().id, self._levels
+    if c and c.id == id and c.catalog == self.catalog and c.room == self.room and c.path == self.room.level then return c.list end
+    local open, locked = {}, {}
+    for _, l in ipairs(self:_modeLevels()) do
+        local t = self:isLocked(l) and locked or open
+        t[#t + 1] = l
+    end
+    for _, l in ipairs(locked) do open[#open + 1] = l end
+    self._levels = { id = id, catalog = self.catalog, room = self.room, path = self.room.level, list = open }
+    return open
+end
+
+function ModeSelectMenu:_modeLevels()
     local id = self:mode().id
     if self.catalog then
         local out = {}
@@ -277,6 +300,7 @@ end
 function ModeSelectMenu:_confirm()
     local lvl = self:levels()[self.sel]
     if not lvl then return nil end
+    if self:isLocked(lvl) then self.bump = BUMP_T; Sound.play('headBump'); return nil end
     NC:send('set_mode', { mode = self:mode().id, level = lvl.path })
     Sound.play('select')
     return 'close'
@@ -292,6 +316,7 @@ function ModeSelectMenu:update(dt)
         self.first = math.max(1, math.min(self.first, #self:levels() - VISIBLE + 1))
     end
     self.t = self.t + dt
+    self.bump = math.max(0, (self.bump or 0) - dt)
     self.tabAnim = self.tabAnim + (self.tab - self.tabAnim) * math.min(1, dt * 14)
 
     if Input.pressed('back') or Input.pressed('pause') then
@@ -429,6 +454,8 @@ function ModeSelectMenu:render()
             local focused = sel and self.focus == 'levels'
             local bob = focused and ((math.floor(t * 3) % 2 == 0) and -4 or 0) or 0
             y = y + bob
+            local locked = self:isLocked(lvl)
+            if focused and locked and (self.bump or 0) > 0 then x = x + ((math.floor(self.bump * 30) % 2 == 0) and 4 or -4) end
 
             love.graphics.setColor(0, 0, 0, 0.45 * appear)
             love.graphics.rectangle('fill', x + 8, y + 8, CARD_W, CARD_H)
@@ -438,7 +465,11 @@ function ModeSelectMenu:render()
                 love.graphics.rectangle('fill', x + 8, y + 8, CARD_W - 16, 4)
             end
             MenuKit.box('well', x + 12, y + 16, CARD_W - 24, PREV_H + 8, appear)
-            drawPreview(lvl, x + 16, y + 20, CARD_W - 32, PREV_H, t + i * 1.7, (sel and 1 or 0.6) * appear, mode)
+            drawPreview(lvl, x + 16, y + 20, CARD_W - 32, PREV_H, t + i * 1.7, (locked and 0.32 or (sel and 1 or 0.6)) * appear, mode)
+            if locked then
+                local iw, ih = PixelIcons.size('lock')
+                PixelIcons.draw('lock', x + math.floor((CARD_W - iw * 6) / 2), y + 20 + math.floor((PREV_H - ih * 6) / 2), 6, appear)
+            end
 
             -- Nombre y datos
             MenuKit.text(FONT_MED, fitText(FONT_MED, L.localName(lvl) or '?', CARD_W - 32), x + 16, y + PREV_H + 40, CARD_W, 'left',
@@ -447,8 +478,8 @@ function ModeSelectMenu:render()
             if lvl.w and lvl.h then info[#info + 1] = lvl.w .. 'x' .. lvl.h end
             if lvl.enemies then info[#info + 1] = L(lvl.enemies == 1 and 'msm.monster' or 'msm.monsters', { n = lvl.enemies }) end
             if (lvl.finish or 0) > 0 and Modes.usesTrigger(mode, 'finish') then info[#info + 1] = L('msm.finish') end
-            MenuKit.text(FONT_SMALL, fitText(FONT_SMALL, table.concat(info, ' · '), CARD_W - 32), x + 16, y + PREV_H + 70, CARD_W, 'left',
-                         { 0.6, 0.66, 0.85 }, appear)
+            MenuKit.text(FONT_SMALL, fitText(FONT_SMALL, locked and L('msm.locked') or table.concat(info, ' · '), CARD_W - 32),
+                         x + 16, y + PREV_H + 70, CARD_W, 'left', locked and { 1, 0.78, 0.4 } or { 0.6, 0.66, 0.85 }, appear)
 
             -- Nivel en uso
             if lvl.path == self.room.level and mode.id == self.room.mode then

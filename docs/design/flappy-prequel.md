@@ -21,7 +21,7 @@ a Flappy that plays like a platformer; Flappy-only content leaking into Adventur
 
 1. **The Flappy campaign** (this document): zones, stages, machines, bosses, special attack, backgrounds, music, the
    Adventure lock, the debug menu, the film changes.
-2. **Online unlock rules** (decided, see below; small).
+2. **Online unlock rules** (built in 0.6.51, see below).
 3. **Online Flappy**: a "Flappy / Adventure" choice before the online menu's options. Not designed yet; designed
    after project 1 exists.
 
@@ -153,7 +153,9 @@ may become new modifiers in that table *(Claude's call)*.
   *Film Test*. The Film Test is split from the Sound Test (today it is reached from it with ◀) into its own entry.
   Whether "Adventure without the lock" persists or is per session is left to the builder.
 
-## Online unlock rules (project 2, decided)
+## Online unlock rules (project 2, decided; built in 0.6.51)
+
+How it works: [netcode](../architecture/netcode.md) § Levels the host can pick.
 
 - Online needs Adventure unlocked.
 - In a room, the host can only pick levels the host has unlocked; guests play whatever the host picks, even if they
@@ -239,6 +241,6 @@ and judged, so it builds on what really exists. Each must leave the game playabl
 
 The Adventure lock turns on in Plan 6, when the campaign can be finished (unless the user asks for it earlier).
 
-## Later: menu background
+## Menu background
 
-The user (2026-11-08): when there are many Flappy levels, the bot in the menu background scene should also play Flappy levels (not only Adventure ones). Not built. History: the old endless-mode background (`MenuScene.flappyBg()`) was first put behind the Flappy screens by a misunderstanding; the user meant the DEBUG menu, and the Flappy screens keep the bot scene.
+The user (2026-11-08): when there are many Flappy levels, the bot in the menu background scene should also play Flappy levels (not only Adventure ones). **Built in 0.6.51:** one stage per zone, two between race and race ([menus](../architecture/menus.md)). History: the old endless-mode background (`MenuScene.flappyBg()`) was first put behind the Flappy screens by a misunderstanding; the user meant the DEBUG menu, and the Flappy screens keep the bot scene.

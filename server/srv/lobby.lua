@@ -188,6 +188,7 @@ on("hello", function(data, client, p)
         end
     end
     p.id, p.name, p.verified = S.newPlayerId(), name, true
+    p.unlocked = require('src/story/OnlineUnlocks').fromList(data.unlocked)      -- (lo que puede elegir como anfitrión; nil = todo)
     -- VOLVER A ENTRAR: con el `rejoin` que dio game_init y el mismo nombre, a la partida en marcha que se le cortó
     local room, ps = S.findAway(data.rejoin, name)
     if room then p.id = ps.id end
@@ -409,9 +410,12 @@ on("set_mode", function(data, client, player)
     if type(data) ~= "table" or type(data.mode) ~= "string" then return end
     local room = adminRoom(client, player)
     if not room or not Modes.get(data.mode) then return end
-    room.mode = data.mode
-    -- Nivel elegido junto al modo (menú del lobby); si no sirve, uno compatible
+    -- Nivel elegido junto al modo (menú del lobby); si no sirve, uno compatible; si aún no lo abrió, no cambia nada
     local info = type(data.level) == "string" and S.levelInfo(data.level)
+    if info and info.path ~= room.level and not S.canPick(player, info) then
+        client:send("room_error", Lang.message('srv.level_locked')); return
+    end
+    room.mode = data.mode
     if info and info.modes[room.mode] then room.level = info.path end
     -- Dificultad de la sala (opcional): un id de src/core/Difficulty.lua o 'none'
     if data.difficulty == 'none' then room.difficulty = nil
@@ -465,6 +469,9 @@ on("set_level", function(data, client, player)
     local info = S.levelInfo(data.level)
     if not info or not info.modes[room.mode] then
         client:send("room_error",Lang.message('srv.map_not_valid')); return
+    end
+    if info.path ~= room.level and not S.canPick(player, info) then
+        client:send("room_error", Lang.message('srv.level_locked')); return
     end
     room.level = info.path
     S.broadcastRoomUpdate(room)

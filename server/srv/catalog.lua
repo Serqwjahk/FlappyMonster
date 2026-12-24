@@ -75,11 +75,27 @@ local function levelInfo(path)
     for _, info in ipairs(scanLevels()) do if info.path == path then return info end end
 end
 
+-- ¿Puede este jugador ELEGIR ese nivel como anfitrión? Solo los que ya abrió (`hello.unlocked`: src/story/OnlineUnlocks.lua;
+-- sin lista, todos). A los invitados no se les mira, y el desafío del día no pasa por aquí.
+local OnlineUnlocks = require 'src/story/OnlineUnlocks'
+local function canPick(player, info)
+    return OnlineUnlocks.isOpen(OnlineUnlocks.idOf(info.path), player and player.unlocked)
+end
+
+-- Los niveles de un modo que puede elegir el anfitrión de la sala
+local function hostLevels(room, modeId)
+    local c = S.findClientById(room.adminId)
+    local host, out = c and S.players[c], {}
+    for _, info in ipairs(levelsForMode(modeId)) do if canPick(host, info) then out[#out+1] = info end end
+    return out
+end
+
 -- Asegura que la sala tenga un nivel válido para su modo (o nil si no hay).
+-- (el nivel que ya tenía la sala sigue valiendo aunque cambie de anfitrión)
 local function ensureRoomLevel(room)
     local info = room.level and levelInfo(room.level)
     if info and info.modes[room.mode] then return end
-    local cands = levelsForMode(room.mode)
+    local cands = hostLevels(room, room.mode)
     room.level = nil
     for _, c in ipairs(cands) do if c.path == DEFAULT_LEVEL then room.level = c.path end end
     room.level = room.level or (cands[1] and cands[1].path)
@@ -92,4 +108,5 @@ S.scanLevels = scanLevels
 S.levelsForMode = levelsForMode
 S.levelInfo = levelInfo
 S.ensureRoomLevel = ensureRoomLevel
+S.canPick = canPick
 end

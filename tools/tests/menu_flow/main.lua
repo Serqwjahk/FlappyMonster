@@ -19,9 +19,12 @@
 --     se abre al terminar la campaña (global) o desde el menú de depuración (solo la sesión).
 -- Capturas: <save>/menu_*.png                tools/tests/run.sh menu_flow
 --   SCENES=0             sin el paso 5
+--   ONLY=fondo           solo el paso 5 (también para FINDSEED)
 --   LEVELS=a,b,c         el paso 5 con esos niveles (sin semilla: una al azar; SEED=n: esa) en vez de SCENES
+--   FROM=c               con LEVELS: son etapas Flappy, desde la columna c
 --   FINDSEED=n           para cada escena (o cada nivel de LEVELS) prueba las semillas 1..n: con cuáles llega a la
 --                        meta, en cuánto y con cuántas muertes (para elegir la de MenuScene.SCENES)
+--   SCENE=i              FINDSEED, solo con la escena i
 --   MENUDBG=1            dónde muere y de qué, el grafo desde la salida y el mapa alrededor al acabar
 --   DETCHECK2=i [PART=]  la escena i sin dibujar y dibujando tras cada paso: el primer paso en que la carrera
 --                        cambia (lo que se dibuja no puede cambiar la simulación) y qué entidad; PART=enemies|level|player
@@ -77,7 +80,223 @@ local function name(st)
 end
 local function selId(st) local it = st.list and st.list.items[st.list.selected]; return it and (it.id or it.text) end
 
+-- (también lo primero y lo único con ONLY=fondo; true = ya se ha pedido salir)
+local function liveBackground()
+    -- ── 5. el fondo vivo ─────────────────────────────────────────────────
+    gStateMachine:change('main_menu')
+    -- DETCHECK2=i: la escena i sin dibujar y dibujando tras cada paso: el primer paso en que difieren y qué entidad
+    if os.getenv('DETCHECK2') then
+        local i = tonumber(os.getenv('DETCHECK2'))
+        local function snap(sc)
+            local o = { ('p %.3f %.3f'):format(sc.st.player.x, sc.st.player.y) }
+            for k, e in ipairs(sc.st.enemies) do o[#o + 1] = ('%d %s %.3f %.3f %s %s'):format(k, e.def.name, e.x, e.y, tostring(e.state), tostring(e.alive)) end
+            return o
+        end
+        local runs = {}
+        for k = 1, 2 do
+            MenuScene.reset(i)
+            local sc = MenuScene.current()
+            runs[k] = {}
+            for n = 1, 60 * 60 do
+                MenuScene.update(DT)
+                if k == 2 then
+                    local part = os.getenv('PART')
+                    love.graphics.setCanvas(love.graphics.newCanvas(8, 8))
+                    if part == 'enemies' then for _, e in ipairs(sc.st.enemies) do if e.alive then e:render(sc.st.camX, sc.st.camY) end end
+                    elseif part == 'level' then sc.st.level:render(sc.st.camX, sc.st.camY); sc.st.level:renderFoliage(sc.st.camX, sc.st.camY); sc.st.level:renderFoliageBack(sc.st.camX, sc.st.camY)
+                    elseif part == 'player' then sc.st.player:render(sc.st.camX, sc.st.camY)
+                    else MenuScene.draw() end
+                    love.graphics.setCanvas()
+                end
+                runs[k][n] = snap(sc)
+                if n % 300 == 0 then coroutine.yield() end
+            end
+        end
+        for n = 1, #runs[1] do
+            local a, b = runs[1][n], runs[2][n]
+            for j = 1, math.max(#a, #b) do
+                if a[j] ~= b[j] then print(('   difiere en el paso %d: %s  /  %s'):format(n, tostring(a[j]), tostring(b[j]))); love.event.quit(0); return true end
+            end
+        end
+        print('   iguales')
+        love.event.quit(0)
+        return true
+    end
+    -- FINDSEED=n: para cada nivel de LEVELS (o de SCENES) prueba las semillas 1..n y dice con cuáles llega a la meta
+    if os.getenv('FINDSEED') then
+        local only = tonumber(os.getenv('SCENE'))
+        for i, def in ipairs(MenuScene.SCENES) do if not only or only == i then
+            local found = {}
+            for seed = 1, tonumber(os.getenv('FINDSEED')) do
+                def.seed = seed
+                MenuScene.reset(i)
+                local sc = MenuScene.current()
+                local n = 0
+                while not sc.reason and n < (MenuScene.SCENE_MAX + 5) * 60 do
+                    MenuScene.update(DT); n = n + 1
+                    if n % 900 == 0 then coroutine.yield() end
+                end
+                if sc.reason == 'meta' then found[#found + 1] = ('%d (%.0f s, %d muertes)'):format(seed, sc.t, sc.st.stats.deaths) end
+            end
+            print(('   %-22s llega con: %s'):format(def.level, #found > 0 and table.concat(found, ', ') or 'ninguna'))
+        end end
+        love.event.quit(0)
+        return true
+    end
+    if os.getenv('SCENES') ~= '0' then
+        local json = require 'libs/json'
+        for i, def in ipairs(MenuScene.SCENES) do
+            -- (solo niveles de CARRERA: modo race, sin zonas de jefe ni de puntos)
+            local data = json.decode(love.filesystem.read(MenuScene.pathOf(def)))
+            local race = false
+            for _, m in ipairs(data.modes or {}) do if m == 'race' then race = true end end
+            -- (o una etapa FLAPPY: la vuela src/ai/FlappyPilot.lua, sin grafo)
+            local okData = (race or data.flappy and data.autoScroll) and not (data.bossZones and #data.bossZones > 0) and not (data.pointAreas and #data.pointAreas > 0)
+            if os.getenv('SEED') then def.seed = tonumber(os.getenv('SEED')) end
+            if os.getenv('FROM') and def.flappy then def.from = tonumber(os.getenv('FROM')) end
+            MenuScene.reset(i)
+            local sc = MenuScene.current()
+            local ok, err = pcall(wait, 1.5)
+            if not ok then check('escena ' .. i, false, def.level .. ': ' .. tostring(err)) break end
+            shot('scene_' .. i)
+            -- (volando: dónde se le ve; tiene que ir a la izquierda de los botones, como en las carreras)
+            local far, edge, seenN = 0, 0, 0
+            if os.getenv('MENUDBG') and sc.nav then
+                local BotNav = require 'src/ai/BotNav'
+                local p = sc.st.player
+                local from = BotNav.nodeAt(sc.nav, p.x, p.y, p:getOuterBounds().h)
+                local goals = sc.bot.goalFn()
+                local path = from and BotNav.path(sc.nav, from, goals)
+                local ng = 0; for _ in pairs(goals or {}) do ng = ng + 1 end
+                -- (lo que se alcanza por el grafo desde la salida: ¿llega a la meta?, ¿hasta qué columna?)
+                local sx = sc.st.level.playerStart[1]
+                local seen, q, maxc, reach = {}, {}, 0, false
+                for id, nd in pairs(sc.nav.nodes) do if math.abs(nd.c - sx) <= 2 then seen[id] = true; q[#q + 1] = id end end
+                while #q > 0 do
+                    local u = table.remove(q)
+                    local nd = sc.nav.nodes[u]
+                    if nd and nd.c > maxc then maxc = nd.c end
+                    if goals and goals[u] then reach = true end
+                    for _, e in ipairs(sc.nav.edges[u] or {}) do if not seen[e.to] then seen[e.to] = true; q[#q + 1] = e.to end end
+                end
+                print(('   %s: desde %s, %d metas, camino %s; por el grafo desde la salida: meta %s, hasta la columna %d'):format(def.level, tostring(from), ng, path and #path or 'NO', tostring(reach), maxc))
+                local die = p.die
+                p.die = function(self, ...) if not self.dying then print(('     muere en %d,%d t=%.1f'):format(math.floor(self.x / TILE_PX) + 1, math.floor(self.y / TILE_PX) + 1, sc.t)); 
+                    local lv, c0, r0 = sc.st.level, math.floor(self.x / TILE_PX) + 1, math.floor(self.y / TILE_PX) + 1
+                    for r = r0 - 4, r0 + 2 do local row = {} for c = c0 - 8, c0 + 8 do local d = lv:getDef(c, r); row[#row + 1] = (c == c0 and r == r0) and '@' or (d.collision == 'solid' and '#' or ((lv:hasSpikeCellInBox((c-1)*TILE_PX+1,(r-1)*TILE_PX+1,TILE_PX-2,TILE_PX-2)) and '^' or (d.trigger and 'T' or '.'))) end print('       ' .. table.concat(row)) end
+                    local near, nd = nil, 1e9
+                    for _, e in ipairs(lv.liveEntities or {}) do local d = math.abs(e.x - self.x) + math.abs(e.y - self.y); if e.alive and d < nd then near, nd = e, d end end
+                    if near then print(('       cerca: %s a %d,%d px (%s), jugador vy %d suelo %s'):format(near.def.name, near.x - self.x, near.y - self.y, tostring(near.state), self.vy, tostring(self.onGround))) end
+                    print('       modo ' .. tostring(sc.bot.mode) .. ' edge ' .. tostring(sc.bot.edge and (sc.bot.edge.walk and 'walk' or 'seq')))
+                end; return die(self, ...) end
+            end
+            -- (sin dibujar, a pasos de 1/60 s, hasta que la escena acaba)
+            local n = 0
+            while MenuScene.current() == sc and not sc.reason and n < (MenuScene.SCENE_MAX + 5) * 60 do
+                MenuScene.update(DT); n = n + 1
+                if data.flappy and not sc.st.won and sc.st.level.autoScroll.state == 'run' and not sc.st.player.dying then
+                    seenN = seenN + 1
+                    if sc.st.player.x - sc.st.camX > WINDOW_W * 0.3 then far = far + 1 end
+                    if sc.t > 1 and sc.st.player.x - sc.st.camX < 48 then edge = edge + 1 end
+                end
+                if data.flappy and n % 900 == 0 and os.getenv('MENUDBG') then shot(('scene_%d_%02d'):format(i, n / 60)) end
+                if n % 600 == 0 then coroutine.yield() end
+            end
+            local secs = sc.t
+            if os.getenv('MENUDBG') then shot('scene_' .. i .. '_fin') end
+            if os.getenv('MENUDBG') and sc.nav then
+                local self, lv = sc.st.player, sc.st.level
+                local c0, r0 = math.floor(self.x / TILE_PX) + 1, math.floor(self.y / TILE_PX) + 1
+                for r = r0 - 5, r0 + 3 do local row = {} for c = c0 - 10, c0 + 10 do local d = lv:getDef(c, r); local id = r * 4096 + c
+                    row[#row + 1] = (c == c0 and r == r0) and '@' or (d.collision == 'solid' and '#' or (d.trigger == 'finish' and 'F' or (sc.nav.nodes[id] and 'n' or '.'))) end print('       ' .. table.concat(row)) end
+                local b = sc.bot
+                print(('       modo %s kind %s camino %s noPath %.1f wander %s onGround %s'):format(tostring(b.mode), tostring(b.kind), b.path and #b.path or 'nil', b.noPathT or 0, tostring(b.wander), tostring(self.onGround)))
+            end
+            local want = os.getenv('LEVELS') and true or sc.reason == 'meta'
+            local fin = 0
+            for r = 1, sc.st.level.tileH do for c = 1, sc.st.level.tileW do if sc.st.level:getDef(c, r).trigger == 'finish' then fin = c end end end
+            if data.flappy then okData = okData and far < seenN * 0.2 and edge == 0 and secs < 75
+            else okData = okData and sc.nav ~= nil and not sc.nav.stale end          -- (su grafo, al día con el nivel)
+            check('escena ' .. i, okData and want and sc.bot ~= nil,
+                  ('%-22s %s en %5.1f s, %d muertes, llega a la casilla %d de %d (meta en %d)%s'):format(def.level, tostring(sc.reason), secs, sc.st.stats.deaths,
+                  math.floor((sc.maxX or 0) / TILE_PX) + 1, sc.st.level.tileW, fin,
+                  data.flappy and ('%s; %d %% del tiempo lejos de la izquierda, %d pasos cortado por el borde'):format(okData and '' or ' (NO vale)', math.floor(far * 100 / math.max(1, seenN)), edge) or okData and ''
+                      or ' (NO es un nivel de carrera, o su grafo falta o está desactualizado)'))
+        end
+        -- el bot juega de las DOS clases (el usuario: «when there are many Flappy levels, the menu bot should also play Flappy
+        -- levels»): etapas Flappy de varias zonas, y nunca más de dos seguidas de la misma clase
+        if not os.getenv('LEVELS') then
+            local zones, nz, run_, most, last = {}, 0, 0, 0, nil
+            for k = 1, #MenuScene.SCENES * 2 do
+                local def = MenuScene.SCENES[(k - 1) % #MenuScene.SCENES + 1]
+                local kind = def.flappy and 'flappy' or 'aventura'
+                run_ = kind == last and run_ + 1 or 1; last = kind; most = math.max(most, run_)
+                local z = def.flappy and def.level:match('^(%a+)')
+                if z and not zones[z] then zones[z] = true; nz = nz + 1 end
+            end
+            check('de las dos', nz >= 4 and most <= 2, ('etapas Flappy de %d zonas; como mucho %d seguidas de la misma clase'):format(nz, most))
+        end
+        -- volando en una pantalla estrecha y en una ancha: a la vista, a la izquierda, y también llega
+        if not os.getenv('LEVELS') then
+            local first
+            for i, def in ipairs(MenuScene.SCENES) do if def.flappy then first = first or i end end
+            for _, w in ipairs({ 960, 1600 }) do
+                resize(w, 720)
+                MenuScene.reset(first)
+                local sc, n, out, far = MenuScene.current(), 0, 0, 0
+                while not sc.reason and n < (MenuScene.SCENE_MAX + 5) * 60 do
+                    MenuScene.update(DT); n = n + 1
+                    local x = sc.st.player.x - sc.st.camX
+                    if n > 60 and not sc.st.won and not sc.st.player.dying then
+                        if x < 40 then out = out + 1 end
+                        if x > WINDOW_W * 0.3 and sc.st.level.autoScroll.state == 'run' then far = far + 1 end
+                    end
+                    if n == 900 then shot('flight_' .. w) end
+                    if n % 600 == 0 then coroutine.yield() end
+                end
+                check('vuelo ' .. w, sc.reason == 'meta' and out == 0 and far < n * 0.2, ('%s a %d de ancho (lógico %d): %s en %.1f s, %d muertes; %d pasos pegado al borde, %d lejos de la izquierda'):format(
+                    sc.def.level, w, WINDOW_W, tostring(sc.reason), sc.t, sc.st.stats.deaths, out, far))
+            end
+            resize(1280, 720)
+        end
+        -- la MISMA carrera con el dt real del juego (variable: 144 Hz, 30 Hz, tirones): pasos fijos por dentro
+        do
+            local def = MenuScene.SCENES[1]
+            MenuScene.reset(1)
+            local sc = MenuScene.current()
+            local dts, n = { 1 / 144, 1 / 30, 1 / 60, 0.05, 1 / 90 }, 0
+            while not sc.reason and sc.t < MenuScene.SCENE_MAX + 5 do
+                n = n + 1
+                MenuScene.update(dts[n % #dts + 1])
+                if n % 900 == 0 then coroutine.yield() end
+            end
+            check('pasos fijos', sc.reason == 'meta', ('%s con dt variable: %s en %.1f s'):format(def.level, tostring(sc.reason), sc.t))
+        end
+        -- morir: reaparece y las vidas no se acaban
+        MenuScene.reset(1)
+        wait(1.0)
+        local sc = MenuScene.current()
+        local p = sc.st.player
+        p:die(nil, true)
+        local died = false
+        for _ = 1, 600 do MenuScene.update(DT); if p.dying then died = true end; if died and p.alive and not p.dying then break end end
+        check('muere', died and p.alive and not p.dying and p.lives == 99 and sc.st.stats.deaths == 1,
+              ('muere y reaparece (vidas %d, muertes %d)'):format(p.lives, sc.st.stats.deaths))
+        -- el iris entre escenas: se cierra sobre el monstruo, a oscuras se carga la siguiente y se abre
+        sc.reason = 'prueba'
+        wait(MenuScene.IRIS_OUT * 0.6)
+        shot('iris')
+        wait(MenuScene.IRIS_OUT * 0.4 + MenuScene.HOLD + MenuScene.IRIS_IN + 0.2)
+        check('iris', MenuScene.current() ~= sc and MenuScene.current().i == 1 % #MenuScene.SCENES + 1 and not MenuScene.fading(),
+              'el iris se cierra, pasa a la escena siguiente y se abre')
+    end
+end
+
 local function run()
+    if os.getenv('ONLY') == 'fondo' then
+        if not liveBackground() then print(fails == 0 and 'TODO OK' or ('FALLAN %d'):format(fails)); love.event.quit(fails == 0 and 0 or 1) end
+        return
+    end
     -- (PAD=1: todo el recorrido como con un MANDO — los iconos de mando —; si no, con el teclado)
     if os.getenv('PAD') then Input.lastDevice = 'gamepad' end
     -- ── 1. título ─────────────────────────────────────────────────────────
@@ -1430,165 +1649,7 @@ local function run()
     end
     for i = 1, Save.SLOTS do Save.delete(i) end
 
-    -- ── 5. el fondo vivo ─────────────────────────────────────────────────
-    gStateMachine:change('main_menu')
-    -- DETCHECK2=i: la escena i sin dibujar y dibujando tras cada paso: el primer paso en que difieren y qué entidad
-    if os.getenv('DETCHECK2') then
-        local i = tonumber(os.getenv('DETCHECK2'))
-        local function snap(sc)
-            local o = { ('p %.3f %.3f'):format(sc.st.player.x, sc.st.player.y) }
-            for k, e in ipairs(sc.st.enemies) do o[#o + 1] = ('%d %s %.3f %.3f %s %s'):format(k, e.def.name, e.x, e.y, tostring(e.state), tostring(e.alive)) end
-            return o
-        end
-        local runs = {}
-        for k = 1, 2 do
-            MenuScene.reset(i)
-            local sc = MenuScene.current()
-            runs[k] = {}
-            for n = 1, 60 * 60 do
-                MenuScene.update(DT)
-                if k == 2 then
-                    local part = os.getenv('PART')
-                    love.graphics.setCanvas(love.graphics.newCanvas(8, 8))
-                    if part == 'enemies' then for _, e in ipairs(sc.st.enemies) do if e.alive then e:render(sc.st.camX, sc.st.camY) end end
-                    elseif part == 'level' then sc.st.level:render(sc.st.camX, sc.st.camY); sc.st.level:renderFoliage(sc.st.camX, sc.st.camY); sc.st.level:renderFoliageBack(sc.st.camX, sc.st.camY)
-                    elseif part == 'player' then sc.st.player:render(sc.st.camX, sc.st.camY)
-                    else MenuScene.draw() end
-                    love.graphics.setCanvas()
-                end
-                runs[k][n] = snap(sc)
-                if n % 300 == 0 then coroutine.yield() end
-            end
-        end
-        for n = 1, #runs[1] do
-            local a, b = runs[1][n], runs[2][n]
-            for j = 1, math.max(#a, #b) do
-                if a[j] ~= b[j] then print(('   difiere en el paso %d: %s  /  %s'):format(n, tostring(a[j]), tostring(b[j]))); love.event.quit(0); return end
-            end
-        end
-        print('   iguales')
-        love.event.quit(0)
-        return
-    end
-    -- FINDSEED=n: para cada nivel de LEVELS (o de SCENES) prueba las semillas 1..n y dice con cuáles llega a la meta
-    if os.getenv('FINDSEED') then
-        for i, def in ipairs(MenuScene.SCENES) do
-            local found = {}
-            for seed = 1, tonumber(os.getenv('FINDSEED')) do
-                def.seed = seed
-                MenuScene.reset(i)
-                local sc = MenuScene.current()
-                local n = 0
-                while not sc.reason and n < (MenuScene.SCENE_MAX + 5) * 60 do
-                    MenuScene.update(DT); n = n + 1
-                    if n % 900 == 0 then coroutine.yield() end
-                end
-                if sc.reason == 'meta' then found[#found + 1] = ('%d (%.0f s, %d muertes)'):format(seed, sc.t, sc.st.stats.deaths) end
-            end
-            print(('   %-22s llega con: %s'):format(def.level, #found > 0 and table.concat(found, ', ') or 'ninguna'))
-        end
-        love.event.quit(0)
-        return
-    end
-    if os.getenv('SCENES') ~= '0' then
-        local json = require 'libs/json'
-        for i, def in ipairs(MenuScene.SCENES) do
-            -- (solo niveles de CARRERA: modo race, sin zonas de jefe ni de puntos)
-            local data = json.decode(love.filesystem.read(MenuScene.pathOf(def)))
-            local race = false
-            for _, m in ipairs(data.modes or {}) do if m == 'race' then race = true end end
-            local okData = race and not (data.bossZones and #data.bossZones > 0) and not (data.pointAreas and #data.pointAreas > 0)
-            if os.getenv('SEED') then def.seed = tonumber(os.getenv('SEED')) end
-            MenuScene.reset(i)
-            local sc = MenuScene.current()
-            local ok, err = pcall(wait, 1.5)
-            if not ok then check('escena ' .. i, false, def.level .. ': ' .. tostring(err)) break end
-            shot('scene_' .. i)
-            if os.getenv('MENUDBG') and sc.nav then
-                local BotNav = require 'src/ai/BotNav'
-                local p = sc.st.player
-                local from = BotNav.nodeAt(sc.nav, p.x, p.y, p:getOuterBounds().h)
-                local goals = sc.bot.goalFn()
-                local path = from and BotNav.path(sc.nav, from, goals)
-                local ng = 0; for _ in pairs(goals or {}) do ng = ng + 1 end
-                -- (lo que se alcanza por el grafo desde la salida: ¿llega a la meta?, ¿hasta qué columna?)
-                local sx = sc.st.level.playerStart[1]
-                local seen, q, maxc, reach = {}, {}, 0, false
-                for id, nd in pairs(sc.nav.nodes) do if math.abs(nd.c - sx) <= 2 then seen[id] = true; q[#q + 1] = id end end
-                while #q > 0 do
-                    local u = table.remove(q)
-                    local nd = sc.nav.nodes[u]
-                    if nd and nd.c > maxc then maxc = nd.c end
-                    if goals and goals[u] then reach = true end
-                    for _, e in ipairs(sc.nav.edges[u] or {}) do if not seen[e.to] then seen[e.to] = true; q[#q + 1] = e.to end end
-                end
-                print(('   %s: desde %s, %d metas, camino %s; por el grafo desde la salida: meta %s, hasta la columna %d'):format(def.level, tostring(from), ng, path and #path or 'NO', tostring(reach), maxc))
-                local die = p.die
-                p.die = function(self, ...) if not self.dying then print(('     muere en %d,%d t=%.1f'):format(math.floor(self.x / TILE_PX) + 1, math.floor(self.y / TILE_PX) + 1, sc.t)); 
-                    local lv, c0, r0 = sc.st.level, math.floor(self.x / TILE_PX) + 1, math.floor(self.y / TILE_PX) + 1
-                    for r = r0 - 4, r0 + 2 do local row = {} for c = c0 - 8, c0 + 8 do local d = lv:getDef(c, r); row[#row + 1] = (c == c0 and r == r0) and '@' or (d.collision == 'solid' and '#' or ((lv:hasSpikeCellInBox((c-1)*TILE_PX+1,(r-1)*TILE_PX+1,TILE_PX-2,TILE_PX-2)) and '^' or (d.trigger and 'T' or '.'))) end print('       ' .. table.concat(row)) end
-                    local near, nd = nil, 1e9
-                    for _, e in ipairs(lv.liveEntities or {}) do local d = math.abs(e.x - self.x) + math.abs(e.y - self.y); if e.alive and d < nd then near, nd = e, d end end
-                    if near then print(('       cerca: %s a %d,%d px (%s), jugador vy %d suelo %s'):format(near.def.name, near.x - self.x, near.y - self.y, tostring(near.state), self.vy, tostring(self.onGround))) end
-                    print('       modo ' .. tostring(sc.bot.mode) .. ' edge ' .. tostring(sc.bot.edge and (sc.bot.edge.walk and 'walk' or 'seq')))
-                end; return die(self, ...) end
-            end
-            -- (sin dibujar, a pasos de 1/60 s, hasta que la escena acaba)
-            local n = 0
-            while MenuScene.current() == sc and not sc.reason and n < (MenuScene.SCENE_MAX + 5) * 60 do
-                MenuScene.update(DT); n = n + 1
-                if n % 600 == 0 then coroutine.yield() end
-            end
-            local secs = sc.t
-            if os.getenv('MENUDBG') then shot('scene_' .. i .. '_fin') end
-            if os.getenv('MENUDBG') and sc.bot then
-                local self, lv = sc.st.player, sc.st.level
-                local c0, r0 = math.floor(self.x / TILE_PX) + 1, math.floor(self.y / TILE_PX) + 1
-                for r = r0 - 5, r0 + 3 do local row = {} for c = c0 - 10, c0 + 10 do local d = lv:getDef(c, r); local id = r * 4096 + c
-                    row[#row + 1] = (c == c0 and r == r0) and '@' or (d.collision == 'solid' and '#' or (d.trigger == 'finish' and 'F' or (sc.nav.nodes[id] and 'n' or '.'))) end print('       ' .. table.concat(row)) end
-                local b = sc.bot
-                print(('       modo %s kind %s camino %s noPath %.1f wander %s onGround %s'):format(tostring(b.mode), tostring(b.kind), b.path and #b.path or 'nil', b.noPathT or 0, tostring(b.wander), tostring(self.onGround)))
-            end
-            local want = os.getenv('LEVELS') and true or sc.reason == 'meta'
-            local fin = 0
-            for r = 1, sc.st.level.tileH do for c = 1, sc.st.level.tileW do if sc.st.level:getDef(c, r).trigger == 'finish' then fin = c end end end
-            okData = okData and sc.nav ~= nil and not sc.nav.stale          -- (su grafo, al día con el nivel)
-            check('escena ' .. i, okData and want and sc.bot ~= nil,
-                  ('%-22s %s en %5.1f s, %d muertes, llega a la casilla %d de %d (meta en %d)%s'):format(def.level, tostring(sc.reason), secs, sc.st.stats.deaths,
-                  math.floor((sc.maxX or 0) / TILE_PX) + 1, sc.st.level.tileW, fin,
-                  okData and '' or ' (NO es un nivel de carrera, o su grafo falta o está desactualizado)'))
-        end
-        -- la MISMA carrera con el dt real del juego (variable: 144 Hz, 30 Hz, tirones): pasos fijos por dentro
-        do
-            local def = MenuScene.SCENES[1]
-            MenuScene.reset(1)
-            local sc = MenuScene.current()
-            local dts, n = { 1 / 144, 1 / 30, 1 / 60, 0.05, 1 / 90 }, 0
-            while not sc.reason and sc.t < MenuScene.SCENE_MAX + 5 do
-                n = n + 1
-                MenuScene.update(dts[n % #dts + 1])
-                if n % 900 == 0 then coroutine.yield() end
-            end
-            check('pasos fijos', sc.reason == 'meta', ('%s con dt variable: %s en %.1f s'):format(def.level, tostring(sc.reason), sc.t))
-        end
-        -- morir: reaparece y las vidas no se acaban
-        MenuScene.reset(1)
-        wait(1.0)
-        local sc = MenuScene.current()
-        local p = sc.st.player
-        p:die(nil, true)
-        local died = false
-        for _ = 1, 600 do MenuScene.update(DT); if p.dying then died = true end; if died and p.alive and not p.dying then break end end
-        check('muere', died and p.alive and not p.dying and p.lives == 99 and sc.st.stats.deaths == 1,
-              ('muere y reaparece (vidas %d, muertes %d)'):format(p.lives, sc.st.stats.deaths))
-        -- el iris entre escenas: se cierra sobre el monstruo, a oscuras se carga la siguiente y se abre
-        sc.reason = 'prueba'
-        wait(MenuScene.IRIS_OUT * 0.6)
-        shot('iris')
-        wait(MenuScene.IRIS_OUT * 0.4 + MenuScene.HOLD + MenuScene.IRIS_IN + 0.2)
-        check('iris', MenuScene.current() ~= sc and MenuScene.current().i == 1 % #MenuScene.SCENES + 1 and not MenuScene.fading(),
-              'el iris se cierra, pasa a la escena siguiente y se abre')
-    end
+    if liveBackground() then return end
 
     -- ── 6. anchos ────────────────────────────────────────────────────────
     gStateMachine:change('main_menu')
@@ -1666,7 +1727,7 @@ function love.load(a)
     -- LEVELS=a,b,c: probar otros niveles como escenas (para elegirlas)
     if os.getenv('LEVELS') then
         MenuScene.SCENES = {}
-        for lv in os.getenv('LEVELS'):gmatch('[^,]+') do MenuScene.SCENES[#MenuScene.SCENES + 1] = { level = lv } end
+        for lv in os.getenv('LEVELS'):gmatch('[^,]+') do MenuScene.SCENES[#MenuScene.SCENES + 1] = { level = lv, flappy = os.getenv('FROM') and true or nil } end
     end
     MenuScene.reset(1)
     co = coroutine.create(run)
