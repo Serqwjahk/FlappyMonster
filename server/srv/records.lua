@@ -113,7 +113,7 @@ S.on("join_daily", function(msg, client, player)
     local roomId = S.newRoomId()
     local room = { id = roomId, name = Lang('srv.daily_room', { date = date }), isPublic = false, password = '',
                    maxPlayers = 1, playerIds = { player.id }, adminId = player.id, state = "WAITING",
-                   bannedNames = {}, bannedIPs = {}, sim = nil, mode = 'race', level = dl.path, daily = date, solo = true }
+                   bannedNames = {}, bannedIPs = {}, sim = nil, game = 'adventure', mode = 'race', level = dl.path, daily = date, solo = true }
     rooms[roomId] = room
     player.roomId, player.isReady, player.color = roomId, false, PLAYER_COLORS[1]
     S.log("Desafío del día en solitario (" .. date .. ", " .. dl.path .. ") de " .. player.name)
@@ -131,10 +131,10 @@ function S.makeDaily(room)
 end
 
 -- ¿Sale esta sala en la lista pedida? (las del club, solo las de hoy; las normales, sin desafío; las de un jugador, nunca)
-function S.roomListed(room, daily)
+function S.roomListed(room, daily, game)
     if room.solo then return false end
     if daily then return room.daily == today() end
-    return room.daily == nil
+    return room.daily == nil and room.game == (game == 'flappy' and 'flappy' or 'adventure')
 end
 
 

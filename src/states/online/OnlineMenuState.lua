@@ -1,7 +1,7 @@
 -- src/states/online/OnlineMenuState.lua
--- El MENÚ ONLINE (el usuario, 2026-11-03): tras entrar con el nombre, tres opciones — SALAS (la lista de salas, el hub),
+-- El MENÚ ONLINE de AVENTURA (el usuario, 2026-11-03): tras elegir el juego (OnlineGameState), tres opciones — SALAS (la lista de salas, el hub),
 -- DESAFÍO DEL DÍA (su menú: en solitario o el club del día, OnlineDailyState) y RÉCORDS (OnlineRecordsState).
--- ATRÁS cierra la conexión y vuelve al nombre. Como las demás pantallas de menú (docs/architecture/menus.md): rótulo,
+-- ATRÁS vuelve a elegir el juego. Como las demás pantallas de menú (docs/architecture/menus.md): rótulo,
 -- botones de colores que entran escalonados (MenuList, MenuAnim) y la descripción del elegido abajo.
 local BaseState     = require 'src/core/BaseState'
 local MenuScene     = require 'src/ui/menu/MenuScene'
@@ -21,7 +21,6 @@ function OnlineMenuState:enter(args)
         { text = 'onlinemenu.daily',   color = 'orange', desc = 'onlinemenu.desc_daily',   go = go('online_daily') },
         { text = 'onlinemenu.records', color = 'yellow', desc = 'onlinemenu.desc_records', go = go('online_records') },
     } })
-    -- (volver a la partida tras un corte: el login trae aquí y el servidor manda la sala en marcha → la sala → la partida)
     NC:on("room_update", function(data) gStateMachine:change('online_room', { room = data }) end)
     NC:on("room_error", function(data) Notify.toast(L.fromServer(type(data) == 'table' and data or {}, 'hub.error'), 'error') end)
     NC:on("connection_lost", function(data)
@@ -37,8 +36,7 @@ end
 function OnlineMenuState:_back()
     if self.anim:busy() then return end
     Sound.play('select', 0.85)
-    NC:disconnect()
-    self.anim:leave(function() gStateMachine:change('online_login') end, 5)
+    self.anim:leave(function() gStateMachine:change('online_game', { selected = 2 }) end, 5)
 end
 
 function OnlineMenuState:update(dt)

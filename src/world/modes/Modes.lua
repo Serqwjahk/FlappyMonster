@@ -10,11 +10,12 @@
 
 local ModeTypes = require 'src/world/modes/ModeTypes'
 
-local TYPES = { 'hunt', 'race', 'koth' }
+local TYPES = { 'hunt', 'race', 'koth', 'flight' }
 
 for _, id in ipairs(TYPES) do
     ModeTypes.register(require('src/world/modes/' .. id))
 end
 
 ModeTypes.DEFAULT = 'hunt'
+ModeTypes.DEFAULTS = { adventure = 'hunt', flappy = 'flight' }       -- (el de una sala recién creada, por juego)
 return ModeTypes

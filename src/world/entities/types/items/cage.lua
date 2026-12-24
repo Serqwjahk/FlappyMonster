@@ -103,10 +103,11 @@ function Cage:canBeStomped() return false end
 function Cage:isGhost() return true end            -- (no se toca: ni daña ni se recoge)
 
 Cage.ownChargeOnly = true                              -- (cuenta la carga recogida en la etapa, no la CARGA PLENA)
-function Cage:onSpecialHit(power)
+function Cage:onSpecialHit(power, pa)
     if self.state ~= 'closed' then return false end
     if power >= (self.props.minCharge or 1) then
         self.state, self.rescuedNow, self.flyT = 'open', true, 0
+        self.openedBy = pa                             -- (en línea, los puntos son de quien la abre: modes/flight.lua)
         Sound.play('oneUp')
         Entity.emitFx('collect', self.x, self.y)
     else

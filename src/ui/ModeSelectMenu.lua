@@ -1,6 +1,7 @@
 -- src/ui/ModeSelectMenu.lua
 -- Menú "MODO DE JUEGO" del lobby de la sala (solo el host).
---   * Arriba, una pestaña por modo (src/world/modes/Modes.lua).
+--   * Arriba, una pestaña por modo (src/world/modes/Modes.lua). En una sala FLAPPY, que solo tiene un modo, una por ZONA de
+--     la campaña (src/flappy/Zones.lua), con sus etapas en orden: así se elige la etapa.
 --   * Debajo, el objetivo del modo elegido.
 --   * Tarjetas con miniatura de los niveles que admite ese modo; flechas si
 --     hay más de las que caben.
@@ -17,6 +18,7 @@ local MenuButton = require 'src/ui/menu/MenuButton'
 local MenuKit    = require 'src/ui/menu/MenuKit'
 local PixelFont  = require 'src/ui/PixelFont'
 local OnlineUnlocks = require 'src/story/OnlineUnlocks'
+local Zones = require 'src/flappy/Zones'
 
 local ModeSelectMenu = {}
 ModeSelectMenu.__index = ModeSelectMenu
@@ -55,12 +57,13 @@ local function cardsX()
     return math.floor(WINDOW_W / 2 - total / 2)
 end
 
-local function tabRects()
-    local n    = #Modes.list
-    local w    = math.min(420, math.floor((PW - 80 - (n - 1) * TAB_GAP) / n))
-    local x0   = math.floor(WINDOW_W / 2 - (n * w + (n - 1) * TAB_GAP) / 2)
+local function tabRects(tabs)
+    local n    = #tabs
+    local gap  = n > 4 and 12 or TAB_GAP
+    local w    = math.min(420, math.floor((PW - 80 - (n - 1) * gap) / n))
+    local x0   = math.floor(WINDOW_W / 2 - (n * w + (n - 1) * gap) / 2)
     local list = {}
-    for i = 1, n do list[i] = { x = x0 + (i - 1) * (w + TAB_GAP), y = TAB_Y, w = w, h = TAB_H } end
+    for i = 1, n do list[i] = { x = x0 + (i - 1) * (w + gap), y = TAB_Y, w = w, h = TAB_H } end
     return list
 end
 
@@ -205,7 +208,17 @@ function ModeSelectMenu.new(room, catalog)
     self.focus   = 'levels'
     self.t       = 0
     self.tab     = 1
-    for i, m in ipairs(Modes.list) do if m.id == self.room.mode then self.tab = i end end
+    -- (cada pestaña: { mode, zone? }; `zone` = solo las etapas de esa zona)
+    self.flappy = self.room.game == 'flappy'
+    self.tabs = {}
+    for _, m in ipairs(Modes.forGame(self.flappy and 'flappy' or 'adventure')) do
+        if self.flappy then for z = 1, Zones.count() do self.tabs[#self.tabs + 1] = { mode = m, zone = z } end
+        else self.tabs[#self.tabs + 1] = { mode = m } end
+    end
+    local inZone = self.flappy and Zones.find(OnlineUnlocks.idOf(self.room.level))
+    for i, t in ipairs(self.tabs) do
+        if t.mode.id == self.room.mode and (not t.zone or t.zone == inZone) then self.tab = i end
+    end
     self.tabAnim = self.tab
     self:_resetSelection()
     NC:send('get_levels', {})
@@ -230,9 +243,9 @@ ModeSelectMenu.drawPreview = drawPreview
 
 function ModeSelectMenu:setRoom(room) self.room = room or self.room end
 
-function ModeSelectMenu:mode() return Modes.list[self.tab] end
+function ModeSelectMenu:mode() return self.tabs[self.tab].mode end
 
--- ¿Con candado? (el anfitrión solo elige niveles que ya abrió en Aventura: src/story/OnlineUnlocks.lua; el que ya está
+-- ¿Con candado? (el anfitrión solo elige lo que ya abrió en Aventura o en la campaña Flappy: src/story/OnlineUnlocks.lua; el que ya está
 -- puesto en la sala sigue valiendo)
 function ModeSelectMenu:isLocked(l)
     if l.path == self.room.level then return false end
@@ -242,7 +255,7 @@ end
 -- Niveles del modo de la pestaña actual: los abiertos primero, los que llevan candado detrás
 -- (guardada mientras no cambie nada de lo que depende: se pide varias veces por fotograma)
 function ModeSelectMenu:levels()
-    local id, c = self:mode().id, self._levels
+    local id, c = self.tab, self._levels
     if c and c.id == id and c.catalog == self.catalog and c.room == self.room and c.path == self.room.level then return c.list end
     local open, locked = {}, {}
     for _, l in ipairs(self:_modeLevels()) do
@@ -255,6 +268,16 @@ function ModeSelectMenu:levels()
 end
 
 function ModeSelectMenu:_modeLevels()
+    local zone = self.tabs[self.tab].zone
+    if not zone then return self:_allLevels() end
+    -- las etapas de la zona, en su orden (las que el servidor ofrece: la del jefe, cuando se pueda jugar en línea)
+    local by, out = {}, {}
+    for _, l in ipairs(self:_allLevels()) do by[OnlineUnlocks.idOf(l.path) or ''] = l end
+    for _, n in ipairs(Zones.nodes(zone)) do out[#out + 1] = by[n.id] end
+    return out
+end
+
+function ModeSelectMenu:_allLevels()
     local id = self:mode().id
     if self.catalog then
         local out = {}
@@ -288,7 +311,7 @@ function ModeSelectMenu:_moveSel(d)
 end
 
 function ModeSelectMenu:_setTab(i)
-    local n = #Modes.list
+    local n = #self.tabs
     i = ((i - 1) % n) + 1
     if i == self.tab then return end
     self.tab = i
@@ -341,7 +364,7 @@ end
 -- Toque / clic. Devuelve 'close' si se cierra.
 function ModeSelectMenu:touch(x, y)
     fit()
-    for i, r in ipairs(tabRects()) do
+    for i, r in ipairs(tabRects(self.tabs)) do
         if inRect(x, y, r) then self.focus = 'tabs'; self:_setTab(i); return nil end
     end
     local list = self:levels()
@@ -389,6 +412,22 @@ local function arrow(x, y, w, h, dir, enabled)
     MenuKit.arrow(math.floor(x + w / 2) + (dir < 0 and 8 or -8), math.floor(y + (h - 4) / 2), 28, dir, enabled and 1 or 0.5, { 1, 1, 1 })
 end
 
+-- El nombre de una tarjeta: el del nivel; el de una etapa, su número (la zona ya está en el panel, y «Valle de los Pilares 2» no cabe)
+function ModeSelectMenu:_cardName(lvl)
+    if self.flappy then
+        local _, k = Zones.find(OnlineUnlocks.idOf(lvl.path))
+        if k then return L('msm.stage', { n = k }) end
+    end
+    return L.localName(lvl) or '?'
+end
+
+-- El título del panel de debajo de las pestañas: «ZONA 2: El Pantano» o «MODO: Carrera»
+function ModeSelectMenu:_tabTitle()
+    local t = self.tabs[self.tab]
+    if t.zone then return L('msm.zone', { n = t.zone, name = L('flappy.zone.' .. Zones.get(t.zone).id) }) end
+    return L('msm.mode', { name = t.mode.label })
+end
+
 function ModeSelectMenu:render()
     fit()
     local t    = self.t
@@ -401,16 +440,16 @@ function ModeSelectMenu:render()
     MenuKit.box('window', panelX(), PY + oy, PW, PH, appear)
 
     -- Título
-    local title = L('msm.title')
+    local title = L(self.flappy and 'msm.title_stage' or 'msm.title')
     PixelFont.shadow(title, math.floor((WINDOW_W - PixelFont.width(title, 6)) / 2), PY + 22 + oy, 6, appear, { 1, 0.86, 0.36 })
 
     -- Pestañas: un botón por modo, del color del modo el elegido
-    for i, r in ipairs(tabRects()) do
-        local m   = Modes.list[i]
+    for i, r in ipairs(tabRects(self.tabs)) do
+        local m, zone = self.tabs[i].mode, self.tabs[i].zone
         local on  = (i == self.tab)
         local foc = on and self.focus == 'tabs'
-        local iw, ih = PixelIcons.size(m.icon or '')
-        local label = m.label
+        local iw, ih = PixelIcons.size(zone and '' or m.icon or '')        -- (una zona: solo su número; su nombre, en el panel de debajo)
+        local label = zone and tostring(zone) or m.label
         local s = MenuButton.textScale(label, r.w - 40 - iw * 3, 4)
         local bob = foc and ((math.floor(t * 3) % 2 == 0) and -4 or 0) or 0
         MenuButton.draw(label, r.x, r.y + oy + bob + (on and 0 or 4), r.w, r.h - (on and 0 or 4), on and m.button or 'grey', foc,
@@ -423,7 +462,7 @@ function ModeSelectMenu:render()
     MenuKit.box('card', ix, INFO_Y + oy, INFO_W, INFO_H, appear)
     love.graphics.setColor(col[1], col[2], col[3], 0.9 * appear)
     love.graphics.rectangle('fill', ix + 8, INFO_Y + 8 + oy, 4, INFO_H - 16)
-    MenuKit.text(FONT_MED, fitText(FONT_MED, L('msm.mode', { name = mode.label }), INFO_W - 48), ix + 26, INFO_Y + 14 + oy, INFO_W, 'left',
+    MenuKit.text(FONT_MED, fitText(FONT_MED, self:_tabTitle(), INFO_W - 48), ix + 26, INFO_Y + 14 + oy, INFO_W, 'left',
                  { col[1] * 0.6 + 0.4, col[2] * 0.6 + 0.4, col[3] * 0.6 + 0.4 }, appear)
     love.graphics.setFont(FONT_SMALL)
     local _, lines = FONT_SMALL:getWrap(mode.tagline, INFO_W - 48)
@@ -472,13 +511,17 @@ function ModeSelectMenu:render()
             end
 
             -- Nombre y datos
-            MenuKit.text(FONT_MED, fitText(FONT_MED, L.localName(lvl) or '?', CARD_W - 32), x + 16, y + PREV_H + 40, CARD_W, 'left',
+            MenuKit.text(FONT_MED, fitText(FONT_MED, self:_cardName(lvl), CARD_W - 32), x + 16, y + PREV_H + 40, CARD_W, 'left',
                          sel and { 1, 1, 1 } or { 0.72, 0.76, 0.9 }, appear)
             local info = {}
-            if lvl.w and lvl.h then info[#info + 1] = lvl.w .. 'x' .. lvl.h end
-            if lvl.enemies then info[#info + 1] = L(lvl.enemies == 1 and 'msm.monster' or 'msm.monsters', { n = lvl.enemies }) end
-            if (lvl.finish or 0) > 0 and Modes.usesTrigger(mode, 'finish') then info[#info + 1] = L('msm.finish') end
-            MenuKit.text(FONT_SMALL, fitText(FONT_SMALL, locked and L('msm.locked') or table.concat(info, ' · '), CARD_W - 32),
+            if self.flappy then
+                if lvl.cages then info[1] = L(lvl.cages == 1 and 'msm.cage' or 'msm.cages', { n = lvl.cages }) end
+            else
+                if lvl.w and lvl.h then info[#info + 1] = lvl.w .. 'x' .. lvl.h end
+                if lvl.enemies then info[#info + 1] = L(lvl.enemies == 1 and 'msm.monster' or 'msm.monsters', { n = lvl.enemies }) end
+                if (lvl.finish or 0) > 0 and Modes.usesTrigger(mode, 'finish') then info[#info + 1] = L('msm.finish') end
+            end
+            MenuKit.text(FONT_SMALL, fitText(FONT_SMALL, locked and L(self.flappy and 'msm.locked_stage' or 'msm.locked') or table.concat(info, ' · '), CARD_W - 32),
                          x + 16, y + PREV_H + 70, CARD_W, 'left', locked and { 1, 0.78, 0.4 } or { 0.6, 0.66, 0.85 }, appear)
 
             -- Nivel en uso
@@ -505,7 +548,9 @@ function ModeSelectMenu:render()
     end
 
     -- Ayuda
-    MenuKit.hint(self.focus == 'tabs' and L('msm.hint_tabs') or L('msm.hint_levels'))
+    local tabs = self.focus == 'tabs'
+    if self.flappy then MenuKit.hint(L(tabs and 'msm.hint_zones' or 'msm.hint_stages'))
+    else MenuKit.hint(L(tabs and 'msm.hint_tabs' or 'msm.hint_levels')) end
     love.graphics.setColor(1, 1, 1, 1)
 end
 

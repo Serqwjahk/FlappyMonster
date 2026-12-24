@@ -42,7 +42,11 @@ function FlappySave.load(i)
 end
 
 function FlappySave.write(i, d) return SaveFile.write(FlappySave.file(i), d) end
-function FlappySave.delete(i) SaveFile.remove(FlappySave.file(i)) end
+function FlappySave.delete(i)
+    local d = FlappySave.load(i)
+    if d then require('src/story/OnlineUnlocks').note({}, { d }) end      -- (lo que abrió sigue abierto en línea)
+    SaveFile.remove(FlappySave.file(i))
+end
 function FlappySave.modtime(i) return SaveFile.modtime(FlappySave.file(i)) end
 
 return FlappySave

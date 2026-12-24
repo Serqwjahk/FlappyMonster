@@ -37,7 +37,7 @@ end
 -- (cada ficha se guarda con la fecha de su archivo: al re-escanear solo se cargan los niveles nuevos o cambiados —
 -- antes, cada 10 s, Level.new + miniatura de TODOS, en el hilo de las partidas: tirones en todas las salas)
 local infoByFile = {}
-S.levelCatalogMsg = nil              -- (la lista para `level_catalog`, hecha una vez por escaneo)
+S.levelCatalogMsg = {}               -- ([juego] = la lista para `level_catalog`, hecha una vez por escaneo)
 local function scanLevels(force)
     local now = love.timer.getTime()
     if levelCache and not force and now - levelCacheT < 10 then return levelCache end
@@ -55,12 +55,12 @@ local function scanLevels(force)
                 if not info then S.log('Nivel invalido ' .. path .. ': ' .. tostring(err)) end
                 c = { mod = mod, info = info }
                 infoByFile[f] = c
-                S.levelCatalogMsg = nil
+                S.levelCatalogMsg = {}
             end
             if c.info then list[#list+1] = c.info end
         end
     end
-    if levelCache and #list ~= #levelCache then S.levelCatalogMsg = nil end
+    if levelCache and #list ~= #levelCache then S.levelCatalogMsg = {} end
     levelCache, levelCacheT = list, now
     return list
 end
@@ -78,6 +78,7 @@ end
 -- ¿Puede este jugador ELEGIR ese nivel como anfitrión? Solo los que ya abrió (`hello.unlocked`: src/story/OnlineUnlocks.lua;
 -- sin lista, todos). A los invitados no se les mira, y el desafío del día no pasa por aquí.
 local OnlineUnlocks = require 'src/story/OnlineUnlocks'
+local Zones = require 'src/flappy/Zones'
 local function canPick(player, info)
     return OnlineUnlocks.isOpen(OnlineUnlocks.idOf(info.path), player and player.unlocked)
 end
@@ -98,6 +99,15 @@ local function ensureRoomLevel(room)
     local cands = hostLevels(room, room.mode)
     room.level = nil
     for _, c in ipairs(cands) do if c.path == DEFAULT_LEVEL then room.level = c.path end end
+    -- (una sala Flappy: la primera etapa de la campaña que tenga abierta, no la primera por orden alfabético)
+    if room.game == 'flappy' then
+        local best
+        for _, c in ipairs(cands) do
+            local z, k = Zones.find(OnlineUnlocks.idOf(c.path))
+            local n = z and z * 100 + k
+            if n and (not best or n < best) then best, room.level = n, c.path end
+        end
+    end
     room.level = room.level or (cands[1] and cands[1].path)
 end
 

@@ -166,8 +166,15 @@ at 1280 / 960 / 1600 (`<save>/menu_*.png`). `story_flow` waits while a cartridge
 
 ## Online screens
 
-**Flow (2026-11-03, the user's design):** login → the ONLINE MENU (`OnlineMenuState`: ROOMS · DAILY CHALLENGE · RECORDS;
-back = disconnect, to the login) → ROOMS = the room list (`OnlineHubState`, its BACK returns to the menu still connected) ·
+**First, the game (0.6.54, [flappy-online](../design/flappy-online.md)):** login → FLAPPY or ADVENTURE (`OnlineGameState`; back =
+disconnect, to the login). ADVENTURE opens the online menu below. FLAPPY goes straight to its own room list
+(`OnlineHubState` with `{ game = 'flappy' }`): its daily challenge and records come with step 5, and until then a menu with one option
+would be one press for nothing. A Flappy room shows PICK STAGE instead of GAME MODE: the same window (`ModeSelectMenu`) with
+one tab per zone (its number; the name is in the panel below) and the zone's stages in order, named "Stage 1…3" because
+"Valley of the Pillars 2" did not fit and lost its number.
+
+**Flow (2026-11-03, the user's design):** ADVENTURE → the ONLINE MENU (`OnlineMenuState`: ROOMS · DAILY CHALLENGE · RECORDS;
+back = to the game choice) → ROOMS = the room list (`OnlineHubState`, its BACK returns to the menu still connected) ·
 DAILY CHALLENGE = its own menu (`OnlineDailyState`, below) · RECORDS = `OnlineRecordsState` (back to the menu). The room
 list keeps its three buttons (create, refresh, back); the user rejected putting daily and records there ("no queda bien").
 

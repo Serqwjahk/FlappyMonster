@@ -246,7 +246,7 @@ function OnlineAdventureState:_renderModeHUD()
     local md = self.modeHud or {}
     local objective = (mode.objective or mode.label):upper()
     local line, urgent, big
-    if mode.hudLine then line, urgent, big = mode.hudLine(md) end
+    if mode.hudLine then line, urgent, big = mode.hudLine(md, nil, self.myIdx) end
     line = line and line:upper() or nil
     -- Destello cuando cambia el estado (muere un monstruo, empieza la cuenta atrás...)
     if line ~= self.hudLinePrev then

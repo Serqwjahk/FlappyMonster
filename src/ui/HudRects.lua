@@ -10,6 +10,7 @@
 --   HudRects.place(name, x, y, w, h)      lo apunta donde se pide o, si pisaría algo, más ABAJO (justo bajo lo que
 --                                         pisaba); devuelve x, y donde quedó
 --   HudRects.centerSpan([gap])            ancho libre centrado entre lo de la izquierda y lo de la derecha
+--   HudRects.covers(x, y, w, h)           ¿pisa algo de lo apuntado? (los bocadillos de ayuda van debajo del HUD)
 --   HudRects.list()                       { { name, x, y, w, h }, ... } (las pruebas)
 --   HudRects.overlaps()                   lo que se pisa o se sale en este fotograma (las pruebas)
 local HudRects = {}
@@ -76,6 +77,9 @@ function HudRects.centerSpan(gap)
     end
     return math.max(0, 2 * half)
 end
+
+-- ¿Ese rectángulo pisa algo del HUD? (lo apuntado en el último fotograma: para lo que se dibuja ANTES que él)
+function HudRects.covers(x, y, w, h) return hits(x, y, w, h) ~= nil end
 
 function HudRects.list() return list end
 

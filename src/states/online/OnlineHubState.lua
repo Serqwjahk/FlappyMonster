@@ -3,6 +3,8 @@
 -- Con `{ daily = true }` es el CLUB DEL DÍA (el desafío del día con amigos): la misma pantalla con SU lista
 -- (get_rooms { daily = true }: solo salas del desafío de hoy, que no salen en la normal) y sus salas se crean
 -- con el nivel del día (create_room { daily = true }); VOLVER va al menú del desafío (OnlineDailyState).
+-- Con `{ game = 'flappy' }`, las salas FLAPPY (cada juego tiene su lista; una sala es de un juego para siempre): las crea
+-- con ese juego y VOLVER va a elegir el juego (OnlineGameState).
 -- Toda la navegación con flechas/gamepad — sin atajos de teclado directos.
 
 local BaseState      = require 'src/core/BaseState'
@@ -42,7 +44,8 @@ local LIST_BTNS   = { 'hub.create', 'hub.refresh', 'common.back' }   -- claves d
 function OnlineHubState:enter(args)
     Sound.playMusic('menus')      -- (si ya sonaba, sigue sin cortarse)
     self.daily        = (args and args.daily) == true
-    NC.lobby          = { 'online_hub', { daily = self.daily } }   -- (al salir de una sala se vuelve aquí: NC:toLobby)
+    self.game         = (args and args.game == 'flappy' and not self.daily) and 'flappy' or 'adventure'
+    NC.lobby          = { 'online_hub', { daily = self.daily, game = self.game } }   -- (al salir de una sala se vuelve aquí: NC:toLobby)
     self.sub          = SUB_LIST
     self.anim, self.winAnim, self.t = MenuAnim.new(), MenuAnim.new(), 0
     self.roomList     = {}
@@ -70,7 +73,7 @@ function OnlineHubState:enter(args)
     self.waitTimer    = 0
 
     self:_setupHandlers()
-    NC:send("get_rooms", { daily = self.daily })
+    NC:send("get_rooms", { daily = self.daily, game = self.game })
 end
 
 function OnlineHubState:_setupHandlers()
@@ -112,6 +115,7 @@ end
 function OnlineHubState:_leave()
     if self.anim:busy() then return end
     if self.daily then self.anim:leave(function() gStateMachine:change('online_daily', { selected = 2 }) end); return end
+    if self.game == 'flappy' then self.anim:leave(function() gStateMachine:change('online_game') end); return end
     self.anim:leave(function() gStateMachine:change('online_menu') end)
 end
 
@@ -206,7 +210,7 @@ function OnlineHubState:update(dt)
     if self.sub == SUB_LIST then
         self.refreshTimer = self.refreshTimer + dt
         if self.refreshTimer >= 5 then
-            self.refreshTimer = 0; NC:send("get_rooms", { daily = self.daily })
+            self.refreshTimer = 0; NC:send("get_rooms", { daily = self.daily, game = self.game })
         end
     else
         self.refreshTimer = 0
@@ -379,6 +383,7 @@ function OnlineHubState:_createNext()
     elseif step == STEP_MAX then
         self.createData.maxPlayers = self.maxValue
         self.createData.daily = self.daily or nil       -- (club del día: el servidor le pone el nivel de hoy)
+        self.createData.game = self.game
         NC:send("create_room", self.createData)
         self:_resetCreate()
         self:_setSub(SUB_WAITING); self.waitTimer = 0
@@ -497,7 +502,8 @@ end
 function OnlineHubState:_renderList()
     local A = self.anim
     local Ly = self:_layout()
-    MenuKit.title(L(self.daily and 'hub.daily_title' or 'hub.title'), self.daily and 'orange' or 'purple', A, 1)
+    local flappy = self.game == 'flappy'
+    MenuKit.title(L(self.daily and 'hub.daily_title' or flappy and 'hub.flappy_title' or 'hub.title'), self.daily and 'orange' or flappy and 'yellow' or 'purple', A, 1)
     local focusRooms = self.sub == SUB_LIST and self.listFocus == 'rooms'
 
     -- La lista de salas
@@ -719,7 +725,7 @@ function OnlineHubState:_listButton(i)
     if i == BTN_CREATE then
         self:_resetCreate(); self:_setSub(SUB_CREATE)
     elseif i == BTN_REFRESH then
-        NC:send("get_rooms", { daily = self.daily })
+        NC:send("get_rooms", { daily = self.daily, game = self.game })
     elseif i == BTN_BACK then
         self:_leave()
     end

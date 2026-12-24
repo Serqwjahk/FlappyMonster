@@ -78,6 +78,7 @@ function FlappyRun.complete(id, result)
     local last = Zones.nodes(Zones.count())
     if last[#last] and last[#last].id == id then require('src/flappy/Campaign').finished() end
     FlappyRun.save()
+    require('src/story/OnlineUnlocks').note({}, { d })        -- (la etapa que abre también se puede elegir en línea)
     return out
 end
 

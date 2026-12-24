@@ -1,9 +1,9 @@
 -- tools/tests/online_flappy — FLAPPY EN LÍNEA (docs/design/flappy-online.md, paso 1: la base de red), sin humano.
 -- Un cliente REAL (OnlineAdventureState) y BOTS clientes de verdad con su propia predicción (Predictor), todos volando la
--- etapa con el piloto (src/ai/FlappyPilot.lua) contra un servidor LOCAL (FM_TEST_FLAPPY=1: deja elegir etapas Flappy).
---   tools/tests/run.sh online_flappy FM_TEST_FLAPPY=1 LEVEL=tools/tests/online_flappy/corto.json BOTS=1
+-- etapa con el piloto (src/ai/FlappyPilot.lua) contra un servidor LOCAL, en una sala Flappy (modo «Vuelo limpio»).
+--   tools/tests/run.sh online_flappy LEVEL=tools/tests/online_flappy/corto.json BOTS=1
 -- BOTS=n (1..7; con más de 3, FM_TEST_CONN=8: el servidor deja 4 conexiones por equipo) · LAG=ms LOSS=% (red mala para todos) · SECS=límite · ERR=px corrección máxima permitida volando
--- WANT=charge,burst,copies,gas,finish: qué tiene que haber pasado · CASE=estado: solo lo que no necesita servidor
+-- WANT=charge,burst,copies,gas,finish,results,cage: qué tiene que haber pasado · CASE=estado: solo lo que no necesita servidor
 -- LOG=1: cada corrección de más de 2 px con lo que pasaba
 io.stdout:setvbuf("no")
 love.filesystem.setSymlinksEnabled(true)
@@ -67,6 +67,88 @@ local function caseEstado()
     check(P.packOwnState(d)[52] == nil, 'aventura', 'el estado de Aventura no crece')
 end
 
+-- ── Las REGLAS de «Vuelo limpio» (src/world/modes/flight.lua), sin servidor: puntos, clasificación, fin de la ronda ──
+local function caseReglas()
+    local M = require 'src/world/modes/Modes'
+    local F = M.get('flight')
+    if not F then return check(false, 'modo', 'no existe el modo flight') end
+    local function match(n, cages)
+        local m = { players = {}, enemies = {}, time = 0, data = {}, evs = {} }
+        m.event = function(ev) m.evs[#m.evs + 1] = ev end
+        for i = 1, n do m.players['p' .. i] = { id = 'p' .. i, idx = i, score = 0, pa = { hp = 3, hpMax = 3, lives = 3 } } end
+        for i = 1, cages or 0 do m.enemies[i] = { def = { name = 'cage' }, state = 'closed', x = 0, y = 0 } end
+        F.start(m)
+        return m, m.players.p1, m.players.p2, m.players.p3
+    end
+    local function step(m, dt) m.time = m.time + (dt or 1 / 60); return F.tick(m, dt or 1 / 60) end
+    local function hit(m, ps) ps.pa.hp = ps.pa.hp - 1; step(m) end
+    local function dieOnce(m, ps) ps.pa.hp, ps.pa.dying = 0, true; step(m); step(m); ps.pa.dying, ps.pa.hp = false, 3; step(m) end
+    local function goal(m, ps) F.onTrigger(m, ps, 'finish') end
+    local function entries(m)
+        local l = {}
+        for _, id in ipairs({ 'p1', 'p2', 'p3' }) do
+            local ps = m.players[id]
+            if ps then l[#l + 1] = { id = id, score = ps.score, finished = ps.finished or false, hits = ps.hits, cages = ps.cages, order = ps.idx } end
+        end
+        local note, tie = F.rank(m, l)
+        local w = ''
+        for _, e in ipairs(l) do if e.winner then w = w .. e.id end end
+        return l, w, tie, note
+    end
+    -- el vuelo limpio: 500, -75 por golpe, -150 por vida, nunca menos de 0; se da en la meta y una sola vez
+    local m, a, b, c = match(3)
+    hit(m, a); hit(m, a)
+    check(a.score == 0 and a.hits == 2, 'limpio_en_meta', ('antes de la meta %d puntos, %d golpes'):format(a.score, a.hits or -1))
+    goal(m, a); goal(m, a)
+    check(a.score == 350 and a.finished and a.isSpectator, 'limpio_golpes', 'dos golpes: ' .. a.score .. ' (350)')
+    dieOnce(m, b); goal(m, b)
+    check(b.score == 350 and (b.hits or 0) == 0, 'limpio_vida', 'una vida: ' .. b.score .. ' (350); el golpe que mata no se cuenta dos veces')
+    dieOnce(m, c); dieOnce(m, c); hit(m, c); hit(m, c); hit(m, c); goal(m, c)
+    check(c.score == 0, 'limpio_cero', 'nunca menos de 0: ' .. c.score)
+    -- un golpe en el mismo paso en que se llega cuenta
+    m, a = match(1); a.pa.hp = 2; goal(m, a)
+    check(a.score == 425, 'limpio_ultimo', 'golpe y meta en el mismo paso: ' .. a.score .. ' (425)')
+    -- la jaula: 200 a quien la abre, una vez
+    m, a, b = match(2, 1)
+    m.enemies[1].state, m.enemies[1].openedBy = 'open', b.pa
+    step(m); step(m)
+    check(b.score == 200 and b.cages == 1 and a.score == 0 and (a.cages or 0) == 0, 'jaula', ('quien la abre %d, el otro %d'):format(b.score, a.score))
+    check(#m.evs == 1 and m.evs[1].type == 'score' and m.evs[1].delta == 200 and m.evs[1].playerId == 'p2', 'jaula_evento', 'y sale el +200')
+    -- quien llega va delante de quien no; llegar primero no da nada; a igualdad, menos golpes; si no, compartida
+    m, a, b, c = match(3)
+    a.score = 900; goal(m, b); c.score = 300; goal(m, c)
+    local l, w = entries(m)
+    check(l[1].id == 'p3' and l[2].id == 'p2' and l[3].id == 'p1' and w == 'p3', 'orden', ('%s %s %s, gana %s'):format(l[1].id, l[2].id, l[3].id, w))
+    m, a, b = match(2)
+    hit(m, a); a.score = 75; goal(m, a); goal(m, b)
+    l, w = entries(m)
+    check(a.score == b.score and l[1].id == 'p2' and w == 'p2', 'desempate', 'mismos puntos: gana quien recibió menos golpes')
+    m, a, b = match(2); goal(m, a); goal(m, b)
+    local _, w2, tie = entries(m)
+    check(w2 == 'p1p2' and tie == true, 'compartida', 'todo igual: ganan los dos (' .. w2 .. ')')
+    m, a, b = match(2); a.score, a.isSpectator, b.isSpectator = 500, true, true
+    local _, w3 = entries(m)
+    check(w3 == '', 'nadie', 'sin nadie en la meta no gana nadie')
+    -- el fin: cuando llega todo el que sigue volando, o 10 s después del primero
+    m, a, b, c = match(3); c.isSpectator = true
+    goal(m, a)
+    local r1 = step(m); goal(m, b); local r2 = step(m)
+    check(r1 == nil and r2 == 'all_finished', 'fin_todos', 'el eliminado no hace esperar: ' .. tostring(r2))
+    m, a, b = match(2); goal(m, a)
+    local r3 = step(m, 9.8); local r4 = step(m, 0.3)
+    check(r3 == nil and r4 == 'time_up', 'fin_tiempo', 'a los 10 s del primero: ' .. tostring(r4))
+    check(F.lastStanding == false, 'ultimo', 'quedar solo volando no acaba la ronda: tiene que llegar')
+    -- cada modo en su juego
+    local Cat = require 'src/world/level/LevelCatalog'
+    local function modes(id) local i = Cat.load('assets/levels/' .. id .. '.json', id .. '.json'); return table.concat(i.modeList, ','), i.game end
+    local s1, g1 = modes('valle_pilares_1')
+    local s2 = modes('valle_redcoptero')
+    local s3, g3 = modes('valle_soleado')
+    check(s1 == 'flight' and g1 == 'flappy', 'modos_etapa', 'una etapa: ' .. s1)
+    check(s2 == '', 'modos_jefe', 'la de un jefe, ninguno todavía (paso 4): ' .. s2)
+    check(s3 ~= '' and not s3:find('flight') and g3 == 'adventure', 'modos_aventura', 'un nivel de Aventura: ' .. s3)
+end
+
 -- ── Red mala: una cola para lo que llega y lo que sale ──────────────────────────────────────────────────────
 local netQ, rng = {}, love.math.newRandomGenerator(5)
 local function late(fn) if LAG <= 0 then return fn() end netQ[#netQ + 1] = { at = love.timer.getTime() + LAG, fn = fn } end
@@ -97,10 +179,19 @@ local function decide(who, pa, level, ents, dt)
             end
         end
     end
+    -- (WANT=cage: con carga, a la altura de la jaula de delante, y le dispara)
+    local shoot = false
+    if who.openCage and (pa.charge or 0) > 0 then
+        for _, e in ipairs(list) do
+            if e.def.name == 'cage' and e.state == 'closed' and e.x > pa.x and e.x - pa.x < 7 * TILE_PX then
+                target = e.y + 8; shoot = math.abs(pa.y - target) < 36; break
+            end
+        end
+    end
     local flap, left, right = Pilot.buttons(lv, pa, who.pt, target, plan)
     -- (el ataque: con carga, cada 2 s)
     local special = false
-    if (pa.charge or 0) > 0 and who.pt - (who.spT or 0) > 2 then special, who.spT = true, who.pt end
+    if (pa.charge or 0) > 0 and who.pt - (who.spT or 0) > 2 and (shoot or not who.openCage) then special, who.spT = true, who.pt end
     return flap, left, right, special
 end
 
@@ -175,7 +266,8 @@ local function botStep(b, dt)
 end
 
 -- ── El cliente real ─────────────────────────────────────────────────────────────────────────────────────────
-local me = { errs = 0, big = {}, maxErr = 0, picks = {}, fired = 0, bursts = 0, gas = 0, catchGas = (env('WANT') or ''):find('gas') ~= nil }
+local me = { errs = 0, big = {}, maxErr = 0, picks = {}, fired = 0, bursts = 0, gas = 0, catchGas = (env('WANT') or ''):find('gas') ~= nil,
+             openCage = (env('WANT') or ''):find('cage') ~= nil, hud = {}, bubble = {} }
 local stub = P.newInputStub()
 local function watchPredictor(pr)
     local rec = pr.reconcile
@@ -211,17 +303,28 @@ function love.load()
     FONT_BIG   = love.graphics.newFont('assets/fonts/PressStart2P.ttf', 28)
     Input.load(); Sound.load(); love.audio.setVolume(0)
     if env('CASE') == 'estado' then
-        caseEstado()
+        caseEstado(); caseReglas()
         print(fails == 0 and 'TODO OK' or ('FALLAN ' .. fails)); love.event.quit(fails == 0 and 0 or 1); return
     end
-    caseEstado()
+    caseEstado(); caseReglas()
     Pilot = require 'src/ai/FlappyPilot'
+    -- (dónde se dibuja el bocadillo de una jaula: su caja, el primer rectángulo)
+    do
+        local B = require 'src/ui/HintBubble'
+        local draw = B.draw
+        B.draw = function(...)
+            local g, rect, first = love.graphics, love.graphics.rectangle, true
+            g.rectangle = function(m, x, y, w, h) if first then first = false; me.lastBubble = { x, y, w, h } end; return rect(m, x, y, w, h) end
+            draw(...)
+            g.rectangle = rect
+        end
+    end
     require('src/flappy/Campaign').debugOpen = true
     local Done = { new = function() return setmetatable({}, { __index = { enter = function() end,
         update = function() end, render = function() end, exit = function() end } }) end }
     gStateMachine = StateMachine:new({ online_adventure = function() return OnlineAdventureState:new() end,
                                        online_results = Done.new, online_room = Done.new })
-    NC:on('login_success', function() NC:send('create_room', { name = 'Vuelo', maxPlayers = 8 }) end)
+    NC:on('login_success', function() NC:send('create_room', { name = 'Vuelo', maxPlayers = 8, game = 'flappy' }) end)
     NC:on('room_error', function(d) error('room_error ' .. tostring(d.key) .. ' ' .. tostring(d.msg)) end)
     local first = true
     NC:on('room_update', function(d)
@@ -230,7 +333,7 @@ function love.load()
             gStateMachine:change('online_adventure', { room = d }); st = gStateMachine:_top()
         end
         if first then first = false
-            NC:send('set_mode', { mode = 'race', level = LEVEL }); roomId = d.id end
+            NC:send('set_mode', { mode = 'flight', level = LEVEL }); roomId = d.id end
     end)
     NC:connect('localhost', PORT, 'Prueba')
     local fire, sendState = NC._fire, NC.sendState
@@ -239,7 +342,9 @@ function love.load()
         if ev == 'ev' and type(data) == 'table' then
             for _, x in ipairs(data.list or {}) do
                 if x.type == 'pickup' and x.playerId == NC.myId and x.own then me.picks[x.own] = true end
-                if x.type == 'finish' and x.playerId == NC.myId then me.finished = true end
+                if x.type == 'finish' and x.playerId == NC.myId then me.finished, me.clean = true, x.clean end
+                if x.type == 'score' and x.playerId == NC.myId and x.delta == 200 then me.cagePts = (me.cagePts or 0) + 1 end
+                if x.type == 'round_end' then me.result = x end
                 if x.type == 'burst' and x.playerId == NC.myId then me.srvFired = (me.srvFired or 0) + 1 end
                 if x.type == 'burst' and x.playerId ~= NC.myId then me.bursts = me.bursts + 1 end
             end
@@ -306,6 +411,29 @@ local function finish()
         -- (lo predice el cliente: antes, hasta 86 px con 250 ms)
         check((me.gasErr or 0) <= 24, 'gas_salto', ('que lo coja no lo mueve de golpe: %.1f px (límite 24)'):format(me.gasErr or 0))
         check((me.gasOff or 0) <= 24, 'gas_dibujo', 'la burbuja va con el monstruo')
+    end
+    -- LOS RESULTADOS del modo: golpes, jaulas y puntos de cada uno, y el vuelo limpio que toca
+    local res = me.result
+    if w('results') then
+        local mine, sane, order = nil, res ~= nil and res.mode == 'flight' and #res.entries == NB + 1, true
+        for i, e in ipairs(res and res.entries or {}) do
+            if e.id == NC.myId then mine = e end
+            if type(e.hits) ~= 'number' or type(e.cages) ~= 'number' then sane = false end
+            local n = res.entries[i + 1]
+            if n and ((n.finished and not e.finished) or (n.finished == e.finished and n.score > e.score)) then order = false end
+        end
+        check(sane and order and mine and res.entries[1].winner == true, 'resultados', ('%d entradas, en orden=%s; yo: %s puntos, %s golpes, %s jaulas'):format(
+            res and #res.entries or 0, tostring(order), tostring(mine and mine.score), tostring(mine and mine.hits), tostring(mine and mine.cages)))
+        check(mine and me.clean and me.clean <= math.max(0, 500 - 75 * mine.hits) and mine.score >= me.clean, 'vuelo_limpio', ('al llegar, +%s con %s golpes'):format(tostring(me.clean), tostring(mine and mine.hits)))
+        if w('cage') then check(mine and mine.cages == 1 and me.cagePts == 1 and mine.score >= me.clean + 200, 'jaula_suya', ('jaulas %s, avisos de +200: %s'):format(tostring(mine and mine.cages), tostring(me.cagePts))) end
+    end
+    -- EL HUD: lo de Flappy, a la vista, y nada se pisa ni queda debajo
+    do
+        local l = {}
+        for k, v in pairs(me.hud) do l[#l + 1] = k .. ' (' .. v .. ')' end
+        table.sort(l)
+        check((me.hearts or 0) > 60 and #l == 0, 'hud', ('corazones y carga a la vista en %d fotogramas; se pisan: %s'):format(me.hearts or 0, #l == 0 and 'nada' or table.concat(l, ', ')))
+        if w('cage') then check((me.bubbleN or 0) > 10 and (me.bubbleHid or 0) == 0, 'aviso_jaula', ('el aviso de la jaula: %d fotogramas, tapado por el HUD en %d'):format(me.bubbleN or 0, me.bubbleHid or 0)) end
     end
     if w('finish') then check(me.finished and done == NB, 'meta', ('el cliente %s, bots en la meta %d de %d'):format(me.finished and 'llegó' or 'NO llegó', done, NB)) end
     print(fails == 0 and 'TODO OK' or ('FALLAN ' .. fails))
@@ -383,6 +511,17 @@ function love.draw()
     lovesize.begin()
     if gStateMachine:_top() then gStateMachine:render() end
     lovesize.finish()
+    if st and st.localPaInit and not st.showGameOver and not st.showPause then
+        local H = require 'src/ui/HudRects'
+        for _, r in ipairs(H.list()) do if r.name == 'flappy' then me.hearts = (me.hearts or 0) + 1 end end
+        for _, o in ipairs(H.overlaps()) do me.hud[o] = (me.hud[o] or 0) + 1 end
+        local b = me.lastBubble
+        if b then
+            me.bubbleN = (me.bubbleN or 0) + 1
+            if H.covers(b[1], b[2], b[3], b[4]) then me.bubbleHid = (me.bubbleHid or 0) + 1 end
+        end
+        me.lastBubble = nil
+    end
     if env('SHOT') and st and st.localPaInit and not st.showGameOver then
         me.shots = me.shots or 0
         if t > (me.nextShot or 0) and st.levelTime > 1 then me.nextShot = t + 2; me.shots = me.shots + 1

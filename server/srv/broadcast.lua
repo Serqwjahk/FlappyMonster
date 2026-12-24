@@ -40,6 +40,7 @@ local function broadcastRoomUpdate(room)
         id=room.id, name=room.name, isPublic=room.isPublic,
         hasPassword=(room.password~=""), maxPlayers=room.maxPlayers,
         state=room.state, adminId=room.adminId, players=playerList,
+        game=room.game,                                  -- ('adventure' | 'flappy': de qué juego es la sala, siempre el mismo)
         mode=room.mode, level=room.level, levelName=cur and cur.name or nil, levelName_en=cur and cur.name_en or nil, levels=levels,
         difficulty=room.difficulty,                      -- (id de src/core/Difficulty.lua; nil = sin dificultad)
         daily=room.daily,                                -- (el desafío del día: fecha; su nivel y modo no se cambian)
@@ -61,10 +62,11 @@ local function announceToRoom(room, key, args, kind)
 end
 
 -- daily: la lista del CLUB DEL DÍA (sus salas, solo de hoy) en vez de la normal (server/srv/records.lua S.roomListed)
-local function buildPublicRoomList(daily)
+-- game: 'flappy' = las salas Flappy; si no, las de Aventura
+local function buildPublicRoomList(daily, game)
     local list = {}
     for _, room in pairs(rooms) do
-        if S.roomListed(room, daily) then table.insert(list, {
+        if S.roomListed(room, daily, game) then table.insert(list, {
             id=room.id, name=room.name,
             isPublic=room.isPublic,
             hasPassword=(room.password~=""),

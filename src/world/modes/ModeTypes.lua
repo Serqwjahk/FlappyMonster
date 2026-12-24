@@ -14,10 +14,12 @@
 --     tagline (.tagline)               objetivo en una línea (menús)
 --     objective (.objective)           objetivo en una frase: panel fijo arriba en la partida
 --     emptyHint (.empty_hint)          ayuda si no hay niveles para el modo (opcional)
+--   game                       'adventure' (por defecto) | 'flappy': de qué juego es. Una sala es de UN juego y solo ofrece sus
+--                              modos; un nivel solo admite los del suyo (LevelCatalog.info: info.game)
 --   variant(info) -> id|nil       (opcional) VARIANTE de textos según el nivel: claves mode.<id>.<variante>.<campo>
 --                              primero (p. ej. Carrera en un nivel con jefe = "Cooperativo"); el id y las reglas no
 --                              cambian. Se pide con ModeTypes.forLevel(m, info)
---   hudLine(md, variante) -> texto, urgente, grande
+--   hudLine(md, variante, yo) -> texto, urgente, grande      (yo = el número de este jugador, por si md trae algo de cada uno)
 --                              línea de estado de ese panel a partir del hud del servidor
 --                              (urgente = en rojo; grande = número gigante debajo)
 --   requires(info) -> ok, why  ¿el nivel sirve? info = { enemies, killable, finish, bosses,
@@ -34,6 +36,8 @@
 --                              empate = true si varios comparten la victoria.
 --   reasonText(reason)         CLAVE de idioma del motivo de fin (pantalla final)
 --   (los textos que dependen del jugador, hudLine y el `why` de requires, usan L())
+--   lastStanding = false       quedar solo sin que nadie haya cumplido NO acaba la ronda (si no, gana el superviviente)
+--   detail(entrada) -> texto   (opcional) segunda línea de cada jugador en los resultados
 --   hud(m) -> tabla            datos extra que el servidor manda cada snapshot
 --   hurry = false              sin ¡date prisa! (src/audio/Hurry.lua) — el Rey de la Colina: su reloj ya es la cuenta atrás —
 --
@@ -65,6 +69,7 @@ function ModeTypes.register(def)
     for k, v in pairs(def) do m[k] = v end
     m.color      = m.color or { 1, 0.85, 0.2 }
     m.button     = m.button or 'blue'
+    m.game       = m.game or 'adventure'
     m.triggers   = m.triggers or {}
     m.requires   = m.requires or function() return true end
     m.start      = m.start or noop
@@ -84,13 +89,20 @@ end
 
 function ModeTypes.get(id) return ModeTypes.byId[id] end
 
+-- Los modos de un juego ('adventure' | 'flappy'), en orden
+function ModeTypes.forGame(game)
+    local out = {}
+    for _, m in ipairs(ModeTypes.list) do if m.game == game then out[#out + 1] = m end end
+    return out
+end
+
 -- El modo VISTO para un nivel: si el modo tiene `variant(info)` y da una variante, una vista cuyos textos salen de
 -- mode.<id>.<variante>.<campo> (si existe la clave) y cuyo hudLine recibe la variante; lo demás es el modo. `info`
 -- = ficha del nivel (al menos `bosses`). Sin variante, el modo tal cual.
 function ModeTypes.forLevel(m, info)
     local v = m and m.variant and info and m.variant(info)
     if not v then return m end
-    return setmetatable({ variantId = v, hudLine = function(md) return m.hudLine(md, v) end }, { __index = function(_, k)
+    return setmetatable({ variantId = v, hudLine = function(md, _, me) return m.hudLine(md, v, me) end }, { __index = function(_, k)
         local suffix = TEXT_FIELDS[k]
         if suffix then
             local key = 'mode.' .. m.id .. '.' .. v .. '.' .. suffix

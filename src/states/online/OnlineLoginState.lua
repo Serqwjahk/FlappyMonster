@@ -32,9 +32,9 @@ function OnlineLoginState:enter(args)
     self.anim, self.t = MenuAnim.new(), 0
     self.btnIndex = 1
 
-    -- Si ya estamos conectados, ir directo al hub
+    -- Si ya estamos conectados, ir directo a elegir el juego
     if NC:isConnected() then
-        gStateMachine:change('online_menu')
+        gStateMachine:change('online_game')
         return
     end
 
@@ -49,7 +49,7 @@ function OnlineLoginState:enter(args)
     NC:on("login_success", function(data)
         self.connecting = false
         require('src/core/Settings').setOnlineName((self.fields[FIELD_NICK] or ''):match('^%s*(.-)%s*$'))
-        gStateMachine:change('online_menu')
+        gStateMachine:change('online_game')
     end)
     NC:on("connection_lost", function(data)
         self.connecting = false
@@ -126,7 +126,7 @@ end
 
 function OnlineLoginState:_tryConnect()
     if self.connecting then return end
-    if NC:isConnected() then gStateMachine:change('online_menu'); return end
+    if NC:isConnected() then gStateMachine:change('online_game'); return end
 
     local nick = (self.fields[FIELD_NICK] or ""):match("^%s*(.-)%s*$")
 

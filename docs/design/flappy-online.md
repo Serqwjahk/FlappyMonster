@@ -1,6 +1,6 @@
 # Online Flappy (project 3 of the Flappy prequel)
 
-**Status: APPROVED by the user on 2026-12-23. Steps 1 (0.6.52) and 2 (0.6.53) of 5 are built; step 3 is next. Nothing shows in the menus until step 3.** Parent: [flappy-prequel](flappy-prequel.md).
+**Status: APPROVED by the user on 2026-12-23. Steps 1 (0.6.52), 2 (0.6.53) and 3 (0.6.54, the first version to play) of 5 are built; step 4, the bosses, is next.** Parent: [flappy-prequel](flappy-prequel.md).
 
 The user asked for it on 2026-12-23 ("Si, empieza con la propuesta del Flappy online") and approved it the same day ("Si,
 aprobado, empieza con la base de red"). The approval covers all that is recommended here: "Cleanest flight" by points,
@@ -106,7 +106,7 @@ Each step leaves the game playable and the battery green. Until step 3 nothing s
 |---|---|---|
 | 1 ✓ | Button, own state, bursts, own copies; `valle_pilares_1` with real clients | new test `online_flappy`: 2 and 8 clients flown by `FlappyPilot`, with and without lag; count the corrections |
 | 2 ✓ | The entities, zone by zone, until the 18 stages work | the same test on every stage; `flappy_net` compares what single player and the online client draw for each entity, call by call (instead of captures judged by eye); snapshot size under 1200 bytes |
-| 3 | The mode, the choice, the stage list, HUD and results. **First version to play** | `online_menus`, and the user with a second person |
+| 3 ✓ | The mode, the choice, the stage list, HUD and results. **First version to play** | `online_menus`, and the user with a second person |
 | 4 | The 6 bosses in co-operative play, the duel with several players | `online_boss` on the six, with 1, 2 and 8 clients |
 | 5 | Daily challenge and records; "Last one flying" if wanted | `online_menus` |
 
@@ -139,3 +139,7 @@ gas bubble at 250 ms is about 2 px.
   [netcode](../architecture/netcode.md#hazards-0653). The main finding: Flappy hazards struck players at the place where the hazard was
   on the server, not where each player saw it. For later steps: the look of power-ups on other players does not travel (there are none
   online).
+- 2026-12-23 (0.6.54): step 3 built (the user: "Si, empieza con el paso 3"). Rules and points: [game-modes](../gameplay/game-modes.md#clean-flight-flappy-rooms);
+  screens: [menus](../architecture/menus.md#online-screens). Two decisions made while building, for the user to confirm: FLAPPY opens its room
+  list directly until the daily challenge and records exist (step 5), and being the only one left flying does not win: the goal
+  still has to be reached. The points are the proposal's, not tuned yet: that needs people playing.

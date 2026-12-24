@@ -412,17 +412,18 @@ function OnlineAdventureState:_processEvent(ev)
         -- El servidor confirmó que recogimos una burbuja de oxígeno.
         Sound.play('airGasp')
     elseif ev.type == 'finish' then
-        -- Alguien cruzó la meta (modo carrera)
+        -- Alguien cruzó la meta (Carrera: con su puesto; Vuelo limpio: lo que ganó, `clean`, y la cuenta atrás que abre, `grace`)
         local mine  = ev.playerId == NC.myId
         local who   = self.rosterById[ev.playerId]
         local place = tonumber(ev.place) or 0
         if mine then
-            self:_addBanner(L('oadv.at_finish'), L('oadv.place', { n = place }), {1, 0.85, 0.2})
+            self:_addBanner(L('oadv.at_finish'), ev.clean and L('mode.flight.clean_got', { n = ev.clean }) or L('oadv.place', { n = place }), {1, 0.85, 0.2})
             Sound.play('finish')
             Sound.stopTracked('drowning'); self.audioDrowning = false
         else
             self:_addBanner(L('oadv.reached_finish', { name = who and Blocks.show(who.name) or '?' }),
-                            place == 1 and L('oadv.countdown') or L('oadv.place', { n = place }),
+                            (place == 1 or ev.grace) and L('oadv.countdown', { n = tonumber(ev.grace) or 15 })
+                                or place > 0 and L('oadv.place', { n = place }) or nil,
                             who and who.color or {1, 1, 1}, true)
             Sound.play('point')
         end

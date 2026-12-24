@@ -368,8 +368,9 @@ suffering, food, since there are no lives to give). Flap charge (`flapcharge`): 
 every `FLAPPY_CHARGE` s to the player with least charge, and at once after `PITY_T` s if everyone in the zone has 0.
 No extra lives. What it gives is saved only when the stage is finished (rule 7).
 
-**SP / server / client:** players can only fly alone so far. The network base for online stages is built
-(0.6.52, [netcode](../architecture/netcode.md#flappy-levels)), but no menu or mode offers them yet ([flappy-online](../design/flappy-online.md)).
+**SP / server / client:** the 18 stages can also be flown online by up to 8 players, in the mode
+[Clean Flight](game-modes.md#clean-flight-flappy-rooms) (0.6.54; how it travels: [netcode](../architecture/netcode.md#flappy-levels)). The bosses, not yet
+([flappy-online](../design/flappy-online.md), step 4).
 
 **How to extend**
 - A stage: a Flappy level file (editor: Nivel → "Nivel Flappy (se vuela)", plus the auto-scroll) and its id in

@@ -140,8 +140,15 @@ delivered in roster → `self.roster[idx].color`.
 
 ## Flappy levels
 
-Built on 2026-12-23 as steps 1 (0.6.52) and 2 (0.6.53, the hazards) of [flappy-online](../design/flappy-online.md). **Players cannot reach it yet**: the level
-catalog lists Flappy stages online only when the test variable `FM_TEST_FLAPPY` is set. Nothing here runs in Adventure levels.
+Built on 2026-12-23 as steps 1 (0.6.52) and 2 (0.6.53, the hazards) of [flappy-online](../design/flappy-online.md). Players reach
+it since step 3 (0.6.54): the online menu's FLAPPY option. Nothing here runs in Adventure levels.
+
+**Rooms by game (0.6.54):** `create_room { game }`, `get_rooms { game }` (`'flappy'`, anything else = Adventure) and `room.game` in
+`room_update`. The server refuses modes and levels of the other game, sends `level_catalog` per game (18 stages for Flappy) and
+starts a Flappy room on the first stage of the campaign its host has open. `get_levels` is limited to one every 2 s, so a room without its
+catalog asks again every 2.2 s (leaving a room and entering another used to leave the picker without previews). The host's unlocks (`hello.unlocked`) include the
+Flappy stages, read from the Flappy saves (`src/story/OnlineUnlocks.lua`); a closed one gives `srv.stage_locked`. The `finish` event of
+Clean Flight carries `clean` (points won) and `grace` (s, only the first); `round_end` entries carry `hits` and `cages`.
 
 | What | How |
 |---|---|
@@ -184,6 +191,12 @@ Measured (120 ms ping, 2 % loss, this computer): all 18 stages finished; correct
 of them over 2 px, except once in `oceano_1` (67 px coming out of the sea; cause not found; not seen again
 in its shortened version, `mar.json`). A gas grab at 250 ms: about 2 px (it was up to 86). A hit: usually 20–85 px, 129 at most.
 Snapshots with 8 players: 653 bytes at most. Server time with 8 players: about 1.2 ms per step and 3 ms per snapshot round.
+
+**Known limit, corners (measured in 0.6.54):** dragged by the camera window along a rock ceiling, a flap in the very tick the
+ceiling ends works on one side and is blocked on the other: the window can be one tick apart (3.5 px). The next snapshot moves the
+player 42-71 px, smoothed. Seen at the end of the cage gallery in `tundra_2` (column 210) with 60 ms and 2 % loss: once in 6 whole flights, and in half
+of the runs of that stretch alone, because `FlappyPilot` flaps exactly when the ceiling ends. Not fixed: it is a tie, and
+no tolerance would settle it on both sides.
 
 Still jumps: a hit (the server decides it, as in Adventure), and a branch's snow when another player takes it one step earlier.
 
@@ -249,7 +262,7 @@ piece took damage, immortal online), and a rewound "stomp" may hit a boss that i
   `src/story/OnlineUnlocks.lua`, loaded by client and server:
   - open = playable or done in ANY of the three Adventure slots (levels, bosses, bonuses, secrets); levels outside the story
     (`Worlds.MEMBERS`) open with their island; a level of no island (test levels, one just added) is never locked.
-  - what opened once stays open: remembered in `story.sav` (`online`) when a level is completed, when a slot is deleted and
+  - what opened once stays open: remembered in `story.sav` (`online`) when a level or a Flappy stage is completed, when a slot (Adventure or Flappy) is deleted and
     when connecting. A game over or a deleted slot does not lock anything again.
   - the client sends the list in `hello { unlocked }`; the server keeps it on the player. `set_mode` / `set_level` with a
     locked level answer `srv.level_locked` and change nothing, and `S.ensureRoomLevel` only picks among the host's levels. A
@@ -310,6 +323,7 @@ v194: new types `pinechopper`, `loglob` (the Taiga's boss) and a netPack for eve
 v195: new types `icespike`, `frostjet`, `iceshot`, `searchlight`, `whiteout`, `lightcrystal`, `snowlob`, `icebreaker` (the Tundra) and the damage cause `cold` (Flappy only) (0.6.41).
 v196: new types `swell`, `quarry`, `leapfish`, `waterspout`, `cannonball`, `gunboat`, `armatoste` (the Ocean) and the power-ups `racket` and `float` (Flappy only) (0.6.44).
 v198: Flappy levels over the network: input bit `IN_SPECIAL_P`, own-state field 52 (the flight), events `burst` / `burst_end`, pickup event `own`, `game_init.got` (0.6.52).
+v200: Flappy rooms: `game` in `create_room`, `get_rooms` and `room_update`; mode `flight` (`finish.clean`, `finish.grace`, `hits` and `cages` in `round_end`) (0.6.54).
 v199: hazards of the Flappy levels: new packed fields in `gunboat`, `gasbubble`, `sandfall`, `searchlight` and `netshot`; player flags `PF_SNOW`, `PF_RESIN`, `PF_RESIN_L` (0.6.53).
 v197: new types `exitgate` and `junklob`; `armatoste` packs 8 more numbers (its duel) (0.6.45).
 v193: new types `snowbranch`, `resin`, `logchute`, `sawblade` (Flappy only, same reason as v190) (0.6.32).

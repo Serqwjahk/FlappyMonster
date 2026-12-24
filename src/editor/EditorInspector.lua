@@ -549,7 +549,8 @@ local function drawLevelTab(x, y, w)
         if E.level then info.finish = E.level:countTrigger('finish') end
         local allowed = {}
         if m.modes then for _, id in ipairs(m.modes) do allowed[id] = true end end
-        for _, md in ipairs(Modes.list) do
+        local list = Modes.forGame(m.flappy and 'flappy' or 'adventure')
+        for _, md in ipairs(list) do
             local on = (m.modes == nil) or allowed[md.id] == true
             local ok, why = md.requires(info)
             local nv, ch = ui.toggle(md.label, on, x, y, w)
@@ -562,12 +563,12 @@ local function drawLevelTab(x, y, w)
             if ch then
                 pushUndo()
                 allowed = {}
-                for _, o in ipairs(Modes.list) do
+                for _, o in ipairs(list) do
                     local cur = (m.modes == nil) or (function() for _, id in ipairs(m.modes) do if id == o.id then return true end end end)()
                     if o.id == md.id then cur = nv end
                     if cur then allowed[#allowed+1] = o.id end
                 end
-                m.modes = (#allowed < #Modes.list) and allowed or nil
+                m.modes = (#allowed < #list) and allowed or nil
                 markDirty()
             end
         end

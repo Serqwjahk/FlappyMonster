@@ -433,7 +433,7 @@ function OnlineResultsState:_renderBoard()
             shadowText(tostring(i), rx + 22, ty, 40, 'left', 1, 1, 1, k)
             local nx = rx + 56
             if e.winner then
-                PixelIcons.crown(nx, ry + (rowH - 6) / 2 - PixelIcons.CROWN_H, 2, k)
+                PixelIcons.crown(nx, self.mode and self.mode.detail and ry + 5 or ry + (rowH - 6) / 2 - PixelIcons.CROWN_H, 2, k)
                 nx = nx + PixelIcons.CROWN_W * 2 + 10
             end
             local nameMax = w - (nx - rx) - 90
@@ -441,7 +441,14 @@ function OnlineResultsState:_renderBoard()
                 nameMax = w - DETAIL_R - FONT_SMALL:getWidth((detailText(e))) - 16 - (nx - rx)
             end
             local name = fitText(FONT_MED, Blocks.show(e.name) .. (mine and ' ' .. L('room.you') or ''), nameMax)
-            shadowText(name, nx, ty, nameMax + 20, 'left', c[1] * 0.7 + 0.3, c[2] * 0.7 + 0.3, c[3] * 0.7 + 0.3, k)
+            -- (la segunda línea del modo — golpes y jaulas en Vuelo limpio —, bajo el nombre)
+            local sub = self.mode and self.mode.detail and self.mode.detail(e)
+            if sub then
+                love.graphics.setFont(FONT_SMALL)
+                shadowText(sub, rx + 56, ry + rowH - 6 - 8 - FONT_SMALL:getHeight(), 400, 'left', 0.8, 0.84, 0.95, k, 1)
+                love.graphics.setFont(FONT_MED)
+            end
+            shadowText(name, nx, sub and ry + 7 or ty, nameMax + 20, 'left', c[1] * 0.7 + 0.3, c[2] * 0.7 + 0.3, c[3] * 0.7 + 0.3, k)
 
             -- Puntos con conteo
             local cf    = easeOutCubic((t - rt - 0.3) / COUNT_DUR)
@@ -451,7 +458,8 @@ function OnlineResultsState:_renderBoard()
             if showDetail then
                 local d, dc = detailText(e)
                 love.graphics.setFont(FONT_SMALL)
-                shadowText(d, rx, ry + (rowH - 6) / 2 - FONT_SMALL:getHeight() / 2, w - DETAIL_R, 'right',
+                -- (con segunda línea, a la altura del nombre: en 4:3 esa línea llega hasta los puntos)
+                shadowText(d, rx, sub and ry + 10 or ry + (rowH - 6) / 2 - FONT_SMALL:getHeight() / 2, w - DETAIL_R, 'right',
                            dc[1], dc[2], dc[3], k, 1)
             end
         end

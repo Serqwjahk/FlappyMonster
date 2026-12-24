@@ -65,6 +65,7 @@ function OnlineRoomState:enter(args)
 
     self.t             = 0
     self.anim, self.winAnim = MenuAnim.new(), MenuAnim.new()
+    self.catT          = 0
     self.catalog       = nil     -- niveles con miniatura (para la tarjeta de partida)
 
     self:_setupHandlers()
@@ -168,7 +169,7 @@ function OnlineRoomState:_buildActions()
             table.insert(list, { id='start', label=Lang('room.start'), color='green', disabled = why ~= nil, why = why })
         elseif room.state == "WAITING" then
             -- El host elige el objetivo de la ronda y el nivel en su menú
-            table.insert(list, { id='gamemode', label=Lang('room.game_mode'), color = 'blue' })
+            table.insert(list, { id='gamemode', label=Lang(room.game == 'flappy' and 'room.stage' or 'room.game_mode'), color = 'blue' })
             -- … y la DIFICULTAD: un selector ◀ ▶ con todas (todos la ven en la tarjeta de la partida)
             local d = self:_difficulty()
             table.insert(list, { id='difficulty', stepper = true, diff = d, value = Lang('difficulty.' .. d),
@@ -246,6 +247,11 @@ function OnlineRoomState:update(dt)
     MenuScene.update(dt)
     self.anim:update(dt); self.winAnim:update(dt)
     self.t = self.t + dt
+    -- (el servidor no repite el catálogo a quien lo pidió hace menos de 2 s — salir de una sala y entrar en otra —: se vuelve a pedir)
+    if not self.catalog then
+        self.catT = self.catT + dt
+        if self.catT > 2.2 then self.catT = 0; NC:send("get_levels", {}) end
+    end
 
     local room    = self.currentRoom
     local players = room and room.players or {}
@@ -613,11 +619,14 @@ function OnlineRoomState:_renderGameCard(r, isAdmin, a, oy)
     PixelFont.draw(Lang('room.map'), nx, my + 2, 2, 0.6 * a)
     if room.levelName then
         local levelName = Lang.localName({ name = room.levelName, name_en = room.levelName_en })
-        MenuKit.text(FONT_MED, fitText(FONT_MED, levelName, x + w - pad - nx), nx, my + 18, w, 'left', { 1, 0.86, 0.36 }, a)
+        -- (si no cabe, en letra pequeña: cortado se perdía el número de la etapa)
+        local big = FONT_MED:getWidth(levelName) <= x + w - pad - nx
+        local font = big and FONT_MED or FONT_SMALL
+        MenuKit.text(font, fitText(font, levelName, x + w - pad - nx), nx, my + (big and 18 or 21), w, 'left', { 1, 0.86, 0.36 }, a)
     else
         MenuKit.text(FONT_MED, fitText(FONT_MED, Lang('room.no_map_short'), x + w - pad - nx), nx, my + 18, w, 'left', { 1, 0.45, 0.4 }, a)
     end
-    local note = room.daily and Lang('room.daily_fixed') or (isAdmin and Lang('room.change_in_mode') or Lang('room.host_picks'))
+    local note = room.daily and Lang('room.daily_fixed') or (isAdmin and Lang(room.game == 'flappy' and 'room.change_in_stage' or 'room.change_in_mode') or Lang('room.host_picks'))
     MenuKit.text(FONT_SMALL, fitText(FONT_SMALL, note, x + w - pad - nx),
                  nx, my + 42, w, 'left', { 0.6, 0.66, 0.85 }, a)
 end

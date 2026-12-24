@@ -163,7 +163,7 @@ function OnlineAdventureState:_renderHUD()
     elseif od.finished then
         love.graphics.setFont(FONT_MED)
         love.graphics.setColor(1, 0.85, 0.2, 0.95)
-        love.graphics.printf(L('oadv.finish_place', { n = od.place or 0 }), WINDOW_W-240, 20, 220, 'right')
+        love.graphics.printf((od.place or 0) > 0 and L('oadv.finish_place', { n = od.place }) or L('results.finish'), WINDOW_W-240, 20, 220, 'right')
     else
         love.graphics.setFont(FONT_SMALL)
         love.graphics.setColor(0.7, 0.7, 1, 0.8)
@@ -176,7 +176,10 @@ function OnlineAdventureState:_renderHUD()
     end
 
     -- Los efectos con tiempo (la RESISTENCIA AL FUEGO: src/player/PlayerPowerups.lua), bajo lo de arriba a la izquierda
-    if self.localPaInit and not self.ownData.isSpectator then
+    -- (una etapa FLAPPY: sus corazones y la carga del ataque especial, siempre a la vista, y debajo los efectos)
+    if self.localPaInit and not self.ownData.isSpectator and self.level.flappy then
+        require('src/ui/FlappyHud').draw(self.localPa)
+    elseif self.localPaInit and not self.ownData.isSpectator then
         require('src/ui/FlappyHud').drawEffects(self.localPa, 20, HudRects.below(), true)
     end
 

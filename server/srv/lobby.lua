@@ -248,7 +248,8 @@ on("set_nickname", function(data, client, p)
 end, true)
 
 on("get_rooms", function(data, client, p)
-    client:send("room_list", S.buildPublicRoomList(type(data) == "table" and data.daily == true))   -- (daily: la del club del día)
+    data = type(data) == "table" and data or {}
+    client:send("room_list", S.buildPublicRoomList(data.daily == true, data.game))   -- (daily: la del club del día; game: 'flappy' o Aventura)
 end)
 
 on("create_room", function(data, client, player)
@@ -264,10 +265,12 @@ on("create_room", function(data, client, player)
     local maxPlayers = tonumber(data.maxPlayers) or 4
     if not S.isInt(maxPlayers, 1, 8) then client:send("room_error",Lang.message('srv.max_players')); return end
     local roomId = S.newRoomId()
+    -- (de qué JUEGO es la sala: para siempre; el club del día, de Aventura por ahora)
+    local game = (data.game == 'flappy' and data.daily ~= true) and 'flappy' or 'adventure'
     rooms[roomId] = { id=roomId, name=name, isPublic=isPublic, password=password,
                       maxPlayers=maxPlayers, playerIds={player.id},
                       adminId=player.id, state="WAITING", bannedNames={}, bannedIPs={}, sim=nil,
-                      mode=Modes.DEFAULT, level=nil }
+                      game=game, mode=Modes.DEFAULTS[game], level=nil }
     -- (una sala del CLUB DEL DÍA: Carrera en el nivel de hoy, con su propia lista — server/srv/records.lua —)
     if data.daily == true and not S.makeDaily(rooms[roomId]) then
         rooms[roomId] = nil; client:send("room_error", Lang.message('srv.no_map')); return
@@ -406,14 +409,16 @@ local function adminRoom(client, player)
     return room
 end
 
+function S.lockedKey(info) return info.game == 'flappy' and 'srv.stage_locked' or 'srv.level_locked' end
+
 on("set_mode", function(data, client, player)
     if type(data) ~= "table" or type(data.mode) ~= "string" then return end
     local room = adminRoom(client, player)
-    if not room or not Modes.get(data.mode) then return end
+    if not room or not Modes.get(data.mode) or Modes.get(data.mode).game ~= room.game then return end   -- (solo los modos de su juego)
     -- Nivel elegido junto al modo (menú del lobby); si no sirve, uno compatible; si aún no lo abrió, no cambia nada
     local info = type(data.level) == "string" and S.levelInfo(data.level)
     if info and info.path ~= room.level and not S.canPick(player, info) then
-        client:send("room_error", Lang.message('srv.level_locked')); return
+        client:send("room_error", Lang.message(S.lockedKey(info))); return
     end
     room.mode = data.mode
     if info and info.modes[room.mode] then room.level = info.path end
@@ -448,18 +453,19 @@ on("get_levels", function(data, client, player)
     if player.getLevelsT and now - player.getLevelsT < GET_LEVELS_EVERY then return end
     player.getLevelsT = now
     local levels = S.scanLevels()
-    if not S.levelCatalogMsg then
+    if not S.levelCatalogMsg[room.game] then
         local list = {}
         for _, info in ipairs(levels) do
             local modes = {}
             for id in pairs(info.modes) do modes[#modes+1] = id end
-            list[#list+1] = { path = info.path, name = info.name, name_en = info.name_en, w = info.w, h = info.h,
-                              enemies = info.enemies, finish = info.finish, modes = modes,
-                              preview = info.preview }
+            -- (solo lo que se puede jugar en esta sala; las copias de las pruebas, zz_tmp_*, no salen en la de Flappy)
+            if info.game == room.game and (room.game ~= 'flappy' or (#modes > 0 and not info.path:match('zz_tmp_'))) then list[#list+1] = { path = info.path, name = info.name, name_en = info.name_en, w = info.w, h = info.h,
+                              enemies = info.enemies, cages = info.cages, finish = info.finish, modes = modes,
+                              preview = info.preview } end
         end
-        S.levelCatalogMsg = { levels = list }
+        S.levelCatalogMsg[room.game] = { levels = list }
     end
-    client:send("level_catalog", S.levelCatalogMsg)
+    client:send("level_catalog", S.levelCatalogMsg[room.game])
 end)
 
 on("set_level", function(data, client, player)
@@ -471,7 +477,7 @@ on("set_level", function(data, client, player)
         client:send("room_error",Lang.message('srv.map_not_valid')); return
     end
     if info.path ~= room.level and not S.canPick(player, info) then
-        client:send("room_error", Lang.message('srv.level_locked')); return
+        client:send("room_error", Lang.message(S.lockedKey(info))); return
     end
     room.level = info.path
     S.broadcastRoomUpdate(room)

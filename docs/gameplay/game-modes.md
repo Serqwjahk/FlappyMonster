@@ -4,11 +4,15 @@ An online room plays a **mode** on a **level**. A mode is one file in `src/world
 `src/world/modes/Modes.lua`, API documented at the top of `ModeTypes.lua`): which levels it accepts
 (`requires(info)`), its HUD texts, which tile triggers it uses, how the round ends and how players are ranked.
 Today: **race** (reach the finish), **hunt** (kill the most enemies), **koth** (King of the Hill: score by standing
-in point zones). The list is generated in [reference/decorations-and-modes](../reference/decorations-and-modes.md).
+in point zones) in Adventure rooms, and **flight** (Clean Flight, below) in Flappy rooms. The list is generated in [reference/decorations-and-modes](../reference/decorations-and-modes.md).
 
 A level can whitelist modes with `"modes": [...]` and set `"matchTime"`; `"peaceful": true` (test galleries) is
 never listed. The level info every mode decides from comes from ONE function, `Modes.entityInfo`, used by the server
 catalog, the editor and `level_check`.
+
+**A mode belongs to one game** (0.6.54): `game = 'adventure'` (default) or `'flappy'`. A room is of ONE game for as long as it
+exists and only offers that game's modes (`Modes.forGame`, `Modes.DEFAULTS`); a level only accepts the modes of its own
+(`LevelCatalog.info`: `info.game`, from the level's `flappy` flag).
 
 **Point zones** (`src/world/systems/PointAreas.lua`, entity `pointarea`) are also used offline by the story's bonus
 matches against the bot ([bonus-and-bot](../story/bonus-and-bot.md)).
@@ -47,6 +51,30 @@ list in `triggers` are hidden: `Modes.hiddenTriggers(mode)` →
   info)`; race: variant `boss`, keys `mode.race.boss.*`). The id stays `race` and the rules do not change. Used by the
   room card, the match HUD and the results screen (0.5.60, the user: "the mode is called race but it is played co-op,
   it is confusing").
+
+## Clean Flight (Flappy rooms)
+
+`src/world/modes/flight.lua`, texts `mode.flight.*`, icon `flight`. Everybody flies the whole stage; the most points win, and
+points come from not being hit and from prizes, never from time (the camera gives everybody the same speed). Starting values,
+approved with the proposal ([flappy-online](../design/flappy-online.md)) and **still to be tuned by playing**:
+
+| What | Points |
+|---|---|
+| Clean flight, given at the goal | 500, −75 per hit, −150 per life lost, never below 0 |
+| Opening a cage | 200, to whoever opens it (`cage.lua` notes `openedBy`) |
+| Motes, charges, machines | what they give in single player |
+
+- A hit is counted as in single player: health lost without dying. The hit that kills counts as the life, not twice.
+- Whoever reaches the goal ranks above whoever does not. Then points, then fewer hits; if still equal the win is shared.
+  Nobody at the goal: nobody wins.
+- The round ends when everyone still flying has arrived, or 10 s after the first. Being the last one left does not end it
+  (`lastStanding = false`): the goal still has to be reached.
+- Three mode fields were added for it: `lastStanding`, `detail(entry)` (second line of each player in the results: hits and
+  cages) and the third argument of `hudLine` (this player's number: the panel shows what is left of YOUR clean flight).
+- Boss stages accept no mode until step 4 of the proposal.
+
+**Tests:** `online_flappy` (`CASE=estado` runs the rules without a server; `WANT=results,cage` a whole round),
+`online_menus` (`juego`, `f_*`).
 
 ## King of the Hill and point zones
 

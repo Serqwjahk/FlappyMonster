@@ -121,7 +121,7 @@ end
 -- Ficha de un nivel ya cargado. Campos (además de los de Modes.entityInfo:
 -- enemies = entidades, killable, bosses, pointAreas, respawning):
 --   path, file, name, w, h, finish, autoScroll, modes = {id=true}, modeList
---   (en el orden de Modes.list), monsters (Enemigos + Jefes), bossTypes,
+--   (en el orden de Modes.list), game ('adventure' | 'flappy'), monsters (Enemigos + Jefes), bossTypes,
 --   stars, lives, checkpoints, water, floods, music (nombre), preview
 function LevelCatalog.info(lv, path, file)
     local info = Modes.entityInfo(lv.entities)
@@ -135,22 +135,23 @@ function LevelCatalog.info(lv, path, file)
     info.pointAreas = #(lv.pointAreas or {})
     info.floods = #(lv.floods or {})
     info.w, info.h = lv.tileW, lv.tileH
-    -- Modos que lo admiten (el nivel puede limitarlos con "modes")
+    -- Modos que lo admiten: los de SU juego (el nivel puede limitarlos con "modes")
+    info.game = lv.flappy and 'flappy' or 'adventure'
     info.modes, info.modeList = {}, {}
     local allowed
     if lv.modes then allowed = {}; for _, id in ipairs(lv.modes) do allowed[id] = true end end
     if lv.peaceful then allowed = {} end                     -- (nivel de prueba, enemigos inofensivos: en ningún modo)
     if lv.followScenes then allowed = {} end                 -- (la escena sigue al jugador: solo en un jugador — Scenes.follow —)
-    if lv.flappy and not os.getenv('FM_TEST_FLAPPY') then allowed = {} end   -- (nivel Flappy: aún sin sitio en los menús en línea — docs/design/flappy-online.md, paso 3 —)
     if lv.mirror then allowed = {} end                       -- (la Mente del Espejo: solo un jugador — el usuario, 2026-12-17 —)
     for _, m in ipairs(Modes.list) do
-        if (not allowed or allowed[m.id]) and m.requires(info) then
+        if m.game == info.game and (not allowed or allowed[m.id]) and m.requires(info) then
             info.modes[m.id] = true
             info.modeList[#info.modeList + 1] = m.id
         end
     end
     -- Contenido
     info.monsters, info.bossTypes, info.stars, info.lives, info.checkpoints = 0, {}, 0, 0, 0
+    info.cages = 0                                  -- (flappies enjaulados: etapas Flappy)
     info.bossNames = {}
     local seenBoss = {}
     for _, e in ipairs(lv.entities) do
@@ -169,6 +170,7 @@ function LevelCatalog.info(lv, path, file)
             end
         end
         if e.type == 'star' then info.stars = info.stars + 1
+        elseif e.type == 'cage' then info.cages = info.cages + 1
         elseif e.type == 'extralife' then info.lives = info.lives + 1
         elseif e.type == 'checkpoint' then info.checkpoints = info.checkpoints + 1 end
     end

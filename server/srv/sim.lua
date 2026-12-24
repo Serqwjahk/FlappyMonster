@@ -385,6 +385,7 @@ buildResults = function(room, reason)
                 time = ps.finishTime and round(ps.finishTime * 100) / 100 or nil,
                 out = ps.isSpectator and not ps.finished, order = ps.idx, winner = false,
                 lives = ps.isSpectator and 0 or ps.pa.lives, scoreT = ps.scoreT or 0,
+                hits = ps.hits, cages = ps.cages,             -- (los cuenta el modo: modes/flight.lua)
             }
         end
     end
@@ -626,7 +627,7 @@ local function stepRoom(room)
         end
         -- Se quedó uno solo (los demás eliminados o se fueron) y nadie ha
         -- cumplido aún el objetivo → gana el superviviente
-        if not reason and sim.startPlayers >= 2 then
+        if not reason and sim.startPlayers >= 2 and sim.mode.lastStanding ~= false then
             local active, finished = {}, 0
             for pid, ps in pairs(sim.playerSims) do
                 if ps.finished then finished = finished + 1

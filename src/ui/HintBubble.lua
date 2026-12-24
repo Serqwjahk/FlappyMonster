@@ -87,7 +87,7 @@ local function layout(c, key, vars, sig, font)
 end
 
 -- Dibuja el bocadillo (en px de pantalla) sobre lo que señala: `cx` = su centro, `top` / `bottom` = su borde de arriba /
--- de abajo. Va ENCIMA; si no cabe en la pantalla, DEBAJO (con la punta hacia arriba). `show` = 0..1 (el fundido);
+-- de abajo. Va ENCIMA; si no cabe en la pantalla o lo taparía el HUD, DEBAJO (con la punta hacia arriba). `show` = 0..1 (el fundido);
 -- `lit` = mientras sea true, con el dedo, el botón de la pantalla que nombra brilla y bota.
 -- La letra de los carteles: la de siempre o GRANDE (ACCESIBILIDAD: Opciones → LETRA DE LOS CARTELES)
 function B.font()
@@ -107,9 +107,11 @@ function B.draw(c, key, vars, sig, cx, top, bottom, show, lit)
     cx = math.floor(cx + 0.5)
     local slide = math.floor((1 - show) * 10 + 0.5)
     local y = math.floor(top - GAP - bh + 0.5) + slide
-    local below = y < 8
-    if below then y = math.floor(bottom + GAP + 0.5) - slide end
     local bx = math.max(8, math.min(WINDOW_W - 8 - bw, cx - math.floor(bw / 2)))
+    -- (el HUD se dibuja encima: si lo taparía, también debajo — mientras quepa —)
+    local low = math.floor(bottom + GAP + 0.5) - slide
+    local below = y < 8 or (low + bh < WINDOW_H - 8 and require('src/ui/HudRects').covers(bx, y, bw, bh))
+    if below then y = low end
     local a = show
     love.graphics.setColor(0.07, 0.07, 0.11, 0.88 * a)                     -- (rectángulo duro, sin curvas)
     love.graphics.rectangle('fill', bx, y, bw, bh)

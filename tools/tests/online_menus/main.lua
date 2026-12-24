@@ -13,6 +13,7 @@
 --  5. la partida empieza (los dos listos) con la dificultad elegida; el menú de pausa;
 --  6. resultados (datos de prueba) y la pantalla de error;
 --  7. contraseña de una sala privada del bot;
+--  9. las SALAS FLAPPY (`juego`, `f_*`): FLAPPY o AVENTURA tras el nombre, su lista, su modo, sus etapas por zonas y sus resultados;
 --  8. los NIVELES DESBLOQUEADOS (src/story/OnlineUnlocks.lua): qué abre cada partida (`desbloqueos`), el anfitrión solo
 --     elige lo que ya abrió y el invitado juega lo que elija (`bloqueo`), y su tarjeta con candado (`candado`).
 -- Capturas a 1280 y 960 de ancho: <save>/online_*.png         tools/tests/run.sh online_menus
@@ -87,6 +88,12 @@ end
 
 -- ── 8a. qué niveles abre cada partida de Aventura (sin red ni archivos: partidas de mentira) ──
 local function unlockRules()
+    -- (con su copia .bak: borrar solo el archivo deja que se lea la copia, con lo que abrió la prueba)
+    local function putBack(src)
+        for _, f in ipairs({ 'story.sav', 'story.sav.bak' }) do
+            if src then love.filesystem.write(f, src) else love.filesystem.remove(f) end
+        end
+    end
     local U, Worlds, Save = require 'src/story/OnlineUnlocks', require 'src/story/Worlds', require 'src/story/Save'
     local function count(t) local n = 0; for _ in pairs(t) do n = n + 1 end; return n end
     local W1, W2 = Worlds.get(1), Worlds.get(2)
@@ -107,8 +114,38 @@ local function unlockRules()
     local g0 = love.filesystem.read('story.sav')
     U.note({ d })
     local kept = U.current()
-    if g0 then love.filesystem.write('story.sav', g0) else love.filesystem.remove('story.sav') end
-    fresh = fresh and table.concat(U.toList(none), ',') == 'ciudadela_cangrejos,jardin_gummies,valle_soleado'
+    putBack(g0)
+    fresh = fresh and table.concat(U.toList(none), ',') == 'ciudadela_cangrejos,jardin_gummies,valle_pilares_1,valle_soleado'
+    -- las etapas FLAPPY salen de las partidas Flappy, no de las de Aventura (y al revés)
+    do
+        local FS, Z = require 'src/flappy/FlappySave', require 'src/flappy/Zones'
+        local f = FS.new('normal')
+        for _, n in ipairs(Z.nodes(1)) do f.done[n.id] = true end
+        local got = U.compute({}, { f })
+        check('desbloqueos_f', none.valle_pilares_1 and not none.valle_pilares_2 and not one.valle_pilares_2 and got.valle_pilares_3 and got.pantano_1
+            and not got.pantano_2 and not got[W1.boss] and not U.isOpen('pantano_2', got) and U.isOpen('pantano_2', nil),
+            'la primera etapa, siempre; una zona terminada abre la primera de la siguiente')
+        -- lo que abrió una partida Flappy sigue abierto aunque se borre, y se apunta al terminar cada etapa (un game over
+        -- la devuelve al principio de la zona); con los archivos de verdad de la prueba, que quedan como estaban
+        local FR = require 'src/flappy/FlappyRun'
+        local slot, g0 = FS.SLOTS, love.filesystem.read('story.sav')
+        local s0, d0 = FS.load(slot), FR.data
+        FS.write(slot, f); FS.delete(slot)
+        local afterDelete = U.current()
+        putBack(g0)
+        local save0, note0, noted = FR.save, U.note, nil
+        FR.save = function() end
+        U.note = function(a, b) noted = b and b[1]; return {} end
+        FR.data = FS.new('normal')
+        FR.complete('valle_pilares_1', { points = 0, time = 60 })
+        FR.save, U.note = save0, note0
+        local open = noted and U.compute({}, { noted }) or {}
+        FR.data = d0
+        if s0 then FS.write(slot, s0) end
+        check('desbloqueos_f_borrar', afterDelete.pantano_1 == true and open.valle_pilares_2 == true,
+            ('borrar la partida Flappy no cierra sus etapas=%s · terminar una etapa apunta la siguiente=%s'):format(
+            tostring(afterDelete.pantano_1 == true), tostring(open.valle_pilares_2 == true)))
+    end
     check('desbloqueos', fresh and free and world and count(both) == count(one) and kept[W1.boss] == true and kept[W2.levels[1]] == true,
         ('sin partidas, solo el principio=%s · lo que no es de ninguna isla, libre=%s · un mundo terminado abre lo suyo=%s · la unión: %d y %d · se recuerda=%s'):format(
         tostring(fresh), tostring(free), tostring(world), count(both), count(one), tostring(kept[W1.boss] == true)))
@@ -134,7 +171,24 @@ local function run()
     type_('Prueba')
     shots('login')
     press('confirm', 0)                       -- (Enter = la acción confirm, como en el juego)
+    waitFor(function() return name(top()) == 'OnlineGameState' end, 6)
+    -- lo primero, FLAPPY o AVENTURA: Flappy abre SU lista de salas y VOLVER trae aquí; Aventura, el menú de siempre
+    local atGame = name(top()) == 'OnlineGameState'
+    wait(0.6)
+    shots('game_choice')
+    press('confirm', 0.1)
+    waitFor(function() return name(top()) == 'OnlineHubState' end, 4)
+    local fHub = name(top()) == 'OnlineHubState' and top().game == 'flappy'
+    wait(0.8)
+    local noMix = #top().roomList == 0                                -- (las de los bots son de Aventura)
+    shots('flappy_hub')
+    top():_leave(); wait(0.6)
+    local fBack = name(top()) == 'OnlineGameState' and NC:isConnected()
+    press('nav_down', 0.1); press('confirm', 0.1)
     waitFor(function() return name(top()) == 'OnlineMenuState' end, 6)
+    check('juego', atGame and fHub and noMix and fBack and name(top()) == 'OnlineMenuState',
+        ('el nombre lleva a elegir=%s · FLAPPY → su lista=%s, sin las de Aventura=%s · VOLVER → elegir=%s · AVENTURA → su menú=%s'):format(
+        tostring(atGame), tostring(fHub), tostring(noMix), tostring(fBack), tostring(name(top()) == 'OnlineMenuState')))
     local atMenu = name(top()) == 'OnlineMenuState'
     wait(0.6)
     shots('menu')
@@ -433,6 +487,55 @@ local function run()
             tostring(born), tostring(no1), tostring(no2), tostring(yes), tostring(guest), tostring(stays), tostring(h.inGame == true)))
     end
 
+    -- ── 9. SALAS FLAPPY: una sala es de un juego; su lista, sus niveles y su modo, aparte ──
+    do
+        for _, b in ipairs(bots) do b.c:disconnect() end
+        wait(1)
+        bots = {}
+        local V1, V2, P1 = 'assets/levels/valle_pilares_1.json', 'assets/levels/valle_pilares_2.json', 'assets/levels/pantano_1.json'
+        local h, g = newBot('Volador', { 'valle_pilares_1', 'valle_pilares_2', 'valle_soleado' }), newBot('Aventurero')
+        waitFor(function() return h.logged and g.logged end, 4)
+        h.c:send('create_room', { name = 'Vuelos', isPublic = true, password = '', maxPlayers = 4, game = 'flappy' })
+        g.c:send('create_room', { name = 'Aventuras', isPublic = true, password = '', maxPlayers = 4 })
+        waitFor(function() return h.room and g.room end, 3)
+        local R = h.room or {}
+        check('f_sala', R.game == 'flappy' and R.mode == 'flight' and R.level == V1 and g.room.game == 'adventure' and g.room.mode == 'hunt',
+            ('la Flappy: %s, %s en %s · la otra: %s, %s'):format(tostring(R.game), tostring(R.mode), tostring(R.level), tostring(g.room.game), tostring(g.room.mode)))
+        local function list(game)
+            h.list = nil; h.c:send('get_rooms', { game = game }); waitFor(function() return h.list end, 3)
+            local n = {}
+            for _, x in ipairs(h.list or {}) do n[#n + 1] = x.name end
+            table.sort(n); return table.concat(n, ',')
+        end
+        local lf, la = list('flappy'), list('adventure')
+        check('f_listas', lf == 'Vuelos' and la == 'Aventuras', ('cada una en su lista: «%s» y «%s»'):format(lf, la))
+        local function refused(b, ev, msg, key)
+            b.err = nil; b.c:send(ev, msg); waitFor(function() return b.err ~= nil end, 2)
+            return b.err ~= nil and (not key or b.err.key == key)
+        end
+        h.c:send('set_mode', { mode = 'flight', level = V2 })
+        waitFor(function() return h.room.level == V2 end, 3)
+        local ok = h.room.level == V2
+        local no1 = refused(h, 'set_mode', { mode = 'flight', level = P1 }, 'srv.stage_locked')
+        h.c:send('set_mode', { mode = 'race', level = 'assets/levels/valle_soleado.json' })
+        g.c:send('set_mode', { mode = 'flight', level = V1 })
+        wait(0.6)
+        check('f_elegir', ok and no1 and h.room.mode == 'flight' and h.room.level == V2 and g.room.mode == 'hunt' and g.room.level ~= V1,
+            ('etapa abierta=%s · cerrada, no=%s · un modo del otro juego, no: %s / %s'):format(tostring(ok), tostring(no1), h.room.mode, g.room.mode))
+        local function catalog(b)
+            b.cat = nil; b.c:on('level_catalog', function(d) b.cat = d end)
+            b.c:send('get_levels', {}); waitFor(function() return b.cat end, 4)
+            local f, a = 0, 0
+            for _, l in ipairs(b.cat and b.cat.levels or {}) do
+                if require('src/flappy/Zones').find((l.path:match('([^/]+)%.json$'))) then f = f + 1 else a = a + 1 end
+            end
+            return f, a
+        end
+        local f1, a1 = catalog(h)
+        local f2, a2 = catalog(g)
+        check('f_catalogo', f1 == 18 and a1 == 0 and f2 == 0 and a2 > 10, ('Flappy: %d etapas y %d ajenos · Aventura: %d etapas y %d niveles'):format(f1, a1, f2, a2))
+    end
+
     -- ── 5c. RÉCORDS y DESAFÍO DEL DÍA ────────────────────────────────────
     do
         local META = os.getenv('META')                                  -- (un nivel con la meta a 5 casillas)
@@ -577,6 +680,45 @@ local function run()
             #hub.roomList, tostring(onlyClub), clubIds, tostring(backClub), tostring(backMenu)))
     end
 
+    -- ── 9b. LA SALA FLAPPY EN PANTALLA: elegir la etapa por zonas, con candado lo que no se abrió ──
+    do
+        wait(0.6)
+        gStateMachine:change('online_hub', { game = 'flappy' }); wait(0.6)
+        NC:send('create_room', { name = 'Mis vuelos', isPublic = true, password = '', maxPlayers = 4, game = 'flappy' })
+        waitFor(function() return name(top()) == 'OnlineRoomState' end, 4)
+        st = top()
+        -- (en segundos de VERDAD: el servidor no repite el catálogo antes de 2 s)
+        do local t0 = love.timer.getTime(); while not st.catalog and love.timer.getTime() - t0 < 6 do tick(); coroutine.yield() end end
+        local catalog = st.catalog ~= nil
+        wait(0.8)
+        local born = st.currentRoom.level
+        shots('flappy_room')
+        st:_executeAction('gamemode'); wait(0.4)
+        local menu, U, Z = st.modeMenu, require 'src/story/OnlineUnlocks', require 'src/flappy/Zones'
+        waitFor(function() return #menu:levels() > 0 end, 5)
+        local good, open, total = #menu.tabs == Z.count(), 0, 0
+        for z = 1, Z.count() do
+            menu:_setTab(z)
+            local ids = {}
+            for _, l in ipairs(menu:levels()) do
+                ids[#ids + 1] = U.idOf(l.path); total = total + 1
+                if not menu:isLocked(l) then open = open + 1 end
+            end
+            if table.concat(ids, ',') ~= table.concat(Z.get(z).stages, ',') then good = false end
+        end
+        menu:_setTab(2); menu.focus = 'levels'; wait(0.6); shots('flappy_stages')
+        press('confirm', 0.4)                                            -- (El Pantano 1: con candado)
+        local stays = st.modeMenu == menu and st.currentRoom.level == born
+        menu:_setTab(1); menu.focus, menu.sel = 'levels', 1; wait(0.4); shots('flappy_stages_1')
+        press('confirm', 0.3)
+        check('f_etapas', catalog and good and total == 18 and open == 1 and stays and st.modeMenu == nil and born == 'assets/levels/valle_pilares_1.json',
+            ('una pestaña por zona con sus etapas en orden=%s · %d etapas, %d abierta con una partida nueva · con candado no se elige=%s · la sala nace en %s'):format(
+            tostring(good), total, open, tostring(stays), tostring(born)))
+        st:_executeAction('leave')
+        waitFor(function() return name(top()) == 'OnlineHubState' end, 4)
+        check('f_salir', name(top()) == 'OnlineHubState' and top().game == 'flappy', 'SALIR vuelve a la lista de salas Flappy')
+    end
+
     -- ── 6. resultados y error ────────────────────────────────────────────
     NC:disconnect()
     for _, b in ipairs(bots) do b.c:disconnect() end
@@ -589,6 +731,14 @@ local function run()
             { id = 4, name = 'Bolita', color = { 0.5, 1, 0.5 }, score = 0, place = 4, out = true } } } })
     wait(4)
     shots('results')
+    gStateMachine:change('online_results', { room = { name = 'Mis vuelos' }, results = { mode = 'flight', reason = 'all_finished',
+        entries = {
+            { id = 1, name = 'Prueba', color = { 1, 0.85, 0.2 }, score = 1225, finished = true, hits = 0, cages = 2, winner = true },
+            { id = 2, name = 'MonstruoLargo16', color = { 0.3, 0.8, 1 }, score = 800, finished = true, hits = 3, cages = 1 },
+            { id = 3, name = 'Crabby', color = { 1, 0.4, 0.4 }, score = 300, finished = true, hits = 5, cages = 0 },
+            { id = 4, name = 'Bolita', color = { 0.5, 1, 0.5 }, score = 450, out = true, hits = 12, cages = 1 } } } })
+    wait(4)
+    shots('flappy_results')
     gStateMachine:change('online_error', { code = 'ERR_SERVER_UNREACHABLE', msg = require('src/core/Lang')('err.unreachable') })
     wait(0.6)
     shots('error')
