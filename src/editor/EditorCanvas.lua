@@ -76,11 +76,13 @@ local function erase(s, c, r, sub, wx, wy)
 end
 
 -- ── Conectar ──────────────────────────────────────────────────────────────────
--- Primero un Activador; luego, clic en lo que mueve: un objeto (puerta, inundación…) o Bloques ON/OFF (arrastrando)
+-- Primero un Activador (o un objeto fuente: la placa, la madriguera); luego, clic en lo que mueve: un objeto (puerta, inundación…) o Bloques ON/OFF (arrastrando)
 local function pressLink(s, c, r, sub, wx, wy)
     local m = E.model
     if m:isSwitch(c, r) then Sel.set({ { kind = 'block', c = c, r = r } }); return end
-    local from = Sel.switch()
+    local src = m:sourceAt(c, r)
+    if src then Sel.set({ { kind = 'entity', ref = src } }); return end
+    local from = Sel.source()
     local ent = Things.KINDS.entity.at(m, c, r, sub, wx, wy)
     local t = ent and ET.get(ent.ref.type)
     if t and t.activatable then

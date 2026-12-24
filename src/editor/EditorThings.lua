@@ -74,7 +74,9 @@ K.entity = {
         if t.activatable then
             for i = #m.links, 1, -1 do if m.links[i].to == (tonumber(it.ref.props.id) or 1) then table.remove(m.links, i) end end
         end
-        return removeRef(m.entities, it.ref)
+        local gone = removeRef(m.entities, it.ref)
+        if t.source then m:dropSource(it.ref.col, it.ref.row) end
+        return gone
     end,
     label = function(_, it) local t = ET.get(it.ref.type); return t.variant and t.variant.groupLabel or t.label end,
 }

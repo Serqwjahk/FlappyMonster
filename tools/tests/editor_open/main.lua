@@ -585,6 +585,61 @@ function roomsCase()
         m:resize(20, m.height)
         check('encoger', #m.rooms == 2 and m.rooms[2].col + m.rooms[2].w - 1 == 20, 'encoger recorta la que asoma')
         E.shown = m
+        -- LAS FUENTES (`source` del tipo: la placa, la madriguera): Conectar empieza en ellas como en un Activador
+        do
+            E.model = blank(); E.undo, E.redo, E.levelDirty = {}, {}, true
+            E.camX, E.camY, E.tool = -20, -60, 'link'
+            E.Sel.clear()
+            local k = E.model
+            local pl, door = k:addEntity('plate', 6, 11), k:addEntity('door', 14, 11)
+            k:placeBlock(10, 8, N('switchblock_on')); k:placeBlock(12, 8, N('switchblock_on')); k:placeBlock(30, 9, N('switch_on'))
+            local id = tonumber(door.props.id) or 1
+            local function linked(c, r, d, bc, br)
+                local l = E.model:blockLinkAt(bc or 10, br or 8)
+                return E.model:hasLink(c, r, d or id) and l ~= nil and l.from[1] == c and l.from[2] == r
+            end
+            local function tally() return #E.model.links, #E.model.blockLinks end
+            drag({ 6, 11 })
+            local src = E.Sel.source and E.Sel.source()
+            drag({ 14, 11 }); drag({ 10, 8 })
+            check('fuentes', src and src.c == 6 and src.r == 11 and linked(6, 11), 'con Conectar, la placa mueve la puerta y el Bloque ON')
+            local again = Model.fromData(json.decode(k:encode()))
+            check('fuentes', again:encode() == k:encode() and again:hasLink(6, 11, id) and again:pruneLinks() == 0, 'guardada y abierta es la misma')
+            local near, implicit = k:blockSource(12, 8)
+            check('fuentes', near and near[1] == 30 and implicit, 'un bloque sin conectar sigue al Activador, aunque la placa esté más cerca')
+            E.tool = 'select'; E.Sel.set({ { kind = 'entity', ref = pl } })
+            E.Sel.nudge(1, 0)
+            local a, b = tally()
+            check('fuentes', linked(7, 11) and a == 1 and b == 1, 'al moverla, sus conexiones van con ella')
+            keys('z', 'lctrl')
+            check('fuentes', linked(6, 11), 'deshacer las devuelve')
+            k = E.model
+            pl, door = k:entityAt(6, 11), k:entityAt(14, 11)
+            E.Sel.set({ { kind = 'entity', ref = pl }, { kind = 'entity', ref = door }, { kind = 'block', c = 10, r = 8 } })
+            E.camX = 900
+            E.Sel.duplicate(); drag({ 36, 9 })
+            local p2, d2
+            for _, e in ipairs(k.entities) do if e.type == 'plate' and e ~= pl then p2 = e elseif e.type == 'door' and e ~= door then d2 = e end end
+            a, b = tally()
+            check('fuentes', p2 and d2 and d2.props.id ~= door.props.id and a == 2 and b == 2 and linked(6, 11)
+                  and linked(p2.col, p2.row, d2.props.id, 10 + p2.col - 6, 8 + p2.row - 11), 'duplicada con su puerta y su bloque, cada una mueve lo suyo')
+            keys('z', 'lctrl')
+            k = E.model
+            k:resize(k.width + 3, k.height, true)
+            check('fuentes', linked(9, 11, nil, 13, 8), 'al crecer el nivel por la izquierda se corren')
+            -- (borrarla: con Supr y con la herramienta Borrar; pintar otra cosa en su casilla no la desconecta)
+            k:setId(9, 11, N('switchblock_on')); k:setId(9, 11, 0)
+            check('fuentes', linked(9, 11, nil, 13, 8), 'pintar y borrar un bloque en su casilla no la desconecta')
+            E.Sel.set({ { kind = 'entity', ref = k:entityAt(9, 11) } }); keys('delete')
+            a, b = tally()
+            keys('z', 'lctrl')
+            local back = linked(9, 11, nil, 13, 8)
+            E.camX, E.tool = -20, 'erase'
+            drag({ 9, 11 })
+            local a2, b2 = tally()
+            check('fuentes', a == 0 and b == 0 and back and not E.model:entityAt(9, 11) and a2 == 0 and b2 == 0, 'borrada, sus conexiones se van con ella')
+            E.model, E.tool = m, 'select'
+        end
         -- LOS AVISOS, cada uno en su caso y en ninguno de los otros
         local function pad(k, c, r) return assert(k:addEntity('roomreset', c, r)) end
         local function good()                               -- (dos salas bien hechas, cada una con su botón)
@@ -602,11 +657,34 @@ function roomsCase()
             aplastador = { 'warn', 'Aplastador (30,11) fuera de toda sala: no se podrá recolocar' },
             conexion = { 'warn', 'Conexión entre salas: el Activador (6,11) está en la sala #1 y mueve algo de la sala #2' },
             jefe = { 'warn', 'La sala #1 tiene un jefe o una inundación dentro: el reinicio no los restaura' },
+            dos = { 'error', 'Dos activadores en la casilla (6,11)' },
+            placa = { 'warn', 'Placa de presión (6,11): no mueve nada (herramienta Conectar, K)' },
+            madriguera = { 'warn', 'Madriguera final (10,11): no mueve nada (herramienta Conectar, K)' },
+            gummy = { 'warn', 'Gummy del camino (30,11) fuera de toda sala: no se podrá reiniciar' },
+            sinmadriguera = { 'warn', 'La sala #1 tiene un Gummy del camino y ninguna madriguera final' },
         }
         local function linkTo(k, typ, c, r)
             k:placeBlock(6, 11, N('switch_on')); local e = assert(k:addEntity(typ, c, r)); k:toggleLink(6, 11, tonumber(e.props.id) or 1); return e
         end
+        -- (una placa en (6,11) que mueve una puerta; el Gummy, soltado por ella)
+        local function plateTo(k, typ, c, r)
+            if not k:entityAt(6, 11) then assert(k:addEntity('plate', 6, 11)) end
+            local e = assert(k:addEntity(typ, c, r)); k:toggleLink(6, 11, tonumber(e.props.id) or 1); return e
+        end
+        local function burrowTo(k, c)
+            assert(k:addEntity('burrow', c, 11)); local e = assert(k:addEntity('door', 11, 11)); k:toggleLink(c, 11, tonumber(e.props.id) or 1)
+        end
         local CASES = {
+            { 'placa_bien', nil, function(k) plateTo(k, 'door', 9, 11) end },
+            { 'placa_bloque', nil, function(k) assert(k:addEntity('plate', 6, 11)); k:placeBlock(9, 9, N('switchblock_on')); k:setBlockLink(9, 9, { 6, 11 }) end },
+            { 'placa', 'placa', function(k) assert(k:addEntity('plate', 6, 11)) end },
+            { 'dos', 'dos', function(k) plateTo(k, 'door', 9, 11); k:placeBlock(6, 11, N('switch_on')) end },
+            { 'dos_placas', 'dos', function(k) plateTo(k, 'door', 9, 11); assert(k:addEntity('plate', 6, 11)) end },
+            { 'camino_bien', nil, function(k) plateTo(k, 'trailgummy', 8, 11); burrowTo(k, 10) end },
+            { 'madriguera', 'madriguera', function(k) assert(k:addEntity('burrow', 10, 11)) end },
+            { 'gummy', 'gummy', function(k) plateTo(k, 'trailgummy', 30, 11) end },
+            { 'sinmadriguera', 'sinmadriguera', function(k) plateTo(k, 'trailgummy', 8, 11) end },
+            { 'conexion_placa', 'conexion', function(k) plateTo(k, 'door', 20, 11) end },
             { 'bien', nil, function() end },
             { 'bien_enlace', nil, function(k) linkTo(k, 'crusher', 9, 11) end },
             { 'solape', 'solape', function(k) k.rooms[2].col, k.rooms[2].w = 12, 13 end },
@@ -631,7 +709,8 @@ function roomsCase()
             for _, w in ipairs(k:validate()) do
                 for id, want in pairs(WARN) do
                     if w[2] == want[2] then if id == cs[2] and w[1] == want[1] then got = true else extra = w[2] end
-                    elseif w[2]:find('sala', 1, true) then
+                    elseif w[2]:find('sala', 1, true) or w[2]:find('no mueve nada', 1, true) or w[2]:find('Dos activadores', 1, true)
+                        or w[2]:find('ya no hay un bloque', 1, true) then
                         local known = false
                         for _, x in pairs(WARN) do if x[2] == w[2] then known = true end end
                         if not known then extra = w[2] end
@@ -642,7 +721,12 @@ function roomsCase()
         end
         -- Para la captura: una sala elegida, con un Aplastador y su botón
         m:addEntity('crusher', 12, 8); m:addEntity('roomreset', 8, 11)
-        E.Sel.set({ { kind = 'room', ref = m.rooms[1] } }); E.tool, E.rightTab = 'select', 'sel'
+        -- (…y los objetos del Gummy del camino, con la placa elegida y conectada)
+        m:addEntity('trailgummy', 7, 11); m:addEntity('burrow', 15, 11); m:addEntity('turnarrow', 13, 11); m:addEntity('popblock', 9, 8)
+        m:addEntity('popspikes', 11, 11)
+        local pl = m:addEntity('plate', 10, 11)
+        for _, e in ipairs(m.entities) do if e.type == 'popspikes' or e.type == 'trailgummy' then m:toggleLink(10, 11, e.props.id) end end
+        E.Sel.set({ { kind = 'entity', ref = pl } }); E.tool, E.rightTab = 'select', 'sel'
         E.levelDirty, E.camX, E.camY = true, -20, -20
         return
     end

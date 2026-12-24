@@ -132,6 +132,64 @@ local function actionButtons(x, y, w, actions)
     return y + 34
 end
 
+-- Lo que enciende la casilla (c, r) — un Activador, una placa, una madriguera —: la lista de objetos conectados y sus bloques
+local function drawConnected(c, r, x, y, w)
+    local m = E.model
+    local links, known = m:linksAt(c, r), {}
+    local opts = {}
+    for _, e in ipairs(m:activatables()) do
+        local t, id = ET.get(e.type), tonumber(e.props.id) or 1
+        known[id] = true
+        opts[#opts + 1] = { value = id, label = string.format('%s #%d (col %d, fila %d)%s', t.label, id, e.col, e.row,
+                            (e.type == 'flood' and e.props.control ~= 'switch') and ' — no usa ON/OFF' or '') }
+    end
+    for _, l in ipairs(links) do
+        if not known[l.to] then opts[#opts + 1] = { value = l.to, label = '#' .. l.to .. ' (ya no existe)' } end
+    end
+    local nb = 0
+    for _, bl in ipairs(m.blockLinks or {}) do if bl.from[1] == c and bl.from[2] == r then nb = nb + 1 end end
+    local hintTxt = string.format('Bloques ON/OFF conectados: %d. Con Conectar (K) y él elegido, haz clic en un objeto o (también arrastrando) en Bloques ON/OFF para conectarlos o desconectarlos. Los que no tienen conexión siguen al activador más cercano.', nb)
+    y = y + ui.hint(hintTxt, x, y, w) + 8
+    ui.text('Objetos conectados (uno o varios)', x, y, th.text); y = y + 20
+    for _, o in ipairs(opts) do
+        if ui.button(o.label, x, y, w, 26, { active = m:hasLink(c, r, o.value), align = 'left', font = ui.fontSm }) then
+            pushUndo()
+            local on = m:toggleLink(c, r, o.value)
+            -- (el objeto conectado se prepara para ello: la inundación pasa a moverse con bloques ON/OFF)
+            local e = on and m:activatableById(o.value)
+            local t = e and ET.get(e.type)
+            if t and t.onLink then t.onLink(e.props) end
+            markDirty()
+        end
+        y = y + 30
+    end
+    if #links > 0 then
+        if ui.button('Quitar todas', x, y, w, 26, { font = ui.fontSm, textColor = th.danger }) then
+            pushUndo(); m:setLink(c, r, nil); markDirty()
+        end
+        y = y + 32
+    end
+    y = y + 6
+    -- (2026-12-18: al pulsarlo, si sus bloques no se ven, la cámara va a enseñarlos — src/ui/Showcase.lua —; se guarda en
+    --  la clave del nivel `revealBlocks`, que el editor conserva tal cual en `extra`)
+    if nb > 0 then
+        m.extra = m.extra or {}
+        local list = m.extra.revealBlocks or {}
+        local idx
+        for i, s in ipairs(list) do if s.col == c and s.row == r then idx = i end end
+        local rv, rch = ui.toggle('Enseñar sus bloques al pulsarlo', idx ~= nil, x, y, w)
+        if rch then
+            pushUndo()
+            if rv and not idx then list[#list + 1] = { col = c, row = r }
+            elseif not rv and idx then table.remove(list, idx) end
+            m.extra.revealBlocks = (#list > 0) and list or nil
+            markDirty()
+        end
+        y = y + 32
+    end
+    return y
+end
+
 -- Con VARIAS del mismo tipo elegidas, `others` = las demás: lo que se cambia en la primera se cambia en todas
 local PLACE_KIND = { patrol = true, point = true, points = true }
 local function drawEntityInspector(x, y, w, others)
@@ -163,6 +221,7 @@ local function drawEntityInspector(x, y, w, others)
                     .. ' Para conectar uno: herramienta Conectar (K), clic en el Activador y clic en este objeto.'
         y = y + ui.hint(txt, x, y, w, #cells > 0 and th.border or th.warn) + 8
     end
+    if t.source and not others then y = drawConnected(e.col, e.row, x, y, w) + 2 end
     local schema = ET.editorSchema(t)
     if not others then return drawPropFields(schema, e.props, x, y, w, e, 'ent:' .. e.type) + 8 end
     local shared = {}
@@ -336,58 +395,7 @@ local function drawSwitchInspector(x, y, w)
     y = inspectorHeader(x, y, w, function(ix, iy, s) drawTileThumb(d, ix, iy, s) end, 'Activador ON/OFF',
                         string.format('Mecanismo  ·  col %d, fila %d', sw.c, sw.r),
                         'Un cabezazo o un ground pound lo cambia. Enciende y apaga los objetos conectados (p. ej. una inundación: en ON sube al máximo, en OFF baja al mínimo). Al borrar el bloque, su conexión se va con él.')
-    local links, known = m:linksAt(sw.c, sw.r), {}
-    local opts = {}
-    for _, e in ipairs(m:activatables()) do
-        local t, id = ET.get(e.type), tonumber(e.props.id) or 1
-        known[id] = true
-        opts[#opts + 1] = { value = id, label = string.format('%s #%d (col %d, fila %d)%s', t.label, id, e.col, e.row,
-                            (e.type == 'flood' and e.props.control ~= 'switch') and ' — no usa ON/OFF' or '') }
-    end
-    for _, l in ipairs(links) do
-        if not known[l.to] then opts[#opts + 1] = { value = l.to, label = '#' .. l.to .. ' (ya no existe)' } end
-    end
-    local nb = 0
-    for _, bl in ipairs(m.blockLinks or {}) do if bl.from[1] == sw.c and bl.from[2] == sw.r then nb = nb + 1 end end
-    local hintTxt = string.format('Bloques ON/OFF conectados: %d. Con Conectar (K) y este activador elegido, haz clic en un objeto o (también arrastrando) en Bloques ON/OFF para conectarlos o desconectarlos. Los que no tienen conexión siguen al activador más cercano.', nb)
-    y = y + ui.hint(hintTxt, x, y, w) + 8
-    ui.text('Objetos conectados (uno o varios)', x, y, th.text); y = y + 20
-    for _, o in ipairs(opts) do
-        if ui.button(o.label, x, y, w, 26, { active = m:hasLink(sw.c, sw.r, o.value), align = 'left', font = ui.fontSm }) then
-            pushUndo()
-            local on = m:toggleLink(sw.c, sw.r, o.value)
-            -- (el objeto conectado se prepara para ello: la inundación pasa a moverse con bloques ON/OFF)
-            local e = on and m:activatableById(o.value)
-            local t = e and ET.get(e.type)
-            if t and t.onLink then t.onLink(e.props) end
-            markDirty()
-        end
-        y = y + 30
-    end
-    if #links > 0 then
-        if ui.button('Quitar todas', x, y, w, 26, { font = ui.fontSm, textColor = th.danger }) then
-            pushUndo(); m:setLink(sw.c, sw.r, nil); markDirty()
-        end
-        y = y + 32
-    end
-    y = y + 6
-    -- (2026-12-18: al pulsarlo, si sus bloques no se ven, la cámara va a enseñarlos — src/ui/Showcase.lua —; se guarda en
-    --  la clave del nivel `revealBlocks`, que el editor conserva tal cual en `extra`)
-    if nb > 0 then
-        m.extra = m.extra or {}
-        local list = m.extra.revealBlocks or {}
-        local idx
-        for i, s in ipairs(list) do if s.col == sw.c and s.row == sw.r then idx = i end end
-        local rv, rch = ui.toggle('Enseñar sus bloques al pulsarlo', idx ~= nil, x, y, w)
-        if rch then
-            pushUndo()
-            if rv and not idx then list[#list + 1] = { col = sw.c, row = sw.r }
-            elseif not rv and idx then table.remove(list, idx) end
-            m.extra.revealBlocks = (#list > 0) and list or nil
-            markDirty()
-        end
-        y = y + 32
-    end
+    y = drawConnected(sw.c, sw.r, x, y, w)
     local on, ch = ui.toggle('Empieza encendido (ON)', d.name == 'switch_on', x, y, w)
     if ch then
         pushUndo()

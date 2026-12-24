@@ -209,7 +209,7 @@ end
 -- bloque al objeto (al centro de su área si la tiene; roja si no existe)
 function Editor.drawLinks(camX, camY, t, zoom)
     local m = E.model
-    local swSel = Sel.switch()
+    local swSel = Sel.source()
     local byId = {}
     for _, f in ipairs(m:activatables()) do byId[tonumber(f.props.id) or 1] = f end
     love.graphics.setLineWidth(2 / zoom)

@@ -38,6 +38,13 @@ function Sel.switch()
     local it = Sel.one('block')
     if it and not it.plane and E.model:isSwitch(it.c, it.r) then return it end
 end
+-- Lo que ENCIENDE cosas, elegido: un Activador o un objeto fuente (la placa, la madriguera) → { c, r } o nil
+function Sel.source()
+    local sw = Sel.switch()
+    if sw then return { c = sw.c, r = sw.r } end
+    local e = Sel.ref('entity')
+    if e and ET.get(e.type).source then return { c = e.col, r = e.row } end
+end
 -- Fuera lo que ya no existe (tras borrar o pintar encima)
 function Sel.prune()
     local out = {}
@@ -181,6 +188,9 @@ function Sel.moveTo(hx, hy)
     -- Conexiones y aspectos: con su casilla
     local moved = {}
     for _, b in ipairs(mv.blocks) do if not b.plane then moved[b.r * 65536 + b.c] = { b.c + dc, b.r + dr } end end
+    for _, o in ipairs(mv.objs) do                                       -- (un objeto fuente, igual que un Activador)
+        if o.it.kind == 'entity' and ET.get(o.it.ref.type).source then moved[o.r * 65536 + o.c] = { o.it.ref.col, o.it.ref.row } end
+    end
     local function to(c, r) local p = moved[r * 65536 + c]; if p then return p[1], p[2] end return c, r end
     for _, k in ipairs(LINK_LISTS) do
         local list = deepcopy(mv.lists[k])
@@ -266,31 +276,32 @@ local function copySel(quiet)
         end
     end
     if c0 == math.huge then msg('No hay nada que copiar', 'warn'); return nil end
-    local blockAt, entById = {}, {}
+    local blockAt, srcAt, entById = {}, {}, {}
     for _, it in ipairs(E.sel) do
         local c, r, sub = Things.pos(it)
         local cell = not it.ref and it.kind ~= 'spawn' and m:cell(c, r, it.plane)
         if it.kind == 'block' then
             clip.blocks[#clip.blocks + 1] = { dc = c - c0, dr = r - r0, id = cell.block, look = not it.plane and m:isFakeWall(c, r) and m:fakeLookAt(c, r) or nil }
-            if not it.plane then blockAt[r * 65536 + c] = true end
+            if not it.plane then blockAt[r * 65536 + c], srcAt[r * 65536 + c] = true, true end
         elseif it.kind == 'water' then clip.waters[#clip.waters + 1] = { dc = c - c0, dr = r - r0 }
         elseif it.kind == 'spike' then
             clip.spikes[#clip.spikes + 1] = { dc = c - c0, dr = r - r0, sub = sub, dir = cell.spikes[sub], fake = cell.block == m.FAKE_SPIKE_BASE }
         elseif it.ref then
             clip.objs[#clip.objs + 1] = { kind = it.kind, data = deepcopy(it.ref), dc = c - c0, dr = r - r0 }
+            if it.kind == 'entity' and ET.get(it.ref.type).source then srcAt[r * 65536 + c] = true end
             if it.kind == 'entity' and ET.get(it.ref.type).activatable then entById[tonumber(it.ref.props.id) or 1] = #clip.objs end
         end
     end
     for _, l in ipairs(m.links or {}) do
-        if blockAt[l.row * 65536 + l.col] and entById[l.to] then clip.links[#clip.links + 1] = { dc = l.col - c0, dr = l.row - r0, obj = entById[l.to] } end
+        if srcAt[l.row * 65536 + l.col] and entById[l.to] then clip.links[#clip.links + 1] = { dc = l.col - c0, dr = l.row - r0, obj = entById[l.to] } end
     end
     for _, l in ipairs(m.blockLinks or {}) do
-        if blockAt[l.row * 65536 + l.col] and blockAt[l.from[2] * 65536 + l.from[1]] then
+        if blockAt[l.row * 65536 + l.col] and srcAt[l.from[2] * 65536 + l.from[1]] then
             clip.blockLinks[#clip.blockLinks + 1] = { dc = l.col - c0, dr = l.row - r0, fc = l.from[1] - c0, fr = l.from[2] - r0 }
         end
     end
     for _, l in ipairs(m.extra and m.extra.revealBlocks or {}) do
-        if blockAt[l.row * 65536 + l.col] then clip.reveal[#clip.reveal + 1] = { dc = l.col - c0, dr = l.row - r0 } end
+        if srcAt[l.row * 65536 + l.col] then clip.reveal[#clip.reveal + 1] = { dc = l.col - c0, dr = l.row - r0 } end
     end
     clip.w, clip.h = c1 - c0 + 1, r1 - r0 + 1
     clip.n = #clip.objs + #clip.blocks + #clip.waters + #clip.spikes
@@ -389,7 +400,7 @@ function Sel.stamp(clip, c0, r0)
         m:fixActivatableIds()
         for _, l in ipairs(clip.links) do
             local e = refs[l.obj]
-            if e and m:isSwitch(c0 + l.dc, r0 + l.dr) and not m:hasLink(c0 + l.dc, r0 + l.dr, e.props.id) then m:toggleLink(c0 + l.dc, r0 + l.dr, e.props.id) end
+            if e and m:isSource(c0 + l.dc, r0 + l.dr) and not m:hasLink(c0 + l.dc, r0 + l.dr, e.props.id) then m:toggleLink(c0 + l.dc, r0 + l.dr, e.props.id) end
         end
         for _, l in ipairs(clip.blockLinks) do
             if m:isSwitchBlock(c0 + l.dc, r0 + l.dr) then m:setBlockLink(c0 + l.dc, r0 + l.dr, { c0 + l.fc, r0 + l.fr }) end

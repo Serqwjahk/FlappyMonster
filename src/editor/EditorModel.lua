@@ -381,16 +381,8 @@ function Model:set(c, r, raw)
     end
     -- (si deja de ser un activador ON/OFF, sus conexiones desaparecen con él;
     -- si deja de ser un Bloque ON/OFF, la suya también)
-    if self.links and #self.links > 0 and not self:isSwitch(c, r) then self:setLink(c, r, nil) end
-    if self.blockLinks and #self.blockLinks > 0 then
-        if not self:isSwitchBlock(c, r) then self:setBlockLink(c, r, nil) end
-        if not self:isSwitch(c, r) then
-            for i = #self.blockLinks, 1, -1 do
-                local l = self.blockLinks[i]
-                if l.from[1] == c and l.from[2] == r then table.remove(self.blockLinks, i) end
-            end
-        end
-    end
+    if self.blockLinks and #self.blockLinks > 0 and not self:isSwitchBlock(c, r) then self:setBlockLink(c, r, nil) end
+    self:dropSource(c, r)
     return true
 end
 
@@ -706,6 +698,27 @@ function Model:isSwitch(c, r)
     return n == 'switch_on' or n == 'switch_off'
 end
 
+-- Una FUENTE que es un objeto (campo `source` de su tipo: la placa de presión, la madriguera): también se conecta, por su
+-- CASILLA, como un Activador
+function Model:sourceAt(c, r)
+    for _, e in ipairs(self.entities) do
+        if e.col == c and e.row == r then
+            local t = ET.get(e.type)
+            if t and t.source then return e end
+        end
+    end
+end
+function Model:isSource(c, r) return self:isSwitch(c, r) or self:sourceAt(c, r) ~= nil end
+-- Si en (c, r) ya no hay nada que encienda, sus conexiones desaparecen con ello
+function Model:dropSource(c, r)
+    if #(self.links or {}) + #(self.blockLinks or {}) == 0 or self:isSource(c, r) then return end
+    self:setLink(c, r, nil)
+    for i = #(self.blockLinks or {}), 1, -1 do
+        local l = self.blockLinks[i]
+        if l.from[1] == c and l.from[2] == r then table.remove(self.blockLinks, i) end
+    end
+end
+
 function Model:linkAt(c, r)
     for i, l in ipairs(self.links or {}) do if l.col == c and l.row == r then return l, i end end
 end
@@ -760,10 +773,10 @@ function Model:setBlockLink(c, r, src)
     self.blockLinks[#self.blockLinks + 1] = { col = c, row = r, from = { src[1], src[2] } }
     return true
 end
--- Activador del que depende el bloque: el conectado o el más cercano (y si es implícito)
+-- De qué depende el bloque: lo conectado (un Activador o una fuente) o el ACTIVADOR más cercano (y si es implícito), como en el juego
 function Model:blockSource(c, r)
     local l = self:blockLinkAt(c, r)
-    if l and self:isSwitch(l.from[1], l.from[2]) then return l.from, false end
+    if l and self:isSource(l.from[1], l.from[2]) then return l.from, false end
     local best, bd
     for rr = 1, self.height do
         for cc = 1, self.width do
@@ -782,13 +795,13 @@ function Model:pruneLinks(all)
     local n = 0
     for i = #(self.blockLinks or {}), 1, -1 do
         local l = self.blockLinks[i]
-        if not self:isSwitchBlock(l.col, l.row) or not self:isSwitch(l.from[1], l.from[2]) then
+        if not self:isSwitchBlock(l.col, l.row) or not self:isSource(l.from[1], l.from[2]) then
             table.remove(self.blockLinks, i); n = n + 1
         end
     end
     for i = #(self.links or {}), 1, -1 do
         local l = self.links[i]
-        if not self:isSwitch(l.col, l.row) then table.remove(self.links, i); n = n + 1 end
+        if not self:isSource(l.col, l.row) then table.remove(self.links, i); n = n + 1 end
     end
     if not all then return n end
     for i = #(self.fakeLooks or {}), 1, -1 do
@@ -798,7 +811,7 @@ function Model:pruneLinks(all)
     local rb = self.extra and self.extra.revealBlocks
     if rb then
         for i = #rb, 1, -1 do
-            if not self:isSwitch(rb[i].col, rb[i].row) then table.remove(rb, i); n = n + 1 end
+            if not self:isSource(rb[i].col, rb[i].row) then table.remove(rb, i); n = n + 1 end
         end
         if #rb == 0 then self.extra.revealBlocks = nil end
     end
@@ -897,6 +910,23 @@ function Model:addRoom(c0, r0, c1, r1)
     return rm
 end
 
+-- Avisos de las fuentes que son objetos: una por casilla, y conectada a algo
+function Model:validateSources(w)
+    local seen = {}
+    for _, e in ipairs(self.entities) do
+        local t = ET.get(e.type)
+        if t and t.source then
+            local c, r = e.col, e.row
+            local k = r * 65536 + c
+            if seen[k] or self:isSwitch(c, r) then w[#w+1] = { 'error', 'Dos activadores en la casilla (' .. c .. ',' .. r .. ')', e } end
+            seen[k] = true
+            local moves = self:linkAt(c, r) ~= nil
+            for _, l in ipairs(self.blockLinks or {}) do if l.from[1] == c and l.from[2] == r then moves = true end end
+            if not moves then w[#w+1] = { 'warn', t.label .. ' (' .. c .. ',' .. r .. '): no mueve nada (herramienta Conectar, K)', e } end
+        end
+    end
+end
+
 -- Avisos de las salas (y de lo que las necesita)
 function Model:validateRooms(w)
     local at = defAt(self)
@@ -913,7 +943,7 @@ function Model:validateRooms(w)
             w[#w+1] = { 'error', 'La entrada de la sala #' .. a.id .. ' no es un sitio donde se pueda estar de pie', { cell = en or { a.col, a.row } } }
         end
     end
-    local unrestored = {}
+    local unrestored, walker, goal = {}, {}, {}
     for _, e in ipairs(self.entities) do
         local t, rm = ET.get(e.type), self:roomAt(e.col, e.row)
         local where = '(' .. e.col .. ',' .. e.row .. ')'
@@ -921,6 +951,10 @@ function Model:validateRooms(w)
             if rm then pads[rm] = true else w[#w+1] = { 'error', 'Botón de reinicio ' .. where .. ' fuera de toda sala', e } end
         elseif e.type == 'crusher' and not rm then
             w[#w+1] = { 'warn', 'Aplastador ' .. where .. ' fuera de toda sala: no se podrá recolocar', e }
+        elseif e.type == 'trailgummy' then
+            if rm then walker[rm] = walker[rm] or e
+            else w[#w+1] = { 'warn', 'Gummy del camino ' .. where .. ' fuera de toda sala: no se podrá reiniciar', e } end
+        elseif e.type == 'burrow' and rm then goal[rm] = true
         elseif rm and t and (t.boss or e.type == 'flood') and not unrestored[rm] then
             unrestored[rm] = true
             w[#w+1] = { 'warn', 'La sala #' .. rm.id .. ' tiene un jefe o una inundación dentro: el reinicio no los restaura', e }
@@ -928,6 +962,9 @@ function Model:validateRooms(w)
     end
     for _, rm in ipairs(self.rooms) do
         if not pads[rm] then w[#w+1] = { 'warn', 'La sala #' .. rm.id .. ' no tiene botón de reinicio', { cell = { rm.col, rm.row } } } end
+        if walker[rm] and not goal[rm] then
+            w[#w+1] = { 'warn', 'La sala #' .. rm.id .. ' tiene un Gummy del camino y ninguna madriguera final', walker[rm] }
+        end
     end
     -- (una conexión que cruza de una sala a otra: reiniciar una dejaría la otra a medias. Una vez por Activador y sala)
     local said = {}
@@ -1029,7 +1066,7 @@ function Model:validate()
     local linked = {}
     for _, l in ipairs(self.links or {}) do
         local e = self:activatableById(l.to)
-        if not self:isSwitch(l.col, l.row) then
+        if not self:isSource(l.col, l.row) then
             w[#w+1] = { 'warn', 'Conexión en (' .. l.col .. ',' .. l.row .. '): ahí ya no hay un bloque ON/OFF', { cell = { l.col, l.row } } }
         elseif not e then
             w[#w+1] = { 'error', 'Bloque ON/OFF (' .. l.col .. ',' .. l.row .. ') conectado al #' .. l.to .. ', que no existe (herramienta Conectar para cambiarlo)', { cell = { l.col, l.row } } }
@@ -1091,6 +1128,7 @@ function Model:validate()
             w[#w+1] = { 'warn', 'El inicio del jugador está dentro de la zona de jefe #' .. z.id }
         end
     end
+    self:validateSources(w)
     self:validateRooms(w)
     -- Cámara automática
     local a = self.autoScroll

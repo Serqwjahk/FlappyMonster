@@ -15,7 +15,7 @@ local function hintText()
         if #E.sel == 0 then return 'Clic: elegir  ·  Arrastrar: elegir varias  ·  Clic derecho: borrar' end
         return 'Arrastrar o flechas: mover  ·  Mayús + clic: añadir  ·  Ctrl+D: duplicar  ·  Supr: eliminar'
     elseif tool == 'link' then
-        return E.Sel.switch() and 'Clic en un objeto o en Bloques ON/OFF: conectar o desconectar  ·  Clic en otro Activador: cambiar'
+        return E.Sel.source() and 'Clic en un objeto o en Bloques ON/OFF: conectar o desconectar  ·  Clic en otro Activador: cambiar'
             or 'Clic en el Activador ON/OFF que quieres conectar'
     elseif tool == 'erase' then return 'Clic o arrastrar: borrar lo de más arriba (al arrastrar, solo cosas de la misma clase)'
     elseif tool == 'pick' then return 'Clic: copiar lo que hay ahí, con sus ajustes' end
