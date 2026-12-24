@@ -1,6 +1,7 @@
 # Puzzle rooms: the Crusher, the waiting Gummy and the room reset (2026-12-24)
 
-**Status: written for the user's approval. Nothing is built.** Chosen by the user: restoring ONLY the room
+**Status: approved by the user (2026-12-24). Nothing is built; step 1 is planned in
+[puzzle-rooms-plan](puzzle-rooms-plan.md).** Chosen by the user: restoring ONLY the room
 (approach A, § 3) and a Gummy that WAITS until a button releases it. What the user said is marked "the user"; what is
 marked **(my call)** is a proposal they can change.
 
