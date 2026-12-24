@@ -157,6 +157,11 @@ burst (`dir` ±1 = where the burst goes, the player's `facing`, 0.5.178). Base: 
 `Boss`: `damage(power, 'special')`; `cage` and `crackwall` open / break at `minCharge`. Types that should react
 differently override it ([flappy-campaign](../gameplay/flappy-campaign.md)).
 
+**Hazards that act from their own step** (Flappy levels, 0.6.53) must ask what each player SAW, or online they hit where the
+player did not see them: strike with `self:touching(level, test, hit)`; what catches or lands on the player is a
+`grab(pa, level, again)`, called from the player's step; any other question goes through `Seen`
+([netcode](../architecture/netcode.md#hazards-0653)). `flappy_net` checks every type that a stage uses.
+
 **Aim point** (0.5.178): `Entity:aimPoint()` → x, y where things sent back AT it fly (the returned `glowbomb`). Base:
 its centre; a type whose body is not at the centre of its box overrides it (the Net-Copter: its gondola).
 

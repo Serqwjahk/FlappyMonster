@@ -42,6 +42,7 @@ function Branch:onPlayer(pa)
     pa.vy = math.max(pa.vy, Branch.SHOVE)
     return true
 end
+Branch.grab = Dropper.catch           -- (se queda encima: lo mira el paso del jugador)
 function Branch:land(level, what)
     local x, y = self:loadPos()
     Sound.play((what == 'player' or what == 'body') and 'snowThump' or what == 'umbrella' and 'umbrellaTap' or 'snowDrop')

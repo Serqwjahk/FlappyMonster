@@ -3,6 +3,8 @@
 -- La carga server/main.lua con require(...)(S): S = el estado y las funciones que comparten las partes (los
 -- módulos del juego, que se cargan en love.load, también: S.Level, S.Entities...).
 
+local PlayerFlags = require 'src/network/PlayerFlags'
+
 return function(S)
 local bitser, Protocol, Lang, TICK_DT, SNAPSHOT_EVERY, round = S.bitser, S.Protocol, S.Lang, S.TICK_DT, S.SNAPSHOT_EVERY, S.round
 local NEAR_X, NEAR_Y, DROWN_TOTAL, players, rooms = S.NEAR_X, S.NEAR_Y, S.DROWN_TOTAL, S.players, S.rooms
@@ -145,22 +147,8 @@ local function broadcastSnapshot(room)
         local ps = sim.playerSims[pid]
         if ps then
             local pa = ps.pa
-            local flags = 0
-            if pa.dying       then flags = flags + Protocol.PF_DYING     end
-            if ps.isSpectator then flags = flags + Protocol.PF_SPECTATOR end
-            if ps.finished    then flags = flags + Protocol.PF_FINISHED  end
-            if (pa.stunT or 0) > 0 then flags = flags + Protocol.PF_STUNNED end
-            if (pa.hurtT or 0) > 0 and not pa.dying then flags = flags + Protocol.PF_HURT end
-            if (pa.invT or 0) > 0 and not pa.dying then flags = flags + Protocol.PF_INVULN end
-            if (pa.squashT or 0) > 0 and not pa.dying then flags = flags + Protocol.PF_SQUASH end
-            if (pa.iceT or 0) > 0 and not pa.dying then flags = flags + Protocol.PF_ICE end
-            if pa.lightOn and not pa.dying then flags = flags + Protocol.PF_LIGHT end
-            if pa.gulped and (pa.gulpKind or 0) == 0 and not pa.dying then flags = flags + Protocol.PF_GULP end   -- (atrapado por una pinza: se ve)
-            if pa.helmet and not pa.dying then flags = flags + Protocol.PF_HELMET end   -- (el CASCO: PlayerHelmet.lua)
-            if pa:fireResist() and not pa.dying then flags = flags + Protocol.PF_FIREPROOF end
-            if pa.reading and not pa.dying then flags = flags + Protocol.PF_READ end    -- (viendo una minicinemática)
             table.insert(plist, {
-                ps.idx, round(pa.x), round(pa.y), pa.facing, pa.frame, flags,
+                ps.idx, round(pa.x), round(pa.y), pa.facing, pa.frame, PlayerFlags.pack(ps, pa),
                 pa.lives, pa.hp, ps.score, Protocol.drownCode(pa.drownPhase),
                 round(math.max(0, 1 - pa.drownTimer / DROWN_TOTAL) * 100),
                 ps.place or 0,
@@ -214,16 +202,7 @@ local function broadcastSnapshot(room)
         if big or nearAny(e.x, e.y, nb) then
             local entry = e._netEntry or {}
             e._netEntry = entry
-            entry[1], entry[2], entry[3], entry[4], entry[5], entry[6] = round(e.x), round(e.y), e.facing, e.state, e.frame, e.alive
-            entry[7], entry[8], entry[9] = round((e.deadTimer or 0) * 100), round((e.breatheT or 0) * 100), e.flipped and 1 or 0
-            -- (lo que se puede cargar: quién lo lleva — índice del jugador, 0 = nadie —, en el 10: systems/Carry)
-            local base = 9
-            if e.carryable then base = 10; entry[10] = e.carrierIdx or 0 end
-            -- Datos propios del tipo (p. ej. pincho y sprite del Crabby)
-            local extra = e:netPack()
-            local n = base
-            if extra then for k, v in ipairs(extra) do entry[base + k] = v; n = base + k end end
-            for k = #entry, n + 1, -1 do entry[k] = nil end                -- (lo que sobra de la foto anterior)
+            e:netWrite(entry)
             elist[i] = entry
             if big then ebig[i] = true end
             if nb then ebox[i] = nb end

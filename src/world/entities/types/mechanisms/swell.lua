@@ -15,6 +15,7 @@ Swell.LOW, Swell.UP, Swell.HIGH = 0.38, 0.17, 0.28           -- partes de la vue
 Swell.LAMBDA = 11                                            -- casillas de loma a loma
 Swell.WARN = 0.8                                             -- s antes de subir que se enciende la línea
 Swell.wantsLevel = true
+Swell.seenFar = true                                         -- (un área: cuenta esté donde esté su esquina — systems/Seen —)
 
 function Swell.sizePx() return TILE_PX, TILE_PX end
 function Swell:init()

@@ -38,6 +38,7 @@ local BossZones            = require 'src/world/systems/BossZones'
 local BossHud              = require 'src/ui/BossHud'
 local RhythmDuel           = require 'src/ui/RhythmDuel'
 local AutoScroll           = require 'src/world/systems/AutoScroll'
+local Seen                 = require 'src/world/systems/Seen'
 local Floods               = require 'src/world/systems/Floods'
 local PointAreas           = require 'src/world/systems/PointAreas'
 local StompChain           = require 'src/world/systems/StompChain'
@@ -245,6 +246,7 @@ function OnlineAdventureState:_buildWorld(data, difficulty)
     end
     -- Cada zona de jefe sabe qué jefes (renderers) son suyos
     BossZones.link(self.level, self.enemyRenderers)
+    Entities.linkClient(self.level, self.enemyRenderers)
 end
 
 function OnlineAdventureState:exit()
@@ -419,7 +421,7 @@ function OnlineAdventureState:_sendInputs()
     if #list == 0 then return end
     -- v = tick del mundo que estamos viendo: el servidor evalúa los choques
     -- con enemigos contra ESE estado (compensación de latencia)
-    local rt = self.snapBuf and self.snapBuf:renderTick()
+    local rt = self.snapBuf and self.snapBuf:seenTick()
     NC:sendState("in", { s = first, b = list, v = rt and math.max(0, math.floor(rt + 0.5)) or nil })
 end
 
@@ -733,7 +735,7 @@ function OnlineAdventureState:update(dt)
 
     -- ── Jugador local: predicción a paso fijo ─────────────────────────────────
     -- (lo que el cliente calcula solo con el nivel — el sentido de una Cinta transportadora por sus bloques —: `clientStep`)
-    for _, er in pairs(self.enemyRenderers) do if er.clientStep then er:clientStep(self.level) end end
+    Entities.clientStep(self.level, self.enemyRenderers, self.localPaInit and not self.ownData.isSpectator and self.localPa or nil, dt)
     -- (los jefes son sólidos: se choca con su posición interpolada)
     self.level._solidBuf = Entities.solidBodies(self.enemyRenderers, self.level._solidBuf)
     self.level._pushBuf = Push.collect(self.enemyRenderers, self.level._pushBuf)
@@ -768,6 +770,9 @@ function OnlineAdventureState:update(dt)
         Carry.clientFollow(self.enemyRenderers, self.myIdx, self.renderX, self.renderY)   -- (lo que llevo, conmigo)
         local gas = self.localPa.gasBubble
         if gas and gas.clientCarry then gas:clientCarry(self.renderX, self.renderY) end   -- (lo que me lleva, también)
+        for _, er in ipairs(Seen.having(self.level, 'holds')) do                          -- (y la red que me envuelve)
+            if er.alive and er:holds(self.myIdx) then er:clientCarry(self.renderX, self.renderY) end
+        end
     end
 
     -- ── Música: el respawn ocurre en el servidor (aquí solo llega la posición

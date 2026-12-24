@@ -3,13 +3,14 @@
 -- de todas a lo que se mueven ese paso: no se acumula en su velocidad, así que en cuanto deja de aspirar se acaba. Es una
 -- regla de la BASE: el Chupaciénagas solo la enciende (aspirar: hacia su boquilla; soplar: lejos de ella). Simulación
 -- compartida: nada de dibujo aquí.
+local Seen = require 'src/world/systems/Seen'
 local Pull = {}
 
 function Pull.at(level, x, y, who)
     local vx, vy = 0, 0
-    for _, e in ipairs(level and level.liveEntities or {}) do
-        if e.alive and e.pullAt then
-            local a, b = e:pullAt(x, y, who)
+    for _, e in ipairs(Seen.having(level, 'pullAt')) do
+        if e.alive then
+            local a, b = Seen.now(level, e, e.pullAt, x, y, who)         -- (en línea, como lo veía)
             if a then vx, vy = vx + a, vy + (b or 0) end
         end
     end

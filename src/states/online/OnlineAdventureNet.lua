@@ -17,7 +17,7 @@ local PointAreas           = require 'src/world/systems/PointAreas'
 local BeatClock            = require 'src/world/systems/BeatClock'
 local json                 = require 'libs/json'
 local Blocks               = require 'src/network/Blocks'
-local Protocol             = require 'src/network/Protocol'
+local PlayerFlags          = require 'src/network/PlayerFlags'
 
 local StartCountdown = require 'src/world/systems/StartCountdown'
 
@@ -232,24 +232,8 @@ function OnlineAdventureState:_applyInterpolation()
             end
             local d = (f < 0.5) and pa or pb   -- datos discretos del más cercano
             rp.visible = true
-            rp:applyData({
-                x=x, y=y, facing=d[4], frame=d[5],
-                dying       = Protocol.band(d[6], Protocol.PF_DYING) ~= 0,
-                isSpectator = Protocol.band(d[6], Protocol.PF_SPECTATOR) ~= 0,
-                lives=d[7], hp=d[8], score=d[9], drownPhase=Protocol.drownName(d[10]),
-                finished    = Protocol.band(d[6], Protocol.PF_FINISHED) ~= 0,
-                stunned     = Protocol.band(d[6], Protocol.PF_STUNNED) ~= 0,
-                hurt        = Protocol.band(d[6], Protocol.PF_HURT) ~= 0,
-                invuln      = Protocol.band(d[6], Protocol.PF_INVULN) ~= 0,
-                squashed    = Protocol.band(d[6], Protocol.PF_SQUASH) ~= 0,
-                iced        = Protocol.band(d[6], Protocol.PF_ICE) ~= 0,
-                lightOn     = Protocol.band(d[6], Protocol.PF_LIGHT) ~= 0,
-                gulped      = Protocol.band(d[6], Protocol.PF_GULP) ~= 0,
-                helmet      = Protocol.band(d[6], Protocol.PF_HELMET) ~= 0,
-                fireproof   = Protocol.band(d[6], Protocol.PF_FIREPROOF) ~= 0,
-                reading     = Protocol.band(d[6], Protocol.PF_READ) ~= 0,
-                place       = d[12],
-            })
+            rp:applyData(PlayerFlags.read(d[6], { x = x, y = y, facing = d[4], frame = d[5], lives = d[7], hp = d[8], score = d[9],
+                                                  drownPhase = Protocol.drownName(d[10]), place = d[12] }))
         else
             rp.visible = false   -- salió de la partida
         end
@@ -280,30 +264,7 @@ function OnlineAdventureState:_applyInterpolation()
             end
             if math.abs(px - cx) < Protocol.NEAR_X - 300 and math.abs(py - cy) < Protocol.NEAR_Y - 300 then er:netRest() end
         else
-            local x, y = db[1], db[2]
-            if math.abs(db[1]-da[1]) < TELEPORT_DIST and math.abs(db[2]-da[2]) < TELEPORT_DIST then
-                x, y = lerp(da[1], db[1], f), lerp(da[2], db[2], f)
-            end
-            local d = (f < 0.5) and da or db
-            er.x, er.y  = x, y
-            er.facing   = d[3]
-            er.state    = d[4]
-            er.frame    = d[5]
-            er.alive    = d[6]
-            -- Temporizadores: interpolar solo si avanzan (se reinician a 0)
-            er.deadTimer = ((db[7] >= da[7]) and lerp(da[7], db[7], f) or db[7]) / 100
-            er.breatheT  = ((db[8] >= da[8]) and lerp(da[8], db[8], f) or db[8]) / 100
-            er.flipped   = d[9] == 1
-            -- (lo que se puede cargar: quién lo lleva en el 10 — systems/Carry —)
-            local from = 10
-            if er.carryable then er.carrierIdx = db[10] or 0; from = 11 end
-            -- Datos propios del tipo (desde el índice 10 u 11): los interpreta la entidad
-            if db[from] ~= nil then
-                local xa, xb = {}, {}
-                for k = from, #db do xb[#xb+1] = db[k]; xa[#xa+1] = da[k] end
-                er:netApply(xa, xb, f)
-            end
-            if er.afterNet then er:afterNet() end
+            er:netRead(da, db, f)
         end
     end
 

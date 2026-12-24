@@ -3,6 +3,8 @@
 -- barrotes de `rows` casillas de alto, desde su casilla hacia arriba, al final de una ruta partida. Sólida (como el muro agrietado) y para la
 -- ráfaga. Se abre SOLA cuando un jugador llega por DENTRO: a la izquierda de ella, a `reach` casillas o menos y a su altura; la piedra que
 -- parte las rutas hace el resto (a ese sitio solo se llega por la entrada). No se vuelve a cerrar. Por fuera no la abre nada.
+-- EN LÍNEA es de un solo sentido (0.6.53): abierta, sigue cerrada para quien nunca ha estado dentro (`passes`) y para su ráfaga; si no, el
+-- segundo llegaba a la jaula desde detrás. Cada uno la ve como está PARA ÉL (`viewer`, lo pone clientStep).
 -- La luz de su candado: roja, cerrada; verde, abierta. Por fuera, cerca, un bocadillo dice por dónde se abre (solo dibujo).
 -- Las pone flappy_lib.Course.write en cada ruta partida con jaula (lo mira flappy_campaign `rejas`).
 -- Arte: assets/images/world/flappy/exitgate-Sheet.png (tools/art/items/make_flappy_items.py): barrotes, candado rojo y candado verde, 16x16.
@@ -36,12 +38,18 @@ function Gate:init()
     self.outerW, self.outerH = T, self.y1 - self.y0
     self.innerW, self.innerH = self.outerW, self.outerH
     self.state = 'shut'
+    self.been = setmetatable({}, { __mode = 'k' })          -- quién ha estado dentro
 end
 
 function Gate:getOuterBounds(into) return Entity.box(into, self.x0, self.y0, T, self.y1 - self.y0) end
 function Gate:getInnerBounds(into) return self:getOuterBounds(into) end
-function Gate:isSolidBody() return self.alive and self.state == 'shut' end
-function Gate:isObstacle() return self:isSolidBody() end
+function Gate:isSolidBody() return self.alive end
+function Gate:isObstacle() return self.alive and self.state == 'shut' end
+-- ¿La atraviesa `who`? Abierta, quien haya estado dentro (y lo que no es un jugador)
+function Gate:passes(who)
+    return self.state ~= 'shut' and (who == nil or not who.flight or self.been[who] == true)
+end
+function Gate:shutFor(who) return not self:passes(who) end
 function Gate:canBeStomped() return false end
 function Gate:isGhost() return true end            -- (no se toca como un enemigo: solo choca)
 function Gate:canBeKnocked() return false end
@@ -50,28 +58,35 @@ function Gate:netAtRest() return self.state == 'shut' end
 function Gate:netRest() self.state = 'shut' end
 
 function Gate:updateCustom(dt, level)
-    if self.state ~= 'shut' then self.deadTimer = self.deadTimer + dt return true end
-    local reach = (tonumber(self.props.reach) or 5) * T
+    if self.state ~= 'shut' then self.deadTimer = self.deadTimer + dt end
     for _, pa in ipairs(level and level.players or {}) do
-        if not pa.dying and pa.alive ~= false and pa.x < self.x0 and pa.x >= self.x0 - reach and pa.y > self.y0 and pa.y < self.y1 then
+        if not self.been[pa] and self:enters(pa) and self.state == 'shut' then
             self.state, self.deadTimer = 'open', 0
             Sound.play('doorOpen', 1.25)
-            break
         end
     end
     return true
 end
+-- ¿Está dentro ahora? (se apunta)
+function Gate:enters(pa)
+    local reach = (tonumber(self.props.reach) or 5) * T
+    if pa.dying or pa.alive == false or pa.x >= self.x0 or pa.x < self.x0 - reach or pa.y <= self.y0 or pa.y >= self.y1 then return false end
+    self.been[pa] = true
+    return true
+end
+function Gate:clientStep(level, pa) self.viewer = pa; if pa then self:enters(pa) end end
 
 -- Cerrada, la ráfaga se para en ella
-function Gate:onSpecialHit()
-    if self.state ~= 'shut' then return false end
+function Gate:onSpecialHit(power, pa)
+    if self:passes(pa) then return false end
     Sound.play('headBump')
     return true
 end
 
 function Gate:render(camX, camY)
     local h = self.y1 - self.y0
-    local k = self.state == 'shut' and 0 or math.min(1, (self.deadTimer or 0) / OPEN_T)
+    local shut = self.state == 'shut' or self.viewer and self:shutFor(self.viewer)
+    local k = shut and 0 or math.min(1, (self.deadTimer or 0) / OPEN_T)
     -- (se esconde en el techo; si arriba tiene piedra — una galería de abajo —, por el borde de abajo)
     local dy = math.floor((h - LEFT) * k) * (self.y0 <= 0 and -1 or 1)
     local x = math.floor(self.x0 - camX)
@@ -81,11 +96,11 @@ function Gate:render(camX, camY)
     end
     local ly = self.y0 <= 0 and self.y0 or self.y1 - T
     if k < 1 then ly = ly + (h - T) / 2 * (self.y0 <= 0 and 1 or -1) * (1 - k) end
-    love.graphics.draw(img, quads[self.state == 'shut' and 2 or 3], x, math.floor(ly - camY), 0, T / 16, T / 16)
+    love.graphics.draw(img, quads[shut and 2 or 3], x, math.floor(ly - camY), 0, T / 16, T / 16)
 end
 
 function Gate:renderOverlay(camX, camY, viewer, dt)
-    local near = self.state == 'shut' and viewer and not viewer.dying and viewer.x > self.x1 and viewer.x < self.x1 + HINT * T
+    local near = viewer and self:shutFor(viewer) and not viewer.dying and viewer.x > self.x1 and viewer.x < self.x1 + HINT * T
                  and viewer.y > self.y0 - T and viewer.y < self.y1 + T or false
     self.show = Bubble.fade(self.show, near, dt)
     if (self.show or 0) <= 0 then return end

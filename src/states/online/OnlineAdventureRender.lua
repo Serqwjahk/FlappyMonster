@@ -151,7 +151,12 @@ function OnlineAdventureState:_renderScene()
 
     if self.localPaInit and not self.ownData.isSpectator then          -- (la ayuda de "coger": systems/Carry)
         require('src/world/systems/Carry').drawPrompt(self.localPa, self.enemyRenderers, self.camX, self.camY)
-        require('src/world/entities/Entities').renderOverlays(self.enemyRenderers, self.camX, self.camY, self.localPa, love.timer.getDelta())
+        -- (con el jugador donde se le DIBUJA: el círculo de la ventisca va con él)
+        local pa = self.localPa
+        local px, py = pa.x, pa.y
+        pa.x, pa.y = self.renderX, self.renderY
+        require('src/world/entities/Entities').renderOverlays(self.enemyRenderers, self.camX, self.camY, pa, love.timer.getDelta())
+        pa.x, pa.y = px, py
         require('src/player/PlayerAdventure').drawMashPrompt(self.localPa, self.camX, self.camY)   -- (machacar: PlayerGulp)
     end
     -- (un director de evento: siluetas de su intro y el fundido de sus costuras — el Mega Mashup —)

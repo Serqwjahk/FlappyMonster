@@ -83,6 +83,8 @@ function Boat:fire(level, o)
     Entity.emitFx('smoke', mx, my)
 end
 
+local function touches(self, pa) return Boss.overlap(self:hull(), pa:getInnerBounds()) end
+local function strike(self, pa) Boss.strike(pa, Boat.HIT, pa.x < self.x and -1 or 1, require('src/player/DamageSource').of(self, 'body')) end
 function Boat:updateCustom(dt, level)
     if not level then return true end
     self.deadTimer = self.deadTimer + dt
@@ -96,16 +98,14 @@ function Boat:updateCustom(dt, level)
         end
     elseif self.state == 'aim' and self.deadTimer >= Boat.AIM_T then
         if o then self:fire(level, o) end
+        self.shot = o ~= nil                               -- (el fogonazo: solo si disparó)
         self.state, self.deadTimer, self.waitT = 'idle', 0, self.props.every or 1.6
     end
-    local h = self:hull()
-    for _, pa in ipairs(level.players or {}) do
-        if not pa.dying and pa.alive ~= false and Boss.overlap(h, pa:getInnerBounds()) then
-            Boss.strike(pa, Boat.HIT, pa.x < self.x and -1 or 1, require('src/player/DamageSource').of(self, 'body'))
-        end
-    end
+    self:touching(level, touches, strike)
     return true
 end
+function Boat:netPack() return { self.shot and 1 or 0 } end
+function Boat:netApply(a, b) self.shot = b and b[1] == 1 end
 function Boat:onSpecialHit(power, pa, dir)
     if not self.alive or Entity.SPECIAL_DEATH[self.state] or self.state == 'dead' then return false end
     Sound.play('boatSink')
@@ -127,7 +127,7 @@ function Boat:render(camX, camY)
         love.graphics.setColor(1, on and 0.9 or 0.45, on and 0.5 or 0.15, 1)
         love.graphics.rectangle('fill', math.floor(mx - camX) - 8, math.floor(my - camY) - 8, 16, 16)
         love.graphics.setColor(1, 1, 1, 1)
-    elseif self.deadTimer < 0.12 and self.waitT > 0 and (self.props.every or 1.6) - self.waitT < 0.15 then
+    elseif self.shot and self.deadTimer < 0.12 then
         local mx, my = self:muzzle()
         strip:draw(4, math.floor(mx - camX), math.floor(my - camY), 0, sx, S)
     end

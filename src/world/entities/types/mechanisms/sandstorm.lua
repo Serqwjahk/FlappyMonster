@@ -16,6 +16,7 @@ local Bliz    = blizzard.class
 local Storm = Entity.extend(Bliz, { debugColor = { 0.95, 0.8, 0.5 } })
 Storm.GUST = 'assets/images/world/flappy/sandgust-Sheet.png'
 
+Storm.seenFar = true                                      -- (un área: systems/Seen)
 Storm.FORCE = 1.4                                         -- × la Ventisca: a los lados 462 px/s (volar: 330)
 Storm.EDGE = 6 * TILE_PX                                  -- px de desvanecido a cada lado del área
 local HAZE, UP, DOWN = 0.3, 1 / 0.8, 1 / 1.2              -- velo durante el aviso; lo que sube y lo que baja por segundo
@@ -45,6 +46,9 @@ function Storm:tickLook(dt)
     else self.amount = math.max(want, self.amount - DOWN * dt) end
     self.windT = self.amount > 0 and self.windT + dt or 0
 end
+
+-- Cliente en línea: el velo solo se dibuja; sale del estado que llega
+function Storm:clientStep(level, pa, dt) self.levelRef = level; self:tickLook(dt or 0) end
 
 function Storm:updateCustom(dt, level)
     self:tickLook(dt)

@@ -19,6 +19,7 @@
 local Entity     = require 'src/world/entities/base/Entity'
 local Explosions = require 'src/world/systems/Explosions'
 local Mud        = require 'src/world/systems/FlightMud'
+local Seen       = require 'src/world/systems/Seen'
 
 local T = {
     RISE = 110, LIFT = 190,       -- px/s sola y llevando a alguien
@@ -103,6 +104,23 @@ function Bubble:onSpecialHit()
     return true
 end
 
+-- Coge a quien la toca: en el paso del JUGADOR (PlayerFlight), para que el cliente en línea también lo prediga (`again`: repite un paso
+-- en el que ya lo cogió). true = lo ha cogido
+local function touches(self, pa)
+    local dx, dy = pa.x - self.x, pa.y + 10 - self.y
+    return self.state == 'rise' and dx * dx + dy * dy <= (T.R + 24) ^ 2
+end
+function Bubble:grab(pa, level, again)
+    if pa.gasBubble or (pa.gasT or 0) > 0 then return end
+    if not again and (self.state ~= 'rise' or not Seen.now(level, self, touches, pa)) then return end
+    pa.gasBubble, pa.inMud, pa.gasMash = self, nil, 0
+    pa:mashPresses(false)                                   -- (lo que ya estaba pulsado no cuenta)
+    self.rider, self.hurt0 = pa, pa.hurtT or 0
+    self.state, self.deadTimer = 'carry', 0
+    Sound.play('gasWrap')
+    return true
+end
+
 local function blocked(level, x, y)
     return level:isEnemySolidAt(x, y) or level:bodyAt(x, y) ~= nil
 end
@@ -136,25 +154,15 @@ function Bubble:updateCustom(dt, level)
         self.baseX = self.baseX + pvx * dt
         self.y = self.y - T.RISE * dt + pvy * dt
         self.x = self.baseX + math.sin(self.lifeT * 2.4) * T.WOBBLE
-        for _, pa in ipairs(level.players or {}) do
-            if pa.flight and not pa.dying and pa.alive ~= false and not pa.frozen and not pa.gasBubble and (pa.gasT or 0) <= 0 then
-                local dx, dy = pa.x - self.x, pa.y + 10 - self.y
-                if dx * dx + dy * dy <= (T.R + 24) ^ 2 then
-                    pa.gasBubble, pa.inMud, pa.gasMash = self, nil, 0
-                    pa:mashPresses(false)                   -- (lo que ya estaba pulsado no cuenta)
-                    self.rider, self.hurt0 = pa, pa.hurtT or 0
-                    self.state, self.deadTimer = 'carry', 0
-                    Sound.play('gasWrap')
-                    return true
-                end
-            end
-        end
     end
     if self.y - T.R <= 0 or blocked(level, self.x, self.y - T.R) or blocked(level, self.x + T.R, self.y)
        or blocked(level, self.x - T.R, self.y) then self:pop() end
     return true
 end
 
+-- Red: el tirón (la sacude)
+function Bubble:netPack() return { math.ceil(math.max(0, self.shakeT or 0) * 100) } end
+function Bubble:netApply(a, b) self.shakeT = (b and b[1] or 0) / 100 end
 -- Cliente en línea, tras poner lo que trae la foto (OnlineAdventureNet)
 function Bubble:afterNet()
     if not self.popped then return end

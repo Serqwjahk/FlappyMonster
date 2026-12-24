@@ -30,6 +30,7 @@
 -- de aparición), 'drop_shake' / 'drop_fall' (caída desde el techo). Para ver a
 -- los jugadores, el juego pone la lista en level.players.
 
+local Seen = require 'src/world/systems/Seen'
 local Anim            -- (src/fx/Anim, al primer uso: Entity:anims)
 local Entity = {}
 Entity.__index = Entity
@@ -796,8 +797,55 @@ function Entity:aimPoint() return self.x, self.y end
 -- que cambia de plano según lo que hace lo sobrescribe, mirando solo lo que viaja en el snapshot (state, deadTimer…)
 -- para que el cliente online lo dibuje igual (AdventureState, OnlineAdventureRender)
 function Entity:drawsInFront() return self.renderFront == true end
+-- Lo que esta entidad le hace A CADA JUGADOR desde su propio paso (niveles Flappy): los vivos a los que `test(self, pa)` dé verdadero — en
+-- línea, juzgado con lo que veía ese jugador (systems/Seen) —, uno a uno, a `hit(self, pa)`; si devuelve true, se acabó
+function Entity:touching(level, test, hit)
+    for _, pa in ipairs(level and level.players or {}) do
+        if not pa.dying and pa.alive ~= false and Seen.by(level, pa, self, test, pa) and hit(self, pa) then return true end
+    end
+    return false
+end
 function Entity:netPack() return nil end
 function Entity:netApply(a, b, f) end
+-- La entrada ENTERA de una entidad en la foto, y ponérsela al dibujo del cliente (una sola versión de cada: las usan
+-- server/srv/broadcast.lua, OnlineAdventureNet y la prueba `flappy_net`, que compara lo que dibuja cada lado).
+-- `entry` = la tabla de la vez anterior, que se rellena. Lo que se puede cargar: quién lo lleva — índice del jugador, 0 = nadie —
+-- en el 10 (systems/Carry); los datos propios del tipo, detrás
+Entity.NET_JUMP = 96                  -- px: entre dos fotos, más que esto = cambió de sitio (no se interpola)
+local function r0(v) return math.floor(v + 0.5) end
+function Entity:netWrite(entry)
+    entry[1], entry[2], entry[3], entry[4], entry[5], entry[6] = r0(self.x), r0(self.y), self.facing, self.state, self.frame, self.alive
+    entry[7], entry[8], entry[9] = r0((self.deadTimer or 0) * 100), r0((self.breatheT or 0) * 100), self.flipped and 1 or 0
+    local base = 9
+    if self.carryable then base = 10; entry[10] = self.carrierIdx or 0 end
+    local extra, n = self:netPack(), base
+    if extra then for k, v in ipairs(extra) do entry[base + k] = v; n = base + k end end
+    for k = #entry, n + 1, -1 do entry[k] = nil end                -- (lo que sobra de la foto anterior)
+    return entry
+end
+-- a, b = las dos fotos entre las que se dibuja; f = 0..1 entre ellas
+function Entity:netRead(da, db, f)
+    local function mix(p, q) return p + (q - p) * f end
+    local x, y = db[1], db[2]
+    if math.abs(db[1] - da[1]) < Entity.NET_JUMP and math.abs(db[2] - da[2]) < Entity.NET_JUMP then x, y = mix(da[1], db[1]), mix(da[2], db[2]) end
+    local d = (f < 0.5) and da or db
+    local same = da[4] == db[4]
+    self.x, self.y = x, y
+    self.facing, self.state, self.frame, self.alive = d[3], d[4], d[5], d[6]
+    -- (temporizadores: interpolar solo si avanzan — se reinician a 0 —; al cambiar de estado, el suyo: con el de la otra foto, lo que se
+    --  dibuja de los dos parpadeaba un fotograma)
+    self.deadTimer = ((same and db[7] >= da[7]) and mix(da[7], db[7]) or d[7]) / 100
+    self.breatheT  = ((db[8] >= da[8]) and mix(da[8], db[8]) or db[8]) / 100
+    self.flipped   = d[9] == 1
+    local from = 10
+    if self.carryable then self.carrierIdx = db[10] or 0; from = 11 end
+    if db[from] ~= nil then
+        local xa, xb = {}, {}
+        for k = from, #db do xb[#xb + 1] = db[k]; xa[#xa + 1] = da[k] end
+        self:netApply(xa, xb, f)
+    end
+    if self.afterNet then self:afterNet() end
+end
 -- Red: una entidad "en reposo" (quieta en su estado de siempre, p. ej. un
 -- pincho colgando) no se envía en los snapshots; el cliente la devuelve a ese
 -- estado con netRest(). Ahorra muchísimo con cientos de pinchos.

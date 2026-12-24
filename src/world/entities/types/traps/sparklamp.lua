@@ -46,9 +46,18 @@ function Lamp:near(level)
     return false
 end
 
+local function touches(self, pa)
+    if self.state ~= 'spark' then return false end
+    local b = pa:getInnerBounds()
+    local dx = math.max(b.x - self.x, 0, self.x - b.x - b.w)
+    local dy = math.max(b.y - self.y, 0, self.y - b.y - b.h)
+    return dx * dx + dy * dy <= (T.HURT * TILE_PX) ^ 2
+end
+local function strike(self, pa) Boss.strike(pa, HIT, pa.x >= self.x and 1 or -1, require('src/player/DamageSource').of(self)) end
 function Lamp:updateCustom(dt, level)
     if not level or not self.alive then return true end
     self.deadTimer = self.deadTimer + dt
+    self:touching(level, touches, strike)
     if self.state == 'idle' then
         if not self:near(level) then return true end
         self.waitT = self.waitT - dt
@@ -65,14 +74,6 @@ function Lamp:updateCustom(dt, level)
     elseif self.state == 'spark' then
         for _, e in ipairs(level.liveEntities or {}) do
             if e.alive and e.ignite and e.state ~= 'reserve' and (e.x - self.x) ^ 2 + (e.y - self.y) ^ 2 <= (T.GAS * TILE_PX) ^ 2 then e:ignite() end
-        end
-        for _, pa in ipairs(level.players or {}) do
-            local b = pa:getInnerBounds()
-            local dx = math.max(b.x - self.x, 0, self.x - b.x - b.w)
-            local dy = math.max(b.y - self.y, 0, self.y - b.y - b.h)
-            if dx * dx + dy * dy <= (T.HURT * TILE_PX) ^ 2 then
-                Boss.strike(pa, HIT, pa.x >= self.x and 1 or -1, require('src/player/DamageSource').of(self))
-            end
         end
         if self.deadTimer >= T.SPARK_T then
             self.state, self.deadTimer = 'idle', 0

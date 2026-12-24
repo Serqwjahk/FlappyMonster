@@ -34,6 +34,7 @@ local function initRoomSim(room)
 
     for i, e in ipairs(sim.enemies) do e.netIdx = i end          -- (su sitio en las fotos: lo que agarra a un jugador viaja por él)
     S.Entities.interactions.ownCopies(level, sim.enemies)
+    S.linkRewind(sim)
 
     for _, pid in ipairs(room.playerIds) do sim.waitFor[pid] = true end
     -- Crear simulaciones de jugadores con spawn escalonado
@@ -215,6 +216,21 @@ function S.makeHitHandlers(sim, pid, ps)
         end,
     }
 end
+-- NIVELES FLAPPY: lo que sus peligros hacen desde su propio paso se pregunta con src/world/systems/Seen.lua; esto le da el estado de `e` que
+-- veía `pa` (o nil: el de ahora). Lo lejano (menos las áreas, `seenFar`) y lo que no ha cambiado no se rebobina
+local SEEN_FAR = 1400
+function S.linkRewind(sim)
+    if not sim.level.flappy then return end
+    sim.level.rewind = function(pa, e)
+        local ps = pa.netId and sim.playerSims[pa.netId]
+        local hist = ps and e.netIdx and viewedHistory(sim, ps)
+        local old = hist and hist.states[e.netIdx]
+        if not old then return nil end
+        if old.state == e.state and old.deadTimer == e.deadTimer and old.x == e.x and old.y == e.y and old.alive == e.alive then return nil end
+        if not e.seenFar and math.abs(e.x - pa.x) > SEEN_FAR then return nil end
+        return old
+    end
+end
 local function checkPlayerEnemyCollisions(sim, pid, ps, seq)
     local pa = ps.pa
     if ps.isSpectator or pa.dying or not pa.alive then return end
@@ -255,7 +271,9 @@ local function stepPlayer(sim, pid, ps, bits, seq)
     pa.stepSeq = seq                                   -- (la ráfaga que lance lleva el número de su input)
     S.soundOwner = pid
     S.emitX, S.emitY = pa.x, pa.y
+    sim.level.viewer = sim.level.rewind and pa or nil          -- (lo que lo agarra, empuja o mueve el mar: como lo veía)
     pa:update(TICK_DT, sim.level)
+    sim.level.viewer = nil
     S.soundOwner = nil
     -- Bloques que rompió ESTE jugador: con su id, para que su cliente los aplique ya (los de los demás esperan al
     -- tick que se dibuja); su predicción ya no choca con un bloque que en el servidor no existe

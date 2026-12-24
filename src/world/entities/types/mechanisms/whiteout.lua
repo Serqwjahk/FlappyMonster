@@ -60,6 +60,11 @@ function Out:tickLook(dt)
     self.windT = self.amount > 0 and self.windT + dt or 0
 end
 
+function Out:clientStep(level, pa, dt)
+    self.awakeT = pa and self:edgeK(pa.x) > 0 or nil
+    Storm.clientStep(self, level, pa, dt)
+end
+
 function Out:updateCustom(dt, level)
     self.awakeT = nil
     for _, pa in ipairs(level.players or {}) do if not pa.dying and self:edgeK(pa.x) > 0 then self.awakeT = true end end

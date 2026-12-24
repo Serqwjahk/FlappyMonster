@@ -76,13 +76,26 @@ function Fall:updateCustom(dt, level)
         self.state = (self.state == 'rest' and 'warn') or (self.state == 'warn' and 'pour') or 'rest'
         if self.state == 'rest' then self.endT = self.deadTimer end
         if self.state == 'pour' then
-            self.pourT, self.endT = self.deadTimer, nil
+            self.pourT, self.endT, self.fell = self.deadTimer, nil, true
             for _, pa in ipairs(level.players or {}) do
                 if math.abs(pa.x - self.x0) < 9 * TILE_PX then Sound.play('sandPour'); break end
             end
         end
     end
     return true
+end
+
+-- Red: si ya ha caído alguna vez (al empezar descansa sin nada que acabar de caer)
+function Fall:netPack() return { self.fell and 1 or 0 } end
+function Fall:netApply(a, b) self.fell = b[1] == 1 end
+-- Cliente en línea: el principio y el final del chorro salen del estado y su reloj
+function Fall:afterNet()
+    local t, rest = self.deadTimer, self.props.rest or 1.6
+    if self.state == 'pour' then self.pourT, self.endT = t, nil return end
+    if not self.fell then self.pourT, self.endT = nil, nil return end
+    self.endT = self.state == 'rest' and t or rest + t
+    self.pourT = (self.props.pour or 1.8) + self.endT
+    if self.y0 + self.endT * Fall.RUN >= self.y1 + Fall.JAG_MAX then self.pourT, self.endT = nil, nil end
 end
 
 function Fall:debugBoxes()

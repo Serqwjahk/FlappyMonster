@@ -31,6 +31,7 @@ function Mirage.loadAssets()
     charge = love.graphics.newImage('assets/images/items/flapcharge.png')
     charge:setFilter('nearest', 'nearest')
 end
+Mirage.wantsLevel = true           -- (la columna de verdad que continúa: también en el cliente en línea)
 function Mirage.sizePx() return TILE_PX, TILE_PX end
 
 function Mirage:init()

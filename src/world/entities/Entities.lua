@@ -27,6 +27,7 @@
 local EntityTypes  = require 'src/world/entities/base/EntityTypes'
 local Interactions = require 'src/world/entities/base/Interactions'
 local Props        = require 'src/world/entities/base/Props'
+local Seen         = require 'src/world/systems/Seen'
 
 local TYPES = { 'enemies/gummy', 'enemies/crabby', 'traps/spikefall', 'traps/glowbomb', 'traps/netshot', 'items/star', 'items/flapcharge', 'items/cage', 'mechanisms/crackwall', 'items/extralife', 'items/checkpoint',
                 'enemies/mortar', 'traps/rainspike', 'directors/spikerain', 'mechanisms/trampoline', 'enemies/crabbytramp',
@@ -85,6 +86,33 @@ function Entities.renderOverlays(list, camX, camY, viewer, dt)
     for _, e in pairs(list or {}) do
         if e.alive ~= false and e.renderOverlay then e:renderOverlay(camX, camY, viewer, dt) end
     end
+end
+
+-- El nivel de la PREDICCIÓN del cliente en línea (OnlineAdventureState, la prueba flappy_net): en los niveles Flappy el paso del jugador
+-- pregunta a las entidades vivas (lo que agarra, tira de él o mueve el mar), y aquí son las que se dibujan
+function Entities.linkClient(level, list)
+    if not level.flappy then return end
+    local live = {}
+    for i = 1, #level.entities do if list[i] then live[#live + 1] = list[i] end end
+    level.liveEntities = live
+    level.rewind = function(pa, e) local h = pa.resim and pa.stepH; return h and h.seen and h.seen[e] or nil end
+end
+-- LO QUE MUEVE EL SITIO (viento, arena, tirón, olas) cambia con el tiempo, y la predicción REPITE los pasos que el servidor aún no ha
+-- confirmado: cada uno, con lo que había la primera vez (como `level.rewind` en el servidor: systems/Seen). Con el viento de ahora para
+-- todos salían 2-10 px de corrección en cada curva de una tormenta (0.6.53). `seen` = lo guardado de ese paso, que se rellena
+local MOVERS = { 'pushAt', 'pullAt', 'seaLift' }
+function Entities.rememberMovers(level, x, seen)
+    seen = seen or {}
+    for _, name in ipairs(MOVERS) do
+        for _, e in ipairs(Seen.having(level, name)) do
+            if e.alive and (e.seenFar or math.abs(e.x - x) < 1400) then seen[e] = Seen.copy(e, seen[e]) else seen[e] = nil end
+        end
+    end
+    return seen
+end
+-- …y su paso por fotograma: lo que un tipo calcula solo en el cliente (`clientStep(level, pa, dt)`; pa = el jugador de este aparato)
+function Entities.clientStep(level, list, pa, dt)
+    for _, e in pairs(list) do if e.clientStep then e:clientStep(level, pa, dt) end end
 end
 
 function Entities.renderBack(list, camX, camY)

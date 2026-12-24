@@ -24,6 +24,7 @@
 -- Es simulación compartida (golden rule 1): lee el Input del paso como el resto del jugador y nada de dibujo.
 local Mud = require 'src/world/systems/FlightMud'
 local Ice = require 'src/world/systems/FlightIce'
+local Seen = require 'src/world/systems/Seen'
 return function(PlayerAdventure, P)
 local PUFF_SCALE, PUFF_SPD, OUTER_W = P.PUFF_SCALE, P.PUFF_SPD, P.OUTER_W
 
@@ -105,6 +106,12 @@ function PlayerAdventure.moveBurst(b, dt, level)
     return b.dist >= BURST_RANGE * TILE_PX or (level ~= nil and level:collisionAt(b.x + dir * BURST_R / 2, b.y) ~= nil)
 end
 
+local function burstTouches(e, b)
+    local function inside(o) return b.x + BURST_R > o.x and b.x - BURST_R < o.x + o.w and b.y + BURST_R > o.y and b.y - BURST_R < o.y + o.h end
+    if not e.targetBoxes then return inside((e.burstBounds or e.getOuterBounds)(e)) end
+    for _, o in ipairs(e:targetBoxes()) do if inside(o) then return true end end
+    return false
+end
 function PlayerAdventure:updateBursts(dt, level)
     local list = self.bursts
     if not list or #list == 0 or self.resim then return end
@@ -118,12 +125,7 @@ function PlayerAdventure:updateBursts(dt, level)
                 if e.alive and not b.hit[e] and e.onSpecialHit then
                     -- (burstBounds: lo que toca la ráfaga, si es más que su cuerpo; targetBoxes: varias cajas — el Chupaciénagas: la
                     --  máquina y la boquilla —, lo mismo que mira Explosions)
-                    local function inside(o) return b.x + BURST_R > o.x and b.x - BURST_R < o.x + o.w and b.y + BURST_R > o.y and b.y - BURST_R < o.y + o.h end
-                    local touch = false
-                    if e.targetBoxes then
-                        for _, o in ipairs(e:targetBoxes()) do if inside(o) then touch = true; break end end
-                    else touch = inside((e.burstBounds or e.getOuterBounds)(e)) end
-                    if touch then
+                    if Seen.now(level, e, burstTouches, b) then             -- (en línea, donde lo veía quien la lanzó)
                         b.hit[e] = true
                         if e:onSpecialHit(e.ownChargeOnly and b.own or b.power, self, dir) then
                             done = true
@@ -157,7 +159,7 @@ function PlayerAdventure.drawBursts(list, camX, camY)
     end
 end
 
-function PlayerAdventure:updateFlight(dt, level, pJump, inX)
+local function flightStep(self, dt, level, pJump, inX)
     self.crouching, self.gpPhase, self.dropping, self.jumpBufT = false, nil, false, 0
     if self.hurtT > 0 then self.hurtT = math.max(0, self.hurtT - dt) end
     -- PESADO (una plasta de barro del Chupaciénagas, traps/swampspit.lua): más gravedad y aleteos más cortos un momento
@@ -324,6 +326,25 @@ function PlayerAdventure:updateFlight(dt, level, pJump, inX)
     end
     if self.victory then self.frame = require('src/player/PlayerSprite').VICTORY end
     self.puff = self.puff + (1 - self.puff) * PUFF_SPD * dt
+end
+
+-- Lo que lo AGARRA o se le echa ENCIMA al tocarlo (`e:grab(pa, level, again)` → true si lo ha hecho): la resina, la burbuja de gas, el chorro
+-- de frío, la nieve de una rama. Al final de SU paso y no en el de la entidad: así el cliente en línea también lo predice (0.6.53; con
+-- 250 ms de ping, que te cogiera una burbuja eran hasta 86 px de salto). Al repetir un paso (`resim`), lo mismo que la primera vez: la
+-- entidad ya no está donde estaba, así que se apunta en el paso (`stepH`, network/Predictor) y se le pide `again`.
+local function grabbed(pa, level)
+    local h = pa.stepH
+    if pa.resim then
+        if h and h.grab then h.grab:grab(pa, level, true) end
+        return
+    end
+    for _, e in ipairs(Seen.having(level, 'grab')) do
+        if e.alive and e:grab(pa, level) and h then h.grab = e end
+    end
+end
+function PlayerAdventure:updateFlight(dt, level, pJump, inX)
+    flightStep(self, dt, level, pJump, inX)
+    if level and not (self.dying or self.frozen or self.victory) then grabbed(self, level) end
 end
 
 end

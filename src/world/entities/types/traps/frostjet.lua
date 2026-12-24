@@ -17,7 +17,10 @@ function Jet.loadAssets()
     vent = vent or SS.load('assets/images/world/flappy/frostvent.png', 16)
 end
 
-function Jet:onTouch(pa) require('src/world/systems/FlightIce').freeze(pa) end
+-- Congela en el paso del JUGADOR (PlayerFlight), para que el cliente en línea también lo prediga
+function Jet:grab(pa, level, again)
+    return (again or require('src/world/systems/Seen').now(level, self, self.touches, pa)) and require('src/world/systems/FlightIce').freeze(pa)
+end
 
 function Jet:render(camX, camY)
     if not self:onScreen(camX) then return end

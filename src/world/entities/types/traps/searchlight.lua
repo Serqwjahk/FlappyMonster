@@ -110,8 +110,12 @@ function Light:updateCustom(dt, level)
     return true
 end
 
-function Light:netPack() return { math.floor(math.deg(self.ang) * 10 + 0.5) } end
-function Light:netApply(a, b) if b and type(b[1]) == 'number' then self.ang = rad(b[1] / 10) end end
+function Light:netPack() return { math.floor(math.deg(self.ang) * 100 + 0.5), math.floor(math.max(0, self.shotT) * 100 + 0.5) } end
+function Light:netApply(a, b, f)
+    if not b or type(b[1]) ~= 'number' then return end
+    self.ang = rad((a[1] + (b[1] - a[1]) * (f or 1)) / 100)          -- (30 fotos por segundo: el haz, seguido)
+    self.shotT = (b[2] or 0) / 100
+end
 
 -- El HAZ, a tiras de 8 px, de (lx, ly) hacia abajo o arriba: lo usan el foco y el Rompehielos (que lo gira a cualquier lado: `beam`)
 function Light.drawBeam(lx, ly, ang, down, reach, y1, r, g, b, a)

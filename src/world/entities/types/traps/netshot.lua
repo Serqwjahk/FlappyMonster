@@ -77,6 +77,7 @@ function Net:isObstacle() return false end
 function Net:interact(pa) return nil end          -- (el golpe lo da updateCustom: lleva ctrlLock, Boss.strike)
 
 local overlap = Boss.overlap
+local function touches(self, pa) return self.state == 'fly' and overlap(self:getOuterBounds(), pa:getOuterBounds()) end
 
 function Net:spend()
     self.state, self.alive = 'spent', false
@@ -95,6 +96,12 @@ function Net:snag()
     self.state, self.deadTimer = 'snag', 0
     Sound.play('netSnag')
 end
+
+-- Red: a quién envuelve (su número de jugador); en su propia pantalla va CON él, no donde la foto (que va por detrás)
+function Net:netPack() return { self.state == 'wrap' and self.wrapPa and self.wrapPa.ownerIdx or 0 } end
+function Net:netApply(a, b) self.wrapIdx = b and b[1] or 0 end
+function Net:holds(idx) return self.state == 'wrap' and self.wrapIdx == idx end
+function Net:clientCarry(x, y) self.x, self.y = x, y end
 
 function Net:updateCustom(dt, level)
     local st = self.state
@@ -152,19 +159,16 @@ end
 
 -- ¿Toca a un jugador? −1 de vida, ctrlLock y le envuelve (siempre devuelve true: el paso ya está hecho)
 function Net:netHitPlayers(level, dir)
-    local b = self:getOuterBounds()
-    for _, pa in ipairs(level.players or {}) do
-        if not pa.dying and pa.alive ~= false and overlap(b, pa:getOuterBounds()) then
-            if Racket.takes(self, pa, level) then return true end
-            if Boss.strike(pa, self.up and HIT_UP or HIT, dir, require('src/player/DamageSource').of(self, 'projectile')) then
-                Sound.play('netSnare')
-                Entity.emitFx('collect', self.x, self.y)
-                self:wrap(pa)
-                return true
-            end
+    if self:touching(level, touches, function(_, pa)
+        if Racket.takes(self, pa, level) then return true end
+        if Boss.strike(pa, self.up and HIT_UP or HIT, dir, require('src/player/DamageSource').of(self, 'projectile')) then
+            Sound.play('netSnare')
+            Entity.emitFx('collect', self.x, self.y)
+            self:wrap(pa)
+            return true
         end
-    end
-    if require('src/world/systems/Decoy').struck(level, b) then self:snag() end             -- (el SEÑUELO)
+    end) then return true end
+    if require('src/world/systems/Decoy').struck(level, self:getOuterBounds()) then self:snag() end             -- (el SEÑUELO)
     return true
 end
 

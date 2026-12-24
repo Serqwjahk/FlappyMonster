@@ -86,6 +86,7 @@ function Spit:onSpecialHit()
 end
 
 local overlap = Boss.overlap
+local function touches(self, pa) return self.state == 'fly' and overlap(self:getOuterBounds(), pa:getOuterBounds()) end
 
 function Spit:updateCustom(dt, level)
     if not level or not self.alive then return true end
@@ -104,23 +105,21 @@ function Spit:updateCustom(dt, level)
         self:splat()
         return true
     end
-    local b = self:getOuterBounds()
-    for _, pa in ipairs(level.players or {}) do
-        if not pa.dying and pa.alive ~= false and overlap(b, pa:getOuterBounds()) then
-            if Racket.takes(self, pa, level) then return true end
-            if (self.kind == 'mud' or self.falls) and pa.umbrellaSheds and pa:umbrellaSheds(self.y) then       -- (el PARAGUAS: resbala)
-                Sound.play('umbrellaTap')
-                self:splat()
-                return true
-            end
-            local dir = (self.vx >= 0) and 1 or -1
-            if Boss.strike(pa, self.kind == 'log' and T.HIT_LOG or T.HIT_MUD, dir, require('src/player/DamageSource').of(self, 'projectile')) then
-                if self.kind == 'mud' then pa.heavyT = T.HEAVY; Sound.play('mudSplat') end
-                self:splat()
-                return true
-            end
+    if self:touching(level, touches, function(_, pa)
+        if Racket.takes(self, pa, level) then return true end
+        if (self.kind == 'mud' or self.falls) and pa.umbrellaSheds and pa:umbrellaSheds(self.y) then       -- (el PARAGUAS: resbala)
+            Sound.play('umbrellaTap')
+            self:splat()
+            return true
         end
-    end
+        local dir = (self.vx >= 0) and 1 or -1
+        if Boss.strike(pa, self.kind == 'log' and T.HIT_LOG or T.HIT_MUD, dir, require('src/player/DamageSource').of(self, 'projectile')) then
+            if self.kind == 'mud' then pa.heavyT = T.HEAVY; Sound.play('mudSplat') end
+            self:splat()
+            return true
+        end
+    end) then return true end
+    local b = self:getOuterBounds()
     if require('src/world/systems/Decoy').struck(level, b) then self:splat() end          -- (el SEÑUELO)
     return true
 end

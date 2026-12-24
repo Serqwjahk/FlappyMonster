@@ -61,6 +61,8 @@ function Vine:onSpecialHit()
     return true
 end
 
+local function touches(self, pa) return self.state == 'swing' and Boss.overlap(self:getInnerBounds(), pa:getInnerBounds()) end
+local function strike(self, pa) Boss.strike(pa, HIT, pa.x >= self.x and 1 or -1, require('src/player/DamageSource').of(self)) end
 function Vine:updateCustom(dt, level)
     if not self.alive then return true end
     if self.state == 'fall' then
@@ -75,11 +77,7 @@ function Vine:updateCustom(dt, level)
     end
     self.t = self.t + dt
     self.x, self.y = self:swingAt(self.t)
-    for _, pa in ipairs(level and level.players or {}) do
-        if Boss.overlap(self:getInnerBounds(), pa:getInnerBounds()) then
-            Boss.strike(pa, HIT, pa.x >= self.x and 1 or -1, require('src/player/DamageSource').of(self))
-        end
-    end
+    self:touching(level, touches, strike)
     return true
 end
 

@@ -181,13 +181,19 @@ local function watchPredictor(pr)
     local rec = pr.reconcile
     pr.reconcile = function(self, a, o, bs)
         local pa = self.pa
-        local dying, gas0, hp0 = pa.dying, pa.gasBubble, pa.hp
+        local dying, gas0, hp0, ice0, res0 = pa.dying, pa.gasBubble, pa.hp, pa.iceBlock ~= nil, pa.resin
+        local snow0 = (pa.snowLoad or 0) > 0
+        local x0, y0 = pa.x, pa.y
         local r = rec(self, a, o, bs)
         if r and not dying and not pa.dying then
             me.n = (me.n or 0) + 1
             local e, why = self.lastError, nil
-            if pa.gasBubble ~= gas0 then why = 'gas' elseif pa.hp ~= hp0 then why = 'golpe' end
-            if e > 2 and env('LOG') then print(('  corrección %.1f px en x=%d (%s) vx=%d vy=%d'):format(e, pa.x, why or 'nada', pa.vx, pa.vy)) end
+            if pa.gasBubble ~= gas0 then why = 'gas' elseif pa.hp ~= hp0 then why = 'golpe'
+            elseif (pa.iceBlock ~= nil) ~= ice0 then why = 'hielo' elseif pa.resin ~= res0 then why = 'resina'
+            elseif ((pa.snowLoad or 0) > 0) ~= snow0 then why = 'nieve' end
+            if e > 2 and env('LOG') then print(('  corrección %.1f px en x=%d (%s) vx=%d vy=%d · d=%d,%d vida %d · snow %s ice %s mud %s'):format(e, pa.x, why or 'nada', pa.vx, pa.vy,
+                pa.x - x0, pa.y - y0, pa.hp, tostring(pa.snowLoad), tostring(pa.iceBlock), tostring(pa.inMud))) end
+            if why then local w = me.why or {}; me.why = w; w[why] = math.max(w[why] or 0, e) end
             if why == 'gas' then me.gasErr = math.max(me.gasErr or 0, e)
             elseif why == nil then
                 if e > 2 then me.errs = me.errs + 1 end
@@ -259,6 +265,13 @@ local function finish()
     end
     check((me.n or 0) > 200, 'juega', ('%d fotos reconciliadas en %.0f s'):format(me.n or 0, t))
     check(me.maxErr <= ERR, 'prediccion', ('cliente real: %d correcciones de más de 2 px, la mayor %.1f px (límite %d); bots, la mayor %.1f'):format(me.errs, me.maxErr, ERR, worst))
+    -- (lo que decide el servidor — un golpe — o se lo lleva otro jugador un paso antes — la nieve de una rama —: se dice, sin límite)
+    if me.why then
+        local l = {}
+        for k, v in pairs(me.why) do l[#l + 1] = ('%s %.0f px'):format(k, v) end
+        table.sort(l)
+        print('      lo que más saltó al: ' .. table.concat(l, ' · '))
+    end
     -- (pegado al borde de la ventana, una ventana mal puesta se nota poco pero en CADA foto: de 8 a 390 por vuelo)
     check(me.errs <= 20, 'prediccion_seguida', ('%d correcciones de más de 2 px (límite 20)'):format(me.errs))
     if w('charge') then
@@ -290,6 +303,8 @@ local function finish()
     if w('gas') then
         check(me.gas > 10, 'gas', ('%d fotogramas en la burbuja; salió=%s; la corrección al cogerlo %.1f px; la burbuja se dibujó a %.0f px del monstruo como mucho'):format(me.gas, tostring(me.gasOut), me.gasErr or 0, me.gasOff or 0))
         check(me.gasOut, 'gas_sale', 'machacando sale')
+        -- (lo predice el cliente: antes, hasta 86 px con 250 ms)
+        check((me.gasErr or 0) <= 24, 'gas_salto', ('que lo coja no lo mueve de golpe: %.1f px (límite 24)'):format(me.gasErr or 0))
         check((me.gasOff or 0) <= 24, 'gas_dibujo', 'la burbuja va con el monstruo')
     end
     if w('finish') then check(me.finished and done == NB, 'meta', ('el cliente %s, bots en la meta %d de %d'):format(me.finished and 'llegó' or 'NO llegó', done, NB)) end

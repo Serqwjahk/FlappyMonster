@@ -115,6 +115,7 @@ Gummies `artDir`, `helmetDx`, `helmetDy`.
 - Deaths: `stomp()`, `dieFling(dir)`, `dieBurst()`, `dieEaten()` (eaten: gone at once), respawn (`props.respawn`).
 - Freezing (`canFreeze`), being launched by trampolines (`canBeLaunched`), the ground-pound shove (`knockback`).
 - Reserve MINION: any entity can be one (`Entity:makeReserve`; hook `onMakeReserve`).
+- Flappy hazards that strike or grab from their own step: `touching` / `grab` ([overview](overview.md#player--entity-interactions)); then run `flappy_net`.
 - Network: `netPack()` / `netApply(a, b, f)` for its own data; `netAtRest()` / `netRest()` so it is not sent while
   it sits in its usual state.
 - What shows in the dark: `renderGlow(camX, camY)`; what gives light: `lights()`.

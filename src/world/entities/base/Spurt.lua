@@ -75,6 +75,8 @@ function Spurt:outIn(t)
 end
 
 function Spurt:onTouch() end
+local function touches(self, pa) return self.state == 'out' and Boss.overlap(self:box(), pa:getInnerBounds()) end
+Spurt.touches = touches
 function Spurt:onSpecialHit()
     if not self.breaks or (self.state ~= 'out' and self.state ~= 'warn') then return false end
     local b = self:box()
@@ -88,6 +90,8 @@ function Spurt:updateCustom(dt, level)
     if not level then return true end
     self.deadTimer = self.deadTimer + dt
     local st, t = self.state, self.deadTimer
+    -- (recogido ya aquí, puede seguir fuera en la pantalla de alguien: lo dice `touches`; roto, para nadie)
+    if st ~= 'broken' and not self.grab then self:touching(level, touches, self.onTouch) end
     if st == 'rest' then
         if t >= (self.props.rest or 1.6) then
             self.state, self.deadTimer = 'warn', 0
@@ -99,10 +103,6 @@ function Spurt:updateCustom(dt, level)
             if self:heard(level) then Sound.play(self.outSound) end
         end
     elseif st == 'out' then
-        local b = self:box()
-        for _, pa in ipairs(level.players or {}) do
-            if not pa.dying and pa.alive ~= false and Boss.overlap(b, pa:getInnerBounds()) then self:onTouch(pa) end
-        end
         if t >= self.OUT_T then self.state, self.deadTimer = 'rest', 0 end
     elseif st == 'broken' then
         if t >= self.BROKEN then self.state, self.deadTimer = 'rest', 0 end

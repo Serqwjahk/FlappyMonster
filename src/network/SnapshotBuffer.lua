@@ -65,6 +65,13 @@ function SnapshotBuffer:renderTick()
     return self.clock and (self.clock - self.delay) or nil
 end
 
+-- El tick del mundo que se VE de verdad: si se perdió una foto y el de render ya pasó de la última que hay, se está viendo esa, parada
+-- (el servidor juzga los choques contra este tick: con el de render, contra algo que el jugador aún no había visto)
+function SnapshotBuffer:seenTick()
+    local rt, last = self:renderTick(), self.snaps[#self.snaps]
+    return rt and last and math.min(rt, last.t) or rt
+end
+
 function SnapshotBuffer:newest()
     return self.snaps[#self.snaps]
 end

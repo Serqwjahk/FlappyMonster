@@ -140,7 +140,7 @@ delivered in roster → `self.roster[idx].color`.
 
 ## Flappy levels
 
-Built on 2026-12-23 (0.6.52) as step 1 of [flappy-online](../design/flappy-online.md). **Players cannot reach it yet**: the level
+Built on 2026-12-23 as steps 1 (0.6.52) and 2 (0.6.53, the hazards) of [flappy-online](../design/flappy-online.md). **Players cannot reach it yet**: the level
 catalog lists Flappy stages online only when the test variable `FM_TEST_FLAPPY` is set. Nothing here runs in Adventure levels.
 
 | What | How |
@@ -153,11 +153,39 @@ catalog lists Flappy stages online only when the test variable `FM_TEST_FLAPPY` 
 | Carried by a gas bubble | the bubble is drawn on the local player (`clientCarry`), not where the older snapshot has it; one popped in the prediction stays hidden until the server agrees (`afterNet`) |
 
 Measured with `online_flappy` on this computer: in flight, corrections of at most 10 px (250 ms ping, 10 % loss) and usually
-under 6; snapshots of 374–465 bytes on average with 8 players, 515 at most; 0.4–0.5 ms of server time per step. Being
-caught by a gas bubble is the largest jump, because only the server decides it: 18–32 px with a normal ping, up to 86 with 250 ms.
+under 6; snapshots of 374–465 bytes on average with 8 players, 515 at most; 0.4–0.5 ms of server time per step.
 
 Tried and dropped: placing the window with the ping alone. Whoever rode its left edge was corrected by 2–4 px in nearly
 every snapshot (up to 390 times in one 40 s flight; now 2–6).
+
+### Hazards (0.6.53)
+
+The rule: **a hazard touches a player where that player saw it.** Contacts in `Interactions.run` were already judged that way, but
+Flappy hazards strike, grab and push from their own step, against their position of that moment. With 200 ms a vine
+hit about 70 px away from where it was drawn.
+
+| What | How |
+|---|---|
+| Asking what a player saw | `src/world/systems/Seen.lua`. `Seen.by(level, pa, e, fn, ...)` runs `fn` with the entity as `pa` saw it; `Seen.now(...)` does it for the player whose step is running (`level.viewer`). It is only for asking: what `fn` changes in the entity is lost. `level.rewind(pa, e)` gives the old state; single player has none, so there it costs nothing |
+| Striking | `Entity:touching(level, test, hit)` in the base: `test` is asked through `Seen`, `hit` runs in the present |
+| Grabbing or landing on the player (`e:grab(pa, level, again)`: gas, resin, cold jet, a branch's snow) | runs at the end of the PLAYER's step (`PlayerFlight`), so the client predicts it. A replayed step repeats the grab it had (`again`), and the server gets `GRAB_WINDOW` (6) steps to agree before the client lets go |
+| Wind, sand, pull and waves | a client replays its pending steps with what each step had the first time (`Entities.rememberMovers`), not with the present wind |
+| The tick a client reports as seen | `SnapshotBuffer:seenTick()`: never later than the last snapshot it has. After a lost packet it used to claim a world it had not seen |
+| Packing an entity | `Entity:netWrite` / `Entity:netRead`: one version for the server, the client and the test |
+| What a type works out only on the client | `clientStep(level, pa, dt)` (a storm's veil) and `afterNet()` (after each snapshot) |
+| Exit gate | once open, it stays shut for whoever has never been inside, and for that player's bursts (`passes(who)`). Each client draws it as it is for its own player |
+| What others see | `src/network/PlayerFlags.lua`, both halves together: ice block, snow on top, resin and on which side |
+
+Two tests hold this. `flappy_net` flies the 18 stages, sends every entity through the network format and compares what each side
+DRAWS and what pushes the player; `flappy_net CASE=visto` puts a player on every kind of hazard and fails if one touches a player who
+had not seen it. `online_flappy` flies real stages against a real server.
+
+Measured (120 ms ping, 2 % loss, this computer): all 18 stages finished; corrections while flying of at most 3–18 px per stage, 1–10
+of them over 2 px, except once in `oceano_1` (67 px coming out of the sea; cause not found; not seen again
+in its shortened version, `mar.json`). A gas grab at 250 ms: about 2 px (it was up to 86). A hit: usually 20–85 px, 129 at most.
+Snapshots with 8 players: 653 bytes at most. Server time with 8 players: about 1.2 ms per step and 3 ms per snapshot round.
+
+Still jumps: a hit (the server decides it, as in Adventure), and a branch's snow when another player takes it one step earlier.
 
 ## Entities near each player (and the flickering boss walls)
 
@@ -282,6 +310,7 @@ v194: new types `pinechopper`, `loglob` (the Taiga's boss) and a netPack for eve
 v195: new types `icespike`, `frostjet`, `iceshot`, `searchlight`, `whiteout`, `lightcrystal`, `snowlob`, `icebreaker` (the Tundra) and the damage cause `cold` (Flappy only) (0.6.41).
 v196: new types `swell`, `quarry`, `leapfish`, `waterspout`, `cannonball`, `gunboat`, `armatoste` (the Ocean) and the power-ups `racket` and `float` (Flappy only) (0.6.44).
 v198: Flappy levels over the network: input bit `IN_SPECIAL_P`, own-state field 52 (the flight), events `burst` / `burst_end`, pickup event `own`, `game_init.got` (0.6.52).
+v199: hazards of the Flappy levels: new packed fields in `gunboat`, `gasbubble`, `sandfall`, `searchlight` and `netshot`; player flags `PF_SNOW`, `PF_RESIN`, `PF_RESIN_L` (0.6.53).
 v197: new types `exitgate` and `junklob`; `armatoste` packs 8 more numbers (its duel) (0.6.45).
 v193: new types `snowbranch`, `resin`, `logchute`, `sawblade` (Flappy only, same reason as v190) (0.6.32).
 v192: the damage source `sink` shifts the encoded registry; stronger `sandstorm` and `sandfall` pushes (predicted) (0.6.30).

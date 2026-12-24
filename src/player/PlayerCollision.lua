@@ -155,6 +155,17 @@ function PlayerAdventure:moveAndCollide(level, dx, dy)
         for _, o in ipairs(level.solidBodies) do if o.solidFull then bodies[#bodies+1] = o end end
     end
 
+    if bodies and self.flight then                                   -- (lo que a este jugador lo deja pasar: la reja de salida)
+        for _, o in ipairs(bodies) do
+            if o.passes and o:passes(self) then
+                local all = bodies
+                bodies = {}
+                for _, q in ipairs(all) do if not (q.passes and q:passes(self)) then bodies[#bodies + 1] = q end end
+                break
+            end
+        end
+    end
+
     -- X: al chocar, pegarse al borde de la hitbox del tile
     x = x + dx
     -- (escalón bajo delante: primero se sube — StepUp —; así el paso de lado ya no choca con él)

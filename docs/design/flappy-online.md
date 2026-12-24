@@ -1,6 +1,6 @@
 # Online Flappy (project 3 of the Flappy prequel)
 
-**Status: APPROVED by the user on 2026-12-23. Step 1 of 5 is built (0.6.52); step 2 is next. Nothing shows in the menus until step 3.** Parent: [flappy-prequel](flappy-prequel.md).
+**Status: APPROVED by the user on 2026-12-23. Steps 1 (0.6.52) and 2 (0.6.53) of 5 are built; step 3 is next. Nothing shows in the menus until step 3.** Parent: [flappy-prequel](flappy-prequel.md).
 
 The user asked for it on 2026-12-23 ("Si, empieza con la propuesta del Flappy online") and approved it the same day ("Si,
 aprobado, empieza con la base de red"). The approval covers all that is recommended here: "Cleanest flight" by points,
@@ -105,7 +105,7 @@ Each step leaves the game playable and the battery green. Until step 3 nothing s
 | Step | What | How it is checked |
 |---|---|---|
 | 1 ✓ | Button, own state, bursts, own copies; `valle_pilares_1` with real clients | new test `online_flappy`: 2 and 8 clients flown by `FlappyPilot`, with and without lag; count the corrections |
-| 2 | The entities, zone by zone, until the 18 stages work | the same test on every stage; captures of each hazard in single player and online, side by side; snapshot size under 1200 bytes |
+| 2 ✓ | The entities, zone by zone, until the 18 stages work | the same test on every stage; `flappy_net` compares what single player and the online client draw for each entity, call by call (instead of captures judged by eye); snapshot size under 1200 bytes |
 | 3 | The mode, the choice, the stage list, HUD and results. **First version to play** | `online_menus`, and the user with a second person |
 | 4 | The 6 bosses in co-operative play, the duel with several players | `online_boss` on the six, with 1, 2 and 8 clients |
 | 5 | Daily challenge and records; "Last one flying" if wanted | `online_menus` |
@@ -116,7 +116,8 @@ need the user playing with somebody else after step 3.
 **Main risk:** hazards that grab the player (gas, resin, ice, net) are decided by the server, so with lag the player
 sees the grab a moment late. Adventure solves the same problem for the Carnivorous Plant and the Freezer. Measured in step 1 with
 a gas bubble: the player jumps 18–32 px with a normal ping and up to 86 px with 250 ms (a tile is 64), smoothed on screen. Whether that
-feels acceptable is for the user to say after step 3.
+feels acceptable is for the user to say after step 3. **Since 0.6.53** the client predicts those grabs too, and the jump with a
+gas bubble at 250 ms is about 2 px.
 
 ## Docs to update when built
 
@@ -134,3 +135,7 @@ feels acceptable is for the user to say after step 3.
   Found on the way, for later steps: the HUD is still Adventure's and the hint bubble ends up under it (step 3); others do not yet see who is
   trapped, frozen or snowed on (step 2); exit gates do not yet stop whoever comes from outside (step 2); a pickup that a boss drops
   again must forget who took it (`takenBy`, step 4).
+- 2026-12-23 (0.6.53): step 2 built (the user: "Si, empieza con los peligros zona por zona"). Rules and measurements:
+  [netcode](../architecture/netcode.md#hazards-0653). The main finding: Flappy hazards struck players at the place where the hazard was
+  on the server, not where each player saw it. For later steps: the look of power-ups on other players does not travel (there are none
+  online).

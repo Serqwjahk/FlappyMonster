@@ -6,6 +6,7 @@
 -- ESTRECHA el hueco: sin él, volando por el centro no se tocaba ninguna (y la mancha de la cara tapa madera que hace daño).
 -- Arte: resindrip-Sheet.png (3 cuadros 16x16: raíz, medio, punta; 'down', del revés) y assets/images/world/flappy/resin-Sheet.png (4 cuadros 16x16: arriba, medio, abajo, hebras), ×4; make_flappy_taiga.py.
 local Entity = require 'src/world/entities/base/Entity'
+local Seen   = require 'src/world/systems/Seen'
 local Boss   = require 'src/world/entities/base/Boss'
 
 local Resin = Entity.extend(Entity, { debugColor = { 1, 0.7, 0.2 },
@@ -88,18 +89,18 @@ function Resin:hold(pa, dt, n, minX)
     return true
 end
 
-function Resin:updateCustom(dt, level)
-    for _, pa in ipairs(level and level.players or {}) do
-        if pa.flight and not pa.dying and pa.alive ~= false and not pa.frozen and not pa.resin and not pa.inMud and not pa.gasBubble
-           and (pa.resinT or 0) <= 0 and Boss.overlap(self:box(), pa:getInnerBounds()) then
-            pa.resin, pa.resinMash, pa.resinHurt = self, 0, pa.hurtT or 0
-            pa:mashPresses(false)                              -- (lo que ya estaba pulsado no cuenta)
-            pa.vx, pa.vy = 0, 0
-            Sound.play('resinStick')
-        end
-    end
+-- Pega a quien la toca: en el paso del JUGADOR (PlayerFlight), para que el cliente en línea también lo prediga. No se mueve: igual para todos
+local function touches(self, pa) return Boss.overlap(self:box(), pa:getInnerBounds()) end
+function Resin:grab(pa, level, again)
+    if pa.resin or pa.inMud or pa.gasBubble or (pa.resinT or 0) > 0 then return end
+    if not again and not Seen.now(level, self, touches, pa) then return end
+    pa.resin, pa.resinMash, pa.resinHurt = self, 0, pa.hurtT or 0
+    pa:mashPresses(false)                                      -- (lo que ya estaba pulsado no cuenta)
+    pa.vx, pa.vy = 0, 0
+    Sound.play('resinStick')
     return true
 end
+function Resin:updateCustom() return true end
 
 function Resin:debugBoxes()
     local b = self:box()

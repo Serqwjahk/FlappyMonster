@@ -280,9 +280,10 @@ while Adventure is locked, its saves do not count.
   camino desafiante. Propongo ponerle una pared de salida que se abre sola cuando pasar por toda la zona".
 - **Rule:** shut, it is solid and stops bursts. It opens by itself, for good, when a player is INSIDE the route: to its left, within `reach` (5) tiles, at the height of its `rows` (4). From outside it never opens, and a bubble
   says why (`flappy.gate_hint`). The lock turns from red to green. It slides up, or down in a lower gallery.
+- **Online (0.6.53)** it is one-way for EACH player: opened by one, it stays shut for whoever has not been inside, and stops that player's bursts. Otherwise the second player reached the cage from behind.
 - **Where:** `Course.gates(width)` of `tools/levelgen/flappy_lib.py` puts them by itself, on the last column of the route's stone: 26 in 15 stages (not in `valle_pilares_1` and `_3`, `pantano_1`: their cages have no such route).
   They go after the cages in `entities` (saves keep the cages' index).
-- **Tests:** `flappy_flight CASE=reja` (the rule), `flappy_campaign CASE=rejas` (every cage: no way to it from behind).
+- **Tests:** `flappy_flight CASE=reja` (the rule), `flappy_net CASE=reglas` (two players), `flappy_campaign CASE=rejas` (every cage: no way to it from behind).
 
 ## The Valley's stages (Plan 5b)
 

@@ -62,6 +62,8 @@ function OnlinePlayer:applyData(data)
     self.squashed    = data.squashed    or false
     self.helmet      = data.helmet      or false
     self.fireproof   = data.fireproof   or false
+    self.snowed      = data.snowed      or false     -- (volando: con nieve encima; pegado a la resina: 1 / -1, el lado)
+    self.stuck       = data.stuck       or false
     self.reading     = data.reading     or false
     if data.iced and not self.iced then self.icedAt = love.timer.getTime() end
     self.iced        = data.iced        or false
@@ -162,6 +164,7 @@ function OnlinePlayer:_renderBody(camX, camY)
     if self.iced and not self.dying then           -- (congelado: bloque de hielo)
         PAm.drawIce(sx, sy, love.timer.getTime() - (self.icedAt or 0), nil, self.squashed)
     end
+    if (self.snowed or self.stuck) and not self.dying then PAm.drawCaught(sx, sy, self.stuck, self.snowed) end
     self._tagIH, self._tagA = ih, alpha              -- (para el nombre y las etiquetas: _renderTags)
     love.graphics.setColor(1, 1, 1, 1)
 end

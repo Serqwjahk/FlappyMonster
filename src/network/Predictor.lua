@@ -20,6 +20,7 @@ local ERR_DECAY     = 12     -- 1/s: velocidad con la que se absorbe el error vi
 local SNAP_DIST     = 128    -- px: por encima de esto se corrige sin suavizar
 local HISTORY_MAX   = 240    -- ticks de inputs guardados (4 s)
 local BOUNCE_WINDOW = 20     -- ticks: rebote local ≈ rebote del servidor
+local GRAB_WINDOW   = 6      -- ticks: lo que se espera a que el servidor diga también que algo lo agarró (`grab`: PlayerFlight)
 
 -- Campos puramente visuales de PlayerAdventure (no afectan a la física)
 local VISUAL_FIELDS = { 'animT', 'frame', 'puff', 'airBarAlpha', 'airBarBobT', 'airBarBobOn', 'airBarShakeX',
@@ -54,7 +55,11 @@ function Predictor:_step(bits, silent, seq, h)
     local pa, a = self.pa, self.level and self.level.flappy and self.level.autoScroll or nil
     local ax, ast = a and a.x, a and a.state
     if a and silent and h and h.winX then a.x, a.state = h.winX, h.winSt end
-    pa.resim, pa.stepSeq = silent or nil, seq
+    if a and h then
+        if not silent then h.seen = require('src/world/entities/Entities').rememberMovers(self.level, pa.x, h.seen) end
+        self.level.viewer = pa
+    end
+    pa.resim, pa.stepSeq, pa.stepH = silent or nil, seq, h     -- (h.grab: lo que lo agarró en ese tick — PlayerFlight —)
     Protocol.decodeInput(bits, self.inputStub.state)
     self.pa.reading = self.inputStub.state.reading or nil     -- (como el servidor: server/srv/sim.lua)
     Input = self.inputStub
@@ -62,7 +67,7 @@ function Predictor:_step(bits, silent, seq, h)
     Entity.fx = PlayerAdventure.fx          -- (lo que salpica el jugador al moverse — el lodo, el hielo… —: aquí también lo hace él)
     local ok, err = pcall(pa.update, pa, Protocol.TICK_DT, self.level)
     Input, Sound, PlayerAdventure.fx, Entity.fx = realInput, realSound, realFx, realEfx
-    pa.resim = nil
+    pa.resim, pa.stepH = nil, nil
     if a then
         if silent then a.x, a.state = ax, ast elseif h then h.winX, h.winSt = ax, ast end
     end
@@ -78,7 +83,9 @@ function Predictor:tick(bits, frozen)
     -- (la entrada que sale de la historia se reutiliza para la nueva: sin crear una tabla por tick)
     local h = self.history[self.seq - HISTORY_MAX]
     self.history[self.seq - HISTORY_MAX] = nil
+    local seen = h and h.seen
     if h then for k in pairs(h) do h[k] = nil end else h = {} end
+    h.seen = seen                -- (sus tablas también se reutilizan)
     h.bits, h.frozen = bits, frozen or nil
     self.history[self.seq] = h
     if not frozen then self:_step(bits, false, self.seq, h) end
@@ -135,7 +142,11 @@ function Predictor:reconcile(ack, own, bounceSeq)
         return nil
     end
     if ack > self.seq then ack = self.seq end
-    for s = self.ackSeq + 1, ack do self.history[s] = nil end
+    for s = self.ackSeq + 1, ack do
+        local h = self.history[s]
+        if h and h.grab then self.lateGrab, self.lateSeq = h.grab, s end
+        self.history[s] = nil
+    end
     self.ackSeq = ack
 
     -- ¿El servidor registró un rebote que no predijimos? (para su sonido)
@@ -161,6 +172,12 @@ function Predictor:reconcile(ack, own, bounceSeq)
     for i, k in ipairs(VISUAL_FIELDS) do vis[i] = pa[k] end
 
     Protocol.applyOwnState(own, pa)
+    -- Lo que lo agarró aquí y el servidor, por un paso o dos, aún no: no se suelta (si no, todo lo de los ticks pendientes saltaba
+    -- hacia atrás y otra vez hacia delante en la foto siguiente); pasado ese margen, vale lo que diga él
+    if self.lateGrab then
+        if ack - self.lateSeq <= GRAB_WINDOW and not pa.dying then self.lateGrab:grab(pa, self.level, true)
+        else self.lateGrab = nil end
+    end
     for s = ack + 1, self.seq do
         local h = self.history[s]
         if h and not h.frozen then

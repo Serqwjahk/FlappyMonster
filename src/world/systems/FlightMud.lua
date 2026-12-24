@@ -16,6 +16,7 @@
 -- dentro lo sube y lo baja con ella. Donde una entidad con `drySea(x)` lo diga (mechanisms/quarry.lua) no hay mar: ahí manda el borde de
 -- abajo de siempre (Mud.wet). Con el power-up FLOTADOR (`float`), ningún fondo coge a nadie: rebota.
 -- Arte: assets/images/world/flappy/sea.png (2 cuadros de 16x64; make_flappy_ocean.py), icesea.png (make_flappy_tundra.py), deepsnow.png (make_flappy_taiga.py), mud.png (tools/art/world/make_flappy_swamp.py) y quicksand.png (make_flappy_desert.py), 2 cuadros de 16x16, ×4.
+local Seen = require 'src/world/systems/Seen'
 local Mud = {
     SURFACE = 48,      -- px de la superficie por encima del borde de abajo del nivel
     FEET = 12,         -- px que se meten los pies antes de quedarse atrapado
@@ -41,30 +42,18 @@ function Mud.look(level) return Mud.LOOKS[level.mud] or Mud.LOOKS.mud end
 function Mud.kind(v) return (type(v) == 'string' and Mud.LOOKS[v] and v) or v == true or nil end
 local HALF = 48        -- del centro del monstruo a sus pies (px)
 
--- Lo que mueve el mar en este nivel (olas, la cantera): una lista guardada; se rehace si cambian las entidades
-local function seaParts(level)
-    local list = level.liveEntities
-    if not list then return nil end
-    local c = level._sea
-    if not c or c.list ~= list or c.n ~= #list then
-        c = { list = list, n = #list }
-        for _, e in ipairs(list) do if e.seaLift or e.drySea then c[#c + 1] = e end end
-        level._sea = c
-    end
-    return c
-end
 -- La y de la superficie; con `x`, la de ese punto (las olas la levantan)
 function Mud.surfaceY(level, x)
     local y = level.heightPx - Mud.SURFACE
     if not x then return y end
     local lift = 0
-    for _, e in ipairs(seaParts(level) or {}) do if e.seaLift then lift = math.max(lift, e:seaLift(x)) end end
+    for _, e in ipairs(Seen.having(level, 'seaLift')) do lift = math.max(lift, Seen.now(level, e, e.seaLift, x) or 0) end   -- (en línea, la que veía)
     return y - lift
 end
 -- ¿Hay fondo de esos en `x`? (nivel con `mud`, menos donde está seco)
 function Mud.wet(level, x)
     if not level.mud then return false end
-    for _, e in ipairs(seaParts(level) or {}) do if e.drySea and e:drySea(x) then return false end end
+    for _, e in ipairs(Seen.having(level, 'drySea')) do if e:drySea(x) then return false end end
     return true
 end
 -- La y del centro del jugador a la que el lodo lo atrapa

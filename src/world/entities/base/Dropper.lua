@@ -11,6 +11,7 @@
 local Entity = require 'src/world/entities/base/Entity'
 local Boss   = require 'src/world/entities/base/Boss'
 local Mud    = require 'src/world/systems/FlightMud'
+local Seen   = require 'src/world/systems/Seen'
 
 local Dropper = Entity.extend(Entity, { debugColor = { 0.85, 0.95, 1 },
     hitbox = { outerW = 1, outerH = 1, innerW = 1, innerH = 1 } })
@@ -26,6 +27,7 @@ function Dropper:init()
     self.moving, self.flying = false, true
     self.vx, self.vy = 0, 0
     self.state, self.deadTimer = 'ready', self.props.first or 0
+    self.gave = setmetatable({}, { __mode = 'k' })
     self.x0, self.y0 = (self.col - 1 + self.COLS / 2) * TILE_PX, (self.row - 0.5) * TILE_PX + self.DY
 end
 function Dropper:canBeStomped() return false end
@@ -96,24 +98,49 @@ function Dropper:touchesGround(level)
     return false
 end
 
+-- LA CARGA QUE SE QUEDA ENCIMA (la nieve): un tipo la enciende con `grab = Dropper.catch` y entonces no se mira en el paso de la entidad sino
+-- en el del jugador (PlayerFlight: lo predice el cliente). A cada uno, una vez por carga (`gave`)
+local falling
+function Dropper:forget() for pa in pairs(self.gave) do self.gave[pa] = nil end end
+function Dropper:catch(pa, level, again)
+    if again then return (pa.snowLoad or 0) <= 0 and self:onPlayer(pa) end       -- (si ya la tiene, no otra vez)
+    if self.gave[pa] or not Seen.now(level, self, falling, pa) then return false end
+    self.gave[pa] = true
+    local shed = pa.umbrellaSheds and pa:umbrellaSheds(self:loadBox().y) and 'umbrella'
+    if not shed and require('src/world/systems/Racket').ready(pa) then pa.racketT = 0.25; shed = 'burst' end
+    local got = not shed and self:onPlayer(pa) or false
+    if (shed or got) and self.state == 'fall' then self:finish(level, shed or 'player') end
+    if level.predicted then self.tookY = self.hitY end
+    return got
+end
+-- Cliente en línea: la que ya le ha caído a él no sigue cayendo mientras llega la foto que lo dice
+function Dropper:afterNet()
+    if self.state ~= 'fall' then self.tookY = nil; self:forget()
+    elseif self.tookY then self.state, self.deadTimer, self.hitY = 'hit', self.HIT_T, self.tookY end
+end
+
+falling = function(self, pa) return self.state == 'fall' and Boss.overlap(self:loadBox(), pa:getOuterBounds()) end
+
 function Dropper:updateCustom(dt, level)
     if not level then return true end
     self.levelRef = level
     self.deadTimer = self.deadTimer + dt
     local st, t = self.state, self.deadTimer
     if st == 'ready' then
-        if self:wantsDrop(level) then self.state, self.deadTimer = 'warn', 0; self:onWarn(level) end
+        if self:wantsDrop(level) then
+            self.state, self.deadTimer = 'warn', 0
+            self:forget()
+            self:onWarn(level)
+        end
     elseif st == 'warn' then
         if t >= self.WARN_T then self.state, self.deadTimer = 'fall', 0 end
     elseif st == 'fall' then
         local b = self:loadBox()
-        for _, pa in ipairs(level.players or {}) do
-            if not pa.dying and pa.alive ~= false and Boss.overlap(b, pa:getOuterBounds()) then
-                if pa.umbrellaSheds and pa:umbrellaSheds(self:loadBox().y) then self:finish(level, 'umbrella'); return true end
-                if require('src/world/systems/Racket').ready(pa) then pa.racketT = 0.25; self:finish(level, 'burst'); return true end      -- (la RAQUETA lo deshace)
-                if self:onPlayer(pa) then self:finish(level, 'player'); return true end
-            end
-        end
+        if not self.grab and self:touching(level, falling, function(_, pa)
+            if pa.umbrellaSheds and pa:umbrellaSheds(self:loadBox().y) then self:finish(level, 'umbrella'); return true end
+            if require('src/world/systems/Racket').ready(pa) then pa.racketT = 0.25; self:finish(level, 'burst'); return true end      -- (la RAQUETA lo deshace)
+            if self:onPlayer(pa) then self:finish(level, 'player'); return true end
+        end) then return true end
         if require('src/world/systems/Decoy').struck(level, b) then self:finish(level, 'player'); return true end      -- (el SEÑUELO)
         for _, e in ipairs(level.liveEntities or {}) do
             if e.onDropped and e.alive and e:onDropped(self, b) then self:finish(level, 'body'); return true end

@@ -46,26 +46,31 @@ function Saw:bladePos()
     return self.x0, self.y0 + k
 end
 
+local function touches(self, pa)
+    local x, y = self:bladePos()
+    local b = pa:getInnerBounds()
+    local dx = x - math.max(b.x, math.min(b.x + b.w, x))
+    local dy = y - math.max(b.y, math.min(b.y + b.h, y))
+    return dx * dx + dy * dy < Saw.R * Saw.R
+end
+local function strike(self, pa)
+    local x, y = self:bladePos()
+    local src = require('src/player/DamageSource').of(self, 'body')
+    src.x, src.y = x, y
+    if Boss.strike(pa, Saw.HIT, pa.x < x and -1 or 1, src) then
+        Sound.play('sawCut')
+        Entity.emitFx('sparks', x, y)
+    end
+end
 function Saw:updateCustom(dt, level)
     self.deadTimer = self.deadTimer + dt
-    local x, y = self:bladePos()
+    local x = self:bladePos()
     self.buzzT = (self.buzzT or 0) - dt
+    self:touching(level, touches, strike)
     for _, pa in ipairs(level and level.players or {}) do
-        if not pa.dying and pa.alive ~= false then
-            local b = pa:getInnerBounds()
-            local dx = x - math.max(b.x, math.min(b.x + b.w, x))
-            local dy = y - math.max(b.y, math.min(b.y + b.h, y))
-            if dx * dx + dy * dy < Saw.R * Saw.R then
-                local src = require('src/player/DamageSource').of(self, 'body')
-                src.x, src.y = x, y
-                if Boss.strike(pa, Saw.HIT, pa.x < x and -1 or 1, src) then
-                    Sound.play('sawCut')
-                    Entity.emitFx('sparks', x, y)
-                end
-            elseif self.buzzT <= 0 and math.abs(pa.x - x) < Saw.HEAR * TILE_PX then
-                self.buzzT = 1.1
-                Sound.play('sawBuzz')
-            end
+        if self.buzzT <= 0 and not pa.dying and pa.alive ~= false and math.abs(pa.x - x) < Saw.HEAR * TILE_PX and not touches(self, pa) then
+            self.buzzT = 1.1
+            Sound.play('sawBuzz')
         end
     end
     return true

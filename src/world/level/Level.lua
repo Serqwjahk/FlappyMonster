@@ -590,7 +590,8 @@ function Level:bodyAt(wx, wy, except)
     end
     for _, o in ipairs(bodies) do
         -- (las piezas de una entidad no la paran a ella misma: `owner`, p. ej. el trineo del Pingüino)
-        if o.solidFull and o ~= except and o.alive ~= false and (except == nil or o.owner ~= except) then
+        -- (`passes`: hay a quien deja pasar — la reja de salida —)
+        if o.solidFull and o ~= except and o.alive ~= false and (except == nil or o.owner ~= except) and not (o.passes and o:passes(except)) then
             -- (casi todos lejos: el descarte por la x ahorra la llamada, unas 1000 por fotograma con muchos enemigos)
             local b = (o.getOuterBounds ~= EntityOuterBounds or (wx >= o.x - o.outerW / 2 and wx < o.x + o.outerW / 2))
                       and o:getOuterBounds(BODY_B)

@@ -946,7 +946,7 @@ function cases.reja()
     stub.state.right = true
     step(lv3, 3, function() hover(pc, 2.4 * T) end)
     clearInput()
-    local passed = pc.x > gate3.x1 and not gate3:isSolidBody() and pc.hp == pc.hpMax
+    local passed = pc.x > gate3.x1 and gate3:passes(pc) and pc.hp == pc.hpMax
     check('reja', held and out and under and early and freed and passed,
           ('por detrás: la ráfaga se para en ella=%s, no se entra=%s; por debajo de la piedra no se abre=%s; por dentro: lejos sigue cerrada=%s, la jaula se abre=%s, y se sale sin daño=%s'):format(
            tostring(held), tostring(out), tostring(under), tostring(early), tostring(freed), tostring(passed)))

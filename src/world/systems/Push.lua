@@ -11,6 +11,7 @@
 -- sopla VIENTO declara `windShelter = true` (el Soplón, la Ventisca) y un bloque, una caja o cualquier cuerpo sólido a
 -- menos de SHELTER de donde viene el aire tapa: ahí no llega (Push.sheltered; el Tifón lo usa igual a su manera).
 -- El chorro del Géiser, la avalancha, las burbujas o el remolino no son viento: no se tapan.
+local Seen = require 'src/world/systems/Seen'
 local Push = {}
 
 local SHELTER = 3          -- casillas: lo que tapa el viento tiene que estar así de cerca, contra el viento
@@ -56,7 +57,7 @@ function Push.at(level, x, y, o)
     local wx, wy, k, exact = 0, 0, 1, false
     for _, p in ipairs(level.pushers or {}) do
         local ax, ay, ak, ex
-        if not (p.windShelter and Push.anchored(o)) and not (p.fallsFromAbove and Push.covered(o)) then ax, ay, ak, ex = p:pushAt(x, y, o) end
+        if not (p.windShelter and Push.anchored(o)) and not (p.fallsFromAbove and Push.covered(o)) then ax, ay, ak, ex = Seen.now(level, p, p.pushAt, x, y, o) end
         -- (viento: a cubierto no llega. Solo el que va de LADO: el que sube tiene el suelo «a favor del viento» y todo
         --  quedaba a cubierto — la Ventisca hacia arriba no levantaba nada, 0.5.299-0.5.301 —)
         if ax and p.windShelter and math.abs(ax) > math.abs(ay or 0) then

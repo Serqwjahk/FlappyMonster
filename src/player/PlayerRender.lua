@@ -204,13 +204,18 @@ function PlayerAdventure.drawFloatBack(pa, camX, camY)
     love.graphics.setColor(1, 1, 1, 1)
     wornImg('float-Sheet', 28):draw(1, math.floor(pa.x - camX), math.floor(pa.y - camY) + 8, 0, 4, 4)
 end
+-- Las hebras de la resina (`side` = hacia dónde, 1 / −1, o nil) y la nieve de una rama encima; también para los demás jugadores en línea
+function PlayerAdventure.drawCaught(sx, sy, side, snow)
+    love.graphics.setColor(1, 1, 1, 1)
+    if side then require('src/world/entities/types/traps/resin').class.drawStrands(sx, sy + 8, side) end
+    if snow then wornImg('snowload', 20):draw(1, sx, sy - 34, 0, 4, 4) end
+end
 function PlayerAdventure.drawTaiga(pa, sx, sy)
     local fx, t = pa.effects or {}, love.timer.getTime()
     local function shown(left) return left and (left >= 3 or require('src/fx/Flash').blink(6, t)) end
     sx, sy = math.floor(sx), math.floor(sy)
     love.graphics.setColor(1, 1, 1, 1)
-    if pa.resin then require('src/world/entities/types/traps/resin').class.drawStrands(sx, sy + 8, pa.resin.props.side == 'left' and -1 or 1) end
-    if (pa.snowLoad or 0) > 0 then wornImg('snowload', 20):draw(1, sx, sy - 34, 0, 4, 4) end
+    PlayerAdventure.drawCaught(sx, sy, pa.resin and (pa.resin.props.side == 'left' and -1 or 1), (pa.snowLoad or 0) > 0)
     if shown(fx.soap) then wornImg('soap-Sheet', 28):draw(math.floor(t * 4) % 2 + 1, sx, sy, 0, 4, 4) end
     if shown(fx.float) then wornImg('float-Sheet', 28):draw(2, sx, sy + 8, 0, 4, 4) end       -- (la mitad de delante; la de detrás, drawBehind)
     if shown(fx.racket) then
