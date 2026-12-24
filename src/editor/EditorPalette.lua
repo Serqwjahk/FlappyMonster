@@ -139,6 +139,8 @@ local function paletteItems()
     end
     add({ pick = { kind = 'zone' }, label = 'Zona de jefe', cat = 'Jefes', tab = 'bosses',
           tip = 'Zona de jefe\nArrastra para crearla (un clic = una pantalla, 20×11). La cámara se queda fija en ella y nadie sale hasta vencer al jefe' })
+    add({ pick = { kind = 'room' }, label = 'Sala de puzle', cat = 'Mecanismos', tab = 'mech', words = ' room reinicio aplastador',
+          tip = 'Sala de puzle\nArrastra para crearla (un clic = una pantalla, 20×11). Su Botón de reinicio la deja como al empezar, sin tocar las demás; al entrar, su entrada pasa a ser donde se reaparece' })
     add({ pick = { kind = 'vent' }, label = 'Respiradero', cat = 'Mecanismos', tab = 'mech', words = ' vent oxigeno burbujas',
           tip = 'Respiradero de oxígeno\nSus burbujas recargan el aire bajo el agua. Va en un cuarto de casilla' })
     for _, t in ipairs(DT.list) do
@@ -211,7 +213,7 @@ function Editor.loadHotbar()
     E.hotbar = {}
     for i, s in ipairs(type(E.pref('hotbar')) == 'table' and E.pref('hotbar') or {}) do
         if type(s) == 'table' and i <= 9 then
-            local ok = ({ spike = true, water = true, vent = true, zone = true, spawn = true })[s.kind]
+            local ok = ({ spike = true, water = true, vent = true, zone = true, room = true, spawn = true })[s.kind]
                 or (s.kind == 'block' and TT.byName[s.id]) or (s.kind == 'entity' and ET.get(s.id)) or (s.kind == 'deco' and DT.get(s.id))
             if ok then
                 E.hotbar[i] = { kind = s.kind, id = s.kind == 'block' and TT.byName[s.id].id or s.id, mini = s.mini == true, fake = s.fake == true,

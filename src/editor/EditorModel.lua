@@ -8,6 +8,7 @@ local Entities = require 'src/world/entities/Entities'
 local Level    = require 'src/world/level/Level'
 local DT       = require('src/world/decorations/Decorations').types
 local BossZones = require 'src/world/systems/BossZones'
+local Rooms = require 'src/world/systems/Rooms'
 local AutoScroll = require 'src/world/systems/AutoScroll'
 local SubTiles  = require 'src/world/level/SubTiles'
 local BackPlane = require 'src/world/level/BackPlane'
@@ -52,7 +53,7 @@ function Model.new(w, h, name)
     m.playerStart = { 3, h - 2 }
     m.extra = {}
     m.entities, m.foliage, m.vents, m.subtiles, m.links, m.blockLinks, m.fakeLooks = {}, {}, {}, {}, {}, {}, {}
-    m.bossZones = {}
+    m.bossZones, m.rooms = {}, {}
     m.autoScroll = nil
     m.path = nil
     return m
@@ -63,7 +64,7 @@ end
 -- probar (el usuario, 2026-10-29: probando el Mashup desde el editor la arena de la Gloomy no se ponía a oscuras —
 -- el editor tiraba `scenes` — y guardarlo las habría borrado del archivo)
 local KNOWN = {}
-for k in ('name name_en parTime width height playerStart tiles bgTiles entities foliage vents bossZones subtiles links '
+for k in ('name name_en parTime width height playerStart tiles bgTiles entities foliage vents bossZones rooms subtiles links '
           .. 'blockLinks fakeLooks autoScroll modes matchTime music snow mirror mirrorPlayer peaceful flappy mud dark coldWater openTop echo light spikeSkin '
           .. 'background time clouds depth surfaceRow'):gmatch('%S+') do KNOWN[k] = true end
 Model.KNOWN = KNOWN
@@ -133,6 +134,12 @@ function Model.fromData(lvl, path)
         local n = BossZones.normalize(z, i, lvl.openTop == true)
         if n then table.insert(m.bossZones, n) end
     end
+    -- (salas de puzle: src/world/systems/Rooms.lua; la entrada, siempre a la vista en el editor)
+    m.rooms = {}
+    for i, rm in ipairs(lvl.rooms or {}) do
+        local n = Rooms.normalize(rm, i)
+        if n then n.entry = n.entry or m:defaultEntry(n); table.insert(m.rooms, n) end
+    end
     m.autoScroll = AutoScroll.normalize(lvl.autoScroll)
     -- Modos en los que se ofrece (nil = todos los que admitan el nivel) y
     -- duración de las partidas con tiempo
@@ -178,6 +185,8 @@ function Model:toData()
     for _, d in ipairs(self.foliage) do table.insert(decos, DT.serialize(d)) end
     local zones = {}
     for _, z in ipairs(self.bossZones) do table.insert(zones, BossZones.serialize(z)) end
+    local rooms = {}
+    for _, rm in ipairs(self.rooms) do table.insert(rooms, Rooms.serialize(rm)) end
     -- (solo se guarda `solid` cuando es false: por defecto son sólidos)
     local subs = {}
     for _, o in ipairs(self.subtiles or {}) do
@@ -188,7 +197,7 @@ function Model:toData()
     local d = {
         name = self.name, name_en = self.name_en, parTime = self.parTime, width = self.width, height = self.height,
         playerStart = self.playerStart, tiles = self.tiles, bgTiles = self:hasBgTiles() and self.bgTiles or nil,
-        entities = ents, foliage = decos, vents = self.vents, bossZones = zones, subtiles = subs, links = self.links or {}, blockLinks = self.blockLinks or {}, fakeLooks = self.fakeLooks or {},
+        entities = ents, foliage = decos, vents = self.vents, bossZones = zones, rooms = rooms, subtiles = subs, links = self.links or {}, blockLinks = self.blockLinks or {}, fakeLooks = self.fakeLooks or {},
         autoScroll = AutoScroll.serialize(self.autoScroll),
         modes = self.modes, matchTime = self.matchTime, music = self.music, snow = self.snow, mirror = self.mirror, mirrorPlayer = self.mirrorPlayer, peaceful = self.peaceful, flappy = self.flappy, mud = self.mud, dark = self.dark, openTop = self.openTop, echo = self.echo, light = self.light, spikeSkin = self.spikeSkin,
         coldWater = self.coldWater,
@@ -249,6 +258,7 @@ function Model:encode()
     if #d.blockLinks > 0 then tail[#tail+1] = function(last) list('blockLinks', d.blockLinks, last) end end
     if #d.fakeLooks > 0 then tail[#tail+1] = function(last) list('fakeLooks', d.fakeLooks, last) end end
     if #d.bossZones > 0 then tail[#tail+1] = function(last) list('bossZones', d.bossZones, last) end end
+    if #d.rooms > 0 then tail[#tail+1] = function(last) list('rooms', d.rooms, last) end end
     if d.autoScroll then tail[#tail+1] = function(last) line('"autoScroll": ' .. enc(d.autoScroll), last) end end
     if d.modes then tail[#tail+1] = function(last) line('"modes": ' .. enc(d.modes), last) end end
     if d.matchTime then tail[#tail+1] = function(last) line('"matchTime": ' .. json.encode(d.matchTime), last) end end
@@ -436,17 +446,20 @@ function Model:resize(w, h, fromLeft, fromTop)
     self.subtiles, self.links, self.blockLinks = keep(self.subtiles), keep(self.links), keep(self.blockLinks)
     self.fakeLooks = keep(self.fakeLooks)
     if self.extra and self.extra.revealBlocks then self.extra.revealBlocks = keep(self.extra.revealBlocks) end
-    local zones = {}
-    for _, z in ipairs(self.bossZones) do
-        -- (la que asoma por la izquierda o por arriba se recorta; la que se queda fuera del todo, fuera)
-        if z.col < 1 then z.w = z.w + z.col - 1; z.col = 1 end
-        if z.row < 1 then z.h = z.h + z.row - 1; z.row = 1 end
-        if z.w > 0 and z.h > 0 and z.col <= w and z.row <= h then
-            z.w = math.max(4, math.min(z.w, w - z.col + 1)); z.h = math.max(3, math.min(z.h, h - z.row + 1))
-            zones[#zones + 1] = z
+    local function crop(list, minW, minH)
+        local out = {}
+        for _, z in ipairs(list) do
+            -- (la que asoma por la izquierda o por arriba se recorta; la que se queda fuera del todo, fuera)
+            if z.col < 1 then z.w = z.w + z.col - 1; z.col = 1 end
+            if z.row < 1 then z.h = z.h + z.row - 1; z.row = 1 end
+            if z.w > 0 and z.h > 0 and z.col <= w and z.row <= h then
+                z.w = math.max(minW, math.min(z.w, w - z.col + 1)); z.h = math.max(minH, math.min(z.h, h - z.row + 1))
+                out[#out + 1] = z
+            end
         end
+        return out
     end
-    self.bossZones = zones
+    self.bossZones, self.rooms = crop(self.bossZones, 4, 3), crop(self.rooms, 3, 3)
     self.playerStart[1] = math.max(1, math.min(self.playerStart[1], w))
     self.playerStart[2] = math.max(1, math.min(self.playerStart[2], h))
     self:pruneLinks(true)
@@ -470,14 +483,20 @@ function Model.shiftProps(e, dc, dr)
     end
 end
 
+-- La entrada de una sala de puzle va con ella
+function Model.shiftEntry(rm, dc, dr)
+    if rm.entry then rm.entry = { rm.entry[1] + dc, rm.entry[2] + dr } end
+end
+
 -- Corre TODO lo que no es rejilla (crecer por la izquierda o por arriba)
 function Model:shiftObjects(dc, dr)
     local function mv(o) o.col, o.row = o.col + dc, o.row + dr end
     for _, e in ipairs(self.entities) do mv(e); Model.shiftProps(e, dc, dr) end
-    for _, list in ipairs({ self.foliage, self.vents, self.subtiles, self.links, self.fakeLooks, self.bossZones,
+    for _, list in ipairs({ self.foliage, self.vents, self.subtiles, self.links, self.fakeLooks, self.bossZones, self.rooms,
                             self.extra and self.extra.revealBlocks or {} }) do
         for _, o in ipairs(list) do mv(o) end
     end
+    for _, rm in ipairs(self.rooms) do Model.shiftEntry(rm, dc, dr) end
     for _, l in ipairs(self.blockLinks) do mv(l); l.from = { l.from[1] + dc, l.from[2] + dr } end
     self.playerStart = { self.playerStart[1] + dc, self.playerStart[2] + dr }
     if self.surfaceRow then self.surfaceRow = math.max(1, self.surfaceRow + dr) end
@@ -850,6 +869,84 @@ function Model:addZone(c0, r0, c1, r1)
     return z
 end
 
+-- ── Salas de puzle (src/world/systems/Rooms.lua) ───────────────────────────────
+function Model:roomAt(c, r)
+    for i = #self.rooms, 1, -1 do
+        if Rooms.containsCell(self.rooms[i], c, r) then return self.rooms[i], i end
+    end
+end
+
+function Model:roomById(id)
+    for _, rm in ipairs(self.rooms) do if rm.id == id then return rm end end
+end
+
+-- Lo que hay en una casilla, como lo ve el juego (Level:getDef)
+local function defAt(m) return function(c, r) return Tiles.get(m:inBounds(c, r) and Codec.id(m.tiles[r][c]) or TILE_EMPTY) end end
+function Model:defaultEntry(rm) return Rooms.defaultEntry(rm, defAt(self)) end
+
+-- Nueva sala entre dos celdas (id libre más bajo), con su entrada en el primer sitio firme desde la izquierda
+function Model:addRoom(c0, r0, c1, r1)
+    local id = 1
+    while self:roomById(id) do id = id + 1 end
+    local rm = Rooms.normalize({ id = id, col = math.min(c0, c1), row = math.min(r0, r1),
+                                 w = math.abs(c1 - c0) + 1, h = math.abs(r1 - r0) + 1 }, id)
+    rm.w = math.min(rm.w, self.width - rm.col + 1)
+    rm.h = math.min(rm.h, self.height - rm.row + 1)
+    rm.entry = self:defaultEntry(rm)
+    table.insert(self.rooms, rm)
+    return rm
+end
+
+-- Avisos de las salas (y de lo que las necesita)
+function Model:validateRooms(w)
+    local at = defAt(self)
+    local pads = {}
+    for i, a in ipairs(self.rooms) do
+        for j = i + 1, #self.rooms do
+            local b = self.rooms[j]
+            if a.col < b.col + b.w and b.col < a.col + a.w and a.row < b.row + b.h and b.row < a.row + a.h then
+                w[#w+1] = { 'error', 'La sala #' .. a.id .. ' se solapa con la sala #' .. b.id, { cell = { b.col, b.row } } }
+            end
+        end
+        local en = a.entry
+        if not en or not Rooms.containsCell(a, en[1], en[2]) or not Rooms.standable(at, en[1], en[2]) then
+            w[#w+1] = { 'error', 'La entrada de la sala #' .. a.id .. ' no es un sitio donde se pueda estar de pie', { cell = en or { a.col, a.row } } }
+        end
+    end
+    local unrestored = {}
+    for _, e in ipairs(self.entities) do
+        local t, rm = ET.get(e.type), self:roomAt(e.col, e.row)
+        local where = '(' .. e.col .. ',' .. e.row .. ')'
+        if e.type == 'roomreset' then
+            if rm then pads[rm] = true else w[#w+1] = { 'error', 'Botón de reinicio ' .. where .. ' fuera de toda sala', e } end
+        elseif e.type == 'crusher' and not rm then
+            w[#w+1] = { 'warn', 'Aplastador ' .. where .. ' fuera de toda sala: no se podrá recolocar', e }
+        elseif rm and t and (t.boss or e.type == 'flood') and not unrestored[rm] then
+            unrestored[rm] = true
+            w[#w+1] = { 'warn', 'La sala #' .. rm.id .. ' tiene un jefe o una inundación dentro: el reinicio no los restaura', e }
+        end
+    end
+    for _, rm in ipairs(self.rooms) do
+        if not pads[rm] then w[#w+1] = { 'warn', 'La sala #' .. rm.id .. ' no tiene botón de reinicio', { cell = { rm.col, rm.row } } } end
+    end
+    -- (una conexión que cruza de una sala a otra: reiniciar una dejaría la otra a medias. Una vez por Activador y sala)
+    local said = {}
+    local function link(sc, sr, c, r)
+        local a, b = self:roomAt(sc, sr), self:roomAt(c, r)
+        local k = a and b and a ~= b and (sc .. ',' .. sr .. '>' .. b.id)
+        if k and not said[k] then
+            said[k] = true
+            w[#w+1] = { 'warn', 'Conexión entre salas: el Activador (' .. sc .. ',' .. sr .. ') está en la sala #' .. a.id
+                                 .. ' y mueve algo de la sala #' .. b.id, { cell = { sc, sr } } }
+        end
+    end
+    for _, l in ipairs(self.links or {}) do
+        local e = self:activatableById(l.to)
+        if e then link(l.col, l.row, e.col, e.row) end
+    end
+    for _, l in ipairs(self.blockLinks or {}) do link(l.from[1], l.from[2], l.col, l.row) end
+end
+
 -- Zona a la que pertenece un jefe (su prop `zone`, o la que lo contiene)
 function Model:zoneOfBoss(e)
     local want = e.props.zone or 0
@@ -977,6 +1074,7 @@ function Model:validate()
             w[#w+1] = { 'warn', 'El inicio del jugador está dentro de la zona de jefe #' .. z.id }
         end
     end
+    self:validateRooms(w)
     -- Cámara automática
     local a = self.autoScroll
     if a then

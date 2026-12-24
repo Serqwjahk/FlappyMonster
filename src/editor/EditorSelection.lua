@@ -88,14 +88,15 @@ function Sel.beginMove()
         local hx, hy = half(c, r, sub)
         local w, h = 1, 1
         if not sub then mv.allSub = false; w, h = 2, 2 end
-        if it.kind == 'zone' then w, h = it.ref.w * 2, it.ref.h * 2 end
+        if Things.AREAS[it.kind] then w, h = it.ref.w * 2, it.ref.h * 2 end
         x0, y0, x1, y1 = math.min(x0, hx), math.min(y0, hy), math.max(x1, hx + w), math.max(y1, hy + h)
         if it.kind == 'block' then mv.blocks[#mv.blocks + 1] = { it = it, c = c, r = r, id = m:cell(c, r, it.plane).block, plane = it.plane }
         elseif it.kind == 'water' then mv.waters[#mv.waters + 1] = { it = it, c = c, r = r }
         elseif it.kind == 'spike' then
             local cell = m:cell(c, r)
             mv.spikes[#mv.spikes + 1] = { it = it, c = c, r = r, sub = sub, dir = cell.spikes[sub], fake = cell.block == m.FAKE_SPIKE_BASE }
-        else mv.objs[#mv.objs + 1] = { it = it, c = c, r = r, sub = sub, hx = hx, hy = hy, props = it.ref and it.ref.props and deepcopy(it.ref.props) } end
+        else mv.objs[#mv.objs + 1] = { it = it, c = c, r = r, sub = sub, hx = hx, hy = hy, props = it.ref and it.ref.props and deepcopy(it.ref.props),
+                                         entry = it.kind == 'room' and it.ref.entry and { it.ref.entry[1], it.ref.entry[2] } } end
     end
     -- (hasta dónde puede ir el conjunto sin salirse del mapa; lo que ya estaba fuera no lo encoge)
     mv.minX, mv.maxX = math.min(0, -x0), math.max(0, m.width * 2 - x1)
@@ -142,6 +143,7 @@ function Sel.moveTo(hx, hy)
             local ref = o.it.ref
             ref.col, ref.row = c, r
             if o.sub then ref.sub = sub end
+            if o.entry then ref.entry = { o.entry[1], o.entry[2] }; Model.shiftEntry(ref, c - o.c, r - o.r) end
             if o.props and o.it.kind == 'entity' then ref.props = deepcopy(o.props); Model.shiftProps(ref, c - o.c, r - o.r) end
         end
     end
@@ -260,7 +262,7 @@ local function copySel(quiet)
         if it.kind ~= 'spawn' then
             local c, r = Things.pos(it)
             c0, r0 = math.min(c0, c), math.min(r0, r)
-            c1 = math.max(c1, c + (it.kind == 'zone' and it.ref.w - 1 or 0)); r1 = math.max(r1, r + (it.kind == 'zone' and it.ref.h - 1 or 0))
+            c1 = math.max(c1, c + (Things.AREAS[it.kind] and it.ref.w - 1 or 0)); r1 = math.max(r1, r + (Things.AREAS[it.kind] and it.ref.h - 1 or 0))
         end
     end
     if c0 == math.huge then msg('No hay nada que copiar', 'warn'); return nil end
@@ -341,7 +343,7 @@ function Sel.stamp(clip, c0, r0)
     for pass = 1, 2 do                                     -- (las zonas primero: los jefes copiados apuntan a su número)
         for i, o in ipairs(clip.objs) do
             local c, r = c0 + o.dc, r0 + o.dr
-            if (pass == 1) == (o.kind == 'zone') and m:inBounds(c, r) then
+            if (pass == 1) == (Things.AREAS[o.kind] ~= nil) and m:inBounds(c, r) then
                 local def = Things.KINDS[o.kind]
                 if bg and o.kind ~= 'deco' then refused = refused + 1
                 else
@@ -357,6 +359,11 @@ function Sel.stamp(clip, c0, r0)
                         local id = 1
                         while m:zoneById(id) do id = id + 1 end
                         zoneId[d.id] = id; d.id = id
+                    elseif o.kind == 'room' then
+                        local id = 1
+                        while m:roomById(id) do id = id + 1 end
+                        d.id = id
+                        Model.shiftEntry(d, c - o.data.col, r - o.data.row)
                     elseif o.kind == 'mini' then m:setSubtile(c, r, d.sub, nil)
                     elseif o.kind == 'vent' then
                         local _, vi = m:findObject(m.vents, c, r, d.sub)

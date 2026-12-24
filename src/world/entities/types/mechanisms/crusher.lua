@@ -36,7 +36,7 @@ Crusher.PUSH_T, Crusher.SLIDE_T, Crusher.ANGRY_T, Crusher.CHARGE_V = PUSH_T, SLI
 function Crusher.sizePx() return T, T end
 
 function Crusher:init()
-    self.moving, self.flying, self.vx, self.vy = false, false, 0, 0
+    self.moving, self.flying, self.vx, self.vy = false, true, 0, 0
     self.outerW, self.outerH, self.innerW, self.innerH = T, T, T, T
     self.dir = DIRS[self.props.dir] and self.props.dir or 'right'
     self.cc, self.cr = self.col, self.row

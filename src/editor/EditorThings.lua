@@ -4,7 +4,8 @@
 -- vents, subtiles…); aquí está la única traducción, y las herramientas no saben de sitios.
 --
 -- Una cosa ("item") = { kind, … }:
---   entity / deco / vent / mini / zone   { kind, ref = la tabla del modelo }
+--   entity / deco / vent / mini   { kind, ref }
+--   zone / room   (las ÁREAS: Things.AREAS)   { kind, ref = la tabla del modelo }
 --   spawn                                { kind }                      (el punto de inicio)
 --   block / water                        { kind, c, r }                (capas de la casilla: Model:cell)
 --   spike                                { kind, c, r, sub }
@@ -13,6 +14,7 @@
 -- Añadir una clase de cosa = una entrada en KINDS (qué hay en un punto, dónde está, cómo se quita y se llama) y, si se
 -- mueve de forma propia, su caso en EditorSelection.lua.
 local DT = require('src/world/decorations/Decorations').types
+local BossZones, Rooms = require 'src/world/systems/BossZones', require 'src/world/systems/Rooms'
 
 return function(E, P)
 local TT, ET, T = P.TT, P.ET, P.T
@@ -20,11 +22,21 @@ local TT, ET, T = P.TT, P.ET, P.T
 local Things = {}
 
 -- De arriba abajo: lo que se coge primero al hacer clic
-Things.ORDER = { 'spawn', 'entity', 'vent', 'deco', 'spike', 'mini', 'block', 'water', 'zone' }
+Things.ORDER = { 'spawn', 'entity', 'vent', 'deco', 'spike', 'mini', 'block', 'water', 'zone', 'room' }
 -- Los tres grupos del filtro «Actúa sobre»
 Things.GROUP = { block = 'terrain', water = 'terrain', spike = 'terrain', mini = 'terrain',
-                 entity = 'objects', vent = 'objects', spawn = 'objects', zone = 'objects', deco = 'deco' }
+                 entity = 'objects', vent = 'objects', spawn = 'objects', zone = 'objects', room = 'objects', deco = 'deco' }
 Things.GROUPS = { { 'terrain', 'Bloques' }, { 'objects', 'Objetos' }, { 'deco', 'Decor.' } }
+
+-- Las ÁREAS: rectángulos de casillas que se crean arrastrando (un clic = una pantalla) y se estiran por su esquina
+Things.AREAS = {
+    zone = { add = 'addZone', byId = 'zoneById', w = BossZones.DEFAULT_W, h = BossZones.DEFAULT_H, minW = 4, minH = 3, col = { 1, 0.3, 0.3 },
+             label = 'Zona de jefe', done = 'Zona de jefe #%d creada. Coloca un jefe dentro.', keep = 'Una zona de jefe se borra seleccionándola (V) y con Supr',
+             hint = 'Arrastrar: crear una zona de jefe (clic = una pantalla)' },
+    room = { add = 'addRoom', byId = 'roomById', w = Rooms.DEFAULT_W, h = Rooms.DEFAULT_H, minW = 3, minH = 3, col = { 0.35, 0.65, 1 },
+             label = 'Sala de puzle', done = 'Sala de puzle #%d creada. Ponle un Botón de reinicio y arrastra su entrada.', keep = 'Una sala de puzle se borra seleccionándola (V) y con Supr',
+             hint = 'Arrastrar: crear una sala de puzle (clic = una pantalla)' },
+}
 
 local function removeRef(list, ref)
     for i, o in ipairs(list) do if o == ref then table.remove(list, i); return true end end
@@ -94,6 +106,11 @@ K.zone = {
     at = function(m, c, r) local z = m:zoneAt(c, r); return z and { kind = 'zone', ref = z } end,
     label = function(_, it) return 'Zona de jefe #' .. it.ref.id end,
 }
+K.room = {
+    list = 'rooms',
+    at = function(m, c, r) local rm = m:roomAt(c, r); return rm and { kind = 'room', ref = rm } end,
+    label = function(_, it) return 'Sala de puzle #' .. it.ref.id end,
+}
 K.spike = {
     at = function(m, c, r, sub)
         local cell = m:cell(c, r)
@@ -141,18 +158,18 @@ function Things.at(c, r, sub, wx, wy, noFilter)
     return out
 end
 
--- Todo lo que hay en un rectángulo de casillas (las zonas de jefe, solo si caben enteras)
+-- Todo lo que hay en un rectángulo de casillas (las áreas, solo si caben enteras)
 function Things.inRect(c0, r0, c1, r1)
     local m, out = E.model, {}
     c0, c1, r0, r1 = math.min(c0, c1), math.max(c0, c1), math.min(r0, r1), math.max(r0, r1)
     local function inside(c, r) return c >= c0 and c <= c1 and r >= r0 and r <= r1 end
     local bg = E.plane == 'bg'
-    for _, k in ipairs({ 'entity', 'deco', 'vent', 'mini', 'zone' }) do
+    for _, k in ipairs({ 'entity', 'deco', 'vent', 'mini', 'zone', 'room' }) do
         if Things.allowed(k) then
             for _, o in ipairs(m[K[k].list]) do
                 local ok = inside(o.col, o.row)
                 if k == 'deco' then ok = ok and (o.plane == 'bg') == bg end
-                if k == 'zone' then ok = ok and inside(o.col + o.w - 1, o.row + o.h - 1) end
+                if Things.AREAS[k] then ok = ok and inside(o.col + o.w - 1, o.row + o.h - 1) end
                 if ok then out[#out + 1] = { kind = k, ref = o } end
             end
         end
@@ -199,7 +216,7 @@ end
 function Things.rect(it)
     local t = T()
     local c, r, sub = Things.pos(it)
-    if it.kind == 'zone' then return (c - 1) * t, (r - 1) * t, it.ref.w * t, it.ref.h * t end
+    if Things.AREAS[it.kind] then return (c - 1) * t, (r - 1) * t, it.ref.w * t, it.ref.h * t end
     if sub then return (c - 1) * t + ((sub - 1) % 2) * t / 2, (r - 1) * t + math.floor((sub - 1) / 2) * t / 2, t / 2, t / 2 end
     return (c - 1) * t, (r - 1) * t, t, t
 end

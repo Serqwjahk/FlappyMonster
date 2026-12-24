@@ -9,6 +9,9 @@
 -- errores.
 -- EDIT=1: lo que hacen las herramientas GENERALES y la hoja de textos, sobre un nivel vacío (nada se escribe en el
 -- repo): ver los nombres de los casos en editCase().
+-- ROOMS=1: las SALAS DE PUZLE en el editor (docs/gameplay/puzzle-rooms.md): crear arrastrando y con un clic, guardar y releer,
+-- deshacer / rehacer, la entrada (arrastrarla; va con la sala al moverla, copiarla y crecer el nivel) y cada aviso en su caso
+-- y en ningún otro. Captura _salas.png.
 -- LINKS=1: abre links.json (un bloque ON/OFF conectado a una inundación),
 -- elige Conectar (K), hace clic en el bloque y captura el
 -- inspector y la línea de la conexión (_links.png).
@@ -38,6 +41,7 @@ if LINKS then arg[#arg + 1] = 'links.json' end
 local PLAY = os.getenv('PLAY')
 if PLAY then arg[#arg + 1] = PLAY end
 local PLANE = os.getenv('PLANE')
+local ROOMS = os.getenv('ROOMS')         -- (las salas de puzle: roomsCase)
 local EDIT = os.getenv('EDIT')           -- (las herramientas generales: editCase)
 local SAFETY = os.getenv('SAFETY')       -- (la copia de seguridad, los avisos al guardar y probar desde el ratón)
 if SAFETY then arg[#arg + 1] = 'assets/levels/nivel01.json' end
@@ -46,7 +50,7 @@ if PLANE and not PLAY then arg[#arg + 1] = os.getenv('LEVEL') or 'assets/levels/
 -- de Worlds.MEMBERS, con fondo de fortaleza, en la carpeta de guardado (se borra al acabar): su isla se adivina por el fondo
 local GUESS_LEVEL = 'assets/levels/zz_fondo_prueba.json'
 love.filesystem.remove('editor_prefs.json')
-if not (PLAY or LINKS or PLANE or SAFETY or EDIT) then
+if not (PLAY or LINKS or PLANE or SAFETY or EDIT or ROOMS) then
     local json = require 'libs/json'
     local d = json.decode(love.filesystem.read('assets/levels/jardin_gummies.json'))
     d.name, d.name_en, d.background = 'Prueba por el fondo', 'Background guess test', 'fortress'
@@ -410,7 +414,7 @@ function editCase()
         local miss = {}
         for _, t in ipairs(TT.list) do if not t.editorHide and not t.fake and not t.flappyOnly and t.id ~= TILE_EMPTY and t.id ~= TILE_WATER and not seen['block:' .. t.id] then miss[#miss + 1] = t.name end end
         for _, t in ipairs(ET.list) do if not t.editorHide and not t.flappyOnly and not seen['entity:' .. t.name] then miss[#miss + 1] = t.name end end
-        for _, k in ipairs({ 'spawn', 'water', 'spike', 'zone', 'vent' }) do if not seen[k .. ':nil'] then miss[#miss + 1] = k end end
+        for _, k in ipairs({ 'spawn', 'water', 'spike', 'zone', 'room', 'vent' }) do if not seen[k .. ':nil'] then miss[#miss + 1] = k end end
         -- (y todo falso del catálogo se alcanza con T desde su bloque)
         local reach = {}
         for _, t in ipairs(TT.list) do local fv = Model.fakeVersion(t.id); if fv then reach[fv.id] = true end end
@@ -502,6 +506,154 @@ function editCase()
         print(PL.ok and 'TODO OK' or 'HAY FALLOS'); love.event.quit(PL.ok and 0 or 1)
     end
 end
+
+-- ── ROOMS=1: las salas de puzle ──
+function roomsCase()
+    local E = require('src/editor/Editor').state()
+    local Model = require 'src/editor/EditorModel'
+    local Tiles = require 'src/world/tiles/Tiles'
+    local json = require 'libs/json'
+    local N = function(name) return Tiles.types.byName[name].id end
+    -- un nivel de 50×14 con suelo en la fila 12 (se está de pie en la 11)
+    local function blank()
+        local m = Model.new(50, 14, 'prueba'); m.path = nil
+        for r = 1, m.height do for c = 1, m.width do m.tiles[r][c] = r >= 12 and TILE_BORDER or TILE_EMPTY end end
+        m.playerStart = { 48, 11 }
+        return m
+    end
+    if frame == 4 then
+        E.model = blank(); E.undo, E.redo, E.levelDirty = {}, {}, true
+        E.zoom, E.camX, E.camY = 0.5, -20, -60
+        E.minimap = false
+        return
+    end
+    if frame == 6 then
+        local function pick() E.pick = { kind = 'room' }; E.tool = 'brush'; E.Sel.clear() end
+        local eq; eq = function(a, b)                       -- (tabla a tabla: json.encode no ordena las claves)
+            if type(a) ~= 'table' or type(b) ~= 'table' then return a == b end
+            for k, v in pairs(a) do if not eq(v, b[k]) then return false end end
+            for k in pairs(b) do if a[k] == nil then return false end end
+            return true
+        end
+        local function entryIs(rm, c, r) return rm and rm.entry and rm.entry[1] == c and rm.entry[2] == r end
+        -- CREAR arrastrando: con su entrada en el primer sitio firme desde la izquierda
+        pick(); drag({ 3, 4 }, { 12, 11 })
+        local m = E.model
+        local rm = m.rooms and m.rooms[1]
+        check('crear', rm and #m.rooms == 1 and rm.id == 1 and rm.col == 3 and rm.row == 4 and rm.w == 10 and rm.h == 8 and entryIs(rm, 3, 11)
+              and E.tool == 'select' and E.Sel.ref('room') == rm, 'arrastrar crea la sala, queda elegida y con su entrada')
+        if not rm then print('HAY FALLOS'); love.event.quit(1); return end
+        -- UN CLIC: una pantalla (20×11), recortada al mapa
+        pick(); drag({ 14, 1 })
+        local r2 = m.rooms[2]
+        check('clic', r2 and r2.id == 2 and r2.w == 20 and r2.h == 11 and r2.col == 14, 'un clic crea una de 20×11')
+        -- DESHACER y REHACER
+        keys('z', 'lctrl'); local n1 = #E.model.rooms
+        keys('y', 'lctrl'); local n2 = #E.model.rooms
+        check('deshacer', n1 == 1 and n2 == 2, ('deshacer la quita y rehacer la devuelve: %d, %d'):format(n1, n2))
+        m = E.model; rm = m.rooms[1]
+        -- LA ENTRADA se arrastra (con la sala elegida)
+        E.Sel.set({ { kind = 'room', ref = rm } }); E.tool = 'select'
+        drag({ 3, 11 }, { 6, 11 })
+        check('entrada', entryIs(rm, 6, 11) and rm.col == 3, 'arrastrar la entrada la mueve, y la sala se queda')
+        -- EL TAMAÑO, por su esquina
+        drag({ 12, 11 }, { 13, 11 })
+        check('tamano', rm.w == 11 and rm.h == 8 and entryIs(rm, 6, 11), 'la esquina la hace más ancha')
+        -- GUARDAR y releer: lo mismo, y el juego la ve igual
+        local back = Model.fromData(json.decode(m:encode()))
+        local lv = m:buildLevel()
+        check('guardar', eq(back.rooms, m.rooms) and back:encode() == m:encode() and #lv.rooms == 2 and entryIs(lv.rooms[1], 6, 11)
+              and not (m.extra and m.extra.rooms), 'guardada y releída es la misma, y al probar el nivel también')
+        -- MOVERLA: la entrada va con ella
+        E.Sel.set({ { kind = 'room', ref = m.rooms[2] } })
+        local a, b = m.rooms[2].entry[1], m.rooms[2].entry[2]
+        E.Sel.nudge(1, 0)
+        check('mover', m.rooms[2].col == 15 and entryIs(m.rooms[2], a + 1, b), 'al mover la sala, su entrada va con ella')
+        E.Sel.nudge(-1, 0)
+        -- DUPLICAR: otro número, y su entrada en su sitio
+        E.Sel.set({ { kind = 'room', ref = m.rooms[1] } })
+        E.camX = 1400                                      -- (la casilla 40, a la vista)
+        E.Sel.duplicate(); drag({ 40, 8 })
+        local r3 = m.rooms[3]
+        check('duplicar', r3 and r3.id == 3 and r3.w == 11 and r3.entry[1] - r3.col == 3 and r3.entry[2] - r3.row == 7 and entryIs(m.rooms[1], 6, 11),
+              'una copia con su propio número y su entrada en el mismo sitio de la sala')
+        keys('delete')
+        check('suprimir', #m.rooms == 2, 'Supr la borra')
+        -- CRECER el nivel por la izquierda: sala y entrada se corren
+        m:resize(m.width + 3, m.height, true)
+        check('crecer', m.rooms[1].col == 6 and entryIs(m.rooms[1], 9, 11) and m.rooms[1].w == 11, 'crecer 3 columnas por la izquierda la corre 3, entrada incluida')
+        m:resize(20, m.height)
+        check('encoger', #m.rooms == 2 and m.rooms[2].col + m.rooms[2].w - 1 == 20, 'encoger recorta la que asoma')
+        E.shown = m
+        -- LOS AVISOS, cada uno en su caso y en ninguno de los otros
+        local function pad(k, c, r) return assert(k:addEntity('roomreset', c, r)) end
+        local function good()                               -- (dos salas bien hechas, cada una con su botón)
+            local k = blank()
+            k.rooms = {}
+            k:addRoom(2, 4, 12, 11); k:addRoom(14, 4, 24, 11)
+            pad(k, 4, 11); pad(k, 16, 11)
+            return k
+        end
+        local WARN = {
+            solape = { 'error', 'La sala #1 se solapa con la sala #2' },
+            entrada = { 'error', 'La entrada de la sala #1 no es un sitio donde se pueda estar de pie' },
+            boton = { 'error', 'Botón de reinicio (30,11) fuera de toda sala' },
+            sinboton = { 'warn', 'La sala #2 no tiene botón de reinicio' },
+            aplastador = { 'warn', 'Aplastador (30,11) fuera de toda sala: no se podrá recolocar' },
+            conexion = { 'warn', 'Conexión entre salas: el Activador (6,11) está en la sala #1 y mueve algo de la sala #2' },
+            jefe = { 'warn', 'La sala #1 tiene un jefe o una inundación dentro: el reinicio no los restaura' },
+        }
+        local function linkTo(k, typ, c, r)
+            k:placeBlock(6, 11, N('switch_on')); local e = assert(k:addEntity(typ, c, r)); k:toggleLink(6, 11, tonumber(e.props.id) or 1); return e
+        end
+        local CASES = {
+            { 'bien', nil, function() end },
+            { 'bien_enlace', nil, function(k) linkTo(k, 'crusher', 9, 11) end },
+            { 'solape', 'solape', function(k) k.rooms[2].col, k.rooms[2].w = 12, 13 end },
+            { 'entrada', 'entrada', function(k) k.rooms[1].entry = { 5, 6 } end },
+            { 'entrada_muro', 'entrada', function(k) k:placeBlock(k.rooms[1].entry[1], k.rooms[1].entry[2] - 1, N('temple_brick')) end },
+            { 'entrada_fuera', 'entrada', function(k) k.rooms[1].entry = { 13, 11 } end },
+            { 'boton', 'boton', function(k) pad(k, 30, 11) end },
+            { 'sinboton', 'sinboton', function(k) table.remove(k.entities, 2) end },
+            { 'aplastador', 'aplastador', function(k) linkTo(k, 'crusher', 30, 11) end },
+            { 'conexion', 'conexion', function(k) linkTo(k, 'crusher', 20, 11) end },
+            { 'conexion_bloque', 'conexion', function(k)
+                k:placeBlock(6, 11, N('switch_on')); k:placeBlock(20, 9, N('switchblock_on')); k:setBlockLink(20, 9, { 6, 11 }) end },
+            { 'inundacion', 'jefe', function(k) assert(k:addEntity('flood', 8, 9)) end },
+        }
+        for _, cs in ipairs(CASES) do
+            local k = good(); cs[3](k)
+            local got, extra = false, nil
+            for _, w in ipairs(k:validate()) do
+                for id, want in pairs(WARN) do
+                    if w[2] == want[2] then if id == cs[2] and w[1] == want[1] then got = true else extra = w[2] end
+                    elseif w[2]:find('sala', 1, true) then
+                        local known = false
+                        for _, x in pairs(WARN) do if x[2] == w[2] then known = true end end
+                        if not known then extra = w[2] end
+                    end
+                end
+            end
+            check('aviso:' .. cs[1], (got or not cs[2]) and not extra, extra and ('sobra: ' .. extra) or cs[2] and (got and WARN[cs[2]][2] or 'NO SALE: ' .. WARN[cs[2]][2]) or 'ninguno')
+        end
+        -- Para la captura: una sala elegida, con un Aplastador y su botón
+        m:addEntity('crusher', 12, 8); m:addEntity('roomreset', 8, 11)
+        E.Sel.set({ { kind = 'room', ref = m.rooms[1] } }); E.tool, E.rightTab = 'select', 'sel'
+        E.levelDirty, E.camX, E.camY = true, -20, -20
+        return
+    end
+    if frame == 10 then
+        local inst
+        for i, e in ipairs(E.model.entities) do if e.type == 'crusher' then inst = E.instances[i] end end
+        check('no_cae', inst and math.abs(inst.y - 7.5 * TILE_PX) < 1, 'el Aplastador se ve donde se coloca (no tiene gravedad)')
+    end
+    if frame == 12 then shot('salas') end
+    if frame == 16 then
+        print('captura en ' .. love.filesystem.getSaveDirectory() .. '/editor_open_salas.png')
+        E.unsaved = false
+        print(PL.ok and 'TODO OK' or 'HAY FALLOS'); love.event.quit(PL.ok and 0 or 1)
+    end
+end
 local gameUpdate = love.update
 function love.update(dt)
     frame = frame + 1
@@ -566,6 +718,7 @@ function love.update(dt)
         return
     end
     if EDIT then return editCase() end
+    if ROOMS then return roomsCase() end
     if SAFETY then return safetyCase() end
     if PLANE then return planeCase() end
     if LINKS then

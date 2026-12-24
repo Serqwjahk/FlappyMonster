@@ -21,7 +21,8 @@ local function hintText()
     elseif tool == 'pick' then return 'Clic: copiar lo que hay ahí, con sus ajustes' end
     local out = { ({ brush = 'Clic: poner', rect = 'Arrastrar: llenar un rectángulo', line = 'Arrastrar: trazar una línea', fill = 'Clic: rellenar la zona' })[tool]
                   .. ' ' .. Brush.label(), 'Clic derecho: borrar' }
-    if pick.kind == 'zone' then out = { 'Arrastrar: crear una zona de jefe (clic = una pantalla)' } end
+    local area = E.Things.AREAS[pick.kind]
+    if area then out = { area.hint } end
     if pick.kind == 'spike' or (pick.kind == 'entity' and ET.variantsOf(pick.id)) then out[#out + 1] = 'X: girar' end
     if Brush.canMini() then out[#out + 1] = 'M: ' .. (E.mini and 'entero' or 'mini') end
     if Brush.canFake() then out[#out + 1] = 'T: ' .. (E.fake and 'de verdad' or 'falso') end

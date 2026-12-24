@@ -41,7 +41,7 @@ function Brush.label(pick)
     if pick.kind == 'block' then n = TT.get(pick.id).label
     elseif pick.kind == 'entity' then n = ET.get(pick.id).label
     elseif pick.kind == 'deco' then n = DT.get(pick.id).label
-    else n = ({ water = 'Agua', spike = 'Pincho', vent = 'Respiradero', zone = 'Zona de jefe', spawn = 'Inicio del jugador' })[pick.kind] end
+    else n = ({ water = 'Agua', spike = 'Pincho', vent = 'Respiradero', zone = 'Zona de jefe', room = 'Sala de puzle', spawn = 'Inicio del jugador' })[pick.kind] end
     return n .. (Brush.isMini(pick) and ' · mini' or '') .. (Brush.isFake(pick) and ' · falso' or '')
 end
 
@@ -140,7 +140,7 @@ function Brush.erase(c, r, sub, wx, wy, stroke, prefer)
         for _, it in ipairs(items) do if it.kind == prefer then stroke.lock = prefer end end
     end
     for _, it in ipairs(items) do
-        if it.kind ~= 'spawn' and it.kind ~= 'zone' and (not stroke.lock or stroke.lock == it.kind) then
+        if it.kind ~= 'spawn' and not Things.AREAS[it.kind] and (not stroke.lock or stroke.lock == it.kind) then
             stroke.lock = it.kind
             return Things.remove(it)
         end
@@ -148,7 +148,7 @@ function Brush.erase(c, r, sub, wx, wy, stroke, prefer)
     if not stroke.lock and items[1] and not stroke.warned then
         stroke.warned = true
         msg(items[1].kind == 'spawn' and 'El inicio del jugador no se borra: muévelo'
-            or 'Una zona de jefe se borra seleccionándola (V) y con Supr', 'warn')
+            or Things.AREAS[items[1].kind].keep, 'warn')
     end
     return false
 end
@@ -193,7 +193,7 @@ end
 -- CUENTAGOTAS: lo de más arriba, con sus ajustes (menos los que son un sitio o un número propio)
 function Brush.pickAt(c, r, sub, wx, wy)
     local it = Things.at(c, r, sub, wx, wy, true)[1]
-    if not it or it.kind == 'zone' then msg('Ahí no hay nada que copiar', 'warn'); return false end
+    if not it or Things.AREAS[it.kind] then msg('Ahí no hay nada que copiar', 'warn'); return false end
     local m = E.model
     local function props(ref, schema)
         local out, n = {}, 0

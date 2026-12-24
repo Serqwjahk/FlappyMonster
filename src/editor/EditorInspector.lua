@@ -217,6 +217,17 @@ local function zoneSchema()
           max=function(z) return m.height - z.row + 1 end, step=1, help='11 = una pantalla' },
     }
 end
+local function roomSchema()
+    local m = E.model
+    return {
+        { key='col', kind='int', label='Columna', group='Posición y tamaño', min=1, max=m.width, step=1 },
+        { key='row', kind='int', label='Fila', group='Posición y tamaño', min=1, max=m.height, step=1 },
+        { key='w', kind='int', label='Ancho (casillas)', group='Posición y tamaño', min=3,
+          max=function(rm) return m.width - rm.col + 1 end, step=1, help='20 = una pantalla' },
+        { key='h', kind='int', label='Alto (casillas)', group='Posición y tamaño', min=3,
+          max=function(rm) return m.height - rm.row + 1 end, step=1, help='11 = una pantalla' },
+    }
+end
 local AUTOSCROLL_SCHEMA = {
     { key='startCol', kind='int', label='Columna inicial', group='Recorrido', min=1, max=function() return E.model.width end, step=1,
       help='Borde izquierdo de la ventana al empezar (el inicio del jugador debe quedar dentro)' },
@@ -278,6 +289,23 @@ function Editor.drawZoneInspector(x, y, w)
         end
     end
     return y + 8
+end
+
+function Editor.drawRoomInspector(x, y, w)
+    local rm, m = E.sel[1].ref, E.model
+    y = inspectorHeader(x, y, w, function(ix, iy, s) Editor.drawPickThumb({ kind = 'room' }, ix, iy, s) end, 'Sala de puzle #' .. rm.id,
+        string.format('Mecanismos  ·  col %d, fila %d · %d×%d casillas', rm.col, rm.row, rm.w, rm.h),
+        'Su Botón de reinicio la deja como al empezar sin tocar las demás. Al entrar en ella, la entrada (la flecha: arrástrala) pasa a ser donde se reaparece.')
+    y = actionButtons(x, y, w, {
+        { 'Entrada automática', function() pushUndo(); rm.entry = m:defaultEntry(rm); markDirty() end },
+        { 'Eliminar', Sel.delete, 'Supr', true } })
+    if E.sel[1] == nil then return y end
+    y = drawPropFields(roomSchema(), rm, x, y, w, rm, 'room', function(k, val)
+        -- (cambiar su sitio desde aquí también se lleva la entrada)
+        if k == 'col' then m.shiftEntry(rm, val - rm.col, 0) elseif k == 'row' then m.shiftEntry(rm, 0, val - rm.row) end
+        rm[k] = val
+    end)
+    return y + ui.hint(string.format('Entrada: col %d, fila %d', rm.entry[1], rm.entry[2]), x, y + 2, w) + 8
 end
 
 -- Nada seleccionado: la casilla bajo el cursor y cómo seleccionar
@@ -486,7 +514,7 @@ end
 
 -- De todo un poco: cuántas cosas hay y qué se les puede hacer a todas
 local KIND_LABEL = { block = 'Bloques', water = 'Agua', spike = 'Pinchos', mini = 'Mini bloques', entity = 'Objetos y enemigos', vent = 'Respiraderos',
-                     deco = 'Decoración', zone = 'Zonas de jefe', spawn = 'Inicio del jugador' }
+                     deco = 'Decoración', zone = 'Zonas de jefe', room = 'Salas de puzle', spawn = 'Inicio del jugador' }
 local function drawMixedInspector(x, y, w)
     ui.text(#E.sel .. ' cosas seleccionadas', x, y, th.text, ui.fontLg); y = y + 28
     y = actionButtons(x, y, w, { { 'Duplicar', Sel.duplicate, 'Ctrl+D' }, { 'Eliminar', Sel.delete, 'Supr', true } })
@@ -529,6 +557,7 @@ local function drawSelectionTab(x, y, w)
     if #E.sel > 1 then return drawMixedInspector(x, y, w) end
     if k == 'vent' then return drawVentInspector(x, y, w)
     elseif k == 'zone' then return Editor.drawZoneInspector(x, y, w)
+    elseif k == 'room' then return Editor.drawRoomInspector(x, y, w)
     elseif k == 'deco' then return drawDecoInspector(x, y, w)
     elseif k == 'water' then
         y = inspectorHeader(x, y, w, function(ix, iy, s) Editor.drawPickThumb({ kind = 'water' }, ix, iy, s) end, 'Agua',
@@ -799,7 +828,7 @@ local function drawLevelTab(x, y, w)
         for _, c in ipairs(ET.CATEGORIES) do
             if byCat[c.id] then lines[#lines+1] = string.format('%s: %d', c.id, byCat[c.id]) end
         end
-        lines[#lines+1] = string.format('Decoraciones: %d  ·  Respiraderos: %d  ·  Zonas de jefe: %d', #m.foliage, #m.vents, #m.bossZones)
+        lines[#lines+1] = string.format('Decoraciones: %d  ·  Respiraderos: %d  ·  Zonas de jefe: %d  ·  Salas de puzle: %d', #m.foliage, #m.vents, #m.bossZones, #m.rooms)
         for _, l in ipairs(lines) do ui.text(l, x, y, th.muted, ui.fontSm, w); y = y + 17 end
         y = y + 6
     end

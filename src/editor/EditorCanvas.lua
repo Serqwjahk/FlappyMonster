@@ -8,7 +8,6 @@ local ui       = require 'src/editor/ui'
 local DT       = require('src/world/decorations/Decorations').types
 local Clip     = require 'src/ui/Clip'
 local Sky      = require 'src/fx/Sky'
-local BossZones = require 'src/world/systems/BossZones'
 local SpikeSkins = require 'src/world/level/SpikeSkins'
 
 return function(E, P)
@@ -115,10 +114,11 @@ end
 local OBJECT = { entity = true, vent = true, deco = true, mini = true, spike = true, spawn = true }
 
 local function pressSelect(s, c, r, sub, wx, wy)
-    -- Asas de lo que está elegido: rutas y puntos de una entidad, esquina de una zona de jefe
-    local e, z = Sel.ref('entity'), Sel.ref('zone')
+    -- Asas de lo que está elegido: rutas y puntos de una entidad, entrada de una sala de puzle, esquina de un área
+    local e, z = Sel.ref('entity'), Sel.ref('zone') or Sel.ref('room')
     if e then for _, h in ipairs(handlesOf(e)) do if h.col == c and h.row == r and not (e.col == c and e.row == r) then s.handle = h; return end end end
-    if z and c == z.col + z.w - 1 and r == z.row + z.h - 1 then s.zoneResize = z; return end
+    if z and z.entry and z.entry[1] == c and z.entry[2] == r then s.entryOf = z; return end
+    if z and c == z.col + z.w - 1 and r == z.row + z.h - 1 then s.areaResize = z; return end
 
     local items = Things.at(c, r, sub, wx, wy)
     local top = items[1]
@@ -175,8 +175,8 @@ local function canvasPress(button)
         if s.changed then markDirty() end
     elseif (tool == 'rect' or tool == 'line') then
         s.shape, s.erase, s.sub = tool, button == 2, Brush.usesSub()
-        if not s.erase and (E.pick.kind == 'zone' or E.pick.kind == 'spawn') then s.shape = nil; put(s, c, r, sub) end
-        if not s.erase and E.pick.kind == 'zone' then s.zoneNew = true end
+        if not s.erase and (Things.AREAS[E.pick.kind] or E.pick.kind == 'spawn') then s.shape = nil; put(s, c, r, sub) end
+        if not s.erase and Things.AREAS[E.pick.kind] then s.areaNew = E.pick.kind end
     elseif tool == 'fill' then
         local ch, w = Brush.fill(c, r, button == 2, s)
         why(s, w); s.changed = ch
@@ -189,8 +189,8 @@ local function canvasPress(button)
         if Brush.pickAt(c, r, sub, wx, wy) then Editor.setTool('brush') end
     elseif tool == 'select' then
         pressSelect(s, c, r, sub, wx, wy)
-    elseif E.pick.kind == 'zone' then
-        if m:inBounds(c, r) and not Brush.refuses() then s.zoneNew = true else why(s, Brush.refuses()) end
+    elseif Things.AREAS[E.pick.kind] then
+        if m:inBounds(c, r) and not Brush.refuses() then s.areaNew = E.pick.kind else why(s, Brush.refuses()) end
     else
         s.paint = true
         put(s, c, r, sub)
@@ -249,10 +249,15 @@ local function canvasDrag()
             end
             h.col = (h.side == 'left' and p.left) or (h.side == 'right' and p.right) or c
         end
-    elseif s.zoneResize then
-        local z, m = s.zoneResize, E.model
-        local nw = math.max(4, math.min(m.width - z.col + 1, c - z.col + 1))
-        local nh = math.max(3, math.min(m.height - z.row + 1, r - z.row + 1))
+    elseif s.entryOf then
+        local rm = s.entryOf
+        local ec, er = math.max(rm.col, math.min(rm.col + rm.w - 1, c)), math.max(rm.row, math.min(rm.row + rm.h - 1, r))
+        if ec ~= rm.entry[1] or er ~= rm.entry[2] then rm.entry = { ec, er }; s.changed = true; markDirty() end
+    elseif s.areaResize then
+        local z, m = s.areaResize, E.model
+        local A = Things.AREAS[E.sel[1].kind]
+        local nw = math.max(A.minW, math.min(m.width - z.col + 1, c - z.col + 1))
+        local nh = math.max(A.minH, math.min(m.height - z.row + 1, r - z.row + 1))
         if nw ~= z.w or nh ~= z.h then z.w, z.h = nw, nh; s.changed = true; markDirty() end
     end
     s.last = { c, r, sub }
@@ -287,19 +292,20 @@ local function canvasRelease()
         elseif s.clickItem then
             if s.add then Sel.toggle(s.clickItem) else Sel.set({ s.clickItem }) end
         elseif not s.add then Sel.clear() end
-    elseif s.zoneNew then
+    elseif s.areaNew then
+        local A = Things.AREAS[s.areaNew]
         c = math.max(1, math.min(m.width, c)); r = math.max(1, math.min(m.height, r))
         local z
         if math.abs(c - s.start[1]) < 3 and math.abs(r - s.start[2]) < 2 then
             -- Clic: una pantalla de tamaño, empezando en la celda
-            z = m:addZone(s.start[1], s.start[2], s.start[1] + BossZones.DEFAULT_W - 1, s.start[2] + BossZones.DEFAULT_H - 1)
+            z = m[A.add](m, s.start[1], s.start[2], s.start[1] + A.w - 1, s.start[2] + A.h - 1)
         else
-            z = m:addZone(s.start[1], s.start[2], c, r)
+            z = m[A.add](m, s.start[1], s.start[2], c, r)
         end
-        Sel.set({ { kind = 'zone', ref = z } })
+        Sel.set({ { kind = s.areaNew, ref = z } })
         Editor.setTool('select')                 -- (lo siguiente suele ser ajustarla, no crear otra)
         s.changed = true; markDirty()
-        msg('Zona de jefe #' .. z.id .. ' creada. Coloca un jefe dentro.')
+        msg(A.done:format(z.id))
     end
     if s.looks then Brush.finishLooks(s); markDirty() end
     if s.changed then
@@ -445,6 +451,7 @@ local function drawCanvas()
     end
     endFront(cx, cy)
     Editor.drawZones(camX, camY, t, z)
+    Editor.drawRooms(camX, camY, t, z)
     Editor.drawLinks(camX, camY, t, z)
     Editor.drawAutoScroll(camX, camY, t, z)
     beginFront(cx, cy, cw, ch, z)
@@ -554,7 +561,7 @@ local function drawCanvas()
         for _, it in ipairs(E.sel) do
             local x, y, w, h = Things.rect(it)
             x, y = x - camX, y - camY
-            if x + w >= 0 and y + h >= 0 and x <= vw and y <= vh and it.kind ~= 'zone' then
+            if x + w >= 0 and y + h >= 0 and x <= vw and y <= vh and not Things.AREAS[it.kind] then
                 love.graphics.setColor(th.warn[1], th.warn[2], th.warn[3], 0.18)
                 love.graphics.rectangle('fill', x, y, w, h)
                 love.graphics.setColor(th.warn[1], th.warn[2], th.warn[3], pulse)
@@ -605,9 +612,10 @@ local function drawCanvas()
             love.graphics.rectangle('fill', (c0-1)*t - camX, (r0-1)*t - camY, (c1-c0+1)*t, (r1-r0+1)*t)
             love.graphics.setColor(th.warn[1], th.warn[2], th.warn[3], 0.9)
             love.graphics.rectangle('line', (c0-1)*t - camX, (r0-1)*t - camY, (c1-c0+1)*t, (r1-r0+1)*t)
-        elseif s and s.zoneNew then
+        elseif s and s.areaNew then
             local c0, c1, r0, r1 = math.min(s.start[1], c), math.max(s.start[1], c), math.min(s.start[2], r), math.max(s.start[2], r)
-            love.graphics.setColor(1, 0.3, 0.3, 0.8)
+            local col = Things.AREAS[s.areaNew].col
+            love.graphics.setColor(col[1], col[2], col[3], 0.8)
             love.graphics.rectangle('line', (c0-1)*t - camX, (r0-1)*t - camY, (c1-c0+1)*t, (r1-r0+1)*t)
         elseif tool == 'brush' or tool == 'rect' or tool == 'line' or tool == 'fill' then
             local q = Brush.usesSub() and sub or nil
@@ -615,9 +623,10 @@ local function drawCanvas()
             local x = (c-1)*t - camX + (q and ((q-1) % 2) * t/2 or 0)
             local y = (r-1)*t - camY + (q and math.floor((q-1) / 2) * t/2 or 0)
             if not s then
-                if E.pick.kind == 'zone' then
-                    love.graphics.setColor(1, 0.3, 0.3, 0.5)
-                    love.graphics.rectangle('line', (c-1)*t - camX, (r-1)*t - camY, BossZones.DEFAULT_W * t, BossZones.DEFAULT_H * t)
+                local A = Things.AREAS[E.pick.kind]
+                if A then
+                    love.graphics.setColor(A.col[1], A.col[2], A.col[3], 0.5)
+                    love.graphics.rectangle('line', (c-1)*t - camX, (r-1)*t - camY, A.w * t, A.h * t)
                 else Editor.drawPickThumb(E.pick, x, y, size, 0.7) end
             end
             love.graphics.setLineWidth(2 / z)
@@ -628,7 +637,7 @@ local function drawCanvas()
             local it = Things.at(c, r, sub, wx, wy)[1]
             local col = tool == 'erase' and th.danger or th.text
             love.graphics.setColor(col[1], col[2], col[3], 0.9)
-            if it and it.kind ~= 'zone' and not (s and s.move) then
+            if it and not Things.AREAS[it.kind] and not (s and s.move) then
                 local x, y, w, h = Things.rect(it)
                 love.graphics.rectangle('line', x - camX, y - camY, w, h)
             elseif not s then
@@ -682,9 +691,10 @@ function Editor.drawPickThumb(pick, x, y, s, alpha)
         love.graphics.circle('line', x + s * 0.32, y + s * 0.36, s * 0.12)
         love.graphics.circle('line', x + s * 0.64, y + s * 0.2, s * 0.09)
         love.graphics.setLineWidth(1)
-    elseif k == 'zone' then
-        love.graphics.setColor(1, 0.3, 0.3, 0.2); love.graphics.rectangle('fill', x + s * 0.06, y + s * 0.2, s * 0.88, s * 0.6)
-        love.graphics.setColor(1, 0.3, 0.3, 1); love.graphics.setLineWidth(math.max(1, s / 20))
+    elseif Things.AREAS[k] then
+        local a = Things.AREAS[k].col
+        love.graphics.setColor(a[1], a[2], a[3], 0.2); love.graphics.rectangle('fill', x + s * 0.06, y + s * 0.2, s * 0.88, s * 0.6)
+        love.graphics.setColor(a[1], a[2], a[3], 1); love.graphics.setLineWidth(math.max(1, s / 20))
         love.graphics.rectangle('line', x + s * 0.06, y + s * 0.2, s * 0.88, s * 0.6); love.graphics.setLineWidth(1)
     elseif k == 'spawn' then
         local im = img('assets/images/player/monstrito3.png')
@@ -706,7 +716,8 @@ function Editor.drawClip(clip, x, y, t)
         local ox, oy, s = 0, 0, t
         if o.data.sub then ox, oy = sub(o.data.sub); s = t / 2 end
         local p = o.kind == 'mini' and { kind = 'block', id = TT.byName[o.data.kind].id } or { kind = o.kind, id = o.data.type }
-        if o.kind == 'zone' then love.graphics.setColor(1, 0.3, 0.3, 0.8); love.graphics.rectangle('line', x + o.dc * t, y + o.dr * t, o.data.w * t, o.data.h * t)
+        local A = Things.AREAS[o.kind]
+        if A then love.graphics.setColor(A.col[1], A.col[2], A.col[3], 0.8); love.graphics.rectangle('line', x + o.dc * t, y + o.dr * t, o.data.w * t, o.data.h * t)
         else Editor.drawPickThumb(p, x + o.dc * t + ox, y + o.dr * t + oy, s) end
     end
     love.graphics.setColor(th.bg[1], th.bg[2], th.bg[3], 0.35)

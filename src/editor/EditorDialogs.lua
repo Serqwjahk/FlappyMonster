@@ -258,6 +258,48 @@ function Editor.drawLinks(camX, camY, t, zoom)
     love.graphics.setColor(1, 1, 1, 1)
 end
 
+-- Las salas de puzle: el marco azul, su número y su entrada (donde se reaparece y adonde lleva el reinicio)
+function Editor.drawRooms(camX, camY, t, zoom)
+    love.graphics.setFont(ui.fontSm)
+    for _, rm in ipairs(E.model.rooms) do
+        local sel = Sel.find({ kind = 'room', ref = rm }) ~= nil
+        local x, y, w, h = (rm.col - 1) * t - camX, (rm.row - 1) * t - camY, rm.w * t, rm.h * t
+        love.graphics.setColor(0.3, 0.6, 1, sel and 0.14 or 0.06)
+        love.graphics.rectangle('fill', x, y, w, h)
+        -- (con un borde oscuro debajo: el azul solo se perdía sobre el cielo)
+        love.graphics.setLineWidth((sel and 8 or 7) / zoom)
+        love.graphics.setColor(0.03, 0.1, 0.3, 0.85)
+        love.graphics.rectangle('line', x, y, w, h)
+        love.graphics.setLineWidth((sel and 4 or 3) / zoom)
+        love.graphics.setColor(0.35, 0.65, 1, 1)
+        love.graphics.rectangle('line', x, y, w, h)
+        local label = 'SALA DE PUZLE #' .. rm.id
+        love.graphics.setColor(0, 0, 0, 0.7)
+        love.graphics.rectangle('fill', x + 4, y + 4, ui.fontSm:getWidth(label) + 12, 20)
+        love.graphics.setColor(0.55, 0.8, 1, 1)
+        love.graphics.print(label, x + 10, y + 7)
+        -- La entrada: una flecha hacia el suelo de su casilla
+        if rm.entry then
+            local ex, ey = (rm.entry[1] - 1) * t - camX, (rm.entry[2] - 1) * t - camY
+            love.graphics.setColor(0.35, 0.65, 1, sel and 0.55 or 0.3)
+            love.graphics.rectangle('fill', ex, ey, t, t)
+            love.graphics.setColor(1, 1, 1, sel and 1 or 0.8)
+            love.graphics.setLineWidth(2 / zoom)
+            love.graphics.rectangle('line', ex, ey, t, t)
+            love.graphics.rectangle('fill', ex + t * 0.42, ey + t * 0.15, t * 0.16, t * 0.35)
+            love.graphics.polygon('fill', ex + t * 0.25, ey + t * 0.5, ex + t * 0.75, ey + t * 0.5, ex + t * 0.5, ey + t * 0.85)
+        end
+        if sel then
+            love.graphics.setColor(0.35, 0.65, 1, 0.5)
+            love.graphics.rectangle('fill', x + w - t + t * 0.2, y + h - t + t * 0.2, t * 0.6, t * 0.6)
+            love.graphics.setColor(1, 1, 1, 0.9)
+            love.graphics.rectangle('line', x + w - t + t * 0.2, y + h - t + t * 0.2, t * 0.6, t * 0.6)
+        end
+    end
+    love.graphics.setLineWidth(1)
+    love.graphics.setColor(1, 1, 1, 1)
+end
+
 function Editor.drawZones(camX, camY, t, zoom)
     local m = E.model
     love.graphics.setFont(ui.fontSm)
