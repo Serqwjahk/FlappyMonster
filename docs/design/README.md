@@ -12,6 +12,7 @@ and describe the real thing in the system's page.
 
 | What | Page |
 |---|---|
+| **Online Flappy, project 3 of the prequel (2026-12-23):** a Flappy / Adventure choice before the online menu, up to 8 players on the campaign's stages; "Cleanest flight" by points (recommended), bosses in co-operative play, own charges and shared motes. **Proposal, waiting for the user; nothing built** | [flappy-online](flappy-online.md) |
 | **Flappy zone 3, the Desert (2026-12-23):** sandstorm, falling-sand curtains, mirages, quicksand; glasses and anchor. **The three stages: OK (the user, 0.6.26); in the campaign since 0.6.31** | [flappy-zone-3-desert](flappy-zone-3-desert.md) |
 | **Flappy zone 4, the Taiga (2026-12-23):** snowy branches, resin, falling logs, saws, deep snow; umbrella and soap. **The three stages: OK (the user, 0.6.33); in the campaign since 0.6.38** | [flappy-zone-4-taiga](flappy-zone-4-taiga.md) |
 | **Flappy zone 5, the Tundra (2026-12-23):** ice spikes, frost jets, a blind blizzard, searchlights, the frozen sea; decoy and full charge; its boss, the Ice-Breaker. **Built whole in 0.6.41 and in the campaign; reviewed by the user ("casi ok") made harder in 0.6.42, and approved ("Todo ok", 2026-12-23)** | [flappy-zone-5-tundra](flappy-zone-5-tundra.md) |
