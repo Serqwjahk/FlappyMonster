@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+# tools/sounds/crusher.py — los SONIDOS del Aplastador y del reinicio de sala (types/mechanisms/crusher.lua, src/ui/RoomWipe.lua;
+# docs/design/puzzle-rooms.md). Las piezas (ruido filtrado, envolventes, guardar a ≈ −12 dBFS) son las de tools/sounds/door.py.
+#   crusherPush  (mechanics/crusher_push.wav, 0,18 s) se desliza una casilla: roce corto que acaba en un toque
+#   crusherStuck (mechanics/crusher_stuck.wav, 0,2 s) no puede moverse: dos golpes sordos seguidos
+#   crusherAngry (mechanics/crusher_angry.wav, 0,4 s) se enfurece antes de embestir: gruñido que sube
+#   crusherSlam  (mechanics/crusher_slam.wav, 0,5 s) se para contra algo: golpe muy pesado con polvo
+#   roomReset    (mechanics/room_reset.wav, 1,0 s) la sala se reinicia: bloques que se cierran, golpe y se abren
+#   python3 tools/sounds/crusher.py [--apply]     (sin --apply: solo a FlappyMonster_pruebas/aplastador/sonidos/)
+# Se comprueban con números: NO se han escuchado.
+import os, sys
+import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from door import ROOT, n_, t_, noise, band, low, env, sweep, mix, at, fades, save
+
+PRUEBAS = os.path.join(os.environ.get('FM_PRUEBAS', os.path.expanduser('~/FlappyMonster_pruebas')), 'aplastador', 'sonidos')
+
+
+def push():
+    rub = band(noise(0.13), 300, 1500) * np.sin(np.pi * t_(0.13) / 0.13)
+    tap = sweep(260, 150, 0.06) * env(n_(0.06), 0.001, 0.02) * 1.2
+    return fades(mix(rub, at(tap, 0.11), np.zeros(n_(0.18))), 0.004, 0.02)
+
+
+def stuck():
+    knock = sweep(150, 80, 0.09) * env(n_(0.09), 0.001, 0.03)
+    dust = band(noise(0.05), 200, 900) * env(n_(0.05), 0.001, 0.015) * 0.5
+    one = mix(knock, dust)
+    return fades(mix(one, at(one * 0.7, 0.09), np.zeros(n_(0.2))), 0.001, 0.02)
+
+
+def angry():
+    d = 0.4
+    t = t_(d)
+    f = np.geomspace(85, 190, len(t))
+    saw = 2 * ((np.cumsum(f) / 22050) % 1) - 1
+    growl = low(saw, 900) * (0.65 + 0.35 * np.sin(2 * np.pi * 30 * t)) * np.clip(t / 0.05, 0, 1)
+    return fades(mix(growl, band(noise(d), 400, 1200) * 0.25 * t / d), 0.01, 0.03)
+
+
+def slam():
+    boom = sweep(130, 38, 0.45) * env(n_(0.45), 0.001, 0.12) * 1.5
+    crack = band(noise(0.12), 500, 3200) * env(n_(0.12), 0.0005, 0.03) * 0.8
+    dust = low(noise(0.4), 500) * env(n_(0.4), 0.02, 0.12) * 0.7
+    return fades(mix(boom, crack, at(dust, 0.04), np.zeros(n_(0.5))), 0.001, 0.08)
+
+
+def room_reset():
+    parts = [np.zeros(n_(1.0))]
+    for i in range(6):                                                    # (se cierran, cada vez más agudo)
+        parts.append(at(sweep(190 + 28 * i, 120 + 20 * i, 0.07) * env(n_(0.07), 0.001, 0.025) * 0.7, 0.03 + i * 0.06))
+    parts.append(at(sweep(120, 45, 0.25) * env(n_(0.25), 0.001, 0.07) * 1.3, 0.4))
+    for i in range(6):                                                    # (y se abren, al revés)
+        parts.append(at(sweep(330 - 28 * i, 220 - 20 * i, 0.07) * env(n_(0.07), 0.001, 0.025) * 0.6, 0.6 + i * 0.06))
+    return fades(mix(*parts), 0.001, 0.05)
+
+
+def main():
+    for name, fn in (('crusher_push', push), ('crusher_stuck', stuck), ('crusher_angry', angry), ('crusher_slam', slam),
+                     ('room_reset', room_reset)):
+        x = fn()
+        save(os.path.join(PRUEBAS, name + '.wav'), x.copy())
+        if '--apply' in sys.argv: save(os.path.join(ROOT, 'assets/sounds/mechanics', name + '.wav'), x.copy())
+
+
+if __name__ == '__main__': main()

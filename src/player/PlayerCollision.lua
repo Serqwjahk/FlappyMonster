@@ -433,6 +433,7 @@ function PlayerAdventure:moveAndCollide(level, dx, dy)
     if bodies then
         local footWas = self.y + yoff + hh - lift
         local headWas = self.y + yoff - hh - lift
+        local bumped, bumpedW = nil, 0
         for _, o in ipairs(bodies) do
             if o.solidFull and o ~= self and o.alive ~= false then
                 local ob = o:getOuterBounds(OB_B)
@@ -480,10 +481,15 @@ function PlayerAdventure:moveAndCollide(level, dx, dy)
                         self.bodyHit = { o = o, face = 'bottom', speed = -self.vy }
                         y = ob.y + ob.h + hh; self.vy = 0
                         if not o.bouncyFace then headBump(self) end
+                        local over = math.min(x + hw, ob.x + ob.w) - math.max(x - hw, ob.x)
+                        if over > bumpedW then bumped, bumpedW = o, over end
                     end
                 end
             end
         end
+        -- (un cuerpo puede reaccionar al cabezazo: `onHeadBump(pa, level)` — el Aplastador —; con dos a la vez, solo al
+        -- que más le da)
+        if bumped and bumped.onHeadBump then bumped:onHeadBump(self, level) end
     end
 
     -- Techo invisible de la zona de jefe
