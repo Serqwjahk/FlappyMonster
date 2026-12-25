@@ -627,7 +627,7 @@ local function stepRoom(room)
 
     -- ── Fusionar eventos de sonido ────────────────────────────────────────────
     for _, se in ipairs(S.soundEvents) do
-        pushEvent(sim, { type='sound', sound=se.sound, playerId=se.playerId, pitch=se.pitch, x=se.x, y=se.y })
+        pushEvent(sim, { type='sound', sound=se.sound, playerId=se.playerId, pitch=se.pitch, volume=se.volume, x=se.x, y=se.y })
     end
     S.soundEvents = {}
 

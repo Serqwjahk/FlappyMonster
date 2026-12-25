@@ -16,6 +16,8 @@ Spurt.WARN_T, Spurt.OUT_T, Spurt.GROW_T, Spurt.BACK_T, Spurt.BROKEN = 0.7, 1.2, 
 Spurt.HW = 20
 Spurt.TIP = 8                        -- px que asoma avisando
 Spurt.HEAR = 9                       -- casillas a las que se oye
+-- La voz de lo que sale (src/audio/Voices.lua): dura lo que está fuera, con la fuerza que lleva
+function Spurt.outVoice(id) return { id, loop = true, level = function(self) return self:reach() / self:full() end } end
 Spurt.DIRS = { up = { 0, -1 }, down = { 0, 1 }, left = { -1, 0 }, right = { 1, 0 } }
 
 local S = 4
@@ -100,7 +102,7 @@ function Spurt:updateCustom(dt, level)
     elseif st == 'warn' then
         if t >= self.WARN_T then
             self.state, self.deadTimer = 'out', 0
-            if self:heard(level) then Sound.play(self.outSound) end
+            if self.outSound and self:heard(level) then Sound.play(self.outSound) end
         end
     elseif st == 'out' then
         if t >= self.OUT_T then self.state, self.deadTimer = 'rest', 0 end

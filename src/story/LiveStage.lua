@@ -172,6 +172,7 @@ local function soundProxy(stage, real)
         playAt = function(name, x, y, pitch, vol) return real.playAt(name, x, y, pitch, (vol or 1) * stage.gain) end,
         playTracked = function(name, pitch, vol) return real.playTracked(name, pitch, (vol or 1) * stage.gain) end,
         loop = function(name, on, x, y, g) return real.loop(name, on, x, y, (g or 1) * stage.gain) end,
+        hold = function(key, name, x, y, loop, pitch, vol, fit) return real.hold(key, name, x, y, loop, pitch, (vol or 1) * stage.gain, fit) end,
         resumeAll = function() return true end,
     }
     return setmetatable(p, { __index = function(_, k) if MUSIC[k] then return noop end return real[k] end })

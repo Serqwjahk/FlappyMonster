@@ -14,6 +14,7 @@ Spout.WARN_T, Spout.OUT_T, Spout.GROW_T, Spout.BACK_T, Spout.BROKEN = 1.0, 2.6, 
 Spout.HW = 30
 Spout.PULL, Spout.REACH = 150, 4.5 * TILE_PX              -- px/s pegado a ella; hasta dónde
 Spout.warnSound, Spout.outSound = 'spoutWarn', 'spoutUp'
+Spout.voices = { out = Spurt.outVoice('spoutLoop') }          -- (sube con `spoutUp` y se oye lo que está fuera: src/audio/Voices.lua)
 Spout.breaks, Spout.wantsLevel = true, true
 Spout.HIT = { 1, 260, -420, 0.35, 0 }
 local S, FW = 4, 28

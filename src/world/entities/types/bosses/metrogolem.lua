@@ -161,6 +161,8 @@ function G:chaseTarget(level)
     return clamp(tx, x0 + 2.5 * T, x1 - 2.5 * T), clamp(ty, y0 + self.outerH / 2 + 8, y1 - self.outerH / 2 - ROD * 0.6)
 end
 local function beatSec(level) return (level and level.beat and level.beat.period or 4) / BeatClock.BEATS end
+-- La carga (src/audio/Voices.lua): cuatro pulsos, los que tarda en caer, sea cual sea el compás del nivel
+G.voices = { windup = { 'golemWind', fit = function(self) return 4 * beatSec(self.levelRef) end } }
 function G:beats() return BeatClock.beats(self.levelRef) end
 function G:ph() return math.max(1, math.min(3, self.phase or 1)) end
 
@@ -332,7 +334,6 @@ function G:updateBoss(dt, level)
             self.yWind = self.y
             aimSurf()
             self:enter('windup')
-            Sound.play('golemWind')
         end
     elseif st == 'windup' then
         -- sube y le sigue a uno (la diana) hasta el pulso 8; en el 1 cae

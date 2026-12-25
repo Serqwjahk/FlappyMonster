@@ -166,8 +166,18 @@ function cases.esperas()
     local wait = (leave or 0) - (arrive or 0)
     check('esperas', arrive and math.abs(arrive - L / (2 * T)) < 0.05 and math.abs(wait - 1) < 0.05,
           ('llega al final a %.2f s (%.2f) y espera %.2f s (1) antes de volver'):format(arrive or -1, L / (2 * T), wait))
-    check('esperas', (played.cablecarStop or 0) >= 2 and (played.cablecarMove or 0) >= 5,
-          ('sonidos: llega / arranca %d, moviéndose %d'):format(played.cablecarStop or 0, played.cablecarMove or 0))
+    -- (el motor suena MIENTRAS se mueve, y solo entonces: src/audio/Voices.lua)
+    local held, wrong = 0, 0
+    local asked
+    rawset(Sound, 'hold', function(_, name) asked = name end)
+    rawset(Sound, 'getListener', function() return e.x, e.y end)
+    step(level, es, L / T + 2, function()
+        asked = nil
+        require('src/audio/Voices').step(es)
+        if (asked == 'cablecarLoop') ~= (e.state == 'moving') then wrong = wrong + 1 elseif asked then held = held + 1 end
+    end)
+    check('esperas', (played.cablecarStop or 0) >= 2 and held > 30 and wrong == 0,
+          ('sonidos: llega / arranca %d; el motor, %d fotogramas moviéndose y %d fuera de sitio'):format(played.cablecarStop or 0, held, wrong))
 end
 
 function cases.con_peso()

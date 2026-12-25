@@ -8,7 +8,8 @@ local Spurt  = require 'src/world/entities/base/Spurt'
 local Jet = Entity.extend(Spurt, { debugColor = { 0.5, 0.8, 1 } })
 Jet.HW = 22
 Jet.WARN_T, Jet.OUT_T, Jet.GROW_T = 0.8, 1.1, 0.2
-Jet.warnSound, Jet.outSound = 'frostWarn', 'frostBlow'
+Jet.warnSound = 'frostWarn'
+Jet.voices = { out = Spurt.outVoice('frostLoop') }          -- (suena lo que dura el chorro y con lo que sale: src/audio/Voices.lua)
 
 local strip, vent
 function Jet.loadAssets()

@@ -60,6 +60,15 @@ function Gey:isGhost() return true end
 function Gey:interact() return nil end
 
 function Gey:isle() return Isles.of(self.levelRef, self.props.isle) end
+-- Lo que suena mientras dura (src/audio/Voices.lua): el aviso acaba al reventar, y el chorro se oye lo que dura y con la fuerza que lleva
+local function jet(id, water)
+    return { id, loop = true, volume = 0.6, level = function(self) return self:amount() end,
+             when = function(self) return ((KIND[self:isle()] or 'water') == 'water') == water end }
+end
+Gey.voices = {
+    warn  = { 'geyserRumble', fit = function(self) return self.props.warn or 1 end },
+    erupt = { jet('geyserLoop', true), jet('steamLoop', false) },
+}
 
 -- Hasta dónde llega la columna (y de la boca): `height` casillas o hasta el primer bloque
 local VENT_Y = 20            -- px desde el fondo de la casilla hasta la boca
@@ -181,7 +190,6 @@ function Gey:updateCustom(dt, level)
     local kind = KIND[self:isle()] or 'water'
     if st == 'idle' and self.deadTimer >= (p.interval or 3) then
         self.state, self.deadTimer = 'warn', 0
-        Sound.play('geyserRumble')
     elseif st == 'warn' and self.deadTimer >= (p.warn or 1) then
         self.state, self.deadTimer = 'erupt', 0
         Sound.play(kind == 'water' and 'geyserBurst' or 'steamHiss')

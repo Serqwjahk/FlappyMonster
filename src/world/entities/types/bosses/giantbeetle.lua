@@ -91,7 +91,7 @@ local CAMP_DOWN = { easy = 1.0, normal = 0.6, hard = 0.4, extreme = 0.3, xtra = 
 local BLOCK_G, BLOCK_VY = 2400, -1050
 local BLOCK_S     = 56                          -- lado del trozo de suelo (casi una casilla)
 local BODY_DX     = 2                           -- px del cuadro: el cuerpo, 2 a la izquierda del centro (el cuerno, delante)
-local STEP_EVERY, BUZZ_EVERY = 0.28, 0.3      -- s entre pasos embistiendo / entre zumbidos de las alas
+local STEP_EVERY  = 0.28                        -- s entre pasos embistiendo
 local ROCKS       = { 4, 6 }                    -- cascotes por choque
 local ROCK_WARN   = 0.75                        -- s de sombra antes de caer
 local ROCK_G      = 2600
@@ -123,6 +123,25 @@ local DEATH = { dying_out = true, dying_flee = true }
 local BACK  = { launched = true, tumble = true, flipped = true, righting = true, dying_out = true }
 
 function GB.sizePx() return FW * MS, FH * MS end
+
+-- LO QUE SUENA MIENTRAS DURA (src/audio/Voices.lua). La caída: el aire silba más agudo cuanto más rápido cae de verdad y calla al
+-- tocar el suelo (antes sonaba `megaFall`, un segundo de caída, cuando YA había caído: el usuario, 2026-12-24)
+local WINGS = { 'beetleWings', loop = true, volume = 0.7 }
+local function windup(len) return { 'beetleWindup', fit = function(self) return len[self:ph()] end } end
+GB.voices = {
+    intro       = { 'beetleWings', loop = true, volume = 0.7, when = function(_, t) return t < GB.LAND_AT end },
+    charge_wind = windup(CHARGE_WIND),
+    toss_wind   = windup(TOSS_WIND),
+    leap_wind   = { 'beetleWings', loop = true, volume = 0.6,           -- (las alas arrancan: cada vez más fuerte y más agudo)
+                    level = function(self, t) return math.min(1, 0.2 + t / LEAP_WIND[self:ph()]) end,
+                    tone = function(self, t) return 0.6 + 0.4 * math.min(1, t / LEAP_WIND[self:ph()]) end },
+    leap        = WINGS,
+    hop         = WINGS,
+    tumble      = { 'fallAir', loop = true, level = function(self) return math.min(1, math.max(0, self.vy or 0) / 700) end,
+                    tone = function(self) return 0.75 + math.min(1, math.max(0, self.vy or 0) / 1600) * 0.6 end },
+    flipped     = { 'beetleFlail', loop = true, volume = 0.45 },
+    dying_flee  = { 'beetleWings', loop = true, volume = 0.7, pitch = 0.85, when = function(_, t) return t >= FLEE_WIND end },
+}
 
 local function rand(a, b) return a + math.random() * (b - a) end
 
@@ -166,13 +185,13 @@ function GB:onScaleLaunch(vy, scale)
     self.waves = {}
     self:enter('launched')
     Sound.play('scaleLaunch')
-    Sound.play('megaRoar', 1.3, 0.6)
+    Sound.play('beetleRoar', 1.25, 0.7)
 end
 -- Se estrella contra el techo (o lo que haya encima) disparado por la balanza: su versión del gancho de la base
 -- (Entity:onCeilingSmash, systems/HardLaunch: lo lanzado fuerte contra el techo queda aturdido) — sacudida y cascotes;
 -- luego su estado 'launched' lo pone a dar la vuelta ('tumble') y queda patas arriba
 function GB:onCeilingSmash(vy, level)
-    Sound.play('megaSlam', 0.8, 1)
+    Sound.play('beetleCrash', 0.9)
     Entity.emitFx('shake_big', self.x, self.y)
     local _, _, zy0 = self:zoneBounds()
     Entity.surfaceBurst(level, self.x, math.max(zy0, self.y - self.outerH / 2), true)
@@ -238,7 +257,7 @@ function GB:throwBlock(level, pa)
     local vx = (tx - hx) / (tUp + tDown)
     local tile, pan = self:floorTile(level)
     self.blocks[#self.blocks + 1] = { id = self:nid(), x = hx, y = hy, vx = vx, vy = vy, t = 0, tile = tile, pan = pan, hit = {} }
-    Sound.play('megaSlam', 1.4, 0.4)
+    Sound.play('beetleToss', 1, 0.8)
     -- (lo arranca del suelo delante del cuerno: tierra que salta del material de ese suelo)
     Entity.emitFx('chunk_break', math.floor(hx - T / 2), math.floor(self:feetY() - T), { tile = tile })
 end
@@ -436,20 +455,17 @@ function GB:choose(level)
         if other and (self.camp or 0) >= CAMP_MAX then
             if math.random() < 0.3 then
                 self.last, self.tossN = 'toss', 1
-                Sound.play('megaWindup', 1.3, 0.5)
                 return self:enter('toss_wind')
             end
             local b = mine:getOuterBounds()                                -- (le salta encima, a su platillo)
             self.markX, self.markY = math.floor(math.max(b.x + 8, math.min(b.x + b.w - 8, pa.x))), math.floor(b.y)
             self.last = 'leap'
-            Sound.play('gustBlow', 0.7, 0.6)
             return self:enter('leap_wind')
         end
         if other and math.random() < PAN_BAIT then
             local b = other:getOuterBounds()
             self.markX, self.markY = math.floor(b.x + b.w / 2), math.floor(b.y)
             self.last = 'leap'
-            Sound.play('gustBlow', 0.7, 0.6)
             return self:enter('leap_wind')
         end
     end
@@ -459,17 +475,14 @@ function GB:choose(level)
     self.last = pick
     if pick == 'charge' then
         self.charges = self.rage and 2 or 1
-        Sound.play('megaWindup', 1, 0.7)
         return self:enter('charge_wind')
     elseif pick == 'toss' then
         self.tossN = 1                                  -- (enfadado ya no lanza dos: 0.5.300, § 4.3 — 34 golpes de trozos en la prueba —)
-        Sound.play('megaWindup', 1.3, 0.5)
         return self:enter('toss_wind')
     end
     local tx = pa and pa.x or self.x
     local ty = pa and (pa:getOuterBounds().y + pa:getOuterBounds().h) or nil
     self.markX, self.markY = self:aimAt(level, tx, ty)
-    Sound.play('gustBlow', 0.7, 0.6)
     self:enter('leap_wind')
 end
 
@@ -504,7 +517,6 @@ function GB:hopOff(level)
     self.passY = s[2]
     self:jumpTo(s[1], s[2], 2)
     self:enter('hop')
-    Sound.play('gustBlow', 0.6, 0.8)
     return true
 end
 
@@ -519,7 +531,7 @@ function GB:onDamaged(n, kind)
     if not self.rage and self.hp <= self.hpMax * (self.props.rageAt or 0.5) then
         self.rage = true
         Entity.emitFx('shake_roar', self.x, self.y)
-        Sound.play('megaRoar', 1, 0.8)
+        Sound.play('beetleRoar', 0.9)
     end
 end
 
@@ -531,7 +543,7 @@ function GB:defeat()
     end
     self.vx = 0
     self:enter('dying_out')
-    Sound.play('megaHurt', 0.8, 0.8)
+    Sound.play('beetleHurt', 0.75)
     Sound.play('stunned')
     self:onDefeat()
 end
@@ -573,18 +585,17 @@ function GB:updateBoss(dt, level)
         if t >= CHARGE_WIND[ph] then
             self.vx = (self.facing or 1) * CHARGE_V[ph]
             self:enter('charge')
-            Sound.play('megaStep', 1.2, 0.8)
+            Sound.play('beetleStep', 1)
         end
 
     elseif st == 'charge' then
         self.vx = (self.facing or 1) * CHARGE_V[ph]
         local hit = self:physics(level, dt)
         self:touch(level, HIT_CHARGE)
-        if math.floor(t / STEP_EVERY) ~= math.floor((t - dt) / STEP_EVERY) then Sound.play('megaStep', 1.3, 0.5) end
+        if math.floor(t / STEP_EVERY) ~= math.floor((t - dt) / STEP_EVERY) then Sound.play('beetleStep', 1.1, 0.7) end
         if hit == 'wall' then
             self.vx = 0
-            Sound.play('megaSlam', 1, 0.8)
-            Sound.play('caveRumble', 1, 0.7)
+            Sound.play('beetleCrash')
             Entity.emitFx('shake_big', self.x, self.y)
             self:dropRocks(level)
             self:enter('bonk')
@@ -596,7 +607,6 @@ function GB:updateBoss(dt, level)
             self.charges = self.charges - 1
             if self.charges > 0 then
                 self.facing = -(self.facing or 1)
-                Sound.play('megaWindup', 1, 0.7)
                 self:enter('charge_wind')
             else self:rest() end
         end
@@ -635,7 +645,6 @@ function GB:updateBoss(dt, level)
             self.passY = self.markY
             self:jumpTo(self.markX, self.markY, LEAP_UP)
             self:enter('leap')
-            Sound.play('gustBlow', 0.6, 0.8)
         end
 
     elseif st == 'leap' then
@@ -645,11 +654,9 @@ function GB:updateBoss(dt, level)
         end
         self:physics(level, dt)
         self:touch(level)
-        if math.floor(t / BUZZ_EVERY) ~= math.floor((t - dt) / BUZZ_EVERY) then Sound.play('gustBlow', 1.6, 0.2) end    -- (el zumbido)
         if self.onGround and self.vy >= 0 and t > 0.1 then
             self.passY, self.vx, self.markPan = nil, 0, nil
-            Sound.play('megaSlam', 1, 0.9)
-            Sound.play('gpImpact', 1, 0.7)
+            Sound.play('beetleSlam')
             Entity.emitFx('gp_land', self.x, self:feetY())
             Entity.emitFx('shake_big', self.x, self.y)
             self:spawnWaves()
@@ -676,8 +683,8 @@ function GB:updateBoss(dt, level)
     elseif st == 'tumble' then
         self:physics(level, dt)
         if self.onGround and t > 0.1 then
-            Sound.play('megaFall', 1, 0.8)
-            Sound.play('stunned')
+            Sound.play('beetleFlop')
+            Sound.play('stunned', 1, 0.8)
             Entity.emitFx('shake_big', self.x, self.y)
             self:enter('flipped')
         end
@@ -689,7 +696,7 @@ function GB:updateBoss(dt, level)
     elseif st == 'righting' then
         self:physics(level, dt); self:friction(level, dt)
         if t >= RIGHT_T then
-            Sound.play('megaStep', 1, 0.8)
+            Sound.play('beetleStep', 0.85)
             -- (0.5.85, el usuario: levantado en un platillo, el jugador corría al otro y lo volvía a disparar contra el
             -- techo en bucle → si está en un platillo, salta YA al suelo o a una plataforma lejos de los platillos)
             if not self:hopOff(level) then
@@ -701,10 +708,9 @@ function GB:updateBoss(dt, level)
     elseif st == 'hop' then
         -- (el salto para bajarse del platillo: sin ondas ni disparar la balanza)
         self:physics(level, dt)
-        if math.floor(t / BUZZ_EVERY) ~= math.floor((t - dt) / BUZZ_EVERY) then Sound.play('gustBlow', 1.6, 0.2) end
         if self.onGround and self.vy >= 0 and t > 0.1 then
             self.passY, self.vx = nil, 0
-            Sound.play('gpImpact', 1, 0.6)
+            Sound.play('beetleStep', 0.7)
             Entity.emitFx('gp_land', self.x, self:feetY())
             self:rest(0.6)
         end
@@ -722,7 +728,6 @@ function GB:updateBoss(dt, level)
         -- se da la vuelta y se va volando torpe hacia arriba (pura función del tiempo): atraviesa el techo
         local tj = t - FLEE_WIND
         if tj >= 0 then
-            if tj - dt < 0 then Sound.play('gustBlow', 0.6, 0.8) end
             self.x = self.fleeX0 + self.fleeDir * FLEE_VX * tj + math.sin(tj * 9) * 14
             self.y = self.fleeY0 + FLEE_VY * tj
             self.vx, self.vy = self.fleeDir * FLEE_VX, FLEE_VY
@@ -757,18 +762,16 @@ function GB:updateIntro(dt, level, t)
         local y0 = zy0 - self.outerH
         local u = math.max(0, t / LAND_AT)
         self.y = y0 + (hy - y0) * u * u
-        if math.floor(t / BUZZ_EVERY) ~= math.floor((t - dt) / BUZZ_EVERY) then Sound.play('gustBlow', 1.5, 0.25) end
         return
     end
     self.y = hy
     if self.introStep < 1 then
         self.introStep = 1
-        Sound.play('megaSlam', 1, 0.9)
-        Sound.play('gpImpact', 1, 0.6)
+        Sound.play('beetleSlam')
         Entity.emitFx('gp_land', self.x, self:feetY())
         Entity.emitFx('shake_big', self.x, self.y)
     end
-    if t >= ROAR_AT and self.introStep < 2 then self.introStep = 2; Sound.play('megaRoar', 1, 0.7) end
+    if t >= ROAR_AT and self.introStep < 2 then self.introStep = 2; Sound.play('beetleRoar') end
 end
 
 -- ── Red ───────────────────────────────────────────────────────────────────────

@@ -74,6 +74,16 @@ function love.load()
             return proc(self, ev)
         end
     end
+    -- VOICES=a,b: lo que tiene que haber SONADO SOSTENIDO en el cliente (src/audio/Voices.lua) y que los sonidos traen su volumen
+    if os.getenv('VOICES') then
+        log.voices, log.vols = {}, 0
+        local hold, proc = Sound.hold, OnlineAdventureState._processEvent
+        Sound.hold = function(key, name, ...) log.voices[name] = (log.voices[name] or 0) + 1; return hold(key, name, ...) end
+        OnlineAdventureState._processEvent = function(self, ev)
+            if ev.type == 'sound' and ev.volume and ev.volume < 1 then log.vols = log.vols + 1 end
+            return proc(self, ev)
+        end
+    end
     NC:on('login_success', function() NC:send('create_room', { name = 'Jefe', maxPlayers = 4 }) end)
     -- (un nivel que el servidor no deja elegir dejaría la prueba jugando OTRO: es un fallo)
     NC:on('room_error', function(d)
@@ -416,6 +426,15 @@ function love.update(dt)
             table.sort(bad); table.sort(seen)
             print(('%s hud_online: [%s] %s'):format(#bad == 0 and 'OK   ' or 'FALLA', table.concat(seen, ','), #bad == 0 and 'nada se pisa' or table.concat(bad, ' · ')))
             if #bad > 0 then log.fail = true end
+        end
+        if log.voices then
+            local miss, got = {}, {}
+            for v in os.getenv('VOICES'):gmatch('[^,]+') do if not log.voices[v] then miss[#miss + 1] = v end end
+            for v, n in pairs(log.voices) do got[#got + 1] = v .. '=' .. n end
+            local ok = #miss == 0 and log.vols > 0
+            print(('voces      %s  fotogramas sonando: %s; faltan: %s; sonidos con su volumen: %d'):format(ok and 'OK   ' or 'FALLA',
+                  table.concat(got, ' '), #miss == 0 and 'ninguna' or table.concat(miss, ','), log.vols))
+            if not ok then log.fail = true end
         end
         love.event.quit(log.fail and 1 or 0)
     end

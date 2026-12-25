@@ -107,6 +107,11 @@ function PC.loadAssets()
     EvilMonster.loadAssets()
 end
 function PC.sizePx() return FW * S, FH * S end
+-- Lo que suena mientras dura (src/audio/Voices.lua): la sierra, TODO lo que cruza (antes, 0,8 s de los 2,6)
+PC.voices = {
+    saw_warn = { 'sawRev', fit = function() return T.WARN end },
+    saw      = { 'sawLoop', loop = true, volume = 0.8 },
+}
 
 function PC:initBoss()
     self.vx, self.vy, self.onGround, self.flying = 0, 0, false, true
@@ -343,7 +348,6 @@ function PC:warnSaw(pa)
     self.laneY = math.floor(cy + SAW_DY)
     self.sawX1 = self:restX(-self.side)
     self.sparkT, self.filled = 0, {}
-    Sound.play('sawRev')
 end
 function PC:onFightStart(n)
     self.side, self.facing, self.umb, self.back = 1, -1, false, false
@@ -416,7 +420,7 @@ function PC:updateBoss(dt, level)
             self.sparkT = 0.25
             Entity.emitFx('sparks', self.x + self:face() * (CX - 4) * S, self.y + SAW_DY)
         end
-        if t >= T.WARN then self:enter('saw'); Sound.play('sawBuzz') end
+        if t >= T.WARN then self:enter('saw') end
     elseif st == 'saw' then
         self:fillBranches(level)
         self.x = toward(self.x, self.sawX1 or self.x, T.SAW_SPD * dt)

@@ -187,6 +187,15 @@ local MOOD_T = 2.0                                  -- s que dura una reacción
 GC.CHEER, GC.BOO, GC.MOOD_T = CHEER, BOO, MOOD_T
 
 function GC.sizePx() return FW * MS, FH * MS end
+-- Lo que suena mientras dura (src/audio/Voices.lua): la carga acaba JUSTO al saltar, en la semicorchea 8 (sonaba a la mitad de su tono
+-- y llegaba a lo más alto 0,3 s después de haber saltado)
+GC.voices = {
+    crouch = { 'megaWindup', fit = function(self, t)
+        local _, _, _, step = self:whereAt(self.songT or 0)
+        return t + math.max(1, 8 - (step or 0) % 16) * S16
+    end },
+    buck = { 'megaWindup', volume = 1.3, fit = function() return BUCK_WIND end, when = function(_, t) return t < BUCK_WIND end },
+}
 function GC:feetY() return self.y + self.outerH / 2 end
 function GC:bossPhase() return self.phase or 1 end
 -- (su "fase enfadada" es la del ritmo: el enfado genérico de Xtra extremo, que acelera, rompería el compás)
@@ -604,7 +613,6 @@ end
 function GC:startBuck()
     for pa in pairs(self._camp or {}) do self._camp[pa] = 0 end
     self.buckT = self.songT
-    Sound.play('megaWindup', 0.7, 1.3)
     self:enter('buck')
 end
 -- El corcoveo: agachado BUCK_WIND s y un salto de BUCK_H; luego, a lo suyo
@@ -1062,7 +1070,6 @@ function GC:updateBoss(dt, level)
     -- El SALTO: agachado (la diana te sigue hasta la semicorchea 6), salta en la 8
     if plan.hop or plan.lick then
         if step < 8 then
-            if self.state ~= 'crouch' then Sound.play('megaWindup', plan.lick and 0.3 or 0.5) end
             if step < CROUCH_LOCK then self:aimMark(level) end
             self:faceTo(self.markX)
             self:set('crouch')

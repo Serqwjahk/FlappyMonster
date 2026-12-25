@@ -124,12 +124,14 @@ Gummies `artDir`, `helmetDx`, `helmetDy`.
 - Standing still ON PURPOSE (the Gust inhaling / blowing): `holdsStill()` → true, so the `flyers` harness does not
   count it as stuck. Where it will blow (for the bots): `windArea()`.
 - Sounds: `Sound.play('name')` from its update is already attenuated by distance and, if listed in `noises`, is noise.
+  A sound that goes WITH an action (a wind-up, a fall, a saw, a jet) is not a `Sound.play`: declare it in `voices` by
+  state, so it lasts as long as the action ([voices](../audio/sound.md#voices-sounds-that-last-as-long-as-what-causes-them-0666)).
 
 ## 4. Other pieces that are "one file + one name"
 
 - Tiles: `src/world/tiles/types/` (recipe in `Tiles.lua`). Decorations: `src/world/decorations/types/` (with
   `light = { r, color, a, dy }` they give a faint light in dark levels). Modes: `src/world/modes/`.
-- Sounds: a file in `assets/sounds/<group>/` + one `load(...)` line in `src/audio/Sound.lua` (and its generator in
+- Sounds: a file in `assets/sounds/<group>/` + one line in `assets/sounds/index.json` (and its generator in
   `tools/sounds/`). Folders: `player/`, `enemies/<enemy>/` (shared: `enemies/common/`), `bosses/<boss>/`, `items/`,
   `mechanics/`, `traps/`, `water/`, `ambience/`, `jingles/`, `ui/`.
 - Images: `assets/images/enemies/<enemy>/`, lower case; bosses in `assets/images/bosses/<boss>/`; what bosses share

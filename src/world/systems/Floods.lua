@@ -317,6 +317,7 @@ function Floods.liquidAt(floods, x, y)
 end
 
 -- ── Efectos (solo clientes: un jugador y online; nunca el servidor) ──────────
+local SETTLE = 0.15         -- s sin moverse para dar el agua por parada (el sonido)
 local BUB_EVERY = 0.35      -- s entre burbujas por cada 10 casillas de ancho
 
 local function clampToRect(f, x, y)
@@ -327,12 +328,14 @@ end
 function Floods.updateFx(level, dt)
     for _, f in ipairs(level.floods or {}) do
         local moving = math.abs(f.level - (f.prevLevel or f.level)) > 1e-4
-        if moving and not f.moving then
-            local rising = f.level > f.prevLevel
-            -- Suena desde el punto de la inundación más cercano a quien escucha
+        -- Suena MIENTRAS el agua se mueve, desde su punto más cercano a quien escucha (SETTLE: en línea el nivel llega a saltos y
+        -- entre dos fotos puede no cambiar)
+        if moving then f.rising, f.stillT = f.level > f.prevLevel, 0 else f.stillT = (f.stillT or SETTLE) + dt end
+        if f.stillT < SETTLE and Sound.hold then
             local lx, ly = Sound.getListener()
             local sx, sy = clampToRect(f, lx or (f.x0 + f.x1) / 2, ly or f.surf)
-            Sound.playAt(rising and 'floodRise' or 'floodFall', sx, sy)
+            f.voice = f.voice or { {}, {} }
+            Sound.hold(f.voice[f.rising and 1 or 2], f.rising and 'floodRiseLoop' or 'floodFallLoop', sx, sy, true, 1, 0.8)
         end
         f.moving, f.prevLevel = moving, f.level
         -- Aviso de la resaca: al empezar a arrastrar, si quien escucha está en el agua o cerca (4 casillas)

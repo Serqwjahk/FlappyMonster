@@ -21,6 +21,7 @@ local BaseState            = require 'src/core/BaseState'
 local L = require 'src/core/Lang'
 local Level                = require 'src/world/level/Level'
 local Entities             = require 'src/world/entities/Entities'
+local Voices               = require 'src/audio/Voices'
 local Push                 = require 'src/world/systems/Push'
 local Carry                = require 'src/world/systems/Carry'
 local Hint                 = require('src/world/entities/types/items/hint').class
@@ -738,6 +739,7 @@ function OnlineAdventureState:update(dt)
     -- ── Jugador local: predicción a paso fijo ─────────────────────────────────
     -- (lo que el cliente calcula solo con el nivel — el sentido de una Cinta transportadora por sus bloques —: `clientStep`)
     Entities.clientStep(self.level, self.enemyRenderers, self.localPaInit and not self.ownData.isSpectator and self.localPa or nil, dt)
+    Voices.step(self.enemyRenderers)                                 -- (lo que suena mientras dura su estado: src/audio/Voices.lua)
     -- (los jefes son sólidos: se choca con su posición interpolada)
     self.level._solidBuf = Entities.solidBodies(self.enemyRenderers, self.level._solidBuf)
     self.level._pushBuf = Push.collect(self.enemyRenderers, self.level._pushBuf)

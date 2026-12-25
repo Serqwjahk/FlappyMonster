@@ -325,9 +325,11 @@ function OnlineAdventureState:_processEvent(ev)
            and not (ev.playerId and Protocol.PRIVATE_SOUNDS[ev.sound]) then   -- (alarma de otro)
             local pitch = tonumber(ev.pitch)
             pitch = pitch and math.max(0.25, math.min(3, pitch)) or nil
+            local vol = tonumber(ev.volume)
+            vol = vol and math.max(0, math.min(2, vol)) or nil
             -- Con posición: se atenúa según NUESTRA distancia a donde sonó
             local x, y = tonumber(ev.x), tonumber(ev.y)
-            if x and y then Sound.playAt(ev.sound, x, y, pitch) else Sound.play(ev.sound, pitch) end
+            if x and y then Sound.playAt(ev.sound, x, y, pitch, vol) else Sound.play(ev.sound, pitch, vol) end
         end
     elseif ev.type == 'boss_start' then
         self.bossBanner = { text = L('hud.boss'), t = 0, col = { 1, 0.3, 0.3 } }

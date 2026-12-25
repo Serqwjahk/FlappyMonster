@@ -95,11 +95,13 @@ function BossHud.drawBoss(boss, y, appear)
     end
     local w = hpMax * segW + (hpMax - 1) * gap
     local x = math.floor((WINDOW_W - w) / 2)
-    love.graphics.setFont(FONT_MED)
     local title = boss.title and boss:title() or L('boss.default')
-    local tw = FONT_MED:getWidth(title)
+    -- (un nombre que no cabe entre los puntos y las vidas, en la letra pequeña: el del Escarabajo Gigante los pisaba en línea)
+    local font = FONT_MED:getWidth(title) <= maxW and FONT_MED or FONT_SMALL
+    love.graphics.setFont(font)
+    local tw = font:getWidth(title)
     require('src/ui/HudRects').add('boss', math.min(x, math.floor(WINDOW_W / 2 - tw / 2)), y, math.max(w, tw), 26 + segH)
-    outlined(title, math.floor(WINDOW_W / 2 - FONT_MED:getWidth(title) / 2), y, { 1, 0.35, 0.35 })
+    outlined(title, math.floor(WINDOW_W / 2 - tw / 2), y + math.floor((FONT_MED:getHeight() - font:getHeight()) / 2), { 1, 0.35, 0.35 })
     local open                                                         -- (nil: esta barra no lo dice)
     if boss.canHurt then open = boss:canHurt() end
     local rim

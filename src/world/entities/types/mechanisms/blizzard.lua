@@ -18,11 +18,17 @@ local S = GUMMY_SCALE
 local FADE = 0.25
 local DIRS = { { 'right', 1, 0 }, { 'left', -1, 0 }, { 'up', 0, -1 }, { 'down', 0, 1 } }
 local SPEED = { right = 330, left = 330, up = 520, down = 330 }      -- px/s del aire (× power)
-local GUST_SND = 1.15
 Bliz.FORCE = 1                   -- × esa velocidad (un tipo que la extiende y sopla más: sandstorm.lua)
 
 Bliz.wantsLevel = true
 function Bliz.sizePx() return TILE_PX, TILE_PX end
+-- Lo que suena mientras dura (src/audio/Voices.lua): la racha, con la fuerza con la que empuja y desde su punto más cercano a quien escucha
+Bliz.voices = {
+    warn = { 'windWarn', area = true, fit = function(self) return self.props.warn or 1 end },
+    blow = { 'windLoop', loop = true, area = true, level = function(self, t)
+        return math.max(0, math.min(1, t / FADE, ((self.blowT or 2.5) - t) / FADE))
+    end },
+}
 
 local function num(v, d) v = tonumber(v); return v and math.floor(v) or d end
 function Bliz.rectOf(col, row, props)
@@ -87,14 +93,10 @@ function Bliz:updateCustom(dt, level)
         local list = allowed(p)
         self.dir = list[math.random(#list)]
         self.state, self.deadTimer = 'warn', 0
-        Sound.play('windWarn')
     elseif st == 'warn' and self.deadTimer >= (p.warn or 1) then
         self.state, self.deadTimer = 'blow', 0
         self.blowT = rnd(p.blowMin or 2, p.blowMax or 3)
-        self.sndT = 0
     elseif st == 'blow' then
-        self.sndT = (self.sndT or 0) - dt
-        if self.sndT <= 0 and self.deadTimer < self.blowT - 0.4 then Sound.play('windGust'); self.sndT = GUST_SND end
         if self.deadTimer >= self.blowT then
             self.state, self.deadTimer = 'calm', 0
             self.gap = rnd(p.gapMin or 3, p.gapMax or 7)

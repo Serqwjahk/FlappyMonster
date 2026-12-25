@@ -8,7 +8,7 @@
 --   orden       dormant → fall_in → land_in → roar_in → ready → chase
 --   intocable   escondido y cayendo no es sólido ni activo
 --   lejos       aterriza a más de INTRO_SAFE casillas de todos; nadie sufre daño
---   sonidos     megaFall y megaRoar
+--   sonidos     fallAir (la voz de su caída: src/audio/Voices.lua) y megaRoar
 --   libres      al empezar la pelea vuelven a moverse
 --   emotes      los descansos siguen el orden 1 (rugido), 2 (pinzas), 1, 3 (pincho)
 --   invocar     con 3 súbditos por invocación (6 a la vez): ninguno sale encima de
@@ -35,7 +35,10 @@ io.stdout:setvbuf('no')
 love.filesystem.setSymlinksEnabled(true)
 require 'settings'
 local sounds = {}
-Sound = setmetatable({ play = function(n) sounds[n] = (sounds[n] or 0) + 1 end },
+local asked = {}
+Sound = setmetatable({ play = function(n) sounds[n] = (sounds[n] or 0) + 1 end,
+                       -- (una voz se pide en cada fotograma: cuenta una vez cada una)
+                       hold = function(key, n) if not asked[key] then asked[key] = true; sounds[n] = (sounds[n] or 0) + 1 end end },
                      { __index = function() return function() end end })
 local P = require 'src/network/Protocol'
 local stub = P.newInputStub()
@@ -44,6 +47,7 @@ local json = require 'libs/json'
 local Level = require 'src/world/level/Level'
 local Entities = require 'src/world/entities/Entities'
 local BossZones = require 'src/world/systems/BossZones'
+local Voices = require 'src/audio/Voices'
 local PlayerAdventure = require 'src/player/PlayerAdventure'
 
 local fails = 0
@@ -132,6 +136,7 @@ function love.load()
             if ev.type == 'boss_start' then fightT = t end
         end
         for _, e in ipairs(ents) do if e.alive then e:update(dt, level) end end
+        Voices.step(ents)                             -- (lo que suena mientras dura un estado: como en AdventureState)
         if z.state == 'intro' and BossZones.music(level) ~= BossZones.SILENCE then silenceBad = silenceBad + 1 end
         for _, pa in ipairs(players) do Entities.interactions.run(pa, ents, {}) end
         if intro and z.state == 'intro' then          -- (la pelea pudo empezar en este paso: ya sigue a cada uno)
@@ -260,7 +265,7 @@ function love.load()
         if (not mega or (#rests >= 4 and spawnN >= 6 and gps >= 20)) and #spawns >= 4 then break end
     end
     local want = mega and { 'dormant', 'fall_in', 'land_in', 'roar_in', 'ready', 'chase' }
-                 or { 'dormant', 'intro', 'ready', ({ miniboss1 = 'patrol', snowboss = 'idle', megagummy = 'chase', megagloomy = 'prowl', giantpuffer = 'flop_wind', gianthopper = 'rest', giantbeetle = 'rest', giantscorpion = 'rest', carnqueen = 'idle', tifon = 'idle', groovecrab = 'groove', netcopter = 'hover', swampsucker = 'idle', sandblaster = 'hover', pinechopper = 'walk', icebreaker = 'sail', armatoste = 'stand' })[boss.def.name] or 'fight' }
+                 or { 'dormant', 'intro', 'ready', ({ miniboss1 = 'patrol', snowboss = 'idle', megagummy = 'chase', megagloomy = 'prowl', giantpuffer = 'flop_wind', gianthopper = 'rest', giantbeetle = 'rest', giantscorpion = 'rest', carnqueen = 'idle', tifon = 'idle', groovecrab = 'groove', netcopter = 'hover', swampsucker = 'idle', sandblaster = 'hover', pinechopper = 'walk', icebreaker = 'stand', armatoste = 'stand' })[boss.def.name] or 'fight' }
     local okSeq = true
     for i, s in ipairs(want) do if seq[i] ~= s then okSeq = false end end
     check('orden', introSeen and okSeq, table.concat(seq, ' → ', 1, math.min(#seq, 7)))
@@ -276,7 +281,7 @@ function love.load()
                       megagummy = { 'kingLand', 'kingFanfare', 'kingLaugh' },
                       giantpuffer = { 'kingFlop', 'pufferInflate', 'pufferDeflate' },
                       gianthopper = { 'hopLand', 'lightOn', 'hopWind' },
-                      giantbeetle = { 'megaSlam', 'megaRoar', 'gustBlow' },
+                      giantbeetle = { 'beetleSlam', 'beetleRoar', 'beetleWings' },
                       giantscorpion = { 'scorpionSkitter', 'scorpionRattleSplit', 'scorpionHiss' },
                       carnqueen = { 'plantRustle', 'plantSnap' },
                       tifon = { 'tifonSpin', 'tifonRoar' },
@@ -300,8 +305,8 @@ function love.load()
     if mega then
     check('lejos', landClear and landClear >= safe - 1 and hurtIntro == 0,
         ('jugador más cercano al aterrizar: %.0f px (mín %.0f); daño en la entrada: %d'):format(landClear or -1, safe, hurtIntro))
-    check('sonidos', (sounds.megaFall or 0) >= 1 and (sounds.megaRoar or 0) >= 1,
-        ('megaFall=%d megaRoar=%d'):format(sounds.megaFall or 0, sounds.megaRoar or 0))
+    check('sonidos', (sounds.fallAir or 0) >= 1 and (sounds.megaRoar or 0) >= 1,
+        ('fallAir=%d megaRoar=%d'):format(sounds.fallAir or 0, sounds.megaRoar or 0))
     end
     check('libres', freeMoved > 20, ('se movieron %.0f px en 0.5 s de pelea'):format(freeMoved))
     local ks = { 1, 2, 1, 3 }

@@ -13,6 +13,7 @@ local Level           = require 'src/world/level/Level'
 local PlayerAdventure = require 'src/player/PlayerAdventure'
 local PlayRecorder    = require 'src/core/PlayRecorder'
 local Entities        = require 'src/world/entities/Entities'
+local Voices          = require 'src/audio/Voices'
 local Carry           = require 'src/world/systems/Carry'
 local Showcase        = require 'src/ui/Showcase'
 local Hint            = require('src/world/entities/types/items/hint').class
@@ -971,6 +972,7 @@ function AdventureState:update(dt)
     local bq = self.level.brokenQueue
     if bq then for i = #bq, 1, -1 do bq[i] = nil end end
     if not Sim.step(self.level, self.enemies, dt, self._simHooks) then return end      -- (el bonus terminó)
+    Voices.step(self.enemies)                                                -- (lo que suena mientras dura: src/audio/Voices.lua)
 
     -- (Boss Rush: vencidos todos sus jefes, el nivel termina — sin ir a la meta —)
     if self.endOnBoss and not self.won and not self.player.dying and #(self.level.bossZones or {}) > 0 then

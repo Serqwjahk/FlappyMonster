@@ -92,6 +92,13 @@ local DEATH    = { dying_out = true, dying_flee = true }
 local function rand(a, b) return a + math.random() * (b - a) end
 local function sgn(v) return (v >= 0) and 1 or -1 end
 function TF.sizePx() return FW * MS, FH * MS end
+-- Lo que suena mientras dura (src/audio/Voices.lua): si se traga la bomba, deja de aspirar EN ESE MOMENTO (seguía 1,3 s más)
+TF.voices = {
+    warn   = { 'tifonWarn', fit = function() return WARN_T end },
+    blow   = { 'tifonBlow', fit = function() return BLOW_T end },
+    inhale = { 'tifonInhale', fit = function() return INHALE_T end },
+    charge = { 'tifonCharge', fit = function(self) return CHARGE_T[self:ph()] end },
+}
 function TF:ph() return self.phase or 1 end
 function TF:bossPhase() return self:ph() end
 function TF:angryPhase() return self:ph() == 2 end
@@ -497,15 +504,12 @@ function TF:updateBoss(dt, level)
                 self.swapped = ph >= 2 and math.random() < 0.6 and not teachDir
                 self.gustN = GUST_HAIL[ph]
                 self:enter('warn')
-                Sound.play('tifonWarn')
                 Sound.play('tifonVane', 1, 0.6)
             elseif a == 'inhale' then
                 self:enter('inhale')
-                Sound.play('tifonInhale')
             elseif a == 'charge' then
                 self:placeMarks(level)
                 self:enter('charge')
-                Sound.play('tifonCharge')
             else
                 self.hailT = 0
                 self:enter('hail')
@@ -519,7 +523,6 @@ function TF:updateBoss(dt, level)
         self.facing = self.windDir
         if t >= WARN_T then
             self:enter('blow')
-            Sound.play('tifonBlow')
             Entity.emitFx('shake_small', self.x, self.y)
         end
     elseif st == 'blow' then

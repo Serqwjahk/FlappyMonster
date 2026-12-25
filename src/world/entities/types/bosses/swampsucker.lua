@@ -85,7 +85,7 @@ local T = {
     INTRO = 4.0, ENTER_T = 2.2, MOTOR_AT = 2.3, LAUGH_AT = 2.6, LAUGH_T = 4 / 3,
     LAUGH_DEATH = 1.2,
     HURT_T = 0.2, ANGRY_T = 0.6,
-    PUTT_EVERY = 0.45, AIR_EVERY = 0.5,     -- ruidos de ambiente (limitados)
+    PUTT_EVERY = 0.45,                      -- el motor (limitado)
     FLEE_SPD = 220,
     SPIT_POOL = 8, BOMB_POOL = 3,
 }
@@ -133,6 +133,13 @@ function SS.loadAssets()
     imgs.spark = strip(N, 'spark-Sheet', SPARK, SPARK)
 end
 function SS.sizePx() return FW * S, FH * S end
+-- Lo que suena mientras dura (src/audio/Voices.lua)
+SS.voices = {
+    suck_warn = { 'suckRev', fit = function() return T.SUCK_WARN end },
+    suck      = { 'suckLoop', loop = true },
+    blow_warn = { 'blowRev', fit = function() return T.BLOW_WARN end },
+    blow      = { 'windLoop', loop = true, volume = 0.6 },
+}
 
 function SS:initBoss()
     self.vx, self.vy, self.onGround, self.flying = 0, 0, false, true
@@ -141,7 +148,7 @@ function SS:initBoss()
     self.summonKey = 'ss' .. self.col .. ',' .. self.row
     self.attackT, self.bombT, self.attackN = T.FIRST[2], T.BOMB_FIRST[2], 0
     self.gas, self.laughT, self.yOff = 0, 0, 0
-    self.puttT, self.airT, self.mudT, self.logT = 0.2, 0, 0, 0
+    self.puttT, self.mudT, self.logT = 0.2, 0, 0
     self.nx, self.ny = self.x - T.MOUTH_DX * S, self.y
     self.fleeX0, self.fleeY0 = nil, nil
 end
@@ -343,11 +350,9 @@ function SS:nextAttack()
     if self:phase() == 2 and self.lastAttack == 'suck' then
         self.lastAttack = 'blow'
         self:enter('blow_warn')
-        Sound.play('blowRev')
     else
         self.lastAttack = 'suck'
         self:enter('suck_warn')
-        Sound.play('suckRev')
     end
 end
 
@@ -393,10 +398,8 @@ function SS:updateBoss(dt, level)
             if self.attackT <= 0 and self:mayAttack(level) then self:nextAttack() end
         end
     elseif st == 'suck_warn' then
-        if t >= T.SUCK_WARN then self:enter('suck'); self.airT = 0 end
+        if t >= T.SUCK_WARN then self:enter('suck') end
     elseif st == 'suck' then
-        self.airT = self.airT - dt
-        if self.airT <= 0 then self.airT = T.AIR_EVERY; Sound.play('suckAir') end
         self:swallowBubbles(level)
         if t >= T.SUCK_T then
             self.attackT = rand(T.GAP[ph][1], T.GAP[ph][2])

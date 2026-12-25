@@ -81,6 +81,10 @@ local function gimg(n)                        -- (la nota y la onda, las del Gó
 end
 function O.loadAssets() end
 function O.sizePx() return CW * S, CH * S end
+-- La carga acaba al abrirse (src/audio/Voices.lua): del pulso 4 al OPEN_AT
+O.voices = { open_wind = { 'golemWind', pitch = 0.8, fit = function(self)
+    return (OPEN_AT - 4) * ((self.levelRef and self.levelRef.beat and self.levelRef.beat.period) or 4) / BeatClock.BEATS
+end } }
 local function clamp(v, a, b) return math.max(a, math.min(b, v)) end
 local function overlap(a, b) return a.x < b.x + b.w and b.x < a.x + a.w and a.y < b.y + b.h and b.y < a.y + a.h end
 
@@ -385,7 +389,6 @@ function O:updateBoss(dt, level)
     end
     if want ~= st then
         if want == 'open' then self.hitThis = false; Sound.play('golemRise') end
-        if want == 'open_wind' then Sound.play('golemWind', 0.8) end
         self:setState(want)
     end
     if want == 'chime' then

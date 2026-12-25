@@ -32,6 +32,7 @@ local RETRACT_T = 0.5
 
 function G.loadAssets() end
 function G.sizePx() return TILE_PX, TILE_PX end
+G.voices = { warn = { 'glassWarn', fit = function(self) return self.props.warnTime or 2.2 end } }      -- (src/audio/Voices.lua)
 
 local function num(v, d) v = tonumber(v); return v and math.floor(v) or d end
 
@@ -152,7 +153,6 @@ function G:updateCustom(dt, level)
         end
         if go then
             self.state, self.deadTimer = 'warn', 0
-            Sound.play('glassWarn')
         end
     elseif st == 'warn' then
         if self.deadTimer >= (p.warnTime or 2.2) then

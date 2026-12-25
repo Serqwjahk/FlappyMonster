@@ -73,7 +73,7 @@ are the USER's drawing: never overwrite). **Sounds:** `assets/sounds/bosses/mega
   spike base (`Mega.STARS_Y` × sprH); the shard goes at `THROW_T`
   (`Mega:shardDrop`) → dead. `releasesZone()` (Boss hook, used by
   BossZones) lets the zone clear when the flee starts, so boss walls open first.
-  Intro: hidden + not solid while `dormant`; `fall_in` (0.7 s silence, 'megaFall',
+  Intro: hidden + not solid while `dormant`; `fall_in` (0.7 s silence, then the voice `fallAir` until it lands,
   falls from above the zone through anything outside it, lands on the zone floor at
   `introSpot` = its editor x if ≥ `INTRO_SAFE` tiles from every player, else the floor
   point farthest from them; shadow grows on the floor) → `land_in` (slam fx, no

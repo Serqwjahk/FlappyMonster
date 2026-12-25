@@ -36,6 +36,39 @@ bells as the iris closes), `countTick` / `countGo` (the start countdown), `shopB
 syllable of the merchant, pitched at random) (0.6.19), `zoneTravel` (the trip between Flappy zones: air and four flaps, 0.6.21). At ≈ −12 dBFS, no GAIN entry. Not listened
 to by anyone yet.
 
+## Voices: sounds that last as long as what causes them (0.6.66)
+
+The user, 2026-12-24: "when it smashes and falls, the falling sound plays longer than it really falls... make the sounds last as
+long as needed, without a fixed number or calculation". The cause: `megaFall` (a 1 s whistle with its impact at the END) was played
+when the Giant Beetle had already landed. Measuring every sound against the state that played it showed the same in others.
+
+**Rule: an instant (a hit, a step, an explosion) is `Sound.play` in the simulation. Anything that LASTS or that leads up to
+something is a voice**, tied to the entity's state; nobody writes how long it lasts.
+
+- **Files:** `src/audio/Voices.lua` (the format, at its top), `Sound.hold` in `src/audio/Sound.lua`, `tools/sounds/loops.py`.
+- **Data:** `Class.voices = { [state] = voice }`. `loop` = sounds while the state lasts (`*_loop.wav`). `fit = function` = a charge
+  that must END with the state: the function returns the simulation's own constant, the sound's audible length is measured in its
+  file, and the pitch is adjusted (×0.62 to ×1.6; beyond that it starts late or already advanced). Neither = plays once and is cut if
+  the state ends early. `level` / `tone` follow the real force / speed; `when`, `area`, `at`.
+- **Where:** `Voices.step` runs on the CLIENT (single player and online) from the state being drawn, so nothing travels. The server
+  never plays a voice. A sound that nobody asks for in a frame fades out by itself in 0.09 s (death, disconnection, leaving). At most
+  3 of the same at once, the nearest ones. Pausing freezes them.
+- **Who uses it:** Giant Beetle, Mega Crabby, Groove, Typhoon, Pine-Chopper, Sand-Blaster, Swamp-Sucker, Contraption, Golem, Orrery,
+  King Gummy, Giant Hopper, Snowball, the Mashup's icicles; blizzard and sandstorm, geyser, Freezer, waterspout, frost jet, falling
+  sand, cable car, broken glass, Gust. Floods call `Sound.hold` directly.
+- **Loops** come from the existing sounds: noise with the same spectrum (wind, water, sand), or the sustained part cross-faded (saw, motor).
+- **To add one:** a line in `voices`; a new loop = its name in `tools/sounds/loops.py` + a line in `assets/sounds/index.json`.
+- **Left alone:** the avalanche keeps one sound per slide (the user, 0.5.184: they sounded too much and too loud).
+- **Volume online:** until 0.6.65 the server dropped the volume of every `Sound.play(name, pitch, volume)`: ~145 calls that ask
+  for less than full sounded at full volume online. The `sound` event now carries `volume` (old clients ignore it).
+- **Tests:** `voices`; `online_boss VOICES=a,b`. Checked by numbers only: **nobody has listened to it.**
+
+## The Giant Beetle's sounds (0.6.66)
+
+It used the Mega Crabby's and wind gusts. Its own set, `tools/sounds/beetle.py` → `assets/sounds/bosses/giantbeetle/`: it does not
+roar, it stridulates; hollow shell instead of claws. `beetleRoar`, `Windup`, `Step`, `Slam`, `Crash`, `Flop` (lands on its back), `Hurt`,
+`Toss`, and the loops `Wings` and `Flail`. `fallAir` (`bosses/fall_loop.wav`) is anything huge falling: its pitch is its real speed. Not listened to yet.
+
 ## Breaking, by material (0.6.65)
 
 `tools/sounds/breaks.py` → `assets/sounds/traps/`: `breakDirt` (dirt, grass, mud), `breakSand` (sand, ash), `breakSnow`,

@@ -25,6 +25,7 @@ local FADE      = 0.2          -- s en los que la racha crece / se apaga
 Gust.noWings = true
 Gust.wantsLevel = true
 function Gust.sizePx() return 16 * S, 16 * S end
+Gust.voices = { inhale = { 'gustInhale', fit = function() return INHALE_T end } }      -- (si lo pisan, deja de coger aire: src/audio/Voices.lua)
 
 local sheets, windImg, windQuads = {}, nil, {}
 local function art(isle)
@@ -99,7 +100,6 @@ function Gust:updateCustom(dt, level)
             self.facing = dir
             self.state, self.deadTimer = 'inhale', 0
             self.baseY = self.y
-            Sound.play('gustInhale')
             return true
         end
     end

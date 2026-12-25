@@ -82,13 +82,15 @@ local PLAYER_COLORS = {
 local S = {}                 -- (el estado que comparten las partes de server/srv/: ver abajo)
 
 Sound = {
-    play        = function(name, pitch)
+    play        = function(name, pitch, volume)
         -- (los privados de un jugador no se mandan: su cliente ya los predijo)
         if name and not (S.soundOwner and Protocol.PRIVATE_SOUNDS[name]) then
             -- El tono viaja con 2 decimales (p. ej. los sonidos graves del jefe espejo)
             pitch = (pitch and pitch ~= 1) and math.floor(pitch * 100 + 0.5) / 100 or nil
+            -- (el volumen, igual: hasta la 0.6.65 se perdía y en línea TODO sonaba al máximo, también lo que se pide al 20 %)
+            volume = (volume and volume ~= 1) and math.floor(volume * 100 + 0.5) / 100 or nil
             local owner = (not Protocol.SHARED_SOUNDS[name]) and S.soundOwner or nil
-            table.insert(S.soundEvents, { sound = name, playerId = owner, pitch = pitch,
+            table.insert(S.soundEvents, { sound = name, playerId = owner, pitch = pitch, volume = volume,
                                          x = S.emitX and math.floor(S.emitX + 0.5), y = S.emitY and math.floor(S.emitY + 0.5) })
         end
     end,
@@ -104,10 +106,10 @@ Sound = {
         if not ok then error(err, 0) end
     end,
     -- (un sonido en un punto del mundo: como play con ese emisor — la ayuda del jefe, src/…/directors/bossdrops.lua)
-    playAt       = function(name, x, y, pitch)
+    playAt       = function(name, x, y, pitch, volume)
         local ox, oy = S.emitX, S.emitY
         S.emitX, S.emitY = x, y
-        Sound.play(name, pitch)
+        Sound.play(name, pitch, volume)
         S.emitX, S.emitY = ox, oy
     end,
     setListener  = function() end,

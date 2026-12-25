@@ -32,6 +32,7 @@ function Fall.loadAssets()
     end
 end
 function Fall.sizePx() return TILE_PX, TILE_PX end
+Fall.voices = { pour = { 'sandPourLoop', loop = true, area = true } }      -- (suena lo que cae: src/audio/Voices.lua)
 
 function Fall:init()
     self.moving, self.flying = false, true
@@ -77,9 +78,6 @@ function Fall:updateCustom(dt, level)
         if self.state == 'rest' then self.endT = self.deadTimer end
         if self.state == 'pour' then
             self.pourT, self.endT, self.fell = self.deadTimer, nil, true
-            for _, pa in ipairs(level.players or {}) do
-                if math.abs(pa.x - self.x0) < 9 * TILE_PX then Sound.play('sandPour'); break end
-            end
         end
     end
     return true

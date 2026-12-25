@@ -285,6 +285,89 @@ function Sound.loop(name, on, x, y, gain)
     tracked[name] = src
 end
 
+-- SOSTENIDO (src/audio/Voices.lua lo usa por los estados de las entidades): suena MIENTRAS se siga pidiendo, cada fotograma, con la
+-- misma `key` (una tabla). En cuanto nadie lo pide se apaga solo, en RELEASE s para que no chasque: nadie tiene que acordarse de
+-- pararlo ni saber cuánto dura. `loop`: en bucle; si no, una vez. `fit` = los s que quedan hasta que tenga que acabar: el tono se
+-- ajusta (entre FIT_MIN y FIT_MAX) para que su final audible, medido en el archivo, caiga ahí; lo que no quepa, empieza ya avanzado, y
+-- lo que sobre, empieza después
+local held, idle = {}, {}
+local ATTACK, RELEASE = 0.05, 0.09
+local FIT_MIN, FIT_MAX = 0.62, 1.6
+local HELD_MAX = 3                     -- (del mismo sonido a la vez: gana el que más cerca suena)
+local ends = {}
+-- Hasta dónde se oye de verdad un sonido (s; sin la cola en silencio)
+function Sound.audibleEnd(name)
+    if ends[name] then return ends[name] end
+    local ok, sd = pcall(love.sound.newSoundData, origin[name] or '')
+    if not ok then return 0 end
+    local ch, n, step, top = sd:getChannelCount(), sd:getSampleCount(), 16, 0
+    local function amp(i) return math.abs(ch > 1 and sd:getSample(i, 1) or sd:getSample(i)) end
+    for i = 0, n - 1, step do top = math.max(top, amp(i)) end
+    local last = n - 1
+    for i = n - 1, 0, -step do if amp(i) > top * 0.1 then last = i; break end end
+    ends[name] = last / sd:getSampleRate()
+    return ends[name]
+end
+local function heldPitch(h) h.src:setPitch(math.max(0.05, h.pitch * h.fitK * worldRate * (mirrorOn and MIRROR_PITCH or 1))) end
+local function letGo(key, h)
+    h.src:stop()
+    idle[h.name] = idle[h.name] or {}
+    table.insert(idle[h.name], h.src)
+    held[key] = nil
+end
+function Sound.hold(key, name, x, y, loop, pitch, volume, fit)
+    local k = Sound.falloff(x, y, RANGE[name])
+    local vol = (volume or 1) * k
+    local h = held[key]
+    if not h then
+        if not sources[name] or (loop and vol <= 0.01) then return end
+        local n, low, lowKey = 0, nil, nil
+        for k2, o in pairs(held) do
+            if o.name == name and not o.out then
+                n = n + 1
+                if not low or o.vol < low.vol then low, lowKey = o, k2 end
+            end
+        end
+        if n >= HELD_MAX then
+            if low.vol >= vol then return end
+            letGo(lowKey, low)
+        end
+        h = { name = name, src = table.remove(idle[name] or {}) or sources[name]:clone(), k = loop and 0 or 1, fitK = 1, wait = 0 }
+        local from = 0
+        if fit then
+            local len = Sound.audibleEnd(name) / (pitch or 1)
+            h.fitK = math.max(FIT_MIN, math.min(FIT_MAX, len / math.max(0.05, fit)))
+            local left = fit - len / h.fitK
+            if left > 0 then h.wait = left else from = -left * (pitch or 1) * h.fitK end
+        end
+        held[key] = h
+        h.src:setLooping(loop == true)
+        h.vol, h.pitch = vol, pitch or 1
+        heldPitch(h)
+        h.src:setVolume(h.k * vol * sfxK)
+        h.src:stop()
+        if h.wait <= 0 then
+            h.src:play()
+            if from > 0 and from < h.src:getDuration() then h.src:seek(from) end
+        end
+    end
+    h.vol, h.pitch, h.asked, h.out = vol, pitch or 1, true, false
+end
+local function stepHeld(dt)
+    for key, h in pairs(held) do
+        if not h.asked then h.out = true end
+        h.asked = false
+        if h.wait > 0 then
+            h.wait = h.wait - dt
+            if h.out then h.k = 0 elseif h.wait <= 0 then h.src:play() end
+        end
+        h.k = h.out and math.max(0, h.k - dt / RELEASE) or math.min(1, h.k + dt / ATTACK)
+        if h.k <= 0 and h.out then letGo(key, h)
+        else heldPitch(h); h.src:setVolume(h.k * h.vol * sfxK) end
+    end
+end
+function Sound.heldList() return held end      -- (arneses)
+
 function Sound.stopTracked(name)
     local src = tracked[name]
     if src then src:stop(); tracked[name] = nil end
@@ -359,6 +442,7 @@ local INTRO_LEAD = 0.009
 function Sound.update(dt)
     if xfadeStep then xfadeStep(dt or 0) end                -- (el fundido cruzado de switchMusic)
     if fadeStep then fadeStep(dt or 0) end
+    if not paused then stepHeld(dt or 0) end
     if echoes[1] then                                      -- ecos pendientes
         local now = love.timer.getTime()
         for i = #echoes, 1, -1 do
@@ -617,6 +701,9 @@ function Sound.pauseAll()
     for _, src in pairs(tracked) do
         if src:isPlaying() then src:pause(); table.insert(paused, src) end
     end
+    for _, h in pairs(held) do
+        if h.src:isPlaying() then h.src:pause(); table.insert(paused, h.src) end
+    end
 end
 
 -- Devuelve true si había algo pausado que se reanudó.
@@ -631,6 +718,7 @@ end
 -- Para todos los sonidos rastreados (ahogamiento...): al salir de una partida
 function Sound.stopAllTracked()
     for _, src in pairs(tracked) do src:stop() end
+    for key, h in pairs(held) do letGo(key, h) end
     if paused then
         for _, src in ipairs(paused) do src:stop() end
         paused = nil

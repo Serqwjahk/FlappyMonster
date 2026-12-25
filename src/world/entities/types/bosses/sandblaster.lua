@@ -72,7 +72,7 @@ local T = {
     INTRO = 4.2, GUST_AT = 0.6, GUST_END = 1.9, SHOW_AT = 1.7, SHOW_T = 0.8, MOTOR_AT = 2.5, LAUGH_AT = 2.8, LAUGH_T = 4 / 3,
     LAUGH_DEATH = 1.2,
     HURT_T = 0.2, ANGRY_T = 0.6,
-    PUTT_EVERY = 0.45, GUST_EVERY = 0.9,    -- ruidos de ambiente (limitados)
+    PUTT_EVERY = 0.45,                      -- el motor (limitado)
     FLEE_SPD = 230,
     SHOT_POOL = 8, BOMB_POOL = 6,
 }
@@ -111,13 +111,21 @@ function SB.loadAssets()
     EvilMonster.loadAssets()
 end
 function SB.sizePx() return FW * S, FH * S end
+-- Lo que suena mientras dura (src/audio/Voices.lua): el viento, con la fuerza que lleva (windK: sube, baja y se da la vuelta)
+SB.voices = {
+    blow_warn = { { 'sandRev', fit = function() return T.BLOW_WARN end }, { 'windWarn', fit = function() return T.BLOW_WARN end } },
+    blow      = { 'sandBlowLoop', loop = true, level = function(self) return math.abs((self:windK())) end },
+    cool      = { 'fanCool' },
+    pour      = { { 'sandRev', fit = function() return T.POUR_PRE end, when = function(_, t) return t < T.POUR_PRE end },
+                  { 'sandPourLoop', loop = true, when = function(_, t) return t >= T.POUR_PRE and t < T.POUR_PRE + T.POUR_T end } },
+}
 
 function SB:initBoss()
     self.vx, self.vy, self.onGround, self.flying = 0, 0, false, true
     self.facing, self.side, self.post = -1, 1, 3
     self.summonKey = 'sb' .. self.col .. ',' .. self.row
     self.holdT, self.bombT, self.shotT = T.HOLD[1], T.BOMB_IN[2], T.SHOT_FIRST
-    self.puttT, self.gustT, self.laughT, self.swayT = 0.2, 0, 0, 0
+    self.puttT, self.laughT, self.swayT = 0.2, 0, 0
     self.copies, self.storms, self.poured, self.bombed = {}, 0, false, false
     self.coolEnd = nil
     self.fleeX0, self.fleeY0 = nil, nil
@@ -406,23 +414,20 @@ function SB:updateBoss(dt, level)
                 self.poured = true
                 self.pourX0, self.pourX1, self.pourY0 = self.x, self:sideX(-self.side), self.y
                 self:enter('pour')
-                Sound.play('sandRev')
             else
                 self.poured = false
                 self:enter('blow_warn')
-                Sound.play('sandRev'); Sound.play('windWarn')
             end
         end
     elseif st == 'blow_warn' then
         if t >= T.BLOW_WARN then
             self:enter('blow')
-            self.shotT, self.gustT = T.SHOT_FIRST, 0
+            self.shotT = T.SHOT_FIRST
         end
     elseif st == 'blow' then
         local k, lull = self:windK()
-        self.gustT, self.shotT = self.gustT - dt, self.shotT - dt
-        if lull and not self.lullSnd then self.lullSnd = true; self.gustT = 0; Sound.play('sandRev') end
-        if self.gustT <= 0 and k ~= 0 then self.gustT = T.GUST_EVERY; Sound.play('sandBlow') end
+        self.shotT = self.shotT - dt
+        if lull and not self.lullSnd then self.lullSnd = true; Sound.play('sandRev') end
         if self.shotT <= 0 and k > 0 then self.shotT = T.SHOT_EVERY[ph]; self:shoot(level, pa) end
         if t >= T.BLOW_T[ph] then self.lullSnd = false; self:enter('hide') end
     elseif st == 'hide' then
@@ -430,7 +435,6 @@ function SB:updateBoss(dt, level)
             self:choosePosts(level)
             self:enter('cool')
             self.coolEnd, self.bombed = T.FADE + T.COOL[ph], false
-            Sound.play('fanCool')
         end
     elseif st == 'cool' then
         if not self.bombed and t >= T.COOL_BOMB then self.bombed = true; self:throwAll(level, pa) end
@@ -438,13 +442,11 @@ function SB:updateBoss(dt, level)
     elseif st == 'pour' then
         self.x = self:pourX(t)
         self.y = self.pourY0 + (self:highY() - self.pourY0) * smooth(t / T.POUR_PRE)
-        if t >= T.POUR_PRE and not self.pourSnd then self.pourSnd = true; Sound.play('sandPour') end
         local to = (self.pourX1 > self.pourX0) and 1 or -1                        -- (el lado al que va)
         if t >= T.POUR_PRE + T.POUR_T / 2 and self.side ~= to then                -- (se gira a mitad, UNA vez)
             self.side, self.facing = to, -to
         end
         if t >= T.POUR_PRE + T.POUR_T + T.POUR_END then
-            self.pourSnd = false
             self.post = self.side > 0 and 4 or 2
             self.swayT = 0                                 -- (sigue desde donde está)
             self:toHover()

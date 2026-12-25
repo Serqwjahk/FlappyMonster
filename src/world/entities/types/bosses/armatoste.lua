@@ -116,6 +116,16 @@ function AR.loadAssets()
     EvilMonster.loadAssets()
 end
 function AR.sizePx() return FW * S, FH * S end
+-- Lo que suena mientras dura (src/audio/Voices.lua)
+AR.voices = {
+    charge_warn = { 'sawRev', fit = function() return T.CHARGE_WARN end },
+    charge      = { 'sawLoop', loop = true, volume = 0.7 },
+    nets_warn   = { 'cannonFuse', fit = function() return T.NETS_WARN end },
+    gale        = { { 'windWarn', fit = function() return T.GALE_IN end, when = function(_, t) return t < T.GALE_IN end },
+                    { 'windLoop', loop = true, when = function(_, t) return t >= T.GALE_IN end } },
+    suck        = { { 'gustInhale', fit = function() return T.SUCK_IN end, when = function(_, t) return t < T.SUCK_IN end },
+                    { 'suckLoop', loop = true, when = function(_, t) return t >= T.SUCK_IN end } },
+}
 
 function AR:initBoss()
     self.vx, self.vy, self.onGround, self.flying = 0, 0, false, true
@@ -366,11 +376,10 @@ function AR:nextAttack(pa)
         local _, _, zy0, zy1 = self:zb()
         self.laneY = zy0 + ((pa and pa.y or 0) > (zy0 + zy1) / 2 and T.LOW_Y or T.HIGH_Y)
         self:enter('charge_warn')
-        Sound.play('sawRev')
-    elseif a == 'nets' then self.fired = 0; self:enter('nets_warn'); Sound.play('cannonFuse')
+    elseif a == 'nets' then self.fired = 0; self:enter('nets_warn')
     elseif a == 'logs' then self.fired = 0; self:enter('logs')
-    elseif a == 'gale' then self.fired = 0; self:enter('gale'); Sound.play('windWarn')
-    elseif a == 'suck' then self.fired = 0; self:enter('suck'); Sound.play('gustInhale')
+    elseif a == 'gale' then self.fired = 0; self:enter('gale')
+    elseif a == 'suck' then self.fired = 0; self:enter('suck')
     else self.ang, self.litT, self.shotT = rad(30), 0, 0.3; self:enter('light'); Sound.play('lampOn') end
 end
 function AR:onFightStart(n)
@@ -456,8 +465,6 @@ function AR:updateBoss(dt, level)
     elseif st == 'gale' then
         local n = T.GALE_BALLS[ph]
         if self.fired < n and t >= T.GALE_IN + 0.3 + self.fired * (T.GALE_T - 0.9) / n then self.fired = self.fired + 1; self:galeBall(level, pa) end
-        self.gustT = (self.gustT or 0) - dt
-        if self.gustT <= 0 and t >= T.GALE_IN then self.gustT = 0.9; Sound.play('gustBlow') end
         if t >= T.GALE_IN + T.GALE_T then self:toStand() end
     elseif st == 'suck' then
         local n = T.PLANKS[ph]

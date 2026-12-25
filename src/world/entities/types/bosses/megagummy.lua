@@ -99,6 +99,7 @@ local function C(name)
 end
 function MG.loadAssets() C('idle') end
 function MG.sizePx() return 16 * MS, 16 * MS end
+MG.voices = { flop_wind = { 'kingCharge', fit = function(self) return FLOP_WIND[math.min(2, self.phase or 1)] end } }      -- (src/audio/Voices.lua)
 
 local function rand(a, b) return a + math.random() * (b - a) end
 local overlap = Boss.overlap
@@ -236,7 +237,6 @@ function MG:startFlop(level)
     self.landX, self.landY = self:aimAt(level, self:target(level))
     self.vx = 0
     self:enter('flop_wind')
-    Sound.play('kingCharge')
 end
 
 function MG:landFlop(level)

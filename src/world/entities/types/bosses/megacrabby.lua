@@ -134,6 +134,13 @@ function Mega.loadAssets()
     Mega.art = Mega.loadArt('bosses/megacrabby', 16, 9, 10, 7, CLAW_K, CLAW_X, CLAW_Y, CLAW_IN)
 end
 function Mega.sizePx() return 16 * MS, 9 * MS end
+-- Lo que suena mientras dura (src/audio/Voices.lua)
+Mega.voices = {
+    fall_in = { 'fallAir', loop = true, when = function(_, t) return t >= FALL_WAIT end,
+                level = function(self) return math.min(1, (self.vy or 0) / 700) end,
+                tone = function(self) return 0.7 + math.min(1, (self.vy or 0) / 1600) * 0.5 end },
+    windup  = { 'megaWindup', fit = function(self) return (self.props.windupTime or 0.6) / self:speedMult() end },
+}
 Mega.MS = MS                        -- (por clase: el helado es algo más pequeño; el dibujo y el tamaño usan self.MS)
 Mega.STARS_Y = 1.28                 -- altura del corro de estrellitas de aturdido (× alto del sprite, desde los pies)
 -- Lo que lleva PUESTO (Boss:drawWear): la CORONA DE CONCHAS con su astilla del espejo engastada, abrazando la base de
@@ -256,7 +263,6 @@ function Mega:updateMegaIntro(dt, level, st, t)
     local z = self.zone
     if st == 'fall_in' then
         if t < FALL_WAIT then return end              -- (un momento de silencio)
-        if at(t, dt, FALL_WAIT) then Sound.play('megaFall') end
         self.vy = math.min(self.vy + ADV_GRAVITY * dt, self.props.dropSpeed or 1600)
         local feet0 = self.y + self.outerH / 2
         self.y = self.y + self.vy * dt
@@ -817,7 +823,6 @@ function Mega:updateBoss(dt, level)
                and math.abs(tgt.y - self.y) <= 1.5 * T then
             self.state, self.deadTimer = 'windup', 0
             self.facing = sign(dx) ~= 0 and sign(dx) or self.facing
-            Sound.play('megaWindup')
         end
     elseif st == 'windup' then
         -- Aviso: quieto, castañeteando, mirando al jugador

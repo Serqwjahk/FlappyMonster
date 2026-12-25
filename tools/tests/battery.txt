@@ -65,6 +65,7 @@ cablecar_rules
 door_rules
 puzzle_rules
 break_fx
+voices
 level_solve EXPECT=no MAXN=20000 -- assets/levels/prueba_aplastador.json
 level_solve RAM=1 CRUSHERS=no GOALCOL=63 -- assets/levels/prueba_aplastador.json
 level_solve EXPECT=no MAXN=20000 -- assets/levels/prueba_gummy_camino.json
@@ -180,6 +181,7 @@ online_boss LEVEL=tools/tests/online_boss/fortaleza_flood.json NOSHOTS=1 SECS=40
 online_boss LEVEL=tools/tests/online_boss/espejo.json NOSHOTS=1 SECS=30
 online_boss LEVEL=tools/tests/online_boss/espejo2.json NOSHOTS=1 SECS=120 P2=1 FM_TEST_LIVES=99 FM_TEST_BOSSDMG=1
 online_boss LEVEL=tools/tests/online_boss/santuario_orrery.json NOSHOTS=1 SECS=30
+online_boss LEVEL=tools/levelgen/arenas/jefe_escarabajo.json NOSHOTS=1 SECS=35 FM_TEST_LIVES=99 VOICES=beetleWings,beetleWindup
 online_boss LEVEL=tools/tests/online_boss/gummy_trozos.json NOSHOTS=1 SECS=140 HIT=1 WANTPARTS=3 FM_TEST_LIVES=99 FM_TEST_BOSSDMG=0.5
 online_boss LEVEL=assets/levels/mashup_cangrejos.json NOSHOTS=1 SECS=115 MASHUP=full FM_TEST_LIVES=99 FM_TEST_BOSSDMG=0.5
 

@@ -55,6 +55,11 @@ end
 local streamQuad
 function Cryo.loadAssets() C('idle') end
 function Cryo.sizePx() return 16 * SCALE, 16 * SCALE end
+-- Lo que suena mientras dura (src/audio/Voices.lua): la carga acaba al disparar; el chorro, mientras sale de la boquilla
+Cryo.voices = {
+    windup = { 'cryoWindup', fit = function(self) return self.props.windup or 0.8 end },
+    fire   = { 'cryoLoop', loop = true, volume = 0.6, when = function(self, t) return t < (self.props.burst or 0.8) end },
+}
 
 function Cryo:init()
     local p = self.props
@@ -141,7 +146,6 @@ end
 
 function Cryo:startWindup()
     self.state, self.deadTimer = 'windup', 0
-    Sound.play('cryoWindup')
 end
 
 function Cryo:updateCustom(dt, level)

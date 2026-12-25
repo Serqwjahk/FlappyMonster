@@ -159,6 +159,11 @@ function Snow:rollVerity()
 end
 function Snow:musicOverride() return self.verity and Snow.VERITY_MUSIC or nil end
 function Snow.sizePx() return 16 * SC[1], 16 * SC[1] end
+-- Lo que suena mientras dura (src/audio/Voices.lua): mareada, solo mientras lo está (seguía sonando ya recuperada)
+Snow.voices = {
+    roll = { 'snowRoll', loop = true }, slide = { 'snowRoll', loop = true },
+    dizzy = { 'snowDizzy' }, soaked = { 'snowDizzy', pitch = 0.9 },
+}
 
 local function rand(a, b) return a + math.random() * (b - a) end
 local overlap = Boss.overlap
@@ -547,7 +552,6 @@ function Snow:bonk()
     if self.vy < 0 then self.vy = 0 end
     self.dizzyFor = DIZZY_T
     self:enter('dizzy')
-    Sound.play('snowDizzy')
     Entity.emitFx('shake_small', self.x, self.y)
 end
 
@@ -699,7 +703,6 @@ function Snow:checkSoak(level)
     end
     self:hitPlayers(level, true)
     Sound.play('waterSplash', 0.7)
-    Sound.play('snowDizzy', 0.9)
     Entity.emitFx('snow_puff', self.x, self:feetY() - 20)
     Entity.emitFx('shake_small', self.x, self.y)
 end
@@ -1371,7 +1374,6 @@ function Snow:crash(level, def)
         self.vx = -self.dir * 140
         self.vy = -380
         self.dizzyFor = DIZZY_T
-        Sound.play('snowDizzy')
         self:enter('dizzy')
         return
     end

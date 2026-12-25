@@ -33,7 +33,6 @@ local HOOK_Y  = 3 * S                 -- del cable al gancho de la cabina (el ca
 local DECK_Y  = HOOK_Y + 22 * S       -- del cable a la cara de arriba de la plataforma (filas 22-27 del dibujo)
 local DECK_H  = 6 * S
 local BACK_DELAY = 1.0                -- s sin peso antes de volver al principio (`onWeight` + `back`)
-local MOVE_SND = 0.6                  -- s: cada cuánto se repite el sonido de moverse
 -- volumen de sus sonidos (el usuario, 2026-10-29: "los teleféricos suenan mucho"): de fondo, que no tapen el juego
 local MOVE_VOL, STOP_VOL = 0.3, 0.45
 local MAX_POSES = 12                  -- poses del grafo del bot (BotNav): como mucho
@@ -41,6 +40,16 @@ CC.DECK_Y, CC.CAB_W = DECK_Y, CAB_W
 
 CC.wantsLevel = true
 function CC.sizePx() return T, T end
+-- El motor suena mientras se mueve (src/audio/Voices.lua), desde la cabina más cerca de quien escucha
+CC.voices = { moving = { 'cablecarLoop', loop = true, volume = MOVE_VOL, at = function(self, lx, ly)
+    local best, bx, by
+    for i = 1, #self.parts do
+        local x, y = self:cabinPos(i)
+        local d = lx and (x - lx) ^ 2 + (y - ly) ^ 2 or 0
+        if not best or d < best then best, bx, by = d, x, y + DECK_Y / 2 end
+    end
+    return bx or self.x, by or self.y
+end } }
 
 -- ── La geometría del cable ────────────────────────────────────────────────────
 -- Puntos (mundo, px: centros de casilla), longitudes acumuladas y largo. En circuito, el tramo de vuelta cuenta.
@@ -213,12 +222,6 @@ function CC:updateCustom(dt, level)
             end
         end
         return bx or self.x, by or self.y
-    end
-    if self.state == 'moving' and moved ~= 0 then
-        self.sndT = (self.sndT or 0) - dt
-        if self.sndT <= 0 then local sx, sy = near(); Sound.playAt('cablecarMove', sx, sy, 1, MOVE_VOL); self.sndT = MOVE_SND end
-    else
-        self.sndT = 0
     end
     if (self.state == 'waiting' and was == 'moving') or (was == 'waiting' and self.state == 'moving')
        or (was == 'idle' and self.state == 'moving') then

@@ -119,6 +119,11 @@ function GH.loadAssets()
     if love and love.graphics and not waveStrip then waveStrip = SpriteStrip.load(WAVE_IMG, 12) end
 end
 function GH.sizePx() return FW * MS, BODY_H * MS end
+-- Lo que suena mientras dura (src/audio/Voices.lua): solo avisa el agachado que va a por alguien
+GH.voices = {
+    crouch     = { 'hopWind', pitch = 0.55, fit = function(self) return WIND_T[self:ph()] end, when = function(self) return self.hunting end },
+    flare_wind = { 'hopWind', pitch = 0.4, fit = function(self) return FLARE_WIND[self:ph()] end },
+}
 
 local function rand(a, b) return a + math.random() * (b - a) end
 
@@ -267,7 +272,6 @@ function GH:startCrouch(level, hunting)
     self.hunting = hunting
     if hunting then
         self.markX, self.markY = self:aim(level, self.seenX or self.x, self.seenY, HOP_REACH)
-        Sound.play('hopWind', 0.55)
     else
         local zx0, zx1 = self:zoneBounds()
         local d = rand(0.4, 1) * PROWL_REACH * ((math.random() < 0.5) and -1 or 1)
@@ -361,7 +365,6 @@ function GH:updateBoss(dt, level)
             if pa or self.memT > 0 then self:startCrouch(level, true)
             elseif self.flareT >= FLARE_EVERY[ph] then
                 self:enter('flare_wind')
-                Sound.play('hopWind', 0.4)
             else self:startCrouch(level, false) end
         end
 

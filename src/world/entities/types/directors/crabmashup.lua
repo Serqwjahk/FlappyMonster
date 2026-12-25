@@ -92,6 +92,18 @@ end
 
 function CM.loadAssets() end
 function CM.sizePx() return TILE_PX, TILE_PX end
+-- Los carámbanos silban mientras caen, desde el más cercano a quien escucha (src/audio/Voices.lua; `all`: en cualquier estado)
+local function falling(self, lx, ly)
+    local best, bx, by
+    for _, c in ipairs(self.icicles or {}) do
+        if c.t >= CM.ICICLE_WARN then
+            local d = lx and (c.x - lx) ^ 2 + (c.y - ly) ^ 2 or 0
+            if not best or d < best then best, bx, by = d, c.x, c.y end
+        end
+    end
+    return bx, by
+end
+CM.voices = { all = { 'fallAir', loop = true, pitch = 1.5, volume = 0.5, when = function(self) return falling(self) ~= nil end, at = falling } }
 
 function CM:init()
     self.moving, self.flying, self.vx, self.vy = false, true, 0, 0
@@ -699,9 +711,7 @@ function CM:tickHazards(dt, level, players)
     end
     for i = #self.icicles, 1, -1 do
         local c = self.icicles[i]
-        local was = c.t
         c.t = c.t + dt
-        if was < CM.ICICLE_WARN and c.t >= CM.ICICLE_WARN then Sound.playAt('megaFall', c.x, c.floor, 1.8, 0.6) end   -- (se suelta)
         if c.t >= CM.ICICLE_WARN then c.y = c.y + CM.ICICLE_FALL * dt end
         local hit = false
         for _, pa in ipairs(players) do

@@ -7,8 +7,8 @@ the beetle FIRED by the scale must SMASH into the ceiling (or anything above) an
 double-edged weapon (its slam fires the player too).
 **File:** `src/world/entities/types/bosses/giantbeetle.lua`. **Art:** `assets/anim/bosses/giantbeetle.json` (body: walk,
 charge, flip, toss, fly, slam + block, debris, wave, dust; `tools/art/enemies/make_beetle.py`, body sheet retouched by
-the user — legs). **Sounds:** reused (`megaSlam/Step/Windup/Roar/Hurt/Fall`, `gustBlow` = the wings, `cavePebble`,
-`caveRumble`, the chunk's material `breakSound`, `scaleLaunch`, `headBump`); its own set is still open. **Arena:**
+the user — legs). **Sounds:** its own set since 0.6.66 ([sound](../audio/sound.md#the-giant-beetles-sounds-0666)), plus the shared `cavePebble`,
+`scaleLaunch`, `headBump` and the chunk's material `breakSound`. **Arena:**
 `tools/levelgen/arenas/jefe_escarabajo.json` (`make_jefe_escarabajo.py`). **Music:** `templo` "El Templo"
 ([music-history](../audio/music-history.md#el-templo-toolsmusictemplopy-boss-track-templo)). **Shard:** **8** (0.5.99; third in story order, the right-upper piece of the mirror — [story](../story/story.md#the-shards),
 `assets/story/shards.json`): it drops it while fleeing (`shardDrop`, at `THROW_T` of `dying_flee`); harness `story_flow`

@@ -177,10 +177,6 @@ end
 function Snow:render(camX, camY)
     local st, t = self.state, self.deadTimer or 0
     local now = love.timer.getTime()
-    -- Retumbo rodando (bucle solo de dibujo; cada cliente lo oye a su distancia)
-    if not EDITOR_VIEW and Sound.loop then
-        Sound.loop('snowRoll', st == 'roll' or st == 'slide', self.x, self.y)
-    end
     local alpha = self:ghostAlpha()
     if st == 'dormant' then self:renderSplat(camX, camY, now); return end
 
