@@ -1195,7 +1195,8 @@ function love.update(dt)
         local W2 = Worlds.nodes(2)
         for k = 1, #W2 - 2 do d.done[W2[k].id] = true end                          -- (hasta el arrecife, abierto)
         Run.save()
-        XS = { k = #W2 - 1, gk = #mapNodesOf(2) }
+        XS = { k = #W2 - 1 }
+        for k, n in ipairs(mapNodesOf(2)) do if n.id == 'guarida_cangrejo_rey' then XS.gk = k end end    -- (la isla tiene más secretos)
         gStateMachine:change('story_map', { world = 2, node = XS.k }); go('xs1')
     elseif step == 'xs1' and t - T > 0.4 then
         local stop = st:_stopOf(2, XS.gk)
