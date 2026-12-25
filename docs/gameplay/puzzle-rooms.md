@@ -381,9 +381,9 @@ level, as a person plays them; `enlaces`: nothing obeys a source of another room
 - **The Meadow's two levels, played by the user (2026-12-25): "all good".** The Coast's two and the Jungle's two, the same day: "all good".
 - **The corner block and the longer Fortress (the user, 2026-12-25):** place corners so that a launched Crusher turns at each one and reaches its goal, after
   building the path. New rooms only at the end: nothing already played moves. The user approved the design and forgetting the two best times.
-- **To be judged by the user** (0.6.71, nobody has played it yet): whether Press 7 is a good last room or too many steps, whether it is clear that the box
+- **Judged by the user in general ("all good", 2026-12-25), with no word on these details:** whether Press 7 has too many steps, whether it is clear that the box
   waits on the belt, the Gummy marching on the spot, the look of the corner block and its sound (not listened to).
 - **Press 7, played by the user (2026-12-25, 0.6.71):** "I do not understand what I have to do": they understood the horizontal Crusher, not what the other was for, since
   Crushers explode when they break a wall. And "there are other, easier ways": hit once to open the floor, lower the horizontal Crusher through the hole by hand
   and hit again. They asked for a penalty or for the other ways to be IMPOSSIBLE, without making the right one too obvious. In 0.6.72 the sign says that each
-  Crusher breaks only one wall, and a plate that works once replaces the Activator. Not played yet.
+  Crusher breaks only one wall, and a plate that works once replaces the Activator. Played by the user the same day: "all good".
