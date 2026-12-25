@@ -482,6 +482,17 @@ case('dos', function()
     local a, b, w = e2[1], e2[2], e2[3]
     step(l2, e2, 0.5); fire(l2, 2); step(l2, e2, 1.5); fire(l2, 1); step(l2, e2, 2)
     check('dos', b.cr == 2 and b.state == 'rest' and w.state == 'broken' and not a.alive, 'con B lanzado antes, A rompe el muro y explota: ' .. where(a))
+    -- (los que se cruzan de camino no se paran: el segundo espera a que pase; en corro, cada uno delante del otro, se paran todos)
+    for up = 2, 5 do for late = -1, 1 do
+        local lc, ec = room(22, 12, { crusher(4, 6, 'right', 1), crusher(4 + up, 6 + up - 1 + late, 'up', 1) }, withSwitches(), LINKS)
+        step(lc, ec, 0.5); fire(lc); step(lc, ec, 3)
+        check('dos', ec[1].cc == 21 and ec[2].cr == 2, ('se cruzan a %d casillas (%+d): %s %s'):format(up, late, where(ec[1]), where(ec[2])))
+    end end
+    local lr, er = room(22, 12, { crusher(8, 6, 'right', 1), crusher(9, 6, 'down', 1), crusher(9, 7, 'left', 1), crusher(8, 7, 'up', 1) }, withSwitches(), LINKS)
+    step(lr, er, 0.5); fire(lr); step(lr, er, 3)
+    local calm = true
+    for i = 1, 4 do calm = calm and er[i].state == 'rest' and centred(er[i]) end
+    check('dos', calm, ('cuatro en corro acaban parados: %s %s %s %s'):format(where(er[1]), where(er[2]), where(er[3]), where(er[4])))
     -- (los dos a la vez, de frente)
     local l3, e3 = room(22, 12, { crusher(4, 8, 'right', 1), crusher(17, 8, 'left', 2) }, withSwitches(), LINKS)
     step(l3, e3, 0.5); fire(l3, 1); fire(l3, 2); step(l3, e3, 2)
@@ -2631,6 +2642,14 @@ case('reja', function()
         step(l3, e3, 14, function() x1 = math.max(x1, e3[1].x); return x1 > 13 * T end, dt)
         check('reja', x1 > 13 * T, ('un Gummy de los de siempre, sí: llega a %.1f'):format(x1 / T))
     end
+    -- los que se agarran a las paredes: tampoco se suben por los barrotes
+    for _, typ in ipairs({ 'crabby', 'crabbytramp', 'crabby_jungle' }) do
+        local best, top = 0, 1e9
+        local level, es = room(20, 12, { { type = typ, col = 6, row = 11, props = { facing = 'right', wallWalk = true } }, grate(10, 11, 4) })
+        local e = es[1]
+        step(level, es, 20, function() best, top = math.max(best, e.x), math.min(top, e.y); return best > 10.6 * T end)          -- (la reja, 9-10)
+        check('reja', best > 10.6 * T and top > 9.5 * T, ('%s con wallWalk la cruza andando: llega a %.1f, sube hasta la fila %.1f'):format(typ, best / T, top / T + 1))
+    end
     -- empujado: pasa él y no quien lo empuja
     local level, es = room(20, 8, { crusher(8, 7, 'right', 1), grate(10, 7, 3) })
     local pa = player(level, cx(7), 7 * T)
@@ -2738,6 +2757,19 @@ case('peldano_ruinas', function()
         if k.cr == was then break end
     end
     check('peldano_ruinas', k.cc == o + 16 and k.cr >= D + 9, ('a cabezazos llega a la fila %d de la sala (la salida, en la 6)'):format(k.cr - D))
+end)
+-- La revisión de la 0.6.70: colocados para CRUZARSE, el primero paraba en seco al segundo junto al hueco del techo y servía de peldaño (sin lanzador).
+-- El segundo tiene que seguir y golpear su Activador
+case('cruce_ruinas', function()
+    for _, dt in ipairs({ 1 / 60, 1 / 20 }) do for _, at in ipairs({ { 95, 100 }, { 94, 99 }, { 93, 98 }, { 95, 99 }, { 94, 100 } }) do for row = 14, 15 do
+        local level, es = testLevel('ruinas_aplastador')
+        put(level, es, 97, 15); step(level, es, 0.3)
+        local a, b = placed(es, 'crusher', 87, 13), placed(es, 'crusher', 101, 13)
+        for _, k in ipairs({ { a, at[1], row }, { b, at[2], 11 } }) do k[1].cc, k[1].cr, k[1].x, k[1].y = k[2], k[3], cx(k[2]), cx(k[3]) end
+        step(level, es, 0.1); level:hitTile(97, 13, 'head'); step(level, es, 3, nil, dt)
+        check('cruce_ruinas', level:sourceOn(78, 11) and b.cc == 79 and not a.alive,
+              ('a %d FPS, el primero en (%d,%d) y el segundo en (%d,11): acaba %s, su Activador=%s, el techo abierto=%s'):format(1 / dt + 0.5, at[1], row, at[2], where(b), tostring(level:sourceOn(78, 11)), tostring(not a.alive)))
+    end end end
 end)
 -- Darle al Activador sin preparar nada no abre; el reinicio lo arregla
 case('directo_ruinas', function()

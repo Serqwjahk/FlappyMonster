@@ -10,6 +10,8 @@
 -- quita 1 a cada jugador que toca (una vez) y lo atraviesa, y despide a los enemigos. Al parar encima de un jugador espera
 -- (`settle`) a que salga para volver a ser sólido. Estados: rest → slide → rest; rest → angry → charge → [settle →] rest.
 -- Si lo para un ACTIVADOR, lo golpea como un cabezazo (`hitAhead`; idea del usuario, 2026-12-25): una cosa pone en marcha otra.
+-- Si lo que tiene delante es OTRO embistiendo, que solo pasa por ahí, lo espera (`waits`) en vez de pararse para siempre (revisión de la 0.6.70:
+-- dos que se cruzaban dejaban al segundo de peldaño junto a la salida).
 -- Al ROMPER UN MURO AGRIETADO explota (`burst`) y desaparece, sin dañar a nadie: así no estorba en el paso que acaba de abrir
 -- (el usuario, 2026-12-24). El reinicio de su sala lo vuelve a crear.
 -- `cc`, `cr` = la casilla en la que está (o a la que va): dos Aplastadores nunca van a la misma. Solo se mueve donde se
@@ -75,7 +77,7 @@ function Crusher:onHurtPlayer(pa) self.hitPa = self.hitPa or {}; self.hitPa[pa] 
 -- ── Dónde cabe ──────────────────────────────────────────────────────────────────
 -- ¿Hay algo sólido en la casilla? Tiles (los de un solo sentido no), cuerpos sólidos, otro Aplastador que esté o vaya
 -- a ella, el borde de su sala y, colocándolo (no embistiendo), jugadores y enemigos: no se mete encima de nadie
--- (`swept` = embistiendo: lo que ya ha despedido no lo para)
+-- (`swept` = embistiendo: lo que ya ha despedido no lo para). Si es una entidad con casilla, la 2.ª respuesta es cuál
 function Crusher:cellFree(level, c, r, swept)
     if c < 1 or r < 1 or c > level.tileW or r > level.tileH then return false end
     local rm = Rooms.of(level, self)                          -- (nunca sale de su sala)
@@ -91,7 +93,7 @@ function Crusher:cellFree(level, c, r, swept)
         end
     end
     for _, e in ipairs(level.liveEntities or {}) do
-        if e ~= self and e.alive and e.cc == c and e.cr == r then return false end
+        if e ~= self and e.alive and e.cc == c and e.cr == r then return false, e end
     end
     return swept ~= nil or not level:boxTaken(x0 + INSET, y0 + INSET, T - 2 * INSET, T - 2 * INSET, self)
 end
@@ -177,9 +179,22 @@ function Crusher:breakAhead(level, dx, dy)
     return self:cellFree(level, c, r, self.swept)
 end
 
+-- ¿`who` es otro que también embiste (y no me está esperando a mí, él o a quien él espera: de frente o en corro se paran)?
+local function passingBy(who, me)
+    if not who or who.def ~= me.def or who.state ~= 'charge' then return false end
+    local w = who
+    for _ = 1, 64 do
+        w = w.waits
+        if w == me then return false end
+        if not w then return true end
+    end
+    return false
+end
+
 function Crusher:stepCharge(dt, level)
     local dx, dy = DIRS[self.dir][1], DIRS[self.dir][2]
     local left = CHARGE_V * dt
+    self.waits = nil
     while true do
         -- (despide a los enemigos y a lo ligero que tiene delante)
         local b = self:getOuterBounds(EB)
@@ -194,8 +209,10 @@ function Crusher:stepCharge(dt, level)
             return
         end
         self.x, self.y, left = tx, ty, left - d
-        if not self:breakAhead(level, dx, dy) then
+        local free, who = self:breakAhead(level, dx, dy)
+        if not free then
             if not self.alive then return end
+            if passingBy(who, self) then self.waits = who; return end
             self:hitAhead(level, dx, dy)
             self.state, self.deadTimer = 'settle', 0
             Sound.play('crusherSlam')

@@ -34,10 +34,9 @@ local Crawler = {}
 -- Tiles (con su forma real) y objetos sólidos (trampolines, morteros...).
 -- Una entidad puede añadir lo suyo con e:crawlSolidAt(level, x, y) (p. ej. el
 -- Mega Crabby trepa por los bordes de su zona de jefe).
-local function baseSolid(level, x, y) return level:entitySolidAt(x, y) end
 local function solidFor(e)
     if e.crawlSolidAt then return function(level, x, y) return e:crawlSolidAt(level, x, y) end end
-    return baseSolid
+    return function(level, x, y) return level:entitySolidAt(x, y, e) end          -- (dice quién pregunta: hay cuerpos que dejan pasar, la Reja de paso)
 end
 
 local function halfH(e) return e.outerH / 2 end

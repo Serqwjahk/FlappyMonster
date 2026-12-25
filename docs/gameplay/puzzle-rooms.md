@@ -77,6 +77,8 @@ A one-tile cube with no physics (no gravity, wind or belts). Always exactly on a
 - **It hits Activators (0.6.70, the user's idea):** a charging Crusher stopped by an Activator hits it, like a head bump (`Crusher:hitAhead`). Not when it
   is pushed or pounded onto one, not without having moved at least one tile (so two Crushers facing each other's Activators stop instead of launching each
   other for ever), and never one of another room. Hitting its own does not launch it again: the change arrives while it is stopping (`settle`).
+- **Two that cross (0.6.70):** a charging Crusher whose next cell is taken by another one that is also charging waits for it to pass and goes on. Head-on, or in a ring where each
+  waits for the next, they stop side by side.
 - **It never crushes anybody:** if it stops on top of a player it waits (state `settle`), not solid, until they leave.
 - Two under the same feet or over the same head: only the one under the player's centre moves.
 - **It takes up its cell** although it is flagged `flying` (`takesCell`): a broken box or thin ice does not come back inside
@@ -123,7 +125,7 @@ The arrow and the spikes follow the signal, not its changes: nothing to remember
 | Object of the Jungle (0.6.70) | Rule |
 |---|---|
 | **Launcher block** (`launcher`) | a solid cell, meant to be level with the floor. Each time its signal CHANGES it throws up every player standing on it: `power` 2.55 × the jump = 9.5 to 9.9 tiles, no damage, both jumps left. Nobody on it: it fires at nothing. Boxes and enemies stay where they are. States: `rest` → `fire` (0.1 s, the only one that throws) → `spent` (0.3 s) → `rest` |
-| **Grate** (`grate`) | bars `height` tiles high, from its cell upwards. Stops players only: the trail Gummy, Crushers (pushed or charging), boxes (thrown ones too), enemies and shots go through. The rule is the generic hook `passes(who)` of a solid body (`Level:bodyAt`, `PlayerCollision`) |
+| **Grate** (`grate`) | bars `height` tiles high, from its cell upwards. Stops players only: the trail Gummy, Crushers (pushed or charging), boxes (thrown ones too), enemies and shots go through. The rule is the generic hook `passes(who)` of a solid body (`Level:bodyAt`, `PlayerCollision`); whoever asks `entitySolidAt` must say who it is, or the bars are a wall to it |
 
 Both work in any level and online: the launch is an ordinary `'launch'` of `interact`, which the client predicts.
 
@@ -289,7 +291,7 @@ by hand by the user: only empty cells were used, and the sign goes LAST in `enti
 
 `tools/tests/run.sh puzzle_rules` (rules, reset, button, pause, the solutions of the test levels and of the ten rooms of the
 Fortress, the six of the Meadow, the eight of the Coast and the eight of the Jungle: `prensa_1..5`, `linea_1..5`, `corral_1..3`, `paseo_1..3`, `muelle_1..4`, `rumbo_1..4`, `ruinas_1..4`, `safari_1..4`, each in a new level, and `seguido_prensa`, `seguido_linea`, `seguido_corral`, `seguido_paseo`, `seguido_muelle`, `seguido_rumbo`, `seguido_ruinas`, `seguido_safari`: all in order in the same
-level, as a person plays them; `enlaces`: nothing obeys a source of another room; ways round: `atajo_prensa`, `techo_entero`, `peso_muelle`, `peldano_ruinas`; crouched under the gate: `agachado_muelle`; out of the water: `orilla_muelle`; the tree house, the hut and the ledge: `casita`, `cabana`, `repisa`, `repisa_sale`; the Jungle's objects: `golpea`, `lanzador`, `reja`; doing things too early or too late: `directo_*`,
+level, as a person plays them; `enlaces`: nothing obeys a source of another room; ways round: `atajo_prensa`, `techo_entero`, `peso_muelle`, `peldano_ruinas`, `cruce_ruinas`; crouched under the gate: `agachado_muelle`; out of the water: `orilla_muelle`; the tree house, the hut and the ledge: `casita`, `cabana`, `repisa`, `repisa_sale`; the Jungle's objects: `golpea`, `lanzador`, `reja`; doing things too early or too late: `directo_*`,
 `alreves_safari`, `lento_linea`, `lento_paseo`, `lento_costa`, `lento_jungla`). The whole suite takes minutes: in five parts at once, `run.sh batch "puzzle_rules PART=1/5" … "puzzle_rules PART=5/5"` · `editor_open ROOMS=1` · the `level_solve` lines of `tools/tests/battery.txt` (whole levels and room by room) ·
 `story_flow` `secreto_puzle` and `piezas_premio` (the Fortress; the Meadow's end in `_1`, the Coast's in `_2`, the Jungle's in `_3`; alone: `ONLY=secreto_puzle ISLA=pradera`) · `collection` `piezas_puzle`.
 
@@ -340,4 +342,7 @@ level, as a person plays them; `enlaces`: nothing obeys a source of another room
 - **The background jumped after the last room (the user, 2026-12-25):** "on reaching the end of the level the background glitches and suddenly
   repositions itself". The room camera draws on a canvas larger than the screen and the sky was laid out from the canvas size, so letting go of that
   camera moved it in one frame (12 % of the screen in the Pen). Now it is laid out from what is SEEN (`Sky.view`, set by `RoomView:with`). Test: `fondo`.
+- **Room 4 of the Ruins could be left without the launcher (review before 0.6.70):** with the two Crushers placed so that their paths crossed, the first stopped the second for good
+  beside the hole, broke the ceiling and vanished: a step up to the exit (about ten deliberate moves). Now the second waits and goes on (`cruce_ruinas`). The same review found
+  crabs that walk on walls climbing the grate.
 - **The Meadow's two levels, played by the user (2026-12-25): "all good".** The Coast's two, the same day: "all good".

@@ -59,5 +59,5 @@ launched Crusher hits Activators) and two new objects (launcher block, grate).
 
 ### Task 5: docs and release
 
-- [ ] Pages (`puzzle-rooms`, `traps-and-mechanisms`, `netcode`, `generators`, `sound`, tests README), `docs_reference`, `project_check`, `run.sh all`, one independent
+- [x] Pages (`puzzle-rooms`, `traps-and-mechanisms`, `netcode`, `generators`, `sound`, tests README), `docs_reference`, `project_check`, `run.sh all`, one independent
       review, `version.txt`, push, deploy, hand-off.

@@ -159,7 +159,7 @@ end
 
 -- Atado a una zona (súbditos): los bordes de la zona cuentan como paredes
 function Crabby:crawlSolidAt(level, x, y)
-    if level:entitySolidAt(x, y) then return true end
+    if level:entitySolidAt(x, y, self) then return true end
     local z = self.leashZone
     return z ~= nil and (x < z.x0 or x > z.x1 or y < z.y0 or y > z.y1)
 end
@@ -378,7 +378,7 @@ function Crabby:updateDrop(dt, level)
         if self.bonkVx then                          -- (rebotó en un casco: de lado hasta una pared)
             local nx = self.x + self.bonkVx * dt
             local edge = nx + (self.bonkVx > 0 and 1 or -1) * self.outerW / 2
-            if level:entitySolidAt(edge, self.y) then self.bonkVx = nil else self.x = nx end
+            if level:entitySolidAt(edge, self.y, self) then self.bonkVx = nil else self.x = nx end
         end
         local tip = dropTipY(self)
         -- (solo lo que cruza desde arriba: la losa de la que colgaba no cuenta)
