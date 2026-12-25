@@ -74,6 +74,10 @@ Fixed in 0.5.354: see docs/testing/performance.md § Engine audit. Left, with a 
 
 ## Failing tests
 
+- **`perf`, menu scene: over the garbage limit about 1 run in 8** (2026-12-25, not new: the same with the version before). The live background picks one of its races at random and one
+  of them creates 72 KB per frame (limit 64), 39 of them in `Zones.nodes`: `Zones.find` builds the list of every Flappy zone each time it is asked. Way forward: remember the answer by level id.
+  `run.sh perf SCENES=menu GARB=1`, repeated, shows it. A lone failure of `perf` in that scene is this one.
+
 - `mechanics` `puffer_concave` (found 0.5.208): it depends on the random state the cases before it leave — run alone (`ONLY=puffer_concave`) it fails even on older commits, in the full harness it passes. A new case that uses `math.random` before it broke it; `accesibilidad` now runs last. Proper fix: seed the RNG inside the case.
 - `online_flappy` with `nieve.json`, check `nieve_tope` (limit 64 px): it depends on which packets are lost. Usually 0-37 px, but
   about 1 run in 7 goes over (77.6 px measured on 0.6.64 untouched, 65.9 on 0.6.65). Cause not looked for.
