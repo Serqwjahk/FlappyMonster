@@ -55,9 +55,9 @@ launch needs no code: both obey the same Activator. Levels from a generator on `
 
 ### Task 4: the old cable car, the story, the map and the prize
 
-- [ ] Failing tests: `cabina_vieja` (from the other cabin and close to the wall, walking, 60 and 20 FPS; down to the exit; up again after falling), `vida_teleferico` (the life
+- [x] Failing tests: `cabina_vieja` (from the other cabin and close to the wall, walking, 60 and 20 FPS; down to the exit; up again after falling), `vida_teleferico` (the life
       keeps its place), `showcase_rules` for the sign, `story_flow` `secreto_puzle_5`, `collection` with the new cards.
-- [ ] Cells, cabin, sign `tut.oldcabin`, `secrets` of `nieve`, islet (map diff only in the Mountains), picture in `make_puzzles.py`, texts → OK; captures; commit.
+- [x] Cells, cabin, sign `tut.oldcabin`, `secrets` of `nieve`, islet (map diff only in the Mountains), picture in `make_puzzles.py`, texts → OK; captures; commit.
 
 ### Task 5: docs and release
 

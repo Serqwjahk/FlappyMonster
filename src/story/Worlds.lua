@@ -59,7 +59,10 @@ Worlds.LIST = {
                   { level = 'linea_de_montaje', from = 'prensa_abandonada', after = { 'prensa_abandonada' } } } },   -- (Tifón: la chimenea falsa del inicio del taller y su corriente hacia arriba)
     -- 5 Las Montañas Heladas: las cumbres, el teleférico, la torre (subir) y la ladera del alud (bajar) hasta el lago de
     -- la Gran Bola de Nieve (0.5.100: la isla helada partida en dos; 0.5.102: sus niveles nuevos y el bonus)
-    { id = 'nieve',     levels = { 'cumbres_escarcha', 'el_teleferico', 'torre_viento', 'ladera_del_alud' },          boss = 'lago_helado', bonus = 'la_cima' },
+    { id = 'nieve',     levels = { 'cumbres_escarcha', 'el_teleferico', 'torre_viento', 'ladera_del_alud' },          boss = 'lago_helado', bonus = 'la_cima',
+      -- (los dos de PUZLE: por el teleférico viejo de la cueva de El Teleférico; el segundo, al terminar el primero)
+      secrets = { { level = 'glaciar_gemelos', from = 'el_teleferico', exit = true },
+                  { level = 'expedicion_gummy', from = 'glaciar_gemelos', after = { 'glaciar_gemelos' } } } },
     -- 6 La Costa Helada: la fábrica que congela el mar, los témpanos, la bahía de las mareas y bajo el hielo hasta el
     -- glaciar del Mega Crabby helado
     { id = 'costa_helada', levels = { 'fabrica_criogenica', 'tempanos_a_la_deriva', 'bahia_de_las_mareas', 'bajo_el_hielo' }, boss = 'glaciar_cangrejo', bonus = 'lago_de_cristal' },

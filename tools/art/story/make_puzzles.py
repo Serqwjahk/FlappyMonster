@@ -5,7 +5,8 @@
 #   assets/images/story/puzzles/<mundo>.png          el dibujo entero, 64x48 (la Fortaleza: el Aplastador y el Gummy del
 #                                                    camino, lado a lado en una cinta; la Pradera: los dos, a la sombra de un
 #                                                    roble; la Costa: en la orilla, bajo una palmera; la Jungla: ante un arco en
-#                                                    ruinas, al atardecer: cada pieza enseña a uno)
+#                                                    ruinas, al atardecer; las Montañas: en una cumbre, los dos GEMELOS y el
+#                                                    Gummy, atados a la misma cuerda: cada pieza enseña a uno o dos)
 #   assets/images/story/puzzles/piece_1.png, piece_2.png   la FORMA de cada pieza, en blanco sobre el lienzo del dibujo
 #                                                    (el juego recorta el dibujo con ella y la tiñe de oscuro si falta);
 #                                                    las comparten todas las islas
@@ -131,6 +132,34 @@ def jungle():
     return im
 
 
+def mountains():
+    im = Image.new('RGBA', (W, H), rgb('#5c9ce0'))
+    d = ImageDraw.Draw(im)
+    d.rectangle((0, 8, W, 17), fill=rgb('#7cb8ec')); d.rectangle((0, 18, W, 40), fill=rgb('#a4d4f4'))
+    # el sol y dos nubes; las cumbres del fondo, a escalones y con su nieve
+    d.rectangle((49, 4, 55, 10), fill=rgb('#ffe890')); d.rectangle((48, 5, 56, 9), fill=rgb('#ffe890'))
+    d.rectangle((3, 6, 13, 7), fill=rgb('#f4faff')); d.rectangle((5, 5, 10, 5), fill=rgb('#f4faff')); d.rectangle((20, 12, 27, 13), fill=rgb('#f4faff'))
+    for cx, top, half in ((6, 17, 12), (28, 14, 13), (58, 16, 12)):
+        for y in range(top, 40):
+            w = min(half, (y - top) * 2 // 3)
+            d.line((cx - w, y, cx + w, y), fill=rgb('#f4faff') if y < top + 4 else rgb('#c4d4ec')); d.line((cx + w // 2, y, cx + w, y), fill=rgb('#d4e4f8') if y < top + 4 else rgb('#a8bcdc'))
+    # la cumbre donde están los tres
+    d.rectangle((0, 40, W, 47), fill=rgb('#5c6c94')); d.rectangle((0, 40, W, 43), fill=rgb('#dce8fc')); d.line((0, 40, W, 40), fill=rgb('#ffffff'))
+    for x in range(0, W, 8):
+        d.rectangle((x + 1, 44, x + 4, 44), fill=rgb('#dce8fc')); d.point((x + 6, 46), fill=rgb('#8494b8'))
+    wool = Image.open(os.path.join(MECH, 'crusher/twin-Sheet.png')).convert('RGBA').crop((0, 0, 16, 20))
+    for x in (9, 32):
+        im.alpha_composite(cell('crusher/crusher-Sheet.png', 0), (x, 24)); im.alpha_composite(cell('crusher/flake.png', 0, 8, 8), (x + 4, 31)); im.alpha_composite(wool, (x, 20))
+    im.alpha_composite(cell('trailgummy/trailgummy-Sheet.png', 1), (48, 24))
+    # la cuerda: del uno al otro por la barriga, colgando un poco
+    for x0, x1, y, sag in ((25, 31, 33, 2),):
+        for x in range(x0, x1 + 1):
+            k = (x - x0) / (x1 - x0); yy = y + round(sag * 4 * k * (1 - k))
+            d.point((x, yy), fill=rgb('#f0c880')); d.point((x, yy + 1), fill=rgb('#8a5a34'))
+    d.line((47, 34, 50, 34), fill=rgb('#f0c880')); d.line((47, 35, 50, 35), fill=rgb('#8a5a34'))
+    return im
+
+
 def shapes():
     out = []
     kx, ky, kr = KNOB
@@ -182,9 +211,11 @@ ORANGE = palette(({'a': rgb('#ffd0a0'), 'A': rgb('#f49048'), 'd': rgb('#b85a28')
 TEAL = palette(({'a': rgb('#a8f4e0'), 'A': rgb('#3cc0a8'), 'd': rgb('#20807c')}, rgb('#12404a')))
 VIOLET = palette(({'a': rgb('#dcc8ff'), 'A': rgb('#a078e4'), 'd': rgb('#6444a4')}, rgb('#2e1c58')))
 MOSS = palette(({'a': rgb('#e4ec94'), 'A': rgb('#a8b844'), 'd': rgb('#6c7c28')}, rgb('#363e12')))
+FROST = palette(({'a': rgb('#ffffff'), 'A': rgb('#c4dcf4'), 'd': rgb('#7c9cc8')}, rgb('#2c3c64')))
+WOOL = palette(({'a': rgb('#ffa49c'), 'A': rgb('#d8444c'), 'd': rgb('#8c2038')}, rgb('#44101f')))
 
 PICS = {'pradera': (meadow, BLUE, ROSE), 'costa': (coast, ORANGE, TEAL), 'jungla': (jungle, VIOLET, MOSS),
-        'fortaleza': (fortress, GOLD, GREEN)}       # isla → su dibujo y el color de sus dos piezas
+        'fortaleza': (fortress, GOLD, GREEN), 'nieve': (mountains, FROST, WOOL)}       # isla → su dibujo y el color de sus dos piezas
 
 
 def main():

@@ -22,7 +22,7 @@
 --   safari_1..4, directo_safari, alreves_safari (la 3, empezando por el final), seguido_safari, lento_jungla
 --   los GEMELOS (Montañas): gemelo_mueve, gemelo_solo, gemelo_espera, gemelo_viudo, gemelo_encima, gemelo_lanza, gemelo_reinicia;
 --   glaciar_1..5, directo_glaciar, seguido_glaciar, lento_glaciar, unica_glaciar (sin cambiar la distancia no se abre), grieta_glaciar;
---   expedicion_1..5, directo_expedicion, prisa_expedicion (la 4, sin las flechas), seguido_expedicion, lento_expedicion
+--   expedicion_1..5, directo_expedicion, prisa_expedicion (la 4, sin las flechas), seguido_expedicion, lento_expedicion; cabina_vieja, vida_teleferico (la salida secreta de 5-2)
 --   techo_entero (un muro agrietado del techo no se atraviesa a saltos) · fondo (el cielo no salta al salir de la última sala)
 --   vida_playa (la vida extra de la Playa de los Rebotes no cambia de número)
 --   cabana, repisa (lo mismo que casita, en la Playa de los Rebotes y en Río Revuelto; de la repisa se sale por su plataforma: repisa_sale)
@@ -3419,6 +3419,65 @@ case('lento_expedicion', function()
     local ok, err = pcall(function() for i = 1, 5 do cases['expedicion_' .. i]() end end)
     slow = nil
     check('lento_expedicion', ok, 'los de la Expedición, a 20 FPS' .. (ok and '' or ': ' .. tostring(err)))
+end)
+-- EL TELEFÉRICO VIEJO (5-2): la cueva de la vida extra, por dentro. A ella se llega desde la otra cabina, cuando está abajo, o dejándose caer pegado
+-- al risco; la cabina vieja baja a la salida secreta, y a quien se cae por el hueco lo vuelve a subir
+case('cabina_vieja', function()
+    local function cabins(es)
+        local old, other
+        for _, e in ipairs(es) do if e.def.name == 'cablecar' then if e.col == 67 then old = e elseif e.col == 98 then other = e end end end
+        return old, other
+    end
+    for _, how in ipairs({ 'andando', 'corriendo', 'pegado a la pared' }) do
+        local n, good, why = 0, 0, ''
+        for _, dt in ipairs(FPS) do slow = dt
+            for i = 0, 9 do
+                local level, es = testLevel('el_teleferico')
+                local _, car = cabins(es)
+                local pa
+                if how:find('pared') then
+                    pa = player(level, cx(72), 7 * T); step(level, es, 0.2)
+                    stub.state.right = true; step(level, es, 1.5, function() return not pa.onGround end); step(level, es, 0.02 * i); stub.state.right, stub.state.left = false, true
+                else
+                    pa = player(level, cx(71), 17 * T); step(level, es, 0.2)
+                    step(level, es, 30, function() return car:cabinPos(1) < cx(78) + 6 end)
+                    local x, y = car:cabinPos(1); local b = pa:getOuterBounds()
+                    pa.x, pa.y = x - 40 - i * 7, pa.y + (y + 100) - (b.y + b.h) - 2; pa.vx, pa.vy = 0, 0; step(level, es, 0.15)
+                    stub.state.left, stub.state.run = true, how == 'corriendo'; step(level, es, 0.05)
+                    stub.state.jump, stub.state.jump_pressed = true, true; step(level, es, DT); stub.state.jump_pressed = false
+                    step(level, es, 0.7, function() return pa.vy > -30 end); stub.state.jump = false; step(level, es, DT)
+                    stub.state.jump, stub.state.jump_pressed = true, true; step(level, es, DT); stub.state.jump_pressed = false
+                end
+                step(level, es, 3, function() return pa.onGround or pa.hp < 3 end); clearInput(); step(level, es, 0.1)
+                n = n + 1
+                if pa.x < 73.2 * T and pa.y > 16 * T and pa.hp == 3 and pa.onGround then good = good + 1 else why = (' (%s, a %d FPS)'):format(at({ x = pa.x, y = pa.y, state = i }), 1 / dt + 0.5) end
+            end
+        end slow = nil
+        check('cabina_vieja', good == n, ('a la cueva, %s: %d de %d%s'):format(how, good, n, why))
+    end
+    for _, dt in ipairs(FPS) do slow = dt
+        local level, es = testLevel('el_teleferico'); local car = cabins(es)
+        put(level, es, 69, 17); local pa = level.players[1]
+        step(level, es, 30, function() return car:cabinPos(1) > cx(67) - 2 end); step(level, es, 0.1)
+        stub.state.left = true; step(level, es, 1.0, function() return pa.x < cx(67) end); clearInput()
+        local rode = step(level, es, 12, function() return pa.y > 22 * T and pa.onGround end); step(level, es, 0.8)
+        if dt < 0.02 then shot(level, es, 'cabina_vieja.png', 55, 30) end
+        stub.state.right = true
+        local out = step(level, es, 4, function() local q = pa:getOuterBounds(); return level:triggerInBox(q.x, q.y, q.w, q.h, 'secret_exit') end); clearInput()
+        local l2, e2 = testLevel('el_teleferico'); local c2 = cabins(e2)
+        local p2 = player(l2, cx(66), 23 * T); step(l2, e2, 0.3)
+        step(l2, e2, 30, function() return c2:cabinPos(1) < cx(63) + 2 end); stub.state.left = true; step(l2, e2, 1.2, function() return p2.x < cx(63.6) end); clearInput()
+        step(l2, e2, 9, function() return p2.y < 17 * T and c2:cabinPos(1) > cx(67) - 2 end); stub.state.right = true; step(l2, e2, 1.2); clearInput()
+        check('cabina_vieja', rode and out and pa.hp == 3 and p2.x > cx(69) and p2.y < 18 * T and p2.hp == 3,
+            ('a %d FPS: baja=%s, salida secreta=%s; del fondo se vuelve a subir: columna %.1f, fila %.1f'):format(1 / dt + 0.5, tostring(rode), tostring(out), p2.x / T + 1, p2.y / T + 1))
+    end slow = nil
+end)
+-- (lo de siempre sigue en su sitio: la partida recuerda las vidas por su posición en la lista, y lo nuevo va al final)
+case('vida_teleferico', function()
+    local lv = json.decode(love.filesystem.read('assets/levels/el_teleferico.json'))
+    local n; for i, e in ipairs(lv.entities) do if e.type == 'extralife' then n = i end end
+    local k = #lv.entities
+    check('vida_teleferico', n == 10 and lv.entities[n].col == 71 and lv.entities[n].row == 17 and lv.entities[k - 1].type == 'cablecar' and lv.entities[k].type == 'hint', ('la vida extra sigue siendo la %s'):format(tostring(n)))
 end)
 
 -- La sala 7 de la Prensa sin la grieta ni el Aplastador de abajo (revisión de la 0.6.71: las dos esquinas a la columna 11, por la izquierda del

@@ -646,6 +646,9 @@ SECRETS = [
     # segundo, en su otra punta
     ('prensa_abandonada', 'fortaleza', (2, 5), [(71.0, 44.9)], (71.2, 46.4), (73.0, 46.4, 3.6, 1.9), 'f'),
     ('linea_de_montaje', 'fortaleza', 'prensa_abandonada', [(72.8, 47.2)], (74.8, 46.6), None, 'f'),
+    # los dos de PUZLE de las Montañas (2026-12-25): de El Teleférico (nodo 2 de 5) a un islote de nieve al sur; el segundo, en su otra punta
+    ('glaciar_gemelos', 'nieve', (2, 5), [(69.9, 18.8)], (68.3, 22.2), (69.7, 22.7, 3.2, 1.6), 'w'),
+    ('expedicion_gummy', 'nieve', 'glaciar_gemelos', [(69.8, 23.3)], (71.4, 22.5), None, 'w'),
     # el GROOVE: del bonus del Final a su islote de arena al noreste del volcán (el de siempre)
     ('isla_del_groove', 'final', 'bonus', [(48.3, 11.4)], (48.6, 8.9), (48.8, 8.1, 3.0, 2.4), 's'),
     # el MEGA MASHUP (el final de verdad): del Groove, por su islote, un poco más al este

@@ -55,6 +55,14 @@
     { "id": "pieza_fortaleza_2", "icon": "assets/images/story/collectibles/pieza_fortaleza_2.png",
       "source": { "level": "linea_de_montaje", "from": "prensa_abandonada" },
       "puzzle": { "world": "fortaleza", "index": 2 },
-      "keys": "story.collect.pieza_fortaleza_2", "kind": "puzzle" }
+      "keys": "story.collect.pieza_fortaleza_2", "kind": "puzzle" },
+    { "id": "pieza_nieve_1", "icon": "assets/images/story/collectibles/pieza_nieve_1.png",
+      "source": { "level": "glaciar_gemelos", "from": "el_teleferico" },
+      "puzzle": { "world": "nieve", "index": 1 },
+      "keys": "story.collect.pieza_nieve_1", "kind": "puzzle" },
+    { "id": "pieza_nieve_2", "icon": "assets/images/story/collectibles/pieza_nieve_2.png",
+      "source": { "level": "expedicion_gummy", "from": "glaciar_gemelos" },
+      "puzzle": { "world": "nieve", "index": 2 },
+      "keys": "story.collect.pieza_nieve_2", "kind": "puzzle" }
   ]
 }

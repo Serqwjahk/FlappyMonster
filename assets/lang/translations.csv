@@ -311,6 +311,16 @@ story.collect.pieza_fortaleza_2.name,Pieza de la línea,Line Piece,
 story.collect.pieza_fortaleza_2.desc,Media escena de la Fortaleza: sale el Gummy del camino.,Half of a Fortress scene. The trail Gummy is in it.,
 story.collect.pieza_fortaleza_2.how,Resolviste las cinco salas de la Línea de Montaje.,You solved the five rooms of the Assembly Line.,
 story.collect.pieza_fortaleza_2.hint,Más allá de la prensa hay una línea de montaje que aún funciona...,"Past the press, an assembly line is still running...",
+story.collect.puzzle.nieve,Los tres en la cuerda,Three on a Rope,"El dibujo de las Montañas: los Aplastadores gemelos y el Gummy del camino, en una cumbre, atados a la misma cuerda"
+story.collect.puzzle.nieve.desc,"Los dos hermanos y el Gummy del camino, en la cumbre y atados a la misma cuerda. Los dos puzles de las Montañas están resueltos.","The two brothers and the trail Gummy, on the summit and tied to the same rope. Both Mountain puzzles are solved.",
+story.collect.pieza_nieve_1.name,Pieza del glaciar,Glacier Piece,
+story.collect.pieza_nieve_1.desc,Media escena de las Montañas: sale un gemelo.,Half of a Mountain scene. One twin is in it.,
+story.collect.pieza_nieve_1.how,Resolviste las cinco salas de El Glaciar de los Gemelos.,"You solved the five rooms of The Twins' Glacier.",
+story.collect.pieza_nieve_1.hint,"En las Montañas, hay un teleférico que nadie usa desde hace años...","In the Mountains, there is a cable car nobody has used in years...",
+story.collect.pieza_nieve_2.name,Pieza de la expedición,Expedition Piece,
+story.collect.pieza_nieve_2.desc,Media escena de las Montañas: sale el Gummy del camino con el otro gemelo.,Half of a Mountain scene. The trail Gummy and the other twin are in it.,
+story.collect.pieza_nieve_2.how,Resolviste las cinco salas de La Expedición del Gummy.,You solved the five rooms of The Gummy's Expedition.,
+story.collect.pieza_nieve_2.hint,"Más allá del glaciar, un Gummy quiere llegar a la cumbre...","Past the glacier, a Gummy wants to reach the summit...",
 story.collect.astilla_crabby.name,Corona de conchas,Shell Crown,
 story.collect.astilla_crabby.desc,Una corona de conchas y coral con una astilla del espejo incrustada. La llevaba el Mega Crabby.,A shell-and-coral crown with a mirror splinter set into it. The Mega Crabby wore it.,
 story.collect.astilla_crabby.how,"Venciste al Mega Crabby en su guarida, a la que llegaste por la salida secreta del Arrecife Globo.","You beat the Mega Crabby in its lair, reached through the secret exit in Puffer Reef.",
@@ -1381,6 +1391,7 @@ tut.seals,"Esta puerta tiene TRES cerrojos. Busca sus tres interruptores: uno en
 tut.treehouse,Alguien se ha hecho una casita allá arriba. En vez de puerta tiene una cerradura…,Somebody built a little house up there. Instead of a door it has a keyhole…,Bosque de los Interruptores (1-3): el cartel de las copas que enseña la casita del árbol (salida secreta)
 tut.hut,El socorrista se ha ido a comer. ¿Quién le pone cerradura a una cabaña sin puerta?,The lifeguard has gone for lunch. Who puts a keyhole on a hut with no door?,Playa de los Rebotes (2-1): el cartel del estanque grande que enseña la cabaña del socorrista (salida secreta)
 tut.ledge,Alguien ha hecho una puerta debajo de este camino. ¿Quién pone una cerradura donde nadie mira?,Somebody made a door under this path. Who puts a keyhole where nobody looks?,Río Revuelto (3-2): el cartel del camino alto que enseña la puerta de la repisa de abajo (salida secreta)
+tut.oldcabin,"Todos los teleféricos de esta montaña salen en el mapa. Bueno, todos menos uno.","Every cable car on this mountain is on the map. Well, all but one.",El Teleférico (5-2): el cartel de lo alto del segundo peñasco que enseña la cueva del teleférico viejo (salida secreta)
 tut.bubbles,¡Burbujas que suben! Métete en ellas y te llevarán hasta arriba… ¡y fuera del agua!,Rising bubbles! Hop in and they'll carry you all the way up… and out of the water!,Playa de los Rebotes (2-1): la poza de la lección de las corrientes de burbujas
 tut.bubbles_down,"¡Ojo con las burbujas oscuras! Te arrastran al fondo. Hacia arriba no hay manera, pero sí puedes escapar por un lado.","Watch out for dark bubbles! They drag you to the bottom. You can't go up through them, but you can slip out sideways.",Jungla Colgante (2-2): el cartel junto a la corriente hacia abajo del cabo
 tut.dig,¡La laguna está seca! La compuerta para llenarla está en la caseta… cerrada con llave. ¿Y la llave? Alguien la enterró en la arena rara. ¡Machácala con un ground pound!,The lagoon has dried up! The sluice that fills it is in the hut… locked. And the key? Someone buried it in the odd-looking sand. Smash it with a ground pound!,"Playa de los Rebotes (2-1): el cartel de la laguna seca, la llave enterrada y la caseta"

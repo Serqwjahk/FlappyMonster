@@ -139,16 +139,16 @@ GLACIER = ('''\
 def glaciar_gemelos():
     P = Drawn('El Glaciar de los Gemelos', "The Twins' Glacier", GLACIER, 'twins', 11, 16, 250, 'montana_2')
     # 1 ─ a la derecha el tuyo, a la izquierda su hermano
-    P.drawn(11, (22, 10), 3, '^', {'A': 'Tt', 'B': 'D'}, back=[(13, 2, 20, 5)])
+    P.drawn(11, (22, 10), 4, '^', {'A': 'Tt', 'B': 'D'}, back=[(13, 2, 20, 5)])
     P.deco('icicle', 14, 7, None); P.deco('snow_rock', 14, 11, None); P.deco('snowy_fir_small', 19, 11, None)
     # 2 ─ el hermano es la piedra de paso
     P.drawn(11, (25, 10), 7, pit=(11, 12, 17, 15))
     P.deco('snowy_pine', 21, 11, None); P.deco('snowy_fir_small', 24, 11, None)
     # 3 ─ primero hacia donde no es: la distancia
-    P.drawn(11, (26, 10), 3, 'v', {'A': 'Tt', 'B': 'D'}, back=[(15, 2, 22, 2), (17, 3, 17, 4)])
+    P.drawn(11, (26, 10), 4, 'v', {'A': 'Tt', 'B': 'D'}, back=[(15, 2, 22, 2), (17, 3, 17, 4)])
     P.deco('icicle', 19, 7, None); P.deco('snowman', 20, 11, None); P.deco('snow_rock', 16, 11, None)
     # 4 ─ cada uno a lo suyo, y a la vez
-    P.drawn(11, (30, 10), 3, '<', {'P': 'Tt', 'B': 'D'})
+    P.drawn(11, (30, 10), 4, '<', {'P': 'Tt', 'B': 'D'})
     P.deco('snow_rock', 24, 11, None); P.deco('snowy_fir_small', 27, 11, None)
     # 5 ─ todo
     P.drawn(11, (35, 10), 4, '<', {'P': 'Tt', 'B': 'D'}, pit=(17, 12, 23, 15))
@@ -228,19 +228,19 @@ EXPEDITION = ('''\
 def expedicion_gummy():
     P = Drawn('La Expedición del Gummy', "The Gummy's Expedition", EXPEDITION, 'expedition', 13, 14, 300, 'montana_1')
     # 1 ─ el hermano, de puente
-    P.drawn(11, (22, 5), 3, wires={'A': 'g', 'o': 'D'})
+    P.drawn(11, (22, 5), 4, wires={'A': 'g', 'o': 'D'})
     P.deco('snow_rock', 21, 11, None); P.deco('icicle', 16, 7, None)
     # 2 ─ su techo: subir el tuyo antes de bajarlo
-    P.drawn(13, (22, 5), 3, wires={'A': 'g', 'o': 'D'})
+    P.drawn(13, (22, 5), 4, wires={'A': 'g', 'o': 'D'})
     P.deco('snowy_fir_small', 21, 13, None); P.deco('icicle', 14, 7, None)
     # 3 ─ tres cosas a la vez
-    P.drawn(11, (24, 5), 3, wires={'A': 'g', 'o': 'D'})
+    P.drawn(11, (24, 5), 4, wires={'A': 'g', 'o': 'D'})
     P.deco('icicle', 17, 7, None); P.deco('snow_rock', 17, 11, None)
     # 4 ─ el mismo puente, dos veces
-    P.drawn(13, (28, 5), 3, wires={'A': 'g', 'B': '{', 'o': 'D'})
+    P.drawn(13, (28, 5), 4, wires={'A': 'g', 'B': '{', 'o': 'D'})
     P.deco('snowman', 12, 13, None); P.deco('icicle', 23, 7, None); P.deco('snowy_fir_small', 18, 13, None)
     # 5 ─ todo
-    P.drawn(13, (30, 5), 3, '<', {'A': 'g', 'P': 'Tt', 'B': '{', 'o': 'D'})
+    P.drawn(13, (30, 5), 4, '<', {'A': 'g', 'P': 'Tt', 'B': '{', 'o': 'D'})
     P.deco('snow_rock', 12, 13, None); P.deco('icicle', 24, 7, None); P.deco('snowy_fir_small', 17, 13, None)
     return P.snowed()
 

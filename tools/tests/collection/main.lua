@@ -206,9 +206,10 @@ function love.update(dt)
         local full = {}
         for _, c in ipairs(Collect.LIST) do if c.kind ~= 'puzzle' then full[c.id] = true end end        -- (una partida de antes, completa)
         local ALL = { 'pieza_pradera_1', 'pieza_pradera_2', 'pieza_costa_1', 'pieza_costa_2', 'pieza_jungla_1', 'pieza_jungla_2',
-                      'pieza_fortaleza_1', 'pieza_fortaleza_2' }
+                      'pieza_fortaleza_1', 'pieza_fortaleza_2', 'pieza_nieve_1', 'pieza_nieve_2' }
         local WANT = { { 'pradera', 'corral_aplastador', 'paseo_gummy' }, { 'costa', 'muelle_aplastador', 'rumbo_gummy' },
-                       { 'jungla', 'ruinas_aplastador', 'safari_gummy' }, { 'fortaleza', 'prensa_abandonada', 'linea_de_montaje' } }
+                       { 'jungla', 'ruinas_aplastador', 'safari_gummy' }, { 'fortaleza', 'prensa_abandonada', 'linea_de_montaje' },
+                       { 'nieve', 'glaciar_gemelos', 'expedicion_gummy' } }
         for i = 1, PZ.n do full[ALL[i]] = true end
         Run.data.collect = full
         st:_setTab('items'); st:_setTab('puzzles')
@@ -240,7 +241,7 @@ function love.update(dt)
         go('puz3')
     elseif step == 'puz3' and t - T > 0.2 then
         PZ.n = PZ.n + 1
-        if PZ.n <= 8 then go('puz'); return end
+        if PZ.n <= 10 then go('puz'); return end
         resize(960, 720); go('puz4')
     elseif step == 'puz4' and t - T > 0.4 then
         local R, inside, n = st:_tabRects(), true, 0
