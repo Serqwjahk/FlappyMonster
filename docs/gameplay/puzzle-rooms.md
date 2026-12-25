@@ -295,4 +295,4 @@ level, as a person plays them; `enlaces`: nothing obeys a source of another room
 - **The background jumped after the last room (the user, 2026-12-25):** "on reaching the end of the level the background glitches and suddenly
   repositions itself". The room camera draws on a canvas larger than the screen and the sky was laid out from the canvas size, so letting go of that
   camera moved it in one frame (12 % of the screen in the Pen). Now it is laid out from what is SEEN (`Sky.view`, set by `RoomView:with`). Test: `fondo`.
-- **The Meadow's two levels, played by the user (2026-12-25): "all good".**
+- **The Meadow's two levels, played by the user (2026-12-25): "all good".** The Coast's two, the same day: "all good".
