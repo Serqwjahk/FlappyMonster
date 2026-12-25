@@ -3,8 +3,8 @@
 **Status: approved by the user (2026-12-24). Step 1 is BUILT (0.6.61: [what it does today](../gameplay/puzzle-rooms.md),
 [its plan](puzzle-rooms-plan.md)) and so are step 2 (0.6.62: [its plan](puzzle-rooms-plan-2.md)) and step 3 (0.6.63: [its
 plan](puzzle-rooms-plan-3.md)), played by the user (2026-12-25: "the levels are quite good"). Step 4, the other islands: its ladder is
-approved (§ 8); the first island, the Meadow, is [built, 0.6.67](puzzle-rooms-meadow.md); the second, the Coast, [built, 0.6.69](puzzle-rooms-coast.md), both played by the user ("all good"); the third, the Jungle,
-[built, 0.6.70](puzzle-rooms-jungle.md).** Chosen by the user: restoring ONLY the room
+approved (§ 8); the first island, the Meadow, is [built, 0.6.67](puzzle-rooms-meadow.md); the second, the Coast, [built, 0.6.69](puzzle-rooms-coast.md), the third, the Jungle,
+[built, 0.6.70](puzzle-rooms-jungle.md), the three played by the user ("all good"); the fourth, the Fortress, is [proposed](puzzle-rooms-fortress.md).** Chosen by the user: restoring ONLY the room
 (approach A, § 3) and a Gummy that WAITS until a button releases it. What the user said is marked "the user"; what is
 marked **(my call)** is a proposal they can change.
 

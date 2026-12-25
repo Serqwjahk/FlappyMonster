@@ -345,4 +345,4 @@ level, as a person plays them; `enlaces`: nothing obeys a source of another room
 - **Room 4 of the Ruins could be left without the launcher (review before 0.6.70):** with the two Crushers placed so that their paths crossed, the first stopped the second for good
   beside the hole, broke the ceiling and vanished: a step up to the exit (about ten deliberate moves). Now the second waits and goes on (`cruce_ruinas`). The same review found
   crabs that walk on walls climbing the grate.
-- **The Meadow's two levels, played by the user (2026-12-25): "all good".** The Coast's two, the same day: "all good".
+- **The Meadow's two levels, played by the user (2026-12-25): "all good".** The Coast's two and the Jungle's two, the same day: "all good".

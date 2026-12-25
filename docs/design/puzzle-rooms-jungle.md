@@ -1,6 +1,6 @@
 # Puzzle rooms, step 4, island 3: the Jungle's two levels (2026-12-25)
 
-**Status: APPROVED by the user on 2026-12-25 and built in 0.6.70** (plan: [puzzle-rooms-plan-6](puzzle-rooms-plan-6.md)). Part of step 4 of [puzzle-rooms](puzzle-rooms.md); the ladder is in its
+**Status: APPROVED by the user on 2026-12-25 and built in 0.6.70**, played by the user the same day ("all good") (plan: [puzzle-rooms-plan-6](puzzle-rooms-plan-6.md)). Part of step 4 of [puzzle-rooms](puzzle-rooms.md); the ladder is in its
 § 8. The pair before it: [the Coast](puzzle-rooms-coast.md). Rules of every object today: [puzzle rooms](../gameplay/puzzle-rooms.md).
 
 ## Why and what
