@@ -57,4 +57,4 @@ theme per island; data (`Worlds.lua`, map, `collectibles.json`), images, texts; 
 
 ### Task 5: docs and release
 
-- [ ] Pages, `docs_reference`, `project_check`, `run.sh all`, one independent review, `version.txt`, push, deploy, hand-off.
+- [x] Pages, `docs_reference`, `project_check`, `run.sh all`, one independent review, `version.txt`, push, deploy, hand-off.
