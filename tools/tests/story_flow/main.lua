@@ -17,7 +17,7 @@
 --  7. borrar la partida (dos pulsaciones) la deja vacía;
 --  8. capturas del mapa y de las partidas a 1280, 960 y 1600 de ancho: <save>/story_*.png
 --  9. los secretos de PUZLE (`secreto_puzle` la Fortaleza, `secreto_puzle_1` la Pradera, `secreto_puzle_2` la Costa, `secreto_puzle_3` la Jungla): un nivel, por su salida secreta, abre el primero, y ese el segundo
---   tools/tests/run.sh story_flow       (ONLY=secreto_puzle: solo eso, ~20 s por isla; ISLA=pradera: solo esa)
+--   tools/tests/run.sh story_flow       (ONLY=secreto_puzle: solo eso, ~20 s por isla; ISLA=pradera: solo esa. ONLY=tiempos: solo lo de antes de empezar, ~5 s)
 io.stdout:setvbuf('no')
 love.filesystem.setSymlinksEnabled(true)
 love.filesystem.load('game_main.lua')()
@@ -62,6 +62,46 @@ function love.load(a)
             ('escribe=%s; principal cortado → copia: vidas %s; los dos rotos → %s, apartado a .damaged=%s'):format(
              tostring(wrote), tostring(fromBak and fromBak.lives), tostring(none), tostring(kept)))
         Save.delete(2); pcall(love.filesystem.remove, 'story2.sav.damaged')
+    end
+    -- TIEMPOS de los niveles ALARGADOS (Save.RETIMED: los dos de la Fortaleza pasan de 5 a 7 salas): una partida de antes
+    -- olvida SOLO su mejor tiempo, una vez; una nueva nace al día (ni pierde sus tiempos ni las vidas ya cogidas de un
+    -- nivel rehecho); el fantasma de antes no vale y lo cambia el primero que llegue; el de otro nivel, sí
+    do
+        local function old()
+            local d = Save.new('normal')
+            d.rebuilt, d.retimed = nil, nil
+            for _, id in ipairs({ 'prensa_abandonada', 'linea_de_montaje', 'cantera_dinamita' }) do
+                d.done[id], d.best[id] = true, { time = 99.5, score = 1200, grade = 'A', rating = 80 }
+            end
+            return d
+        end
+        local function has(d, id) local b = d.best[id]; return b and b.time, b and b.grade == 'A' and b.score == 1200 and b.rating == 80 and d.done[id] end
+        Save.write(2, old())
+        local d = Save.load(2)
+        local p, pk = has(d, 'prensa_abandonada'); local l, lk = has(d, 'linea_de_montaje'); local c, ck = has(d, 'cantera_dinamita')
+        d.best.prensa_abandonada.time = 200
+        Save.write(2, d); d = Save.load(2)
+        local again = d.best.prensa_abandonada.time
+        local n = Save.new('normal')
+        n.best.linea_de_montaje, n.taken.cantera_dinamita = { time = 150 }, { [3] = true }
+        Save.write(2, n); n = Save.load(2)
+        local nt, nl = n.best.linea_de_montaje.time, n.taken.cantera_dinamita and n.taken.cantera_dinamita[3]
+        Save.delete(2)
+        local Ghost, seen = require 'src/story/Ghost', {}
+        love.filesystem.createDirectory('ghosts')
+        for _, id in ipairs({ 'prensa_abandonada', 'cantera_dinamita' }) do
+            love.filesystem.write('ghosts/' .. id .. '.dat', 'return { time = 50.000, step = 0.0500, d = { 1,2,3,1 } }')
+            local path = 'assets/levels/' .. id .. '.json'
+            local before = Ghost.best(path)
+            local rec = Ghost.finish(path, 80, { d = { 5, 6, 3, 1 } })
+            Ghost.forget(path)                                  -- (se relee del disco)
+            seen[#seen + 1] = ('%s/%s/%s'):format(tostring(before), tostring(rec), tostring(Ghost.best(path)))
+            love.filesystem.remove('ghosts/' .. id .. '.dat'); Ghost.forget(path)
+        end
+        check('tiempos', p == nil and l == nil and c == 99.5 and pk and lk and ck and again == 200 and nt == 150 and nl == true
+            and seen[1] == 'nil/true/80' and seen[2] == '50/false/50',
+            ('los dos alargados %s y %s (lo demás sigue: %s), otro nivel %s; el nuevo sigue tras recargar: %s; partida nueva: tiempo %s, vida cogida %s; fantasmas %s y %s'):format(
+             tostring(p), tostring(l), tostring(pk and lk and ck), tostring(c), tostring(again), tostring(nt), tostring(nl), seen[1], seen[2]))
     end
     -- PLACAS de la tarjeta de presentación (docs/design/level-intro-card.md): el número de cada nivel y el aspecto de
     -- cada isla (Worlds.plate / Worlds.introOf)
@@ -193,7 +233,8 @@ function love.update(dt)
         return
     end
 
-    if step == 'start' and t > 0.4 and os.getenv('ONLY') == 'secreto_puzle' then
+    if step == 'start' and t > 0.4 and os.getenv('ONLY') == 'tiempos' then go('end')          -- (lo de antes de empezar, y ya)
+    elseif step == 'start' and t > 0.4 and os.getenv('ONLY') == 'secreto_puzle' then
         CD_DONE = true
         Run.open(1, 'easy'); Run.data.films.intro = true; Run.save()
         go('pz0')

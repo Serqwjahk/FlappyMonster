@@ -8,16 +8,21 @@ local Ghost = {}
 Ghost.STEP = 1 / 20
 local DIR = 'ghosts'
 
-local function file(levelPath) return DIR .. '/' .. (levelPath:match('([^/]+)%.json$') or 'nivel') .. '.dat' end
+local function idOf(levelPath) return levelPath:match('([^/]+)%.json$') or 'nivel' end
+local function file(levelPath) return DIR .. '/' .. idOf(levelPath) .. '.dat' end
+-- La revisión del nivel: un nivel ALARGADO (Save.RETIMED) no compite con el fantasma de cuando era más corto
+local function revOf(levelPath) return require('src/story/Save').RETIMED[idOf(levelPath)] or 1 end
 
 local cache = {}            -- [levelPath] = datos | false (sin fantasma)
 function Ghost.load(levelPath)
     if cache[levelPath] == nil then
         local ok, d = pcall(function() return love.filesystem.load(file(levelPath))() end)
-        cache[levelPath] = (ok and type(d) == 'table' and type(d.d) == 'table' and type(d.time) == 'number') and d or false
+        cache[levelPath] = (ok and type(d) == 'table' and type(d.d) == 'table' and type(d.time) == 'number'
+            and (d.rev or 1) == revOf(levelPath)) and d or false
     end
     return cache[levelPath] or nil
 end
+function Ghost.forget(levelPath) cache[levelPath] = nil end      -- (para releerlo del disco)
 function Ghost.best(levelPath) local d = Ghost.load(levelPath); return d and d.time end
 
 -- Grabar: una muestra cada STEP s
@@ -38,8 +43,8 @@ function Ghost.finish(levelPath, time, rec)
     love.filesystem.createDirectory(DIR)
     local parts = {}
     for i, v in ipairs(rec.d) do parts[i] = tostring(v) end
-    pcall(love.filesystem.write, file(levelPath), string.format('return { time = %.3f, step = %.4f, d = { %s } }\n',
-        time, Ghost.STEP, table.concat(parts, ',')))
+    pcall(love.filesystem.write, file(levelPath), string.format('return { time = %.3f, step = %.4f, rev = %d, d = { %s } }\n',
+        time, Ghost.STEP, revOf(levelPath), table.concat(parts, ',')))
     cache[levelPath] = { time = time, step = Ghost.STEP, d = rec.d }
     return true
 end

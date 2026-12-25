@@ -1632,7 +1632,7 @@ function StoryMapState:_drawHud()
     elseif st == 'locked' then line = L('story.locked_hint')
     elseif st == 'done' then
         local b = Run.data.best[node.id] or {}
-        line = L('story.done_line', { grade = b.grade or '-', score = b.score or 0, time = string.format('%d:%02d', math.floor((b.time or 0) / 60), math.floor((b.time or 0) % 60)) })
+        line = L('story.done_line', { grade = b.grade or '-', score = b.score or 0, time = b.time and string.format('%d:%02d', math.floor(b.time / 60), math.floor(b.time % 60)) or '-:--' })   -- (sin tiempo: Save.RETIMED)
     else line = L(node.boss and 'story.boss_line' or 'story.play_line') end
     love.graphics.setColor(1, 1, 1, 0.85)
     require('src/ui/RichText').printf(line, 100, by + 52, nameW, 'center')

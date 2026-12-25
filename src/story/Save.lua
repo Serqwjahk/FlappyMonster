@@ -45,7 +45,7 @@ Save.UPGRADE = {
 -- Los niveles REHECHOS (rework general, docs/design/level-rework-2026-12.md): [id] = su revisión. Las vidas extra
 -- cogidas se guardan por su POSICIÓN en la lista de entidades del nivel (`taken`); en un nivel rehecho esas posiciones
 -- son otras cosas, así que una partida que tenga apuntada una revisión anterior las olvida UNA vez (`rebuilt`). Rehacer
--- un nivel = una línea aquí (o subir su número si se rehace otra vez). Mejor tiempo y nota se quedan.
+-- un nivel = una línea aquí (o subir su número si se rehace otra vez). Mejor tiempo y nota se quedan (salvo Save.RETIMED).
 Save.REBUILT = {
     pradera_explosiva = 2,          -- (2026-12-16: la pradera bombardeada)
     bosque_interruptores = 2,       -- (2026-12-16: el bosque en tres pisos)
@@ -67,10 +67,23 @@ Save.REBUILT = {
     guarida_cangrejo_rey = 2,       -- (2026-12-19: la cala de los cangrejos antes de la arena)
     gruta_lugubre = 2,              -- (2026-12-19: el puente roto antes de la arena)
 }
+-- Los niveles ALARGADOS: [id] = su revisión. El mejor TIEMPO de cuando eran más cortos no se podría batir nunca, así que
+-- se olvida UNA vez (`retimed`), y su fantasma no vale (src/story/Ghost.lua). La nota, los puntos y lo abierto se quedan.
+Save.RETIMED = {
+    prensa_abandonada = 2,          -- (2026-12-25: de cinco salas a siete)
+    linea_de_montaje = 2,           -- (2026-12-25: de cinco salas a siete)
+}
 function Save.forgetRebuilt(d)
     d.rebuilt = type(d.rebuilt) == 'table' and d.rebuilt or {}
     for id, rev in pairs(Save.REBUILT) do
         if d.rebuilt[id] ~= rev then d.taken[id] = nil; d.rebuilt[id] = rev end
+    end
+    d.retimed = type(d.retimed) == 'table' and d.retimed or {}
+    for id, rev in pairs(Save.RETIMED) do
+        if d.retimed[id] ~= rev then
+            if d.best[id] then d.best[id].time = nil end
+            d.retimed[id] = rev
+        end
     end
 end
 
@@ -83,7 +96,7 @@ local read, write = SaveFile.read, SaveFile.write
 -- Una partida nueva (sin guardar todavía)
 function Save.new(difficulty)
     difficulty = difficulty or 'normal'
-    return { version = Save.VERSION, difficulty = difficulty, world = 1, node = 1,
+    local d = { version = Save.VERSION, difficulty = difficulty, world = 1, node = 1,
              lives = require('src/core/Difficulty').of(difficulty, 'livesStart', 3),     -- (3; Extremo 4; Xtra extremo 6)
              done = {}, best = {}, playTime = 0, gameOvers = 0, points = 0, worldReward = {}, bonus = {},
              open = {},                                        -- (mundos abiertos sin su jefe anterior: Save.migrate)
@@ -92,7 +105,9 @@ function Save.new(difficulty)
              collect = {},                                     -- (COLECCIONABLES: [id] = true | otro estado — src/story/Collect.lua)
              found = {},                                       -- (salidas SECRETAS usadas: [nivel al que llevan] = true)
              taken = {},                                       -- (vidas extra ya cogidas, por nivel: no se repiten)
-             rebuilt = {} }                                    -- (revisión de cada nivel rehecho que ya vio: Save.REBUILT)
+             rebuilt = {}, retimed = {} }                      -- (revisión de cada nivel rehecho / alargado que ya vio)
+    Save.forgetRebuilt(d)                                     -- (nace al día: si no, al recargarla olvidaría lo de su primera sesión)
+    return d
 end
 
 function Save.load(i)
