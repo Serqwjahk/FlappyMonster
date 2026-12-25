@@ -1,7 +1,7 @@
 # Puzzle rooms, step 4, island 1: the Meadow's two levels — Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans
-> to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** two easy secret puzzle levels in world 1, reached from Switch Woods, each giving one half of a picture.
 
@@ -42,9 +42,9 @@ The user asked to go straight from plan to building; run natively, in this sessi
 | 2 | slab row 6, columns 1-16, cracked 11-13; wall column 16, rows 6-11; platforms 11-13 in rows 8 and 10; Activator (4, 9) → Crusher up (7, 11) |
 | 3 | pillar column 7, rows 2-7; stone (9, 9); platforms row 10, columns 3-6 and 17-18, row 8, columns 18-21; Activator (4, 7) → Crusher right (7, 9); column 22 solid except the cracked wall in rows 6-7 |
 
-- [ ] Failing tests: `corral_1..3` (the spec's solution; wall broken, 3 hearts, room 2 with 4, 5 and 6 pushes), `directo_corral`, `seguido_corral`;
+- [x] Failing tests: `corral_1..3` (the spec's solution; wall broken, 3 hearts, room 2 with 4, 5 and 6 pushes), `directo_corral`, `seguido_corral`;
   `level_solve EXPECT=no` whole and per room, `level_solve RAM=1 CRUSHERS=no`.
-- [ ] Generator, level, texts → tests OK; one capture per room looked at; commit.
+- [x] Generator, level, texts → tests OK; one capture per room looked at; commit.
 
 ### Task 2: "El Paseo del Gummy" (`paseo_gummy`, 80 × 13)
 
@@ -56,8 +56,8 @@ The user asked to go straight from plan to building; run natively, in this sessi
 | 2 | (5, 9) → Gummy; pop block (9, 8), trampoline 1.5; step rows 6-8 from column 11; burrow (18, 5) |
 | 3 | (5, 9) → Gummy; pop blocks (9, 8), (16, 8), (24, 8); gap (10-11, 8); spikes (15-20, 5) under stone (row 4); (20, 9) → gate (21, 6-7); step from column 26; burrow (30, 5) |
 
-- [ ] **First, measure the step of room 2** (calculated only): the Gummy lands on it at 60 and at 20 FPS.
-- [ ] Failing tests: `paseo_1..3`, room 3 also with the middle block out (`boom`), then bumped back in (solved); `directo_paseo`, `seguido_paseo`, `lento_paseo`;
+- [x] **First, measure the step of room 2** (calculated only): the Gummy lands on it at 60 and at 20 FPS.
+- [x] Failing tests: `paseo_1..3`, room 3 also with the middle block out (`boom`), then bumped back in (solved); `directo_paseo`, `seguido_paseo`, `lento_paseo`;
   the `level_solve` lines. Generator, level, texts → OK; captures; commit.
 
 ### Task 3: the tree house, the story and the map
@@ -65,18 +65,18 @@ The user asked to go straight from plan to building; run natively, in this sessi
 **Files:** `bosque_interruptores.json`, `Worlds.lua` (`secrets` of `pradera`: first with `from = 'bosque_interruptores', exit = true`; second `after` the first; the
 `MEMBERS` lines go away), `make_overworld.py` → `overworld.json`, `story_flow`, `battery.txt`, text `tut.treehouse`.
 
-- [ ] Failing tests: `level_solve GOAL=secret_exit` for the woods; `story_flow` `secreto_puzle_1`, the same checks as `secreto_puzle` with the Meadow's names.
-- [ ] Cells, sign, data, map → OK; the normal goal of 1-3 and `level_check` as before; the diff of `overworld.json` touches only the Meadow; captures; commit.
+- [x] Failing tests: `level_solve GOAL=secret_exit` for the woods; `story_flow` `secreto_puzle_1`, the same checks as `secreto_puzle` with the Meadow's names.
+- [x] Cells, sign, data, map → OK; the normal goal of 1-3 and `level_check` as before; the diff of `overworld.json` touches only the Meadow; captures; commit.
 
 ### Task 4: the prize
 
 **Files:** `collectibles.json`, `make_puzzles.py` (function `meadow()`; the picture and icons of the Fortress must come out identical), images, texts, `collection`, `story_flow`.
 
-- [ ] Failing tests: `collection` `piezas_puzle` expects two cards, the Meadow first; `story_flow` `piezas_premio` also for the Meadow.
-- [ ] Catalog, images, texts → OK; captures of the tab; commit.
+- [x] Failing tests: `collection` `piezas_puzle` expects two cards, the Meadow first; `story_flow` `piezas_premio` also for the Meadow.
+- [x] Catalog, images, texts → OK; captures of the tab; commit.
 
 ### Task 5: docs and release
 
-- [ ] `puzzle-rooms.md` (the two levels), story-mode (exit, secrets, tab), world-map, generators, tests README, spec status, `docs_reference`, `project_check`.
-- [ ] `run.sh all` → `TODO OK`. One independent review of the whole diff; its important findings fixed, failing test first.
-- [ ] `version.txt`, commit, fetch, push, `tools/deploy_server.sh`; hand-off with what only the user can judge.
+- [x] `puzzle-rooms.md` (the two levels), story-mode (exit, secrets, tab), world-map, generators, tests README, spec status, `docs_reference`, `project_check`.
+- [x] `run.sh all` → `TODO OK`. One independent review of the whole diff; its important findings fixed, failing test first.
+- [x] `version.txt`, commit, fetch, push, `tools/deploy_server.sh`; hand-off with what only the user can judge.

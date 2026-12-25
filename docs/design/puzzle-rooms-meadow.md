@@ -1,6 +1,6 @@
 # Puzzle rooms, step 4, island 1: the Meadow's two levels (2026-12-25)
 
-**Status: approved by the user (2026-12-25); being built ([plan](puzzle-rooms-plan-4.md)).** Part of step 4 of [puzzle-rooms](puzzle-rooms.md); the ladder of all
+**Status: approved by the user (2026-12-25) and built in 0.6.67 ([plan](puzzle-rooms-plan-4.md)); to be played by the user.** Part of step 4 of [puzzle-rooms](puzzle-rooms.md); the ladder of all
 islands is in its § 8. The rules of every object used here: [puzzle rooms today](../gameplay/puzzle-rooms.md).
 
 ## Why and what
@@ -29,8 +29,9 @@ Activators, and one is inside the hollow tree (63, 10): EVERY player passes ther
 - A small **tree house** to the right of the perch that holds the star (78, 6): bark, open on the left, `secret_exit` inside, in plain sight.
 - An **important sign** by the hollow tree's Activator: the camera shows the tree house for a moment. Text idea: "Somebody
   has built a little house up there. It has a keyhole for a door."
-- The user edits this level by hand: only new cells in the empty sky (about columns 82-88, rows 3-7) and the sign. Nothing existing changes.
-- The first level opens through the exit, the second by finishing the first, as in the Fortress. Both on a new islet south of the Meadow.
+- The user edits this level by hand: only new cells in the empty sky and the sign. Nothing existing changes. (Built at columns 82-86,
+  rows 2-5, two rows above the perch: nobody runs into the exit by accident.)
+- The first level opens through the exit, the second by finishing the first, as in the Fortress. Both on a new islet south-east of the Meadow.
 
 ## Level 1: "El Corral del Aplastador" / "The Crusher's Pen" (`corral_aplastador`)
 

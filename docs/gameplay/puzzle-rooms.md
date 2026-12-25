@@ -3,9 +3,9 @@
 Levels made of ROOMS that are solved by placing objects and setting them off. Each room can be put back as it was at the
 start without touching the others. Single player only. Design, with what is still to come (the other islands):
 [puzzle-rooms](../design/puzzle-rooms.md). This page describes what is built (step 1, 0.6.61; step 2, 0.6.62; step 3, the two
-levels of the Fortress, 0.6.63).
+levels of the Fortress, 0.6.63; step 4, island by island: the Meadow, 0.6.67).
 
-In the story: [the two secret levels of the Fortress](#the-levels-of-the-fortress). The test levels, in Free Play:
+In the story, two secret levels per island: [the Meadow](#the-levels-of-the-meadow) and [the Fortress](#the-levels-of-the-fortress). The test levels, in Free Play:
 - "Prueba: el Aplastador" / "Test: the Crusher" (`assets/levels/prueba_aplastador.json`).
 - "Prueba: el Gummy del camino" / "Test: the trail Gummy" (`assets/levels/prueba_gummy_camino.json`, written by
   `tools/levelgen/prueba_gummy_camino.py`).
@@ -122,6 +122,33 @@ travel. The reset only exists in single player. The new types raise
 `Protocol.VERSION` anyway (205 and 206: the type list is shared); on an online client none of these objects decides anything by
 itself (`level.canBreak`).
 
+## The levels of the Meadow
+
+The first puzzles of the story: three rooms each, one new idea per room, daylight, no enemies and no stars; `modes` empty. Both
+are written by `tools/levelgen/puzles_pradera.py <level>`, which OVERWRITES the level: once one is edited by hand, take it out of
+the script. Design and drawings of the rooms: [puzzle-rooms-meadow](../design/puzzle-rooms-meadow.md).
+
+**El Corral del Aplastador / The Crusher's Pen** (`corral_aplastador`, 68 × 13, par time 2:30):
+
+| Room | Idea | Solution |
+|---|---|---|
+| 1 | launch it | hit the Activator |
+| 2 | put it in its place | push it 4 to 6 tiles, under the cracked ceiling, launch it up and climb through the hole |
+| 3 | sideways and up | from the platform push it one tile right, bump it up twice from the floor, launch it |
+
+**El Paseo del Gummy / The Gummy's Stroll** (`paseo_gummy`, 80 × 13, par time 2:30), the Gummy above and the player below:
+
+| Room | Idea | Solution |
+|---|---|---|
+| 1 | clear its way | open the gate, release it |
+| 2 | give it a jump | bump the pop block out, release it |
+| 3 | which ones? | the first and third pop blocks out, the middle one IN (it throws it into the ceiling spikes), the gate open, release it |
+
+**Way in:** the tree house in the canopy of `bosque_interruptores` (1-3), right of the perch with the star, shown by the important
+sign `tut.treehouse` in the hollow tree. Its floor is two rows above the perch, so running off the perch does not end the level by
+accident, and it is a leaf platform, so it does not block the jump over the gap below. That level is edited by hand by the
+user: only empty cells were used. Exact pushes and hits: the tables `CORRAL` and `PASEO` of `tools/tests/puzzle_rules`.
+
 ## The levels of the Fortress
 
 Two optional secret levels ([how they open](../story/story-mode.md#the-secrets-secret-exits-splinters-the-groove-and-the-mashup)),
@@ -179,10 +206,10 @@ wait beside it for something that arrives on its own (a Dispenser was dropped fr
 ## Tests
 
 `tools/tests/run.sh puzzle_rules` (rules, reset, button, pause, the solutions of the test levels and of the ten rooms of the
-Fortress: `prensa_1..5`, `linea_1..5`, each in a new level, and `seguido_prensa`, `seguido_linea`: the five in order in the same
-level, as a person plays them; `enlaces`: nothing obeys a source of another room; ways round: `atajo_prensa`; doing things too early or too late: `directo_*`,
-`lento_linea`) · `editor_open ROOMS=1` · the `level_solve` lines of `tools/tests/battery.txt` (whole levels and room by room) ·
-`story_flow` `secreto_puzle` and `piezas_premio` · `collection` `piezas_puzle`.
+Fortress and the six of the Meadow: `prensa_1..5`, `linea_1..5`, `corral_1..3`, `paseo_1..3`, each in a new level, and `seguido_prensa`, `seguido_linea`, `seguido_corral`, `seguido_paseo`: all in order in the same
+level, as a person plays them; `enlaces`: nothing obeys a source of another room; ways round: `atajo_prensa`, `techo_entero`; doing things too early or too late: `directo_*`,
+`lento_linea`, `lento_paseo`) · `editor_open ROOMS=1` · the `level_solve` lines of `tools/tests/battery.txt` (whole levels and room by room) ·
+`story_flow` `secreto_puzle` and `piezas_premio` (the Fortress; the Meadow's end in `_1`; alone: `ONLY=secreto_puzle ISLA=pradera`) · `collection` `piezas_puzle`.
 
 ## Decisions and history
 
