@@ -1,6 +1,6 @@
 # Puzzle rooms, step 4, island 5: the Mountains' two levels (2026-12-25)
 
-**Status: PROPOSED, waiting for the user's approval. Nothing is built.** Part of step 4 of [puzzle-rooms](puzzle-rooms.md); the ladder is in its § 8. The pair before it:
+**Status: APPROVED by the user on 2026-12-25; being built** (plan: [puzzle-rooms-plan-8](puzzle-rooms-plan-8.md)). Part of step 4 of [puzzle-rooms](puzzle-rooms.md); the ladder is in its § 8. The pair before it:
 [the longer Fortress](puzzle-rooms-fortress.md). Rules of every object today: [puzzle rooms](../gameplay/puzzle-rooms.md).
 
 ## Why and what
