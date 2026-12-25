@@ -20,7 +20,9 @@
 --   los de la Costa: muelle_1..4, directo_muelle, peso_muelle (los atajos), orilla_muelle, agachado_muelle, seguido_muelle; rumbo_1..4, directo_rumbo, seguido_rumbo, lento_costa
 --   lo de la Jungla: golpea (el Aplastador lanzado golpea Activadores), lanzador, reja; ruinas_1..4, directo_ruinas, seguido_ruinas;
 --   safari_1..4, directo_safari, alreves_safari (la 3, empezando por el final), seguido_safari, lento_jungla
---   los GEMELOS (Montañas): gemelo_mueve, gemelo_solo, gemelo_espera, gemelo_viudo, gemelo_encima, gemelo_lanza, gemelo_reinicia
+--   los GEMELOS (Montañas): gemelo_mueve, gemelo_solo, gemelo_espera, gemelo_viudo, gemelo_encima, gemelo_lanza, gemelo_reinicia;
+--   glaciar_1..5, directo_glaciar, seguido_glaciar, lento_glaciar, unica_glaciar (sin cambiar la distancia no se abre), grieta_glaciar;
+--   expedicion_1..5, directo_expedicion, prisa_expedicion (la 4, sin las flechas), seguido_expedicion, lento_expedicion
 --   techo_entero (un muro agrietado del techo no se atraviesa a saltos) · fondo (el cielo no salta al salir de la última sala)
 --   vida_playa (la vida extra de la Playa de los Rebotes no cambia de número)
 --   cabana, repisa (lo mismo que casita, en la Playa de los Rebotes y en Río Revuelto; de la repisa se sale por su plataforma: repisa_sale)
@@ -3150,6 +3152,273 @@ case('gemelo_reinicia', function()
     put(level, es, 6, 13); put(level, es, 4, 13); step(level, es, 3)
     check('gemelo_reinicia', gone and back and again and not b.alive, ('rota la pareja=%s; vuelven los dos=%s, siguen siendo hermanos=%s, y la placa vuelve a valer=%s')
         :format(tostring(gone), tostring(back), tostring(again), tostring(not b.alive)))
+end)
+
+-- ── Los dos niveles de las Montañas: LOS GEMELOS EN SALAS (docs/design/puzzle-rooms-mountains.md) ───────────────────────────────────────────
+-- Los dos de la sala que empieza tras la columna `o`: el que se mueve, colocado en su columna `c`, y su hermano
+local function twins(es, o, c)
+    local a, b
+    for _, e in ipairs(es) do if e.def.name == 'crusher' and e.col > o and e.col <= o + 36 then if e.col == o + c and not a then a = e else b = b or e end end end
+    return a, b
+end
+local function up(level, es, k, r) local r0 = k.cr; return bump(level, es, k.cc, r) and k.cr == r0 - 1 end
+local function is(k, o, c, r) return k.alive and k.cc == o + c and k.cr == r end
+local function at2(k, o) return ('(%d,%d)'):format(k.cc - o, k.cr) end
+local function letGo(level, es, o, S, g, c, r) S.must(bump(level, es, o + c, r), 'soltarlo'); S.must(step(level, es, 1.5, function() return g.state == 'walk' end), 'anda') end
+-- (un salto andando, desde el borde de la casilla)
+local function leap(level, es, a, b)
+    if not put(level, es, a[1], a[2]) then return false end
+    local pa, d = level.players[1], b[1] > a[1] and 1 or -1
+    pa.x = pa.x + d * 26; step(level, es, 0.1)
+    local function steer() local on = (b[1] - 0.5) * T; stub.state.right, stub.state.left = pa.x < on - 10, pa.x > on + 10 end
+    stub.state.jump, stub.state.jump_pressed = true, true; steer(); step(level, es, DT); stub.state.jump_pressed = false
+    step(level, es, 0.7, function() steer(); return pa.vy > -30 end)
+    stub.state.jump = false; step(level, es, DT); stub.state.jump, stub.state.jump_pressed = true, true; step(level, es, DT); stub.state.jump_pressed = false
+    step(level, es, 1.4, function() steer(); return pa.onGround end)
+    clearInput(); step(level, es, 0.3)
+    local q = pa:getOuterBounds()
+    return pa.onGround and math.floor((q.y + q.h - 2) / T) + 1 == b[2] and math.abs(pa.x - cx(b[1])) < T
+end
+-- `launch` = lo que los lanza (columna, fila); `out` = lo que tiene que quedar abierto; `n` = columna y fila del que empujas
+local GLACIAR = {
+    { o = 0, w = 22, launch = { 5, 9 }, out = { 22 }, solve = function(level, es, o, S)
+        local k, b = twins(es, o, 8)
+        S.must(pushTo(level, es, k, o + 7, 11, o + 11), 'empujar tres'); S.must(is(b, o, 16, 5), 'hermano ' .. at2(b, o))
+        S.must(bump(level, es, o + 5, 11), 'Activador')
+    end },
+    { o = 22, w = 26, out = {}, solve = function(level, es, o, S)
+        local k, b = twins(es, o, 5)
+        S.route(level, es, o, { { 3, 11 }, { 3, 9 }, { 4, 7 }, { 5, 6 } }, 'subir')
+        S.must(poundTo(level, es, k, 9), 'bajar dos'); S.must(pushTo(level, es, k, o + 4, 9, o + 7), 'dos a la derecha')
+        S.must(poundTo(level, es, k, 11), 'bajar otras dos'); S.must(pushTo(level, es, k, o + 6, 11, o + 11), 'hasta el borde')
+        S.must(is(b, o, 14, 10), 'hermano ' .. at2(b, o))
+        S.route(level, es, o, { { 10, 11 }, { 11, 10 }, { 14, 9 }, { 18, 11 } }, 'cruzar')
+    end },
+    { o = 48, w = 26, launch = { 5, 9 }, out = { 26 }, solve = function(level, es, o, S)
+        local k, b = twins(es, o, 8)
+        S.must(pushTo(level, es, k, o + 9, 11, o + 6), 'coger distancia'); S.must(is(b, o, 22, 2), 'hermano quieto ' .. at2(b, o))
+        S.must(pushTo(level, es, k, o + 5, 11, o + 11), 'cinco'); S.must(is(b, o, 17, 2), 'hermano ' .. at2(b, o))
+        S.must(bump(level, es, o + 5, 11), 'Activador')
+        S.route(level, es, o, { { 9, 11 }, { 11, 10 }, { 12, 9 }, { 14, 11 } }, 'pasar el muro')
+    end },
+    { o = 74, w = 30, launch = { 12, 11 }, out = { 14, 30 }, jumps = 0.8, solve = function(level, es, o, S)
+        local k, b = twins(es, o, 10)
+        S.route(level, es, o, { { 4, 11 }, { 6, 9 }, { 9, 8 } }, 'subir')
+        S.must(pushTo(level, es, k, o + 11, 8, o + 6), 'cuatro a la izquierda'); S.must(is(b, o, 21, 9), 'hermano ' .. at2(b, o))
+        S.route(level, es, o, { { 8, 8 }, { 6, 7 } }, 'encima'); S.must(poundTo(level, es, k, 9), 'bajar una')
+        S.must(pushTo(level, es, k, o + 7, 9, o + 5), 'una más'); S.must(is(b, o, 22, 10), 'hermano ' .. at2(b, o))
+        for _, r in ipairs({ 11, 11, 9, 9 }) do S.must(up(level, es, k, r), 'subirlo desde ' .. r .. ' ' .. at2(k, o)) end
+        S.must(is(b, o, 22, 10) and is(k, o, 5, 5), 'sitio ' .. at2(k, o) .. at2(b, o))
+        put(level, es, o + 9, 11); S.must(go(level, es, o + 12), 'placa'); step(level, es, 2)
+    end },
+    { o = 104, w = 35, launch = { 31, 7 }, out = { 32, 35 }, solve = function(level, es, o, S)
+        local k, b = twins(es, o, 8)
+        for _, r in ipairs({ 10, 10, 8, 8 }) do S.must(up(level, es, k, r), 'subirlo desde ' .. r .. ' ' .. at2(k, o)) end
+        S.route(level, es, o, { { 6, 11 }, { 6, 8, 'up' }, { 3, 8, true }, { 3, 7 }, { 5, 5 }, { 7, 5, true }, { 8, 3 } }, 'subir')
+        S.must(poundTo(level, es, k, 5), 'bajar una'); S.must(pushTo(level, es, k, o + 7, 5, o + 11), 'tres')
+        S.must(is(b, o, 20, 11), 'hermano ' .. at2(b, o))
+        S.must(leap(level, es, { o + 16, 11 }, { o + 20, 10 }), 'al hermano'); S.must(leap(level, es, { o + 20, 10 }, { o + 22, 8 }), 'a la roca'); S.must(leap(level, es, { o + 23, 8 }, { o + 25, 11 }), 'a la otra orilla')
+        S.route(level, es, o, { { 25, 11 }, { 27, 9 }, { 30, 7 } }, 'a la placa')
+        S.must(go(level, es, o + 31), 'placa'); step(level, es, 2); S.route(level, es, o, { { 30, 7 }, { 28, 9 } }, 'bajar'); go(level, es, o + 26); step(level, es, 0.4)
+    end },
+}
+local function solveTwins(level, es, room, floor)
+    local S = steps()
+    put(level, es, room.o + 3, floor)
+    local g = room.solve(level, es, room.o, S); step(level, es, 1.5)
+    for _, c in ipairs(room.out) do S.must(openAt(level, es, room.o + c, floor) and openAt(level, es, room.o + c, floor - 1), 'abrir la columna ' .. c) end
+    S.must(not g or g.state == 'home', 'el Gummy, en casa')
+    S.must(leave(level, es, room.o + room.w + 1, 8, room.jumps), ('salir andando: se queda en %.1f,%.1f'):format(level.players[1].x / T + 1 - room.o, level.players[1].y / T + 1)); S.must(level.players[1].hp == 3, 'sin un rasguño')
+    return S.ok, 'falla: ' .. tostring(S.why or 'nada')
+end
+local function shutNow(level, es, room, floor)
+    for _, c in ipairs(room.out) do if not openAt(level, es, room.o + c, floor) then return true end end
+    return false
+end
+for i, room in ipairs(GLACIAR) do
+    case('glaciar_' .. i, function()
+        local level, es = testLevel('glaciar_gemelos')
+        put(level, es, room.o + 3, 11)
+        shot(level, es, 'glaciar_' .. i .. '.png', room.o, room.w)
+        local shut = i == 2 or shutNow(level, es, room, 11)
+        local ok, what = solveTwins(level, es, room, 11)
+        check('glaciar_' .. i, shut and ok, what)
+    end)
+end
+-- Lanzarlos sin preparar nada no abre; el reinicio lo arregla
+case('directo_glaciar', function()
+    for i, room in ipairs(GLACIAR) do if room.launch then
+        local level, es = testLevel('glaciar_gemelos')
+        put(level, es, room.o + 3, 11)
+        local c, r = room.o + room.launch[1], room.launch[2]
+        if i == 5 then level:setSource(c, r, true) elseif i == 4 then go(level, es, c) else bump(level, es, c, 11) end
+        step(level, es, 3)
+        local shut = shutNow(level, es, room, 11)
+        Rooms.reset(level, level.rooms[i], es, level.players); step(level, es, 0.5)
+        local ok, what = solveTwins(level, es, room, 11)
+        check('directo_glaciar', shut and ok, ('sala %d: sin preparar no abre=%s; reiniciada, %s'):format(i, tostring(shut), what))
+    end end
+end)
+case('seguido_glaciar', function()
+    local level, es = testLevel('glaciar_gemelos')
+    for i, room in ipairs(GLACIAR) do
+        local ok, what = solveTwins(level, es, room, 11)
+        check('seguido_glaciar', ok, ('sala %d, tras las anteriores: %s'):format(i, what))
+    end
+end)
+case('lento_glaciar', function()
+    slow = 1 / 20
+    local ok, err = pcall(function() for i = 1, 5 do cases['glaciar_' .. i]() end end)
+    slow = nil
+    check('lento_glaciar', ok, 'los del Glaciar, a 20 FPS' .. (ok and '' or ': ' .. tostring(err)))
+end)
+-- La DISTANCIA manda: colocados en todos los sitios sin cambiarla y lanzados (en la 3, los del suelo de este lado del pilar: no hay quien lo suba), solo la sala 1 se abre (y en una sola columna); las demás, nunca
+case('unica_glaciar', function()
+    for i, n in pairs({ [1] = { 8, 11, 18, 5 }, [3] = { 8, 11, 22, 2 }, [4] = { 10, 8, 19, 9 }, [5] = { 8, 8, 23, 10 } }) do
+        local room = GLACIAR[i]
+        local level, es = testLevel('glaciar_gemelos'); put(level, es, room.o + 3, 11); step(level, es, 0.2)
+        local tried, open = 0, {}
+        for c = 2, room.w - 1 do for r = 2, 11 do
+            local c2, r2 = n[1] + n[3] - c, r + n[4] - n[2]
+            if (i ~= 3 or c < 12 and r == 11) and c2 >= 2 and c2 < room.w and r2 >= 2 and r2 <= 11 and level:getDef(room.o + c, r).collision ~= 'solid' and level:getDef(room.o + c2, r2).collision ~= 'solid' then
+                Rooms.reset(level, level.rooms[i], es, level.players); step(level, es, 2 * DT)
+                local a, b = twins(es, room.o, n[1])
+                for _, m in ipairs({ { a, c, r }, { b, c2, r2 } }) do m[1].cc, m[1].cr, m[1].x, m[1].y = room.o + m[2], m[3], cx(room.o + m[2]), cx(m[3]) end
+                step(level, es, 2 * DT)
+                if i <= 1 or i == 3 then level:hitTile(room.o + 5, 9, 'head') else level:setSource(room.o + room.launch[1], room.launch[2], true) end
+                step(level, es, 3); tried = tried + 1
+                if not shutNow(level, es, room, 11) then open[#open + 1] = c .. ',' .. r end
+            end
+        end end
+        local want = true
+        for _, p in ipairs(open) do want = want and i == 1 and p:match('^10,') ~= nil end
+        check('unica_glaciar', tried > 3 and want and (#open > 0) == (i == 1), ('sala %d: %d colocaciones con la distancia de siempre; abren: %s'):format(i, tried, #open == 0 and 'ninguna' or table.concat(open, ' · ')))
+    end
+end)
+-- La grieta de la 2: ni corriendo se salta, y quien se cae sale por donde vino
+case('grieta_glaciar', function()
+    local o, far = 22, 0
+    for _, dt in ipairs(FPS) do slow = dt
+        for i = 0, 7 do
+            local level, es = testLevel('glaciar_gemelos'); put(level, es, o + 4, 11)
+            local pa = level.players[1]
+            stub.state.right, stub.state.run = true, true
+            step(level, es, 3, function() return pa.x > (o + 10) * T - 30 + i * 6 end)
+            stub.state.jump, stub.state.jump_pressed = true, true; step(level, es, DT); stub.state.jump_pressed = false
+            step(level, es, 0.7, function() return pa.vy > -30 end); stub.state.jump = false; step(level, es, DT)
+            stub.state.jump, stub.state.jump_pressed = true, true; step(level, es, DT); stub.state.jump_pressed = false
+            step(level, es, 2.5, function() return pa.onGround end); clearInput()
+            far = math.max(far, pa.x / T + 1 - o)
+        end
+        local level, es = testLevel('glaciar_gemelos'); put(level, es, o + 14, 15)
+        local ok, leg = route(level, es, o, { { 14, 15 }, { 11, 13 }, { 10, 11 } })
+        check('grieta_glaciar', ok, 'del fondo se sale por la izquierda: ' .. tostring(leg or 'sí'))
+        local out = false
+        for _, from in ipairs({ { 17, 15 }, { 16, 15 }, { 11, 13 } }) do out = out or hop(level, es, { o + from[1], from[2] }, { o + 18, 11 }) end
+        check('grieta_glaciar', not out, 'por la derecha no')
+    end slow = nil
+    check('grieta_glaciar', far < 18, ('corriendo se llega, como mucho, a la columna %.1f (la otra orilla, en la 18)'):format(far))
+end)
+
+-- (`free` = la columna desde la que se suelta al Gummy)
+local EXPEDICION = {
+    { o = 0, w = 24, out = { 24 }, free = 18, solve = function(level, es, o, S)
+        local k, b = twins(es, o, 6)
+        local g = placed(es, 'trailgummy', o + 3, 7)
+        S.route(level, es, o, { { 4, 13 }, { 5, 11 } }, 'subir')
+        S.must(pushTo(level, es, k, o + 5, 11, o + 11), 'cinco'); S.must(poundTo(level, es, k, 13), 'bajar dos'); S.must(is(b, o, 13, 8), 'hermano ' .. at2(b, o))
+        letGo(level, es, o, S, g, 18, 13); gone(level, es, g); return g
+    end },
+    { o = 24, w = 24, out = { 24 }, free = 19, solve = function(level, es, o, S)
+        local k, b = twins(es, o, 6)
+        local g = placed(es, 'trailgummy', o + 3, 5)
+        S.must(up(level, es, k, 13) and up(level, es, k, 13), 'subir dos'); S.must(is(b, o, 18, 2), 'hermano ' .. at2(b, o))
+        S.route(level, es, o, { { 9, 13 }, { 8, 11 }, { 4, 9, true } }, 'subir'); S.route(level, es, o, { { 5, 13 }, { 5, 11 }, { 4, 9 }, { 6, 8 } }, 'encima')
+        S.must(poundTo(level, es, k, 11), 'bajar dos'); S.must(pushTo(level, es, k, o + 5, 11, o + 15), 'nueve'); S.must(is(b, o, 9, 4), 'hermano ' .. at2(b, o))
+        S.must(poundTo(level, es, k, 13), 'bajar otras dos'); S.must(is(b, o, 9, 6), 'hermano ' .. at2(b, o))
+        letGo(level, es, o, S, g, 19, 13); gone(level, es, g); return g
+    end },
+    { o = 48, w = 26, out = { 26 }, free = 24, solve = function(level, es, o, S)
+        local k, b = twins(es, o, 5)
+        local g = placed(es, 'trailgummy', o + 3, 7)
+        S.route(level, es, o, { { 4, 13 }, { 4, 11 } }, 'subir')
+        S.must(pushTo(level, es, k, o + 4, 11, o + 7), 'dos'); S.must(poundTo(level, es, k, 12), 'bajar una')
+        S.must(pushTo(level, es, k, o + 6, 12, o + 11), 'cuatro'); S.must(poundTo(level, es, k, 13), 'bajar otra'); S.must(is(b, o, 13, 8), 'hermano ' .. at2(b, o))
+        S.must(pushTo(level, es, k, o + 10, 13, o + 13), 'hasta la placa'); S.must(is(b, o, 13, 8), 'hermano quieto ' .. at2(b, o))
+        letGo(level, es, o, S, g, 24, 13); S.must(go(level, es, o + 20), 'a la otra placa'); gone(level, es, g); return g
+    end },
+    { o = 74, w = 30, out = { 30 }, free = 5, solve = function(level, es, o, S)
+        local k, b = twins(es, o, 15)
+        local g = placed(es, 'trailgummy', o + 3, 5)
+        S.must(pushTo(level, es, k, o + 14, 9, o + 21), 'seis'); S.must(poundTo(level, es, k, 11), 'bajar dos'); S.must(is(b, o, 9, 6), 'hermano ' .. at2(b, o))
+        letGo(level, es, o, S, g, 5, 13)
+        S.must(step(level, es, 9, function() return g.x > cx(o + 13) end), 'pasa el primero')
+        S.must(up(level, es, k, 13) and up(level, es, k, 13), 'subir dos')
+        S.route(level, es, o, { { 23, 13 }, { 24, 11 }, { 22, 9 } }, 'subir')
+        S.must(pushTo(level, es, k, o + 22, 9, o + 10), 'once'); S.must(poundTo(level, es, k, 11), 'bajar dos'); S.must(is(b, o, 20, 6), 'hermano ' .. at2(b, o))
+        step(level, es, 20); S.must(g.state == 'walk', 'sigue marcando el paso')
+        S.must(bump(level, es, o + 27, 13), 'girar la flecha'); gone(level, es, g); return g
+    end },
+    { o = 104, w = 32, out = { 32 }, free = 5, solve = function(level, es, o, S)
+        local k, b = twins(es, o, 14)
+        local g = placed(es, 'trailgummy', o + 3, 5)
+        S.must(pushTo(level, es, k, o + 13, 9, o + 20), 'seis'); S.must(poundTo(level, es, k, 11), 'bajar dos'); S.must(is(b, o, 9, 6), 'hermano ' .. at2(b, o))
+        letGo(level, es, o, S, g, 5, 13)
+        S.must(step(level, es, 9, function() return g.x > cx(o + 14) end), 'pasa el puente')
+        S.must(up(level, es, k, 13) and up(level, es, k, 13) and up(level, es, k, 11), 'subir tres ' .. at2(k, o)); S.must(is(b, o, 9, 4), 'hermano ' .. at2(b, o))
+        S.route(level, es, o, { { 27, 13 }, { 29, 11 } }, 'a la repisa'); S.must(go(level, es, o + 30), 'placa'); step(level, es, 2)
+        gone(level, es, g); return g
+    end },
+}
+for i, room in ipairs(EXPEDICION) do
+    case('expedicion_' .. i, function()
+        local level, es = testLevel('expedicion_gummy')
+        put(level, es, room.o + 3, 13)
+        shot(level, es, 'expedicion_' .. i .. '.png', room.o, room.w)
+        local shut = shutNow(level, es, room, 13)
+        local ok, what = solveTwins(level, es, room, 13)
+        check('expedicion_' .. i, shut and ok, what)
+    end)
+end
+-- Soltarlo sin preparar nada: explota (en la 4 y la 5, en el primer agujero), no se pierde nada, y se resuelve sin reiniciar
+case('directo_expedicion', function()
+    for i, room in ipairs(EXPEDICION) do
+        local level, es = testLevel('expedicion_gummy')
+        put(level, es, room.o + 3, 13)
+        local g = placed(es, 'trailgummy', room.o + 3, (i == 1 or i == 3) and 7 or 5)
+        bump(level, es, room.o + room.free, 13); gone(level, es, g)
+        local lost, shut = g.state == 'boom', shutNow(level, es, room, 13)
+        step(level, es, 1.5)
+        local ok, what = solveTwins(level, es, room, 13)
+        check('directo_expedicion', lost and shut and ok, ('sala %d: sin preparar explota=%s; luego, %s'):format(i, tostring(lost and shut), what))
+    end
+end)
+-- La 4 sin usar las flechas (la de vuelta, girada antes de soltarlo): ni con un jugador que va de un sitio a otro sin andar da tiempo a llevar el puente
+case('prisa_expedicion', function()
+    local o = EXPEDICION[4].o
+    local level, es = testLevel('expedicion_gummy'); put(level, es, o + 3, 13)
+    local k = twins(es, o, 15)
+    local g = placed(es, 'trailgummy', o + 3, 5)
+    pushTo(level, es, k, o + 14, 9, o + 21); poundTo(level, es, k, 11)
+    bump(level, es, o + 27, 13); bump(level, es, o + 5, 13)
+    step(level, es, 9, function() return g.x > cx(o + 10) end)
+    up(level, es, k, 13); up(level, es, k, 13); pushTo(level, es, k, o + 22, 9, o + 10); poundTo(level, es, k, 11)
+    local b = select(2, twins(es, o, 15))
+    check('prisa_expedicion', is(b, o, 20, 6) and g.state ~= 'walk' and g.state ~= 'home' and shutNow(level, es, EXPEDICION[4], 13),
+        ('puesto el segundo puente %s, el Gummy ya se ha perdido: %s'):format(at2(b, o), at(g)))
+end)
+case('seguido_expedicion', function()
+    local level, es = testLevel('expedicion_gummy')
+    for i, room in ipairs(EXPEDICION) do
+        local ok, what = solveTwins(level, es, room, 13)
+        check('seguido_expedicion', ok, ('sala %d, tras las anteriores: %s'):format(i, what))
+    end
+end)
+case('lento_expedicion', function()
+    slow = 1 / 20
+    local ok, err = pcall(function() for i = 1, 5 do cases['expedicion_' .. i]() end end)
+    slow = nil
+    check('lento_expedicion', ok, 'los de la Expedición, a 20 FPS' .. (ok and '' or ': ' .. tostring(err)))
 end)
 
 -- La sala 7 de la Prensa sin la grieta ni el Aplastador de abajo (revisión de la 0.6.71: las dos esquinas a la columna 11, por la izquierda del

@@ -43,15 +43,15 @@ launch needs no code: both obey the same Activator. Levels from a generator on `
 
 ### Task 2: "El Glaciar de los Gemelos" (`glaciar_gemelos`; widths 22, 26, 26, 30, 35)
 
-- [ ] Failing tests: `glaciar_1..5` (real input), `directo_glaciar` (unprepared, reset, solved), `seguido_glaciar`, `lento_glaciar`, `unica_glaciar` (rooms 1, 3, 4 and 5: every
+- [x] Failing tests: `glaciar_1..5` (real input), `directo_glaciar` (unprepared, reset, solved), `seguido_glaciar`, `lento_glaciar`, `unica_glaciar` (rooms 1, 3, 4 and 5: every
       placement of the pair, launched; only those that use the idea open), `grieta_glaciar` (falling in: climb out on the left, never on the right); `level_solve` lines.
-- [ ] `puzles_montana.py`, level, texts → OK; captures looked at; commit.
+- [x] `puzles_montana.py`, level, texts → OK; captures looked at; commit.
 
 ### Task 3: "La Expedición del Gummy" (`expedicion_gummy`; widths 24, 24, 26, 30, 32)
 
-- [ ] Failing tests: `expedicion_1..5`, `directo_expedicion` (released unprepared: it explodes and nothing is lost), `prisa_expedicion` (room 4 without the arrows: too late),
+- [x] Failing tests: `expedicion_1..5`, `directo_expedicion` (released unprepared: it explodes and nothing is lost), `prisa_expedicion` (room 4 without the arrows: too late),
       `seguido_expedicion`, `lento_expedicion`; `level_solve` lines.
-- [ ] Level, texts → OK; captures; commit.
+- [x] Level, texts → OK; captures; commit.
 
 ### Task 4: the old cable car, the story, the map and the prize
 
