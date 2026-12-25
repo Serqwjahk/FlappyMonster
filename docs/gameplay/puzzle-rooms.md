@@ -256,3 +256,7 @@ level, as a person plays them; `enlaces`: nothing obeys a source of another room
   wall, which pushed them out on top. Now a platform does not pick anybody up where the head does not fit (`headFits`, `PlayerCollision.lua`).
 - **The tree house first opened on the left (review before 0.6.67):** a double jump from the star perch, holding right, ended the level by
   accident (75 of 612 jumps in `casita`). Turned round: 0 of 612. A secret exit must not lie on the way forward.
+- **The background jumped after the last room (the user, 2026-12-25):** "on reaching the end of the level the background glitches and suddenly
+  repositions itself". The room camera draws on a canvas larger than the screen and the sky was laid out from the canvas size, so letting go of that
+  camera moved it in one frame (12 % of the screen in the Pen). Now it is laid out from what is SEEN (`Sky.view`, set by `RoomView:with`). Test: `fondo`.
+- **The Meadow's two levels, played by the user (2026-12-25): "all good".**

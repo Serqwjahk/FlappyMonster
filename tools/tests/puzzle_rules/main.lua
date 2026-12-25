@@ -17,7 +17,7 @@
 --   seguido_prensa y seguido_linea (las cinco salas en orden en el MISMO nivel) y enlaces (nada obedece a la fuente de otra sala)
 --   linea_1..5, directo_linea y lento_linea (a 20 FPS): lo mismo en Línea de Montaje, y que sin el último paso el Gummy explota
 --   los de la Pradera: corral_1..3, directo_corral, seguido_corral; paseo_1..3, directo_paseo, seguido_paseo, lento_paseo
---   techo_entero (un muro agrietado del techo no se atraviesa a saltos)
+--   techo_entero (un muro agrietado del techo no se atraviesa a saltos) · fondo (el cielo no salta al salir de la última sala)
 --   casita (la salida secreta del Bosque de los Interruptores: quien sigue hacia la derecha por las copas, saltando como sea, no la toca)
 --   tools/tests/run.sh puzzle_rules     (CASE=nombre[,otro]: solo esos; SHOT=1 guarda capturas en <save>/)
 io.stdout:setvbuf('no')
@@ -2403,6 +2403,37 @@ realCase('camara', function()
             for _ = 1, 90 do s2:update(DT) end
             shotState(s2, 'puzzle_camara_' .. i .. '.png')
         end
+    end
+end)
+
+-- EL FONDO no salta al salir de la última sala (el usuario, 2026-12-25: «al llegar al final del nivel el fondo se buggea y se recoloca
+-- rápidamente de la nada»): con el encuadre ya en el de siempre, la imagen es la misma la dibuje la cámara de la sala o la otra
+realCase('fondo', function()
+    for _, id in ipairs({ 'corral_aplastador', 'linea_de_montaje' }) do
+        local st = play(json.decode(love.filesystem.read('assets/levels/' .. id .. '.json')))
+        local last = st.level.rooms[#st.level.rooms]
+        st.level.clouds = false                                             -- (van con el reloj)
+        st.player.x = (last.col + last.w + 1) * T
+        for _ = 1, 90 do st:update(DT) end
+        if SHOT then                                                        -- (la salida, fotograma a fotograma)
+            st.player.x = (last.col + last.w - 3) * T; st.camSnap = true; st:update(DT)
+            st.player.x = (last.col + last.w + 1) * T
+            for i = 0, 40 do st:update(DT); if i % 8 == 0 then shotState(st, ('puzzle_fondo_%s_%02d.png'):format(id, i)) end end
+        end
+        local v = st.roomView
+        local off = not v:active()
+        local a = screen(st)
+        v.on = true
+        local b = screen(st)
+        v.on = false
+        local n, total, mx = 0, 0, 0
+        for y = 0, a:getHeight() - 1, 4 do for x = 0, a:getWidth() - 1, 4 do
+            local r1, g1, b1 = a:getPixel(x, y); local r2, g2, b2 = b:getPixel(x, y)
+            total = total + 1
+            local d = math.max(math.abs(r1 - r2), math.abs(g1 - g2), math.abs(b1 - b2)); mx = math.max(mx, d)
+            if d > 0.02 then n = n + 1 end
+        end end
+        check('fondo', off and n < total * 0.005, ('%s: al soltar la cámara de la sala cambia el %.1f %% de la pantalla'):format(id, n / total * 100))
     end
 end)
 

@@ -19,6 +19,8 @@
 -- (tools/art/world/make_sky.py). Un bioma nuevo = sus PNG + una entrada en BIOMES.
 --   Sky.render(level, camX, camY)   (antes que el nivel, en lugar del fondo; el editor
 --   también lo dibuja bajo el mapa, con WINDOW_W/H = la zona visible)
+--   Sky.view = { x, y, w, h }   lo que se ve del lienzo, si es mayor que la pantalla (src/ui/RoomView.lua): el fondo se coloca en
+--   ESE rectángulo, no en el lienzo entero (nil = todo el lienzo)
 local Clip = require 'src/ui/Clip'
 
 local Sky = {}
@@ -316,7 +318,7 @@ local function groundRest(p, h) return LY.restY + (LY.surfY - LY.camY - LY.restY
 local function groundDeep(p, h) return math.max(LY.d0 + 40, LY.H + (LY.levelBottom - LY.camY - LY.H) * pv(p) - h) end
 local function topDeep(p) return LY.d0 + LY.BLEND * 0.5 end
 
-function Sky.render(level, camX, camY)
+local function draw(level, camX, camY)
     Sky.punched = false
     local biome, time = Sky.biomeOf(level), Sky.timeOf(level)
     local tint = biome.tints and biome.tints[time.id] or time.tint
@@ -451,6 +453,21 @@ function Sky.render(level, camX, camY)
         end
     end
     love.graphics.setColor(1, 1, 1, 1)
+end
+
+-- El fondo se coloca según el tamaño de lo que se ve (sol, degradado, capas, nubes). En una sala de puzle el lienzo es mayor que lo
+-- visible: colocado en el lienzo entero, al soltar la cámara de la sala saltaba de sitio (el usuario, 2026-12-25)
+function Sky.render(level, camX, camY)
+    local v = Sky.view
+    if not v then return draw(level, camX, camY) end
+    local w, h = WINDOW_W, WINDOW_H
+    WINDOW_W, WINDOW_H = v.w, v.h
+    love.graphics.push()
+    love.graphics.translate(v.x, v.y)
+    local ok, err = pcall(draw, level, camX + v.x, camY + v.y)
+    love.graphics.pop()
+    WINDOW_W, WINDOW_H = w, h
+    if not ok then error(err, 0) end
 end
 
 return Sky

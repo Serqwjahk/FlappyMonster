@@ -16,6 +16,7 @@
 --   v:push() … v:pop()    a su sitio y tamaño en la pantalla; v:drawBars() = lo de fuera, tapado
 --   v:point(wx, wy)       dónde queda en la pantalla un punto del mundo; v:rect() → x0, y0, x1, y1 que se ven
 local Rooms = require 'src/world/systems/Rooms'
+local Sky = require 'src/fx/Sky'
 
 local RoomView = {}
 RoomView.__index = RoomView
@@ -129,11 +130,24 @@ function RoomView:canvas()
     return shared
 end
 
+-- (lo que se ve del lienzo con esta escala, centrado: ahí se coloca el fondo — Sky.view —. A ×1, justo la pantalla, y así al
+--  soltar la cámara de la sala no se mueve nada; a otra escala, 1 px de sobra a cada lado por el redondeo)
+function RoomView:visible()
+    local k = self:scale()
+    local function len(n) return math.abs(k - 1) < 1e-6 and n or math.ceil(n / k) + 2 end
+    local v = self.view or {}
+    self.view = v
+    v.w, v.h = len(WINDOW_W), len(WINDOW_H)
+    v.x, v.y = math.floor(self.W / 2) - math.floor(v.w / 2), math.floor(self.H / 2) - math.floor(v.h / 2)
+    return v
+end
+
 function RoomView:with(fn, ...)
-    local w, h = WINDOW_W, WINDOW_H
+    local w, h, before = WINDOW_W, WINDOW_H, Sky.view
+    Sky.view = self:visible()
     WINDOW_W, WINDOW_H = self.W, self.H
     local ok, a, b = pcall(fn, ...)
-    WINDOW_W, WINDOW_H = w, h
+    WINDOW_W, WINDOW_H, Sky.view = w, h, before
     if not ok then error(a, 0) end
     return a, b
 end
