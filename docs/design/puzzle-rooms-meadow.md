@@ -1,6 +1,6 @@
 # Puzzle rooms, step 4, island 1: the Meadow's two levels (2026-12-25)
 
-**Status: design to be approved by the user; nothing built.** Part of step 4 of [puzzle-rooms](puzzle-rooms.md); the ladder of all
+**Status: approved by the user (2026-12-25); being built ([plan](puzzle-rooms-plan-4.md)).** Part of step 4 of [puzzle-rooms](puzzle-rooms.md); the ladder of all
 islands is in its § 8. The rules of every object used here: [puzzle rooms today](../gameplay/puzzle-rooms.md).
 
 ## Why and what
