@@ -218,3 +218,5 @@ level, as a person plays them; `enlaces`: nothing obeys a source of another room
   hold a plate. Crossing the edge, in the hands, thrown or pushed, it breaks and comes back at its place, the same as outside
   the level (hook `onLeaveRoom`, called by `Rooms.step`; only the boxes have it: a bomb or a key could need it one day).
 - **The prize (the user, 2026-12-24):** puzzle pieces, one per level, that make a picture in the Collection.
+- **The two Fortress levels, played by the user (2026-12-25): "quite good".** They stay on island 4 and will be made longer with the new objects;
+  the Meadow gets an easier pair of its own ([design](../design/puzzle-rooms-meadow.md)).

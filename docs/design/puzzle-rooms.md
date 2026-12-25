@@ -2,7 +2,8 @@
 
 **Status: approved by the user (2026-12-24). Step 1 is BUILT (0.6.61: [what it does today](../gameplay/puzzle-rooms.md),
 [its plan](puzzle-rooms-plan.md)) and so are step 2 (0.6.62: [its plan](puzzle-rooms-plan-2.md)) and step 3 (0.6.63: [its
-plan](puzzle-rooms-plan-3.md)), to be played by the user; step 4 is not started.** Chosen by the user: restoring ONLY the room
+plan](puzzle-rooms-plan-3.md)), played by the user (2026-12-25: "the levels are quite good"). Step 4, the other islands: its ladder is
+approved (§ 8); the first island, the Meadow, is [being designed](puzzle-rooms-meadow.md).** Chosen by the user: restoring ONLY the room
 (approach A, § 3) and a Gummy that WAITS until a button releases it. What the user said is marked "the user"; what is
 marked **(my call)** is a proposal they can change.
 
@@ -180,10 +181,14 @@ columns, so everything can be planned without moving the camera.
 **Links:** today `Level:signal` only understands ON/OFF tiles. It must also accept a plate or a burrow as the source, and
 so must the links of ON/OFF Blocks. The editor deletes links whose source is not an Activator: it has to accept these too.
 
-**Proposed in chat, not confirmed by the user, not in steps 1-3:** corner block (turns a launched Crusher 90°), twin
-Crushers (pushing one makes the other do the mirrored move), grate (lets objects through but not the player, or the
-reverse), magnet (pulls a Crusher off a wall). To be picked after playing the first two levels, when it is known what
-the puzzles lack.
+**Extra objects, all four wanted by the user (2026-12-25); each is built with its island (§ 8):**
+- **Corner block:** pushed tile by tile like a Crusher (the user: place them so that a launched Crusher turns at every corner and reaches its
+  goal, "after having built the path"). It turns a launched Crusher 90°. **(my call)** its back is a wall, and a closed loop stops the
+  Crusher instead of running for ever.
+- **Twin Crushers:** pushing one makes the other do the mirrored move (the user: to reach things that are normally impossible). **(my call)** if
+  one is blocked the other still moves, so the distance between them is part of the puzzle.
+- **Grate:** lets objects through but not the player, or the reverse.
+- **Magnet:** pulls a Crusher off a wall.
 
 ## 8. The secret levels
 
@@ -194,6 +199,21 @@ the puzzles lack.
 - **Shape:** 3 to 5 rooms. The first teaches the idea without danger, the next ones combine it, and the last asks for
   everything. One level of each pair is centred on the Crusher and the other on the Gummy.
 - **First island: the Fortress (my call)**, because belts, dispensers and Freezers belong there.
+- **The ladder (approved by the user, 2026-12-25): difficulty climbs and every island brings something new.** In story order, one island at a time:
+
+| Island | New for the player | Rooms per level |
+|---|---|---|
+| 1 Meadow | Crusher, Activator, cracked wall · Gummy, pop block | 3 |
+| 2 Coast | plates and boxes as weights · arrows | 4 |
+| 3 Jungle | two Crushers in one room, **grate** · retractable spikes | 4 |
+| 4 Fortress | **corner block**, belts: new rooms added to today's five | 6-7 |
+| 5 Mountains | **twin Crushers** | 5 |
+| 6 Frozen Coast | **magnet** | 5 |
+| 7 Caves | Echo Bell | 5-6 |
+| 8 Starway | gravity zones, beep blocks | 6 |
+| 9 Final | everything mixed | 6-7 |
+
+- The two Fortress levels STAY on island 4 and are made longer when its turn comes; the Line is edited by hand by the user: only add rooms.
 - **What they give (the user, 2026-12-24):** a puzzle piece each (§ 11).
 - The menu's demo bot must not pick them: it cannot solve them.
 
@@ -204,9 +224,9 @@ the puzzles lack.
 | 1 — **built, 0.6.61** | Rooms, reset, Crusher, cracked wall in 4 directions | a test level with 3 Crusher rooms |
 | 2 — **built, 0.6.62** | Waiting Gummy, burrows, plate, pop block, arrow, spikes | a test level with 3 Gummy rooms |
 | 3 — **built, 0.6.63** | The two Fortress levels, on the map, with secret exit and prize | playable in the story |
-| 4 | Extra objects chosen by the user, and the other 8 islands, one at a time | the rest |
+| 4 — **Meadow being designed** | The other 8 islands in order (the ladder of § 8), each with its new object; the Fortress pair extended on its turn | the rest |
 
-Each step ends with the user playing it. Step 4 does not start until step 3 is approved.
+Each step ends with the user playing it. Step 3 was approved on 2026-12-25.
 
 ## 10. For whoever builds it
 
