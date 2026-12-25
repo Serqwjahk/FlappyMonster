@@ -3,7 +3,7 @@
 Levels made of ROOMS that are solved by placing objects and setting them off. Each room can be put back as it was at the
 start without touching the others. Single player only. Design, with what is still to come (the other islands):
 [puzzle-rooms](../design/puzzle-rooms.md). This page describes what is built (step 1, 0.6.61; step 2, 0.6.62; step 3, the two
-levels of the Fortress, 0.6.63; step 4, island by island: the Meadow, 0.6.67; the Coast, 0.6.69; the Jungle, 0.6.70).
+levels of the Fortress, 0.6.63; step 4, island by island: the Meadow, 0.6.67; the Coast, 0.6.69; the Jungle, 0.6.70; the longer Fortress, 0.6.71).
 
 In the story, two secret levels per island: [the Meadow](#the-levels-of-the-meadow), [the Coast](#the-levels-of-the-coast), [the Jungle](#the-levels-of-the-jungle) and [the Fortress](#the-levels-of-the-fortress). The test levels, in Free Play:
 - "Prueba: el Aplastador" / "Test: the Crusher" (`assets/levels/prueba_aplastador.json`).
@@ -15,7 +15,8 @@ In the story, two secret levels per island: [the Meadow](#the-levels-of-the-mead
 | File | Role |
 |---|---|
 | `src/world/systems/Rooms.lua` | the rooms: data, who is in which, what they were like at the start, the reset. No drawing, no sound |
-| `src/world/entities/types/mechanisms/crusher.lua` | the Crusher (`crusher`, "Aplastador") |
+| `src/world/entities/base/CellBlock.lua` | what "moved tile by tile" means (bumped, pounded, pushed; `cellFree`, `tryMove`): the base of the Crusher and of the corner block (0.6.71) |
+| `src/world/entities/types/mechanisms/crusher.lua` · `corner.lua` | the Crusher (`crusher`, "Aplastador") · the corner block that turns it (`corner`, "Bloque esquina", 0.6.71) |
 | `src/world/entities/types/mechanisms/trailgummy.lua` · `burrow.lua` | the trail Gummy (`trailgummy`, "Gummy del camino") and the burrow it must reach (`burrow`, "Madriguera final") |
 | `src/world/entities/types/mechanisms/plate.lua` · `popblock.lua` · `turnarrow.lua` · `types/traps/popspikes.lua` | the pressure plate, the pop block, the arrow, the retractable spikes |
 | `src/world/entities/types/mechanisms/launcher.lua` · `grate.lua` | the launcher block and the grate (0.6.70) |
@@ -29,6 +30,7 @@ In the story, two secret levels per island: [the Meadow](#the-levels-of-the-mead
 | `tools/art/world/make_crusher.py` · `tools/sounds/crusher.py` | art (Crusher, button, transition) and sounds |
 | `tools/art/world/make_trailgummy.py` · `tools/sounds/trailgummy.py` | art and sounds of the Gummy and its objects |
 | `tools/art/world/make_jungle_puzzle.py` | art of the launcher and the grate (the launcher's sound is in `crusher.py`) |
+| `tools/art/world/make_corner.py` | art of the corner block (its sound, `cornerTurn`, is in `crusher.py`) |
 
 ## Rooms
 
@@ -85,6 +87,19 @@ A one-tile cube with no physics (no gravity, wind or belts). Always exactly on a
   it, it waits until the Crusher moves away (`Level:boxTaken`).
 - States: `rest` → `slide` → `rest`; `rest` → `angry` → `charge` → `settle` → `rest`, or `charge` → `burst` (gone until the reset). Props: `dir`, `id` (links, tool Conectar).
 
+## The corner block (0.6.71, the user's idea)
+
+A riveted box with two open mouths, moved exactly like a Crusher (both extend `base/CellBlock.lua`). A charging Crusher that goes in through one mouth
+comes out through the other and goes on: you build its road first and launch it afterwards.
+
+- **Its shape** is the prop `open`: `up-right` (default), `up-left`, `down-left`, `down-right`. It never turns round: the question is always where to put it.
+- **Its closed sides are a wall** to the Crusher. If the cell after the way out is solid, the Crusher stops BEFORE going in; if it closes while the
+  Crusher is inside, it waits there and goes on when it opens. Something breakable or a cracked wall at the way out counts as open (`givesToRam`).
+- With a Crusher inside, it cannot be moved (`canMove`). Two Crushers for the same corner take turns.
+- **The Crusher's arrow does not change** (`run` is where it goes now, `dir` its own): launched again, it leaves in its own direction. In a closed loop of
+  corners it stops when it comes back to one it has already used (`seen`).
+- Nobody else goes in: to players, boxes and Gummies it is a solid cube. Outside a room the editor warns, as with the Crusher.
+
 ## The trail Gummy and its burrow
 
 It waits at the mouth of its burrow. The player prepares the path and then releases it with an Activator. It is not an enemy:
@@ -133,7 +148,7 @@ Both work in any level and online: the launch is an ordinary `'launch'` of `inte
 
 A level with rooms is never offered online, whatever its `modes` say (`LevelCatalog.info`): the gates and the reset do not
 travel. The reset only exists in single player. The new types raise
-`Protocol.VERSION` anyway (205, 206 and 207: the type list is shared); on an online client none of these objects decides anything by
+`Protocol.VERSION` anyway (205 to 208: the type list is shared); on an online client none of these objects decides anything by
 itself (`level.canBreak`).
 
 ## The levels of the Meadow
@@ -167,11 +182,12 @@ user: only empty cells were used. Exact pushes and hits: the tables `CORRAL` and
 ## The levels of the Fortress
 
 Two optional secret levels ([how they open](../story/story-mode.md#the-secrets-secret-exits-splinters-the-groove-and-the-mashup)),
-five rooms each, both at `time` `dusk` like Cantera Dinamita. The Press is written by `tools/levelgen/prensa_abandonada.py`, which
-OVERWRITES the level: once it is edited by hand its generator must not run again. The Line is edited by hand by the user
-(2026-12-24), so its generator was deleted. No enemies and no stars; `modes` is empty (not offered online).
+seven rooms each (five until 0.6.71), both at `time` `dusk` like Cantera Dinamita. The Line's first five rooms are edited by hand by the user (2026-12-24),
+so the generators of both levels were deleted. Rooms 6 and 7 are ADDED by `tools/levelgen/puzles_fortaleza.py <level>`, which reads the level as it is and
+writes only after room 5; it refuses to run twice (`--otra-vez` throws the two rooms away and writes them again: not once they are edited by hand). No
+enemies and no stars; `modes` is empty (not offered online). Drawings of the new rooms: [puzzle-rooms-fortress](../design/puzzle-rooms-fortress.md).
 
-**La Prensa Abandonada / The Abandoned Press** (`prensa_abandonada`, 128 × 13, par time 5:00), for the Crusher:
+**La Prensa Abandonada / The Abandoned Press** (`prensa_abandonada`, 182 × 13, par time 7:00), for the Crusher:
 
 | Room | Idea | Solution |
 |---|---|---|
@@ -180,8 +196,10 @@ OVERWRITES the level: once it is edited by hand its generator must not run again
 | 3 | the launch carries the weight | there is no ledge to push it along: pound it down to the floor and launch it over the lava; it stops against the step, on the plate |
 | 4 | one opens the way for the other | pound the first one down in line with the exit; push the second one under the cracked ceiling and launch it up; upstairs is the Activator of the first |
 | 5 | one Activator, two Crushers | push the upper one over its cracked floor; the first hit opens the hole and carries the lower one to the end; go down, pound it in line with the exit, hit again |
+| 6 | it only knows how to fall | push the corner block off the platform until it hangs under the Crusher, pound it down three rows, launch: it falls, turns and breaks the wall |
+| 7 | the whole road | the lower Crusher under the crack, the lower corner under it too in another column, the upper corner over that column and bumped up one row; one hit launches both |
 
-**Línea de Montaje / Assembly Line** (`linea_de_montaje`, 138 × 15, par time 5:30), for the trail Gummy (it walks above, the
+**Línea de Montaje / Assembly Line** (`linea_de_montaje`, 204 × 15, par time 7:30), for the trail Gummy (it walks above, the
 player works below):
 
 | Room | Idea | Solution |
@@ -191,6 +209,8 @@ player works below):
 | 3 | the Crusher as a bridge | push it along the drop-through platforms, drop into the pit and bump it up into the gap of the floor (the last bump, from the platforms) |
 | 4 | walk with it | hide the spikes in turns from the plates below, jumping over the trap plate in the middle |
 | 5 | everything together | bridge, belt, pop block, arrow back along the upper floor and spikes |
+| 6 | the belt does your job | leave the box at the start of the belt, release, run over the duct to the last plate: the box hides each pair of spikes as the Gummy arrives |
+| 7 | the brake | release it; it opens your door and marches on the spot against a belt; box on the long belt, trampoline out, and `B` turns both belts |
 
 Exact pushes and hits: the tables `PRENSA` and `LINEA` of `tools/tests/puzzle_rules`.
 
@@ -202,12 +222,21 @@ jump); a small box breaks when it falls more than about 2 tiles; `crackwall` is 
 Crusher needs a floor at most one row below (the last bump failed at 20 FPS from two): the user covered the pits with platforms; a room whose exit is a `hold` door must not let the player
 wait beside it for something that arrives on its own (a Dispenser was dropped from room 3 of the Press for that).
 
+**Rules rooms 6 and 7 taught** (0.6.71):
+- What a belt carries has to be measured with the box fully at rest before the hit, not only right after the preparation: a pair of spikes had 0.05 s to
+  spare (`margen_linea` asks for 0.2 s before and after, at 60 and 20 FPS).
+- A pound needs a jump, so it needs headroom: a platform above a block stops you from pounding it further down.
+- An Activator on the way up is hit by accident while climbing: keep it off the route.
+
+**Records:** the best time and the Free Play ghost of the five-room levels are forgotten once (`Save.RETIMED`, [save-data](../architecture/save-data.md)): a
+seven-room run could never beat them. Grade, points, piece and progress stay.
+
 ## How to make a puzzle level
 
 1. Editor → Mecanismos → **Sala de puzle**: drag (a click = one screen). Drag the arrow to move its entry.
 2. Put a **Botón de reinicio** inside, next to the entry, and the Crushers with their Activators (tool Conectar).
    A Crusher WITHOUT an Activator still needs its own `id`: without one it obeys number 1. The editor numbers them; a generator
-   must do it itself (`loose` in the Press's).
+   must do it itself (`Puzzle.ident` in `tools/levelgen/puzles_lib.py`).
 3. Cracked walls with "Se rompe con" = Embestida, `rows` × `cols` tiles.
 4. Look at Avisos: overlapping rooms, a bad entry, a room without a button, a Crusher or a button outside every room, a
    connection from one room to another (also an ON/OFF block left unlinked, which obeys the nearest Activator), a boss or
@@ -256,8 +285,8 @@ already taken by their position in that list (`vida_playa`). The second level op
 
 ## The levels of the Jungle
 
-Four rooms each: one thing sets off another. No enemies, no stars; `modes` empty. Written by `tools/levelgen/puzles_jungla.py <level>`, which OVERWRITES
-the level, like the Coast's. Drawings of the rooms: [puzzle-rooms-jungle](../design/puzzle-rooms-jungle.md).
+Four rooms each: one thing sets off another. No enemies, no stars; `modes` empty. The Safari is written by `tools/levelgen/puzles_jungla.py safari_gummy`, which
+OVERWRITES the level, like the Coast's. The Ruins are edited by hand by the user (2026-12-25), so they were taken out of the script. Drawings of the rooms: [puzzle-rooms-jungle](../design/puzzle-rooms-jungle.md).
 
 **Las Ruinas del Aplastador / The Crusher's Ruins** (`ruinas_aplastador`, 114 × 26, par time 3:20). Rooms 1 to 3 are nine rows lower than room 4: you climb
 out of them on the launcher.
@@ -266,7 +295,7 @@ out of them on the launcher.
 |---|---|---|
 | 1 | it hits too | pound the Crusher down twice, launch it: it hits the Activator you cannot reach |
 | 2 | one launches the other | move the second over the crack and out of the first one's row; one hit does both |
-| 3 | the launcher | bump the Crusher up twice, launch it, stand on the stone face before it hits the far Activator |
+| 3 | the launcher | bump the Crusher up twice, launch it, stand on the stone face before it hits the far Activator (a second launcher with its own Activator, the user's, 0.6.71) |
 | 4 | everything | the first Crusher under the cracked ceiling, the second bumped up twice; one hit opens the ceiling and fires the launcher |
 
 **El Safari del Gummy / The Gummy's Safari** (`safari_gummy`, 127 × 13, par time 3:20):
@@ -289,11 +318,11 @@ by hand by the user: only empty cells were used, and the sign goes LAST in `enti
 
 ## Tests
 
-`tools/tests/run.sh puzzle_rules` (rules, reset, button, pause, the solutions of the test levels and of the ten rooms of the
-Fortress, the six of the Meadow, the eight of the Coast and the eight of the Jungle: `prensa_1..5`, `linea_1..5`, `corral_1..3`, `paseo_1..3`, `muelle_1..4`, `rumbo_1..4`, `ruinas_1..4`, `safari_1..4`, each in a new level, and `seguido_prensa`, `seguido_linea`, `seguido_corral`, `seguido_paseo`, `seguido_muelle`, `seguido_rumbo`, `seguido_ruinas`, `seguido_safari`: all in order in the same
-level, as a person plays them; `enlaces`: nothing obeys a source of another room; ways round: `atajo_prensa`, `techo_entero`, `peso_muelle`, `peldano_ruinas`, `cruce_ruinas`; crouched under the gate: `agachado_muelle`; out of the water: `orilla_muelle`; the tree house, the hut and the ledge: `casita`, `cabana`, `repisa`, `repisa_sale`; the Jungle's objects: `golpea`, `lanzador`, `reja`; doing things too early or too late: `directo_*`,
-`alreves_safari`, `lento_linea`, `lento_paseo`, `lento_costa`, `lento_jungla`). The whole suite takes minutes: in five parts at once, `run.sh batch "puzzle_rules PART=1/5" … "puzzle_rules PART=5/5"` · `editor_open ROOMS=1` · the `level_solve` lines of `tools/tests/battery.txt` (whole levels and room by room) ·
-`story_flow` `secreto_puzle` and `piezas_premio` (the Fortress; the Meadow's end in `_1`, the Coast's in `_2`, the Jungle's in `_3`; alone: `ONLY=secreto_puzle ISLA=pradera`) · `collection` `piezas_puzle`.
+`tools/tests/run.sh puzzle_rules` (rules, reset, button, pause, the solutions of the test levels and of the fourteen rooms of the
+Fortress, the six of the Meadow, the eight of the Coast and the eight of the Jungle: `prensa_1..7`, `linea_1..7`, `corral_1..3`, `paseo_1..3`, `muelle_1..4`, `rumbo_1..4`, `ruinas_1..4`, `safari_1..4`, each in a new level, and `seguido_prensa`, `seguido_linea`, `seguido_corral`, `seguido_paseo`, `seguido_muelle`, `seguido_rumbo`, `seguido_ruinas`, `seguido_safari`: all in order in the same
+level, as a person plays them; `enlaces`: nothing obeys a source of another room; ways round: `atajo_prensa`, `techo_entero`, `peso_muelle`, `peldano_ruinas`, `cruce_ruinas`; crouched under the gate: `agachado_muelle`; out of the water: `orilla_muelle`; the tree house, the hut and the ledge: `casita`, `cabana`, `repisa`, `repisa_sale`; the Jungle's objects: `golpea`, `lanzador`, `reja`; the corner block: `esq_giros`, `esq_pared`, `esq_corro`, `esq_mover`, `esq_espera`, `esq_dos`; the Fortress's new rooms: `margen_linea` (spare time of the spikes), `reintento_linea` (again without the reset), `tunel_linea` and `hueco_linea` (no way round); doing things too early or too late: `directo_*`,
+`alreves_safari`, `lento_prensa`, `lento_linea`, `lento_paseo`, `lento_costa`, `lento_jungla`). The whole suite takes minutes: in five parts at once, `run.sh batch "puzzle_rules PART=1/5" … "puzzle_rules PART=5/5"` · `editor_open ROOMS=1` · the `level_solve` lines of `tools/tests/battery.txt` (whole levels and room by room) ·
+`story_flow` `secreto_puzle` and `piezas_premio` (the Fortress; `tiempos`: the forgotten times and ghosts, alone with `ONLY=tiempos`; the Meadow's end in `_1`, the Coast's in `_2`, the Jungle's in `_3`; alone: `ONLY=secreto_puzle ISLA=pradera`) · `collection` `piezas_puzle`.
 
 ## Decisions and history
 
@@ -346,3 +375,7 @@ level, as a person plays them; `enlaces`: nothing obeys a source of another room
   beside the hole, broke the ceiling and vanished: a step up to the exit (about ten deliberate moves). Now the second waits and goes on (`cruce_ruinas`). The same review found
   crabs that walk on walls climbing the grate.
 - **The Meadow's two levels, played by the user (2026-12-25): "all good".** The Coast's two and the Jungle's two, the same day: "all good".
+- **The corner block and the longer Fortress (the user, 2026-12-25):** place corners so that a launched Crusher turns at each one and reaches its goal, after
+  building the path. New rooms only at the end: nothing already played moves. The user approved the design and forgetting the two best times.
+- **To be judged by the user** (0.6.71, nobody has played it yet): whether Press 7 is a good last room or too many steps, whether it is clear that the box
+  waits on the belt, the Gummy marching on the spot, the look of the corner block and its sound (not listened to).

@@ -233,6 +233,12 @@ Harness `mechanics`: `muro_embestida` (the rule), `templo_muros` (both walls of 
 launched by its Activator, and the post that puts its room back. Rules, states and how to build a level with them:
 [puzzle-rooms](../gameplay/puzzle-rooms.md).
 
+## Corner block (0.6.71)
+
+`corner` ("Bloque esquina", Mecanismos): moved tile by tile like the Crusher, it turns the one that charges into one of its two mouths (prop `open`). Rules:
+[puzzle-rooms](../gameplay/puzzle-rooms.md#the-corner-block-0671-the-users-idea). Generic parts added to the base: `base/CellBlock.lua` (a cube moved tile by
+tile: extend it and override `canMove` for another one) and the cracked wall's `givesToRam()` (it will break if rammed from here).
+
 ## Trail Gummy, burrow, plate, pop block, arrow, retractable spikes (0.6.62)
 
 `trailgummy`, `burrow`, `plate`, `popblock`, `turnarrow` (Mecanismos) and `popspikes` (traps): a Gummy that waits to be released

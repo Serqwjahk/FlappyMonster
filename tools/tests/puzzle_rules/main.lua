@@ -14,7 +14,7 @@
 --   los NIVELES SECRETOS de la Fortaleza: prensa_1..5 (la solución de cada sala, con los saltos que pide), directo_prensa (sin preparar
 --   no se abre; reinicio; y se resuelve) y atajo_prensa (la puerta de una placa no se cruza sin el peso)
 --   no_sale y no_sale_linea (una caja no sale de su sala)
---   seguido_prensa y seguido_linea (las cinco salas en orden en el MISMO nivel) y enlaces (nada obedece a la fuente de otra sala)
+--   seguido_prensa y seguido_linea (las siete salas en orden en el MISMO nivel) y enlaces (nada obedece a la fuente de otra sala)
 --   linea_1..5, directo_linea y lento_linea (a 20 FPS): lo mismo en Línea de Montaje, y que sin el último paso el Gummy explota
 --   los de la Pradera: corral_1..3, directo_corral, seguido_corral; paseo_1..3, directo_paseo, seguido_paseo, lento_paseo
 --   los de la Costa: muelle_1..4, directo_muelle, peso_muelle (los atajos), orilla_muelle, agachado_muelle, seguido_muelle; rumbo_1..4, directo_rumbo, seguido_rumbo, lento_costa
@@ -1766,6 +1766,24 @@ local PRENSA = {
         S.must(poundTo(level, es, k3, 9), 'bajar el otro')
         S.must(bump(level, es, o + 5, 11), 'el Activador otra vez')
     end },
+    -- (6 y 7: el Bloque esquina. `how` = otra manera: las de `good` valen, con las de `bad` la salida no se abre)
+    { o = 120, w = 24, sw = { { 4, 11 } }, bad = { 8, 9, 11 }, solve = function(level, es, o, S, how)
+        local c = placed(es, 'corner', o + 10, 7)
+        S.route(level, es, o, { { 8, 11 }, { 7, 9 }, { 9, 7 } }, 'subir a la plataforma')
+        S.must(pushTo(level, es, c, o + 9, 7, o + 13), 'empujar la esquina hasta debajo del Aplastador')
+        S.must(poundTo(level, es, c, tonumber(how) or 10), 'bajarla')
+        S.must(bump(level, es, o + 4, 11), 'el Activador')
+    end },
+    { o = 144, w = 30, sw = { { 4, 11 } }, good = { 'a la 22' }, bad = { 'en la misma columna', 'sin subirla' }, solve = function(level, es, o, S, how)
+        local c1, c2, k2 = placed(es, 'corner', o + 15, 4), placed(es, 'corner', o + 15, 9), placed(es, 'crusher', o + 11, 11)
+        S.must(pushTo(level, es, k2, o + 10, 11, o + (how == 'a la 22' and 22 or how == 'en la misma columna' and 21 or 20)), 'el de abajo, bajo la grieta')
+        S.route(level, es, o, { { 11, 11 }, { 13, 9 } }, 'a la plataforma de abajo')
+        S.must(pushTo(level, es, c2, o + 14, 9, o + 21), 'la esquina de abajo')
+        S.route(level, es, o, { { 5, 11 }, { 6, 9 }, { 8, 9, true }, { 10, 7 }, { 12, 6 }, { 14, 4 } }, 'subir')
+        S.must(pushTo(level, es, c1, o + 14, 4, o + 21), 'la esquina de arriba')
+        if how ~= 'sin subirla' then S.must(bump(level, es, o + 21, 6) and c1.cr == 3, 'subirla una') end
+        S.must(bump(level, es, o + 4, 11), 'el Activador')
+    end },
 }
 -- (la salida es una puerta o un muro agrietado, que no es un cuerpo: su estado)
 local function exitOpen(level, es, room)
@@ -1790,6 +1808,11 @@ for i, room in ipairs(PRENSA) do
         shot(level, es, 'prensa_' .. i .. '.png', room.o, room.w)
         local ok, what = solveIt(level, es, room)
         check('prensa_' .. i, ok, what)
+        for good, list in pairs({ [true] = room.good or {}, [false] = room.bad or {} }) do for _, how in ipairs(list) do
+            local l2, e2 = testLevel('prensa_abandonada')
+            local open, what2 = solveIt(l2, e2, room, how)
+            check('prensa_' .. i, open == good and what2:find('falla: nada', 1, true) ~= nil, ('%s (%s): %s'):format(tostring(how), good and 'también vale' or 'no vale', what2))
+        end end
     end)
 end
 case('directo_prensa', function()
@@ -1829,6 +1852,35 @@ local function bridge(level, es, o, S, from, col)
     S.must(bump(level, es, o + col, 13) and bump(level, es, o + col, 13), 'los dos cabezazos desde el fondo')
     S.must(bump(level, es, o + col, 11), 'el último, desde las plataformas')
     S.must(k.cc == o + col and k.cr == 8, 'tapa el hueco')
+end
+-- Coge la caja desde la columna `from`, salta con ella y la deja en el suelo de la columna `to`
+local function boxOver(level, es, box, from, to)
+    if not put(level, es, from, 11) then return false end
+    local pa = level.players[1]
+    Carry.pickUp(pa, box); step(level, es, 0.2)
+    if pa.carrying ~= box then return false end
+    stub.state.right, stub.state.jump, stub.state.jump_pressed = true, true, true
+    step(level, es, DT); stub.state.jump_pressed = false
+    step(level, es, 3, function() return pa.x >= cx(to) end)
+    clearInput(); step(level, es, 0.6)
+    stub.state.crouch, stub.state.grab, stub.state.grab_pressed = true, true, true      -- (agachado, se deja en el suelo)
+    step(level, es, DT * 2); clearInput(); step(level, es, 1.5)
+    return pa.carrying == nil and box.state ~= 'broken'
+end
+-- Desde donde esté, andando hasta `from` y de ahí corriendo y a saltos hasta la columna `to`
+local function dash(level, es, from, to)
+    local pa, t = level.players[1], 0
+    if not walkTo(level, es, cx(from)) then return false end
+    stub.state.right, stub.state.run = true, true
+    local ok = step(level, es, 9, function()
+        t = t + (slow or DT)
+        local j = t % 1.3
+        stub.state.jump_pressed = j < 0.02 or j > 0.5 and j < 0.52
+        stub.state.jump = j < 0.45 or j > 0.5 and j < 0.9
+        return pa.x >= cx(to) - 6
+    end)
+    clearInput()
+    return ok
 end
 local LINEA = {
     { o = 0, w = 24, goal = { 21, 7 }, r = 5, solve = function(level, es, o, S)
@@ -1873,17 +1925,36 @@ local LINEA = {
         S.must(bump(level, es, o + 4, 11), 'soltarlo')
         if not lazy then S.must(put(level, es, o + 19, 11), 'ir a la placa') end
     end },
+    -- (6 y 7: las cintas. `gr` = la fila del Gummy; `lazies` = lo que se deja sin hacer: explota)
+    { o = 132, w = 30, gr = 5, goal = { 27, 5 }, r = 5, lazies = { 'sin la caja', 'sin pisar la placa' }, solve = function(level, es, o, S, lazy)
+        if lazy ~= 'sin la caja' then S.must(boxOver(level, es, placed(es, 'smallbox', o + 8, 11), o + 7, o + 10), 'dejar la caja en la cinta') end
+        S.must(bump(level, es, o + 5, 11), 'soltarlo')
+        if not lazy then S.must(dash(level, es, o + 8, o + 27), 'llegar corriendo a la placa de la reja') end
+        if lazy == 'sin la caja' then S.must(put(level, es, o + 27, 11), 'la placa') end
+    end },
+    { o = 162, w = 36, gr = 5, goal = { 33, 5 }, r = 5, lazies = { 'sin la caja', 'sin el muelle' }, solve = function(level, es, o, S, lazy)
+        local g = placed(es, 'trailgummy', o + 3, 5)
+        S.must(not openAt(level, es, o + 11, 11), 'la puerta de en medio, cerrada')
+        S.must(bump(level, es, o + 5, 11), 'soltarlo'); step(level, es, 4)
+        S.must(openAt(level, es, o + 11, 11), 'el Gummy abre la puerta')
+        if lazy ~= 'sin la caja' then S.must(boxOver(level, es, placed(es, 'smallbox', o + 13, 11), o + 12, o + 15), 'dejar la caja en la cinta') end
+        if lazy ~= 'sin el muelle' then S.must(bump(level, es, o + 20, 9), 'el Bloque sorpresa') end
+        local x0, x1 = math.huge, 0
+        step(level, es, 5, function() x0, x1 = math.min(x0, g.x), math.max(x1, g.x) end)
+        S.must(g.state == 'walk' and x1 - x0 < T / 2, 'marca el paso sobre la cinta')
+        S.must(bump(level, es, o + 32, 11), 'el Activador de las cintas')
+    end },
 }
 local function runLine(level, es, room, lazy)
     local S = steps()
     put(level, es, room.o + 3, 11)
     local shut = not openAt(level, es, room.o + room.w, 11)
     room.solve(level, es, room.o, S, lazy)
-    local last, done, open, w = runTrail(level, es, { gummy = { room.o + (room.g or 3), 7 }, goal = { room.o + room.goal[1], room.goal[2] }, door = room.o + room.w })
+    local last, done, open, w = runTrail(level, es, { gummy = { room.o + (room.g or 3), room.gr or 7 }, goal = { room.o + room.goal[1], room.goal[2] }, door = room.o + room.w })
     local pa = level.players[1]
     return shut and S.ok and last == 'home' and done and open and not pa.dying and pa.hp == 3, last, done, open,
            ('falla: %s; %s (columna de la sala %.1f), salida %s'):format(tostring(S.why or 'nada'), w,
-           placed(es, 'trailgummy', room.o + (room.g or 3), 7).x / T + 1 - room.o, open and 'abierta' or 'cerrada')
+           placed(es, 'trailgummy', room.o + (room.g or 3), room.gr or 7).x / T + 1 - room.o, open and 'abierta' or 'cerrada')
 end
 for i, room in ipairs(LINEA) do
     case('linea_' .. i, function()
@@ -1897,6 +1968,11 @@ for i, room in ipairs(LINEA) do
             local _, last, done, open, what2 = runLine(l2, e2, room, true)
             check('linea_' .. i, last == 'boom' and not done and not open,
                   ({ [2] = 'sin la caja', [4] = 'pisando la placa de en medio', [5] = 'sin nadie en la placa' })[i] .. ', explota: ' .. what2)
+        end
+        for _, how in ipairs(room.lazies or {}) do
+            local l2, e2 = testLevel('linea_de_montaje')
+            local _, last, done, open, what2 = runLine(l2, e2, room, how)
+            check('linea_' .. i, last == 'boom' and not done and not open and what2:find('falla: nada', 1, true) ~= nil, how .. ', explota: ' .. what2)
         end
         if i == 2 then                                    -- (y haber ido a mirar la salida, pisando las dos placas, no deja las rejas abiertas)
             local l2, e2 = testLevel('linea_de_montaje')
@@ -1923,7 +1999,7 @@ case('directo_linea', function()
         put(level, es, room.o + 3, 11)
         bump(level, es, room.o + room.r, 11)
         put(level, es, room.o + 3, 11)
-        local _, done, open, w = runTrail(level, es, { gummy = { room.o + 3, 7 }, goal = { room.o + room.goal[1], room.goal[2] }, door = room.o + room.w })
+        local _, done, open, w = runTrail(level, es, { gummy = { room.o + 3, room.gr or 7 }, goal = { room.o + room.goal[1], room.goal[2] }, door = room.o + room.w })
         Rooms.reset(level, level.rooms[i], es, level.players)
         step(level, es, 0.5)
         local ok, _, _, _, what = runLine(level, es, room)
@@ -1932,9 +2008,9 @@ case('directo_linea', function()
 end)
 case('lento_linea', function()
     slow = 1 / 20
-    local ok, err = pcall(function() cases.linea_2(); cases.linea_3(); cases.linea_4(); cases.linea_5() end)
+    local ok, err = pcall(function() cases.linea_2(); cases.linea_3(); cases.linea_4(); cases.linea_5(); cases.linea_6(); cases.linea_7() end)
     slow = nil
-    check('lento_linea', ok, 'las salas 2 a 5, a 20 FPS' .. (ok and '' or ': ' .. tostring(err)))
+    check('lento_linea', ok, 'las salas 2 a 7, a 20 FPS' .. (ok and '' or ': ' .. tostring(err)))
 end)
 
 -- La puerta de una placa `hold` no se cruza sin el peso: pisarla, y correr (con saltos y sin ellos)
@@ -2205,7 +2281,7 @@ case('directo_paseo', function()
         local level, es = testLevel('paseo_gummy')
         put(level, es, room.o + 3, 11)
         bump(level, es, room.o + room.r, 11)
-        local last, done, open, w = runTrail(level, es, { gummy = { room.o + 3, 7 }, goal = { room.o + room.goal[1], room.goal[2] }, door = room.o + room.w })
+        local last, done, open, w = runTrail(level, es, { gummy = { room.o + 3, room.gr or 7 }, goal = { room.o + room.goal[1], room.goal[2] }, door = room.o + room.w })
         local ok, _, _, _, what = runLine(level, es, room)                     -- (sin restaurar: un fallo solo cuesta el paseo)
         check('directo_paseo', last ~= 'home' and not done and not open and ok, ('sala %d: sin preparar, %s; luego, %s'):format(i, w, what))
     end
@@ -2445,7 +2521,7 @@ case('directo_rumbo', function()
         local level, es = testLevel('rumbo_gummy')
         put(level, es, room.o + 3, 11)
         bump(level, es, room.o + room.r, 11)
-        local sol = { gummy = { room.o + (room.g or 3), 7 }, goal = { room.o + room.goal[1], room.goal[2] }, door = room.o + room.w }
+        local sol = { gummy = { room.o + (room.g or 3), room.gr or 7 }, goal = { room.o + room.goal[1], room.goal[2] }, door = room.o + room.w }
         if i == 2 then                                                       -- (la 2 no explota: va y viene hasta que se gira la flecha)
             local boom = step(level, es, 25, function() return placed(es, 'trailgummy', sol.gummy[1], 7).state ~= 'walk' end)
             local S = steps(); turnLater(level, es, room.o, S, 16, 22)
@@ -3061,6 +3137,107 @@ case('esq_dos', function()
         send(level, es, 5, dt)
         check('esq_dos', es[1].cr == 19 and es[2].cr == 18 and es[2].cc == 10, ('en fila, a %d FPS: bajan los dos %s %s'):format(1 / dt + 0.5, where(es[1]), where(es[2])))
     end
+end)
+
+-- ── Las salas 6 y 7 de los dos niveles (sus soluciones: PRENSA y LINEA) ──
+case('lento_prensa', function()
+    slow = 1 / 20
+    local ok, err = pcall(function() cases.prensa_6(); cases.prensa_7() end)
+    slow = nil
+    check('lento_prensa', ok, 'las salas 6 y 7, a 20 FPS' .. (ok and '' or ': ' .. tostring(err)))
+end)
+-- Volver a intentarlo sin reiniciar la sala: la caja vuelve sola con otro golpe del Activador de su cinta
+case('reintento_linea', function()
+    local function ends(level, es, g)
+        step(level, es, 25, function() return g.state == 'boom' or g.state == 'home' end)
+        local how = g.state
+        step(level, es, 2)
+        return how
+    end
+    local function col(e, o) return e.x / T + 0.5 - o end
+    local rm, level, es = LINEA[6], testLevel('linea_de_montaje')
+    local o, box, g = rm.o, placed(es, 'smallbox', rm.o + 8, 11), placed(es, 'trailgummy', rm.o + 3, 5)
+    put(level, es, o + 3, 11); rm.solve(level, es, o, steps(), 'sin pisar la placa')
+    local a, b1 = ends(level, es, g), nil
+    b1 = col(box, o)
+    bump(level, es, o + 5, 11); local b = ends(level, es, g); step(level, es, 5)
+    local b2 = col(box, o)
+    bump(level, es, o + 5, 11); local ran = dash(level, es, o + 8, o + 27)
+    local c = ends(level, es, g)
+    check('reintento_linea', a == 'boom' and b1 > 19 and b == 'boom' and b2 < 11 and ran and c == 'home',
+          ('sala 6: %s (la caja, en la %.1f); otro golpe la devuelve a la %.1f; el siguiente, %s'):format(a, b1, b2, c))
+    rm, level, es = LINEA[7], testLevel('linea_de_montaje')
+    o, box, g = rm.o, placed(es, 'smallbox', rm.o + 13, 11), placed(es, 'trailgummy', rm.o + 3, 5)
+    put(level, es, o + 3, 11); rm.solve(level, es, o, steps(), 'sin el muelle')
+    a = ends(level, es, g); b1 = col(box, o)
+    bump(level, es, o + 32, 11); bump(level, es, o + 20, 9); step(level, es, 14); b2 = col(box, o)
+    bump(level, es, o + 5, 11); step(level, es, 8)
+    local x = col(g, o)
+    bump(level, es, o + 32, 11); c = ends(level, es, g)
+    check('reintento_linea', a == 'boom' and b1 > 19 and b2 < 16 and math.abs(x - 11.5) < 1.5 and c == 'home',
+          ('sala 7: %s (la caja, en la %.1f); el Activador la devuelve a la %.1f y frena al siguiente en la %.1f; %s'):format(a, b1, b2, x, c))
+end)
+-- Los túneles de las cintas: el jugador, de pie, agachado o a saltos, no pasa de la Reja de paso (sería el peso de las placas)
+case('tunel_linea', function()
+    for _, q in ipairs({ { 6, 10, 12, 5 }, { 7, 15, 17, 32 } }) do
+        local rm, far = LINEA[q[1]], 0
+        for _, how in ipairs({ 'andando', 'agachado', 'corriendo a saltos', 'agachado a saltos' }) do
+            local level, es = testLevel('linea_de_montaje')
+            put(level, es, rm.o + q[2], 11)
+            level:hitTile(rm.o + q[4], 9, 'head')                                 -- (con la cinta hacia dentro)
+            local pa, n = level.players[1], 0
+            stub.state.right, stub.state.crouch, stub.state.run = true, how:find('agachado', 1, true) ~= nil, how:find('corriendo', 1, true) ~= nil
+            step(level, es, 5, function()
+                n = n + 1
+                if pa.y > 10 * T then far = math.max(far, pa.x) end               -- (por abajo: por encima del túnel sí se pasa)
+                if how:find('saltos', 1, true) then stub.state.jump_pressed = n % 9 == 0; stub.state.jump = n % 9 < 4 end
+            end)
+            clearInput()
+        end
+        check('tunel_linea', far > 0 and far < (rm.o + q[3] - 1) * T, ('sala %d: por abajo llega a la columna %.1f (la reja, en la %d)'):format(q[1], far / T + 0.5 - rm.o, q[3]))
+    end
+end)
+-- Sala 7: por el hueco del suelo de arriba cabe el jugador. Ni sale por ahí ni se queda encerrado
+case('hueco_linea', function()
+    local rm, level, es = LINEA[7], testLevel('linea_de_montaje')
+    local o = rm.o
+    local up = hop(level, es, { o + 21, 9 }, { o + 23, 5 }, true)
+    local pa = level.players[1]
+    if not up then up = put(level, es, o + 23, 5) end                            -- (aunque no se llegue saltando)
+    stub.state.right = true; step(level, es, 6, function() return pa.dying or pa.hp < 3 end); clearInput()
+    local east = pa.x / T + 0.5 - o
+    put(level, es, o + 23, 5); stub.state.left = true
+    local down = step(level, es, 4, function() return pa.y > 7 * T end)
+    clearInput(); step(level, es, 1)
+    check('hueco_linea', up and east < 36 and down == true and not openAt(level, es, o + 36, 11), ('arriba llega a la columna %.1f y vuelve a caer por el hueco: %s'):format(east, tostring(down)))
+end)
+-- Cuánto antes de que llegue el Gummy están metidos los pinchos, y cuánto después de pasar siguen sin hacer daño
+case('margen_linea', function()
+    for _, dt in ipairs(FPS) do
+        slow = dt
+        for _, q in ipairs({ { 6, { 14, 21 } }, { 7, { 29 } } }) do
+            local rm, level, es = LINEA[q[1]], testLevel('linea_de_montaje')
+            put(level, es, rm.o + 3, 11)
+            local g, t, M, real = placed(es, 'trailgummy', rm.o + 3, 5), 0, {}, Sim.step
+            for i, c in ipairs(q[2]) do M[i] = { c = c, p = placed(es, 'popspikes', rm.o + c, 5), x = (rm.o + c - 1) * T } end
+            Sim.step = function(l, e, d, h)
+                real(l, e, d, h); t = t + d
+                local b = g:getOuterBounds()
+                for _, m in ipairs(M) do
+                    if m.p.state ~= 'out' and not m.a then m.a = t elseif m.p.state == 'out' and m.a and not m.z then m.z = t end
+                    if b.x + b.w > m.x and not m.i then m.i = t end
+                    if b.x > m.x + T and not m.o then m.o = t end
+                end
+            end
+            local okRun, ok, _, _, _, what = pcall(runLine, level, es, rm)
+            Sim.step = real
+            for _, m in ipairs(M) do
+                local before, after = (m.i or 0) - (m.a or 99), (m.z or 99) - (m.o or 99)
+                check('margen_linea', okRun and ok and before >= 0.2 and after >= 0.2, ('sala %d a %d FPS, los de la %d: %.2f s antes y %.2f después%s'):format(q[1], 1 / dt + 0.5, m.c, before, after, ok and '' or '; ' .. tostring(what)))
+            end
+        end
+    end
+    slow = nil
 end)
 
 local function top() return gStateMachine:_top() end

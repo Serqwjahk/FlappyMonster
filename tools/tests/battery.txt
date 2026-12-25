@@ -75,12 +75,16 @@ level_solve EXPECT=no MAXN=20000 START=25,11 GOALCOL=47 -- assets/levels/prensa_
 level_solve EXPECT=no MAXN=20000 START=49,11 GOALCOL=73 -- assets/levels/prensa_abandonada.json
 level_solve EXPECT=no MAXN=20000 START=75,11 GOALCOL=97 -- assets/levels/prensa_abandonada.json
 level_solve EXPECT=no MAXN=20000 START=99,11 GOALCOL=121 -- assets/levels/prensa_abandonada.json
+level_solve EXPECT=no MAXN=20000 START=123,11 GOALCOL=145 -- assets/levels/prensa_abandonada.json
+level_solve EXPECT=no MAXN=20000 START=147,11 GOALCOL=175 -- assets/levels/prensa_abandonada.json
 level_solve RAM=1 CRUSHERS=no DOORS=all -- assets/levels/prensa_abandonada.json
 level_solve EXPECT=no MAXN=20000 -- assets/levels/linea_de_montaje.json
 level_solve EXPECT=no MAXN=20000 START=27,11 GOALCOL=51 -- assets/levels/linea_de_montaje.json
 level_solve EXPECT=no MAXN=20000 START=53,11 GOALCOL=75 -- assets/levels/linea_de_montaje.json
 level_solve EXPECT=no MAXN=20000 START=77,11 GOALCOL=101 -- assets/levels/linea_de_montaje.json
 level_solve EXPECT=no MAXN=20000 START=103,11 GOALCOL=133 -- assets/levels/linea_de_montaje.json
+level_solve EXPECT=no MAXN=20000 START=135,11 GOALCOL=163 -- assets/levels/linea_de_montaje.json
+level_solve EXPECT=no MAXN=20000 START=165,11 GOALCOL=199 -- assets/levels/linea_de_montaje.json
 level_solve DOORS=all -- assets/levels/linea_de_montaje.json
 level_solve EXPECT=no MAXN=20000 -- assets/levels/corral_aplastador.json
 level_solve EXPECT=no MAXN=20000 START=21,11 GOALCOL=39 -- assets/levels/corral_aplastador.json

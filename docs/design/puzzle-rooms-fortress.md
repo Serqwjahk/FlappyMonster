@@ -1,6 +1,6 @@
 # Puzzle rooms, step 4, island 4: the Fortress gets longer (2026-12-25)
 
-**Status: APPROVED by the user on 2026-12-25** (plan: [puzzle-rooms-plan-7](puzzle-rooms-plan-7.md)). Part of step 4 of [puzzle-rooms](puzzle-rooms.md); the ladder is in its § 8. The pair before it:
+**Status: APPROVED by the user on 2026-12-25 and BUILT in 0.6.71, not played yet** ([what it does](../gameplay/puzzle-rooms.md#the-levels-of-the-fortress); plan: [puzzle-rooms-plan-7](puzzle-rooms-plan-7.md)). Part of step 4 of [puzzle-rooms](puzzle-rooms.md); the ladder is in its § 8. The pair before it:
 [the Jungle](puzzle-rooms-jungle.md). What the two levels have today: [the levels of the Fortress](../gameplay/puzzle-rooms.md#the-levels-of-the-fortress).
 
 ## Why and what
@@ -86,7 +86,7 @@ each pair of spikes just when the Gummy arrives, and you hold the gate.
  2 #......................#.....#
  3 #......................#.....#
  4 #......................D.....#
- 5 #.g...........M.....M..D..o..#
+ 5 #.g..........M......M..D..o..#
  6 ##############################
  7 #............................#
  8 #............................#
@@ -141,15 +141,19 @@ Real player input, at 60 and at 20 frames per second. The four rooms are solved.
 | Press 7, nothing prepared, both lower pieces in one column, or the upper corner not bumped | the exit stays shut |
 | Press 7, the lower Crusher under either end of the crack | both work |
 | Line 6, time to reach your plate from `A` | 4.8 s running from beside the box at 60 FPS; the Gummy needs about 9 s to reach the gate (worked out from its speed) |
-| Line 6, spare time of each pair of spikes | hidden 0.35-0.67 s before the Gummy, harmless 0.25-0.50 s after it |
+| Line 6, spare time of each pair of spikes (as built) | hidden 0.35-0.62 s before the Gummy, harmless 0.30-0.50 s after it |
 | Line 7, the brake | in 6 s the Gummy moves a tenth of a tile |
-| Line 7, spare time of the last spikes | 0.40-0.48 s before, 0.45-0.50 s after |
+| Line 7, spare time of the last spikes (as built) | 0.40-0.50 s before, 0.43-0.50 s after |
 | Line 7 without the box or without the trampoline | the Gummy explodes |
 | Trying again after an explosion, without the reset | Line 6: the first hit brings the box back, the second one works. Line 7: `B` brings the box back and brakes the next Gummy; it works |
 | Crouching and jumping into the ducts | the grate stops you |
 | The puzzle rooms of the other levels, with the corner in the code | their tests pass |
 
-Not checked yet: random attempts to skip the new rooms, and the rooms one after another in the real game. Both belong to the build.
+Checked while building: 378 random games in the four new rooms opened no exit and left nobody inside a block, and the seven rooms of each level work one
+after another.
+
+**Changed while building:** the first spikes of Line 6 are one column to the left (column 14). With the box fully at rest before the hit, as a calm player
+leaves it, they came back out only 0.05 s after the Gummy had passed.
 
 **For the user to judge:** whether Press 7 is a good last room or too many steps, whether it is clear that the box must wait on the belt, and whether
 watching the Gummy march on the spot is as funny as it sounds.

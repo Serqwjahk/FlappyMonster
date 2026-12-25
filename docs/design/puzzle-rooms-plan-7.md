@@ -37,30 +37,31 @@ Run natively, in this session.
 **Produces:** `CellBlock` { `cc`, `cr`, `cellFree(level, c, r, swept)` → free, what blocks; `tryMove(level, dc, dr)`; `onHeadBump`, `onPound`, `pushBy`,
 `stepPush`, `stepSlide`; hook `canMove(level)` }; `Corner:turn(run)` → the direction it leaves in, or nil.
 
-- [ ] Failing tests in `puzzle_rules`: `esq_giros` (4 shapes × 2 mouths, 60 and 20 FPS), `esq_pared` (closed sides, blocked way out), `esq_corro` (loop),
+- [x] Failing tests in `puzzle_rules`: `esq_giros` (4 shapes × 2 mouths, 60 and 20 FPS), `esq_pared` (closed sides, blocked way out), `esq_corro` (loop),
       `esq_mover` (pushed, bumped, pounded like a Crusher; not with a Crusher inside), `esq_espera` (way out closed halfway), `esq_dos` (Review Focus 3).
-- [ ] Base, corner, art, sound, text → OK, and all the Crusher cases of every level untouched → OK. Commit.
+- [x] Base, corner, art, sound, text → OK, and all the Crusher cases of every level untouched → OK. Commit.
 
 ### Task 2: the Press, rooms 6 and 7 (widths 24 and 30)
 
 **Files:** new `tools/levelgen/puzles_fortaleza.py <level>` (rooms 6 and 7 only; refuses when room 5 does not end where expected); delete
-`tools/levelgen/prensa_abandonada.py`; the level; `translations.csv`.
+`prensa_abandonada.py`, the generator of the first five; the level; `translations.csv`.
 
-- [ ] Failing tests: `prensa_6`, `prensa_7` (the solution, and each near miss of the spec's table stays shut), `PRENSA` with 7 entries so that
-      `directo_prensa`, `seguido_prensa` and `lento_prensa` include them; `fortaleza_igual` (rooms 1 to 5 against a stored digest); `level_solve` lines.
-- [ ] Level, signs → OK at 60 and 20 FPS; captures looked at; commit.
+- [x] Failing tests: `prensa_6`, `prensa_7` (the solution, and each near miss of the spec's table stays shut), `PRENSA` with 7 entries so that
+      `directo_prensa`, `seguido_prensa` and `lento_prensa` include them; `level_solve` lines. (Rooms 1 to 5: compared once with the released
+      ones, and by the script each time it runs; a test for ever would fail as soon as the user edits them.)
+- [x] Level, signs → OK at 60 and 20 FPS; captures looked at; commit.
 
 ### Task 3: the Line, rooms 6 and 7 (widths 30 and 36)
 
-- [ ] Failing tests: `linea_6`, `linea_7` (solution; without box, trampoline or player on the plate it explodes), `reintento_linea` (Review Focus 5),
+- [x] Failing tests: `linea_6`, `linea_7` (solution; without box, trampoline or player on the plate it explodes), `reintento_linea` (Review Focus 5),
       `tunel_linea` (crouched, jumping: never past the grate), `hueco_linea` (Review Focus 6), margins of the spikes ≥ 0.2 s; `LINEA` with 7 entries; `level_solve` lines.
-- [ ] Level, signs → OK at 60 and 20 FPS; captures looked at; commit.
+- [x] Level, signs → OK at 60 and 20 FPS; captures looked at; commit.
 
 ### Task 4: the records
 
-**Files:** `src/story/Save.lua` (`Save.RETIMED`, inside `forgetRebuilt`; a new save is born with its `rebuilt` up to date), `src/story/Ghost.lua` (`Ghost.REV`).
+**Files:** `src/story/Save.lua` (`Save.RETIMED`, inside `forgetRebuilt`; a new save is born with its `rebuilt` up to date), `src/story/Ghost.lua` (`rev`, from `Save.RETIMED`).
 
-- [ ] Failing test in `story_flow` (`tiempos_fortaleza`): an old save loses only the two times, once; a new save keeps its own; an old ghost of the two levels is
+- [x] Failing test in `story_flow` (`tiempos`): an old save loses only the two times, once; a new save keeps its own; an old ghost of the two levels is
       ignored and replaced, any other is kept. → OK; commit.
 
 ### Task 5: docs and release

@@ -271,6 +271,9 @@ each linked Activator), `doorOpen` (`mechanics/door_open.wav`, 1.0 s: rough grin
 it starts closing), `tollEat` (`mechanics/toll_eat.wav`, 0.9 s: the Toll Mouth's four rock bites and a gulp; 0.5.333), `pumpStroke` / `pumpEmpty` (0.35 / 0.3 s: the pump's piston and puff; a sad squeak) `balloonLeak` (2.8 s: a pinched balloon squeal, in gusts) and `balloonZoom` (2.6 s: a yelp and a raspberry that rises and falls with its two loops, timed with the drawing; 0.5.337, not listened to), `doorThud` (`mechanics/door_thud.wav`, 0.4 s: heavy low thud with dust). Each at −12 dBFS, no GAIN
 entry. Not listened to by anyone yet.
 
+The puzzle rooms' sounds come from `tools/sounds/crusher.py` (Crusher, reset, launcher, and `cornerTurn`, `mechanics/corner_turn.wav`: the corner block
+turning a Crusher; 0.6.71, not listened to) and `tools/sounds/trailgummy.py`.
+
 ## Distance attenuation
 
 **The CAMERA decides, not the player** (the user, 2026-12-25: "if it can be seen, in theory it should at least be heard"; in a
