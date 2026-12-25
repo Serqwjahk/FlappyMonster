@@ -635,6 +635,9 @@ SECRETS = [
     ('gruta_lugubre', 'cuevas', (4, 5), [(10.4, 15.1)], (7.3, 15.6), None, 'c'),
     # el JARDÍN de la Reina Carnívora: al norte del Templo de los Pesos (nodo 3 de 5 de la Jungla), tierra adentro
     ('jardin_de_la_reina', 'jungla', (3, 5), [(53.2, 56.0)], (53.0, 53.8), None, 'j'),
+    # los dos de PUZLE de la Jungla (2026-12-25): de Río Revuelto (nodo 2 de 5) a un islote de selva al sur; el segundo, en su otra punta
+    ('ruinas_aplastador', 'jungla', (2, 5), [(45.0, 58.0)], (43.9, 59.6), (42.4, 60.0, 3.2, 1.7), 'j'),
+    ('safari_gummy', 'jungla', 'ruinas_aplastador', [(42.2, 60.5)], (40.6, 60.0), None, 'j'),
     # el NIDO del Escorpión Triple Aguijón: de la Caldera Roja (nodo 2 de 5 del Final) a un islote de roca al suroeste
     ('nido_del_escorpion', 'final', (2, 5), [(37.6, 25.2)], (35.8, 27.4), (35.7, 27.6, 1.7, 1.3), 'l'),
     # los TEJADOS de Tifón, el Soplón Supremo: del Taller de Trampas (nodo 3 de 5 de la Fortaleza) a un islote de piedra al sureste

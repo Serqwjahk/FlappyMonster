@@ -22,7 +22,7 @@
 --   safari_1..4, directo_safari, alreves_safari (la 3, empezando por el final), seguido_safari, lento_jungla
 --   techo_entero (un muro agrietado del techo no se atraviesa a saltos) · fondo (el cielo no salta al salir de la última sala)
 --   vida_playa (la vida extra de la Playa de los Rebotes no cambia de número)
---   cabana (lo mismo que casita, en la Playa de los Rebotes)
+--   cabana, repisa (lo mismo que casita, en la Playa de los Rebotes y en Río Revuelto; de la repisa se sale por su plataforma: repisa_sale)
 --   casita (la salida secreta del Bosque de los Interruptores: quien sigue hacia la derecha por las copas, saltando como sea, no la toca)
 --   tools/tests/run.sh puzzle_rules     (CASE=nombre[,otro]: solo esos; PART=2/5: la 2.ª de 5 partes, para correrlas a la vez con `batch`;
 --                                        SHOT=1 guarda capturas en <save>/)
@@ -2105,11 +2105,12 @@ end)
 -- de la estrella hacia delante acababa el nivel sin querer (149 de 192). Que SÍ se llega a propósito: level_solve GOAL=secret_exit
 -- … y LA CABAÑA DEL SOCORRISTA (playa_rebotes), igual: desde la arena, el mástil, la pasarela y su escalón
 for _, H in ipairs({ { 'casita', 'bosque_interruptores', at = { 78, 6 }, from = { { 77, 80, 6 }, { 77, 83, 9 } }, low = 12 },
-                     { 'cabana', 'playa_rebotes', at = { 85, 14 }, from = { { 78, 80, 7 }, { 85, 86, 14 }, { 87, 89, 12 }, { 91, 99, 9 }, { 93, 94, 6 } }, low = 15 } }) do
+                     { 'cabana', 'playa_rebotes', at = { 85, 14 }, from = { { 78, 80, 7 }, { 85, 86, 14 }, { 87, 89, 12 }, { 91, 99, 9 }, { 93, 94, 6 } }, low = 15 },
+                     { 'repisa', 'rio_revuelto', at = { 141, 13 }, from = { { 138, 144, 13 }, { 146, 150, 11 } }, low = 19 } }) do
 case(H[1], function()
     local level, es = testLevel(H[2])
-    local ec, er
-    for r = 1, level.tileH do for c = 1, level.tileW do if level:getTile(c, r) == TILE_SECRET_EXIT then ec, er = c, r end end end
+    local ec, er, r0
+    for r = 1, level.tileH do for c = 1, level.tileW do if level:getTile(c, r) == TILE_SECRET_EXIT then ec, er, r0 = c, r, r0 or r end end end
     local tries, hits, first = 0, 0, nil
     put(level, es, H.at[1], H.at[2])
     local pa = level.players[1]
@@ -2122,7 +2123,7 @@ case(H[1], function()
             local hit = false
             local function look()
                 local q = pa:getOuterBounds()
-                if q.x < ec * T and q.x + q.w > (ec - 1) * T and q.y < er * T and q.y + q.h > (er - 1) * T then hit = true end
+                if q.x < ec * T and q.x + q.w > (ec - 1) * T and q.y < er * T and q.y + q.h > (r0 - 1) * T then hit = true end
                 return hit or q.y > H.low * T
             end
             stub.state.right, stub.state.run = true, run
@@ -2141,6 +2142,18 @@ case(H[1], function()
     check(H[1], ec and hits == 0, ('%d de %d saltos hacia la derecha tocan la salida secreta%s'):format(hits, tries, first and (' (' .. first .. ')') or ''))
 end)
 end
+-- Quien cae por la grieta del camino sin querer no se queda encerrado: la punta de la repisa es traspasable
+case('repisa_sale', function()
+    local level, es = testLevel('rio_revuelto')
+    put(level, es, 145, 13); local pa = level.players[1]
+    step(level, es, 1.5, function() return pa.onGround end)
+    local b = pa:getOuterBounds(); local lands = pa.onGround and math.abs(b.y + b.h - 17 * T) < 2
+    stub.state.crouch = true
+    step(level, es, 1.5, function() return pa:getOuterBounds().y > 18 * T end)
+    clearInput(); step(level, es, 1.5, function() return pa.onGround end)
+    b = pa:getOuterBounds()
+    check('repisa_sale', lands and pa.onGround and math.abs(b.y + b.h - 22 * T) < 2, ('cae en la repisa=%s; agachado la atraviesa: los pies en la fila %.2f'):format(tostring(lands), (b.y + b.h) / T))
+end)
 -- EL PASEO DEL GUMMY: `bad` = lo que hay que quitar después de `lazy` (el Bloque sorpresa que sobra)
 local PASEO = {
     { o = 0, w = 20, goal = { 17, 7 }, r = 5, solve = function(level, es, o, S)
@@ -2768,7 +2781,7 @@ local SAFARI = {
         S.must(bump(level, es, o + 5, 11), 'soltarlo'); step(level, es, 1)
         S.must(go(level, es, o + 25, run), 'correr'); S.must(bump(level, es, o + 25, 11), 'esconder los pinchos'); gone(level, es, g)
     end },
-    { o = 82, w = 40, g = { 6, 11 }, solve = function(level, es, o, S, run)
+    { o = 82, w = 39, g = { 6, 11 }, solve = function(level, es, o, S, run)
         local g, d1, d2 = placed(es, 'trailgummy', o + 6, 11), placed(es, 'door', o + 12, 7), placed(es, 'door', o + 24, 7)
         S.must(bump(level, es, o + 10, 11), 'esconder los primeros'); S.must(bump(level, es, o + 5, 11), 'soltarlo')
         S.route(level, es, o, { { 6, 11 }, { 8, 9 }, { 10, 7 } }, 'subir')

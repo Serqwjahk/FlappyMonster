@@ -112,11 +112,12 @@ level_solve EXPECT=no MAXN=5000 RAM=1 CRUSHERS=8,18;30,18;34,18;64,22;105,15;95,
 level_solve EXPECT=no MAXN=8000 -- assets/levels/safari_gummy.json
 level_solve EXPECT=no MAXN=8000 START=27,11 GOALCOL=51 -- assets/levels/safari_gummy.json
 level_solve EXPECT=no MAXN=8000 START=53,11 GOALCOL=83 -- assets/levels/safari_gummy.json
-level_solve EXPECT=no MAXN=8000 START=85,11 GOALCOL=124 -- assets/levels/safari_gummy.json
+level_solve EXPECT=no MAXN=8000 START=85,11 GOALCOL=123 -- assets/levels/safari_gummy.json
 level_solve DOORS=all -- assets/levels/safari_gummy.json
 level_solve GOAL=secret_exit BREAK=1 -- assets/levels/cantera_dinamita.json
 level_solve GOAL=secret_exit START=66,9 -- assets/levels/bosque_interruptores.json
 level_solve GOAL=secret_exit START=84,17 -- assets/levels/playa_rebotes.json
+level_solve GOAL=secret_exit START=141,13 -- assets/levels/rio_revuelto.json
 step_rules
 megagloomy_rules
 giantpuffer_rules

@@ -71,7 +71,7 @@ def ruinas_aplastador():
 
 
 def safari_gummy():
-    P = Puzzle(JUNGLE, 'El Safari del Gummy', "The Gummy's Safari", (24, 26, 32, 40), 6, 'safari', False, 13, 200)
+    P = Puzzle(JUNGLE, 'El Safari del Gummy', "The Gummy's Safari", (24, 26, 32, 39), 6, 'safari', False, 13, 200)
     # 1 ─ un Activador, dos pinchos: siempre hay uno fuera
     P.trail((22, 7), 4)
     P.rect(1, 8, 24, 8, GRASS)
@@ -105,8 +105,8 @@ def safari_gummy():
     P.rect(16, 9, 16, 11, ON)
     P.L.extra['blockLinks'] = [{'col': P.off + 16, 'row': r, 'from': [P.off + b[0], b[1]]} for r in (9, 10, 11)]
     P.deco('jungle_fern', 12, 7, None); P.deco('heliconia', 20, 11, None); P.deco('banana_plant', 29, 11, None)
-    # 4 ─ por turnos
-    shared((39, 11), 6, 40)
+    # 4 ─ por turnos (39 de ancho y la reja de la entrada: 40 columnas es lo más que enseña la cámara de una sala en 16:9)
+    shared((38, 11), 6, 39)
     P.driven(P.switch(10, 9), 'popspikes', 8, 11)
     P.rect(7, 10, 8, 10, PLAT); split(12, 16)
     arrow(14, 'right'); arrow(22, 'left', 20)

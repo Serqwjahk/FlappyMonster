@@ -47,7 +47,10 @@ Worlds.LIST = {
     -- 3 La Jungla (0.5.99): dos pisos a la vez, el río que se cruza dos veces, el templo de tres alas y la estampida
     -- (cámara automática) hasta el templo del Escarabajo Gigante
     { id = 'jungla',    levels = { 'senda_del_dosel', 'rio_revuelto', 'templo_de_los_pesos', 'la_estampida' },        boss = 'templo_escarabajo', bonus = 'claro_de_la_balanza',
-      secrets = { { level = 'jardin_de_la_reina', from = 'templo_de_los_pesos', exit = true } } },   -- (la Reina Carnívora: la catapulta del vestíbulo, tras el techo falso)
+      secrets = { { level = 'jardin_de_la_reina', from = 'templo_de_los_pesos', exit = true },   -- (la Reina Carnívora: la catapulta del vestíbulo, tras el techo falso)
+                  -- (los dos de PUZLE: por la repisa bajo el camino alto de Río Revuelto; el segundo, al terminar el primero)
+                  { level = 'ruinas_aplastador', from = 'rio_revuelto', exit = true },
+                  { level = 'safari_gummy', from = 'ruinas_aplastador', after = { 'ruinas_aplastador' } } } },
     -- 4 La Fortaleza: morteros y bombas primero; luego el taller denso y el tren (cámara automática)
     { id = 'fortaleza', levels = { 'fabrica_morteros', 'cantera_dinamita', 'taller_trampas', 'tren_fugaz' },               boss = 'fortaleza_malvada', bonus = 'ciudadela_alterna',
       secrets = { { level = 'tejados_del_tifon', from = 'taller_trampas', exit = true },
