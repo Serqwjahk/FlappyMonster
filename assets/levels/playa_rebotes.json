@@ -82,7 +82,6 @@
     {"col":76,"props":{"area":[{"col":74,"row":20},{"col":77,"row":20},{"col":77,"row":22},{"col":74,"row":22}]},"row":21,"type":"pufferfish"},
     {"col":82,"props":{"width":2},"row":22,"type":"bubbles_up"},
     {"col":84,"row":17,"type":"checkpoint"},
-    {"col":85,"props":{"important":true,"look":[{"col":88,"row":4}],"lookTime":1.6,"solo":true,"text":"tut.hut"},"row":14,"type":"hint"},
     {"col":100,"props":{"width":2},"row":19,"type":"bubbles_up"},
     {"col":96,"props":{"area":[{"col":93,"row":12},{"col":99,"row":12},{"col":99,"row":19},{"col":93,"row":19}]},"row":15,"type":"pufferfish"},
     {"col":106,"row":19,"type":"extralife"},
@@ -96,7 +95,8 @@
     {"col":120,"row":15,"type":"apple"},
     {"col":116,"props":{"id":2,"source":"key"},"row":16,"type":"door"},
     {"col":133,"row":23,"type":"key"},
-    {"col":126,"props":{"important":true,"look":[{"col":113,"row":15}],"lookTime":2.0,"text":"tut.dig"},"row":17,"type":"hint"}
+    {"col":126,"props":{"important":true,"look":[{"col":113,"row":15}],"lookTime":2.0,"text":"tut.dig"},"row":17,"type":"hint"},
+    {"col":85,"props":{"important":true,"look":[{"col":88,"row":4}],"lookTime":1.6,"solo":true,"text":"tut.hut"},"row":14,"type":"hint"}
   ],
   "foliage": [
     {"col":64,"row":4,"type":"young_palm"},

@@ -28,7 +28,7 @@ Water is here as scenery and as a harmless pit: whoever falls in swims out.
 
 - A **lifeguard hut** on stilts, high above the checkpoint of the pool (columns 86-90, rows 2-5), with `secret_exit` inside.
 - Lesson of the Meadow: **its wall is on the left and it opens on the right**, away from the way forward. You come back to it from the wooden
-  walkway over the pool, by one new step (92-93, row 7).
+  walkway over the pool, by one new step (93-94, row 7).
 - An **important sign** by the checkpoint shows it (single player only). Text idea: "The lifeguard has gone for lunch. Who
   puts a keyhole on a hut with no door?"
 - Only empty cells: the user edits this level by hand. The second level opens by finishing the first, on a sand islet.
@@ -73,7 +73,8 @@ falls. The plate is in a pit under a low roof, so the box drops in, but the Crus
 12 ################p#######
 ```
 **Room 4, everything has its weight.** The box holds the gate, and the Crusher must fly over the water and rest on the far plate. It starts too
-high: pound it down two rows. The gate's plate is in a pit under a low roof, as in room 3. The order is not forced: a Crusher lowered too early can
+high: pound it down two rows. The gate's plate is in a pit under a low roof, as in room 3, and 5 columns before it: from 3 columns
+a crouched player got under the closing gate without the box (review before 0.6.69). The order is not forced: a Crusher lowered too early can
 be pushed ahead, or the room reset. The door is 7 columns past the plate, so nobody presses it and runs out. The pool has a step on each side:
 from the bottom of a straight pool two badly timed strokes stop just short of the edge.
 ```
@@ -82,7 +83,7 @@ from the bottom of a straight pool two badly timed strokes stop just short of th
  9 ....A....>..#######..............|
 10 .......===........|..............|
 11 .R...b............|.......p#.....|
-12 ###############p###~~~~~##########
+12 #############p#####~~~~~##########
 13 ####################~~~###########
 ```
 
@@ -142,7 +143,7 @@ opens with the plate; you can hop over it, the Gummy cannot.
 ## The rest (builder's calls, the user can change them)
 
 - No enemies, no stars; `modes: []`; sand, wood, palms and water, daytime; the Coast's music; `parTime` 200, `timeLimit` 1800; one important sign
-  per room that shows the exit or the burrow, never the solution.
+  per room that shows the exit, the burrow or the plate that opens the exit, never the solution.
 - **Prize:** `pieza_costa_1` and `pieza_costa_2`. The picture: the Crusher and the Gummy on the beach, under a palm.
 - **Checks:** those of the Meadow (each solution with real input, too early, at 20 FPS, `EXPECT=no` whole and by rooms), plus: the Crusher or
   the player used as the weight does not open a door that can be reached in time, and no jump going forward touches the hut's exit.

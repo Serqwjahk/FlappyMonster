@@ -17,8 +17,9 @@
 --   seguido_prensa y seguido_linea (las cinco salas en orden en el MISMO nivel) y enlaces (nada obedece a la fuente de otra sala)
 --   linea_1..5, directo_linea y lento_linea (a 20 FPS): lo mismo en Línea de Montaje, y que sin el último paso el Gummy explota
 --   los de la Pradera: corral_1..3, directo_corral, seguido_corral; paseo_1..3, directo_paseo, seguido_paseo, lento_paseo
---   los de la Costa: muelle_1..4, directo_muelle, peso_muelle (los atajos), orilla_muelle, seguido_muelle; rumbo_1..4, directo_rumbo, seguido_rumbo, lento_costa
+--   los de la Costa: muelle_1..4, directo_muelle, peso_muelle (los atajos), orilla_muelle, agachado_muelle, seguido_muelle; rumbo_1..4, directo_rumbo, seguido_rumbo, lento_costa
 --   techo_entero (un muro agrietado del techo no se atraviesa a saltos) · fondo (el cielo no salta al salir de la última sala)
+--   vida_playa (la vida extra de la Playa de los Rebotes no cambia de número)
 --   cabana (lo mismo que casita, en la Playa de los Rebotes)
 --   casita (la salida secreta del Bosque de los Interruptores: quien sigue hacia la derecha por las copas, saltando como sea, no la toca)
 --   tools/tests/run.sh puzzle_rules     (CASE=nombre[,otro]: solo esos; SHOT=1 guarda capturas en <save>/)
@@ -2091,6 +2092,12 @@ case('techo_entero', function()
         check('techo_entero', through == 0, ('%s: %d de %d intentos lo atraviesan%s'):format(m[1], through, tries, first and (' (' .. first .. ')') or ''))
     end
 end)
+-- Una partida apunta las vidas extra por su POSICIÓN en `entities`: lo que se añade a un nivel ya publicado va al FINAL
+case('vida_playa', function()
+    local lv = require('libs/json').decode(love.filesystem.read('assets/levels/playa_rebotes.json'))
+    local e = lv.entities[28] or {}
+    check('vida_playa', e.type == 'extralife' and e.col == 106 and e.row == 19, ('la vida extra de la Playa de los Rebotes sigue siendo la 28: %s'):format(tostring(e.type)))
+end)
 -- LA CASITA DEL ÁRBOL (bosque_interruptores): la revisión de la 0.6.67 vio que, abierta por la izquierda, un doble salto desde la rama
 -- de la estrella hacia delante acababa el nivel sin querer (149 de 192). Que SÍ se llega a propósito: level_solve GOAL=secret_exit
 -- … y LA CABAÑA DEL SOCORRISTA (playa_rebotes), igual: desde la arena, el mástil, la pasarela y su escalón
@@ -2231,9 +2238,9 @@ local MUELLE = {
         S.must(box.state ~= 'broken' and math.floor(box.y / T) + 1 == 11, 'la caja, abajo y entera')
         S.must(shove(level, es, box, o + 17, true), 'la caja al foso')
     end },
-    { o = 68, w = 34, sw = { 5, 11 }, k = { 10, 9 }, solve = function(level, es, o, S)
+    { o = 68, w = 34, pit = 14, sw = { 5, 11 }, k = { 10, 9 }, solve = function(level, es, o, S)
         local k = placed(es, 'crusher', o + 10, 9)
-        S.must(shove(level, es, placed(es, 'box', o + 6, 11), o + 16, true), 'la caja al foso')
+        S.must(shove(level, es, placed(es, 'box', o + 6, 11), o + 14, true), 'la caja al foso')
         S.route(level, es, o, { { 7, 11 }, { 8, 9 }, { 10, 8 } }, 'subirse al Aplastador')
         S.must(poundTo(level, es, k, 11), 'bajarlo a la fila de la reja')
         S.must(bump(level, es, o + 5, 11), 'el Activador'); step(level, es, 2.5)
@@ -2277,7 +2284,7 @@ case('directo_muelle', function()
 end)
 -- Los ATAJOS: nadie hace a la vez de peso y de quien sale, y el Aplastador no sirve de peso de la reja
 case('peso_muelle', function()
-    for _, m in ipairs({ { 1, 14, 11, 20 }, { 2, 10, 11, 18 }, { 3, 17, 12, 24 }, { 4, 16, 12, 19 }, { 4, 27, 11, 34 } }) do
+    for _, m in ipairs({ { 1, 14, 11, 20 }, { 2, 10, 11, 18 }, { 3, 17, 12, 24 }, { 4, 14, 12, 19 }, { 4, 27, 11, 34 } }) do
         local room, got, tries = MUELLE[m[1]], 0, 0
         for _, every in ipairs({ 0, 0.3, 0.6 }) do for _, back in ipairs({ 0, 20 }) do
             local level, es = testLevel('muelle_aplastador')
@@ -2295,7 +2302,7 @@ case('peso_muelle', function()
     end
     put(level, es, 34, 9); pound(level, es)
     check('peso_muelle', k.cc == 34 and k.cr == 10, 'sala 2: el del poste no se mueve ' .. where(k))
-    for _, m in ipairs({ { 3, 6, 11, 17, 12 }, { 4, 10, 9, 16, 12 } }) do
+    for _, m in ipairs({ { 3, 6, 11, 17, 12 }, { 4, 10, 9, 14, 12 } }) do
         local o = MUELLE[m[1]].o
         local l2, e2 = testLevel('muelle_aplastador')
         local c = placed(e2, 'crusher', o + m[2], m[3])
@@ -2328,6 +2335,44 @@ case('orilla_muelle', function()
         if not out then bad[#bad + 1] = ('%d fps, cada %.1f s, col %d, %s'):format(fps, every, col, dir > 0 and 'derecha' or 'izquierda') end
     end end end end
     check('orilla_muelle', #bad == 0, ('%d salidas del agua, %d fallan %s'):format(n, #bad, table.concat(bad, '; ', 1, math.min(3, #bad))))
+end)
+-- La reja de la 4, desde su placa y SIN la caja, con saltos agachados al azar (la revisión de la 0.6.69: con la reja a 3 columnas,
+-- agachado se colaba bajo la hoja y se quedaba encerrado al otro lado)
+case('agachado_muelle', function()
+    local R = love.math.newRandomGenerator(7)
+    local o, p, g = MUELLE[4].o, MUELLE[4].pit, 19
+    for _, fps in ipairs({ 60, 30, 20 }) do
+        local got, N, best = 0, 700, 0
+        local level, es = testLevel('muelle_aplastador')
+        local door = placed(es, 'door', o + g, 11)
+        for _ = 1, N do
+            put(level, es, o + p, 12)
+            local pa = level.players[1]
+            pa.hp, pa.x = 3, pa.x + R:random(-20, 20)
+            step(level, es, 5, function() return door.state == 'open' end)
+            slow = 1 / fps
+            local h1, j2, c0, c1 = 0.03 + R:random() * 0.35, 0.15 + R:random() * 0.7, R:random() * 0.9, 0.05 + R:random() * 1.2
+            if R:random() < 0.5 then
+                stub.state.crouch, stub.state.crouch_pressed = true, true
+                step(level, es, 0.1); stub.state.crouch_pressed = false
+                c0 = 0; if R:random() < 0.5 then c1 = 9 end
+            end
+            local t, second = 0, false
+            stub.state.right, stub.state.run, stub.state.jump, stub.state.jump_pressed = true, true, true, true
+            local out = step(level, es, 2.5, function()
+                t = t + slow
+                stub.state.jump, stub.state.jump_pressed = t < h1 or t >= j2, t >= j2 and (not second or pa.onGround and pa.crouching)
+                second = second or t >= j2
+                local cr = t >= c0 and t < c0 + c1
+                stub.state.crouch_pressed = cr and not stub.state.crouch; stub.state.crouch = cr
+                best = math.max(best, pa.x)
+                return pa.x > (o + g) * T + 12
+            end)
+            clearInput(); slow = nil
+            if out then got = got + 1 end
+        end
+        check('agachado_muelle', got == 0, ('%d fps: %d de %d se cuelan bajo la reja; lo más lejos, columna %.1f'):format(fps, got, N, best / T + 1 - o))
+    end
 end)
 case('seguido_muelle', function()
     local level, es = testLevel('muelle_aplastador')

@@ -230,19 +230,21 @@ the script. What the generators share is `tools/levelgen/puzles_lib.py` (class `
 
 **Rules these rooms taught** (all measured by `puzzle_rules`):
 - A door that asks for a WEIGHT needs `stay = false`. By default a door stays open, and one step on the plate opened it for good: no box needed.
-- The way from the plate to its door has to be longer than the door takes to close (6 columns are enough), or the player is the weight.
+- The way from the plate to its door has to be longer than the door takes to close (5 columns are enough; from 3, with crouched jumps, 1 to 7 tries of 700 got under it: `agachado_muelle`), or the player is the weight.
 - A Crusher at rest also presses plates: where it must not be the weight, put it on a post, or the plate in a pit under a roof one row high.
+- A sign never goes under an Activator: a jump there launches the Crusher.
 - Water deeper than one tile needs a step at each side. Two strokes from the bottom, badly timed, stop 5 px short of the bank.
 
 **Way in:** the lifeguard hut over the big pool of `playa_rebotes` (2-1), shown by the important sign `tut.hut` by the checkpoint (`solo`).
 Its wall is on the left and it opens on the RIGHT, as in the Meadow (`cabana`): you come back to it from the walkway, by the step over it. That
-level is edited by hand by the user: the hut was put only in empty cells. The second level opens by finishing the first.
+level is edited by hand by the user: the hut was put only in empty cells, and its sign goes LAST in `entities`, because saves remember the extra lives
+already taken by their position in that list (`vida_playa`). The second level opens by finishing the first.
 
 ## Tests
 
 `tools/tests/run.sh puzzle_rules` (rules, reset, button, pause, the solutions of the test levels and of the ten rooms of the
 Fortress, the six of the Meadow and the eight of the Coast: `prensa_1..5`, `linea_1..5`, `corral_1..3`, `paseo_1..3`, `muelle_1..4`, `rumbo_1..4`, each in a new level, and `seguido_prensa`, `seguido_linea`, `seguido_corral`, `seguido_paseo`, `seguido_muelle`, `seguido_rumbo`: all in order in the same
-level, as a person plays them; `enlaces`: nothing obeys a source of another room; ways round: `atajo_prensa`, `techo_entero`, `peso_muelle`; out of the water: `orilla_muelle`; the tree house and the hut: `casita`, `cabana`; doing things too early or too late: `directo_*`,
+level, as a person plays them; `enlaces`: nothing obeys a source of another room; ways round: `atajo_prensa`, `techo_entero`, `peso_muelle`; crouched under the gate: `agachado_muelle`; out of the water: `orilla_muelle`; the tree house and the hut: `casita`, `cabana`; doing things too early or too late: `directo_*`,
 `lento_linea`, `lento_paseo`, `lento_costa`) · `editor_open ROOMS=1` · the `level_solve` lines of `tools/tests/battery.txt` (whole levels and room by room) ·
 `story_flow` `secreto_puzle` and `piezas_premio` (the Fortress; the Meadow's end in `_1`, the Coast's in `_2`; alone: `ONLY=secreto_puzle ISLA=pradera`) · `collection` `piezas_puzle`.
 
