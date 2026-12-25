@@ -153,7 +153,7 @@ local function solve(path)
             doors[#doors + 1] = Entities.create({ type = 'crusher', col = at and at[1] or pl.col, row = at and at[2] or pl.row, props = pl.props })
         elseif pl.type == 'crackwall' and (pl.props or {}).breakBy == 'ram' and not os.getenv('RAM') then
             doors[#doors + 1] = Entities.create(pl)
-        elseif pl.type == 'popblock' then                      -- (el Bloque sorpresa: una casilla sólida, sin nada fuera)
+        elseif pl.type == 'popblock' or pl.type == 'grate' or pl.type == 'launcher' then      -- (el Bloque sorpresa sin nada fuera, la Reja, el Bloque lanzador sin disparar: solo estorban)
             doors[#doors + 1] = Entities.create(pl)
         end
     end

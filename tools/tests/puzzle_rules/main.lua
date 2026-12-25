@@ -18,11 +18,14 @@
 --   linea_1..5, directo_linea y lento_linea (a 20 FPS): lo mismo en Línea de Montaje, y que sin el último paso el Gummy explota
 --   los de la Pradera: corral_1..3, directo_corral, seguido_corral; paseo_1..3, directo_paseo, seguido_paseo, lento_paseo
 --   los de la Costa: muelle_1..4, directo_muelle, peso_muelle (los atajos), orilla_muelle, agachado_muelle, seguido_muelle; rumbo_1..4, directo_rumbo, seguido_rumbo, lento_costa
+--   lo de la Jungla: golpea (el Aplastador lanzado golpea Activadores), lanzador, reja; ruinas_1..4, directo_ruinas, seguido_ruinas;
+--   safari_1..4, directo_safari, alreves_safari (la 3, empezando por el final), seguido_safari, lento_jungla
 --   techo_entero (un muro agrietado del techo no se atraviesa a saltos) · fondo (el cielo no salta al salir de la última sala)
 --   vida_playa (la vida extra de la Playa de los Rebotes no cambia de número)
 --   cabana (lo mismo que casita, en la Playa de los Rebotes)
 --   casita (la salida secreta del Bosque de los Interruptores: quien sigue hacia la derecha por las copas, saltando como sea, no la toca)
---   tools/tests/run.sh puzzle_rules     (CASE=nombre[,otro]: solo esos; SHOT=1 guarda capturas en <save>/)
+--   tools/tests/run.sh puzzle_rules     (CASE=nombre[,otro]: solo esos; PART=2/5: la 2.ª de 5 partes, para correrlas a la vez con `batch`;
+--                                        SHOT=1 guarda capturas en <save>/)
 io.stdout:setvbuf('no')
 love.filesystem.setSymlinksEnabled(true)
 love.filesystem.load('game_main.lua')()
@@ -431,10 +434,10 @@ case('ladrillos', function()
     for c = 9, 11 do if level:getDef(c, 8).name == 'breakable' then left = left + 1 end end
     check('ladrillos', left == 0 and level:getDef(15, 8).name == 'bomb_rock' and es[1].cc == 14,
           ('rompe los tres (quedan %d); la roca de bomba lo para: %s'):format(left, where(es[1])))
-    -- (contra su propio Activador: no lo golpea)
+    -- (contra un Activador: desde la 0.6.70 lo golpea — el caso `golpea` —)
     local l2, e2 = room(20, 12, { crusher(9, 3, 'left', 1) }, withSwitches(), LINKS)
     step(l2, e2, 0.5); fire(l2); step(l2, e2, 2)
-    check('ladrillos', e2[1].cc == 6 and l2:getDef(5, 3).name == 'switch_off', 'un Activador lo para y no cambia: ' .. where(e2[1]))
+    check('ladrillos', e2[1].cc == 6 and l2:getDef(5, 3).name == 'switch_on', 'un Activador lo para, y lo golpea: ' .. where(e2[1]))
 end)
 
 case('golpe', function()
@@ -2489,6 +2492,356 @@ end)
 
 
 
+-- ── LO DE LA JUNGLA (docs/design/puzzle-rooms-jungle.md): el Aplastador lanzado golpea Activadores, el Bloque lanzador y la Reja ──────────
+local function tileIs(level, c, r, name) return level:getDef(c, r).name == name end
+case('golpea', function()
+    for _, dt in ipairs({ 1 / 60, 1 / 20 }) do
+        -- lanzado contra él, por los cuatro lados; el (3,3) lo lanza
+        for _, d in ipairs({ { 'right', 16, 10 }, { 'left', 4, 10 }, { 'up', 10, 4 }, { 'down', 10, 16 } }) do
+            local level, es = room(20, 20, { crusher(10, 10, d[1], 1) }, withSwitches({ { d[2], d[3], SW_OFF } }), LINKS)
+            step(level, es, 0.5, nil, dt); fire(level); step(level, es, 1.5, nil, dt)
+            check('golpea', tileIs(level, d[2], d[3], 'switch_on') and es[1].state == 'rest' and math.abs(es[1].cc - d[2]) + math.abs(es[1].cr - d[3]) == 1,
+                  ('%s a %d FPS: lo enciende y para delante %s'):format(d[1], 1 / dt + 0.5, where(es[1])))
+        end
+        -- el suyo propio: lo golpea UNA vez y no vuelve a salir
+        local level, es = room(20, 12, { crusher(8, 8, 'right', 1) }, { { 16, 8, SW_OFF } }, { { col = 16, row = 8, to = 1 } })
+        local n = 0
+        step(level, es, 0.5, nil, dt); es[1].state, es[1].deadTimer = 'angry', 0
+        local was = false
+        step(level, es, 4, function() local on = tileIs(level, 16, 8, 'switch_on'); if on ~= was then n, was = n + 1, on end end, dt)
+        check('golpea', n == 1 and es[1].state == 'rest' and es[1].cc == 15, ('el suyo: %d golpe(s), y se queda quieto %s'):format(n, where(es[1])))
+        -- pegado a él, sin sitio para coger carrera: no lo golpea
+        local l2, e2 = room(20, 12, { crusher(8, 8, 'right', 1) }, withSwitches({ { 9, 8, SW_OFF } }), LINKS)
+        step(l2, e2, 0.5, nil, dt); fire(l2); step(l2, e2, 1.5, nil, dt)
+        check('golpea', tileIs(l2, 9, 8, 'switch_off'), 'sin moverse ni una casilla, nada')
+        -- dos, cada uno contra el Activador del otro: se paran
+        local l3, e3 = room(24, 12, { crusher(8, 8, 'right', 1), crusher(16, 5, 'left', 2) }, { { 14, 8, SW_OFF }, { 6, 5, SW_OFF }, { 3, 3, SW_OFF } },
+                            { { col = 3, row = 3, to = 1 }, { col = 14, row = 8, to = 2 }, { col = 6, row = 5, to = 1 } })
+        local flips, a, b = 0, false, false
+        step(l3, e3, 0.5, nil, dt); fire(l3)
+        step(l3, e3, 8, function()
+            local x, y = tileIs(l3, 14, 8, 'switch_on'), tileIs(l3, 6, 5, 'switch_on')
+            if x ~= a then flips, a = flips + 1, x end; if y ~= b then flips, b = flips + 1, y end
+        end, dt)
+        check('golpea', flips == 2 and e3[1].state == 'rest' and e3[2].state == 'rest', ('uno contra el Activador del otro: %d golpes y se paran'):format(flips))
+    end
+    -- empujado y bajado contra él: nada
+    local level, es = room(20, 12, { crusher(10, 11, 'right', 1) }, withSwitches({ { 13, 11, SW_OFF } }), LINKS)
+    player(level, cx(9) - 10, 11 * T)
+    stub.state.right = true; step(level, es, 4); clearInput()
+    check('golpea', es[1].cc == 12 and tileIs(level, 13, 11, 'switch_off'), 'empujado contra él, nada ' .. where(es[1]))
+    local l2, e2 = room(20, 12, { crusher(10, 6, 'right', 1) }, withSwitches({ { 10, 9, SW_OFF } }), LINKS)
+    player(l2, cx(10), 5 * T)
+    for _ = 1, 3 do pound(l2, e2) end
+    check('golpea', e2[1].cr == 8 and tileIs(l2, 10, 9, 'switch_off'), 'bajado a golpes sobre él, nada ' .. where(e2[1]))
+    -- el de la sala de al lado no es suyo
+    local rooms = { { id = 1, col = 2, row = 2, w = 10, h = 10, entry = { 3, 11 } }, { id = 2, col = 12, row = 2, w = 10, h = 10, entry = { 13, 11 } } }
+    local l3, e3 = room(22, 12, { crusher(7, 8, 'right', 1) }, withSwitches({ { 12, 8, SW_OFF } }), LINKS, rooms)
+    step(l3, e3, 0.5); fire(l3); step(l3, e3, 1.5)
+    check('golpea', e3[1].cc == 11 and tileIs(l3, 12, 8, 'switch_off'), 'el de la otra sala, ni tocarlo ' .. where(e3[1]))
+end)
+local function launcher(col, row, id, power) return { type = 'launcher', col = col, row = row, props = { id = id, power = power } } end
+case('lanzador', function()
+    for _, fps in ipairs({ 60, 30, 20 }) do for _, how in ipairs({ 'de pie', 'agachado', 'andando' }) do
+        local level, es = room(20, 24, { launcher(10, 24, 1) }, withSwitches(), LINKS)
+        local dt = 1 / fps
+        local pa = player(level, cx(how == 'andando' and 9 or 10) + (how == 'andando' and 10 or 0), 23 * T)
+        step(level, es, 0.5, nil, dt)
+        if how == 'agachado' then stub.state.crouch, stub.state.crouch_pressed = true, true; step(level, es, 0.1, nil, dt); stub.state.crouch_pressed = false end
+        if how == 'andando' then stub.state.right = true; step(level, es, 1, function() return pa.standBody == es[1] and pa.x > cx(10) - 20 end, dt) end
+        local on = pa.standBody == es[1]
+        fire(level)
+        local top, shots, vy0 = 1e9, 0, 0
+        step(level, es, 5, function()
+            if pa.vy < -900 and vy0 >= -900 then shots = shots + 1; clearInput() end
+            vy0, top = pa.vy, math.min(top, pa.y)
+        end, dt)
+        local high = (23 * T - 60 - top) / T
+        check('lanzador', on and shots == 1 and high > 9.3 and high < 11.5 and pa.hp == 3, ('%s a %d FPS: sale %d vez, %.1f casillas, vida %d'):format(how, fps, shots, high, pa.hp))
+    end end
+    -- le quedan los dos saltos
+    local level, es = room(20, 30, { launcher(10, 30, 1) }, withSwitches(), LINKS)
+    local pa = player(level, cx(10), 29 * T)
+    step(level, es, 0.5); fire(level); step(level, es, 0.8)
+    local ups = 0
+    for _ = 1, 3 do
+        local v = pa.vy
+        stub.state.jump, stub.state.jump_pressed = true, true; step(level, es, 1 / 60); clearInput(); if pa.vy < v - 100 then ups = ups + 1 end
+        step(level, es, 0.25)
+    end
+    check('lanzador', ups == 2, ('en el aire le quedan %d saltos'):format(ups))
+    -- el que llega tarde no sale; el que vuelve a pulsarse, sí; y a dos encima, a los dos
+    local l2, e2 = room(20, 20, { launcher(10, 20, 1), launcher(11, 20, 1) }, withSwitches(), LINKS)
+    local p1 = player(l2, cx(7), 19 * T)
+    step(l2, e2, 0.5); fire(l2); step(l2, e2, 0.3)
+    local alone = played.launcherFire == nil or played.launcherFire >= 1
+    p1.x = cx(10); local fly = false
+    step(l2, e2, 1.5, function() fly = fly or p1.vy < -500 end)
+    check('lanzador', alone and not fly, 'sin nadie encima dispara al aire, y el que llega después no sale')
+    local p2 = player(l2, cx(11) + 10, 19 * T); p1.x = cx(10) - 10
+    step(l2, e2, 0.4); fire(l2)
+    local a, b = false, false
+    step(l2, e2, 1, function() a, b = a or p1.vy < -900, b or p2.vy < -900 end)
+    check('lanzador', a and b, 'pulsado otra vez, con dos jugadores: salen los dos')
+    -- una caja encima no sale; y es un suelo: no se atraviesa ni se hunde
+    local l3, e3 = room(20, 12, { launcher(10, 12, 1), { type = 'smallbox', col = 10, row = 11, props = {} } }, withSwitches(), LINKS)
+    step(l3, e3, 0.8); local y0 = e3[2].y; fire(l3); step(l3, e3, 1)
+    check('lanzador', math.abs(e3[2].y - y0) < 2 and e3[2].alive, 'una caja se queda donde estaba')
+end)
+local function grate(col, row, height) return { type = 'grate', col = col, row = row, props = { height = height } } end
+case('reja', function()
+    for _, dt in ipairs({ 1 / 60, 1 / 20 }) do
+        local far, near = 0, 1e9
+        for _, how in ipairs({ 'anda', 'corre', 'salta', 'agachado' }) do for _, way in ipairs({ 1, -1 }) do
+            local level, es = room(20, 8, { grate(10, 7, 6) })
+            local pa = player(level, cx(10 - way * 5), 7 * T)
+            stub.state[way > 0 and 'right' or 'left'], stub.state.run = true, how ~= 'anda'
+            local t = 0
+            step(level, es, 3, function()
+                t = t + dt; stub.state.jump_pressed = false
+                if (how == 'salta' or how == 'agachado') and t > 0.5 then t = 0; stub.state.jump, stub.state.jump_pressed = true, true end
+                if how == 'agachado' then stub.state.crouch_pressed = not stub.state.crouch; stub.state.crouch = true end
+                if way > 0 then far = math.max(far, pa.x) else near = math.min(near, pa.x) end
+            end, dt)
+        end end
+        check('reja', far < 9 * T and near > 10 * T, ('a %d FPS el jugador no pasa: llega a %.2f y a %.2f (la reja, 9-10)'):format(1 / dt + 0.5, far / T, near / T))
+        -- el Gummy del camino, un Aplastador embistiendo, una caja lanzada y un enemigo que anda
+        local level, es = room(20, 8, { trail(5, 7, 'right', 1), grate(10, 7, 3), burrow(16, 7) }, withSwitches(), LINKS)
+        player(level, cx(4), 7 * T); step(level, es, 1.5, nil, dt); fire(level)
+        step(level, es, 9, function() return es[1].state == 'home' or es[1].state == 'boom' end, dt)
+        check('reja', es[1].state == 'home', 'el Gummy del camino, sí: ' .. at(es[1]))
+        local l2, e2 = room(20, 8, { crusher(5, 7, 'right', 1), grate(10, 7, 3) }, withSwitches(), LINKS)
+        step(l2, e2, 0.5, nil, dt); fire(l2); step(l2, e2, 2, nil, dt)
+        check('reja', e2[1].cc == 19 and e2[2].alive, 'un Aplastador lanzado, sí: ' .. where(e2[1]))
+        local l3, e3 = room(20, 8, { { type = 'gummy', col = 6, row = 7, props = { facing = 'right', patrol = { left = 3, right = 17 } } }, grate(10, 7, 3) })
+        local x1 = 0
+        step(l3, e3, 14, function() x1 = math.max(x1, e3[1].x); return x1 > 13 * T end, dt)
+        check('reja', x1 > 13 * T, ('un Gummy de los de siempre, sí: llega a %.1f'):format(x1 / T))
+    end
+    -- empujado: pasa él y no quien lo empuja
+    local level, es = room(20, 8, { crusher(8, 7, 'right', 1), grate(10, 7, 3) })
+    local pa = player(level, cx(7), 7 * T)
+    stub.state.right = true; step(level, es, 4); clearInput()
+    check('reja', es[1].cc == 11 and pa.x < 9 * T, 'empujado la cruza hasta donde alcanza quien lo empuja, que se queda fuera ' .. where(es[1]))
+    -- una caja pequeña, lanzada a través
+    local l2, e2 = room(24, 8, { { type = 'smallbox', col = 7, row = 7, props = {} }, grate(10, 7, 3) })
+    local p2 = player(l2, cx(6), 7 * T)
+    step(l2, e2, 0.3)
+    stub.state.right = true; step(l2, e2, 0.25); clearInput()
+    stub.state.grab_pressed, stub.state.grab = true, true; step(l2, e2, 0.05); clearInput(); step(l2, e2, 0.3)
+    local held = e2[1].state == 'carried'
+    stub.state.right = true; step(l2, e2, 0.4); stub.state.grab_pressed, stub.state.grab = true, true; step(l2, e2, 0.05); clearInput(); step(l2, e2, 1.5)
+    check('reja', held and (e2[1].x > 10 * T or not e2[1].alive) and p2.x < 9 * T, ('una caja pequeña, lanzada, la cruza: cogida=%s, x %.1f'):format(tostring(held), e2[1].x / T))
+end)
+
+-- ── LOS NIVELES DE LA JUNGLA ────────────────────────────────────────────────────────────────────────────────────────────────────────
+local D = 9                                                             -- (las salas 1-3 de las Ruinas, nueve filas más abajo)
+-- Cabezazo al Activador (sw, fila) y, sin esperar, al lanzador de la columna `at`; al salir disparado, hacia `way` hasta pisar por encima de la fila `up`
+local function ride(level, es, o, sw, at, up, way, run)
+    local ok = put(level, es, o + sw[1], sw[2])
+    local pa, t, r = level.players[1], 0, {}
+    local side = at > sw[1] and 1 or -1
+    local was = level:sourceOn(o + sw[1], sw[3])
+    stub.state.jump, stub.state.jump_pressed = true, true
+    step(level, es, 8, function()
+        t = t + (slow or DT); stub.state.jump_pressed = false
+        if not r.hit and level:sourceOn(o + sw[1], sw[3]) ~= was then r.hit = t; stub.state.jump = false end
+        if r.hit and not r.on then
+            stub.state.run = run == true
+            stub.state[side > 0 and 'right' or 'left'] = true
+            if pa.onGround and (pa.x - cx(o + at)) * side > -10 then r.on = t; clearInput() end
+        end
+        if not r.fired and pa.vy < -900 then r.fired = t end
+        if r.fired and pa.y < up * T then stub.state[way] = true end
+        if r.fired and pa.onGround and pa.y < up * T then r.land = t; return true end
+    end)
+    clearInput()
+    r.ok = ok and r.land ~= nil and pa.hp == 3
+    r.say = ('en el lanzador +%.2f s, sale +%.2f, arriba=%s'):format((r.on or 99) - (r.hit or 0), (r.fired or 99) - (r.hit or 0), tostring(r.land ~= nil))
+    return r
+end
+local RUINAS = {
+    { o = 0, w = 22, dy = D, sw = { 5, 11 }, solve = function(level, es, o, S)
+        S.must(poundTo(level, es, placed(es, 'crusher', o + 8, D + 9), D + 11), 'bajarlo dos veces')
+        S.must(bump(level, es, o + 5, D + 11), 'el Activador'); step(level, es, 2.5)
+        S.must(openAt(level, es, o + 22, D + 11), 'la puerta')
+        put(level, es, o + 18, D + 11)
+    end },
+    { o = 22, w = 26, dy = D, sw = { 5, 11 }, solve = function(level, es, o, S, how)
+        local k = placed(es, 'crusher', o + 12, D + 9)
+        S.must(pushTo(level, es, k, o + 11, D + 9, o + 17), 'empujarlo sobre la grieta')
+        if how == 'sube' then put(level, es, o + 17, D + 11); headbutt(level, es); step(level, es, 0.5); S.must(k.cr == D + 8, 'subirlo')
+        else S.must(poundTo(level, es, k, D + 10), 'bajarlo') end
+        S.must(bump(level, es, o + 5, D + 11), 'el Activador'); step(level, es, 3)
+        S.must(placed(es, 'crackwall', o + 16, D + 12).state == 'broken', 'romper el suelo')
+        put(level, es, o + 14, D + 11)
+    end },
+    { o = 48, w = 28, dy = D, sw = { 19, 15 }, solve = function(level, es, o, S, run)
+        local k = placed(es, 'crusher', o + 16, D + 13)
+        bump(level, es, o + 16, D + 15); bump(level, es, o + 16, D + 15); step(level, es, 0.4)
+        S.must(k.cr == D + 11, 'subirlo dos veces')
+        local r = ride(level, es, o, { 19, D + 15, D + 13 }, 21, D + 6, 'right', run)
+        S.must(r.ok, r.say); S.say = r.say
+    end },
+    { o = 76, w = 30, dy = 0, sw = { 21, 15 }, solve = function(level, es, o, S, run)
+        local a, b = placed(es, 'crusher', o + 11, 13), placed(es, 'crusher', o + 25, 13)
+        bump(level, es, o + 25, 15); bump(level, es, o + 25, 15); step(level, es, 0.4)
+        S.must(b.cr == 11, 'subir el segundo'); S.must(pushTo(level, es, a, o + 10, 13, o + 18), 'el primero, bajo la grieta')
+        local r = ride(level, es, o, { 21, 15, 13 }, 18, 7, 'right', run)
+        S.must(r.ok, r.say); S.say = r.say
+    end },
+}
+local function solveRuin(level, es, room, arg)
+    local S = steps()
+    put(level, es, room.o + 3, room.dy + (room.dy == 0 and 15 or room.o == 48 and 15 or 11))
+    room.solve(level, es, room.o, S, arg)
+    S.must(leave(level, es, room.o + room.w + 1, 12), 'salir andando')
+    return S.ok, ('falla: %s %s'):format(tostring(S.why or 'nada'), S.say or '')
+end
+for i, room in ipairs(RUINAS) do
+    case('ruinas_' .. i, function()
+        for k, arg in ipairs(i == 2 and { 'baja', 'sube' } or i > 2 and { false, true } or { false }) do
+            local level, es = testLevel('ruinas_aplastador')
+            put(level, es, room.o + 3, room.dy + (i > 2 and 15 or 11))
+            if k == 1 then shot(level, es, 'ruinas_' .. i .. '.png', room.o, room.w) end
+            local ok, what = solveRuin(level, es, room, arg)
+            check('ruinas_' .. i, ok, tostring(arg) .. ': ' .. what)
+        end
+    end)
+end
+-- Darle al Activador sin preparar nada no abre; el reinicio lo arregla
+case('directo_ruinas', function()
+    for i, room in ipairs(RUINAS) do
+        local level, es = testLevel('ruinas_aplastador')
+        put(level, es, room.o + 3, room.dy + (i > 2 and 15 or 11))
+        local shut
+        if i <= 2 then
+            bump(level, es, room.o + 5, D + 11); step(level, es, 2.5)
+            shut = i == 1 and not openAt(level, es, room.o + 22, D + 11) or i == 2 and placed(es, 'crackwall', room.o + 16, D + 12).state ~= 'broken'
+        else
+            shut = not ride(level, es, room.o, { room.sw[1], room.dy + 15, room.dy + 13 }, i == 3 and 21 or 18, room.dy + 7, 'right', true).ok
+        end
+        Rooms.reset(level, level.rooms[i], es, level.players); step(level, es, 0.5)
+        local ok, what = solveRuin(level, es, room)
+        check('directo_ruinas', shut and ok, ('sala %d: sin preparar no se sale=%s; reiniciada, %s'):format(i, tostring(shut), what))
+    end
+end)
+case('seguido_ruinas', function()
+    local level, es = testLevel('ruinas_aplastador')
+    for i, room in ipairs(RUINAS) do
+        local ok, what = solveRuin(level, es, room)
+        check('seguido_ruinas', ok, ('sala %d, tras las anteriores: %s'):format(i, what))
+    end
+end)
+
+-- EL SAFARI: `g` = dónde espera el Gummy (columna, fila)
+local function gone(level, es, x, secs) return step(level, es, secs or 14, function() return x.state == 'home' or x.state == 'boom' end) end
+-- Andando o corriendo hasta la columna `c` (desde donde esté)
+local function go(level, es, c, run, secs)
+    local pa = level.players[1]
+    local d = cx(c) > pa.x and 1 or -1
+    stub.state[d > 0 and 'right' or 'left'], stub.state.run = true, run == true
+    local ok = step(level, es, secs or 8, function() return (pa.x - cx(c)) * d >= -4 end)
+    clearInput()
+    return ok == true
+end
+local SAFARI = {
+    { o = 0, w = 24, g = { 3, 7 }, solve = function(level, es, o, S)
+        local g = placed(es, 'trailgummy', o + 3, 7)
+        S.must(bump(level, es, o + 14, 11), 'esconder los primeros'); S.must(bump(level, es, o + 5, 11), 'soltarlo')
+        put(level, es, o + 14, 11)
+        S.must(step(level, es, 9, function() return g.x > cx(o + 12) end), 'pasa los primeros')
+        S.must(bump(level, es, o + 14, 11), 'esconder los segundos'); gone(level, es, g)
+    end },
+    { o = 24, w = 26, g = { 7, 11 }, solve = function(level, es, o, S)
+        local g, door = placed(es, 'trailgummy', o + 7, 11), placed(es, 'door', o + 13, 7)
+        S.must(bump(level, es, o + 5, 11), 'soltarlo')
+        S.must(step(level, es, 12, function() return door.k >= 1 end), 'su placa abre la puerta de arriba')
+        S.route(level, es, o, { { 6, 11 }, { 8, 9 }, { 11, 7 } }, 'subir')
+        put(level, es, o + 11, 7)
+        S.must(go(level, es, o + 20) and level.players[1].x > (o + 14) * T, 'pasar por arriba'); step(level, es, 0.5)
+        S.must(bump(level, es, o + 20, 11), 'girar la flecha'); gone(level, es, g)
+    end },
+    { o = 50, w = 32, g = { 3, 7 }, solve = function(level, es, o, S, run)
+        local g = placed(es, 'trailgummy', o + 3, 7)
+        put(level, es, o + 5, 11)
+        S.must(bump(level, es, o + 5, 11), 'soltarlo'); step(level, es, 1)
+        S.must(go(level, es, o + 25, run), 'correr'); S.must(bump(level, es, o + 25, 11), 'esconder los pinchos'); gone(level, es, g)
+    end },
+    { o = 82, w = 40, g = { 6, 11 }, solve = function(level, es, o, S, run)
+        local g, d1, d2 = placed(es, 'trailgummy', o + 6, 11), placed(es, 'door', o + 12, 7), placed(es, 'door', o + 24, 7)
+        S.must(bump(level, es, o + 10, 11), 'esconder los primeros'); S.must(bump(level, es, o + 5, 11), 'soltarlo')
+        S.route(level, es, o, { { 6, 11 }, { 8, 9 }, { 10, 7 } }, 'subir')
+        put(level, es, o + 10, 7)
+        S.must(step(level, es, 20, function() return d1.k >= 1 end), 'la primera puerta')
+        S.must(go(level, es, o + 20), 'pasar'); step(level, es, 0.4)
+        S.must(bump(level, es, o + 20, 11), 'girar la flecha')
+        put(level, es, o + 22, 7)
+        S.must(step(level, es, 12, function() return d2.k >= 1 end), 'la segunda puerta')
+        S.must(go(level, es, o + 30, run), 'llegar al último Activador'); S.must(bump(level, es, o + 30, 11), 'esconder los últimos'); S.say = ('le sobran %.1f s'):format((cx(o + 37) - g.x) / 140); gone(level, es, g)
+    end },
+}
+local function solveSafari(level, es, room, arg)
+    local S = steps()
+    put(level, es, room.o + 3, 11)
+    local shut = not openAt(level, es, room.o + room.w, 11)
+    room.solve(level, es, room.o, S, arg); step(level, es, 1.5)
+    local g, open = nil, openAt(level, es, room.o + room.w, 11)
+    for _, e in ipairs(es) do if e.def.name == 'trailgummy' and e.col == room.o + room.g[1] and e.row == room.g[2] then g = e end end
+    S.must(leave(level, es, room.o + room.w + 1, 12), 'salir andando')
+    return S.ok and shut and open and g.state == 'home', ('falla: %s; el Gummy, %s; salida %s %s'):format(tostring(S.why or 'nada'), g.state, open and 'abierta' or 'cerrada', S.say or '')
+end
+for i, room in ipairs(SAFARI) do
+    case('safari_' .. i, function()
+        for k, run in ipairs(i > 2 and { false, true } or { false }) do
+            local level, es = testLevel('safari_gummy')
+            put(level, es, room.o + 3, 11)
+            if k == 1 then shot(level, es, 'safari_' .. i .. '.png', room.o, room.w) end
+            local ok, what = solveSafari(level, es, room, run)
+            check('safari_' .. i, ok, (run and 'corriendo: ' or 'andando: ') .. what)
+        end
+    end)
+end
+-- Soltarlo sin preparar nada: no se pierde nada, y se resuelve sin reiniciar
+case('directo_safari', function()
+    for i, room in ipairs(SAFARI) do
+        local level, es = testLevel('safari_gummy')
+        put(level, es, room.o + 3, 11)
+        local g = placed(es, 'trailgummy', room.o + room.g[1], room.g[2])
+        bump(level, es, room.o + 5, 11)
+        local ended = gone(level, es, g, i == 2 and 20 or 14)
+        local bad = i == 2 and not ended or i ~= 2 and g.state == 'boom'                                   -- (la 2 va y viene: 20 s sin prisa)
+        local shut = not openAt(level, es, room.o + room.w, 11)
+        if i == 2 then Rooms.reset(level, level.rooms[i], es, level.players) end
+        step(level, es, 1.2)
+        local ok, what = solveSafari(level, es, room)
+        check('directo_safari', bad and shut and ok, ('sala %d: sin preparar no llega=%s; luego, %s'):format(i, tostring(bad and shut), what))
+    end
+end)
+-- La 3 empezando por el final: se cierra el paso de vuelta; y con otro golpe se abre (nadie se queda encerrado)
+case('alreves_safari', function()
+    local o = SAFARI[3].o
+    local level, es = testLevel('safari_gummy')
+    put(level, es, o + 24, 11); bump(level, es, o + 25, 11)
+    local back = go(level, es, o + 5, true, 6)
+    check('alreves_safari', not back and level.players[1].x > (o + 16) * T, ('el Activador del final cierra la vuelta: llega a la columna %.1f'):format(level.players[1].x / T + 1 - o))
+    put(level, es, o + 24, 11); bump(level, es, o + 25, 11)
+    check('alreves_safari', go(level, es, o + 5, true, 6), 'otro golpe la abre')
+end)
+case('seguido_safari', function()
+    local level, es = testLevel('safari_gummy')
+    for i, room in ipairs(SAFARI) do
+        local ok, what = solveSafari(level, es, room)
+        check('seguido_safari', ok, ('sala %d, tras las anteriores: %s'):format(i, what))
+    end
+end)
+case('lento_jungla', function()
+    slow = 1 / 20
+    local ok, err = pcall(function() for i = 1, 4 do cases['ruinas_' .. i](); cases['safari_' .. i]() end end)
+    slow = nil
+    check('lento_jungla', ok, 'los de la Jungla, a 20 FPS' .. (ok and '' or ': ' .. tostring(err)))
+end)
+
 case('nivel', function()                                                -- (SHOT=1: el nivel tal como empieza)
     if not SHOT then return end
     local level, es = testLevel()
@@ -2893,8 +3246,9 @@ function love.load(a)
     love.audio.setVolume(0)
     local only = os.getenv('CASE')
     local realInput, realSound = Input, Sound
-    for _, n in ipairs(ORDER) do
-        if not only or (',' .. only .. ','):find(',' .. n .. ',', 1, true) then
+    local part, parts = (os.getenv('PART') or '1/1'):match('(%d+)/(%d+)')
+    for i, n in ipairs(ORDER) do
+        if i % parts == part % parts and (not only or (',' .. only .. ','):find(',' .. n .. ',', 1, true)) then
             played = {}
             if not REAL[n] then Input, Sound = stub, soundStub end
             local ok, err = xpcall(cases[n], debug.traceback)

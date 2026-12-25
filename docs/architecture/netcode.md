@@ -345,6 +345,7 @@ v194: new types `pinechopper`, `loglob` (the Taiga's boss) and a netPack for eve
 v195: new types `icespike`, `frostjet`, `iceshot`, `searchlight`, `whiteout`, `lightcrystal`, `snowlob`, `icebreaker` (the Tundra) and the damage cause `cold` (Flappy only) (0.6.41).
 v196: new types `swell`, `quarry`, `leapfish`, `waterspout`, `cannonball`, `gunboat`, `armatoste` (the Ocean) and the power-ups `racket` and `float` (Flappy only) (0.6.44).
 v198: Flappy levels over the network: input bit `IN_SPECIAL_P`, own-state field 52 (the flight), events `burst` / `burst_end`, pickup event `own`, `game_init.got` (0.6.52).
+v207: new types `launcher`, `grate` ([puzzle-rooms](../gameplay/puzzle-rooms.md)); the launcher's throw is an ordinary predicted `'launch'` (0.6.70).
 v206: new types `trailgummy`, `burrow`, `plate`, `popblock`, `turnarrow`, `popspikes` ([puzzle-rooms](../gameplay/puzzle-rooms.md); single player only, but the type list is shared) (0.6.62).
 v205: new types `crusher` and `roomreset` and the cracked wall's `cols` (puzzle rooms, [puzzle-rooms](../gameplay/puzzle-rooms.md); single player only, but the type list and the levels are shared) (0.6.61).
 v204: 12 new mini block kinds in levels (`SubTiles.KINDS`): an older client would drop them and fall through (0.6.59).

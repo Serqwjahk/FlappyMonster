@@ -102,6 +102,18 @@ level_solve EXPECT=no MAXN=20000 START=77,11 GOALCOL=102 -- assets/levels/rumbo_
 level_solve DOORS=all -- assets/levels/rumbo_gummy.json
 level_solve EXPECT=no MAXN=8000 START=57,11 GOALCOL=57 GOALROW=6 -- assets/levels/rumbo_gummy.json
 level_solve EXPECT=no MAXN=8000 START=79,11 GOALCOL=78 GOALROW=6 -- assets/levels/rumbo_gummy.json
+level_solve EXPECT=no MAXN=8000 -- assets/levels/ruinas_aplastador.json
+level_solve EXPECT=no MAXN=8000 START=25,20 GOALCOL=49 -- assets/levels/ruinas_aplastador.json
+level_solve EXPECT=no MAXN=8000 START=51,24 GOALCOL=77 -- assets/levels/ruinas_aplastador.json
+level_solve EXPECT=no MAXN=8000 START=79,15 GOALCOL=108 -- assets/levels/ruinas_aplastador.json
+level_solve EXPECT=no MAXN=5000 RAM=1 CRUSHERS=8,18;30,18;34,18;64,22;105,15;98,11 START=79,15 GOALCOL=108 -- assets/levels/ruinas_aplastador.json
+level_solve EXPECT=no MAXN=5000 RAM=1 CRUSHERS=8,18;30,18;34,18;64,22;105,15;98,12 START=79,15 GOALCOL=108 -- assets/levels/ruinas_aplastador.json
+level_solve EXPECT=no MAXN=5000 RAM=1 CRUSHERS=8,18;30,18;34,18;64,22;105,15;95,15 START=79,15 GOALCOL=108 -- assets/levels/ruinas_aplastador.json
+level_solve EXPECT=no MAXN=8000 -- assets/levels/safari_gummy.json
+level_solve EXPECT=no MAXN=8000 START=27,11 GOALCOL=51 -- assets/levels/safari_gummy.json
+level_solve EXPECT=no MAXN=8000 START=53,11 GOALCOL=83 -- assets/levels/safari_gummy.json
+level_solve EXPECT=no MAXN=8000 START=85,11 GOALCOL=124 -- assets/levels/safari_gummy.json
+level_solve DOORS=all -- assets/levels/safari_gummy.json
 level_solve GOAL=secret_exit BREAK=1 -- assets/levels/cantera_dinamita.json
 level_solve GOAL=secret_exit START=66,9 -- assets/levels/bosque_interruptores.json
 level_solve GOAL=secret_exit START=84,17 -- assets/levels/playa_rebotes.json

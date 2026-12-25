@@ -241,6 +241,11 @@ puts them back. Rules: [puzzle-rooms](../gameplay/puzzle-rooms.md#the-trail-gumm
 base: `Entity:feetInLava`, the hook `onSwept(by)` (a charging body passes over it) and a type's `source` flag (its cell counts
 as an Activator).
 
+## Launcher block and grate (0.6.70)
+
+`launcher` ("Bloque lanzador"): a solid block that throws whoever stands on it about 10 tiles up each time its Activator changes. `grate` ("Reja de
+paso"): bars that stop only the player. Rules: [puzzle-rooms](../gameplay/puzzle-rooms.md#the-objects-of-the-path).
+
 ## Scale, Blizzard and Geyser (0.5.68)
 
 Built on the generic systems of [carry-and-push](../gameplay/carry-and-push.md) (body parts, moving bodies, the air).

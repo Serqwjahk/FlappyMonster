@@ -9,6 +9,7 @@
 -- los muros agrietados (Entity:ramInto) y los bloques rompibles, hasta que algo sólido lo para. Embistiendo NO es sólido:
 -- quita 1 a cada jugador que toca (una vez) y lo atraviesa, y despide a los enemigos. Al parar encima de un jugador espera
 -- (`settle`) a que salga para volver a ser sólido. Estados: rest → slide → rest; rest → angry → charge → [settle →] rest.
+-- Si lo para un ACTIVADOR, lo golpea como un cabezazo (`hitAhead`; idea del usuario, 2026-12-25): una cosa pone en marcha otra.
 -- Al ROMPER UN MURO AGRIETADO explota (`burst`) y desaparece, sin dañar a nadie: así no estorba en el paso que acaba de abrir
 -- (el usuario, 2026-12-24). El reinicio de su sala lo vuelve a crear.
 -- `cc`, `cr` = la casilla en la que está (o a la que va): dos Aplastadores nunca van a la misma. Solo se mueve donde se
@@ -195,13 +196,22 @@ function Crusher:stepCharge(dt, level)
         self.x, self.y, left = tx, ty, left - d
         if not self:breakAhead(level, dx, dy) then
             if not self.alive then return end
+            self:hitAhead(level, dx, dy)
             self.state, self.deadTimer = 'settle', 0
             Sound.play('crusherSlam')
             Entity.emitFx('shake_small', self.x, self.y)
             return
         end
-        self.cc, self.cr = self.cc + dx, self.cr + dy
+        self.cc, self.cr, self.ran = self.cc + dx, self.cr + dy, true
     end
+end
+
+-- Lo que lo ha parado: un Activador de SU sala se golpea. Solo si ha cogido carrera (`ran`: una casilla al menos): así dos, cada uno contra
+-- el Activador del otro, no se lanzan sin fin. El suyo propio tampoco lo relanza: el cambio le llega parándose (`settle`)
+function Crusher:hitAhead(level, dx, dy)
+    local c, r = self.cc + dx, self.cr + dy
+    local rm = Rooms.of(level, self)
+    if self.ran and level:getDef(c, r).toggle and (not rm or Rooms.containsCell(rm, c, r)) then level:hitTile(c, r, 'head') end
 end
 
 -- Parado: vuelve a ser sólido cuando no tiene a ningún jugador dentro (nunca lo aplasta ni lo mueve de sitio)
@@ -222,7 +232,7 @@ function Crusher:updateCustom(dt, level)
         self.state, self.deadTimer = 'angry', 0
         Sound.play('crusherAngry')
     elseif self.state == 'angry' then
-        if self.deadTimer >= ANGRY_T - 1e-6 then self.state, self.deadTimer, self.swept, self.hitPa = 'charge', 0, {}, nil end
+        if self.deadTimer >= ANGRY_T - 1e-6 then self.state, self.deadTimer, self.swept, self.hitPa, self.ran = 'charge', 0, {}, nil, false end
     elseif self.state == 'charge' then self:stepCharge(dt, level)
     elseif self.state == 'settle' then self:stepSettle(level)
     elseif self.state == 'slide' then

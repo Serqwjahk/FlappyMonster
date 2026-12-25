@@ -6,6 +6,7 @@
 #   crusherAngry (mechanics/crusher_angry.wav, 0,4 s) se enfurece antes de embestir: gruñido que sube
 #   crusherSlam  (mechanics/crusher_slam.wav, 0,5 s) se para contra algo: golpe muy pesado con polvo
 #   crusherBoom  (mechanics/crusher_boom.wav, 0,8 s) rompe el muro agrietado y explota: estallido grave y trozos que caen
+#   launcherFire (mechanics/launcher_fire.wav, 0,5 s) el Bloque lanzador dispara: golpe de piedra, muelle que se estira y soplido hacia arriba
 #   roomReset    (mechanics/room_reset.wav, 1,0 s) la sala se reinicia: bloques que se cierran, golpe y se abren
 #   python3 tools/sounds/crusher.py [--apply]     (sin --apply: solo a FlappyMonster_pruebas/aplastador/sonidos/)
 # Se comprueban con números: NO se han escuchado.
@@ -57,6 +58,15 @@ def boom():
     return fades(mix(*parts), 0.001, 0.08)
 
 
+def launcher_fire():
+    hit = sweep(190, 60, 0.22) * env(n_(0.22), 0.001, 0.06) * 1.3
+    crack = band(noise(0.12), 500, 3600) * env(n_(0.12), 0.0005, 0.03) * 2.2
+    t = t_(0.32)
+    spring = np.sin(2 * np.pi * np.cumsum(np.geomspace(180, 760, len(t))) / 22050) * (0.6 + 0.4 * np.sin(2 * np.pi * 38 * t)) * env(len(t), 0.004, 0.11)
+    rush = band(noise(0.36), 700, 3000) * np.sin(np.pi * t_(0.36) / 0.36) ** 2 * 0.7
+    return fades(mix(hit, crack, at(spring * 0.8, 0.02), at(rush, 0.06), np.zeros(n_(0.5))), 0.001, 0.06)
+
+
 def room_reset():
     parts = [np.zeros(n_(1.0))]
     for i in range(6):                                                    # (se cierran, cada vez más agudo)
@@ -69,7 +79,7 @@ def room_reset():
 
 def main():
     for name, fn in (('crusher_push', push), ('crusher_stuck', stuck), ('crusher_angry', angry), ('crusher_slam', slam), ('crusher_boom', boom),
-                     ('room_reset', room_reset)):
+                     ('launcher_fire', launcher_fire), ('room_reset', room_reset)):
         x = fn()
         save(os.path.join(PRUEBAS, name + '.wav'), x.copy())
         if '--apply' in sys.argv: save(os.path.join(ROOT, 'assets/sounds/mechanics', name + '.wav'), x.copy())

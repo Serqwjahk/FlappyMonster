@@ -68,6 +68,8 @@ enemy.crusher,Aplastador,Crusher,
 enemy.plate,Placa de presión,Pressure plate,
 enemy.trailgummy,Gummy del camino,Trail Gummy,
 enemy.burrow,Madriguera final,Burrow,
+enemy.launcher,Bloque lanzador,Launcher Block,
+enemy.grate,Reja de paso,Grate,
 enemy.popblock,Bloque sorpresa,Pop Block,
 enemy.turnarrow,Flecha,Arrow,
 enemy.popspikes,Pinchos retráctiles,Retractable Spikes,
@@ -1457,6 +1459,14 @@ puzzle.course_1,Este Gummy sigue las flechas al pie de la letra. Aunque lleven a
 puzzle.course_2,"Su casa está cerrada y la placa que la abre, en la otra punta. Una flecha también se puede girar a medio paseo.","Its home is shut, and the plate that opens it is at the far end. An arrow can also be turned halfway through the walk.",El Rumbo del Gummy: cartel de la sala 2
 puzzle.course_3,"A la ida, el hueco se salta. A la vuelta, quizá no haga falta.","On the way out, jump the gap. On the way back, maybe there is no need.",El Rumbo del Gummy: cartel de la sala 3
 puzzle.course_4,"Ir, pisar, volver y caer. Fácil de decir.","Go, step, come back and fall. Easy to say.",El Rumbo del Gummy: cartel de la sala 4
+puzzle.ruins_1,Ese Activador tiene un bloque encima: ni con la cabeza ni con los pies. A ver quién le da.,That Activator has a block on top: no head and no foot can reach it. Who could hit it?,Las Ruinas del Aplastador (nivel secreto de la Jungla): cartel de la sala 1
+puzzle.ruins_2,"Dos Aplastadores y dos Activadores. A uno de los Activadores llegas tú. Al otro, no.",Two Crushers and two Activators. You can reach one of the Activators. Not the other.,Las Ruinas del Aplastador: cartel de la sala 2
+puzzle.ruins_3,Esa cara de piedra lanza muy alto a quien tenga encima. Lástima que su Activador esté en la otra punta.,"That stone face throws whoever stands on it, very high. Too bad its Activator is at the other end.",Las Ruinas del Aplastador: cartel de la sala 3
+puzzle.ruins_4,Un solo golpe pone en marcha a los dos. Y al techo no le gustan los cabezazos.,One hit sets both of them off. And that ceiling is no friend of heads.,Las Ruinas del Aplastador: cartel de la sala 4
+puzzle.safari_1,"Dos trampas y un solo Activador. Cuando una se esconde, sale la otra.","Two traps and only one Activator. When one hides, the other comes out.",El Safari del Gummy (nivel secreto de la Jungla): cartel de la sala 1
+puzzle.safari_2,Por esa reja cabe todo el mundo. Todo el mundo menos tú.,Everybody fits through that grate. Everybody but you.,El Safari del Gummy: cartel de la sala 2
+puzzle.safari_3,El Activador de los pinchos está al final del pasillo. Y el Gummy no piensa esperar a nadie.,The Activator for the spikes is at the end of the corridor. And the Gummy waits for nobody.,El Safari del Gummy: cartel de la sala 3
+puzzle.safari_4,"Tú le abres a él y él te abre a ti. Hacéis buen equipo, mientras nadie se duerma.","You open for it and it opens for you. A good team, as long as nobody falls asleep.",El Safari del Gummy: cartel de la sala 4
 tut.kinglair,"¡Territorio del Rey! Sus cangrejos andan por las paredes y por el techo. Mira arriba antes de pasar.","This is the King's land! His crabs walk on walls and ceilings. Look up before you go.",Guarida del Cangrejo Rey (jefe secreto): el cartel de la playa
 tut.kingdoor,"La puerta del Rey está cerrada. Baja al salón: su suelo tiene grietas. ¡Rómpelo con un ground pound y busca el interruptor!","The King's door is shut. Go down to the hall: its floor is cracked. Break it with a ground pound and find the switch!",Guarida del Cangrejo Rey: el cartel importante de la puerta (la cámara enseña el suelo agrietado)
 tut.gloomylair,"Aquí nadie te ve, pero todos te oyen. Donde suena algo, sale un «!»… y allí atacan. ¡Haz ruido y vete!","Nobody can see you here, but they all hear you. A noise makes a '!' pop up… and that is where they attack. Make some noise and run!",Gruta Lúgubre (jefe secreto): el cartel de la entrada

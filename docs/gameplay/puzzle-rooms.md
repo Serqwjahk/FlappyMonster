@@ -18,6 +18,7 @@ In the story, two secret levels per island: [the Meadow](#the-levels-of-the-mead
 | `src/world/entities/types/mechanisms/crusher.lua` | the Crusher (`crusher`, "Aplastador") |
 | `src/world/entities/types/mechanisms/trailgummy.lua` · `burrow.lua` | the trail Gummy (`trailgummy`, "Gummy del camino") and the burrow it must reach (`burrow`, "Madriguera final") |
 | `src/world/entities/types/mechanisms/plate.lua` · `popblock.lua` · `turnarrow.lua` · `types/traps/popspikes.lua` | the pressure plate, the pop block, the arrow, the retractable spikes |
+| `src/world/entities/types/mechanisms/launcher.lua` · `grate.lua` | the launcher block and the grate (0.6.70) |
 | `src/world/level/LevelTiles.lua` | the SOURCES: `Level:setSource`, `sourceOn`, `isSource` |
 | `src/world/entities/types/mechanisms/roomreset.lua` | the reset button (`roomreset`, "Botón de reinicio") |
 | `src/world/entities/types/mechanisms/crackwall.lua` | the cracked wall with `breakBy = ram` ([traps-and-mechanisms](../entities/traps-and-mechanisms.md#cracked-wall-in-adventure-crackwall-breakby--ram-05323)) |
@@ -27,6 +28,7 @@ In the story, two secret levels per island: [the Meadow](#the-levels-of-the-mead
 | `src/player/PlayerCollision.lua` | generic hook `onHeadBump(pa, level)`: a solid body is told that a player bumped it from below |
 | `tools/art/world/make_crusher.py` · `tools/sounds/crusher.py` | art (Crusher, button, transition) and sounds |
 | `tools/art/world/make_trailgummy.py` · `tools/sounds/trailgummy.py` | art and sounds of the Gummy and its objects |
+| `tools/art/world/make_jungle_puzzle.py` | art of the launcher and the grate (the launcher's sound is in `crusher.py`) |
 
 ## Rooms
 
@@ -72,6 +74,9 @@ A one-tile cube with no physics (no gravity, wind or belts). Always exactly on a
   player or an enemy standing in that cell. If it does not fit it shakes and thuds.
 - **Charging**, it breaks breakable blocks (not blast-only rock) and goes on until something solid stops it. When it breaks a
   cracked wall (`Entity:ramInto`) it EXPLODES (`burst`): it hurts nobody, breaks nothing else and leaves the way free. It is not solid: it takes 1 from each player it touches, once, and flings enemies.
+- **It hits Activators (0.6.70, the user's idea):** a charging Crusher stopped by an Activator hits it, like a head bump (`Crusher:hitAhead`). Not when it
+  is pushed or pounded onto one, not without having moved at least one tile (so two Crushers facing each other's Activators stop instead of launching each
+  other for ever), and never one of another room. Hitting its own does not launch it again: the change arrives while it is stopping (`settle`).
 - **It never crushes anybody:** if it stops on top of a player it waits (state `settle`), not solid, until they leave.
 - Two under the same feet or over the same head: only the one under the player's centre moves.
 - **It takes up its cell** although it is flagged `flying` (`takesCell`): a broken box or thin ice does not come back inside
@@ -115,11 +120,18 @@ it. Two things in one cell cannot both be an Activator (editor error). The room 
 
 The arrow and the spikes follow the signal, not its changes: nothing to remember and nothing to reset.
 
+| Object of the Jungle (0.6.70) | Rule |
+|---|---|
+| **Launcher block** (`launcher`) | a solid cell, meant to be level with the floor. Each time its signal CHANGES it throws up every player standing on it: `power` 2.55 × the jump = 9.5 to 9.9 tiles, no damage, both jumps left. Nobody on it: it fires at nothing. Boxes and enemies stay where they are. States: `rest` → `fire` (0.1 s, the only one that throws) → `spent` (0.3 s) → `rest` |
+| **Grate** (`grate`) | bars `height` tiles high, from its cell upwards. Stops players only: the trail Gummy, Crushers (pushed or charging), boxes (thrown ones too), enemies and shots go through. The rule is the generic hook `passes(who)` of a solid body (`Level:bodyAt`, `PlayerCollision`) |
+
+Both work in any level and online: the launch is an ordinary `'launch'` of `interact`, which the client predicts.
+
 ## Server / online
 
 A level with rooms is never offered online, whatever its `modes` say (`LevelCatalog.info`): the gates and the reset do not
 travel. The reset only exists in single player. The new types raise
-`Protocol.VERSION` anyway (205 and 206: the type list is shared); on an online client none of these objects decides anything by
+`Protocol.VERSION` anyway (205, 206 and 207: the type list is shared); on an online client none of these objects decides anything by
 itself (`level.canBreak`).
 
 ## The levels of the Meadow

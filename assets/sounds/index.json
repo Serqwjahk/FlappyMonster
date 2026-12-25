@@ -132,6 +132,7 @@
     {"id": "crusherStuck", "file": "assets/sounds/mechanics/crusher_stuck.wav", "note": "no puede moverse · no escuchado aún por el usuario"},
     {"id": "crusherAngry", "file": "assets/sounds/mechanics/crusher_angry.wav", "note": "se enfurece antes de embestir · no escuchado aún por el usuario"},
     {"id": "crusherSlam", "file": "assets/sounds/mechanics/crusher_slam.wav", "note": "se para contra algo · no escuchado aún por el usuario"},
+    {"id": "launcherFire", "file": "assets/sounds/mechanics/launcher_fire.wav", "note": "el Bloque lanzador dispara · no escuchado aún por el usuario"},
     {"id": "crusherBoom", "file": "assets/sounds/mechanics/crusher_boom.wav", "note": "rompe el muro agrietado y explota · no escuchado aún por el usuario"},
     {"id": "roomReset", "file": "assets/sounds/mechanics/room_reset.wav", "note": "la sala de puzle se reinicia · no escuchado aún por el usuario"},
     {"id": "platePress", "file": "assets/sounds/mechanics/plate_press.wav", "note": "la placa de presión, pisada · no escuchado aún por el usuario"},

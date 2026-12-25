@@ -108,8 +108,10 @@ and the network use; **Label** is the (Spanish) name in the editor. Own props = 
 | `flood` | Inundación | `types/mechanisms/flood.lua` | activatable | `id`: int = 1 · `control`: enum = cycle · `tidePeriod`: number = 20 · `tidePhase`: number = 0 · `cold`: number = 0 · `zone`: int = 0 · `undertow`: number = 0 · `corner`: point = … · `look`: points = … · `startLevel`: number = 1 · `maxLevel`: number = 4 · `startDelay`: number = 3 · `holdTime`: number = 4 · `lowTime`: number = 4 · `riseSpeed`: number = 0.5 · `riseStep`: number = 0 · `risePause`: number = 1 · `fallSpeed`: number = 0.5 · `fallStep`: number = 0 · `fallPause`: number = 1 |
 | `freezehole` | Agujero que se congela | `types/mechanisms/freezehole.lua` |  | `width`: int = 2 |
 | `geyser` | Géiser | `types/mechanisms/geyser.lua` |  | `height`: int = 5 · `interval`: number = 3 · `warn`: number = 1 · `erupt`: number = 2 · `freeze`: number = 3 · `firstDelay`: number = 1.5 · `power`: number = 1 |
+| `grate` | Reja de paso | `types/mechanisms/grate.lua` |  | `height`: int = 3 |
 | `gravityzone` | Zona de gravedad | `types/mechanisms/gravityzone.lua` |  | `corner`: point = … · `kind`: enum = low · `power`: number = 0 |
 | `iceberg` | Iceberg | `types/mechanisms/iceberg.lua` |  | `width`: int = 3 · `height`: int = 1 · `capacity`: number = 1.5 · `float`: number = 0.3 · `anchored`: bool = false · `sinkDepth`: number = 1 |
+| `launcher` | Bloque lanzador | `types/mechanisms/launcher.lua` | activatable | `power`: number = 2.55 |
 | `metronome` | Plataforma metrónomo | `types/mechanisms/metronome.lua` |  | `steps`: int = 4 · `dir`: enum = right · `oneway`: bool = true |
 | `mirror_shadow` | Sombra del monstruo | `types/mechanisms/mirror_shadow.lua` | diesWithBlock | `range`: number = 6 |
 | `phaseblock` | Bloques de fase | `types/mechanisms/phaseblock.lua` |  | `corner`: point = … · `phase`: int = 3 · `zone`: int = 0 · `hiddenAs`: enum = empty |
