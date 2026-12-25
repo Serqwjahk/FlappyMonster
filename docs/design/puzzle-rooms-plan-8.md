@@ -36,10 +36,10 @@ launch needs no code: both obey the same Activator. Levels from a generator on `
 
 **Produces:** `CellBlock:brother(level)` → the other one of its pair in its room, or nil; `CellBlock:slideBy(dc, dr)`; prop `twin`.
 
-- [ ] Failing tests in `puzzle_rules`: `gemelo_mueve` (bump, pound and push, both ways round, 60 and 20 FPS), `gemelo_solo` (brother blocked: yours moves alone; yours
+- [x] Failing tests in `puzzle_rules`: `gemelo_mueve` (bump, pound and push, both ways round, 60 and 20 FPS), `gemelo_solo` (brother blocked: yours moves alone; yours
       blocked: nobody), `gemelo_espera` (Review Focus 1), `gemelo_viudo` (Review Focus 2), `gemelo_encima` (Review Focus 3), `gemelo_lanza` (one Activator, both leave,
       arrows mirrored), `gemelo_reinicia` (Review Focus 4).
-- [ ] Code, editor, art, sound → OK, and every Crusher case of every level untouched → OK. Commit.
+- [x] Code, editor, art, sound → OK, and every Crusher case of every level untouched → OK. Commit.
 
 ### Task 2: "El Glaciar de los Gemelos" (`glaciar_gemelos`; widths 22, 26, 26, 30, 35)
 

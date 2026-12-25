@@ -20,6 +20,7 @@
 --   los de la Costa: muelle_1..4, directo_muelle, peso_muelle (los atajos), orilla_muelle, agachado_muelle, seguido_muelle; rumbo_1..4, directo_rumbo, seguido_rumbo, lento_costa
 --   lo de la Jungla: golpea (el Aplastador lanzado golpea Activadores), lanzador, reja; ruinas_1..4, directo_ruinas, seguido_ruinas;
 --   safari_1..4, directo_safari, alreves_safari (la 3, empezando por el final), seguido_safari, lento_jungla
+--   los GEMELOS (Montañas): gemelo_mueve, gemelo_solo, gemelo_espera, gemelo_viudo, gemelo_encima, gemelo_lanza, gemelo_reinicia
 --   techo_entero (un muro agrietado del techo no se atraviesa a saltos) · fondo (el cielo no salta al salir de la última sala)
 --   vida_playa (la vida extra de la Playa de los Rebotes no cambia de número)
 --   cabana, repisa (lo mismo que casita, en la Playa de los Rebotes y en Río Revuelto; de la repisa se sale por su plataforma: repisa_sale)
@@ -3017,6 +3018,140 @@ local FPS = { 1 / 60, 1 / 20 }
 local function send(level, es, secs, dt)
     step(level, es, 0.5, nil, dt); fire(level); step(level, es, secs or 3, nil, dt)
 end
+
+-- ── LOS GEMELOS (docs/design/puzzle-rooms-mountains.md): mueves uno y su hermano hace lo mismo, con izquierda y derecha cambiadas ───────────────
+local function twin(col, row, dir, id, n) return { type = 'crusher', col = col, row = row, props = { dir = dir or 'up', id = id or 1, twin = n or 1 } } end
+local function cells(a, b) return ('(%d,%d) y (%d,%d)'):format(a.cc, a.cr, b.cc, b.cr) end
+local function at4(a, b, c1, r1, c2, r2) return a.cc == c1 and a.cr == r1 and b.cc == c2 and b.cr == r2 and a.state == 'rest' and b.state == 'rest' and centred(a) and centred(b) end
+-- El de la izquierda, en (8,8) con suelo a sus dos lados (fila 9) y nada debajo; el otro, lejos, en (22,6). `extra` = más bloques
+local function brothers(extra, ents)
+    local b = { { 5, 9 }, { 6, 9 }, { 7, 9 }, { 9, 9 }, { 10, 9 }, { 11, 9 } }
+    for _, q in ipairs(extra or {}) do b[#b + 1] = q end
+    local list = { twin(8, 8), twin(22, 6) }
+    for _, e in ipairs(ents or {}) do list[#list + 1] = e end
+    return room(30, 14, list, b)
+end
+local function shoved(level, es, from, way, secs)                          -- (andar contra él desde la columna `from`)
+    player(level, cx(from), 8 * T); step(level, es, 0.2)
+    stub.state[way] = true; step(level, es, secs or 0.45); clearInput(); step(level, es, 0.4)
+end
+
+case('gemelo_mueve', function()
+    for _, dt in ipairs(FPS) do slow = dt
+        local tag = ('a %d FPS, '):format(1 / dt + 0.5)
+        local l1, e1 = brothers(); shoved(l1, e1, 7, 'right')
+        check('gemelo_mueve', at4(e1[1], e1[2], 9, 8, 21, 6), tag .. 'a la derecha, él a la izquierda: ' .. cells(e1[1], e1[2]))
+        local l2, e2 = brothers(); shoved(l2, e2, 9, 'left')
+        check('gemelo_mueve', at4(e2[1], e2[2], 7, 8, 23, 6), tag .. 'a la izquierda, él a la derecha: ' .. cells(e2[1], e2[2]))
+        local l3, e3 = brothers({ { 8, 11 } }); player(l3, cx(8), 10 * T); headbutt(l3, e3); step(l3, e3, 0.4)
+        check('gemelo_mueve', at4(e3[1], e3[2], 8, 7, 22, 5), tag .. 'arriba, él también: ' .. cells(e3[1], e3[2]))
+        local l4, e4 = brothers(); player(l4, cx(8), 7 * T); step(l4, e4, 0.2); pound(l4, e4)
+        check('gemelo_mueve', at4(e4[1], e4[2], 8, 9, 22, 7), tag .. 'abajo, él también: ' .. cells(e4[1], e4[2]))
+        -- (y al revés: moviendo al otro, se mueve el tuyo)
+        local l5, e5 = brothers({ { 21, 7 } }); player(l5, cx(21), 6 * T); step(l5, e5, 0.2)
+        stub.state.right = true; step(l5, e5, 0.45); clearInput(); step(l5, e5, 0.4)
+        check('gemelo_mueve', at4(e5[1], e5[2], 7, 8, 23, 6), tag .. 'moviendo al hermano se mueve el tuyo: ' .. cells(e5[1], e5[2]))
+    end slow = nil
+    -- (uno encima del otro: el de abajo entra en el sitio que deja el de arriba)
+    local l6, e6 = room(20, 14, { twin(8, 6), twin(8, 7) }, { { 8, 11 } })
+    e6[1].levelRef, e6[2].levelRef = l6, l6; step(l6, e6, 0.1)
+    e6[1]:tryMove(l6, 0, -1); step(l6, e6, 0.4)
+    check('gemelo_mueve', at4(e6[1], e6[2], 8, 5, 8, 6), 'en columna, suben los dos: ' .. cells(e6[1], e6[2]))
+    -- (los de otra pareja, y uno sin pareja, no se enteran)
+    local l7, e7 = brothers(nil, { twin(16, 4, 'up', 1, 2), crusher(18, 4) }); shoved(l7, e7, 7, 'right')
+    check('gemelo_mueve', e7[2].cc == 21 and e7[3].cc == 16 and e7[4].cc == 18, 'solo su hermano')
+end)
+
+case('gemelo_solo', function()
+    played = {}
+    local l1, e1 = brothers({ { 21, 6 } }); shoved(l1, e1, 7, 'right')
+    check('gemelo_solo', at4(e1[1], e1[2], 9, 8, 22, 6) and played.twinStuck == 1 and (played.crusherStuck or 0) == 0,
+        ('él no puede: el tuyo se mueve solo, %s, y suena ×%d'):format(cells(e1[1], e1[2]), played.twinStuck or 0))
+    played = {}
+    local l2, e2 = brothers({ { 9, 8 } }); shoved(l2, e2, 7, 'right')
+    check('gemelo_solo', at4(e2[1], e2[2], 8, 8, 22, 6) and played.crusherStuck == 1, 'no puede el tuyo: no se mueve ninguno, ' .. cells(e2[1], e2[2]))
+    -- (de una en una y siempre a la vez: empujando sin parar)
+    local floor = {}; for c = 9, 16 do floor[#floor + 1] = { c, 9 } end; floor[#floor + 1] = { 8, 9 }
+    local l3, e3 = brothers(floor); player(l3, cx(7), 8 * T); step(l3, e3, 0.2)
+    local together = true
+    stub.state.right = true
+    step(l3, e3, 2.2, function() if e3[1].cc + e3[2].cc ~= 30 then together = false end end); clearInput(); step(l3, e3, 0.4)
+    check('gemelo_solo', together and e3[1].cc >= 12, 'empujando sin parar no se separan: ' .. cells(e3[1], e3[2]))
+end)
+
+-- (con el otro deslizándose o embistiendo, no se mueve ninguno: la distancia nunca cambia sin querer; y no hace falta soltar el botón)
+case('gemelo_espera', function()
+    for _, st in ipairs({ 'slide', 'angry', 'charge', 'settle' }) do
+        local level, es = brothers(); step(level, es, 0.1)
+        es[2].state = st
+        local got = es[1]:tryMove(level, 1, 0)
+        check('gemelo_espera', got == nil and es[1].cc == 8 and es[1].state == 'rest', ('con él en %s, el tuyo espera'):format(st))
+    end
+    local level, es = brothers(); player(level, cx(7), 8 * T); step(level, es, 0.2)
+    es[2].hold = true
+    local real = es[2].updateCustom
+    es[2].updateCustom = function(self, ...) if self.hold then self.state = 'charge'; return true end return real(self, ...) end
+    stub.state.right = true; step(level, es, 0.6)
+    local still = es[1].cc == 8
+    es[2].hold, es[2].state = false, 'rest'; step(level, es, 0.4); clearInput(); step(level, es, 0.4)
+    check('gemelo_espera', still and es[1].cc >= 9 and es[1].cc + es[2].cc == 30, 'al acabar él, el empujón sigue valiendo: ' .. cells(es[1], es[2]))
+end)
+
+case('gemelo_viudo', function()
+    local level, es = brothers(); step(level, es, 0.1); es[2]:burst(); shoved(level, es, 7, 'right')
+    check('gemelo_viudo', es[1].cc == 9, 'si el otro explotó, es uno cualquiera: ' .. where(es[1]))
+    local l2, e2 = brothers(nil, { twin(16, 4) }); shoved(l2, e2, 7, 'right')
+    check('gemelo_viudo', e2[1].cc == 9 and e2[2].cc == 22 and e2[3].cc == 16, 'tres con el mismo número: cada uno por su lado')
+    local rooms = { { id = 1, col = 1, row = 1, w = 14, h = 14, entry = { 3, 13 } }, { id = 2, col = 15, row = 1, w = 16, h = 14, entry = { 17, 13 } } }
+    local l3, e3 = room(30, 14, { twin(8, 8), twin(22, 6) }, { { 7, 9 } }, nil, rooms); shoved(l3, e3, 7, 'right')
+    check('gemelo_viudo', e3[1].cc == 9 and e3[2].cc == 22, 'el de otra sala no es su hermano: ' .. cells(e3[1], e3[2]))
+end)
+
+case('gemelo_encima', function()
+    -- el hermano no baja sobre el Gummy ni sobre un jugador: se queda, y el tuyo baja solo
+    local level, es = room(30, 14, { twin(8, 8), twin(22, 12), trail(22, 13, 'right', 9) }, {})
+    player(level, cx(8), 7 * T); step(level, es, 0.2)
+    pound(level, es)
+    check('gemelo_encima', es[1].cr == 9 and es[2].cr == 12, 'con el Gummy debajo, él se queda: ' .. cells(es[1], es[2]))
+    local l2, e2 = room(30, 14, { twin(8, 8), twin(22, 11) }, {})
+    player(l2, cx(22), 13 * T); step(l2, e2, 0.2)
+    e2[1]:tryMove(l2, 0, 1); step(l2, e2, 0.4)
+    local b, pb = e2[2]:getOuterBounds(), l2.players[1]:getOuterBounds()
+    check('gemelo_encima', e2[1].cr == 9 and e2[2].cr == 11 and pb.y >= b.y + b.h - 1, 'con el jugador debajo, también: ' .. cells(e2[1], e2[2]))
+    -- (y quien va encima del hermano sube y baja con él)
+    local l3, e3 = room(30, 14, { twin(8, 8), twin(22, 8) }, {})
+    local pa = player(l3, cx(22), 7 * T); step(l3, e3, 0.2)
+    e3[1]:tryMove(l3, 0, 1); step(l3, e3, 0.6)
+    check('gemelo_encima', e3[2].cr == 9 and pa.standBody == e3[2] and pa.onGround, 'encima de él, baja con él')
+end)
+
+case('gemelo_lanza', function()
+    for _, dt in ipairs(FPS) do
+        local level, es = room(30, 14, { twin(12, 8, 'left', 1), twin(18, 8, 'right', 2), wall(26, 8, 1) }, withSwitches({}),
+            { { col = 3, row = 3, to = 1 }, { col = 3, row = 3, to = 2 } })
+        local a, b, w = es[1], es[2], es[3]
+        send(level, es, 3, dt)
+        check('gemelo_lanza', a.cc == 2 and a.state == 'rest' and not b.alive and w.state == 'broken',
+            ('a %d FPS, el mismo Activador: uno a la izquierda %s, el otro rompe el muro de la derecha'):format(1 / dt + 0.5, where(a)))
+    end
+end)
+
+case('gemelo_reinicia', function()
+    local rooms = { { id = 1, col = 1, row = 1, w = 30, h = 14, entry = { 10, 13 } } }
+    local level, es = room(30, 14, { twin(8, 8, 'left', 1), twin(22, 6, 'right', 2), wall(29, 6, 1), plate(4, 13, 'latch') }, { { 7, 9 } },
+        { { col = 4, row = 13, to = 1 }, { col = 4, row = 13, to = 2 } }, rooms)
+    shoved(level, es, 7, 'right'); put(level, es, 6, 13); put(level, es, 4, 13); step(level, es, 3)
+    local gone = not find(es, 'crackwall') or find(es, 'crackwall').state == 'broken'
+    Rooms.reset(level, level.rooms[1], es, level.players); step(level, es, 0.3)
+    local a, b = placed(es, 'crusher', 8, 8), placed(es, 'crusher', 22, 6)
+    local back = a and b and at4(a, b, 8, 8, 22, 6)
+    shoved(level, es, 7, 'right')
+    local again = a.cc == 9 and b.cc == 21
+    put(level, es, 6, 13); put(level, es, 4, 13); step(level, es, 3)
+    check('gemelo_reinicia', gone and back and again and not b.alive, ('rota la pareja=%s; vuelven los dos=%s, siguen siendo hermanos=%s, y la placa vuelve a valer=%s')
+        :format(tostring(gone), tostring(back), tostring(again), tostring(not b.alive)))
+end)
+
 -- La sala 7 de la Prensa sin la grieta ni el Aplastador de abajo (revisión de la 0.6.71: las dos esquinas a la columna 11, por la izquierda del
 -- piso, y el de arriba bajaba por ahí hasta la salida): a pie, la de abajo ya no pasa de la 14; y puesta a mano en cualquier fila de ahí, tampoco
 case('atajo_prensa_7', function()

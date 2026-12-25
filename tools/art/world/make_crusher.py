@@ -4,6 +4,9 @@ flecha en la barriga que dice hacia dónde sale lanzado. Pocos colores, planos.
 
     crusher-Sheet.png   5 cuadros de 16x16: feliz, empujado, furioso A, furioso B, atascado
     arrow-Sheet.png     4 cuadros de 8x8: derecha, izquierda, arriba, abajo
+    twin-Sheet.png      3 cuadros de 16x20: lo que lleva puesto un GEMELO (gorro y bufanda de punto), un color por pareja: rojo, verde, morado.
+                        Se dibuja encima del cubo, con los 4 px de arriba asomando
+    flake.png           8x8: el copo del jersey, en la barriga del gemelo que no tiene Activador (no sale lanzado: sin flecha)
 y lo del reinicio de sala (types/mechanisms/roomreset.lua, src/ui/RoomWipe.lua):
     mechanisms/roomreset/roomreset-Sheet.png   2 cuadros de 16x16: el botón (un poste con la flecha en redondo), y pulsado
     mechanisms/roomreset/mark.png              8x8: la flecha en redondo, para la etiqueta de ARRIBA
@@ -138,6 +141,44 @@ def wall(face):
     return im
 
 
+WOOL = [((206, 54, 62, 255), (244, 112, 104, 255), (130, 28, 50, 255)),
+        ((46, 150, 98, 255), (116, 206, 138, 255), (24, 92, 76, 255)),
+        ((136, 82, 188, 255), (190, 142, 232, 255), (84, 44, 128, 255))]
+FUR, FUR_D = (255, 250, 236, 255), (206, 214, 232, 255)
+
+
+def twin(wool):
+    """Gorro (borla, lana y vuelta de pelo) y bufanda con la punta colgando; las filas van 4 px por encima del cubo"""
+    b, l, d = wool
+    im = Image.new('RGBA', (16, 20))
+    put(im, rect(4, 1, 11, 4), INK); put(im, rect(6, 0, 9, 0), INK); put(im, rect(2, 3, 13, 4), INK); put(im, rect(3, 2, 12, 2), INK)
+    put(im, rect(4, 2, 11, 3), b); put(im, rect(3, 3, 12, 3), b); put(im, rect(4, 2, 6, 2), l); put(im, [(3, 3)], l); put(im, [(11, 2), (11, 3), (12, 3)], d)
+    put(im, rect(6, 0, 9, 1), FUR); put(im, rect(6, 1, 9, 1), FUR_D); put(im, [(5, 0), (10, 0)], (0, 0, 0, 0))
+    put(im, rect(1, 4, 14, 5), FUR); put(im, rect(1, 5, 14, 5), FUR_D); put(im, [(0, 4), (0, 5), (15, 4), (15, 5)], INK)
+    put(im, rect(0, 10, 15, 11), b); put(im, rect(1, 10, 11, 10), l); put(im, rect(0, 11, 11, 11), d); put(im, [(0, 10), (15, 10), (15, 11)], INK)
+    put(im, rect(12, 10, 14, 15), b); put(im, rect(12, 11, 12, 15), l); put(im, rect(14, 11, 14, 15), d)
+    put(im, [(12, 16), (14, 16)], b)
+    return im
+
+
+FLAKE = ['...#....',
+         '.#.#.#..',
+         '..###...',
+         '###.###.',
+         '..###...',
+         '.#.#.#..',
+         '...#....',
+         '........']
+
+
+def flake():
+    im = Image.new('RGBA', (8, 8))
+    for y, row in enumerate(FLAKE):
+        for x, ch in enumerate(row):
+            if ch == '#': im.putpixel((x, y), WHITE)
+    return im
+
+
 def strip(frames):
     w, h = frames[0].size
     im = Image.new('RGBA', (w * len(frames), h))
@@ -162,9 +203,19 @@ def main():
             g = g.resize((16 * k, 16 * k), Image.NEAREST)
             prev.alpha_composite(g, (16 + i * (16 * k + 16), 16 + row * (16 * k + 16)))
     prev.save(os.path.join(PREV, 'vista_previa.png'))
+    twins = [twin(w) for w in WOOL]
+    prev = Image.new('RGBA', (5 * 16 * k + 6 * 16, 3 * 20 * k + 64), (150, 180, 206, 255))
+    for i, f in enumerate(frames):
+        for row, tw in enumerate(twins):
+            g = Image.new('RGBA', (16, 20)); g.paste(f, (0, 4))
+            g.alpha_composite(flake() if i in (0, 4) else arrows.crop((8 * (i % 4), 0, 8 * (i % 4) + 8, 8)), (4, 11))
+            g.alpha_composite(tw)
+            prev.alpha_composite(g.resize((16 * k, 20 * k), Image.NEAREST), (16 + i * (16 * k + 16), 16 + row * (20 * k + 16)))
+    prev.save(os.path.join(PREV, 'gemelos.png'))
     if '--apply' in sys.argv:
         os.makedirs(OUT, exist_ok=True)
         body.save(os.path.join(OUT, 'crusher-Sheet.png')); arrows.save(os.path.join(OUT, 'arrow-Sheet.png'))
+        strip(twins).save(os.path.join(OUT, 'twin-Sheet.png')); flake().save(os.path.join(OUT, 'flake.png'))
         base = os.path.join(ROOT, 'assets/images')
         os.makedirs(os.path.join(base, 'mechanisms/roomreset'), exist_ok=True)
         strip([button(False), button(True)]).save(os.path.join(base, 'mechanisms/roomreset/roomreset-Sheet.png'))

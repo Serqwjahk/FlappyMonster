@@ -3,6 +3,7 @@
 # docs/design/puzzle-rooms.md). Las piezas (ruido filtrado, envolventes, guardar a ≈ −12 dBFS) son las de tools/sounds/door.py.
 #   crusherPush  (mechanics/crusher_push.wav, 0,18 s) se desliza una casilla: roce corto que acaba en un toque
 #   crusherStuck (mechanics/crusher_stuck.wav, 0,2 s) no puede moverse: dos golpes sordos seguidos
+#   twinStuck    (mechanics/twin_stuck.wav, 0,3 s) el gemelo que no puede hacer lo que haces: tirita, golpecitos ligeros y rápidos
 #   crusherAngry (mechanics/crusher_angry.wav, 0,4 s) se enfurece antes de embestir: gruñido que sube
 #   crusherSlam  (mechanics/crusher_slam.wav, 0,5 s) se para contra algo: golpe muy pesado con polvo
 #   crusherBoom  (mechanics/crusher_boom.wav, 0,8 s) rompe el muro agrietado y explota: estallido grave y trozos que caen
@@ -30,6 +31,15 @@ def stuck():
     dust = band(noise(0.05), 200, 900) * env(n_(0.05), 0.001, 0.015) * 0.5
     one = mix(knock, dust)
     return fades(mix(one, at(one * 0.7, 0.09), np.zeros(n_(0.2))), 0.001, 0.02)
+
+
+def twin_stuck():
+    parts = [np.zeros(n_(0.3))]
+    for i in range(5):                                                    # (dientes que castañetean: medios, que se oigan aunque él esté lejos)
+        f = 620 if i % 2 == 0 else 520
+        a, b = sweep(f, f * 0.7, 0.04) * env(n_(0.04), 0.0008, 0.012), band(noise(0.03), 900, 3200) * env(n_(0.03), 0.0005, 0.007) * 0.7
+        parts.append(at(mix(a, b) * (1 - i * 0.13), 0.005 + i * 0.05))
+    return fades(mix(*parts), 0.001, 0.03)
 
 
 def angry():
@@ -88,7 +98,7 @@ def room_reset():
 
 
 def main():
-    for name, fn in (('crusher_push', push), ('crusher_stuck', stuck), ('crusher_angry', angry), ('crusher_slam', slam), ('crusher_boom', boom),
+    for name, fn in (('crusher_push', push), ('crusher_stuck', stuck), ('twin_stuck', twin_stuck), ('crusher_angry', angry), ('crusher_slam', slam), ('crusher_boom', boom),
                      ('launcher_fire', launcher_fire), ('corner_turn', corner_turn), ('room_reset', room_reset)):
         x = fn()
         save(os.path.join(PRUEBAS, name + '.wav'), x.copy())

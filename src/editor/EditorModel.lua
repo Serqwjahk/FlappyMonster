@@ -943,7 +943,7 @@ function Model:validateRooms(w)
             w[#w+1] = { 'error', 'La entrada de la sala #' .. a.id .. ' no es un sitio donde se pueda estar de pie', { cell = en or { a.col, a.row } } }
         end
     end
-    local unrestored, walker, goal = {}, {}, {}
+    local unrestored, walker, goal, twins = {}, {}, {}, {}
     for _, e in ipairs(self.entities) do
         local t, rm = ET.get(e.type), self:roomAt(e.col, e.row)
         local where = '(' .. e.col .. ',' .. e.row .. ')'
@@ -951,6 +951,10 @@ function Model:validateRooms(w)
             if rm then pads[rm] = true else w[#w+1] = { 'error', 'Botón de reinicio ' .. where .. ' fuera de toda sala', e } end
         elseif (e.type == 'crusher' or e.type == 'corner') and not rm then
             w[#w+1] = { 'warn', (e.type == 'corner' and 'Bloque esquina ' or 'Aplastador ') .. where .. ' fuera de toda sala: no se podrá recolocar', e }
+        elseif e.type == 'crusher' and (tonumber(e.props.twin) or 0) > 0 then
+            local k = rm.id .. ':' .. e.props.twin
+            twins[k] = twins[k] or { n = 0, e = e }
+            twins[k].n = twins[k].n + 1
         elseif e.type == 'trailgummy' then
             if rm then walker[rm] = walker[rm] or e
             else w[#w+1] = { 'warn', 'Gummy del camino ' .. where .. ' fuera de toda sala: no se podrá reiniciar', e } end
@@ -964,6 +968,12 @@ function Model:validateRooms(w)
         if not pads[rm] then w[#w+1] = { 'warn', 'La sala #' .. rm.id .. ' no tiene botón de reinicio', { cell = { rm.col, rm.row } } } end
         if walker[rm] and not goal[rm] then
             w[#w+1] = { 'warn', 'La sala #' .. rm.id .. ' tiene un Gummy del camino y ninguna madriguera final', walker[rm] }
+        end
+        for n = 1, 9 do
+            local tw = twins[rm.id .. ':' .. n]
+            if tw and tw.n ~= 2 then
+                w[#w+1] = { 'warn', ('La sala #%d tiene %d Aplastador%s de la pareja %d: los gemelos son dos'):format(rm.id, tw.n, tw.n == 1 and '' or 'es', n), tw.e }
+            end
         end
     end
     -- (una conexión que cruza de una sala a otra: reiniciar una dejaría la otra a medias. Una vez por Activador y sala)

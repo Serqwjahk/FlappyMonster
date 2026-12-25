@@ -102,7 +102,7 @@ and the network use; **Label** is the (Spanish) name in the editor. Own props = 
 | `conveyor` | Cinta transportadora | `types/mechanisms/conveyor.lua` | activatable | `corner`: point = … · `kind`: enum = auto · `dir`: enum = 1 · `speed`: number = 128 |
 | `corner` | Bloque esquina | `types/mechanisms/corner.lua` |  | `open`: enum = up-right |
 | `crackwall` | Muro agrietado | `types/mechanisms/crackwall.lua` |  | `breakBy`: enum = special · `minCharge`: int = 2 · `rows`: int = 3 · `cols`: int = 1 |
-| `crusher` | Aplastador | `types/mechanisms/crusher.lua` | activatable | `dir`: enum = right |
+| `crusher` | Aplastador | `types/mechanisms/crusher.lua` | activatable | `dir`: enum = right · `twin`: number = 0 |
 | `dispenser` | Tubería dispensadora | `types/mechanisms/dispenser.lua` |  | `item`: enum = smallbox · `every`: number = 3 · `first`: number = 1 · `max`: int = 3 · `life`: number = 0 · `iceW`: int = 2 |
 | `door` | Puerta | `types/mechanisms/door.lua` | activatable | `height`: int = 3 · `width`: int = 1 · `dir`: enum = up · `source`: enum = switch · `need`: int = 0 · `trigger`: enum = any · `zone`: int = 0 · `stay`: bool = true · `closeAfter`: number = 0 · `soloClose`: number = 0 · `openTime`: number = 0.8 |
 | `echobell` | Campana del Eco | `types/mechanisms/echobell.lua` |  | `time`: number = 20 |

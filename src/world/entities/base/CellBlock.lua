@@ -7,6 +7,9 @@
 -- Atraviesa las plataformas que se cruzan; lo para todo lo sólido (`cellFree`). Si no puede moverse, tiembla y suena sordo.
 -- `cc`, `cr` = la casilla en la que está (o a la que va): dos nunca van a la misma. Solo se mueve donde se decide la partida (`level.canBreak`):
 -- los niveles de puzles son de un jugador. Estados de la base: rest → slide → rest.
+-- GEMELOS (docs/design/puzzle-rooms-mountains.md): dos del mismo tipo con el mismo número en `twin`, en la misma sala, son hermanos (`brother`): cada
+-- casilla que mueves uno la hace el otro con izquierda y derecha cambiadas. Si él no puede, tiembla y el tuyo se mueve solo; si no puede el tuyo, no se
+-- mueve ninguno; si él está a medias de algo, ninguno (así nunca cambian de distancia sin querer). Lanzados, cada uno va por su cuenta.
 -- Un tipo nuevo: `updateBlock(dt, level)` en cada paso, y `canMove(level)` si a ratos no se deja mover.
 local Entity = require 'src/world/entities/base/Entity'
 local Rooms = require 'src/world/systems/Rooms'
@@ -55,8 +58,8 @@ local EB, PB = {}, {}
 -- ── Dónde cabe ──────────────────────────────────────────────────────────────────
 -- ¿Hay algo sólido en la casilla? Tiles (los de un solo sentido no), cuerpos sólidos, otro Aplastador que esté o vaya
 -- a ella, el borde de su sala y, colocándolo (no embistiendo), jugadores y enemigos: no se mete encima de nadie
--- (`swept` = embistiendo: lo que ya ha despedido no lo para). Si lo tapa una entidad, la 2.ª respuesta es cuál
-function CellBlock:cellFree(level, c, r, swept)
+-- (`swept` = embistiendo: lo que ya ha despedido no lo para; `gone` = quien se está yendo de ella). Si lo tapa una entidad, la 2.ª respuesta es cuál
+function CellBlock:cellFree(level, c, r, swept, gone)
     if c < 1 or r < 1 or c > level.tileW or r > level.tileH then return false end
     local rm = Rooms.of(level, self)                          -- (nunca sale de su sala)
     if rm and not Rooms.containsCell(rm, c, r) then return false end
@@ -67,27 +70,55 @@ function CellBlock:cellFree(level, c, r, swept)
             if level:collisionAt(x, y) then return false end
             local o = level:bodyAt(x, y, self)
             -- (la lista de cuerpos es del principio del paso: lo que acaba de romper aún está en ella)
-            if o and not o.oneway and not (swept and swept[o]) and not (o.isSolidBody and not o:isSolidBody()) then return false, o end
+            if o and o ~= gone and not o.oneway and not (swept and swept[o]) and not (o.isSolidBody and not o:isSolidBody()) then return false, o end
         end
     end
     for _, e in ipairs(level.liveEntities or {}) do
         if e ~= self and e.alive and e.cc == c and e.cr == r then return false, e end
     end
-    return swept ~= nil or not level:boxTaken(x0 + INSET, y0 + INSET, T - 2 * INSET, T - 2 * INSET, self)
+    return swept ~= nil or not level:boxTaken(x0 + INSET, y0 + INSET, T - 2 * INSET, T - 2 * INSET, self, gone)
 end
 
--- Una casilla hacia (dc, dr). false = no cabe (tiembla)
-function CellBlock:tryMove(level, dc, dr)
-    if self.state ~= 'rest' or not level or level.canBreak == false then return false end
-    if not self:canMove(level) or not self:cellFree(level, self.cc + dc, self.cr + dr) then
-        self.stuckT = STUCK_T
-        Sound.play('crusherStuck')
-        return false
+-- Su hermano: el ÚNICO otro de su tipo con su número en su sala. Con uno explotado, o con tres iguales, no hay hermanos: es uno cualquiera
+function CellBlock:brother(level)
+    local n = self.props.twin or 0
+    if n == 0 then return nil end
+    local rm, found = Rooms.of(level, self), nil
+    for _, e in ipairs(level.liveEntities or {}) do
+        if e ~= self and e.alive and e.def == self.def and e.props.twin == n and Rooms.of(level, e) == rm then
+            if found then return nil end
+            found = e
+        end
     end
+    return found
+end
+
+function CellBlock:shiver(sound)
+    self.stuckT = STUCK_T
+    Sound.play(sound)
+end
+
+function CellBlock:slideBy(dc, dr)
     self.fromX, self.fromY = self.x, self.y
     self.cc, self.cr = self.cc + dc, self.cr + dr
     self.state, self.deadTimer, self.stuckT = 'slide', 0, 0
+end
+
+-- Una casilla hacia (dc, dr), y su hermano la suya en espejo. false = no cabe (tiembla); nil = su hermano está a medias: aún no
+function CellBlock:tryMove(level, dc, dr)
+    if self.state ~= 'rest' or not level or level.canBreak == false then return false end
+    local bro = self:brother(level)
+    if bro and bro.state ~= 'rest' then return nil end
+    if not self:canMove(level) or not self:cellFree(level, self.cc + dc, self.cr + dr) then
+        self:shiver('crusherStuck')
+        return false
+    end
+    self:slideBy(dc, dr)
     Sound.play('crusherPush')
+    if bro then
+        if bro:canMove(level) and bro:cellFree(level, bro.cc - dc, bro.cr + dr, nil, self) then bro:slideBy(-dc, dr)
+        else bro:shiver('twinStuck') end
+    end
     return true
 end
 
@@ -126,7 +157,7 @@ function CellBlock:stepPush(dt, level)
     self.pushT = self.pushT + dt
     if self.pushT >= PUSH_T - 1e-6 then
         self.pushT = 0
-        if not self:tryMove(level, dir, 0) then self.pushDone = true end      -- (un golpe sordo por empujón)
+        if self:tryMove(level, dir, 0) == false then self.pushDone = true end      -- (un golpe sordo por empujón)
     end
 end
 

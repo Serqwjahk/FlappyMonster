@@ -130,6 +130,7 @@
     {"id": "doorThud", "file": "assets/sounds/mechanics/door_thud.wav", "note": "se cierra"},
     {"id": "crusherPush", "file": "assets/sounds/mechanics/crusher_push.wav", "note": "el Aplastador se desliza una casilla · no escuchado aún por el usuario"},
     {"id": "crusherStuck", "file": "assets/sounds/mechanics/crusher_stuck.wav", "note": "no puede moverse · no escuchado aún por el usuario"},
+    {"id": "twinStuck", "file": "assets/sounds/mechanics/twin_stuck.wav", "note": "el Aplastador gemelo que no puede imitarte tirita · no escuchado aún por el usuario"},
     {"id": "crusherAngry", "file": "assets/sounds/mechanics/crusher_angry.wav", "note": "se enfurece antes de embestir · no escuchado aún por el usuario"},
     {"id": "crusherSlam", "file": "assets/sounds/mechanics/crusher_slam.wav", "note": "se para contra algo · no escuchado aún por el usuario"},
     {"id": "launcherFire", "file": "assets/sounds/mechanics/launcher_fire.wav", "note": "el Bloque lanzador dispara · no escuchado aún por el usuario"},

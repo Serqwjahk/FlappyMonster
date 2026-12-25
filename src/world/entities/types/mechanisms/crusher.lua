@@ -10,6 +10,7 @@
 -- Un BLOQUE ESQUINA (corner.lua) lo gira: `run` = hacia dónde va ahora; `dir`, su flecha, no cambia (`cornerAhead`).
 -- Al ROMPER UN MURO AGRIETADO explota (`burst`) y desaparece, sin dañar a nadie: así no estorba en el paso que acaba de abrir
 -- (el usuario, 2026-12-24). El reinicio de su sala lo vuelve a crear.
+-- GEMELOS (prop `twin`; la regla, en la base): llevan gorro y bufanda del color de su pareja; el que no tiene Activador, un copo en vez de flecha.
 -- Arte: assets/images/mechanisms/crusher/ (tools/art/world/make_crusher.py). Sonidos: tools/sounds/crusher.py.
 local Entity = require 'src/world/entities/base/Entity'
 local CellBlock = require 'src/world/entities/base/CellBlock'
@@ -194,11 +195,13 @@ function Crusher:updateCustom(dt, level)
 end
 
 -- ── Dibujo ──────────────────────────────────────────────────────────────────────
-local body, arrows
+local body, arrows, wool, flake
 function Crusher.loadAssets()
     if body then return end
     body = SpriteStrip.load('assets/images/mechanisms/crusher/crusher-Sheet.png', 16)
     arrows = SpriteStrip.load('assets/images/mechanisms/crusher/arrow-Sheet.png', 8)
+    wool = SpriteStrip.load('assets/images/mechanisms/crusher/twin-Sheet.png', 16)
+    flake = SpriteStrip.load('assets/images/mechanisms/crusher/flake.png', 8)
 end
 
 local LOOK = { slide = 2, charge = 4 }
@@ -209,17 +212,30 @@ function Crusher:frameNow()
     return LOOK[self.state] or 1
 end
 
-local function drawAt(frame, dir, x, y, k)
+-- ¿Lo mueve algún Activador? (un gemelo puede estar solo para imitar a su hermano)
+function Crusher:hasSwitch(level)
+    if self.linked == nil and level then
+        self.linked = false
+        for _, l in ipairs(level.links or {}) do if l.to == (self.props.id or 1) then self.linked = true end end
+    end
+    return self.linked ~= false
+end
+
+-- (`twin` = su pareja, 0 = ninguna; sin `dir`, el copo)
+local function drawAt(frame, dir, x, y, k, twin)
     Crusher.loadAssets()
     love.graphics.setColor(1, 1, 1, 1)
     body:draw(frame, x, y, 0, k, k)
-    arrows:draw(ARROW[dir] or 1, x, y + 3 * k, 0, k, k)              -- (hacia dónde sale lanzado, en la barriga)
+    if dir then arrows:draw(ARROW[dir] or 1, x, y + 3 * k, 0, k, k)  -- (hacia dónde sale lanzado, en la barriga)
+    else flake:draw(1, x, y + 3 * k, 0, k, k) end
+    if (twin or 0) > 0 then wool:draw((twin - 1) % 3 + 1, x, y - 2 * k, 0, k, k) end
 end
 
 function Crusher:render(camX, camY)
     local dx = self:shakeX()
     if self.state == 'angry' then dx = (math.floor(self.deadTimer * 30) % 2 == 0) and -2 or 2 end
-    drawAt(self:frameNow(), self.dir, math.floor(self.x - camX) + dx, math.floor(self.y - camY), S)
+    local twin = self.props.twin or 0
+    drawAt(self:frameNow(), (twin == 0 or self:hasSwitch(self.levelRef)) and self.dir or nil, math.floor(self.x - camX) + dx, math.floor(self.y - camY), S, twin)
 end
 
 return {
@@ -228,12 +244,14 @@ return {
                .. 'lado). Su Activador conectado lo LANZA hacia su flecha: rompe bloques rompibles y, al romper un muro agrietado, explota. '
                .. 'Ponlo dentro de una Sala de puzle para que se pueda recolocar.',
     defaults = { movement = 'static' }, hide = 'all',
-    activatable = true, needsLink = true,
+    activatable = true, needsLink = function(p) return (tonumber(p.twin) or 0) == 0 end,
     props = {
         { key = 'dir', kind = 'enum', label = 'Sale hacia', group = 'Aplastador', default = 'right',
           options = { { value = 'right', label = 'Derecha' }, { value = 'left', label = 'Izquierda' },
                       { value = 'up', label = 'Arriba' }, { value = 'down', label = 'Abajo' } },
           help = 'Al lanzarlo su Activador. La flecha de su barriga lo enseña' },
+        { key = 'twin', kind = 'number', label = 'Pareja', group = 'Aplastador', default = 0, min = 0, max = 9, step = 1,
+          help = 'Dos con el mismo número en la misma sala son GEMELOS: lo que le haces a uno lo hace el otro en espejo. 0 = ninguno' },
     },
     editor = { draw = function(x, y, s)
         drawAt(1, 'right', x + s / 2, y + s / 2, s / 16)

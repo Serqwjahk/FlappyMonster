@@ -661,6 +661,8 @@ function roomsCase()
             placa = { 'warn', 'Placa de presión (6,11): no mueve nada (herramienta Conectar, K)' },
             madriguera = { 'warn', 'Madriguera final (10,11): no mueve nada (herramienta Conectar, K)' },
             gummy = { 'warn', 'Gummy del camino (30,11) fuera de toda sala: no se podrá reiniciar' },
+            pareja1 = { 'warn', 'La sala #1 tiene 1 Aplastador de la pareja 1: los gemelos son dos' },
+            pareja3 = { 'warn', 'La sala #1 tiene 3 Aplastadores de la pareja 2: los gemelos son dos' },
             sinmadriguera = { 'warn', 'La sala #1 tiene un Gummy del camino y ninguna madriguera final' },
         }
         local function linkTo(k, typ, c, r)
@@ -674,6 +676,9 @@ function roomsCase()
         local function burrowTo(k, c)
             assert(k:addEntity('burrow', c, 11)); local e = assert(k:addEntity('door', 11, 11)); k:toggleLink(c, 11, tonumber(e.props.id) or 1)
         end
+        local function twinAt(k, n, ...)
+            for _, c in ipairs({ ... }) do assert(k:addEntity('crusher', c, 8)).props.twin = n end
+        end
         local CASES = {
             { 'placa_bien', nil, function(k) plateTo(k, 'door', 9, 11) end },
             { 'placa_bloque', nil, function(k) assert(k:addEntity('plate', 6, 11)); k:placeBlock(9, 9, N('switchblock_on')); k:setBlockLink(9, 9, { 6, 11 }) end },
@@ -685,6 +690,9 @@ function roomsCase()
             { 'gummy', 'gummy', function(k) plateTo(k, 'trailgummy', 30, 11) end },
             { 'sinmadriguera', 'sinmadriguera', function(k) plateTo(k, 'trailgummy', 8, 11) end },
             { 'conexion_placa', 'conexion', function(k) plateTo(k, 'door', 20, 11) end },
+            { 'gemelos_bien', nil, function(k) twinAt(k, 1, 8, 10); twinAt(k, 3, 20, 22) end },
+            { 'gemelo_solo', 'pareja1', function(k) twinAt(k, 1, 8) end },
+            { 'gemelos_tres', 'pareja3', function(k) twinAt(k, 2, 8, 9, 10) end },
             { 'bien', nil, function() end },
             { 'bien_enlace', nil, function(k) linkTo(k, 'crusher', 9, 11) end },
             { 'solape', 'solape', function(k) k.rooms[2].col, k.rooms[2].w = 12, 13 end },
