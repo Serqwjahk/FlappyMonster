@@ -32,7 +32,7 @@ function Helmet:render(camX, camY)
 end
 
 return {
-    name = 'helmet', label = 'Casco', category = 'Objetos', class = Helmet,
+    name = 'helmet', label = 'Casco', category = 'Objetos', class = Helmet, debris = { material = 'metal' },
     description = 'Casco para el jugador: se carga (ARRIBA) y, con él en las manos, se pone manteniendo agachado. '
                .. 'Para un golpe de lo que sea y lo que cae en la cabeza rebota.',
     defaults = { movement = 'static', respawn = 5 },

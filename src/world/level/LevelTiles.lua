@@ -40,8 +40,6 @@ function Level:unbury(col, row)
         if e.buried and e.col == col and e.row == row then
             e.buried, e.alive, e.state = nil, true, e.buriedState or 'idle'
             e.vy, e.onGround = -380, false
-            local Entity = require 'src/world/entities/base/Entity'
-            Entity.emitFx('block_break', (col - 1) * TILE_PX, (row - 1) * TILE_PX)
             Sound.play('seedPickup')                         -- (algo ha salido de la arena)
         end
     end

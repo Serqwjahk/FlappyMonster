@@ -294,6 +294,10 @@ function PlayerAdventure:jump()
         local vel = ADV_JUMP_VEL * (self.inWater and self.liquid.jumpMult or 1.0) * (self.jumpMult or 1)
         self.vy=vel; self.jumpsLeft=self.jumpsLeft-1
         self.puff=PUFF_SCALE; Sound.play('jump')
+        if not self.inWater then
+            if self.onGround then fx(self, 'jump_dust', self.x, self:getOuterBounds().y + self:getOuterBounds().h)
+            else fx(self, 'flap_puff', self.x, self.y) end
+        end
         self.jumpV0, self.jumpHeldSeen = vel, false              -- (SALTO VARIABLE: ver update)
         if self.inWater and self.liquid.swim then self.jumpV0 = nil end   -- (una brazada en la lava: siempre entera)
     end
@@ -361,6 +365,7 @@ function PlayerAdventure:hurt(n, src)
     end
     self:grantInvulnerability(HIT_INV * Difficulty.k('invuln'))
     self.hurtT, self.hitNow = HURT_FLASH, true
+    fx(self, 'player_hit', self.x, self.y)
     self.stompChain = 0                                             -- (un golpe corta la racha de pisotones)
     KB.hit(self, src)                                               -- (TODO golpe empuja lejos de lo que pegó: Knockback)
     return false
@@ -399,6 +404,7 @@ function PlayerAdventure:die(drownDeath, force, src)
     self.deathPhase='freeze'; self.deathTimer=0; self.deathY=self.y
     if not drownDeath then
         Sound.play('dies2')
+        fx(self, 'player_die', self.x, self.y)
     end
     -- Limpiar estado de ahogamiento sea cual sea la causa de muerte
     self.drownTimer=0; self.drownChime=0; self.drownPhase='none'

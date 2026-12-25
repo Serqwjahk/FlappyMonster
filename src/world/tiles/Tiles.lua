@@ -15,7 +15,7 @@ local TileCodec = require 'src/world/tiles/TileCodec'
 local Materials = require 'src/world/tiles/Materials'
 local TileTypes = require 'src/world/tiles/TileTypes'
 
-local MATERIALS = { 'default', 'stone', 'wood', 'deadly', 'water', 'dirt', 'grass', 'snow', 'ice', 'sand', 'deep_stone', 'basalt', 'ash', 'mud', 'temple_stone', 'frost_stone', 'hurtful', 'lava' }
+local MATERIALS = { 'default', 'stone', 'wood', 'deadly', 'water', 'dirt', 'grass', 'snow', 'ice', 'sand', 'deep_stone', 'basalt', 'ash', 'mud', 'temple_stone', 'frost_stone', 'hurtful', 'lava', 'metal' }
 
 local TYPES = {
     'empty',          -- 0

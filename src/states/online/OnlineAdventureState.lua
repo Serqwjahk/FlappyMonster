@@ -86,7 +86,9 @@ function OnlineAdventureState:enter(args)
     -- Efectos del jugador propio (solo en los pasos "audibles" de la predicción)
     Particles.clear()
     PlayerAdventure.fx = function(kind, x, y)
-        if kind ~= 'block_break' and kind ~= 'switch_hit' then Particles.emit(kind, x, y) end
+        -- (golpe y muerte propios: abajo, al ver bajar la vida: así también los que solo vio el servidor, y una vez)
+        if kind ~= 'block_break' and kind ~= 'switch_hit' and kind ~= 'player_hit' and kind ~= 'player_die' then Particles.emit(kind, x, y) end
+        if kind == 'gp_land' then Particles.emit('shake_tick', x, y) end
         require('src/core/Rumble').onPlayerFx(kind)         -- (solo el jugador propio: la predicción)
     end
     -- Las entidades las simula el servidor: sus efectos llegan como eventos 'fx'
@@ -823,9 +825,13 @@ function OnlineAdventureState:update(dt)
         local hp = self.localPa.hp
         if self._rumbleHp and hp < self._rumbleHp and not self.localPa.dying then
             require('src/core/Rumble').hurt()
+            Particles.emit('player_hit', self.localPa.x, self.localPa.y)
         end
         self._rumbleHp = hp
-        if self.localPa.dying and not self._hsDying then HitStop.trigger(HitStop.DEATH) end
+        if self.localPa.dying and not self._hsDying then
+            HitStop.trigger(HitStop.DEATH)
+            if self.localPa.drownPhase == 'none' then Particles.emit('player_die', self.localPa.x, self.localPa.y) end
+        end
         self._hsDying = self.localPa.dying
     end
     self:_updatePopups(dt)

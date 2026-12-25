@@ -32,6 +32,7 @@ function Btn:press()
     if self.state ~= 'rest' then return false end
     self.state, self.deadTimer, self.vx, self.vy = 'pressed', 0, 0, 0
     Sound.play('timerPress')
+    Entity.emitFx('gp_start', self.x, self.y)
     if self.levelRef then TimerSwitch.activate(self.levelRef, self.props.time or 10) end
     return true
 end

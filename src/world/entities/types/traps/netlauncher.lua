@@ -104,7 +104,7 @@ return {
     name = 'netlauncher', label = 'Lanzarredes', category = 'Flappy', flappyOnly = true, pace = 'trapPace',
     diesToSpecial = true,
     description = 'Solo niveles Flappy: torreta del Monstruo Malvado sobre su soporte (el tile Soporte, debajo hasta el borde); cada pocos segundos brilla y lanza una red recta hacia arriba (−1 y te enreda). La ráfaga del ataque especial la revienta.',
-    class = NL,
+    class = NL, debris = { material = 'metal' },
     defaults = { movement = 'static' }, hide = 'all',
     props = {},
     summons = function(pl)

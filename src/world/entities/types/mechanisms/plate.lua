@@ -57,6 +57,7 @@ end
 function Plate:press(level, on, byPlayer)
     self.state = on and 'down' or 'up'
     Sound.play(on and 'platePress' or 'plateRelease')
+    if on then self:footFx('jump_dust') end
     Entity.emitFx('signal', (self.col - 1) * T, (self.row - 1) * T)
     level:setSource(self.col, self.row, on, byPlayer)
 end

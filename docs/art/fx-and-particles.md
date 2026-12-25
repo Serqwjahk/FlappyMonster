@@ -9,12 +9,38 @@ celebration (confetti, fireworks) in `src/ui/Celebration.lua`.
 variant needs its own kind name). **From drawing** call `Particles.emit` directly. Screen shake is a particle kind
 (`shake_small`, `shake_big`, `shake_roar`); the level states add `Particles.shakeOffset()` to the camera.
 
+## Breaking and dying (0.6.65)
+
+The user, 2026-12-24: "some things break but drop the particles of the default breakable block and NOT of what actually
+broke". One rule since then: **what breaks flies apart in pieces of itself and sounds like its material.**
+
+- **Files:** `src/fx/DebrisArt.lua` (cuts the pieces out of the real sprite and reads the crumb / dust colours from its
+  pixels, cached), `src/fx/TileBreak.lua` (a level block breaks: pieces + sound, single player and online),
+  `Entity:breakFx` / `debrisKey` / `Entity.surfaceBurst` / `wallBonk` / `footFx` / `slideFx` (`base/Entity.lua`).
+- **A new breakable tile** needs nothing: its `texture` gives the pieces, its material the sound (`breakSound`) and the way
+  it falls apart (`shatter`: amounts of chunks / crumbs / dust, `splinters` for wood, `glint` for ice and metal).
+- **A new entity that breaks** calls `self:breakFx()` (`true` = silent, something else already sounds). The pieces come from
+  `editor.sprite`; `debris = { image, x, y, w, h, scale, material, variants }` in its definition changes them
+  (`debrisVariant()` picks the variant; types with `isleArt` use their island's art). Never emit `block_break` from an
+  entity: it means a LEVEL block and the online client drops it (that is why boxes broke with no debris online).
+- **Enemies:** a stomp raises `enemy_pop` (dust, crumbs of its colours, small stars; before, nothing) and `dieBurst` raises
+  `enemy_burst` in its own pieces (before, always Crabby red) with `enemyBurst`, or its material's sound for machines.
+- **Bosses that go through the floor or ceiling** use `Entity.surfaceBurst(level, x, y, up)`: pieces of the tile that is there.
+- **Online:** the `fx` event carries `look` (`type[:variant]`) next to `tile`. An old client ignores it (no protocol change).
+- **The player:** `jump_dust`, `flap_puff` (air jump: magic, no wings), `bump` (head on a ceiling), `player_hit`,
+  `player_die`, `shield_pop`; a ground pound adds `shake_tick`. Healing raises `heal`.
+- **Tests:** `break_fx` (`SHOT=1`: grids of everything mid-break). It also fails when the code asks for an effect name that
+  does not exist.
+- **Decisions:** `collect` and `checkpoint` are EMPTY on purpose ("no sparkles on stars and checkpoints", 2026-09-26).
+  Hit-stop only on dying (0.5.189). Sounds not listened to by anyone yet; the looks and the pound's shake wait for the
+  user's verdict.
+
 ## Particles
 
 - `src/fx/Particles.lua` — Particles.emit(kind,x,y) — **each kind is one function of the `EMIT` table**
   (`EMIT['kind'] = function(kind, x, y, opts) … end`; kinds that share a look point to the same function). To add a
   kind: one more entry, `emit` is not touched (until 0.5.182 it was one long `elseif` chain). `opts` is read-only (a
-  shared empty table when nil). Kinds: gp_land, gp_start, block_break, oneup, spawn, spike_land, spike_pop, collect, checkpoint, boss_hit, boss_blast, boss_big_blast, mortar_blast, fire_puff, ember, exhaust, smoke, sparks, mega_* (Mega Crabby), shake_small/shake_big (screen shake: states add Particles.shakeOffset() to the camera when drawing)
+  shared empty table when nil). Kinds: gp_land, gp_start, block_break, oneup, spawn, spike_land, spike_pop, collect and checkpoint (both empty on purpose), chunk_break, enemy_pop, enemy_burst, jump_dust, flap_puff, bump, player_hit, player_die, shield_pop, heal, boss_hit, boss_blast, boss_big_blast, mortar_blast, fire_puff, ember, exhaust, smoke, sparks, mega_* (Mega Crabby), shake_small/shake_big (screen shake: states add Particles.shakeOffset() to the camera when drawing)
 
 - **Physical particles** (`phys = true` in `Particles`): collide with the level set by
   `Particles.setLevel(level)` (Adventure/Online states): bounce off walls/ceilings,

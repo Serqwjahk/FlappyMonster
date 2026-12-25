@@ -81,6 +81,7 @@ function Balloon:onBounced(pa)
     self:setSize((self.hits or 0) + 1)
     self.state, self.deadTimer = 'squash', 0
     Sound.play('trampoline', 1.25 + 0.15 * self.hits, 0.8)
+    Entity.emitFx('air_puff', self.x, self.y)
 end
 
 function Balloon:onStomp() Sound.play('balloonPop') end

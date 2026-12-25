@@ -217,9 +217,11 @@ function Rollbug:updateCustom(dt, level)
         if self.state ~= 'roll' then return true end                  -- (un trampolín lo lanzó)
         if fallBurst(self, level) then return true end
         self:rollHits(level, f)
+        self:slideFx(dt)
         if math.abs(self.x - x0) < ROLL_V * dt * 0.5 then              -- (una pared: rebota y sigue al otro lado)
             self.facing, self.vx, self.swept = -f, -f * ROLL_V, {}
             Sound.play('snowballBonk', 1.1, 0.7)
+            self:wallBonk(level, f, true)
         end
         if t >= ROLL_MAX then self.state, self.deadTimer = 'brake', 0 end    -- (cansada: frena y se marea)
         return true

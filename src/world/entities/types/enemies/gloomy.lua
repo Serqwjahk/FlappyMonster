@@ -307,6 +307,7 @@ function Gloomy:startLeap(level, tx, ty)
     self.leapCd = self.pathLeap and 0.5 or (self.props.leapEvery or 2.5)
     self.pathLeap = nil
     Sound.play('gloomyLeap')
+    self:footFx('jump_dust')
 end
 
 -- ── Update ───────────────────────────────────────────────────────────────────

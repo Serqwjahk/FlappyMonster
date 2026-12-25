@@ -36,6 +36,13 @@ bells as the iris closes), `countTick` / `countGo` (the start countdown), `shopB
 syllable of the merchant, pitched at random) (0.6.19), `zoneTravel` (the trip between Flappy zones: air and four flaps, 0.6.21). At ≈ −12 dBFS, no GAIN entry. Not listened
 to by anyone yet.
 
+## Breaking, by material (0.6.65)
+
+`tools/sounds/breaks.py` → `assets/sounds/traps/`: `breakDirt` (dirt, grass, mud), `breakSand` (sand, ash), `breakSnow`,
+`breakMetal`, and `enemyBurst` (an enemy bursts; it used to sound like a brick). Each material names its own in `breakSound`;
+stone, wood and ice keep `blockBreak`, `boxBreak`, `iceBreak`. Several blocks breaking at once sound once per material
+(`src/fx/TileBreak.lua`), from where they are. Not listened to by anyone yet.
+
 ## The Crown (0.6.58)
 
 `tools/sounds/crown.py` → `assets/sounds/items/`: `crownTake` (somebody puts it on) and `crownLose` (it is dropped, or stolen from you). Not listened

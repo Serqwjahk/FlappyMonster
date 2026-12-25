@@ -33,6 +33,7 @@ function Arrow:updateCustom(dt, level)
     if d ~= self.facing then
         self.facing = d
         Sound.play('arrowFlip')
+        Entity.emitFx('sparks', self.x, self.y)
     end
     return true
 end

@@ -207,6 +207,7 @@ return {
                .. 'en el agua se acerca, avisa, se hincha y pincha (1 de vida y empujón). No se le puede matar. '
                .. 'Sigue el nivel del agua; en seco bota y coletea y, si tarda en volver al agua, se muere.',
     class = Puffer,
+    debris = { image = 'assets/images/enemies/pufferfish/pradera-Sheet.png', w = 16, h = 16 },
     inBlockOk = true,          -- (atraviesa los bloques: dentro de uno no es un aviso)
     isleArt = true,            -- (su aspecto por isla: prop `isle`, Isles)
     hide = { 'movement', 'attach', 'patrol', 'turnAtEdges', 'bobAmp', 'pauses', 'onTouch', 'stompable', 'points',

@@ -98,7 +98,7 @@ function BW:updateCustom(dt, level)
     if st == 'hidden' then
         if active then
             self.state, self.deadTimer = 'appearing', 0
-            Sound.play('blockBreak', 0.6)
+            Sound.play((TileTypes.byName[self.props.material or 'solid'] or TileTypes.byName.solid).mat.breakSound, 0.6)
             self:cellFx('gp_start')
         end
     elseif st == 'appearing' then

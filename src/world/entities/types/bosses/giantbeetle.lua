@@ -173,10 +173,9 @@ end
 -- luego su estado 'launched' lo pone a dar la vuelta ('tumble') y queda patas arriba
 function GB:onCeilingSmash(vy, level)
     Sound.play('megaSlam', 0.8, 1)
-    Sound.play('blockBreak', 1, 0.8)
     Entity.emitFx('shake_big', self.x, self.y)
     local _, _, zy0 = self:zoneBounds()
-    Entity.emitFx('block_break', self.x - T / 2, math.max(zy0, self.y - self.outerH / 2 - T))
+    Entity.surfaceBurst(level, self.x, math.max(zy0, self.y - self.outerH / 2), true)
 end
 -- Cayó él en un platillo: a quién disparó (para el golpe contra el techo: lo hace él, no HardLaunch)
 function GB:onScaleCatapult(players, ents)
@@ -366,7 +365,7 @@ function GB:updateRocks(level, dt)
             local o = r.vy > 0 and level:bodyAt(r.x, bottom, self)
             if bottom >= r.floor or o then
                 Sound.play('cavePebble', 1, 0.8)
-                Entity.emitFx('block_break', r.x - T / 2, r.floor - T)
+                Entity.emitFx('chunk_break', math.floor(r.x - T / 2), math.floor(r.floor - T), { look = 'giantbeetle:rock' })
                 table.remove(self.rocks, i)
             end
         end
@@ -731,7 +730,7 @@ function GB:updateBoss(dt, level)
             if not self.broke and self.y - self.outerH / 2 < zy0 then
                 self.broke = true
                 Sound.play('gpImpact', 1, 0.6)
-                Entity.emitFx('block_break', self.x - T / 2, zy0 - T)
+                Entity.surfaceBurst(level, self.x, zy0, true)
                 Entity.emitFx('shake_small', self.x, zy0)
             end
         end
@@ -970,6 +969,7 @@ return {
                .. 'balanza, un ground pound en el otro lo dispara contra el techo y cae volcado. Embiste (caen cascotes), '
                .. 'lanza bloques y salta con las alas (ondas; si cae en un platillo, te dispara a ti).',
     class = GB,
+    debris = { variants = { rock = { image = 'assets/images/bosses/giantbeetle/debris-Sheet.png', w = 8, h = 8, scale = 6 } } },
     boss = { title = 'ESCARABAJO RINOCERONTE GIGANTE' },
     hide = Boss.HIDE,
     defaults = { points = 30 },

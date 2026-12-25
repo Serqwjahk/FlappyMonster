@@ -348,6 +348,7 @@ end
 local G = 'Topo'
 return {
     name = 'mole', label = 'Topo', category = 'Enemigos', class = Mole,
+    debris = { image = 'assets/images/enemies/mole/pradera-Sheet.png', w = 22, h = 20 },
     description = 'De todas las islas (su aspecto, el de la isla). Va BAJO TIERRA: solo se ve un montículo que avanza por '
                .. 'el suelo hacia ti. Debajo de ti tiembla, ASOMA y MUERDE (1 de vida); se queda un momento fuera (pisarlo '
                .. 'lo aplasta) y se hunde. Un ground pound cerca de su montículo lo saca MAREADO: inofensivo, se le pisa. '

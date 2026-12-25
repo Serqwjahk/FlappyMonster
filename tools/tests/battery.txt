@@ -64,6 +64,7 @@ avalanche_rules
 cablecar_rules
 door_rules
 puzzle_rules
+break_fx
 level_solve EXPECT=no MAXN=20000 -- assets/levels/prueba_aplastador.json
 level_solve RAM=1 CRUSHERS=no GOALCOL=63 -- assets/levels/prueba_aplastador.json
 level_solve EXPECT=no MAXN=20000 -- assets/levels/prueba_gummy_camino.json

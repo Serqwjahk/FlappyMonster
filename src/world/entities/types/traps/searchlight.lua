@@ -153,7 +153,7 @@ return {
     diesToSpecial = true,
     description = 'Solo niveles Flappy: barre con su luz; si te encuentra, te sigue y te dispara hielo. La luz atraviesa los pilares, los tiros '
                .. 'no. La ráfaga lo revienta. Cuelga del techo o va de pie sobre un soporte.',
-    class = Light,
+    class = Light, debris = { material = 'metal' },
     defaults = { movement = 'static' }, hide = 'all', inBlockOk = true,
     props = {
         { key = 'mount', kind = 'enum', label = 'Va', group = 'Foco', default = 'up',

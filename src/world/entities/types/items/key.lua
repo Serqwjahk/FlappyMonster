@@ -25,7 +25,7 @@ function Key:useUp(door)
     if self.carriedBy then self.carriedBy.carrying = nil end
     self.carriedBy, self.carrierIdx = nil, 0
     self.alive, self.state = false, 'used'
-    Entity.emitFx('block_break', self.x - self.outerW / 2, self.y - self.outerH / 2)
+    self:breakFx(true)                        -- (suena la puerta)
 end
 
 local img
@@ -39,7 +39,7 @@ function Key:render(camX, camY)
 end
 
 return {
-    name = 'key', label = 'Llave', category = 'Objetos', class = Key,
+    name = 'key', label = 'Llave', category = 'Objetos', class = Key, debris = { material = 'metal' },
     description = 'Se coge (ARRIBA) y se lanza como una caja pequeña; no se rompe. Abre la Puerta con LLAVE que '
                .. 'toque (llevada o lanzada) y se gasta. Ponla dentro de arena sospechosa para esconderla.',
     defaults = { movement = 'static', respawn = 2 },

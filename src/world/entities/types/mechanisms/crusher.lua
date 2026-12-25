@@ -172,7 +172,6 @@ function Crusher:breakAhead(level, dx, dy)
     if self:ramInto(level, dx ~= 0 and dx or dy, INSET * 2, dy ~= 0 and 'y' or nil) then self:burst(); return false end
     if TileTypes.hitBreaks(level:getDef(c, r)) and level:breakTile(c, r) then
         Entity.emitFx('block_break', (c - 1) * T, (r - 1) * T)
-        Sound.play('blockBreak')
     end
     return self:cellFree(level, c, r, self.swept)
 end

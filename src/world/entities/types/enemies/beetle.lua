@@ -283,7 +283,7 @@ function Beetle:updateCustom(dt, level)
         local pinned = self:chargeHits(level, f, dt)
         if pinned or math.abs(self.x - x0) < CHARGE_V * dt * 0.5 then                -- (contra una pared: aturdido)
             self.state, self.deadTimer, self.vx, self.cd = 'daze', 0, 0, COOLDOWN
-            Sound.play('blockBreak', 0.8, 0.6)
+            self:wallBonk(level, f)
             Entity.emitFx('shake_small', self.x, self.y)
             return true
         end

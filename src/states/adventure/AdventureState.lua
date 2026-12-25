@@ -21,6 +21,7 @@ local Rooms           = require 'src/world/systems/Rooms'
 local RoomWipe        = require 'src/ui/RoomWipe'
 local Entity          = require 'src/world/entities/base/Entity'
 local Particles       = require 'src/fx/Particles'
+local TileBreak       = require 'src/fx/TileBreak'
 local BossZones       = require 'src/world/systems/BossZones'
 local BossHud         = require 'src/ui/BossHud'
 local RhythmDuel      = require 'src/ui/RhythmDuel'
@@ -182,11 +183,11 @@ function AdventureState:enter(args)
     require('src/fx/NoiseMarks').clear()
     require('src/world/systems/Noise').bind(self.level)         -- (ruidos que oyen los enemigos)
     PlayerAdventure.fx = function(kind, x, y, pa)
-        Particles.emit(kind, x, y)
+        if kind == 'block_break' then TileBreak.play(self.level, x, y) else Particles.emit(kind, x, y) end
         if pa == self.player and not self.demo then
+            if kind == 'gp_land' then Particles.emit('shake_tick', x, y) end      -- (un ground pound: un toque de pantalla)
             Rumble.onPlayerFx(kind)                                     -- (vibración: src/core/Rumble.lua)
         end
-        if kind == 'block_break' then Sound.play('blockBreak') end
         if kind == 'switch_hit' then               -- (el bloque ya cambió: suena su estado nuevo)
             local on = self.level:getDefAt(x + 1, y + 1).name == 'switch_on'
             Sound.play(on and 'switchOn' or 'switchOff')
@@ -194,8 +195,7 @@ function AdventureState:enter(args)
     end
     -- Impactos de pinchos que caen, bloques que rompe un jefe...
     Entity.fx = function(kind, x, y, opts)
-        Particles.emit(kind, x, y, opts)
-        if kind == 'block_break' then Sound.play('blockBreak') end
+        if kind == 'block_break' then TileBreak.play(self.level, x, y) else Particles.emit(kind, x, y, opts) end
     end
     self._pfx, self._efx = PlayerAdventure.fx, Entity.fx
 
@@ -594,7 +594,7 @@ function AdventureState:_makeHitHandlers()
                 player.hp = player.hp + pk.heal
                 self.prevHp = player.hp
                 self:spawnPopup(L('hud.plus_hp'), e.x, e.y - e.outerH / 2)
-                Sound.play('appleHeal'); Particles.emit('collect', e.x, e.y)
+                Sound.play('appleHeal'); Particles.emit('heal', e.x, e.y)
             end
             if pk.score then
                 self.score = self.score + pk.score

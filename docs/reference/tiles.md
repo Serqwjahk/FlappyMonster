@@ -88,4 +88,4 @@ Every tile registered in `src/world/tiles/Tiles.lua`. **Id** is stored in the le
 
 ## Materials
 
-`src/world/tiles/materials/<name>.lua`: ash, basalt, deadly, deep_stone, default, dirt, frost_stone, grass, hurtful, ice, lava, mud, sand, snow, stone, temple_stone, water, wood.
+`src/world/tiles/materials/<name>.lua`: ash, basalt, deadly, deep_stone, default, dirt, frost_stone, grass, hurtful, ice, lava, metal, mud, sand, snow, stone, temple_stone, water, wood.

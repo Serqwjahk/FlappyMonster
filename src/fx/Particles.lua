@@ -134,6 +134,7 @@ local NoiseMarks = require 'src/fx/NoiseMarks'
 -- es una entrada más, sin tocar emit. Firma: EMIT.tipo(kind, x, y, opts) — `kind` sirve a las que comparten función.
 local EMIT = {}
 local NO_OPTS = {}
+local WHITE = { 1, 1, 1 }
 
 EMIT['gp_land'] = function(kind, x, y, opts)
     local pal = paletteAt(x, y, opts)
@@ -162,30 +163,67 @@ EMIT['gp_start'] = function(kind, x, y, opts)
     end
 end
 
+local DebrisArt = require 'src/fx/DebrisArt'
+local PLAIN = {}
+-- Un pedazo del dibujo de `art` (DebrisArt) puesto en la partícula p; sin recortes, se queda el cuadro liso (`from`: de qué recortes)
+local function dress(p, art, from)
+    local bits = from or (art and art.bits[math.random(math.max(1, #art.bits))])
+    if not bits then return p end
+    local q = bits[math.random(#bits)]
+    local _, _, qw, qh = q:getViewport()
+    p.img, p.quad, p.scale, p.qw, p.qh = art.img, q, art.scale, qw, qh
+    p.size, p.col = math.min(qw, qh) * art.scale, WHITE
+    return p
+end
+
 EMIT['block_break'] = function(kind, x, y, opts)
+    -- LO QUE SE ROMPE, en pedazos de sí mismo (src/fx/DebrisArt.lua): trozos recortados de su dibujo, migas y polvo de sus
+    -- colores; cuántos y cómo, su material (`shatter`: la arena se deshace, la madera salta en astillas…).
+    -- (x, y) = esquina de la casilla. Qué se rompió: opts.look (una entidad), opts.def / opts.tile (un tile) o, sin
+    -- nada, el bloque que había en esa casilla.
     -- (chunk_break: igual, para lo que no es un bloque del nivel — online no lo filtra como los bloques rotos —)
-    -- Trozos de ladrillo de tamaños y trayectorias al azar, migas y polvo
-    -- (x, y = esquina de la casilla; el material es el del bloque que había)
     local T = TILE_PX
-    local def = opts.def or (level and level.previousDef and level:previousDef(math.floor(x / T) + 1, math.floor(y / T) + 1))
-    local pal = TileTypes.debris(def or TileTypes.byName.breakable)
-    for i = 1, math.random(9, 13) do
-        local px, py = rnd(4, T - 4), rnd(4, T - 4)
-        local dir = (px < T / 2) and -1 or 1
-        add({ x = x + px, y = y + py, vx = dir * rnd(40, 260) + rnd(-60, 60), vy = -rnd(180, 620),
-              g = rnd(1200, 1700), life = rnd(1.6, 2.6), size = math.random(3, 7) * 2,
-              col = pick(pal, rnd(0.8, 1.1)), spin = rnd(-12, 12), chunk = true, fadeLast = 0.35,
-              phys = true, bounce = 0.3 })
+    local art, def
+    if opts.look then art = DebrisArt.ofLook(opts.look)
+    else
+        def = opts.def or (level and level.previousDef and level:previousDef(math.floor(x / T) + 1, math.floor(y / T) + 1))
+              or TileTypes.byName.breakable
+        art = DebrisArt.ofTile(def)
     end
-    for i = 1, math.random(14, 20) do  -- migas
-        add({ x = x + rnd(0, T), y = y + rnd(0, T), vx = rnd(-220, 220), vy = -rnd(80, 420),
+    local pal = art and art.pal or TileTypes.debris(def or TileTypes.byName.solid)
+    local mat = art and art.mat or (def and def.mat)
+    local how = mat and mat.shatter or PLAIN
+    -- (lo pequeño: menos trozos, y nacen dentro de su dibujo)
+    local w, h = T, T
+    if art and opts.look then w, h = math.max(16, math.min(T * 1.5, art.w)), math.max(16, math.min(T * 1.5, art.h)) end
+    local k = math.max(0.4, math.min(1.4, w * h / (T * T)))
+    local x0, y0 = x + (T - w) / 2, y + (T - h) / 2
+    local function count(a, b, m) return math.floor(math.random(a, b) * k * (m or 1) + 0.5) end
+    for i = 1, math.max(2, count(9, 13, how.chunks)) do
+        local px, py = rnd(4, w - 4), rnd(4, h - 4)
+        local dir = (px < w / 2) and -1 or 1
+        local p = { x = x0 + px, y = y0 + py, vx = dir * rnd(40, 260) + rnd(-60, 60), vy = -rnd(180, 620),
+                    g = rnd(1200, 1700), life = rnd(1.6, 2.6), size = math.random(3, 7) * 2,
+                    col = pick(pal, rnd(0.8, 1.1)), spin = rnd(-12, 12), chunk = true, fadeLast = 0.35,
+                    phys = true, bounce = 0.3 }
+        add(dress(p, art, art and how.splinters and i % 3 ~= 0 and #art.long > 0 and art.long))
+    end
+    for i = 1, count(14, 20, how.crumbs) do  -- migas
+        add({ x = x0 + rnd(0, w), y = y0 + rnd(0, h), vx = rnd(-220, 220), vy = -rnd(80, 420),
               g = rnd(1000, 1500), life = rnd(0.9, 1.7), size = math.random(1, 2) * 3,
               col = pick(pal, rnd(0.7, 1.15)), phys = true, fadeLast = 0.3 })
     end
-    for i = 1, math.random(10, 16) do  -- polvo que se queda flotando
-        add({ x = x + rnd(0, T), y = y + rnd(0, T), vx = rnd(-70, 70), vy = -rnd(10, 90), g = -rnd(0, 30),
+    for i = 1, count(10, 16, how.dust) do  -- polvo que se queda flotando
+        add({ x = x0 + rnd(0, w), y = y0 + rnd(0, h), vx = rnd(-70, 70), vy = -rnd(10, 90), g = -rnd(0, 30),
               life = rnd(0.8, 1.6), size = math.random(2, 4) * 3, col = dustOf(pal), drag = 1.5,
               dust = true })
+    end
+    if how.glint then                      -- destellos
+        for i = 1, count(6, 9) do
+            local a = rnd(0, math.pi * 2)
+            add({ x = x0 + w / 2, y = y0 + h / 2, vx = math.cos(a) * rnd(80, 260), vy = math.sin(a) * rnd(80, 260),
+                  g = 300, life = rnd(0.25, 0.5), size = 8, star = true, col = { 1, 1, 0.95 } })
+        end
     end
 end
 EMIT['chunk_break'] = EMIT['block_break']
@@ -212,6 +250,22 @@ EMIT['oneup'] = function(kind, x, y, opts)
     end
 end
 
+-- Coger una estrella y activar un punto de control NO sueltan nada, A PROPÓSITO («sin destellos en estrellas y
+-- checkpoints», 2026-09-26): los nombres se piden en muchos sitios y aquí quedan vacíos. No es un olvido.
+EMIT['collect'] = function() end
+EMIT['checkpoint'] = EMIT['collect']
+-- Curarse: cruces verdes que suben y motas rosas
+EMIT['heal'] = function(kind, x, y, opts)
+    for i = 1, 6 do
+        add({ x = x + rnd(-26, 26), y = y + rnd(-10, 20), vx = rnd(-15, 15), vy = -rnd(70, 150), life = rnd(0.5, 0.8),
+              size = 16, star = true, col = { 0.4, 1, 0.5 }, drag = 1 })
+    end
+    for i = 1, 8 do
+        local a = (i / 8) * math.pi * 2
+        add({ x = x, y = y, vx = math.cos(a) * rnd(90, 170), vy = math.sin(a) * rnd(90, 170), life = rnd(0.3, 0.45),
+              size = 6, col = (i % 2 == 0) and { 1, 0.55, 0.65 } or { 1, 1, 1 }, drag = 4 })
+    end
+end
 EMIT['spawn'] = function(kind, x, y, opts)
     for i = 1, 18 do
         local a = rnd(0, math.pi * 2)
@@ -969,18 +1023,42 @@ EMIT['bomb_blast'] = function(kind, x, y, opts)
     end
 end
 
+-- Pisado (0.6.65; antes un pisotón no soltaba nada): una bocanada baja a los dos lados, motas de SUS colores y unas
+-- estrellitas. (x, y) = sus pies; pequeño: el aplastado sigue a la vista
+EMIT['enemy_pop'] = function(kind, x, y, opts)
+    local art = opts.look and DebrisArt.ofLook(opts.look)
+    local pal = art and #art.pal > 0 and art.pal or FALLBACK
+    for i = 1, 8 do
+        local dir = (i % 2 == 0) and 1 or -1
+        add({ x = x + dir * rnd(8, 22), y = y - rnd(2, 10), vx = dir * rnd(90, 230), vy = -rnd(10, 90),
+              g = 200, life = rnd(0.28, 0.45), size = math.random(2, 3) * 3, col = dustOf(pal), drag = 4, dust = true })
+    end
+    for i = 1, 9 do
+        local dir = (i % 2 == 0) and 1 or -1
+        add({ x = x + dir * rnd(4, 20), y = y - rnd(6, 22), vx = dir * rnd(60, 260), vy = -rnd(160, 420), g = 1300,
+              life = rnd(0.5, 0.9), size = math.random(1, 2) * 4, col = pick(pal, rnd(0.85, 1.1)), phys = true, fadeLast = 0.3 })
+    end
+    for i = 1, 5 do
+        local a = -math.pi * (0.12 + 0.19 * (i - 1))
+        add({ x = x + math.cos(a) * 14, y = y - 14, vx = math.cos(a) * rnd(180, 280), vy = math.sin(a) * rnd(160, 260),
+              g = 500, life = rnd(0.25, 0.4), size = 8, star = true, col = { 1, 0.92, 0.55 } })
+    end
+end
+
 EMIT['enemy_burst'] = function(kind, x, y, opts)
     -- ¡Revienta! (enemigo lanzado que cae en pinchos): destello, muchos
-    -- pedazos de caparazón que giran y lo atraviesan todo, humo y chispas
+    -- pedazos SUYOS (opts.look; sin él, los del Crabby de siempre) que giran y lo atraviesan todo, humo y chispas
+    local art = opts.look and DebrisArt.ofLook(opts.look)
+    local pal = art and #art.pal > 0 and art.pal or { {0.9, 0.25, 0.2}, {1, 0.45, 0.3}, {0.95, 0.9, 0.85}, {0.25, 0.12, 0.1}, {0.8, 0.8, 0.82} }
     add({ x = x, y = y, vx = 0, vy = 0, shock = true, r0 = 10, r1 = 120, life = 0.3, size = 10,
           col = {1, 0.95, 0.85} })
     for i = 1, 34 do
         local a = rnd(0, math.pi * 2)
         local sp = rnd(220, 720)
-        add({ x = x + rnd(-10, 10), y = y + rnd(-10, 10), vx = math.cos(a) * sp, vy = math.sin(a) * sp - 260,
-              g = 1500, life = rnd(0.7, 1.2), size = math.random(2, 4) * 3, chunk = true, fadeLast = 0.3,
-              spin = rnd(-20, 20),
-              col = ({ {0.9, 0.25, 0.2}, {1, 0.45, 0.3}, {0.95, 0.9, 0.85}, {0.25, 0.12, 0.1}, {0.8, 0.8, 0.82} })[math.random(5)] })
+        local p = { x = x + rnd(-10, 10), y = y + rnd(-10, 10), vx = math.cos(a) * sp, vy = math.sin(a) * sp - 260,
+                    g = 1500, life = rnd(0.7, 1.2), size = math.random(2, 4) * 3, chunk = true, fadeLast = 0.3,
+                    spin = rnd(-20, 20), col = pick(pal) }
+        add(i % 2 == 0 and dress(p, art) or p)
     end
     for i = 1, 10 do
         add({ x = x + rnd(-16, 16), y = y + rnd(-16, 16), vx = rnd(-60, 60), vy = -rnd(40, 120), g = -30,
@@ -1072,6 +1150,77 @@ EMIT['skid_dust'] = function(kind, x, y, opts)
     for _ = 1, 2 do
         add({ x = x + rnd(-6, 6), y = y - rnd(0, 4), vx = rnd(-40, 40), vy = -rnd(30, 90), g = 260,
               life = rnd(0.2, 0.35), size = 3, col = dust, drag = 3, dust = true })
+    end
+end
+
+-- ── Lo que hace y le pasa al JUGADOR (0.6.65; antes solo se oía) ──
+-- Saltar del suelo: dos bocanadas bajas, más pequeñas que al aterrizar (también lo que salta o sale del suelo)
+EMIT['jump_dust'] = function(kind, x, y, opts)
+    local dust = dustOf(paletteAt(x, y, opts))
+    for i = 1, 6 do
+        local dir = (i % 2 == 0) and 1 or -1
+        add({ x = x + dir * rnd(4, 12), y = y - rnd(0, 4), vx = dir * rnd(50, 130), vy = -rnd(5, 45), g = 160,
+              life = rnd(0.2, 0.34), size = math.random(1, 2) * 3, col = dust, drag = 4, dust = true })
+    end
+end
+-- Saltar en el AIRE (el monstruo aletea por magia, sin alas): motas de luz que se quedan debajo y un soplo hacia abajo
+EMIT['flap_puff'] = function(kind, x, y, opts)
+    for i = 1, 5 do
+        local dir = (i % 2 == 0) and 1 or -1
+        add({ x = x + dir * rnd(4, 18), y = y + rnd(10, 20), vx = dir * rnd(30, 90), vy = rnd(60, 150), life = rnd(0.2, 0.32),
+              size = math.random(2, 3) * 3, col = { 1, 1, 1 }, drag = 4, dust = true })
+    end
+    for i = 1, 4 do
+        add({ x = x + rnd(-20, 20), y = y + rnd(8, 24), vx = rnd(-30, 30), vy = rnd(20, 70), life = rnd(0.3, 0.5),
+              size = 8, star = true, col = (i % 2 == 0) and { 0.75, 0.9, 1 } or { 1, 0.95, 0.6 }, drag = 2 })
+    end
+end
+-- Un golpe seco contra algo duro (la cabeza en el techo, un enemigo rodando en la pared): migas de ESO y estrellitas
+EMIT['bump'] = function(kind, x, y, opts)
+    local pal = paletteAt(x, y, opts)
+    for i = 1, 6 do
+        add({ x = x + rnd(-14, 14), y = y + rnd(-2, 6), vx = rnd(-120, 120), vy = rnd(-60, 60), g = 1100,
+              life = rnd(0.4, 0.7), size = math.random(1, 2) * 3, col = pick(pal), phys = true, fadeLast = 0.3 })
+    end
+    for i = 1, 3 do
+        local a = rnd(0, math.pi * 2)
+        add({ x = x, y = y, vx = math.cos(a) * rnd(110, 200), vy = math.sin(a) * rnd(110, 200), life = rnd(0.16, 0.26),
+              size = 8, star = true, col = { 1, 1, 0.85 }, drag = 3 })
+    end
+end
+-- Recibir un golpe: una estrella que se abre y chispas rojas y blancas
+EMIT['player_hit'] = function(kind, x, y, opts)
+    add({ x = x, y = y, vx = 0, vy = 0, shock = true, r0 = 8, r1 = 56, life = 0.18, size = 7, col = { 1, 1, 1 } })
+    for i = 1, 12 do
+        local a = (i / 12) * math.pi * 2 + rnd(-0.2, 0.2)
+        local v = rnd(170, 340)
+        add({ x = x + math.cos(a) * 14, y = y + math.sin(a) * 14, vx = math.cos(a) * v, vy = math.sin(a) * v, g = 300,
+              life = rnd(0.22, 0.4), size = (i % 3 == 0) and 16 or 8, star = i % 3 == 0, drag = 3,
+              col = (i % 2 == 0) and { 1, 0.32, 0.26 } or { 1, 1, 1 } })
+    end
+end
+-- Morir: onda, estrellas a todos lados y humo
+EMIT['player_die'] = function(kind, x, y, opts)
+    add({ x = x, y = y, vx = 0, vy = 0, shock = true, r0 = 12, r1 = 130, life = 0.35, size = 10, col = { 1, 1, 1 } })
+    for i = 1, 16 do
+        local a = (i / 16) * math.pi * 2
+        local v = (i % 2 == 0) and 330 or 210
+        add({ x = x, y = y, vx = math.cos(a) * v, vy = math.sin(a) * v, life = rnd(0.45, 0.65), size = (i % 2 == 0) and 20 or 12,
+              star = true, col = (i % 2 == 0) and { 1, 0.9, 0.4 } or { 1, 0.4, 0.32 }, drag = 2 })
+    end
+    for i = 1, 8 do
+        add({ x = x + rnd(-14, 14), y = y + rnd(-14, 14), vx = rnd(-70, 70), vy = -rnd(20, 90), g = -30, life = rnd(0.5, 0.8),
+              size = math.random(3, 4) * 3, col = { 0.85, 0.85, 0.9 }, drag = 2, dust = true })
+    end
+end
+-- El escudo se rompe: su burbuja estalla en esquirlas azules
+EMIT['shield_pop'] = function(kind, x, y, opts)
+    add({ x = x, y = y, vx = 0, vy = 0, shock = true, r0 = 30, r1 = 90, life = 0.25, size = 8, col = { 0.6, 0.9, 1 } })
+    for i = 1, 16 do
+        local a = (i / 16) * math.pi * 2
+        add({ x = x + math.cos(a) * 34, y = y + math.sin(a) * 34, vx = math.cos(a) * rnd(120, 280), vy = math.sin(a) * rnd(120, 280) - 60,
+              g = 900, life = rnd(0.4, 0.7), size = math.random(2, 3) * 3, chunk = i % 2 == 0, spin = rnd(-12, 12), fadeLast = 0.4,
+              col = (i % 3 == 0) and { 1, 1, 1 } or { 0.5, 0.82, 1 } })
     end
 end
 
@@ -1273,15 +1422,20 @@ local function renderOne(p, camX, camY)
     love.graphics.setColor(c[1], c[2], c[3], a * (p.alpha or 1))      -- (`alpha`: una partícula más transparente)
     if p.sprite then renderSprite(p, x, y)
     elseif p.star then
-        love.graphics.rectangle('fill', x - s / 2, y - 1, s, 2)
-        love.graphics.rectangle('fill', x - 1, y - s / 2, 2, s)
+        local w = (s >= 12) and 4 or 2                 -- (las grandes, brazos de un píxel de arte entero)
+        love.graphics.rectangle('fill', x - s / 2, y - w / 2, s, w)
+        love.graphics.rectangle('fill', x - w / 2, y - s / 2, w, s)
     elseif p.chunk then
         love.graphics.push()
         love.graphics.translate(x, y)
         love.graphics.rotate(p.ang or 0)
-        love.graphics.rectangle('fill', -s / 2, -s / 2, s, s)
-        love.graphics.setColor(0, 0, 0, 0.35)
-        love.graphics.rectangle('line', -s / 2, -s / 2, s, s)
+        if p.quad then                     -- (un pedazo del dibujo de lo que se rompió: DebrisArt)
+            love.graphics.draw(p.img, p.quad, 0, 0, 0, p.scale, p.scale, p.qw / 2, p.qh / 2)
+        else
+            love.graphics.rectangle('fill', -s / 2, -s / 2, s, s)
+            love.graphics.setColor(0, 0, 0, 0.35)
+            love.graphics.rectangle('line', -s / 2, -s / 2, s, s)
+        end
         love.graphics.pop()
     else
         love.graphics.rectangle('fill', x - s / 2, y - s / 2, s, s)
@@ -1295,6 +1449,8 @@ function Particles.render(camX, camY)
     love.graphics.setColor(1, 1, 1, 1)
 end
 
+-- ¿Existe ese efecto? (un nombre mal escrito no hace nada y no avisa: lo mira el arnés break_fx)
+function Particles.has(kind) return EMIT[kind] ~= nil or NoiseMarks.is(kind) or HeatHaze.BURSTS[kind] ~= nil end
 function Particles.clear() list = {}; shakeT = 0 end
 function Particles.debugList() return list end      -- (pruebas: tools/tests/subtiles)
 

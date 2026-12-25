@@ -461,7 +461,7 @@ function GC:setPlatforms(level, on, blow)
                         table.insert(level.brokenQueue, { cell.c, cell.r, want, 'set' })
                         if blow then                                -- (revienta: cascotes de su material)
                             Entity.emitFx('chunk_break', (cell.c - 1) * T, (cell.r - 1) * T,
-                                { def = TileTypes.get(TileCodec.id(cell.raw)) })
+                                { tile = TileCodec.id(cell.raw) })
                         else Entity.emitFx('spawn', (cell.c - 0.5) * T, (cell.r - 0.5) * T) end
                     end
                 end

@@ -224,6 +224,7 @@ function CC:updateCustom(dt, level)
        or (was == 'idle' and self.state == 'moving') then
         local sx, sy = near()
         Sound.playAt('cablecarStop', sx, sy, 1, STOP_VOL)
+        Entity.emitFx('sparks', sx, sy)
     end
     self.spin = (self.spin or 0) + moved
     return true

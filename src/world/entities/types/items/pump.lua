@@ -59,6 +59,7 @@ function Pump:updateCustom(dt, level)
         if self.pounded then
             self.strokes, self.strokeT = (self.strokes + 1) % 100, STROKE_T
             Sound.playAt(e and e:pumpUp() and 'pumpStroke' or 'pumpEmpty', self.x, self.y)
+            Entity.emitFx('air_puff', self.x, self.y - self.outerH / 2)
             self.pounded = false
         end
         if e then
@@ -120,7 +121,7 @@ function Pump:render(camX, camY)
 end
 
 return {
-    name = 'pump', label = 'Inflador', category = 'Objetos', class = Pump,
+    name = 'pump', label = 'Inflador', category = 'Objetos', class = Pump, debris = { material = 'metal' },
     description = 'Inflador de balones: se coge (ARRIBA) y se lanza; no se rompe. Con el Pez globo que se monta cerca, cada '
                .. 'ground pound encima lo hincha un paso. Perdido lejos, vuelve a su sitio.',
     defaults = { movement = 'static', respawn = 2 },

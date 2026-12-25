@@ -110,7 +110,7 @@ return {
     name = 'sparklamp', label = 'Farol de chispas', category = 'Flappy', flappyOnly = true, pace = 'trapPace', diesToSpecial = true,
     description = 'Solo niveles Flappy: cuelga de una cadena; cada pocos segundos parpadea y suelta chispas (−1 si estás al lado) que hacen '
                .. 'explotar las burbujas de gas cercanas. La ráfaga lo revienta.',
-    class = Lamp,
+    class = Lamp, debris = { material = 'metal' },
     defaults = { movement = 'static' }, hide = 'all',
     props = {
         { key = 'every', kind = 'number', label = 'Cada (s)', group = 'Farol', default = T.EVERY, min = 1.8, max = 10, step = 0.2 },

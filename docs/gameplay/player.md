@@ -151,6 +151,14 @@ there to its animation. Used by the player, online players, Flappy mode and both
   `headBump` plays once per contact (`PlayerAdventure.headBump`, `BUMP_HOLD` 0.15 s renewed by every hit): pressed against a
   ceiling by air or a bubble column it used to repeat every step (the user, 2026-12-22; `mechanics techo_bump`).
 
+## Effects of its own (0.6.65)
+
+`PlayerAdventure.fx(kind, x, y, opts)` raises them: `jump_dust` (jump from the ground), `flap_puff` (jump in the air),
+`bump` (head on a ceiling), `player_hit`, `player_die`, `shield_pop`, `heal` (food). Single player draws them at once; online
+the player's own client predicts them (it raises `player_hit` / `player_die` from its own health) and the rest get them as `fx`
+events, whose own copies the client ignores. A ground pound that lands adds a small `shake_tick`. No hit-stop except on
+dying (0.5.189).
+
 ## Damage, invulnerability, health
 
 - `hurt(n)` = n damage (default 1), returns true if it killed; otherwise grants HIT_INV

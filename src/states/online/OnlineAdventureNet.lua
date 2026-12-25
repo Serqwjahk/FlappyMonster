@@ -9,6 +9,7 @@ local Protocol             = require 'src/network/Protocol'
 local Predictor            = require 'src/network/Predictor'
 local SnapshotBuffer       = require 'src/network/SnapshotBuffer'
 local Particles            = require 'src/fx/Particles'
+local TileBreak            = require 'src/fx/TileBreak'
 local Modes                = require 'src/world/modes/Modes'
 local BossZones            = require 'src/world/systems/BossZones'
 local AutoScroll           = require 'src/world/systems/AutoScroll'
@@ -383,14 +384,14 @@ function OnlineAdventureState:_processEvent(ev)
                 Particles.emit('switch_hit', (c - 1) * TILE_PX, (r - 1) * TILE_PX)
                 Sound.play(self.level:getDef(c, r).name == 'switch_on' and 'switchOn' or 'switchOff')
             else
-                Particles.emit('block_break', (c - 1) * TILE_PX, (r - 1) * TILE_PX)
-                Sound.play('blockBreak')
+                TileBreak.play(self.level, (c - 1) * TILE_PX, (r - 1) * TILE_PX)
+                if ev.playerId == NC.myId then require('src/core/Rumble').onPlayerFx('block_break') end
             end
         end
     elseif ev.type == 'fx' then
         -- Efectos de OTROS jugadores (los propios ya los generó la predicción)
         if ev.playerId ~= NC.myId and ev.kind ~= 'block_break' and ev.kind ~= 'switch_hit' and type(ev.kind) == 'string' then
-            Particles.emit(ev.kind, tonumber(ev.x) or 0, tonumber(ev.y) or 0, ev.tile and { tile = tonumber(ev.tile) } or nil)
+            Particles.emit(ev.kind, tonumber(ev.x) or 0, tonumber(ev.y) or 0, (ev.tile or ev.look) and { tile = tonumber(ev.tile), look = type(ev.look) == 'string' and ev.look or nil } or nil)
         end
     elseif ev.type == 'pickup' then
         local x, y = tonumber(ev.x) or 0, tonumber(ev.y) or 0
@@ -398,7 +399,7 @@ function OnlineAdventureState:_processEvent(ev)
             Sound.play('oneUp'); Particles.emit('oneup', x, y)
             if ev.playerId == NC.myId then self:_spawnPopup(L('hud.plus_life'), x, y - 30) end
         elseif ev.kind == 'heal' then
-            Sound.play('appleHeal'); Particles.emit('collect', x, y)
+            Sound.play('appleHeal'); Particles.emit('heal', x, y)
             if ev.playerId == NC.myId then self:_spawnPopup(L('hud.plus_hp'), x, y - 30) end
         else
             Sound.play('collect'); Particles.emit('collect', x, y)

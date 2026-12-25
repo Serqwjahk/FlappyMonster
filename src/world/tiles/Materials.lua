@@ -32,8 +32,8 @@
 --              la cueva, además, la piedra de su isla: lo decide el tipo).
 --
 --  Sonido:
---   breakSound id de Sound al ROMPERSE un trozo de este material (los cascotes que
---              lanza el Escarabajo Gigante; 0.5.79). Por defecto, el de piedra.
+--   breakSound id de Sound al ROMPERSE algo de este material: un bloque (src/fx/TileBreak.lua), una entidad
+--              (Entity:breakFx) o los cascotes de un jefe. Por defecto, el de piedra.
 --
 --  Editor:
 --   label, color   nombre y color para la paleta del editor de niveles
@@ -42,6 +42,8 @@
 --   debris     { {r,g,b}, ... } colores de los trozos/tierra que suelta al
 --              golpearlo (un tile puede tener los suyos: campo `debris`).
 --              Sin él se sacan tonos de `color`. Ver TileTypes.debris.
+--   shatter    CÓMO se rompe (Particles 'block_break'): { chunks, crumbs, dust = × la cantidad de trozos, migas y
+--              polvo; splinters = true: astillas alargadas (madera); glint = true: destellos (hielo, metal) }
 
 local Materials = { byName = {}, list = {} }
 

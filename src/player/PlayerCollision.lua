@@ -110,7 +110,9 @@ local BUMP_HOLD = 0.15
 local function headBump(self)
     local quiet = (self.bumpHold or 0) > 0
     self.bumpHold = BUMP_HOLD
-    if not quiet then Sound.play('headBump') end
+    if quiet then return end
+    Sound.play('headBump')
+    fx(self, 'bump', self.x, self:getOuterBounds().y)
 end
 PlayerAdventure.headBump = headBump
 

@@ -77,6 +77,7 @@ function PlayerAdventure:breakShield()
     self:grantInvulnerability(1.6 * require('src/core/Difficulty').k('invuln'))
     self.hurtT, self.hitNow = HURT_FLASH, true
     Sound.play('iceBreak', 1.3)
+    if self.fx then self.fx('shield_pop', self.x, self.y, self) end
 end
 
 -- ¿Los tiles exclusivos de Flappy que hacen daño (los pilares) tocan su caja interna?

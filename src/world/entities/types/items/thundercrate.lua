@@ -36,7 +36,7 @@ function TC:breakApart(quiet)
     self.blasts = (self.blasts or 0) + 1
     self.state, self.deadTimer = 'blast', 0
     Sound.play('thunderBlast')
-    Entity.emitFx('block_break', self.x - self.outerW / 2, self.y - self.outerH / 2)
+    self:breakFx(true)
     if self.levelRef then Explosions.blast(self.levelRef, self.x, self.y, TC.RADII, self) end
 end
 function TC:onBlastHit()                                  -- (otra explosión: en cadena, un momento después)
@@ -115,7 +115,7 @@ function TC:render(camX, camY)
 end
 
 return {
-    name = 'thunder_crate', label = 'Bloque Trueno', category = 'Objetos', class = TC,
+    name = 'thunder_crate', label = 'Bloque Trueno', category = 'Objetos', class = TC, debris = { material = 'metal' },
     description = 'Caja que se carga (ARRIBA): golpeada fuerte, con un ground pound o lanzada contra un enemigo, '
                .. 'revienta en rayos: los enemigos de alrededor salen volando, a los jefes les quita un golpe y a los '
                .. 'jugadores no les hace nada. Reaparece en su sitio (0 = nunca).',

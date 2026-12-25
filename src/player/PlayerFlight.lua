@@ -272,6 +272,7 @@ local function flightStep(self, dt, level, pJump, inX)
         self.vy = FLY_FLAP * (loaded and LOAD_FLAP or heavy and HEAVY_FLAP or 1)
         self.puff = PUFF_SCALE
         Sound.play('jump')
+        if self.fx then self.fx('flap_puff', self.x, self.y, self) end
     end
     if Input.pressed('special') and not stunned then self:fireSpecial() end
     self:updateBursts(dt, level)

@@ -465,6 +465,7 @@ end
 local G = 'Planta carnívora'
 return {
     name = 'carnivoreplant', label = 'Planta carnívora', category = 'Enemigos', class = Plant,
+    debris = { image = 'assets/images/enemies/carnivoreplant/plant-Sheet.png', w = 26, h = 24 },
     description = 'De la jungla. Fija en el suelo, el techo o una pared, abierta. Si pasas por DELANTE de sus hojas, '
                .. 'tiembla y se CIERRA de golpe: si te pilla, te TRAGA (machaca botones para salir; dentro pierdes 1 de '
                .. 'vida cada poco). Luego mastica un rato: SOLO cerrada se la puede pisar. Se come de todo lo que no es un '

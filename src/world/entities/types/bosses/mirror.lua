@@ -391,7 +391,7 @@ function Mirror:updateIntro(dt, level, t)
             self.popped = true
             Sound.play('gpImpact', 0.6)
             Entity.emitFx('spike_pop', self.x, floorY)
-            Entity.emitFx('block_break', self.x - TILE_PX / 2, floorY)
+            Entity.surfaceBurst(level, self.x, floorY)
             Entity.emitFx('shake_small', self.x, floorY)
         end
     else

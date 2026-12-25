@@ -186,6 +186,7 @@ function Penguin:updateCustom(dt, level)
 
     elseif st == 'slide' then
         Sled.move(self, level, dt, t < SLIDE_KEEP and 0 or SLIDE_FRIC)
+        self:slideFx(dt)
         if self:burstIfDoomed(level) then return true end
         if (self.onGround and self.vx == 0) or t >= SLIDE_MAX then self:getUp(level) end
         return true
@@ -205,6 +206,7 @@ function Penguin:updateCustom(dt, level)
     elseif st == 'sled' then
         if self.onGround then self.vx = (self.facing or 1) * Sled.V end
         Sled.move(self, level, dt, 0)
+        self:slideFx(dt)
         if self:burstIfDoomed(level) then return true end
         if Sled.rider(self, level) then self.rideGone = 0 else self.rideGone = (self.rideGone or 0) + dt end
         if self.rideGone >= RIDE_GRACE then                            -- (se bajó: frena y al rato se levanta)

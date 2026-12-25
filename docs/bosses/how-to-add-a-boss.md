@@ -85,6 +85,9 @@ Default health: `hp` for 1 player (8-14) and `hpPerPlayer` (3-4) for each extra 
   bounce, dust, fadeLast`.
 - From the SIMULATION (single player and server): `Entity.emitFx(kind, x, y)` → reaches every client as an `fx`
   event (no `opts`: for a variant use another name, e.g. `king_confetti_big`).
+- Something BREAKS (a rock, a crate, the floor it bursts through): never a generic burst: `self:breakFx()` for the
+  entity's own art, `Entity.surfaceBurst(level, x, y, up)` for the ground or ceiling
+  ([breaking and dying](../art/fx-and-particles.md#breaking-and-dying-0665)).
 - From DRAWING (only on that client; continuous: trails, drips, glints): `Particles.emit` directly with a local
   timer (`if (self.lastX or 0) + 0.05 < now then ... end`).
 - Screen shake: `Entity.emitFx('shake_small' | 'shake_big' | 'shake_roar', x, y)`.

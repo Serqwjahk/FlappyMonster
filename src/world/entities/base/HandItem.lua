@@ -45,7 +45,7 @@ function HandItem:onWear(pa)
 end
 
 function HandItem:eaten()
-    Entity.emitFx('block_break', self.x - self.outerW / 2, self.y - self.outerH / 2)
+    self:breakFx(true)                        -- (suena la Boca de piedra)
     away(self, nil)
 end
 

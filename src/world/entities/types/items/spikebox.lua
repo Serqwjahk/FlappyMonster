@@ -51,7 +51,7 @@ function SB:render(camX, camY)
 end
 
 return {
-    name = 'spikebox', label = 'Pincho suelto', category = 'Objetos', class = SB,
+    name = 'spikebox', label = 'Pincho suelto', category = 'Objetos', class = SB, debris = { material = 'metal' },
     description = 'Una púa de hierro suelta: cae y la llevan las cintas como una caja, pero NO se coge y pincha a quien '
                .. 'la toca (hay que saltarla). Solo se rompe en lava, con explosiones o fuera del nivel.',
     hazardPart = 'spikes',

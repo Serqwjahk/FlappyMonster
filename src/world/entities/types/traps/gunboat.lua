@@ -137,7 +137,7 @@ return {
     name = 'gunboat', label = 'Barco cañonero', category = 'Flappy', flappyOnly = true, pace = 'trapPace',
     diesToSpecial = true,
     description = 'Solo niveles Flappy con mar: flota y dispara balas de cañón a quien tenga delante: una, tres en abanico o en arco. La ráfaga lo hunde.',
-    class = Boat,
+    class = Boat, debris = { material = 'wood' },
     defaults = { movement = 'static' }, hide = 'all', inBlockOk = true,
     props = {
         { key = 'gun', kind = 'enum', label = 'Cañón', group = 'Barco', default = 'aim',

@@ -462,7 +462,7 @@ function GH:updateBoss(dt, level)
             if not self.broke and self.y - self.outerH / 2 < zy0 then           -- (rompe el techo al pasar)
                 self.broke = true
                 Sound.play('gpImpact', 0.6)
-                Entity.emitFx('block_break', self.x - T / 2, zy0 - T)
+                Entity.surfaceBurst(level, self.x, zy0, true)
                 Entity.emitFx('shake_small', self.x, zy0)
             end
         end

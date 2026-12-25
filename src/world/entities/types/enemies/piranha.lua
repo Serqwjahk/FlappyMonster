@@ -364,6 +364,7 @@ end
 local G = 'Piraña'
 return {
     name = 'piranha', label = 'Piraña', category = 'Enemigos', class = Piranha,
+    debris = { image = 'assets/images/enemies/piranha/piranha-Sheet.png', w = 22, h = 20 },
     description = 'De la jungla (vale en cualquier agua). Explora su área de nado como el pez globo (sin atravesar '
                .. 'bloques). Si estás FUERA del agua por encima y cerca, sube temblando y SALTA en arco hacia ti (morder: '
                .. '1 de vida); si nadas cerca, se te lanza bajo el agua. Se la puede pisar (en el aire y en el agua); de '

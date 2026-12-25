@@ -313,7 +313,7 @@ return {
     name = 'mortar', label = 'Mortero', category = 'Enemigos',
     noScale = true,        -- (dibuja su fuego lejos de sí: escalado, saldría disparado — la mente del espejo —)
     description = 'Cañón sólido que dispara bolas de fuego en arco cuando ve a un jugador.',
-    class = Mortar,
+    class = Mortar, debris = { material = 'metal' },
     -- Objeto fijo, sólido e indestructible: no aplican las propiedades de enemigo
     hide = 'all',
     defaults = { movement = 'static' },

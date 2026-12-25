@@ -733,7 +733,7 @@ function GP:updateBoss(dt, level)
                 self.popped = true
                 Sound.play('gpImpact', 0.6)
                 Sound.play('waterSplash', 0.6)
-                Entity.emitFx('block_break', self.x - T / 2, self.fleeFloor)
+                Entity.surfaceBurst(level, self.x, self.fleeFloor)
                 Entity.emitFx('gp_land', self.x, self.fleeFloor)
                 Entity.emitFx('shake_small', self.x, self.fleeFloor)
             end

@@ -359,7 +359,7 @@ function love.load()
     -- Efectos de las entidades (pinchos que se clavan...): para todos
     require('src/world/entities/base/Entity').fx = function(kind, x, y, opts)
         if S.currentSim then
-            S.pushEvent(S.currentSim, { type='fx', kind=kind, x=round(x), y=round(y), tile=opts and opts.tile or nil })
+            S.pushEvent(S.currentSim, { type='fx', kind=kind, x=round(x), y=round(y), tile=opts and opts.tile or nil, look=opts and opts.look or nil })
         end
     end
 

@@ -151,9 +151,63 @@ end
 -- los dibuja: partículas en un jugador; el servidor los reenvía como eventos.
 Entity.fx = nil
 -- `opts` (opcional, viaja a los clientes): { tile = id } = el material de un tile (los trozos de suelo que arranca el
--- Escarabajo Rinoceronte Gigante se rompen en pedazos de ese material)
+-- Escarabajo Rinoceronte Gigante se rompen en pedazos de ese material); { look = 'tipo[:variante]' } = el dibujo de
+-- una entidad (Entity:debrisKey, src/fx/DebrisArt.lua)
 function Entity.emitFx(kind, x, y, opts)
     if Entity.fx then Entity.fx(kind, x, y, opts) end
+end
+
+-- ── ROMPERSE (0.6.65) ────────────────────────────────────────────────────────
+-- Lo que se rompe suelta pedazos DE SÍ MISMO y suena a su material: un tipo no escribe nada (sus trozos salen de su
+-- `editor.sprite`); lo que cambie, en `debris` de su definición (src/fx/DebrisArt.lua). Nunca 'block_break': eso es un
+-- bloque del nivel (lo manda el evento `tile`; el cliente online lo filtra).
+-- `debrisVariant(self)` (opcional): cuál de `debris.variants` es esta; sin él, con arte por isla, su isla.
+function Entity:debrisKey()
+    local def = self.def or {}
+    local var = self.debrisVariant and self:debrisVariant()
+                or (def.isleArt and require('src/world/level/Isles').of(self.levelRef, self.props and self.props.isle))
+    return var and (def.name .. ':' .. var) or def.name
+end
+-- `quiet` = sin sonido (ya suena otra cosa); (x, y): su centro, si no es el suyo
+function Entity:breakFx(quiet, x, y)
+    x, y = x or self.x, y or self.y
+    Entity.emitFx('chunk_break', math.floor(x - TILE_PX / 2), math.floor(y - TILE_PX / 2), { look = self:debrisKey() })
+    if quiet then return end
+    local d = self.def and self.def.debris or {}
+    local v = d.variants and self.debrisVariant and d.variants[self:debrisVariant()] or d
+    local Materials = require 'src/world/tiles/Materials'
+    Sound.play(Materials.get(v.material or d.material or 'stone').breakSound, 0.94 + math.random() * 0.12)
+end
+-- Un efecto en sus pies ('land_dust' al caer, 'jump_dust' al saltar, 'skid_dust' deslizándose…: del color de su suelo)
+function Entity:footFx(kind) Entity.emitFx(kind, self.x, self.y + self.outerH / 2) end
+-- Deslizándose o rodando por el suelo: una mota cada SLIDE_FX s (se llama en cada paso)
+local SLIDE_FX = 0.09
+function Entity:slideFx(dt)
+    if not self.onGround or math.abs(self.vx or 0) < 60 then return end
+    self.slideFxT = (self.slideFxT or 0) - dt
+    if self.slideFxT <= 0 then self.slideFxT = SLIDE_FX; self:footFx('skid_dust') end
+end
+-- Se estrella de lado contra un bloque (hacia `dir`): migas y sonido de SU material (`quiet`: ya suena otra cosa)
+function Entity:wallBonk(level, dir, quiet)
+    local x = self.x + dir * (self.outerW / 2 + 8)
+    local def = level:getDefAt(x, self.y)
+    if def.collision == 'none' then def = nil end
+    Entity.emitFx('bump', x - dir * 8, self.y, def and { tile = def.id } or nil)
+    if not quiet then Sound.play(def and def.mat.breakSound or 'blockBreak', 0.8, 0.6) end
+end
+-- Algo grande ATRAVIESA o revienta el suelo (o el techo, `up`) en (x, y): trozos de lo que haya ahí (sin nada cerca — el
+-- borde invisible de una arena —, del suelo de debajo) y el sonido de ese material
+function Entity.surfaceBurst(level, x, y, up)
+    local T, def = TILE_PX, nil
+    local function solid(py)
+        local d = level:getDefAt(x, py)
+        return d.collision ~= 'none' and d or nil
+    end
+    for i = 0, 2 do def = def or solid(y + (up and -1 or 1) * (8 + i * T / 2)) end
+    for i = 1, 40 do def = def or solid(y + i * T / 2) end
+    if not def then return end
+    Entity.emitFx('chunk_break', math.floor(x - T / 2), math.floor(up and y or y - T), { tile = def.id })
+    Sound.play(def.mat.breakSound, 0.85)
 end
 
 local SPAWN_ANIM = 0.7    -- s de la animación de reaparición
@@ -499,8 +553,9 @@ function Entity:dieBurst()
     if self.releaseCrawl then self:releaseCrawl() end
     self.state, self.deadTimer, self.vx, self.vy = 'dead_burst', 0, 0, 0
     Sound.play('enemyExplode', 1.1)
-    Sound.play('blockBreak', 0.8)
-    Entity.emitFx('enemy_burst', self.x, self.y)
+    local mat = self.def and self.def.debris and self.def.debris.material         -- (una máquina suena a metal)
+    Sound.play(mat and require('src/world/tiles/Materials').get(mat).breakSound or 'enemyBurst')
+    Entity.emitFx('enemy_burst', self.x, self.y, { look = self:debrisKey() })
     Entity.emitFx('shake_small', self.x, self.y)
 end
 
@@ -1619,6 +1674,7 @@ function Entity:shatter(pitch)
         Sound.play('cryoFree')
         Sound.play('enemyExplode', pitch)
         Entity.emitFx('ice_shatter', self.x, self.y)
+        Entity.emitFx('enemy_pop', self.x, self.y + self.outerH / 2, { look = self:debrisKey() })
     else
         self:thaw()
     end
@@ -1637,6 +1693,7 @@ function Entity:stomp()
     self.vy        = 0
     self:onStomp()
     Sound.play('enemyExplode', pitch)
+    Entity.emitFx('enemy_pop', self.x, self.y + self.outerH / 2, { look = self:debrisKey() })
     require('src/world/systems/Noise').emit(self.x, self.y, require('src/world/systems/Noise').R.kill)   -- (un enemigo que muere se oye)
 end
 

@@ -208,8 +208,7 @@ function Box:breakApart(quiet)
     if self.state ~= 'rest' then return end
     self.state, self.deadTimer = 'broken', 0
     self.vx, self.vy = 0, 0
-    if not quiet then Sound.play('boxBreak') end
-    Entity.emitFx('block_break', self.x - TILE_PX / 2, self.y - TILE_PX / 2)
+    self:breakFx(quiet)
 end
 
 -- Fuera de su sala de puzle (systems/Rooms): se rompe, también en las manos de quien la lleva, y reaparece en su sitio
@@ -269,7 +268,7 @@ function Box:updateCustom(dt, level)
     if self.onGround and not wasGround and vy0 > self.BREAK_LAND then self:breakApart(); return true end
     if wall and math.abs(vx0) > self.BREAK_WALL then self:breakApart(); return true end
     if self:onDeadlyGround(level) then self:breakApart(); return true end
-    if self.onGround and not wasGround and vy0 > LAND_VY then Sound.play('boxLand') end
+    if self.onGround and not wasGround and vy0 > LAND_VY then Sound.play('boxLand'); self:footFx('land_dust') end
     if self:fellOut(level) then self:breakApart(true) end
     -- (arrastrándola: el roce, cada poco)
     if self:tickPush(dt) then
@@ -357,6 +356,7 @@ return { {
         { key = 'respawn', kind = 'number', label = 'Reaparece tras (s)', group = 'Caja', default = 5, min = 1, max = 60, step = 0.5,
           help = 'Rota (ground pound), fuera del nivel o en lava: vuelve a su sitio de salida tras este tiempo' },
     },
+    debris = { material = 'wood' },
     isleArt = true,                        -- (prop `isle`: src/world/level/Isles.lua)
     editor = { sprite = 'assets/images/mechanisms/box/pradera.png' },
 }, {
@@ -367,6 +367,7 @@ return { {
         { key = 'respawn', kind = 'number', label = 'Reaparece tras (s)', group = 'Caja', default = 5, min = 1, max = 60, step = 0.5,
           help = 'Rota (golpe fuerte, ground pound, pinchos, lava) o fuera del nivel: vuelve a su sitio tras este tiempo' },
     },
+    debris = { material = 'wood' },
     isleArt = true,
     editor = { sprite = 'assets/images/mechanisms/box/pradera-small.png' },
 } }

@@ -61,6 +61,7 @@ function P:updateCustom(dt, level)
     elseif self.state == 'rise' and self.deadTimer >= RISE_T - 1e-6 then
         self.state, self.deadTimer = 'out', 0
         Sound.play('popSpikesOut')
+        Entity.emitFx('jump_dust', self.x, self.y)
     end
     self.started = true
     return true

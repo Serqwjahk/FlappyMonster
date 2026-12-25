@@ -15,6 +15,7 @@ local Wall = Entity.extend(Entity, { debugColor = { 0.7, 0.6, 0.5 },
 Wall.solidFull = true
 
 local T = TILE_PX
+local MAX_BURSTS = 12
 local img, stone, stoneQ, rotten, slab, slabQ = nil, nil, {}, nil, nil, {}
 function Wall.loadAssets()
     if img then return end
@@ -59,11 +60,18 @@ function Wall:canFreeze() return false end
 
 function Wall:shatter()
     self.state = 'broken'
-    Sound.play('blockBreak', 0.8)
     Entity.emitFx('shake_small', self.x, self.y)
-    for y = self.y0 + T / 2, self.y1, T do
-        for x = self.x0 + T / 2, self.x1, T do Entity.emitFx('block_break', x, y) end
+    -- (trozos en sus casillas; un muro enorme, en unas cuantas repartidas: las partículas tienen un tope)
+    local cols = math.floor((self.x1 - self.x0) / T + 0.5)
+    local n = cols * math.floor((self.y1 - self.y0) / T + 0.5)
+    local each = math.ceil(n / MAX_BURSTS)
+    for i = 0, n - 1, each do
+        self:breakFx(i > 0, self.x0 + (i % cols + 0.5) * T, self.y0 + (math.floor(i / cols) + 0.5) * T)
     end
+end
+function Wall:debrisVariant()
+    local by = self.props.breakBy
+    return by == 'ram' and 'temple' or by == 'blast' and 'trunk' or 'flappy'
 end
 
 -- Algo que EMBISTE choca con él (Entity:ramInto): con `breakBy = ram`, se rompe. true = se rompió (el que embiste sigue)
@@ -131,6 +139,9 @@ return {
     description = 'Muro sólido. En Flappy lo rompe el ataque especial (carga mínima); en Aventura (Se rompe con: embestida), SOLO '
                .. 'algo que embiste contra él: el Escarabajo o el Aplastador. Para atajos, premios y caminos que abre un enemigo.',
     class = Wall,
+    debris = { image = 'assets/images/world/flappy/crackwall.png', variants = {
+        temple = { image = 'assets/images/world/crackwall_temple.png', w = 16, h = 16, material = 'temple_stone' },
+        trunk  = { image = 'assets/images/world/flappy/rottentrunk.png', material = 'wood' } } },
     defaults = { movement = 'static' }, hide = 'all',
     props = {
         { key = 'breakBy', kind = 'enum', label = 'Se rompe con', group = 'Muro', default = 'special',

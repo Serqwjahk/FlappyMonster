@@ -224,6 +224,7 @@ function Hopper:startHop(level)
     self.state, self.deadTimer = 'hop', 0
     self.roaming = not pa                                           -- (paseando suena más flojo)
     Sound.play('hopJump', pa and 1 or 1.25, pa and 1 or 0.4)
+    self:footFx('jump_dust')
 end
 
 function Hopper:updateCustom(dt, level)
@@ -283,6 +284,7 @@ function Hopper:updateCustom(dt, level)
             local every = self.props.jumpEvery or 1.4
             self.wait = every * (0.85 + 0.3 * math.random())
             Sound.play('hopLand', 1, self.roaming and 0.35 or 0.8)
+            self:footFx('land_dust')
         elseif self:fellOut(level) then
             self.alive = false
         end

@@ -85,6 +85,7 @@ centre (row 9) to dodge the charge and the waves (0.5.81: one tile lower than in
   pan (a body) it is wood.
 - The chunks had no impact sound of their own → each plays its material's `breakSound` (`Materials`: stone/basalt
   `blockBreak`, dirt/grass/sand/snow/ash `gpImpact`, ice `iceBreak`, wood `boxBreak`) at the chunk.
+  Since 0.6.65 the soft grounds have their own (`breakDirt` / `breakSand` / `breakSnow`).
 - Music `templo` 2.5 dB lower ([music-history](../audio/music-history.md)).
 
 ## 0.5.80 changes (the user)

@@ -33,7 +33,7 @@ function Rumble.play(strength, secs)
 end
 
 -- Lo que hace el propio jugador (PlayerAdventure.fx, solo el jugador de este aparato)
-local FX = { gp_land = { 0.55, 0.16 } }
+local FX = { gp_land = { 0.55, 0.16 }, block_break = { 0.35, 0.09 } }
 function Rumble.onPlayerFx(kind)
     local r = FX[kind]
     if r then Rumble.play(r[1], r[2]) end
