@@ -7,6 +7,7 @@
 #   crusherSlam  (mechanics/crusher_slam.wav, 0,5 s) se para contra algo: golpe muy pesado con polvo
 #   crusherBoom  (mechanics/crusher_boom.wav, 0,8 s) rompe el muro agrietado y explota: estallido grave y trozos que caen
 #   launcherFire (mechanics/launcher_fire.wav, 0,5 s) el Bloque lanzador dispara: golpe de piedra, muelle que se estira y soplido hacia arriba
+#   cornerTurn   (mechanics/corner_turn.wav, 0,3 s) gira dentro de un Bloque esquina: chapa que encaja y raíl que canta
 #   roomReset    (mechanics/room_reset.wav, 1,0 s) la sala se reinicia: bloques que se cierran, golpe y se abren
 #   python3 tools/sounds/crusher.py [--apply]     (sin --apply: solo a FlappyMonster_pruebas/aplastador/sonidos/)
 # Se comprueban con números: NO se han escuchado.
@@ -67,6 +68,15 @@ def launcher_fire():
     return fades(mix(hit, crack, at(spring * 0.8, 0.02), at(rush, 0.06), np.zeros(n_(0.5))), 0.001, 0.06)
 
 
+def corner_turn():
+    clank = band(noise(0.08), 900, 4200) * env(n_(0.08), 0.0005, 0.018) * 2.0
+    body = sweep(320, 190, 0.1) * env(n_(0.1), 0.001, 0.03) * 0.9
+    t = t_(0.26)
+    ring = (np.sin(2 * np.pi * 1180 * t) + 0.6 * np.sin(2 * np.pi * 1765 * t)) * env(len(t), 0.002, 0.07) * 0.35         # (el hierro)
+    scrape = band(noise(0.16), 1200, 3600) * np.sin(np.pi * t_(0.16) / 0.16) * 0.5
+    return fades(mix(clank, body, ring, at(scrape, 0.03), np.zeros(n_(0.3))), 0.001, 0.04)
+
+
 def room_reset():
     parts = [np.zeros(n_(1.0))]
     for i in range(6):                                                    # (se cierran, cada vez más agudo)
@@ -79,7 +89,7 @@ def room_reset():
 
 def main():
     for name, fn in (('crusher_push', push), ('crusher_stuck', stuck), ('crusher_angry', angry), ('crusher_slam', slam), ('crusher_boom', boom),
-                     ('launcher_fire', launcher_fire), ('room_reset', room_reset)):
+                     ('launcher_fire', launcher_fire), ('corner_turn', corner_turn), ('room_reset', room_reset)):
         x = fn()
         save(os.path.join(PRUEBAS, name + '.wav'), x.copy())
         if '--apply' in sys.argv: save(os.path.join(ROOT, 'assets/sounds/mechanics', name + '.wav'), x.copy())

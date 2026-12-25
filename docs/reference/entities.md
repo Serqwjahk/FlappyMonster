@@ -100,6 +100,7 @@ and the network use; **Label** is the (Spanish) name in the editor. Own props = 
 | `burrow` | Madriguera final | `types/mechanisms/burrow.lua` |  |  |
 | `cablecar` | Teleférico | `types/mechanisms/cablecar.lua` |  | `path`: points = … · `mode`: enum = pingpong · `speed`: number = 2 · `cabins`: int = 1 · `stops`: number = 0 · `onWeight`: bool = false · `back`: bool = true |
 | `conveyor` | Cinta transportadora | `types/mechanisms/conveyor.lua` | activatable | `corner`: point = … · `kind`: enum = auto · `dir`: enum = 1 · `speed`: number = 128 |
+| `corner` | Bloque esquina | `types/mechanisms/corner.lua` |  | `open`: enum = up-right |
 | `crackwall` | Muro agrietado | `types/mechanisms/crackwall.lua` |  | `breakBy`: enum = special · `minCharge`: int = 2 · `rows`: int = 3 · `cols`: int = 1 |
 | `crusher` | Aplastador | `types/mechanisms/crusher.lua` | activatable | `dir`: enum = right |
 | `dispenser` | Tubería dispensadora | `types/mechanisms/dispenser.lua` |  | `item`: enum = smallbox · `every`: number = 3 · `first`: number = 1 · `max`: int = 3 · `life`: number = 0 · `iceW`: int = 2 |

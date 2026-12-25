@@ -74,9 +74,11 @@ function Wall:debrisVariant()
     return by == 'ram' and 'temple' or by == 'blast' and 'trunk' or 'flappy'
 end
 
+-- ¿Se rompería con una embestida? (sin romperlo: el Aplastador lo mira antes de entrar en un Bloque esquina)
+function Wall:givesToRam() return self.state == 'intact' and self.props.breakBy == 'ram' end
 -- Algo que EMBISTE choca con él (Entity:ramInto): con `breakBy = ram`, se rompe. true = se rompió (el que embiste sigue)
 function Wall:onRam(by)
-    if self.state ~= 'intact' or self.props.breakBy ~= 'ram' then return false end
+    if not self:givesToRam() then return false end
     self:shatter()
     return true
 end

@@ -949,8 +949,8 @@ function Model:validateRooms(w)
         local where = '(' .. e.col .. ',' .. e.row .. ')'
         if e.type == 'roomreset' then
             if rm then pads[rm] = true else w[#w+1] = { 'error', 'Botón de reinicio ' .. where .. ' fuera de toda sala', e } end
-        elseif e.type == 'crusher' and not rm then
-            w[#w+1] = { 'warn', 'Aplastador ' .. where .. ' fuera de toda sala: no se podrá recolocar', e }
+        elseif (e.type == 'crusher' or e.type == 'corner') and not rm then
+            w[#w+1] = { 'warn', (e.type == 'corner' and 'Bloque esquina ' or 'Aplastador ') .. where .. ' fuera de toda sala: no se podrá recolocar', e }
         elseif e.type == 'trailgummy' then
             if rm then walker[rm] = walker[rm] or e
             else w[#w+1] = { 'warn', 'Gummy del camino ' .. where .. ' fuera de toda sala: no se podrá reiniciar', e } end

@@ -2927,6 +2927,142 @@ case('estropeado', function()
 end)
 
 -- ── En el juego entero ──────────────────────────────────────────────────────────────────────────────────────────────
+-- ── LA FORTALEZA (docs/design/puzzle-rooms-fortress.md): el Bloque esquina ───────────────────────────────────────────
+local function corner(col, row, open) return { type = 'corner', col = col, row = row, props = { open = open } } end
+local FPS = { 1 / 60, 1 / 20 }
+-- Lo lanza (el Activador de (3,3)) y lo deja `secs` s
+local function send(level, es, secs, dt)
+    step(level, es, 0.5, nil, dt); fire(level); step(level, es, secs or 3, nil, dt)
+end
+case('esq_giros', function()
+    -- { hacia dónde sale, forma, dónde acaba }: por las dos bocas de cada forma
+    local START = { down = { 10, 4 }, up = { 10, 16 }, left = { 16, 10 }, right = { 4, 10 } }
+    for _, dt in ipairs(FPS) do
+        for _, d in ipairs({ { 'down', 'up-right', 19, 10 }, { 'left', 'up-right', 10, 2 }, { 'down', 'up-left', 2, 10 }, { 'right', 'up-left', 10, 2 },
+                             { 'up', 'down-left', 2, 10 }, { 'right', 'down-left', 10, 19 }, { 'up', 'down-right', 19, 10 }, { 'left', 'down-right', 10, 19 } }) do
+            local st = START[d[1]]
+            local level, es = room(20, 20, { crusher(st[1], st[2], d[1], 1), corner(10, 10, d[2]) }, withSwitches({}), LINKS)
+            send(level, es, 3, dt)
+            check('esq_giros', es[1].cc == d[3] and es[1].cr == d[4] and es[1].state == 'rest' and centred(es[1]) and es[1].dir == d[1] and es[2].cc == 10 and es[2].cr == 10,
+                  ('%s en %s a %d FPS: acaba %s, con su flecha'):format(d[1], d[2], 1 / dt + 0.5, where(es[1])))
+        end
+    end
+    -- y lanzado otra vez sale hacia su flecha, no hacia donde iba
+    local level, es = room(20, 20, { crusher(10, 4, 'down', 1), corner(10, 10, 'up-right') }, withSwitches({}), LINKS)
+    send(level, es); fire(level); step(level, es, 2)
+    check('esq_giros', es[1].cc == 19 and es[1].cr == 19, 'otro golpe: hacia su flecha, ' .. where(es[1]))
+    -- dos seguidas, pegadas; y un muro agrietado, un ladrillo o un Activador después de la esquina
+    local l2, e2 = room(20, 20, { crusher(4, 10, 'right', 1), corner(10, 10, 'down-left'), corner(10, 11, 'up-right') }, withSwitches({}), LINKS)
+    send(l2, e2)
+    check('esq_giros', e2[1].cc == 19 and e2[1].cr == 11, 'dos pegadas: ' .. where(e2[1]))
+    local l3, e3 = room(20, 20, { crusher(4, 10, 'right', 1), corner(10, 10, 'down-left'), wall(10, 11, 1, 1) }, withSwitches({}), LINKS)
+    local k3, w3 = e3[1], e3[3]                                               -- (el paso quita de la lista a los que ya no están)
+    send(l3, e3)
+    check('esq_giros', not k3.alive and w3.state == 'broken', 'con el muro agrietado justo en la salida: lo rompe')
+    local l4, e4 = room(20, 20, { crusher(4, 10, 'right', 1), corner(10, 10, 'down-left') }, withSwitches({ { 10, 11, BRICK }, { 10, 15, SW_OFF } }), LINKS)
+    send(l4, e4)
+    check('esq_giros', e4[1].cr == 14 and tileIs(l4, 10, 15, 'switch_on') and l4:getDef(10, 11).collision ~= 'solid', 'rompe el ladrillo de la salida y golpea el Activador del final ' .. where(e4[1]))
+end)
+case('esq_pared', function()
+    for _, o in ipairs({ 'up-left', 'down-left' }) do
+        local level, es = room(20, 20, { crusher(16, 10, 'left', 1), corner(10, 10, o) }, withSwitches({}), LINKS)
+        send(level, es)
+        check('esq_pared', es[1].cc == 11 and es[1].cr == 10 and es[1].state == 'rest', o .. ' por detrás: una pared, ' .. where(es[1]))
+    end
+    for _, b in ipairs({ { 'un bloque', { 10, 11 } }, { 'un Activador', { 10, 11, SW_OFF } } }) do
+        local level, es = room(20, 20, { crusher(4, 10, 'right', 1), corner(10, 10, 'down-left') }, withSwitches({ b[2] }), LINKS)
+        send(level, es)
+        check('esq_pared', es[1].cc == 9 and es[1].cr == 10 and es[1].state == 'rest' and not tileIs(level, 10, 11, 'switch_on'), b[1] .. ' en la salida: para antes de entrar, ' .. where(es[1]))
+    end
+    -- la segunda de dos pegadas, tapada: tampoco entra en la primera
+    local level, es = room(20, 20, { crusher(4, 10, 'right', 1), corner(10, 10, 'down-left'), corner(10, 11, 'up-right') }, withSwitches({ { 11, 11 } }), LINKS)
+    send(level, es)
+    check('esq_pared', es[1].cc == 9 and es[1].state == 'rest', 'dos pegadas y la segunda tapada: para antes de la primera, ' .. where(es[1]))
+    -- otro Aplastador, parado en la salida
+    local l2, e2 = room(20, 20, { crusher(4, 10, 'right', 1), corner(10, 10, 'down-left'), crusher(10, 11, 'up', 2) }, withSwitches({}), LINKS)
+    send(l2, e2)
+    check('esq_pared', e2[1].cc == 9 and e2[1].state == 'rest', 'otro parado en la salida: para antes, ' .. where(e2[1]))
+end)
+case('esq_corro', function()
+    for _, dt in ipairs(FPS) do
+        local level, es = room(20, 20, { crusher(10, 8, 'right', 1), corner(14, 8, 'down-left'), corner(14, 14, 'up-left'), corner(6, 14, 'up-right'), corner(6, 8, 'down-right') },
+                               withSwitches({}), LINKS)
+        send(level, es, 8, dt)
+        check('esq_corro', es[1].state == 'rest' and centred(es[1]), ('un corro a %d FPS: da una vuelta y se para %s'):format(1 / dt + 0.5, where(es[1])))
+    end
+    local level, es = room(20, 20, { crusher(5, 8, 'right', 1), corner(8, 8, 'down-left'), corner(8, 9, 'up-right'), corner(9, 9, 'up-left'), corner(9, 8, 'down-right') }, withSwitches({}), LINKS)
+    send(level, es, 4)
+    check('esq_corro', es[1].state == 'rest' and centred(es[1]), 'cuatro pegadas: ' .. where(es[1]))
+    -- por la misma esquina, una vez por cada boca, sí se puede
+    local l2, e2 = room(24, 20, { crusher(4, 10, 'right', 1), corner(10, 10, 'down-left'), corner(10, 14, 'up-left'), corner(6, 14, 'up-right') }, withSwitches({}), LINKS)
+    send(l2, e2, 4)
+    check('esq_corro', e2[1].state == 'rest' and e2[1].cr == 2 and e2[1].cc == 6, 'un camino que se cruza a sí mismo: ' .. where(e2[1]))
+end)
+case('esq_mover', function()
+    local level, es = room(16, 12, { corner(8, 6, 'up-right') }, { { 8, 9 } })
+    player(level, cx(8), 8 * T); headbutt(level, es)
+    check('esq_mover', es[1].cr == 5 and centred(es[1]), 'un cabezazo la sube ' .. where(es[1]))
+    local l2, e2 = room(16, 12, { corner(8, 6, 'up-right') })
+    player(l2, cx(8), 5 * T); pound(l2, e2)
+    check('esq_mover', e2[1].cr == 7, 'un ground pound la baja ' .. where(e2[1]))
+    local l3, e3 = room(16, 12, { corner(8, 11, 'up-right'), corner(8, 6, 'up-left') })
+    player(l3, cx(6), 11 * T); stub.state.right = true; step(l3, e3, 1.2); clearInput(); step(l3, e3, 0.3)
+    check('esq_mover', e3[1].cc > 8 and e3[1].cr == 11 and centred(e3[1]) and e3[2].cc == 8 and e3[2].cr == 6, 'andando contra ella, de lado ' .. where(e3[1]) .. '; y la del aire no se cae')
+    check('esq_mover', not e3[1]:isBodyDisabled() == false and e3[1]:turn('down') == 'right' and e3[1]:turn('left') == 'up' and e3[1]:turn('right') == nil, 'por dónde sale')
+    -- con uno dentro no se mueve
+    local l4, e4 = room(20, 20, { crusher(4, 10, 'right', 1), corner(10, 10, 'down-left') }, withSwitches({}), LINKS)
+    step(l4, e4, 0.5); fire(l4)
+    local inside, moved = false, false
+    step(l4, e4, 3, function()
+        if e4[1].cc == 10 and e4[1].cr == 10 then inside = true; if e4[2]:tryMove(l4, 1, 0) or e4[2]:tryMove(l4, 0, -1) then moved = true end end
+    end)
+    check('esq_mover', inside and not moved and e4[1].cr == 19, 'con el Aplastador dentro, quieta')
+    -- pesa en una placa, y no se sale de su sala
+    local l5, e5 = room(16, 12, { corner(8, 11, 'up-right'), plate(8, 11, 'hold') })
+    step(l5, e5, 0.5)
+    check('esq_mover', l5:sourceOn(8, 11), 'encima de una placa, la pisa')
+end)
+case('esq_espera', function()
+    for _, dt in ipairs(FPS) do
+        local level, es = room(20, 20, { crusher(4, 10, 'right', 1), corner(10, 10, 'down-left') }, withSwitches({}), LINKS)
+        step(level, es, 0.5, nil, dt); fire(level)
+        local put1 = false
+        step(level, es, 3, function()
+            if not put1 and es[1].cc == 10 and es[1].cr == 10 then put1 = true; level:setTileRaw(10, 11, 1) end
+        end, dt)
+        local waits = es[1].cc == 10 and es[1].cr == 10 and es[1].state == 'charge'
+        level:setTileRaw(10, 11, 0); step(level, es, 2, nil, dt)
+        check('esq_espera', put1 and waits and es[1].cr == 19 and es[1].state == 'rest', ('se cierra la salida con él dentro, a %d FPS: espera=%s y sigue %s'):format(1 / dt + 0.5, tostring(waits), where(es[1])))
+    end
+end)
+case('esq_dos', function()
+    for _, dt in ipairs(FPS) do
+        for _, k in ipairs({ 3, 4, 5, 6 }) do                                 -- (llegan a la vez, o uno detrás de otro, a la misma esquina)
+            local level, es = room(20, 20, { crusher(k, 10, 'right', 1), crusher(10, 16, 'up', 2), corner(10, 10, 'down-left') },
+                                   withSwitches({}), { { col = 3, row = 3, to = 1 }, { col = 3, row = 3, to = 2 } })
+            send(level, es, 5, dt)
+            local a, b, c = es[1], es[2], es[3]
+            local function same(x, y) return x.cc == y.cc and x.cr == y.cr end
+            -- (uno puede quedarse dentro, esperando a que se aparte el que se ha parado: se aparta y sigue)
+            local inside = a.state == 'charge' and a or b.state == 'charge' and b or nil
+            local other = inside == a and b or a
+            local fine = not same(a, b) and (inside == nil and not same(a, c) and not same(b, c) or inside ~= nil and same(inside, c) and other.state == 'rest')
+            local say = where(a) .. ' y ' .. where(b)
+            if inside then
+                fine = fine and (other:tryMove(level, 0, -1) or other:tryMove(level, -1, 0) or other:tryMove(level, 1, 0))
+                step(level, es, 4, nil, dt)
+                fine = fine and a.state == 'rest' and b.state == 'rest' and not same(a, c) and not same(b, c)
+                say = say .. '; apartado uno, ' .. where(a) .. ' y ' .. where(b)
+            end
+            check('esq_dos', fine, ('desde la %d a %d FPS, de frente por la misma esquina: %s'):format(k, 1 / dt + 0.5, say))
+        end
+        local level, es = room(20, 20, { crusher(6, 10, 'right', 1), crusher(3, 10, 'right', 2), corner(10, 10, 'down-left') },
+                               withSwitches({}), { { col = 3, row = 3, to = 1 }, { col = 3, row = 3, to = 2 } })
+        send(level, es, 5, dt)
+        check('esq_dos', es[1].cr == 19 and es[2].cr == 18 and es[2].cc == 10, ('en fila, a %d FPS: bajan los dos %s %s'):format(1 / dt + 0.5, where(es[1]), where(es[2])))
+    end
+end)
+
 local function top() return gStateMachine:_top() end
 
 -- Un nivel escrito por la prueba (en la carpeta de guardado, que el juego lee igual)
