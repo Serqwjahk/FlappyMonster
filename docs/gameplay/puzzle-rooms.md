@@ -145,8 +145,9 @@ the script. Design and drawings of the rooms: [puzzle-rooms-meadow](../design/pu
 | 3 | which ones? | the first and third pop blocks out, the middle one IN (it throws it into the ceiling spikes), the gate open, release it |
 
 **Way in:** the tree house in the canopy of `bosque_interruptores` (1-3), right of the perch with the star, shown by the important
-sign `tut.treehouse` in the hollow tree. Its floor is two rows above the perch, so running off the perch does not end the level by
-accident, and it is a leaf platform, so it does not block the jump over the gap below. That level is edited by hand by the
+sign `tut.treehouse` in the hollow tree. It has a wall on the left and opens on the RIGHT: whoever goes on through the canopy,
+jumping in any way, does not touch the exit (`casita`); you come back to it from the leaf step on its right, or up through its leaf floor.
+The sign is `solo`: online the exit does not exist. That level is edited by hand by the
 user: only empty cells were used. Exact pushes and hits: the tables `CORRAL` and `PASEO` of `tools/tests/puzzle_rules`.
 
 ## The levels of the Fortress
@@ -207,7 +208,7 @@ wait beside it for something that arrives on its own (a Dispenser was dropped fr
 
 `tools/tests/run.sh puzzle_rules` (rules, reset, button, pause, the solutions of the test levels and of the ten rooms of the
 Fortress and the six of the Meadow: `prensa_1..5`, `linea_1..5`, `corral_1..3`, `paseo_1..3`, each in a new level, and `seguido_prensa`, `seguido_linea`, `seguido_corral`, `seguido_paseo`: all in order in the same
-level, as a person plays them; `enlaces`: nothing obeys a source of another room; ways round: `atajo_prensa`, `techo_entero`; doing things too early or too late: `directo_*`,
+level, as a person plays them; `enlaces`: nothing obeys a source of another room; ways round: `atajo_prensa`, `techo_entero`; the tree house: `casita`; doing things too early or too late: `directo_*`,
 `lento_linea`, `lento_paseo`) · `editor_open ROOMS=1` · the `level_solve` lines of `tools/tests/battery.txt` (whole levels and room by room) ·
 `story_flow` `secreto_puzle` and `piezas_premio` (the Fortress; the Meadow's end in `_1`; alone: `ONLY=secreto_puzle ISLA=pradera`) · `collection` `piezas_puzle`.
 
@@ -253,3 +254,5 @@ level, as a person plays them; `enlaces`: nothing obeys a source of another room
 - **A cracked ceiling could be jumped through without breaking it (found by `level_solve`, 2026-12-25; also in the Press's room 4, released):** a one-way
   platform picks up feet that end just below its face, and with one row up to the ceiling the head (the player is 75 px tall) went into the
   wall, which pushed them out on top. Now a platform does not pick anybody up where the head does not fit (`headFits`, `PlayerCollision.lua`).
+- **The tree house first opened on the left (review before 0.6.67):** a double jump from the star perch, holding right, ended the level by
+  accident (75 of 612 jumps in `casita`). Turned round: 0 of 612. A secret exit must not lie on the way forward.

@@ -30,7 +30,8 @@ Activators, and one is inside the hollow tree (63, 10): EVERY player passes ther
 - An **important sign** by the hollow tree's Activator: the camera shows the tree house for a moment. Text idea: "Somebody
   has built a little house up there. It has a keyhole for a door."
 - The user edits this level by hand: only new cells in the empty sky and the sign. Nothing existing changes. (Built at columns 82-86,
-  rows 2-5, two rows above the perch: nobody runs into the exit by accident.)
+  rows 2-5, with the wall on the LEFT and open on the right, plus a leaf step at 89-91, row 7: open on the left, a double jump
+  from the perch ended the level by accident.)
 - The first level opens through the exit, the second by finishing the first, as in the Fortress. Both on a new islet south-east of the Meadow.
 
 ## Level 1: "El Corral del Aplastador" / "The Crusher's Pen" (`corral_aplastador`)

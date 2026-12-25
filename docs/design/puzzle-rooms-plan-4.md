@@ -79,4 +79,4 @@ The user asked to go straight from plan to building; run natively, in this sessi
 
 - [x] `puzzle-rooms.md` (the two levels), story-mode (exit, secrets, tab), world-map, generators, tests README, spec status, `docs_reference`, `project_check`.
 - [x] `run.sh all` → `TODO OK`. One independent review of the whole diff; its important findings fixed, failing test first.
-- [x] `version.txt`, commit, fetch, push, `tools/deploy_server.sh`; hand-off with what only the user can judge.
+- [ ] `version.t t`, commit, fetch, push, `tools/deploy_server.sh`; hand-off with what only the user can judge.

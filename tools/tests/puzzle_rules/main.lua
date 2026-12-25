@@ -18,6 +18,7 @@
 --   linea_1..5, directo_linea y lento_linea (a 20 FPS): lo mismo en Línea de Montaje, y que sin el último paso el Gummy explota
 --   los de la Pradera: corral_1..3, directo_corral, seguido_corral; paseo_1..3, directo_paseo, seguido_paseo, lento_paseo
 --   techo_entero (un muro agrietado del techo no se atraviesa a saltos)
+--   casita (la salida secreta del Bosque de los Interruptores: quien sigue hacia la derecha por las copas, saltando como sea, no la toca)
 --   tools/tests/run.sh puzzle_rules     (CASE=nombre[,otro]: solo esos; SHOT=1 guarda capturas en <save>/)
 io.stdout:setvbuf('no')
 love.filesystem.setSymlinksEnabled(true)
@@ -2088,6 +2089,42 @@ case('techo_entero', function()
         check('techo_entero', through == 0, ('%s: %d de %d intentos lo atraviesan%s'):format(m[1], through, tries, first and (' (' .. first .. ')') or ''))
     end
 end)
+-- LA CASITA DEL ÁRBOL (bosque_interruptores): la revisión de la 0.6.67 vio que, abierta por la izquierda, un doble salto desde la rama
+-- de la estrella hacia delante acababa el nivel sin querer (149 de 192). Que SÍ se llega a propósito: level_solve GOAL=secret_exit
+case('casita', function()
+    local level, es = testLevel('bosque_interruptores')
+    local ec, er
+    for r = 1, level.tileH do for c = 1, level.tileW do if level:getTile(c, r) == TILE_SECRET_EXIT then ec, er = c, r end end end
+    local tries, hits, first = 0, 0, nil
+    put(level, es, 78, 6)
+    local pa = level.players[1]
+    for _, from in ipairs({ { 77, 80, 6 }, { 77, 83, 9 } }) do
+        for px = (from[1] - 0.8) * T, (from[2] - 1.1) * T, 16 do for _, run in ipairs({ false, true }) do for _, hold in ipairs({ 0.1, 0.25, 0.4 }) do for _, gap in ipairs({ 0.02, 0.15, 0.3 }) do
+            clearInput()
+            local b = pa:getOuterBounds()
+            pa.x, pa.y, pa.vx, pa.vy, pa.hp, pa.dying = px, pa.y + from[3] * T - (b.y + b.h), 0, 0, 3, false
+            step(level, es, 0.1)
+            local hit = false
+            local function look()
+                local q = pa:getOuterBounds()
+                if q.x < ec * T and q.x + q.w > (ec - 1) * T and q.y < er * T and q.y + q.h > (er - 1) * T then hit = true end
+                return hit or q.y > 12 * T
+            end
+            stub.state.right, stub.state.run = true, run
+            for _ = 1, 2 do
+                stub.state.jump, stub.state.jump_pressed = true, true
+                step(level, es, DT, look); stub.state.jump_pressed = false
+                step(level, es, hold, look); stub.state.jump = false
+                step(level, es, gap, look)
+            end
+            step(level, es, 1.2, look)
+            tries = tries + 1
+            if hit then hits = hits + 1; first = first or ('x=%.0f fila=%d corre=%s mantiene=%.2f espera=%.2f'):format(px, from[3], tostring(run), hold, gap) end
+        end end end end
+    end
+    clearInput()
+    check('casita', ec and hits == 0, ('%d de %d saltos hacia la derecha tocan la salida secreta%s'):format(hits, tries, first and (' (' .. first .. ')') or ''))
+end)
 -- EL PASEO DEL GUMMY: `bad` = lo que hay que quitar después de `lazy` (el Bloque sorpresa que sobra)
 local PASEO = {
     { o = 0, w = 20, goal = { 17, 7 }, r = 5, solve = function(level, es, o, S)
@@ -2142,7 +2179,7 @@ case('seguido_paseo', function()
 end)
 case('lento_paseo', function()
     slow = 1 / 20
-    local ok, err = pcall(function() cases.paseo_1(); cases.paseo_2(); cases.paseo_3(); cases.corral_1(); cases.corral_3() end)
+    local ok, err = pcall(function() cases.paseo_1(); cases.paseo_2(); cases.paseo_3(); cases.corral_1(); cases.corral_2(); cases.corral_3() end)
     slow = nil
     check('lento_paseo', ok, 'los de la Pradera, a 20 FPS' .. (ok and '' or ': ' .. tostring(err)))
 end)
