@@ -2203,7 +2203,8 @@ end)
 case('enlaces', function()
     local bad, n = {}, 0
     for _, f in ipairs(love.filesystem.getDirectoryItems('assets/levels')) do
-        local d = f:match('%.json$') and json.decode(love.filesystem.read('assets/levels/' .. f)) or {}
+        -- (sin las copias temporales de run.sh: con la batería en paralelo aparecen y desaparecen)
+        local d = f:match('%.json$') and not f:match('^zz_tmp_') and json.decode(love.filesystem.read('assets/levels/' .. f)) or {}
         local function roomAt(c, r)
             for _, m in ipairs(d.rooms or {}) do if c >= m.col and c < m.col + m.w and r >= m.row and r < m.row + m.h then return m.id end end
         end

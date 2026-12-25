@@ -616,7 +616,7 @@ function roomsCase()
             k = E.model
             pl, door = k:entityAt(6, 11), k:entityAt(14, 11)
             E.Sel.set({ { kind = 'entity', ref = pl }, { kind = 'entity', ref = door }, { kind = 'block', c = 10, r = 8 } })
-            E.camX = 900
+            E.camX = 1400                                      -- (la casilla 36, a la vista también en una ventana estrecha)
             E.Sel.duplicate(); drag({ 36, 9 })
             local p2, d2
             for _, e in ipairs(k.entities) do if e.type == 'plate' and e ~= pl then p2 = e elseif e.type == 'door' and e ~= door then d2 = e end end
