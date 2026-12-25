@@ -16,7 +16,7 @@
 --     récord del nivel y una vida extra ya cogida solo da puntos;
 --  7. borrar la partida (dos pulsaciones) la deja vacía;
 --  8. capturas del mapa y de las partidas a 1280, 960 y 1600 de ancho: <save>/story_*.png
---  9. los secretos de PUZLE (`secreto_puzle` la Fortaleza, `secreto_puzle_1` la Pradera): un nivel, por su salida secreta, abre el primero, y ese el segundo
+--  9. los secretos de PUZLE (`secreto_puzle` la Fortaleza, `secreto_puzle_1` la Pradera, `secreto_puzle_2` la Costa): un nivel, por su salida secreta, abre el primero, y ese el segundo
 --   tools/tests/run.sh story_flow       (ONLY=secreto_puzle: solo eso, ~20 s por isla; ISLA=pradera: solo esa)
 io.stdout:setvbuf('no')
 love.filesystem.setSymlinksEnabled(true)
@@ -1461,7 +1461,9 @@ function love.update(dt)
             { id = 'fortaleza', check = '', from = 'cantera_dinamita', A = 'prensa_abandonada', B = 'linea_de_montaje',
               done = { 'fabrica_morteros', 'cantera_dinamita' }, also = { taller_trampas = 'tejados_del_tifon' } },
             { id = 'pradera', check = '_1', from = 'bosque_interruptores', A = 'corral_aplastador', B = 'paseo_gummy',
-              done = { 'valle_soleado', 'pradera_explosiva', 'bosque_interruptores' }, also = {} } }
+              done = { 'valle_soleado', 'pradera_explosiva', 'bosque_interruptores' }, also = {} },
+            { id = 'costa', check = '_2', from = 'playa_rebotes', A = 'muelle_aplastador', B = 'rumbo_gummy',
+              done = { 'playa_rebotes' }, also = {} } }
         for i = #PZSETS, 1, -1 do if (os.getenv('ISLA') or PZSETS[i].id) ~= PZSETS[i].id then table.remove(PZSETS, i) end end
         PZN = PZN or 1
         PZ = { keep = PZ and PZ.keep or { Run.data.done, Run.data.found, Run.data.collect } }
@@ -1555,7 +1557,7 @@ function love.update(dt)
     elseif step == 'pz12' and ((st.args and st.args.summary ~= nil) or t - T > 10) then
         PZ.got4 = table.concat(st.args.collected or { '-' }, ',')
         local a, b = require('src/story/Collect').count(Run.data, 'puzzle')
-        check('piezas_premio' .. PZ.check, PZ.n1 and PZ.got2 == PZ.P1 and PZ.p2 and PZ.got3 == PZ.P2 and PZ.p3 and PZ.got4 == '' and a == 2 and b == 4,
+        check('piezas_premio' .. PZ.check, PZ.n1 and PZ.got2 == PZ.P1 and PZ.p2 and PZ.got3 == PZ.P2 and PZ.p3 and PZ.got4 == '' and a == 2 and b == 2 * 3,          -- (dos piezas por isla con puzles)
             ('antes de terminar, sin pieza=%s; el primero da [%s] (guardada=%s), el segundo [%s] (guardada=%s), repetir da [%s]; %d/%d'):format(tostring(PZ.n1), PZ.got2,
              tostring(PZ.p2), PZ.got3, tostring(PZ.p3), PZ.got4, a, b))
         check('secreto_puzle' .. PZ.check, PZ.exits and PZ.offline and PZ.s0 == 'locked/locked' and PZ.tile and PZ.s1 == 'open/locked' and PZ.o1 == PZ.A

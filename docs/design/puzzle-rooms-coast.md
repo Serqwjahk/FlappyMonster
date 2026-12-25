@@ -1,6 +1,6 @@
 # Puzzle rooms, step 4, island 2: the Coast's two levels (2026-12-25)
 
-**Status: APPROVED by the user on 2026-12-25 and built** (plan: [puzzle-rooms-plan-5](puzzle-rooms-plan-5.md)). Part of step 4 of [puzzle-rooms](puzzle-rooms.md); the ladder is in its § 8. The pair
+**Status: APPROVED by the user on 2026-12-25 and built in 0.6.69; to be played by the user** (plan: [puzzle-rooms-plan-5](puzzle-rooms-plan-5.md)). Part of step 4 of [puzzle-rooms](puzzle-rooms.md); the ladder is in its § 8. The pair
 before it: [the Meadow](puzzle-rooms-meadow.md). Rules of every object: [puzzle rooms today](../gameplay/puzzle-rooms.md).
 
 ## Why and what

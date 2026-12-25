@@ -120,7 +120,7 @@ function love.load(a)
     -- ── 3 · los carteles importantes de la revisión (docs/design/signs-and-switch-order.md § 5): cada uno se abre con
     --        ARRIBA y la cámara llega a cada uno de sus puntos; captura showcase_<nivel>.png en el primero ───────────
     for _, c in ipairs({ { 'arrecife_globo', 102, 10 }, { 'playa_rebotes', 126, 17 }, { 'cumbres_escarcha', 132, 11 },
-                         { 'bosque_interruptores', 115, 21 } }) do
+                         { 'bosque_interruptores', 115, 21 }, { 'playa_rebotes', 85, 14, '_cabana' } }) do   -- (el de la cabaña del socorrista: salida secreta)
         local st = scene(c[1])
         place(st, c[2], c[3])
         local sign
@@ -134,14 +134,14 @@ function love.load(a)
             local s2 = st.showcase
             if s2 and s2.phase == 'hold' then
                 hit[s2.i] = true
-                if not shotDone then shot(st, 'showcase_' .. c[1] .. '.png'); shotDone = true end
+                if not shotDone then shot(st, 'showcase_' .. c[1] .. (c[4] or '') .. '.png'); shotDone = true end
             end
         end
         local n = 0
         for _ in pairs(hit) do n = n + 1 end
-        check(c[1], sign ~= nil and sign.props.important and sc ~= nil and n == want and want > 0,
+        check(c[1] .. (c[4] or ''), sign ~= nil and sign.props.important and sc ~= nil and n == want and want > 0,
             ('cartel importante=%s · se abre=%s · puntos vistos %d de %d · %.1f s · captura showcase_%s.png'):format(
-                tostring(sign and sign.props.important), tostring(sc ~= nil), n, want, t, c[1]))
+                tostring(sign and sign.props.important), tostring(sc ~= nil), n, want, t, c[1] .. (c[4] or '')))
     end
 
     -- ── 4 · un cerrojo de 1-3: su Activador (en las copas) enseña sus bloques del portón, lejos ──────────────────

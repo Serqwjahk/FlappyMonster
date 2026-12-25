@@ -627,6 +627,10 @@ SECRETS = [
     ('paseo_gummy', 'pradera', 'corral_aplastador', [(24.4, 44.9)], (26.2, 44.4), None, 'g'),
     # la GUARIDA del Mega Crabby: una lengua de arena al norte del Arrecife Globo (nodo 4 de 5 de la Costa) hasta su islote
     ('guarida_cangrejo_rey', 'costa', (4, 5), [(44.5, 32.0)], (45.3, 29.9), (45.5, 29.6, 1.9, 1.5), 's'),
+    # los dos de PUZLE de la Costa (2026-12-25): de la Playa de los Rebotes (nodo 1 de 5) a un islote de arena al sur; el segundo, en
+    # su otra punta
+    ('muelle_aplastador', 'costa', (1, 5), [(31.0, 42.6)], (32.5, 46.3), (34.0, 47.0, 3.2, 1.7), 's'),
+    ('rumbo_gummy', 'costa', 'muelle_aplastador', [(34.2, 47.5)], (35.9, 47.2), None, 's'),
     # la GRUTA del Mega Crabby lúgubre: al oeste del Templo del Eco (nodo 4 de 5 de las Cuevas), por el llano
     ('gruta_lugubre', 'cuevas', (4, 5), [(10.4, 15.1)], (7.3, 15.6), None, 'c'),
     # el JARDÍN de la Reina Carnívora: al norte del Templo de los Pesos (nodo 3 de 5 de la Jungla), tierra adentro

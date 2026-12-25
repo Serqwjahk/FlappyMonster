@@ -205,8 +205,9 @@ function love.update(dt)
     elseif step == 'puz' and t - T > 0.3 then
         local full = {}
         for _, c in ipairs(Collect.LIST) do if c.kind ~= 'puzzle' then full[c.id] = true end end        -- (una partida de antes, completa)
-        local ALL = { 'pieza_pradera_1', 'pieza_pradera_2', 'pieza_fortaleza_1', 'pieza_fortaleza_2' }
-        local WANT = { { 'pradera', 'corral_aplastador', 'paseo_gummy' }, { 'fortaleza', 'prensa_abandonada', 'linea_de_montaje' } }
+        local ALL = { 'pieza_pradera_1', 'pieza_pradera_2', 'pieza_costa_1', 'pieza_costa_2', 'pieza_fortaleza_1', 'pieza_fortaleza_2' }
+        local WANT = { { 'pradera', 'corral_aplastador', 'paseo_gummy' }, { 'costa', 'muelle_aplastador', 'rumbo_gummy' },
+                       { 'fortaleza', 'prensa_abandonada', 'linea_de_montaje' } }
         for i = 1, PZ.n do full[ALL[i]] = true end
         Run.data.collect = full
         st:_setTab('items'); st:_setTab('puzzles')
@@ -216,7 +217,7 @@ function love.update(dt)
         local h2, t2 = Collect.count(Run.data, 'puzzle')
         local good = #st.list == #WANT and total == #WANT and have == math.floor(PZ.n / 2) and h0 == t0 and t0 == N and #pz == #WANT
             and h2 == PZ.n and t2 == #ALL and Collect.hasAll(Run.data, 'splinter')
-            and #Collect.onFinish('corral_aplastador', Run.data) == (PZ.n < 1 and 1 or 0) and #Collect.onFinish('prensa_abandonada', Run.data) == (PZ.n < 3 and 1 or 0)
+            and #Collect.onFinish('corral_aplastador', Run.data) == (PZ.n < 1 and 1 or 0) and #Collect.onFinish('prensa_abandonada', Run.data) == (PZ.n < 5 and 1 or 0)
         for k, w in ipairs(WANT) do                                                      -- (en el orden de las islas)
             local p1 = pz[k] and pz[k].pieces or {}
             good = good and pz[k].world == w[1] and #p1 == 2 and p1[1].source.level == w[2] and p1[2].source.level == w[3]
@@ -238,7 +239,7 @@ function love.update(dt)
         go('puz3')
     elseif step == 'puz3' and t - T > 0.2 then
         PZ.n = PZ.n + 1
-        if PZ.n <= 4 then go('puz'); return end
+        if PZ.n <= 6 then go('puz'); return end
         resize(960, 720); go('puz4')
     elseif step == 'puz4' and t - T > 0.4 then
         local R, inside, n = st:_tabRects(), true, 0

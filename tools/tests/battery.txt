@@ -104,6 +104,7 @@ level_solve EXPECT=no MAXN=8000 START=57,11 GOALCOL=57 GOALROW=6 -- assets/level
 level_solve EXPECT=no MAXN=8000 START=79,11 GOALCOL=78 GOALROW=6 -- assets/levels/rumbo_gummy.json
 level_solve GOAL=secret_exit BREAK=1 -- assets/levels/cantera_dinamita.json
 level_solve GOAL=secret_exit START=66,9 -- assets/levels/bosque_interruptores.json
+level_solve GOAL=secret_exit START=84,17 -- assets/levels/playa_rebotes.json
 step_rules
 megagloomy_rules
 giantpuffer_rules

@@ -4,7 +4,7 @@
 # nivel) que juntas forman un DIBUJO.
 #   assets/images/story/puzzles/<mundo>.png          el dibujo entero, 64x48 (la Fortaleza: el Aplastador y el Gummy del
 #                                                    camino, lado a lado en una cinta; la Pradera: los dos, a la sombra de un
-#                                                    roble: cada pieza enseña a uno)
+#                                                    roble; la Costa: en la orilla, bajo una palmera: cada pieza enseña a uno)
 #   assets/images/story/puzzles/piece_1.png, piece_2.png   la FORMA de cada pieza, en blanco sobre el lienzo del dibujo
 #                                                    (el juego recorta el dibujo con ella y la tiñe de oscuro si falta);
 #                                                    las comparten todas las islas
@@ -23,6 +23,7 @@ PREV_DIR = os.path.expanduser('~/FlappyMonster_pruebas/puzles_coleccion')
 W, H = 64, 48
 CUT = 32                    # la columna del corte
 OAK = 'oak_tree.png'
+PALM = ('trunk.png', 'fronds.png')        # (la palmera joven va por capas)
 KNOB = (36, 12, 4.6)        # el pezón de la pieza 1: centro x, centro y, radio (arriba: abajo están los personajes)
 
 
@@ -81,6 +82,29 @@ def meadow():
     return im
 
 
+def coast():
+    im = Image.new('RGBA', (W, H), rgb('#7cc4f4'))
+    d = ImageDraw.Draw(im)
+    d.rectangle((0, 10, W, 22), fill=rgb('#b0e0f8'))
+    # el sol y una nube, a lo lejos
+    d.rectangle((5, 3, 11, 9), fill=rgb('#fff0a0')); d.rectangle((4, 4, 12, 8), fill=rgb('#fff0a0')); d.rectangle((6, 4, 10, 8), fill=rgb('#ffdc58'))
+    d.rectangle((46, 6, 58, 8), fill=rgb('#ffffff')); d.rectangle((49, 4, 54, 6), fill=rgb('#ffffff'))
+    d.rectangle((0, 21, W, 32), fill=rgb('#3c8ce0')); d.line((0, 21, W, 21), fill=rgb('#a8dcf8'))
+    for x, y in ((2, 25), (27, 24), (36, 27), (20, 29), (58, 25)): d.line((x, y, x + 4, y), fill=rgb('#78b8f4'))
+    # la palmera, en medio, con su sombra; la arena moja en la orilla
+    palm = Image.new('RGBA', (46, 45), (0, 0, 0, 0))
+    for part in PALM:
+        palm.alpha_composite(Image.open(os.path.join(ROOT, 'assets', 'images', 'world', 'decorations', 'tropical', 'young_palm', part)).convert('RGBA'))
+    palm = palm.crop(palm.getbbox())
+    d.rectangle((0, 31, W, 47), fill=rgb('#e0c080')); d.line((0, 30, W, 30), fill=rgb('#f4fcff')); d.rectangle((0, 31, W, 32), fill=rgb('#c8a468'))
+    im.alpha_composite(palm, ((W - palm.width) // 2, max(0, 36 - palm.height)), (0, max(0, palm.height - 36)))
+    d.rectangle((20, 36, 45, 37), fill=rgb('#c8a468'))
+    for x in range(3, W, 9): d.point((x, 40 + (x // 9) % 4), fill=rgb('#c8a468')); d.point((x + 4, 43 - (x // 9) % 3), fill=rgb('#f4dca0'))
+    im.alpha_composite(cell('crusher/crusher-Sheet.png', 0), (6, 19))
+    im.alpha_composite(cell('trailgummy/trailgummy-Sheet.png', 1), (42, 19))
+    return im
+
+
 def shapes():
     out = []
     kx, ky, kr = KNOB
@@ -128,7 +152,10 @@ ROSE = palette(({'a': rgb('#ffc4cc'), 'A': rgb('#f07c90'), 'd': rgb('#b8445c')},
 GREEN = palette(({'a': rgb('#b4ec90'), 'A': rgb('#5cc060'), 'd': rgb('#2f8a4c')}, rgb('#174a34')))
 
 
-PICS = {'pradera': (meadow, BLUE, ROSE), 'fortaleza': (fortress, GOLD, GREEN)}       # isla → su dibujo y el color de sus dos piezas
+ORANGE = palette(({'a': rgb('#ffd0a0'), 'A': rgb('#f49048'), 'd': rgb('#b85a28')}, rgb('#5a2814')))
+TEAL = palette(({'a': rgb('#a8f4e0'), 'A': rgb('#3cc0a8'), 'd': rgb('#20807c')}, rgb('#12404a')))
+
+PICS = {'pradera': (meadow, BLUE, ROSE), 'costa': (coast, ORANGE, TEAL), 'fortaleza': (fortress, GOLD, GREEN)}       # isla → su dibujo y el color de sus dos piezas
 
 
 def main():

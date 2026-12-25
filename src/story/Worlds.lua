@@ -40,7 +40,10 @@ Worlds.LIST = {
                   { level = 'paseo_gummy', from = 'corral_aplastador', after = { 'corral_aplastador' } } } },
     -- 2 La Costa: trampolines y agua; del más suelto al más denso, y el arrecife (bucear) al final
     { id = 'costa',     levels = { 'playa_rebotes', 'jungla_colgante', 'canon_trampolines', 'arrecife_globo' },              boss = 'cala_resaca', bonus = 'cala_de_los_muelles',     -- (Pez Globo Gigante)
-      secrets = { { level = 'guarida_cangrejo_rey', from = 'arrecife_globo', exit = true } } },   -- (el Mega Crabby, jefe secreto: por la salida secreta del arrecife)
+      secrets = { { level = 'guarida_cangrejo_rey', from = 'arrecife_globo', exit = true },   -- (el Mega Crabby, jefe secreto: por la salida secreta del arrecife)
+                  -- (los dos de PUZLE: por la cabaña del socorrista de la Playa de los Rebotes; el segundo, al terminar el primero)
+                  { level = 'muelle_aplastador', from = 'playa_rebotes', exit = true },
+                  { level = 'rumbo_gummy', from = 'muelle_aplastador', after = { 'muelle_aplastador' } } } },
     -- 3 La Jungla (0.5.99): dos pisos a la vez, el río que se cruza dos veces, el templo de tres alas y la estampida
     -- (cámara automática) hasta el templo del Escarabajo Gigante
     { id = 'jungla',    levels = { 'senda_del_dosel', 'rio_revuelto', 'templo_de_los_pesos', 'la_estampida' },        boss = 'templo_escarabajo', bonus = 'claro_de_la_balanza',

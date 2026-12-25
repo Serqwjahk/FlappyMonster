@@ -278,6 +278,16 @@ story.collect.pieza_pradera_2.name,Pieza del paseo,Stroll Piece,
 story.collect.pieza_pradera_2.desc,Media escena de la Pradera: sale el Gummy del camino.,Half of a Meadow scene. The trail Gummy is in it.,
 story.collect.pieza_pradera_2.how,Resolviste las tres salas de El Paseo del Gummy.,You solved the three rooms of The Gummy's Stroll.,
 story.collect.pieza_pradera_2.hint,"Más allá del corral, un Gummy sale a pasear...","Past the pen, a Gummy goes for a stroll...",
+story.collect.puzzle.costa,Tarde de playa,Beach Afternoon,"El dibujo de la Costa: el Aplastador y el Gummy del camino, en la orilla bajo una palmera"
+story.collect.puzzle.costa.desc,"El Aplastador y el Gummy del camino, juntos bajo la palmera. Los dos puzles de la Costa están resueltos.","The Crusher and the trail Gummy, together under the palm. Both Coast puzzles are solved.",
+story.collect.pieza_costa_1.name,Pieza del muelle,Pier Piece,
+story.collect.pieza_costa_1.desc,Media escena de la Costa: sale el Aplastador.,Half of a Coast scene. The Crusher is in it.,
+story.collect.pieza_costa_1.how,Resolviste las cuatro salas de El Muelle del Aplastador.,You solved the four rooms of The Crusher's Pier.,
+story.collect.pieza_costa_1.hint,El socorrista de la primera playa dejó su cabaña sin vigilar...,The lifeguard on the first beach left the hut unwatched...,
+story.collect.pieza_costa_2.name,Pieza del rumbo,Course Piece,
+story.collect.pieza_costa_2.desc,Media escena de la Costa: sale el Gummy del camino.,Half of a Coast scene. The trail Gummy is in it.,
+story.collect.pieza_costa_2.how,Resolviste las cuatro salas de El Rumbo del Gummy.,You solved the four rooms of The Gummy's Course.,
+story.collect.pieza_costa_2.hint,"Más allá del muelle, un Gummy no sabe hacia dónde ir...","Past the pier, a Gummy does not know which way to go...",
 story.collect.puzzle.fortaleza,Compañeros de línea,Line Mates,"El dibujo de la Fortaleza: el Aplastador y el Gummy del camino, en la cinta"
 story.collect.puzzle.fortaleza.desc,"El Aplastador y el Gummy del camino, juntos en la cinta. Los dos puzles de la Fortaleza están resueltos.","The Crusher and the trail Gummy, side by side on the belt. Both Fortress puzzles are solved.",
 story.collect.pieza_fortaleza_1.name,Pieza de la prensa,Press Piece,
@@ -1356,6 +1366,7 @@ tut.carry,"Junto a una caja pequeña, pulsa {grab} para cogerla y otra vez para 
 tut.bomb,"¡Una bomba! Tócala y sal corriendo: ¡BUM! Rompe las rocas con grietas. Con {grab} la coges sin encenderla… y si la lanzas, ¡explota donde caiga!",A bomb! Touch it and run: BOOM! It breaks cracked rocks. Press {grab} to pick it up without lighting it… throw it and it blows up where it lands!,Pradera Explosiva (1-2): el cartel junto a la primera bomba
 tut.seals,"Esta puerta tiene TRES cerrojos. Busca sus tres interruptores: uno en las copas, otro dentro del árbol hueco y otro entre las espinas.","This gate has THREE locks. Find their three switches: one in the treetops, one inside the hollow tree and one among the thorns.",Bosque de los Interruptores (1-3): el cartel de la puerta de los tres sellos
 tut.treehouse,Alguien se ha hecho una casita allá arriba. En vez de puerta tiene una cerradura…,Somebody built a little house up there. Instead of a door it has a keyhole…,Bosque de los Interruptores (1-3): el cartel de las copas que enseña la casita del árbol (salida secreta)
+tut.hut,El socorrista se ha ido a comer. ¿Quién le pone cerradura a una cabaña sin puerta?,The lifeguard has gone for lunch. Who puts a keyhole on a hut with no door?,Playa de los Rebotes (2-1): el cartel del estanque grande que enseña la cabaña del socorrista (salida secreta)
 tut.bubbles,¡Burbujas que suben! Métete en ellas y te llevarán hasta arriba… ¡y fuera del agua!,Rising bubbles! Hop in and they'll carry you all the way up… and out of the water!,Playa de los Rebotes (2-1): la poza de la lección de las corrientes de burbujas
 tut.bubbles_down,"¡Ojo con las burbujas oscuras! Te arrastran al fondo. Hacia arriba no hay manera, pero sí puedes escapar por un lado.","Watch out for dark bubbles! They drag you to the bottom. You can't go up through them, but you can slip out sideways.",Jungla Colgante (2-2): el cartel junto a la corriente hacia abajo del cabo
 tut.dig,¡La laguna está seca! La compuerta para llenarla está en la caseta… cerrada con llave. ¿Y la llave? Alguien la enterró en la arena rara. ¡Machácala con un ground pound!,The lagoon has dried up! The sluice that fills it is in the hut… locked. And the key? Someone buried it in the odd-looking sand. Smash it with a ground pound!,"Playa de los Rebotes (2-1): el cartel de la laguna seca, la llave enterrada y la caseta"

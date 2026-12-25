@@ -48,12 +48,12 @@ theme per island; data (`Worlds.lua`, map, `collectibles.json`), images, texts; 
 
 ### Task 3: the hut, the story and the map
 
-- [ ] Failing tests: `level_solve GOAL=secret_exit` for 2-1, `casita` also for the hut, `story_flow` `secreto_puzle_2`.
-- [ ] Cells, sign `tut.hut`, `secrets` of `costa`, map islet (diff only in the Coast) → OK; captures; commit.
+- [x] Failing tests: `level_solve GOAL=secret_exit` for 2-1, `casita` also for the hut, `story_flow` `secreto_puzle_2`.
+- [x] Cells, sign `tut.hut`, `secrets` of `costa`, map islet (diff only in the Coast) → OK; captures; commit.
 
 ### Task 4: the prize
 
-- [ ] `collection` `piezas_puzle` with three cards, `piezas_premio_2`; catalog, `coast()` in `make_puzzles.py` (the others byte for byte), texts → OK; commit.
+- [x] `collection` `piezas_puzle` with three cards, `piezas_premio_2`; catalog, `coast()` in `make_puzzles.py` (the others byte for byte), texts → OK; commit.
 
 ### Task 5: docs and release
 

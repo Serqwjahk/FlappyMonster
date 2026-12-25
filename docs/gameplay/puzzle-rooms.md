@@ -3,9 +3,9 @@
 Levels made of ROOMS that are solved by placing objects and setting them off. Each room can be put back as it was at the
 start without touching the others. Single player only. Design, with what is still to come (the other islands):
 [puzzle-rooms](../design/puzzle-rooms.md). This page describes what is built (step 1, 0.6.61; step 2, 0.6.62; step 3, the two
-levels of the Fortress, 0.6.63; step 4, island by island: the Meadow, 0.6.67).
+levels of the Fortress, 0.6.63; step 4, island by island: the Meadow, 0.6.67; the Coast, 0.6.69).
 
-In the story, two secret levels per island: [the Meadow](#the-levels-of-the-meadow) and [the Fortress](#the-levels-of-the-fortress). The test levels, in Free Play:
+In the story, two secret levels per island: [the Meadow](#the-levels-of-the-meadow), [the Coast](#the-levels-of-the-coast) and [the Fortress](#the-levels-of-the-fortress). The test levels, in Free Play:
 - "Prueba: el Aplastador" / "Test: the Crusher" (`assets/levels/prueba_aplastador.json`).
 - "Prueba: el Gummy del camino" / "Test: the trail Gummy" (`assets/levels/prueba_gummy_camino.json`, written by
   `tools/levelgen/prueba_gummy_camino.py`).
@@ -204,13 +204,47 @@ wait beside it for something that arrives on its own (a Dispenser was dropped fr
    where each one ends) or `DOORS=all` that the solved rooms can be crossed.
 6. A path for the Gummy: a trampoline of power 1.5 keeps it 1.1 s in the air, 257 px high, and lands it 3 columns ahead.
 
+## The levels of the Coast
+
+Four rooms each, a little harder than the Meadow's: you cannot be in two places, so something has to do your job. Daylight, no enemies, no stars;
+`modes` empty. Written by `tools/levelgen/puzles_costa.py <level>`, which OVERWRITES the level: once one is edited by hand, take it out of
+the script. What the generators share is `tools/levelgen/puzles_lib.py` (class `Puzzle`). Drawings of the rooms: [puzzle-rooms-coast](../design/puzzle-rooms-coast.md).
+
+**El Muelle del Aplastador / The Crusher's Pier** (`muelle_aplastador`, 110 × 14, par time 3:20):
+
+| Room | Idea | Solution |
+|---|---|---|
+| 1 | leave something in your place | push the box onto the plate |
+| 2 | hold the gate for it | box on the plate, then launch the Crusher through the open gate |
+| 3 | the weight is up there | push the Crusher under the cracked shelf, launch it up, push the fallen box into the pit |
+| 4 | everything has its weight | box into the pit, pound the Crusher down two rows, launch it over the water onto the far plate |
+
+**El Rumbo del Gummy / The Gummy's Course** (`rumbo_gummy`, 107 × 13, par time 3:20), the Gummy above and the player below:
+
+| Room | Idea | Solution |
+|---|---|---|
+| 1 | turn it round | turn the arrow, release it |
+| 2 | change your mind on the way | release it, and turn the arrow once it has stepped on the far plate |
+| 3 | the way it falls | trampoline out, arrow turned, release: it flies over the gap and falls through it coming back |
+| 4 | all of it | trampoline out, arrow turned, release, and turn the arrow again after the plate |
+
+**Rules these rooms taught** (all measured by `puzzle_rules`):
+- A door that asks for a WEIGHT needs `stay = false`. By default a door stays open, and one step on the plate opened it for good: no box needed.
+- The way from the plate to its door has to be longer than the door takes to close (6 columns are enough), or the player is the weight.
+- A Crusher at rest also presses plates: where it must not be the weight, put it on a post, or the plate in a pit under a roof one row high.
+- Water deeper than one tile needs a step at each side. Two strokes from the bottom, badly timed, stop 5 px short of the bank.
+
+**Way in:** the lifeguard hut over the big pool of `playa_rebotes` (2-1), shown by the important sign `tut.hut` by the checkpoint (`solo`).
+Its wall is on the left and it opens on the RIGHT, as in the Meadow (`cabana`): you come back to it from the walkway, by the step over it. That
+level is edited by hand by the user: the hut was put only in empty cells. The second level opens by finishing the first.
+
 ## Tests
 
 `tools/tests/run.sh puzzle_rules` (rules, reset, button, pause, the solutions of the test levels and of the ten rooms of the
-Fortress and the six of the Meadow: `prensa_1..5`, `linea_1..5`, `corral_1..3`, `paseo_1..3`, each in a new level, and `seguido_prensa`, `seguido_linea`, `seguido_corral`, `seguido_paseo`: all in order in the same
-level, as a person plays them; `enlaces`: nothing obeys a source of another room; ways round: `atajo_prensa`, `techo_entero`; the tree house: `casita`; doing things too early or too late: `directo_*`,
-`lento_linea`, `lento_paseo`) · `editor_open ROOMS=1` · the `level_solve` lines of `tools/tests/battery.txt` (whole levels and room by room) ·
-`story_flow` `secreto_puzle` and `piezas_premio` (the Fortress; the Meadow's end in `_1`; alone: `ONLY=secreto_puzle ISLA=pradera`) · `collection` `piezas_puzle`.
+Fortress, the six of the Meadow and the eight of the Coast: `prensa_1..5`, `linea_1..5`, `corral_1..3`, `paseo_1..3`, `muelle_1..4`, `rumbo_1..4`, each in a new level, and `seguido_prensa`, `seguido_linea`, `seguido_corral`, `seguido_paseo`, `seguido_muelle`, `seguido_rumbo`: all in order in the same
+level, as a person plays them; `enlaces`: nothing obeys a source of another room; ways round: `atajo_prensa`, `techo_entero`, `peso_muelle`; out of the water: `orilla_muelle`; the tree house and the hut: `casita`, `cabana`; doing things too early or too late: `directo_*`,
+`lento_linea`, `lento_paseo`, `lento_costa`) · `editor_open ROOMS=1` · the `level_solve` lines of `tools/tests/battery.txt` (whole levels and room by room) ·
+`story_flow` `secreto_puzle` and `piezas_premio` (the Fortress; the Meadow's end in `_1`, the Coast's in `_2`; alone: `ONLY=secreto_puzle ISLA=pradera`) · `collection` `piezas_puzle`.
 
 ## Decisions and history
 
