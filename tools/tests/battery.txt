@@ -82,6 +82,14 @@ level_solve EXPECT=no MAXN=20000 START=53,11 GOALCOL=75 -- assets/levels/linea_d
 level_solve EXPECT=no MAXN=20000 START=77,11 GOALCOL=101 -- assets/levels/linea_de_montaje.json
 level_solve EXPECT=no MAXN=20000 START=103,11 GOALCOL=133 -- assets/levels/linea_de_montaje.json
 level_solve DOORS=all -- assets/levels/linea_de_montaje.json
+level_solve EXPECT=no MAXN=20000 -- assets/levels/corral_aplastador.json
+level_solve EXPECT=no MAXN=20000 START=21,11 GOALCOL=39 -- assets/levels/corral_aplastador.json
+level_solve EXPECT=no MAXN=20000 START=41,11 GOALCOL=61 -- assets/levels/corral_aplastador.json
+level_solve RAM=1 CRUSHERS=no -- assets/levels/corral_aplastador.json
+level_solve EXPECT=no MAXN=20000 -- assets/levels/paseo_gummy.json
+level_solve EXPECT=no MAXN=20000 START=23,11 GOALCOL=43 -- assets/levels/paseo_gummy.json
+level_solve EXPECT=no MAXN=20000 START=45,11 GOALCOL=75 -- assets/levels/paseo_gummy.json
+level_solve DOORS=all -- assets/levels/paseo_gummy.json
 level_solve GOAL=secret_exit BREAK=1 -- assets/levels/cantera_dinamita.json
 step_rules
 megagloomy_rules

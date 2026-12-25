@@ -74,6 +74,7 @@ floor, bump it up twice; launch. Other orders also work (launching it first make
 11 .R...................#
 12 ######################
 ```
+(Built with the pillar one row shorter, rows 2-7: at 20 FPS it stopped whoever was pushing.)
 
 ## Level 2: "El Paseo del Gummy" / "The Gummy's Stroll" (`paseo_gummy`)
 
@@ -120,6 +121,6 @@ put back with another bump. Out: first and third. Open the gate with `B`, releas
 - **Checks:** each room's solution with real input, also after launching or releasing too early and at 20 FPS; `level_solve EXPECT=no` whole and room by
   room; the exit reachable in 1-3 and its normal goal and seals unchanged; the piece given once. No protocol change (no new types).
 - The positions come from the measured rules (one tile per push, bumps with 2 to 4 free rows, a trampoline of 1.5 lands 3 columns ahead). The
-  step of level 2 is CALCULATED, not run: it is the first thing to measure.
+  step of level 2 was calculated first and then measured: it works at 60 and 20 FPS.
 
 **For the user to judge when built:** whether the rooms explain themselves, whether three are enough, the looks and the tree house.

@@ -131,6 +131,22 @@ function PlayerAdventure:moveSteps(level, dx, dy)
     end
 end
 
+-- ¿Cabe la cabeza con los pies en `foot`? Lo de un solo sentido que recoge unos pies que quedaron por DEBAJO de su cara
+-- (ONEWAY_SNAP) no lo sube a un hueco donde no cabe: lo metía en el techo y, si era un cuerpo — un muro agrietado —, salía
+-- por ENCIMA de él sin romperlo (2026-12-25; lo encontró level_solve; puzzle_rules techo_entero)
+local ROOM_OB = {}
+local function headFits(self, level, bodies, x, foot, hw, hh, chx)
+    local top = foot - 2 * hh + 1
+    for _, px in ipairs(chx) do if level:collisionAt(px, top) then return false end end
+    for _, o in ipairs(bodies or {}) do
+        if o.solidFull and not o.oneway and o ~= self and o.alive ~= false then
+            local ob = o:getOuterBounds(ROOM_OB)
+            if x + hw - 2 > ob.x and x - hw + 2 < ob.x + ob.w and top < ob.y + ob.h and top > ob.y then return false end
+        end
+    end
+    return true
+end
+
 function PlayerAdventure:moveAndCollide(level, dx, dy)
     local T      = TILE_PX
     -- Caja con la que choca: la de pie o, agachado, la baja (mismos pies)
@@ -353,6 +369,7 @@ function PlayerAdventure:moveAndCollide(level, dx, dy)
     -- pies hasta ONEWAY_SNAP px por debajo de la cara de una plataforma o cuerpo de un solo sentido también se apoyan)
     local ONEWAY_SNAP = 10
     local prevFoot = self.y + yoff - OUTER_YOFF + hh - lift     -- (misma referencia que de pie; subido el escalón)
+    local realFoot = self.y + yoff + hh - lift
     y = y + dy
     local groundTop                                     -- (la cara de la casilla en la que se apoya, si alguna)
     self.onGround = false
@@ -374,6 +391,7 @@ function PlayerAdventure:moveAndCollide(level, dx, dy)
                     -- jefe que salta a por alguien que está debajo: types/bosses/mirror.lua). Los bloques, no
                     if self.passAbove and top < self.passAbove - 8 then passing = true end
                     ok = not passing and prevFoot<=top+2+ONEWAY_SNAP
+                         and (realFoot <= top + 2 or headFits(self, level, bodies, x, top, hw, hh, chx))
                 end
                 if ok and (not best or top < best) then best, bestT = top, t end
             end
@@ -462,7 +480,8 @@ function PlayerAdventure:moveAndCollide(level, dx, dy)
                     -- la cabina que queda unos px por debajo de su estación, lo volvía a bajar a ella al subir el escalón)
                     local higher = groundTop and groundTop < ob.y - 0.5
                     if not passing and not higher and (dy > 0 or riding) and (footWas <= wasTop + 2 + up + (o.oneway and ONEWAY_SNAP or 0) or (ramp and self.vy >= 0 and y + hh <= ob.y + 20))
-                       and y + hh >= ob.y - (riding and (ramp and 16 or 8) or 0) then
+                       and y + hh >= ob.y - (riding and (ramp and 16 or 8) or 0)
+                       and (not o.oneway or riding or footWas <= wasTop + 2 + up or headFits(self, level, bodies, x, ob.y, hw, hh, chx)) then
                         -- (en la BANDA, bajando con los pies metidos como mucho lo que sube un escalón también se apoya:
                         -- la revisión — un saltito subiendo la escalera dejaba los pies bajo la línea y la atravesaba —)
                         self.bodyHit = { o = o, face = 'top', speed = self.vy }

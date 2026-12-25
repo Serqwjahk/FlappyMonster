@@ -32,7 +32,7 @@ The user asked to go straight from plan to building; run natively, in this sessi
 
 ### Task 1: "El Corral del Aplastador" (`corral_aplastador`, 68 × 13)
 
-**Files:** create `corral_aplastador.py` (in `tools/levelgen/`) and its level; `Worlds.MEMBERS`; `puzzle_rules`, `battery.txt`, texts `puzzle.pen_1..3`.
+**Files:** create `puzles_pradera.py` (in `tools/levelgen/`, one function per level) and its level; `Worlds.MEMBERS`; `puzzle_rules`, `battery.txt`, texts `puzzle.pen_1..3`.
 
 **Interfaces:** consumes `testLevel`, `placed`, `put`, `bump`, `pushTo`, `S.route`. Produces the level: room offsets 0, 18, 38; widths 18, 20, 22.
 
@@ -40,7 +40,7 @@ The user asked to go straight from plan to building; run natively, in this sessi
 |---|---|
 | 1 | Activator (5, 9) → Crusher right (8, 11); cracked wall (18, 9-11) |
 | 2 | slab row 6, columns 1-16, cracked 11-13; wall column 16, rows 6-11; platforms 11-13 in rows 8 and 10; Activator (4, 9) → Crusher up (7, 11) |
-| 3 | pillar column 7, rows 2-8; stone (9, 9); platforms row 10, columns 3-6 and 17-18, row 8, columns 18-21; Activator (4, 7) → Crusher right (7, 9); column 22 solid except the cracked wall in rows 6-7 |
+| 3 | pillar column 7, rows 2-7; stone (9, 9); platforms row 10, columns 3-6 and 17-18, row 8, columns 18-21; Activator (4, 7) → Crusher right (7, 9); column 22 solid except the cracked wall in rows 6-7 |
 
 - [ ] Failing tests: `corral_1..3` (the spec's solution; wall broken, 3 hearts, room 2 with 4, 5 and 6 pushes), `directo_corral`, `seguido_corral`;
   `level_solve EXPECT=no` whole and per room, `level_solve RAM=1 CRUSHERS=no`.

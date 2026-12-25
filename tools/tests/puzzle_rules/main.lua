@@ -16,7 +16,9 @@
 --   no_sale y no_sale_linea (una caja no sale de su sala)
 --   seguido_prensa y seguido_linea (las cinco salas en orden en el MISMO nivel) y enlaces (nada obedece a la fuente de otra sala)
 --   linea_1..5, directo_linea y lento_linea (a 20 FPS): lo mismo en Línea de Montaje, y que sin el último paso el Gummy explota
---   tools/tests/run.sh puzzle_rules     (CASE=nombre: solo ese; SHOT=1 guarda capturas en <save>/)
+--   los de la Pradera: corral_1..3, directo_corral, seguido_corral; paseo_1..3, directo_paseo, seguido_paseo, lento_paseo
+--   techo_entero (un muro agrietado del techo no se atraviesa a saltos)
+--   tools/tests/run.sh puzzle_rules     (CASE=nombre[,otro]: solo esos; SHOT=1 guarda capturas en <save>/)
 io.stdout:setvbuf('no')
 love.filesystem.setSymlinksEnabled(true)
 love.filesystem.load('game_main.lua')()
@@ -1978,6 +1980,173 @@ case('atajo_prensa', function()
     end
 end)
 
+-- ── Los dos niveles de la Pradera (paso 4) ──────────────────────────────────────────────────────────────────────────
+-- EL CORRAL DEL APLASTADOR: `k` = dónde está el Aplastador; `wall` = el muro que abre la sala
+local CORRAL = {
+    { o = 0, k = { 8, 11 }, wall = { 18, 11 }, sw = { 5, 11 }, solve = function(level, es, o, S)
+        S.must(bump(level, es, o + 5, 11), 'el Activador')
+    end },
+    { o = 18, k = { 7, 11 }, wall = { 11, 6 }, sw = { 4, 11 }, solve = function(level, es, o, S, col)
+        col = col or 12
+        S.must(pushTo(level, es, placed(es, 'crusher', o + 7, 11), o + 6, 11, o + col), 'ponerlo bajo el muro')
+        S.must(bump(level, es, o + 4, 11), 'el Activador'); step(level, es, 2)
+        S.route(level, es, o, { { 10, 11 }, { 12, 9 }, { 13, 7 }, { 14, 5, 'up' } }, 'subir por el agujero')
+    end },
+    { o = 38, k = { 7, 9 }, wall = { 22, 7 }, sw = { 4, 9 }, solve = function(level, es, o, S)
+        local k = placed(es, 'crusher', o + 7, 9)
+        S.route(level, es, o, { { 3, 11 }, { 5, 9 } }, 'subir a la plataforma')
+        S.must(k.cc > o + 7 or pushTo(level, es, k, o + 6, 9, o + 8), 'empujarlo una')
+        S.must(bump(level, es, k.cc, 11) and bump(level, es, k.cc, 11) and k.cr == 7, 'los dos cabezazos')
+        S.must(bump(level, es, o + 4, 9), 'el Activador'); step(level, es, 2)
+        S.route(level, es, o, { { 15, 11 }, { 17, 9 }, { 20, 7 } }, 'subir a la salida')
+    end },
+}
+local function solvePen(level, es, room, arg)
+    local S = steps()
+    local wall = placed(es, 'crackwall', room.o + room.wall[1], room.wall[2])
+    put(level, es, room.o + 3, 11)
+    local shut = wall.state ~= 'broken'
+    room.solve(level, es, room.o, S, arg)
+    step(level, es, 2)
+    local pa = level.players[1]
+    local k = placed(es, 'crusher', room.o + room.k[1], room.k[2])
+    return shut and S.ok and wall.state == 'broken' and not (k and k.alive) and not pa.dying and pa.hp == 3,
+           ('falla: %s; muro %s, vida %s'):format(tostring(S.why or 'nada'), tostring(wall.state), tostring(pa.hp))
+end
+for i, room in ipairs(CORRAL) do
+    case('corral_' .. i, function()
+        for _, col in ipairs(i == 2 and { 11, 12, 13 } or { 0 }) do                  -- (bajo cualquiera de las tres columnas del muro)
+            local level, es = testLevel('corral_aplastador')
+            put(level, es, room.o + 3, 11)
+            if col == 0 or col == 11 then shot(level, es, 'corral_' .. i .. '.png', room.o, level.rooms[i].w) end
+            local ok, what = solvePen(level, es, room, col > 0 and col or nil)
+            check('corral_' .. i, ok, (col > 0 and ('columna %d: '):format(col) or '') .. what)
+        end
+    end)
+end
+case('directo_corral', function()
+    for i, room in ipairs(CORRAL) do
+        if i > 1 then
+            local function direct()
+                local level, es = testLevel('corral_aplastador')
+                put(level, es, room.o + 3, 11)
+                bump(level, es, room.o + room.sw[1], room.sw[2]); step(level, es, 2)
+                return level, es, placed(es, 'crackwall', room.o + room.wall[1], room.wall[2]).state ~= 'broken'
+            end
+            local level, es, shut = direct()
+            Rooms.reset(level, level.rooms[i], es, level.players); step(level, es, 0.5)
+            local ok, what = solvePen(level, es, room)
+            check('directo_corral', shut and ok, ('sala %d: sin preparar no se abre=%s; tras restaurar, %s'):format(i, tostring(shut), what))
+            if i == 3 then
+                local l2, e2 = direct()
+                local ok2, what2 = solvePen(l2, e2, room)
+                check('directo_corral', ok2, 'sala 3 sin restaurar: ' .. what2)
+            end
+        end
+    end
+end)
+case('seguido_corral', function()
+    local level, es = testLevel('corral_aplastador')
+    for i, room in ipairs(CORRAL) do
+        local ok, what = solvePen(level, es, room)
+        check('seguido_corral', ok, ('sala %d, tras las anteriores: %s'):format(i, what))
+    end
+end)
+-- Un techo agrietado ENTERO no se atraviesa saltando desde la plataforma de abajo, ni agachándose en la de arriba, ni por su borde
+-- (lo encontró level_solve: la plataforma recogía los pies y metía la cabeza en el muro — PlayerCollision headFits —)
+case('techo_entero', function()
+    for _, m in ipairs({ { 'corral_aplastador', 29, 31, 9, 5 }, { 'prensa_abandonada', 72 + 12, 72 + 13, 8, 4 } }) do
+        local through, tries, first = 0, 0, nil
+        local level, es = testLevel(m[1])
+        put(level, es, m[2] + 1, m[4])
+        local pa = level.players[1]
+        for px = (m[2] - 0.9) * T, (m[3] - 0.1) * T, 10 do for _, d in ipairs({ -1, 0, 1 }) do for _, crouch in ipairs({ false, true }) do for _, wait in ipairs({ 0.08, 0.16, 0.24 }) do
+            clearInput(); pa.crouching = false
+            local b = pa:getOuterBounds()
+            pa.x, pa.y, pa.vx, pa.vy = px, pa.y + m[4] * T - (b.y + b.h), 0, 0
+            step(level, es, 0.1)
+            local up = false
+            local function look() local q = pa:getOuterBounds(); if q.y + q.h <= m[5] * T + 2 then up = true end; return up end
+            stub.state.left, stub.state.right, stub.state.run = d < 0, d > 0, true
+            for n = 1, 2 do
+                stub.state.jump, stub.state.jump_pressed = true, true
+                step(level, es, DT, look); stub.state.jump_pressed = false
+                step(level, es, wait, look); stub.state.jump = false
+                step(level, es, 0.05, look)
+            end
+            -- (en la plataforma de arriba, a gatas; y de pie otra vez, saltando)
+            if crouch then stub.state.crouch, stub.state.crouch_pressed = true, true end
+            step(level, es, 0.25, look); stub.state.crouch_pressed = false
+            stub.state.crouch = false
+            stub.state.jump, stub.state.jump_pressed = true, true
+            step(level, es, DT, look); stub.state.jump_pressed = false
+            step(level, es, 0.3, look)
+            tries = tries + 1
+            if up then through = through + 1; first = first or ('x=%.0f d=%d agachado=%s espera=%.2f'):format(px, d, tostring(crouch), wait) end
+        end end end end
+        clearInput()
+        check('techo_entero', through == 0, ('%s: %d de %d intentos lo atraviesan%s'):format(m[1], through, tries, first and (' (' .. first .. ')') or ''))
+    end
+end)
+-- EL PASEO DEL GUMMY: `bad` = lo que hay que quitar después de `lazy` (el Bloque sorpresa que sobra)
+local PASEO = {
+    { o = 0, w = 20, goal = { 17, 7 }, r = 5, solve = function(level, es, o, S)
+        S.must(bump(level, es, o + 10, 11), 'la reja')
+        S.must(bump(level, es, o + 5, 11), 'soltarlo')
+    end },
+    { o = 20, w = 22, goal = { 18, 5 }, r = 5, solve = function(level, es, o, S)
+        S.must(bump(level, es, o + 9, 11), 'el Bloque sorpresa')
+        S.must(bump(level, es, o + 5, 11), 'soltarlo')
+    end },
+    { o = 42, w = 32, goal = { 30, 5 }, r = 5, solve = function(level, es, o, S, lazy)
+        S.must(bump(level, es, o + 9, 11), 'el primero')
+        if lazy then S.must(bump(level, es, o + 16, 11), 'el de en medio') end
+        S.must(bump(level, es, o + 20, 11), 'la reja')
+        S.must(bump(level, es, o + 24, 11), 'el tercero')
+        S.must(bump(level, es, o + 5, 11), 'soltarlo')
+    end },
+}
+for i, room in ipairs(PASEO) do
+    case('paseo_' .. i, function()
+        local level, es = testLevel('paseo_gummy')
+        put(level, es, room.o + 3, 11)
+        shot(level, es, 'paseo_' .. i .. '.png', room.o, room.w)
+        local ok, _, _, _, what = runLine(level, es, room)
+        check('paseo_' .. i, ok, what)
+        if i == 3 then
+            local l2, e2 = testLevel('paseo_gummy')
+            local _, last, done, open, what2 = runLine(l2, e2, room, true)
+            check('paseo_3', last == 'boom' and not done and not open, 'con el de en medio fuera, explota: ' .. what2)
+            local again = bump(l2, e2, room.o + 16, 11) and bump(l2, e2, room.o + 5, 11)
+            local last2, done2, open2, w2 = runTrail(l2, e2, { gummy = { room.o + 3, 7 }, goal = { room.o + 30, 5 }, door = room.o + room.w })
+            check('paseo_3', again and last2 == 'home' and done2 and open2, 'recogido con otro cabezazo, llega sin restaurar: ' .. w2)
+        end
+    end)
+end
+case('directo_paseo', function()
+    for i, room in ipairs(PASEO) do
+        local level, es = testLevel('paseo_gummy')
+        put(level, es, room.o + 3, 11)
+        bump(level, es, room.o + room.r, 11)
+        local last, done, open, w = runTrail(level, es, { gummy = { room.o + 3, 7 }, goal = { room.o + room.goal[1], room.goal[2] }, door = room.o + room.w })
+        local ok, _, _, _, what = runLine(level, es, room)                     -- (sin restaurar: un fallo solo cuesta el paseo)
+        check('directo_paseo', last ~= 'home' and not done and not open and ok, ('sala %d: sin preparar, %s; luego, %s'):format(i, w, what))
+    end
+end)
+case('seguido_paseo', function()
+    local level, es = testLevel('paseo_gummy')
+    for i, room in ipairs(PASEO) do
+        local ok, _, _, _, what = runLine(level, es, room)
+        check('seguido_paseo', ok, ('sala %d, tras las anteriores: %s'):format(i, what))
+    end
+end)
+case('lento_paseo', function()
+    slow = 1 / 20
+    local ok, err = pcall(function() cases.paseo_1(); cases.paseo_2(); cases.paseo_3(); cases.corral_1(); cases.corral_3() end)
+    slow = nil
+    check('lento_paseo', ok, 'los de la Pradera, a 20 FPS' .. (ok and '' or ': ' .. tostring(err)))
+end)
+
 -- Las cinco salas SEGUIDAS, en el mismo nivel, como las juega una persona: lo que se pulsa en una no toca a las siguientes
 case('seguido_prensa', function()
     local level, es = testLevel('prensa_abandonada')
@@ -2395,7 +2564,7 @@ function love.load(a)
     local only = os.getenv('CASE')
     local realInput, realSound = Input, Sound
     for _, n in ipairs(ORDER) do
-        if not only or only == n then
+        if not only or (',' .. only .. ','):find(',' .. n .. ',', 1, true) then
             played = {}
             if not REAL[n] then Input, Sound = stub, soundStub end
             local ok, err = xpcall(cases[n], debug.traceback)

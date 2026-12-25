@@ -223,3 +223,6 @@ level, as a person plays them; `enlaces`: nothing obeys a source of another room
 - **The explosion could not be heard (the user, 2026-12-25):** volume depended on the distance to the player, and a room is seen whole: the walls
   of the Press broke at 4-16 %. Now the camera decides ([sound](../audio/sound.md#distance-attenuation)). `crusher_boom` and `crusher_slam` were also
   almost only bass, which a laptop does not play: remade with a crack in the middle range (+11 dB above 350 Hz), measured, not listened to.
+- **A cracked ceiling could be jumped through without breaking it (found by `level_solve`, 2026-12-25; also in the Press's room 4, released):** a one-way
+  platform picks up feet that end just below its face, and with one row up to the ceiling the head (the player is 75 px tall) went into the
+  wall, which pushed them out on top. Now a platform does not pick anybody up where the head does not fit (`headFits`, `PlayerCollision.lua`).
