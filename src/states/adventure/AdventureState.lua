@@ -1063,8 +1063,10 @@ function AdventureState:_makeSimHooks()
             self.bonus:update(dt)
             if self.bonus.sent then return 'stop' end
         end
-        -- (los sonidos de las entidades se atenúan según lo lejos que estén del jugador: Sound.setEmitter)
-        Sound.setListener(self.player.x, self.player.y)
+        -- (los sonidos de las entidades se atenúan según lo que enseña la cámara — en una sala de puzle, ella entera —: Sound.falloff)
+        local rv = self.roomView and self.roomView:active() and self.roomView
+        if rv then Sound.setListener(self.player.x, self.player.y, rv:rect())
+        else Sound.setListener(self.player.x, self.player.y, self.camX, self.camY, self.camX + WINDOW_W, self.camY + WINDOW_H) end
     end
     h.emit, h.prune = Sound.setEmitter, true
     h.zonePlayers = function()

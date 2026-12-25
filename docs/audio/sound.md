@@ -273,10 +273,13 @@ entry. Not listened to by anyone yet.
 
 ## Distance attenuation
 
-`Sound.setListener(x, y)` (the local player; camera centre when spectating)
-and an EMITTER: `Sound.setEmitter/clearEmitter/withEmitter(x, y, fn)/playAt`.
-Every `Sound.play` while an emitter is set is scaled by distance
-(`Sound.NEAR` 480 px full volume → `Sound.FAR` 1400 px silent). No emitter =
+**The CAMERA decides, not the player** (the user, 2026-12-25: "if it can be seen, in theory it should at least be heard"; in a
+puzzle room, zoomed out, a wall breaking 17 tiles away played at 4-16 %). `Sound.setListener(x, y, x0, y0, x1, y1)`: who listens and
+the piece of world on screen (the whole room in a puzzle room). An EMITTER: `Sound.setEmitter/clearEmitter/withEmitter(x, y, fn)/playAt`.
+Every `Sound.play` while an emitter is set is scaled (`Sound.falloff`): full in the middle half of the screen, down to `Sound.EDGE` (0.6) at
+its border, and outside it fades with the distance to the border (gone 760 px away). A sound with a long `range` is full on
+the whole screen. The same factor scales the screen shakes. Without a camera (harnesses), the distance to the
+listener: `Sound.NEAR` 480 px full volume → `Sound.FAR` 1400 px silent. Tests: `puzzle_rules` `se_oye`, `sounds` `camara`. No emitter =
 full volume (UI, own actions). `Sound.RANGE[name]` multiplies NEAR/FAR per sound
 (boss sounds carry across the arena). Per-sound volume: `GAIN` table at the top of
 Sound.lua (baked into the samples at load). AdventureState sets the emitter around each

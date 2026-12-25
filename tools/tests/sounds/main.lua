@@ -6,6 +6,7 @@
 --  6. zonas de gravedad: dentro todo más lento, con eco y ambiente; fuera y al dejar la partida, vuelve
 --  7. la MENTE DEL ESPEJO (Sound.setMirror): los sonidos un poco más graves y, si OpenAL tiene efectos, con su
 --     distorsión; al dejar la partida, vuelve todo
+--  8. la cámara manda: todo lo que se ve se oye (Sound.falloff)
 --  3. volumen tras la ganancia de Sound.GAIN (tramo más fuerte de 100 ms, como
 --     se midió la mezcla): debe quedar en [-15, -8] dBFS (los de LOUD, grandes
 --     explosiones, hasta -4 dBFS).
@@ -130,6 +131,27 @@ function love.load()
             ('gravedad: dentro ritmo %.2f eco %.2f ambiente=%s música %.2f (con prisa ×1,25: %.2f) · fuera %.2f / %.2f / %s / %.2f'
              .. ' · con compás efectos %.2f música %.2f · al dejar la partida %.2f / %.2f / %s'):format(inRate, inEcho,
             tostring(inAmb), inMus, hurry, outRate, outEcho, tostring(outAmb), outMus, beatRate, beatMus, leftRate, leftEcho, tostring(leftAmb)))
+    end
+    -- 8. LA CÁMARA MANDA (Sound.falloff; el usuario, 2026-12-25): todo lo que se ve se oye, esté donde esté el jugador
+    do
+        local F, E = Sound.falloff, Sound.EDGE
+        local ok = true
+        for _, w in ipairs({ 1280, 1600, 2560 }) do                                     -- (la de siempre, panorámica, una sala a ×0,5)
+            local h = w * 720 / 1280
+            for _, px in ipairs({ 1010, 1000 + w - 10 }) do                             -- (el jugador, en una punta y en la otra)
+                Sound.setListener(px, 1000 + h / 2, 1000, 1000, 1000 + w, 1000 + h)
+                for i = 0, 10 do for j = 0, 10 do
+                    if F(1000 + w * i / 10, 1000 + h * j / 10) < E - 1e-6 then ok = false end
+                end end
+                ok = ok and F(1000 + w / 2, 1000 + h / 2) == 1 and F(1000 + w, 1000 + h / 2, 3) == 1
+                ok = ok and F(1000 + w + 1, 1000) > E - 0.01 and F(1000 + w + 300, 1000) < E * 0.5 and F(1000 + w + 760, 1000) == 0
+                ok = ok and F(1000 + w + 760, 1000, 3) > 0.9
+            end
+        end
+        Sound.setListener(0, 0)
+        ok = ok and F(480, 0) == 1 and F(1400, 0) == 0
+        Sound.setListener(nil, nil)
+        check(ok, 'camara: lo que se ve suena al menos al 60 %, con cualquier zoom y el jugador en cualquier punta; fuera se apaga')
     end
     -- 7. LA MENTE DEL ESPEJO (src/audio/Sound.lua, Sound.setMirror): tono × 0,97 y la distorsión de OpenAL si la hay
     do

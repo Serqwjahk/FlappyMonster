@@ -41,15 +41,17 @@ def angry():
 
 def slam():
     boom = sweep(130, 38, 0.45) * env(n_(0.45), 0.001, 0.12) * 1.5
-    crack = band(noise(0.12), 500, 3200) * env(n_(0.12), 0.0005, 0.03) * 0.8
+    crack = band(noise(0.2), 450, 3200) * env(n_(0.2), 0.0005, 0.05) * 2.6          # (lo que oye un altavoz de portátil)
     dust = low(noise(0.4), 500) * env(n_(0.4), 0.02, 0.12) * 0.7
     return fades(mix(boom, crack, at(dust, 0.04), np.zeros(n_(0.5))), 0.001, 0.08)
 
 
 def boom():
-    body = sweep(170, 32, 0.6) * env(n_(0.6), 0.001, 0.16) * 1.6
+    body = sweep(170, 32, 0.6) * env(n_(0.6), 0.001, 0.16) * 1.2
     blast = low(noise(0.35), 1800) * env(n_(0.35), 0.0008, 0.07) * 1.2
-    parts = [np.zeros(n_(0.8)), body, blast]
+    # (el usuario, 2026-12-25: no la oía. Casi todo eran graves, que un altavoz de portátil no da: el crujido va en los medios)
+    crack = band(noise(0.45), 400, 4200) * env(n_(0.45), 0.0008, 0.1) * 3.0
+    parts = [np.zeros(n_(0.8)), body, blast, crack]
     for i, (when, f) in enumerate(((0.22, 520), (0.31, 410), (0.39, 610), (0.5, 350), (0.6, 460))):      # (los trozos, al caer)
         parts.append(at(sweep(f, f * 0.6, 0.05) * env(n_(0.05), 0.001, 0.015) * (0.5 - i * 0.07), when))
     return fades(mix(*parts), 0.001, 0.08)

@@ -5,7 +5,7 @@
 --   …y LANZADO por su Activador: lanza_4 (las 4 direcciones, con muro y sin él), explota (al romper el muro), otra_vez, ladrillos, golpe, encima, dos, lento, enemigos
 --   las SALAS y su reinicio: restaura, vecina, llevada, en_marcha, una_vez, enterrada, muerte, borde, entrada,
 --   cierra y cierra_puerta (la anterior, para siempre), campana (el eco), su_sitio (lo que reaparece no sale dentro del Aplastador)
---   en el juego entero (AdventureState): camara y camara_enorme (la sala entera, centrada), boton, pausa, cancelar, jefe, doble (una sola vez, a 60 y a 20 FPS), puntos
+--   en el juego entero (AdventureState): se_oye (lo que se ve de la sala se oye), camara y camara_enorme (la sala entera, centrada), boton, pausa, cancelar, jefe, doble (una sola vez, a 60 y a 20 FPS), puntos
 --   el PASO 2: placa, placa_quien, placa_fija, placa_bloques (la placa de presión), soltar, camino, estalla, inofensivo, trampolin, llega,
 --   asoma (el Gummy del camino y su madriguera), sorpresa, sorpresa_caja, ocupado (el Bloque sorpresa),
 --   flecha, pinchos, restaura_2 (el reinicio, con el Gummy en cada estado) y lento_2 (a 20 FPS)
@@ -2123,6 +2123,27 @@ local function wideRooms(w1)
     return { name = 'zz', width = W, height = 13, playerStart = { 4, 11 }, background = 'forest', tiles = tiles, entities = {},
              rooms = { { id = 1, col = 1, row = 1, w = w1, h = 13, entry = { 3, 11 } }, { id = 2, col = w1 + 1, row = 1, w = 23, h = 13, entry = { w1 + 2, 11 } } } }
 end
+-- La cámara enseña la sala ENTERA: lo que se ve se oye, aunque el jugador esté en la otra punta (el usuario, 2026-12-25: «cuando
+-- explotaban y rompían las puertas no podía escuchar nada»: el muro de la Prensa sonaba al 4-16 %)
+realCase('se_oye', function()
+    local st = play(json.decode(love.filesystem.read('assets/levels/prensa_abandonada.json')))
+    local k
+    for _, e in ipairs(st.enemies) do if e.def.name == 'crusher' and e.col == 9 then k = e end end
+    k.cc, k.cr = 9, 9
+    k.x, k.y, k.state, k.deadTimer = cx(9), cx(9), 'angry', 0
+    st.player.x = cx(4)
+    local got, real = {}, Sound.play
+    Sound.play = function(name, pitch, vol)
+        local ex, ey = Sound.getEmitter()
+        got[name] = math.max(got[name] or 0, (vol or 1) * Sound.falloff(ex, ey, Sound.RANGE[name]))
+        return real(name, pitch, vol)
+    end
+    for _ = 1, 150 do st:update(DT) end
+    Sound.play = real
+    check('se_oye', not k.alive and (got.crusherBoom or 0) >= 0.59 and (got.blockBreak or 0) >= 0.59,
+          ('la explosión al %.0f %% y el muro al %.0f %%, con el jugador en la otra punta'):format((got.crusherBoom or 0) * 100, (got.blockBreak or 0) * 100))
+    check('se_oye', Sound.falloff(cx(60), cx(9)) == 0, 'lo de una sala que no se ve, no')
+end)
 realCase('camara', function()
     local st = play(wideRooms(23))
     local v, W, H = st.roomView, WINDOW_W, WINDOW_H

@@ -808,12 +808,10 @@ function OnlineAdventureState:update(dt)
         Sound.syncMusic('level', serverNow)
     end
 
-    -- ── Oyente de los sonidos del mundo: nosotros (o lo que miramos) ──────────
-    if self.localPaInit and not self.ownData.isSpectator then
-        Sound.setListener(self.renderX, self.renderY)
-    else
-        Sound.setListener(self.camX + WINDOW_W / 2, self.camY + WINDOW_H / 2)
-    end
+    -- ── Oyente de los sonidos del mundo: nosotros (o lo que miramos), con lo que enseña la cámara ──────────
+    local lx, ly = self.renderX, self.renderY
+    if not self.localPaInit or self.ownData.isSpectator then lx, ly = self.camX + WINDOW_W / 2, self.camY + WINDOW_H / 2 end
+    Sound.setListener(lx, ly, self.camX, self.camY, self.camX + WINDOW_W, self.camY + WINDOW_H)
 
     -- ── Jefes: música de la pelea y carteles ─────────────────────────────────
     self:_updateBoss(dt)

@@ -114,21 +114,32 @@ function Sound.loadMusic(name, introPath, loopPath)
 end
 
 -- ── Sonido en el mundo: atenuación por distancia ────────────────────────────
--- El juego pone el OYENTE (el jugador local, o el centro de la cámara si no
--- juega) y, mientras simula algo que está en el mundo, el EMISOR (la entidad,
--- el jugador...). Todo Sound.play con un emisor activo se atenúa según la
--- distancia al oyente: volumen completo hasta NEAR px, nada a partir de FAR.
+-- El juego pone el OYENTE (el jugador local) con lo que enseña su CÁMARA y,
+-- mientras simula algo que está en el mundo, el EMISOR (la entidad, el
+-- jugador...). Manda la cámara, no el jugador (el usuario, 2026-12-25: «si se
+-- puede ver, mínimo debería poder escucharse»): entero en el centro de la
+-- pantalla, al EDGE en su borde — por lejos que llegue el zoom de una sala de
+-- puzle — y fuera de ella se apaga con la distancia al borde.
+-- Sin cámara (arneses), por la distancia al oyente: entero hasta NEAR px,
+-- nada a partir de FAR. Media pantalla de siempre = HALF px.
 -- Los sonidos sin emisor (menús, avisos, los del propio jugador) suenan igual.
 -- Online cada cliente calcula SU volumen: los eventos de sonido traen x, y.
 Sound.NEAR = 480
 Sound.FAR  = 1400
+Sound.EDGE = 0.6
+local HALF = 640
 -- Alcance por sonido (`range` en el índice: multiplica NEAR y FAR): lo que hace algo enorme se oye en toda la arena
 -- (un jefe que la cruza no debe quedarse mudo)
 Sound.RANGE = RANGE
 local listenerX, listenerY = nil, nil
+local viewX0, viewY0, viewX1, viewY1 = nil, nil, nil, nil
 local emitterX, emitterY   = nil, nil
 
-function Sound.setListener(x, y) listenerX, listenerY = x, y end
+-- (x, y) = quien escucha; x0, y0, x1, y1 = el trozo del mundo que enseña la cámara
+function Sound.setListener(x, y, x0, y0, x1, y1)
+    listenerX, listenerY = x, y
+    viewX0, viewY0, viewX1, viewY1 = x0, y0, x1, y1
+end
 function Sound.getListener() return listenerX, listenerY end
 function Sound.setEmitter(x, y) emitterX, emitterY = x, y end
 function Sound.getEmitter() return emitterX, emitterY end
@@ -148,13 +159,22 @@ end
 -- multiplica las distancias, ver Sound.RANGE)
 function Sound.falloff(x, y, range)
     if not x or not y or not listenerX then return 1 end
+    local near, far, top = Sound.NEAR * (range or 1), Sound.FAR * (range or 1), 1
     local dx, dy = x - listenerX, y - listenerY
+    if viewX0 then
+        -- (lo de mucho alcance, un jefe, suena entero en toda la pantalla)
+        if near < HALF then
+            local u = math.max(math.abs(x - (viewX0 + viewX1) / 2) / (viewX1 - viewX0), math.abs(y - (viewY0 + viewY1) / 2) / (viewY1 - viewY0)) * 2
+            top = 1 - (1 - Sound.EDGE) * math.max(0, math.min(1, u * 2 - 1))
+        end
+        dx, dy = math.max(viewX0 - x, 0, x - viewX1), math.max(viewY0 - y, 0, y - viewY1)      -- (cuánto se sale de la pantalla)
+        near, far = math.max(0, near - HALF), far - HALF
+    end
     local d = math.sqrt(dx * dx + dy * dy)
-    local near, far = Sound.NEAR * (range or 1), Sound.FAR * (range or 1)
-    if d <= near then return 1 end
+    if d <= near then return top end
     if d >= far then return 0 end
     local k = 1 - (d - near) / (far - near)
-    return k * k                        -- cae suave al principio y rápido al final
+    return top * k * k                  -- cae suave al principio y rápido al final
 end
 
 -- Sonido en un punto del mundo (x, y) sin tocar el emisor actual

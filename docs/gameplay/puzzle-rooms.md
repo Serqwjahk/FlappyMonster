@@ -220,3 +220,6 @@ level, as a person plays them; `enlaces`: nothing obeys a source of another room
 - **The prize (the user, 2026-12-24):** puzzle pieces, one per level, that make a picture in the Collection.
 - **The two Fortress levels, played by the user (2026-12-25): "quite good".** They stay on island 4 and will be made longer with the new objects;
   the Meadow gets an easier pair of its own ([design](../design/puzzle-rooms-meadow.md)).
+- **The explosion could not be heard (the user, 2026-12-25):** volume depended on the distance to the player, and a room is seen whole: the walls
+  of the Press broke at 4-16 %. Now the camera decides ([sound](../audio/sound.md#distance-attenuation)). `crusher_boom` and `crusher_slam` were also
+  almost only bass, which a laptop does not play: remade with a crack in the middle range (+11 dB above 350 Hz), measured, not listened to.

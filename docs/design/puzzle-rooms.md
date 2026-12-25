@@ -190,6 +190,16 @@ so must the links of ON/OFF Blocks. The editor deletes links whose source is not
 - **Grate:** lets objects through but not the player, or the reverse.
 - **Magnet:** pulls a Crusher off a wall.
 
+**Idea of the user, 2026-12-25, for later (not designed yet): the Crusher also PRESSES Activators, and a launcher block.** In their words:
+a room where you must get very high and one jump is not enough; there is a launcher box ("like a trampoline, but a block, and considerably
+stronger") that only fires with an Activator, which is far away, and you cannot be in two places at once. A Crusher
+squashes that Activator while you stand on the box.
+- **Crusher on an Activator:** a CHARGING Crusher that ends against an Activator hits it, like a head bump. To decide: also when pushed or
+  pounded onto it? To check: that no room already built changes, and that a Crusher hitting its OWN Activator does not launch itself for ever.
+- **Launcher block:** solid, fires whoever stands on it when its signal changes. The wait until the Crusher arrives is the time to climb on
+  it, so the distance is the difficulty.
+- **(my call)** where: the Jungle (island 3), whose theme is already two Crushers and doing two things at once; to be confirmed when its turn comes.
+
 ## 8. The secret levels
 
 - The story has 9 worlds: 2 per island = 18 levels. They are optional, like the other secret levels.
