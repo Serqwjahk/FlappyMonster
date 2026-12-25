@@ -61,5 +61,5 @@ launch needs no code: both obey the same Activator. Levels from a generator on `
 
 ### Task 5: docs and release
 
-- [ ] Pages (`puzzle-rooms`, `traps-and-mechanisms`, `editor`, `generators`, `sound`, `story-mode`, tests README), `docs_reference`, `project_check`, `run.sh all`, one
+- [x] Pages (`puzzle-rooms`, `traps-and-mechanisms`, `editor`, `generators`, `sound`, `story-mode`, tests README), `docs_reference`, `project_check`, `run.sh all`, one
       independent review, `version.txt`, push, deploy, hand-off.

@@ -1,6 +1,6 @@
 # Puzzle rooms, step 4, island 5: the Mountains' two levels (2026-12-25)
 
-**Status: APPROVED by the user on 2026-12-25; being built** (plan: [puzzle-rooms-plan-8](puzzle-rooms-plan-8.md)). Part of step 4 of [puzzle-rooms](puzzle-rooms.md); the ladder is in its § 8. The pair before it:
+**Status: APPROVED by the user on 2026-12-25 and BUILT in 0.6.73** (plan: [puzzle-rooms-plan-8](puzzle-rooms-plan-8.md)). Part of step 4 of [puzzle-rooms](puzzle-rooms.md); the ladder is in its § 8. The pair before it:
 [the longer Fortress](puzzle-rooms-fortress.md). Rules of every object today: [puzzle rooms](../gameplay/puzzle-rooms.md).
 
 ## Why and what
@@ -274,8 +274,17 @@ at 60 and at 20 frames per second. Preview, with placeholder art: `~/FlappyMonst
 | The old cabin | 3.5 s to the bottom; from the bottom you can ride it back up |
 | Today's puzzle rooms, with the twin rule in the code | their tests pass |
 
-**Not checked yet:** `level_solve` cannot say whether 5-2 can still be finished, because it does not ride cable cars (it fails the same way today). It will be checked by
-playing its route when it is built.
+**`level_solve` cannot say whether 5-2 can still be finished**, because it does not ride cable cars (it failed the same way before). Only solid rock was emptied and one block
+added, so its route is the one of before.
+
+**Changed while building (0.6.73):**
+- The sign of Glacier 1 says "like in a mirror" instead of "the other way round": "the other way round" could also mean up and down.
+- The platforms are frost planks (`frost_platform`): the ice ledge slips, and pushing needs a firm step.
+- Behind the brothers' chambers there is ice brick, and behind the crevasses dark rock: with the glacier's ice they looked like water.
+- **Glacier 2 and 5 are not the ones drawn above.** The independent review crossed both without the brother with a late double jump (walk off the edge, fall a little, jump, jump again as late as
+  possible: 7 tiles at the same height, up to 9.5 from high up; the 4 tiles in the table are only the comfortable jump). Glacier 2: crevasse of 8, a rock down to three tiles from the floor before it, the brothers
+  start level. Glacier 5: a rock on the brother's right, so that launched without dropping him he does not reach the wall. Searched again with the real reach: no way without the brother.
+- The left wall of rooms 2 to 5 is open in the rows of the exit before it: the way in. The search had already counted it as open.
 
 **For the user to judge:** whether it is clear at first sight who is whose brother, whether Glacier 4 and 5 are a good challenge or too many steps, and whether the way in is
 too well hidden.

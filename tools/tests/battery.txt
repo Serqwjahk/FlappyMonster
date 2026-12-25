@@ -120,11 +120,11 @@ level_solve EXPECT=no MAXN=8000 START=53,11 GOALCOL=83 -- assets/levels/safari_g
 level_solve EXPECT=no MAXN=8000 START=85,11 GOALCOL=123 -- assets/levels/safari_gummy.json
 level_solve DOORS=all -- assets/levels/safari_gummy.json
 level_solve EXPECT=no MAXN=8000 GOALCOL=25 -- assets/levels/glaciar_gemelos.json
-level_solve EXPECT=no MAXN=20000 START=25,11 GOALCOL=42 -- assets/levels/glaciar_gemelos.json
+level_solve EXPECT=no MAXN=20000 START=25,11 GOALCOL=43 -- assets/levels/glaciar_gemelos.json
 level_solve EXPECT=no MAXN=8000 START=51,11 GOALCOL=77 -- assets/levels/glaciar_gemelos.json
 level_solve EXPECT=no MAXN=8000 START=77,11 GOALCOL=91 -- assets/levels/glaciar_gemelos.json
 level_solve EXPECT=no MAXN=20000 START=107,11 GOALCOL=130 -- assets/levels/glaciar_gemelos.json
-level_solve RAM=1 DOORS=all CRUSHERS=10,2;16,3;33,11;36,10;59,11;65,4;77,5;103,2;107,5;124,11 -- assets/levels/glaciar_gemelos.json
+level_solve RAM=1 DOORS=all CRUSHERS=10,2;16,3;33,11;37,11;59,11;65,4;77,5;103,2;107,5;124,11 -- assets/levels/glaciar_gemelos.json
 level_solve EXPECT=no MAXN=8000 GOALCOL=27 -- assets/levels/expedicion_gummy.json
 level_solve EXPECT=no MAXN=8000 START=27,13 GOALCOL=51 -- assets/levels/expedicion_gummy.json
 level_solve EXPECT=no MAXN=8000 START=51,13 GOALCOL=77 -- assets/levels/expedicion_gummy.json

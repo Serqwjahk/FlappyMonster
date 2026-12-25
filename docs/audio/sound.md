@@ -272,7 +272,7 @@ it starts closing), `tollEat` (`mechanics/toll_eat.wav`, 0.9 s: the Toll Mouth's
 entry. Not listened to by anyone yet.
 
 The puzzle rooms' sounds come from `tools/sounds/crusher.py` (Crusher, reset, launcher, and `cornerTurn`, `mechanics/corner_turn.wav`: the corner block
-turning a Crusher; 0.6.71, not listened to) and `tools/sounds/trailgummy.py`.
+turning a Crusher; 0.6.71, not listened to; `twinStuck`, `mechanics/twin_stuck.wav`: a twin that cannot follow his brother shivers; 0.6.73, not listened to) and `tools/sounds/trailgummy.py`.
 
 ## Distance attenuation
 

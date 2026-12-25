@@ -21,7 +21,7 @@
 --   lo de la Jungla: golpea (el Aplastador lanzado golpea Activadores), lanzador, reja; ruinas_1..4, directo_ruinas, seguido_ruinas;
 --   safari_1..4, directo_safari, alreves_safari (la 3, empezando por el final), seguido_safari, lento_jungla
 --   los GEMELOS (Montañas): gemelo_mueve, gemelo_solo, gemelo_espera, gemelo_viudo, gemelo_encima, gemelo_lanza, gemelo_reinicia;
---   glaciar_1..5, directo_glaciar, seguido_glaciar, lento_glaciar, unica_glaciar (sin cambiar la distancia no se abre), grieta_glaciar;
+--   glaciar_1..5, directo_glaciar, seguido_glaciar, lento_glaciar, unica_glaciar (sin cambiar la distancia no se abre), grieta_glaciar, atajo_glaciar;
 --   expedicion_1..5, directo_expedicion, prisa_expedicion (la 4, sin las flechas), seguido_expedicion, lento_expedicion; cabina_vieja, vida_teleferico (la salida secreta de 5-2)
 --   techo_entero (un muro agrietado del techo no se atraviesa a saltos) · fondo (el cielo no salta al salir de la última sala)
 --   vida_playa (la vida extra de la Playa de los Rebotes no cambia de número)
@@ -3191,8 +3191,8 @@ local GLACIAR = {
         S.route(level, es, o, { { 3, 11 }, { 3, 9 }, { 4, 7 }, { 5, 6 } }, 'subir')
         S.must(poundTo(level, es, k, 9), 'bajar dos'); S.must(pushTo(level, es, k, o + 4, 9, o + 7), 'dos a la derecha')
         S.must(poundTo(level, es, k, 11), 'bajar otras dos'); S.must(pushTo(level, es, k, o + 6, 11, o + 11), 'hasta el borde')
-        S.must(is(b, o, 14, 10), 'hermano ' .. at2(b, o))
-        S.route(level, es, o, { { 10, 11 }, { 11, 10 }, { 14, 9 }, { 18, 11 } }, 'cruzar')
+        S.must(is(b, o, 15, 11), 'hermano ' .. at2(b, o))
+        S.route(level, es, o, { { 10, 11 }, { 11, 10 } }, 'al tuyo'); S.must(leap(level, es, { o + 11, 10 }, { o + 15, 10 }), 'al hermano'); S.must(leap(level, es, { o + 15, 10 }, { o + 19, 11 }), 'a la otra orilla')
     end },
     { o = 48, w = 26, launch = { 5, 9 }, out = { 26 }, solve = function(level, es, o, S)
         local k, b = twins(es, o, 8)
@@ -3217,8 +3217,8 @@ local GLACIAR = {
         S.route(level, es, o, { { 6, 11 }, { 6, 8, 'up' }, { 3, 8, true }, { 3, 7 }, { 5, 5 }, { 7, 5, true }, { 8, 3 } }, 'subir')
         S.must(poundTo(level, es, k, 5), 'bajar una'); S.must(pushTo(level, es, k, o + 7, 5, o + 11), 'tres')
         S.must(is(b, o, 20, 11), 'hermano ' .. at2(b, o))
-        S.must(leap(level, es, { o + 16, 11 }, { o + 20, 10 }), 'al hermano'); S.must(leap(level, es, { o + 20, 10 }, { o + 22, 8 }), 'a la roca'); S.must(leap(level, es, { o + 23, 8 }, { o + 25, 11 }), 'a la otra orilla')
-        S.route(level, es, o, { { 25, 11 }, { 27, 9 }, { 30, 7 } }, 'a la placa')
+        S.must(leap(level, es, { o + 16, 11 }, { o + 20, 10 }), 'al hermano'); S.must(leap(level, es, { o + 20, 10 }, { o + 22, 8 }), 'a la roca'); S.must(leap(level, es, { o + 24, 9 }, { o + 26, 11 }), 'a la otra orilla')
+        S.route(level, es, o, { { 26, 11 }, { 27, 9 }, { 30, 7 } }, 'a la placa')
         S.must(go(level, es, o + 31), 'placa'); step(level, es, 2); S.route(level, es, o, { { 30, 7 }, { 28, 9 } }, 'bajar'); go(level, es, o + 26); step(level, es, 0.4)
     end },
 }
@@ -3314,10 +3314,34 @@ case('grieta_glaciar', function()
         local ok, leg = route(level, es, o, { { 14, 15 }, { 11, 13 }, { 10, 11 } })
         check('grieta_glaciar', ok, 'del fondo se sale por la izquierda: ' .. tostring(leg or 'sí'))
         local out = false
-        for _, from in ipairs({ { 17, 15 }, { 16, 15 }, { 11, 13 } }) do out = out or hop(level, es, { o + from[1], from[2] }, { o + 18, 11 }) end
+        for _, from in ipairs({ { 18, 15 }, { 17, 15 }, { 11, 13 } }) do out = out or hop(level, es, { o + from[1], from[2] }, { o + 19, 11 }) end
         check('grieta_glaciar', not out, 'por la derecha no')
     end slow = nil
-    check('grieta_glaciar', far < 18, ('corriendo se llega, como mucho, a la columna %.1f (la otra orilla, en la 18)'):format(far))
+    check('grieta_glaciar', far < 19, ('corriendo se llega, como mucho, a la columna %.1f (la otra orilla, en la 19)'):format(far))
+end)
+-- Los ATAJOS de la revisión. Un doble salto TARDÍO (salir andando del borde, caer un poco, saltar y volver a saltar lo más tarde posible) cruza 7 casillas a la misma altura, y más desde lo alto:
+-- en la 2, ni así, a ningún ritmo de pantalla; en la 5 se llega a la roca, pero el hermano sin bajar se queda contra la suya y el muro sigue entero
+case('atajo_glaciar', function()
+    for _, fps in ipairs({ 60, 20, 144, 240 }) do
+        local dt, o, far, n = 1 / fps, 22, 0, 0; slow = dt
+        for off = 40, 88, fps > 60 and 8 or 6 do for t2 = 0.5, 0.7, fps > 60 and 0.05 or 0.04 do
+            local level, es = testLevel('glaciar_gemelos'); put(level, es, o + 5, 11)
+            local pa, edge = level.players[1], (o + 10) * T; pa.invT = 0
+            stub.state.right, stub.state.run = true, true
+            step(level, es, 3, function() return pa.x - 19.44 > edge + off - 266 * dt end)
+            stub.state.jump, stub.state.jump_pressed = true, true; step(level, es, dt); stub.state.jump_pressed = false
+            step(level, es, t2, function() return pa.onGround end); stub.state.jump = false; step(level, es, dt)
+            stub.state.jump, stub.state.jump_pressed = true, true; step(level, es, dt); stub.state.jump_pressed = false
+            step(level, es, 1.5, function() local q = pa:getOuterBounds(); if q.y + q.h <= 11 * T + 1 then far = math.max(far, q.x + q.w - edge) end return pa.onGround end); clearInput(); n = n + 1
+        end end
+        check('atajo_glaciar', far > 5 * T and far < 7.7 * T, ('sala 2, a %d FPS: %d saltos tardíos; el que más, %.2f casillas de las 8'):format(fps, n, far / T))
+    end slow = nil
+    local level, es = testLevel('glaciar_gemelos'); local o, S = 104, steps(); put(level, es, o + 3, 11)
+    local k, b = twins(es, o, 8)
+    for _, r in ipairs({ 10, 10, 8 }) do S.must(up(level, es, k, r), 'subirlo') end
+    S.route(level, es, o, { { 6, 11 }, { 6, 8, 'up' }, { 3, 8, true }, { 3, 7 }, { 5, 5 } }, 'subir'); S.must(pushTo(level, es, k, o + 7, 5, o + 13), 'cinco'); S.must(is(b, o, 23, 10), 'el hermano, quieto ' .. at2(b, o))
+    put(level, es, o + 30, 7); S.must(go(level, es, o + 31), 'placa'); step(level, es, 3)
+    check('atajo_glaciar', S.ok and not openAt(level, es, o + 32, 11) and openAt(level, es, o + 35, 11), ('sala 5, sin bajarlo: el tuyo abre la puerta y el muro sigue entero (%s) %s'):format(at2(b, o), tostring(S.why)))
 end)
 
 -- (`free` = la columna desde la que se suelta al Gummy)

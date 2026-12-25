@@ -145,7 +145,7 @@ Boss zones and puzzle rooms are both AREAS: `Things.AREAS` in `EditorThings.lua`
 texts); a new kind of area = one entry there + its `K.<kind>`, its list in the model and its inspector.
 Warnings (`Model:validateRooms`): overlapping rooms, an entry where one cannot stand, a reset button or a Crusher outside
 every room, a room without a button, a connection between two rooms, a boss or a flood inside, a trail Gummy outside every room
-or in one without a burrow. A SOURCE (a type with `source`: the pressure plate, the burrow; 0.6.62) is connected, moved, copied
+or in one without a burrow, a pair number ("Pareja", the Crusher's twins; 0.6.73) with one or more than two Crushers in its room. A twin needs no Activator. A SOURCE (a type with `source`: the pressure plate, the burrow; 0.6.62) is connected, moved, copied
 and deleted with its links like an Activator (`Model:sourceAt`, `validateSources`: one that moves nothing, two in one cell). What rooms are:
 [puzzle-rooms](../gameplay/puzzle-rooms.md). Test: `editor_open ROOMS=1`.
 

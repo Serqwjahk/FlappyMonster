@@ -3,9 +3,9 @@
 Levels made of ROOMS that are solved by placing objects and setting them off. Each room can be put back as it was at the
 start without touching the others. Single player only. Design, with what is still to come (the other islands):
 [puzzle-rooms](../design/puzzle-rooms.md). This page describes what is built (step 1, 0.6.61; step 2, 0.6.62; step 3, the two
-levels of the Fortress, 0.6.63; step 4, island by island: the Meadow, 0.6.67; the Coast, 0.6.69; the Jungle, 0.6.70; the longer Fortress, 0.6.71).
+levels of the Fortress, 0.6.63; step 4, island by island: the Meadow, 0.6.67; the Coast, 0.6.69; the Jungle, 0.6.70; the longer Fortress, 0.6.71; the Mountains, 0.6.73).
 
-In the story, two secret levels per island: [the Meadow](#the-levels-of-the-meadow), [the Coast](#the-levels-of-the-coast), [the Jungle](#the-levels-of-the-jungle) and [the Fortress](#the-levels-of-the-fortress). The test levels, in Free Play:
+In the story, two secret levels per island: [the Meadow](#the-levels-of-the-meadow), [the Coast](#the-levels-of-the-coast), [the Jungle](#the-levels-of-the-jungle), [the Fortress](#the-levels-of-the-fortress) and [the Mountains](#the-levels-of-the-mountains). The test levels, in Free Play:
 - "Prueba: el Aplastador" / "Test: the Crusher" (`assets/levels/prueba_aplastador.json`).
 - "Prueba: el Gummy del camino" / "Test: the trail Gummy" (`assets/levels/prueba_gummy_camino.json`, written by
   `tools/levelgen/prueba_gummy_camino.py`).
@@ -15,7 +15,7 @@ In the story, two secret levels per island: [the Meadow](#the-levels-of-the-mead
 | File | Role |
 |---|---|
 | `src/world/systems/Rooms.lua` | the rooms: data, who is in which, what they were like at the start, the reset. No drawing, no sound |
-| `src/world/entities/base/CellBlock.lua` | what "moved tile by tile" means (bumped, pounded, pushed; `cellFree`, `tryMove`): the base of the Crusher and of the corner block (0.6.71) |
+| `src/world/entities/base/CellBlock.lua` | what "moved tile by tile" means (bumped, pounded, pushed; `cellFree`, `tryMove`) and the TWINS (`brother`, 0.6.73): the base of the Crusher and of the corner block (0.6.71) |
 | `src/world/entities/types/mechanisms/crusher.lua` · `corner.lua` | the Crusher (`crusher`, "Aplastador") · the corner block that turns it (`corner`, "Bloque esquina", 0.6.71) |
 | `src/world/entities/types/mechanisms/trailgummy.lua` · `burrow.lua` | the trail Gummy (`trailgummy`, "Gummy del camino") and the burrow it must reach (`burrow`, "Madriguera final") |
 | `src/world/entities/types/mechanisms/plate.lua` · `popblock.lua` · `turnarrow.lua` · `types/traps/popspikes.lua` | the pressure plate, the pop block, the arrow, the retractable spikes |
@@ -86,6 +86,23 @@ A one-tile cube with no physics (no gravity, wind or belts). Always exactly on a
 - **It takes up its cell** although it is flagged `flying` (`takesCell`): a broken box or thin ice does not come back inside
   it, it waits until the Crusher moves away (`Level:boxTaken`).
 - States: `rest` → `slide` → `rest`; `rest` → `angry` → `charge` → `settle` → `rest`, or `charge` → `burst` (gone until the reset). Props: `dir`, `id` (links, tool Conectar).
+
+## The twins (0.6.73)
+
+Two Crushers with the same number in `twin` ("Pareja", 1 to 9; 0 = none) in the SAME room are brothers. The rule is in the base (`CellBlock:tryMove`).
+
+| What happens | Rule |
+|---|---|
+| You move one a tile (bump, pound, push) | his brother does the same at once with left and right swapped; up is up and down is down |
+| The brother cannot (wall, block, player, Gummy, edge of the room) | he shivers (`twinStuck`) and yours moves ALONE: that is how the distance between them changes |
+| Yours cannot | the usual thud; neither moves |
+| The brother is in the middle of something (sliding, angry, charging) | neither moves, and pushing on is enough: the distance never changes by accident |
+| One above the other | a bump to the lower one or a pound on the upper one: he is in the way, thud. (In code, the brother may enter the tile yours is leaving: `cellFree(…, gone)`) |
+| Launched | each on his own arrow and his own link, and only from rest: a switch that changes while they slide (0.15 s) launches none, or only the one that has already stopped. If one explodes, the other is an ordinary Crusher |
+| Not exactly two with that number in the room | they are ordinary Crushers; the editor warns |
+
+**Looks:** a knitted hat and scarf (`crusher/twin-Sheet.png`), red, green or purple by pair number. A twin that no Activator moves shows a snowflake (`flake.png`) where the
+arrow would be, and the editor does not ask for its Activator. Nothing new travels online: rooms are single player.
 
 ## The corner block (0.6.71, the user's idea)
 
@@ -320,13 +337,51 @@ out of them on the launcher.
 forward nobody touches it (`repisa`), and the end of the ledge is a drop-through platform, so whoever falls in by accident can leave (`repisa_sale`). That level is edited
 by hand by the user: only empty cells were used, and the sign goes LAST in `entities`. The second level opens by finishing the first.
 
+## The levels of the Mountains
+
+Five rooms each, all with the twins, `twin = 1` in every room. No enemies, no stars; `modes` empty. Written by `tools/levelgen/puzles_montana.py <level>`, which OVERWRITES the
+level. In that script each room IS its drawing, letter by letter, the ones the user approved: [puzzle-rooms-mountains](../design/puzzle-rooms-mountains.md).
+
+**El Glaciar de los Gemelos / The Twins' Glacier** (`glaciar_gemelos`, 145 × 16, par time 4:10):
+
+| Room | Idea | Solution |
+|---|---|---|
+| 1 | the other way round | push yours right three tiles: he goes left, under his Activator; launch |
+| 2 | the stepping stone | bring yours down to the floor and under the rock, out over the crevasse: he comes down and left and is the second step |
+| 3 | the distance | push yours AWAY first: his chamber ends and he stays, two tiles gained; then right, and launch |
+| 4 | both at once | lead him under the hanging block; there he cannot go up, so yours rises alone to its Activator; the plate launches both |
+| 5 | everything | raise yours alone one tile too far, come down so that he drops out of his rocks, bring him left: he is your step and breaks the exit. Launched without dropping him, he stays against the rock on his right |
+
+**La Expedición del Gummy / The Gummy's Expedition** (`expedicion_gummy`, 142 × 14, par time 5:00). The Gummy walks above; the brother is up there with it:
+
+| Room | Idea | Solution |
+|---|---|---|
+| 1 | the bridge | push yours until he is over the hole, pound it until he fills it |
+| 2 | his ceiling | raise yours twice first (he already touches his), or it reaches the floor before he reaches the hole |
+| 3 | three things at once | in his hole he cannot move sideways: yours goes alone onto one plate and you stand on the other |
+| 4 | the same bridge twice | while the Gummy walks between the arrows, lift the bridge, carry it to the second hole and turn the arrow |
+| 5 | everything | the bridge, then up to his ceiling: yours ends in line with its Activator; launched, he flies over the Gummy and breaks the wall |
+
+**Rules these rooms taught:**
+- Anything a brother may stand on or stop at changes the distance. In rooms with a launch, every placement that keeps the first distance was tried (`unica_glaciar`).
+- **How far one really jumps:** 3 tiles walking and 4 running is what a player does; it is NOT the limit. Walking off the edge keeps both jumps, so a LATE double jump (fall a little, jump, jump again
+  as late as possible) crosses 6.9 tiles at the same height at 60 FPS, 7.1 at 240, and about 0.45 more for every tile the landing is lower (9.5 from six tiles up). A crevasse that must not be
+  jumped: 8 tiles, and nothing high to run off before it. A step on the near side lets out whoever falls in (`grieta_glaciar`, `atajo_glaciar`).
+- Better than a longer gap: make the shortcut useless. In Glacier 5 one can still fly to the far side, but the brother that was not dropped cannot reach the wall.
+- `level_solve` counts a goal column as reached from 0.9 tiles away: next to a crevasse, aim two columns past its edge.
+- Ice has almost no friction: floors and platforms where blocks are pushed are snow and planks.
+
+**Way in:** the OLD CABLE CAR inside the cave of the extra life of `el_teleferico` (5-2): you get to the cave from the other cabin, when it is at the bottom, or by dropping close to
+the cliff; the cabin goes down to the secret exit and never stops, so nobody is trapped (`cabina_vieja`). The important sign `tut.oldcabin` (`solo`), on top of the cliff, shows it. Only solid
+rock was emptied and one block added (73,18); the cabin and the sign are LAST in `entities` (`vida_teleferico`). `level_solve` cannot ride cable cars. The second level opens by finishing the first.
+
 ## Tests
 
 `tools/tests/run.sh puzzle_rules` (rules, reset, button, pause, the solutions of the test levels and of the fourteen rooms of the
-Fortress, the six of the Meadow, the eight of the Coast and the eight of the Jungle: `prensa_1..7`, `linea_1..7`, `corral_1..3`, `paseo_1..3`, `muelle_1..4`, `rumbo_1..4`, `ruinas_1..4`, `safari_1..4`, each in a new level, and `seguido_prensa`, `seguido_linea`, `seguido_corral`, `seguido_paseo`, `seguido_muelle`, `seguido_rumbo`, `seguido_ruinas`, `seguido_safari`: all in order in the same
-level, as a person plays them; `enlaces`: nothing obeys a source of another room; ways round: `atajo_prensa`, `atajo_prensa_7`, `mano_prensa_7`, `unica_prensa_7` (every placement of the pieces of Press 7, launched: only those that use all of them open it), `techo_entero`, `peso_muelle`, `peldano_ruinas`, `cruce_ruinas`; crouched under the gate: `agachado_muelle`; out of the water: `orilla_muelle`; the tree house, the hut and the ledge: `casita`, `cabana`, `repisa`, `repisa_sale`; the Jungle's objects: `golpea`, `lanzador`, `reja`; the corner block: `esq_giros`, `esq_pared`, `esq_corro`, `esq_mover`, `esq_espera`, `esq_dos`; the Fortress's new rooms: `margen_linea` (spare time of the spikes), `reintento_linea` (again without the reset), `tunel_linea` and `hueco_linea` (no way round); doing things too early or too late: `directo_*`,
-`alreves_safari`, `lento_prensa`, `lento_linea`, `lento_paseo`, `lento_costa`, `lento_jungla`). The whole suite takes minutes: in five parts at once, `run.sh batch "puzzle_rules PART=1/5" … "puzzle_rules PART=5/5"` · `editor_open ROOMS=1` · the `level_solve` lines of `tools/tests/battery.txt` (whole levels and room by room) ·
-`story_flow` `secreto_puzle` and `piezas_premio` (the Fortress; `tiempos`: the forgotten times and ghosts, alone with `ONLY=tiempos`; the Meadow's end in `_1`, the Coast's in `_2`, the Jungle's in `_3`; alone: `ONLY=secreto_puzle ISLA=pradera`) · `collection` `piezas_puzle`.
+Fortress, the six of the Meadow, the eight of the Coast, the eight of the Jungle and the ten of the Mountains: `prensa_1..7`, `linea_1..7`, `corral_1..3`, `paseo_1..3`, `muelle_1..4`, `rumbo_1..4`, `ruinas_1..4`, `safari_1..4`, `glaciar_1..5`, `expedicion_1..5`, each in a new level, and `seguido_prensa`, `seguido_linea`, `seguido_corral`, `seguido_paseo`, `seguido_muelle`, `seguido_rumbo`, `seguido_ruinas`, `seguido_safari`, `seguido_glaciar`, `seguido_expedicion`: all in order in the same
+level, as a person plays them; `enlaces`: nothing obeys a source of another room; ways round: `atajo_prensa`, `atajo_prensa_7`, `mano_prensa_7`, `unica_prensa_7` (every placement of the pieces of Press 7, launched: only those that use all of them open it), `techo_entero`, `peso_muelle`, `peldano_ruinas`, `cruce_ruinas`; crouched under the gate: `agachado_muelle`; out of the water: `orilla_muelle`; the tree house, the hut and the ledge: `casita`, `cabana`, `repisa`, `repisa_sale`; the Jungle's objects: `golpea`, `lanzador`, `reja`; the corner block: `esq_giros`, `esq_pared`, `esq_corro`, `esq_mover`, `esq_espera`, `esq_dos`; the twins: `gemelo_mueve`, `gemelo_solo`, `gemelo_espera`, `gemelo_viudo`, `gemelo_encima`, `gemelo_lanza`, `gemelo_reinicia`; the Mountains: `unica_glaciar`, `grieta_glaciar`, `atajo_glaciar` (the late double jump at 20, 60, 144 and 240 FPS), `prisa_expedicion` (room 4 without the arrows: too late), `cabina_vieja`, `vida_teleferico`; the Fortress's new rooms: `margen_linea` (spare time of the spikes), `reintento_linea` (again without the reset), `tunel_linea` and `hueco_linea` (no way round); doing things too early or too late: `directo_*`,
+`alreves_safari`, `lento_prensa`, `lento_linea`, `lento_paseo`, `lento_costa`, `lento_jungla`, `lento_glaciar`, `lento_expedicion`). The whole suite takes minutes: in five parts at once, `run.sh batch "puzzle_rules PART=1/5" … "puzzle_rules PART=5/5"` · `editor_open ROOMS=1` · the `level_solve` lines of `tools/tests/battery.txt` (whole levels and room by room) ·
+`story_flow` `secreto_puzle` and `piezas_premio` (the Fortress; `tiempos`: the forgotten times and ghosts, alone with `ONLY=tiempos`; the Meadow's end in `_1`, the Coast's in `_2`, the Jungle's in `_3`, the Mountains' in `_5`; alone: `ONLY=secreto_puzle ISLA=pradera`) · `collection` `piezas_puzle`.
 
 ## Decisions and history
 
@@ -387,3 +442,10 @@ level, as a person plays them; `enlaces`: nothing obeys a source of another room
   Crushers explode when they break a wall. And "there are other, easier ways": hit once to open the floor, lower the horizontal Crusher through the hole by hand
   and hit again. They asked for a penalty or for the other ways to be IMPOSSIBLE, without making the right one too obvious. In 0.6.72 the sign says that each
   Crusher breaks only one wall, and a plate that works once replaces the Activator. Played by the user the same day: "all good".
+- **The Mountains (the user, 2026-12-25): design approved with the ten rooms drawn.** Three ways were offered; twins in BOTH levels won over "twins only in the Crusher level". The rooms were
+  solved first in a throwaway copy with the real player and searched exhaustively by a small program: without its idea there is no way out in 9 of the 10 (Glacier 5 has two much longer ones).
+- **Two shortcuts found by the independent review, before the release:** Glacier 2 and 5 could be crossed without the brother with a late double jump from the top of yours (and 2 even from the
+  floor on screens above 75 Hz), because the search used "4 tiles running". Fixed: in 2, a rock hangs down to three tiles from the floor before the crevasse, which is now 8 wide, and the two start level;
+  in 5, a rock on the brother's right. The eight older puzzle levels have no gap used as a barrier.
+- **To be judged by the user (0.6.73):** whether it is clear who is whose brother, Glacier 4 and 5 (a good challenge or too many steps), whether the old cable car is too hidden, the
+  looks, and the shiver (`twinStuck`, not listened to).
