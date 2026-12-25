@@ -197,7 +197,7 @@ enemies and no stars; `modes` is empty (not offered online). Drawings of the new
 | 4 | one opens the way for the other | pound the first one down in line with the exit; push the second one under the cracked ceiling and launch it up; upstairs is the Activator of the first |
 | 5 | one Activator, two Crushers | push the upper one over its cracked floor; the first hit opens the hole and carries the lower one to the end; go down, pound it in line with the exit, hit again |
 | 6 | it only knows how to fall | push the corner block off the platform until it hangs under the Crusher, pound it down three rows, launch: it falls, turns and breaks the wall |
-| 7 | the whole road | the lower Crusher under the crack, the lower corner under it too in another column, the upper corner over that column and bumped up one row; one hit launches both |
+| 7 | the whole road | the lower Crusher under the crack, the lower corner under it too in another column, the upper corner over that column and bumped up one row; the plate on the ledge launches both, and it works only ONCE (`latch`): a failed launch means the reset |
 
 **Línea de Montaje / Assembly Line** (`linea_de_montaje`, 204 × 15, par time 7:30), for the trail Gummy (it walks above, the
 player works below):
@@ -225,7 +225,9 @@ wait beside it for something that arrives on its own (a Dispenser was dropped fr
 **Rules rooms 6 and 7 taught** (0.6.71):
 - What a belt carries has to be measured with the box fully at rest before the hit, not only right after the preparation: a pair of spikes had 0.05 s to
   spare (`margen_linea` asks for 0.2 s before and after, at 60 and 20 FPS).
-- A pound needs a jump, so it needs headroom: a platform above a block stops you from pounding it further down.
+- A pound needs a jump, so it needs headroom. A drop-through platform above a block does NOT prevent it: a hop of up to 4 frames pounds from below the platform.
+- **What can be launched twice can be placed by hand in between.** An Activator is a second chance to skip half of the road; where the whole road is the
+  puzzle, launch with a `latch` plate, off the way (Press 7, 0.6.72).
 - An Activator on the way up is hit by accident while climbing: keep it off the route.
 - What turns a Crusher works wherever it can be pushed: look at EVERY open column and row it can reach, not only the ones of the solution. Press 7 opened from
   the left of its lower floor, without the crack or the second Crusher (review before 0.6.71); a wall and a taller pillar close it (`atajo_prensa_7`).
@@ -322,7 +324,7 @@ by hand by the user: only empty cells were used, and the sign goes LAST in `enti
 
 `tools/tests/run.sh puzzle_rules` (rules, reset, button, pause, the solutions of the test levels and of the fourteen rooms of the
 Fortress, the six of the Meadow, the eight of the Coast and the eight of the Jungle: `prensa_1..7`, `linea_1..7`, `corral_1..3`, `paseo_1..3`, `muelle_1..4`, `rumbo_1..4`, `ruinas_1..4`, `safari_1..4`, each in a new level, and `seguido_prensa`, `seguido_linea`, `seguido_corral`, `seguido_paseo`, `seguido_muelle`, `seguido_rumbo`, `seguido_ruinas`, `seguido_safari`: all in order in the same
-level, as a person plays them; `enlaces`: nothing obeys a source of another room; ways round: `atajo_prensa`, `atajo_prensa_7`, `techo_entero`, `peso_muelle`, `peldano_ruinas`, `cruce_ruinas`; crouched under the gate: `agachado_muelle`; out of the water: `orilla_muelle`; the tree house, the hut and the ledge: `casita`, `cabana`, `repisa`, `repisa_sale`; the Jungle's objects: `golpea`, `lanzador`, `reja`; the corner block: `esq_giros`, `esq_pared`, `esq_corro`, `esq_mover`, `esq_espera`, `esq_dos`; the Fortress's new rooms: `margen_linea` (spare time of the spikes), `reintento_linea` (again without the reset), `tunel_linea` and `hueco_linea` (no way round); doing things too early or too late: `directo_*`,
+level, as a person plays them; `enlaces`: nothing obeys a source of another room; ways round: `atajo_prensa`, `atajo_prensa_7`, `mano_prensa_7`, `unica_prensa_7` (every placement of the pieces of Press 7, launched: only those that use all of them open it), `techo_entero`, `peso_muelle`, `peldano_ruinas`, `cruce_ruinas`; crouched under the gate: `agachado_muelle`; out of the water: `orilla_muelle`; the tree house, the hut and the ledge: `casita`, `cabana`, `repisa`, `repisa_sale`; the Jungle's objects: `golpea`, `lanzador`, `reja`; the corner block: `esq_giros`, `esq_pared`, `esq_corro`, `esq_mover`, `esq_espera`, `esq_dos`; the Fortress's new rooms: `margen_linea` (spare time of the spikes), `reintento_linea` (again without the reset), `tunel_linea` and `hueco_linea` (no way round); doing things too early or too late: `directo_*`,
 `alreves_safari`, `lento_prensa`, `lento_linea`, `lento_paseo`, `lento_costa`, `lento_jungla`). The whole suite takes minutes: in five parts at once, `run.sh batch "puzzle_rules PART=1/5" … "puzzle_rules PART=5/5"` · `editor_open ROOMS=1` · the `level_solve` lines of `tools/tests/battery.txt` (whole levels and room by room) ·
 `story_flow` `secreto_puzle` and `piezas_premio` (the Fortress; `tiempos`: the forgotten times and ghosts, alone with `ONLY=tiempos`; the Meadow's end in `_1`, the Coast's in `_2`, the Jungle's in `_3`; alone: `ONLY=secreto_puzle ISLA=pradera`) · `collection` `piezas_puzle`.
 
@@ -381,3 +383,7 @@ level, as a person plays them; `enlaces`: nothing obeys a source of another room
   building the path. New rooms only at the end: nothing already played moves. The user approved the design and forgetting the two best times.
 - **To be judged by the user** (0.6.71, nobody has played it yet): whether Press 7 is a good last room or too many steps, whether it is clear that the box
   waits on the belt, the Gummy marching on the spot, the look of the corner block and its sound (not listened to).
+- **Press 7, played by the user (2026-12-25, 0.6.71):** "I do not understand what I have to do": they understood the horizontal Crusher, not what the other was for, since
+  Crushers explode when they break a wall. And "there are other, easier ways": hit once to open the floor, lower the horizontal Crusher through the hole by hand
+  and hit again. They asked for a penalty or for the other ways to be IMPOSSIBLE, without making the right one too obvious. In 0.6.72 the sign says that each
+  Crusher breaks only one wall, and a plate that works once replaces the Activator. Not played yet.

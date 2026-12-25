@@ -96,7 +96,9 @@ def prensa_abandonada():
     P.crack(w, 11, 3, 1)
     # 7 ─ el camino entero: el de abajo abre el agujero; el de arriba va, baja por él y vuelve a girar hacia la salida
     w = P.room((30, 10), sign=9)
-    go = P.switch(4, 9)
+    # (una PLACA que solo funciona una vez y no un Activador: con dos golpes se abría la grieta y el de arriba se bajaba a mano por el agujero,
+    # sin la esquina de abajo — el usuario, 2026-12-25 —. En su repisa, fuera del camino: no se pisa sin querer)
+    P.rect(1, 8, 3, 8, SOLID); go = P.plate(1, 7, 'latch')
     P.rect(1, 2, 4, 2, SOLID); P.rect(1, 4, 4, 4, SOLID)
     P.driven(go, 'crusher', 3, 3, dir='right')
     P.rect(12, 7, w - 1, 7, SOLID); P.dig(20, 7, 22, 7); P.crack(20, 7, 1, 3)

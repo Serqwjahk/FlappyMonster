@@ -1715,6 +1715,12 @@ local function poundTo(level, es, cr, row)
     return cr.cr == row
 end
 
+-- La placa de un solo uso de la sala 7 de la Prensa: a su repisa, saltando desde la plataforma, y hasta ella andando
+local function pressOnce(level, es, o)
+    if not route(level, es, o, { { 5, 11 }, { 6, 9 }, { 3, 7 } }) then return false end
+    stub.state.left = true; step(level, es, 0.5); clearInput(); step(level, es, 1)      -- (el viaje entero son 2,8 s)
+    return level:sourceOn(o + 1, 7)
+end
 -- LA PRENSA ABANDONADA: `o` = lo que se suma a las columnas de la sala; `sw` = sus Activadores tal cual (de pie en…)
 local PRENSA = {
     { o = 0, w = 22, sw = { { 5, 9 } }, solve = function(level, es, o, S)
@@ -1774,7 +1780,7 @@ local PRENSA = {
         S.must(poundTo(level, es, c, tonumber(how) or 10), 'bajarla')
         S.must(bump(level, es, o + 4, 11), 'el Activador')
     end },
-    { o = 144, w = 30, sw = { { 4, 11 } }, good = { 'a la 22' }, bad = { 'en la misma columna', 'sin subirla' }, solve = function(level, es, o, S, how)
+    { o = 144, w = 30, sw = {}, plate = true, good = { 'a la 22' }, bad = { 'en la misma columna', 'sin subirla' }, solve = function(level, es, o, S, how)
         local c1, c2, k2 = placed(es, 'corner', o + 15, 4), placed(es, 'corner', o + 16, 9), placed(es, 'crusher', o + 11, 11)
         S.must(pushTo(level, es, k2, o + 10, 11, o + (how == 'a la 22' and 22 or how == 'en la misma columna' and 21 or 20)), 'el de abajo, bajo la grieta')
         S.route(level, es, o, { { 15, 11 }, { 15, 9 } }, 'a la plataforma de abajo')
@@ -1782,7 +1788,7 @@ local PRENSA = {
         S.route(level, es, o, { { 5, 11 }, { 6, 9 }, { 8, 9, true }, { 10, 7 }, { 12, 6 }, { 14, 4 } }, 'subir')
         S.must(pushTo(level, es, c1, o + 14, 4, o + 21), 'la esquina de arriba')
         if how ~= 'sin subirla' then S.must(bump(level, es, o + 21, 6) and c1.cr == 3, 'subirla una') end
-        S.must(bump(level, es, o + 4, 11), 'el Activador')
+        S.must(pressOnce(level, es, o), 'la placa de la repisa')
     end },
 }
 -- (la salida es una puerta o un muro agrietado, que no es un cuerpo: su estado)
@@ -1821,6 +1827,7 @@ case('directo_prensa', function()
             local level, es = testLevel('prensa_abandonada')
             put(level, es, room.o + 3, 11)
             for _, sw in ipairs(room.sw) do bump(level, es, room.o + sw[1], sw[2]) end
+            if room.plate then pressOnce(level, es, room.o) end
             step(level, es, 2.5)
             return level, es, not exitOpen(level, es, room)
         end
@@ -3024,23 +3031,54 @@ case('atajo_prensa_7', function()
         S.must(pushTo(level, es, c1, o + 17, 4, o + 11), 'la de arriba, a la 11')
         S.route(level, es, o, { { 5, 11 }, { 6, 9 }, { 8, 9, true }, { 10, 7 } }, 'debajo de ella')
         S.must(bump(level, es, o + 11, 7) and c1.cr == 3, 'subirla una')
-        S.must(bump(level, es, o + 4, 11), 'el Activador'); step(level, es, 3)
+        S.must(pressOnce(level, es, o), 'la placa'); step(level, es, 3)
         local open = exitOpen(level, es, { o = o, w = w })
         check('atajo_prensa_7', not S.why and not open and c2.cc == o + 14 and c2.cr == 9 and crack.state == 'intact',
             ('a %d FPS: falla: %s; la de abajo se queda en %s; la grieta, %s; salida %s'):format(1 / dt + 0.5, tostring(S.why or 'nada'), where(c2), crack.state, open and 'ABIERTA' or 'cerrada'))
     end slow = nil
-    local bad = {}
-    for c = 9, 11 do for r = 8, 11 do
-        local level, es = testLevel('prensa_abandonada'); put(level, es, o + 3, 11)
-        local c1, c2 = placed(es, 'corner', o + 15, 4), placed(es, 'corner', o + 16, 9)
-        for _, q in ipairs({ { c1, c, 3 }, { c2, c, r } }) do
-            local e = q[1]; e.cc, e.cr = o + q[2], q[3]; e.x, e.y = (e.cc - 0.5) * T, (e.cr - 0.5) * T
+end)
+-- Con el Aplastador de arriba bajado A MANO por el agujero (el usuario, 2026-12-25: «hay otras maneras más fáciles»): un golpe abría la grieta, a
+-- saltitos y ground pounds se bajaba hasta la fila de la salida, y otro golpe la rompía sin la esquina de abajo. La placa solo funciona una vez
+case('mano_prensa_7', function()
+    local o, w = 144, 30
+    local level, es = testLevel('prensa_abandonada'); local S = steps(); put(level, es, o + 3, 11)
+    local k1, k2, c1 = placed(es, 'crusher', o + 3, 3), placed(es, 'crusher', o + 11, 11), placed(es, 'corner', o + 15, 4)
+    S.must(pushTo(level, es, k2, o + 10, 11, o + 20), 'el de abajo, bajo la grieta')
+    S.must(pushTo(level, es, c1, o + 14, 4, o + 19) and bump(level, es, o + 19, 6) and c1.cr == 3, 'la esquina de arriba')
+    S.must(pressOnce(level, es, o), 'la placa'); step(level, es, 3)
+    S.must(not k2.alive and k1.cc == o + 19 and k1.cr == 6, 'la grieta abierta y el otro junto al agujero')
+    S.must(pushTo(level, es, k1, o + 18, 6, o + 20), 'empujarlo sobre él')
+    for _ = 1, 3 do                                                              -- (un saltito: sin llegar a la plataforma de encima)
+        put(level, es, k1.cc, k1.cr - 1)
+        stub.state.jump, stub.state.jump_pressed = true, true; step(level, es, DT); clearInput(); step(level, es, DT)
+        stub.state.crouch_pressed = true; step(level, es, 0.9); clearInput()
+    end
+    S.must(k1.cr == 9, 'bajarlo a mano a la fila de la salida')
+    local again = pressOnce(level, es, o); step(level, es, 3)
+    check('mano_prensa_7', S.ok and again and k1.state == 'rest' and k1.cr == 9 and not exitOpen(level, es, { o = o, w = w }),
+        ('falla: %s; al volver a pisarla, el Aplastador %s; salida %s'):format(tostring(S.why or 'nada'), where(k1), exitOpen(level, es, { o = o, w = w }) and 'ABIERTA' or 'cerrada'))
+    Rooms.reset(level, level.rooms[7], es, level.players); step(level, es, 0.5)
+    local ok, what = solveIt(level, es, PRENSA[7])
+    check('mano_prensa_7', ok, 'tras restaurar la sala, la placa vuelve a valer: ' .. what)
+end)
+-- TODAS las maneras de colocar las piezas, puestas a mano y lanzadas: la esquina de arriba en la fila del Aplastador (en cualquier columna), la de
+-- abajo en su columna (en cualquier fila) y el de abajo en cada casilla de la grieta o lejos. Solo valen las que lo usan todo
+case('unica_prensa_7', function()
+    local o, w = 144, 30
+    local level, es = testLevel('prensa_abandonada'); put(level, es, o + 3, 11); step(level, es, 0.3)
+    local good, bad, n = 0, {}, 0
+    local function move(e, c, r) e.cc, e.cr = o + c, r; e.x, e.y = (e.cc - 0.5) * T, (r - 0.5) * T end
+    for c = 5, 29 do for r = 8, 11 do for _, k in ipairs({ 15, 20, 21, 22 }) do
+        if not (k == c and r == 11) and level:getDef(o + c, r).collision ~= 'solid' then
+            Rooms.reset(level, level.rooms[7], es, level.players); step(level, es, 2 * DT)
+            move(placed(es, 'corner', o + 15, 4), c, 3); move(placed(es, 'corner', o + 16, 9), c, r); move(placed(es, 'crusher', o + 11, 11), k, 11)
+            step(level, es, 2 * DT); level:setSource(o + 1, 7, true); step(level, es, 3.2)
+            local open, all = exitOpen(level, es, { o = o, w = w }), c >= 20 and c <= 22 and r == 9 and k >= 20 and k ~= c
+            n = n + 1
+            if open and all then good = good + 1 elseif open or all then bad[#bad + 1] = ('%d,%d,%d %s'):format(c, r, k, open and 'ABRE' or 'no abre') end
         end
-        if c == 11 and r == 11 then local k2 = placed(es, 'crusher', o + 11, 11); k2.cc = o + 16; k2.x = (k2.cc - 0.5) * T end
-        bump(level, es, o + 4, 11); step(level, es, 3)
-        if exitOpen(level, es, { o = o, w = w }) then bad[#bad + 1] = c .. ',' .. r end
-    end end
-    check('atajo_prensa_7', #bad == 0, 'la de abajo, puesta en cualquier casilla de la izquierda: la salida se abre desde ' .. (#bad == 0 and 'ninguna' or table.concat(bad, ' ')))
+    end end end
+    check('unica_prensa_7', good == 6 and #bad == 0, ('%d colocaciones: abren las %d que lo usan todo; fuera de su sitio: %s'):format(n, good, #bad == 0 and 'ninguna' or table.concat(bad, ' · ')))
 end)
 case('esq_giros', function()
     -- { hacia dónde sale, forma, dónde acaba }: por las dos bocas de cada forma

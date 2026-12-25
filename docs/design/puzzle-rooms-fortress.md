@@ -55,9 +55,9 @@ platform and one more tile, so that it hangs under the Crusher; pound it down th
 11 #R.............#.......X
 12 ########################
 ```
-**Room 7, the whole road.** One `A` launches both Crushers. The one below opens the cracked floor; the one above goes right, down through the hole and
+**Room 7, the whole road.** The plate `p`, which works only once, launches both Crushers. The one below opens the cracked floor; the one above goes right, down through the hole and
 right again to the exit. Push the lower Crusher under the crack; push the lower corner under the crack too, but in another column; push the upper corner
-over that same column and bump it up one row, in line with the upper Crusher. Then one hit.
+over that same column and bump it up one row, in line with the upper Crusher. Then step on the plate.
 ```
  1 ##############################
  2 ####.........................#
@@ -65,9 +65,9 @@ over that same column and bump it up one row, in line with the upper Crusher. Th
  4 ####..........┐..............#
  5 #...........===========......#
  6 #............................#
- 7 #..........########XXX########
- 8 #.......===.#................#
- 9 #..A........#..└.............X
+ 7 #p.........########XXX########
+ 8 ###.....===.#................#
+ 9 #...........#..└.............X
 10 #....===.....=========...#...X
 11 #R........^..............#...X
 12 ##############################
@@ -156,6 +156,10 @@ after another.
 there and left along row 9 or 10, with the cracked floor whole and the lower Crusher untouched. Now a wall two rows high closes that side (column 13), the
 pillar by the exit is two rows high and the lower corner starts one column to the right. Random players and `level_solve` had not found it: neither pushes a
 corner on purpose (`atajo_prensa_7`).
+
+**Changed after the user played it (0.6.72):** the launch of Press 7 was an Activator. Hitting it once to open the floor, lowering the upper Crusher through the
+hole by hand and hitting it again solved the room without the lower corner. Now it is a plate that works once (`mano_prensa_7`), and of 380 placements of the
+pieces only the 6 that use all four open the exit (`unica_prensa_7`). The sign says what the user had missed: each Crusher breaks only one wall.
 
 **Changed while building:** the first spikes of Line 6 are one column to the left (column 14). With the box fully at rest before the hit, as a calm player
 leaves it, they came back out only 0.05 s after the Gummy had passed.
