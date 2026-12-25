@@ -3,7 +3,8 @@
 # LOS PUZLES de la Colección (docs/gameplay/puzzle-rooms.md): cada isla con dos niveles de puzles da dos PIEZAS (una por
 # nivel) que juntas forman un DIBUJO.
 #   assets/images/story/puzzles/<mundo>.png          el dibujo entero, 64x48 (la Fortaleza: el Aplastador y el Gummy del
-#                                                    camino, lado a lado en una cinta: cada pieza enseña a uno)
+#                                                    camino, lado a lado en una cinta; la Pradera: los dos, a la sombra de un
+#                                                    roble: cada pieza enseña a uno)
 #   assets/images/story/puzzles/piece_1.png, piece_2.png   la FORMA de cada pieza, en blanco sobre el lienzo del dibujo
 #                                                    (el juego recorta el dibujo con ella y la tiñe de oscuro si falta);
 #                                                    las comparten todas las islas
@@ -21,6 +22,7 @@ ICO = os.path.join(ROOT, 'assets', 'images', 'story', 'collectibles')
 PREV_DIR = os.path.expanduser('~/FlappyMonster_pruebas/puzles_coleccion')
 W, H = 64, 48
 CUT = 32                    # la columna del corte
+OAK = 'oak_tree.png'
 KNOB = (36, 12, 4.6)        # el pezón de la pieza 1: centro x, centro y, radio (arriba: abajo están los personajes)
 
 
@@ -48,6 +50,32 @@ def fortress():
     for x in range(0, W, 16):
         im.alpha_composite(cell('conveyor/flat-Sheet.png', 0, row=1), (x, 32))
     # los dos, con los pies en la goma
+    im.alpha_composite(cell('crusher/crusher-Sheet.png', 0), (8, 16))
+    im.alpha_composite(cell('trailgummy/trailgummy-Sheet.png', 1), (40, 16))
+    return im
+
+
+def meadow():
+    im = Image.new('RGBA', (W, H), rgb('#8fd3f4'))
+    d = ImageDraw.Draw(im)
+    d.rectangle((0, 18, W, 32), fill=rgb('#b8e6f8'))
+    # dos nubes y las lomas del fondo, a escalones
+    for x, y in ((3, 5), (48, 9)):
+        d.rectangle((x, y + 2, x + 12, y + 4), fill=rgb('#ffffff'))
+        d.rectangle((x + 3, y, x + 8, y + 2), fill=rgb('#ffffff'))
+    for x0, x1, y in ((0, 13, 25), (0, 9, 23), (45, 64, 26), (50, 64, 23), (54, 64, 21)):
+        d.rectangle((x0, y, x1, 32), fill=rgb('#86cf78'))
+    # el roble de siempre, en medio, con su sombra en la hierba
+    oak = Image.open(os.path.join(ROOT, 'assets', 'images', 'world', 'decorations', 'meadow', OAK)).convert('RGBA')
+    oak = oak.crop(oak.getbbox())
+    im.alpha_composite(oak, ((W - oak.width) // 2, max(0, 33 - oak.height)), (0, max(0, oak.height - 33)))
+    d.rectangle((0, 32, W, 47), fill=rgb('#8a5a34'))
+    d.rectangle((0, 32, W, 36), fill=rgb('#5cc060'))
+    d.line((0, 32, W, 32), fill=rgb('#a4e87c'))
+    d.rectangle((14, 34, 49, 35), fill=rgb('#3f9c50'))
+    for x in range(0, W, 8):                                  # (la hierba cuelga a dientes; piedrecitas en la tierra)
+        d.rectangle((x, 37, x + 3, 38), fill=rgb('#3f9c50'))
+        d.point((x + 5, 42 + (x // 8) % 3), fill=rgb('#6b4226'))
     im.alpha_composite(cell('crusher/crusher-Sheet.png', 0), (8, 16))
     im.alpha_composite(cell('trailgummy/trailgummy-Sheet.png', 1), (40, 16))
     return im
@@ -95,31 +123,41 @@ ICON_2 = [
     "ddddddddddddddd",
 ]
 GOLD = palette(({'a': rgb('#ffdc78'), 'A': rgb('#f0b440'), 'd': rgb('#b87828')}, rgb('#5a3418')))
+BLUE = palette(({'a': rgb('#b8ecff'), 'A': rgb('#58b4ec'), 'd': rgb('#2c74b8')}, rgb('#163a64')))
+ROSE = palette(({'a': rgb('#ffc4cc'), 'A': rgb('#f07c90'), 'd': rgb('#b8445c')}, rgb('#5a1a30')))
 GREEN = palette(({'a': rgb('#b4ec90'), 'A': rgb('#5cc060'), 'd': rgb('#2f8a4c')}, rgb('#174a34')))
 
 
+PICS = {'pradera': (meadow, BLUE, ROSE), 'fortaleza': (fortress, GOLD, GREEN)}       # isla → su dibujo y el color de sus dos piezas
+
+
 def main():
-    pic, (p1, p2) = fortress(), shapes()
-    ico = {'pieza_fortaleza_1': outline(*from_map(ICON_1, GOLD)), 'pieza_fortaleza_2': outline(*from_map(ICON_2, GREEN))}
+    p1, p2 = shapes()
     os.makedirs(PREV_DIR, exist_ok=True)
-    pv = Image.new('RGBA', (1000, 560), (46, 52, 78, 255))
-    pv.alpha_composite(up(pic, 8), (20, 20))
-    for i, m in enumerate((p1, p2)):
-        cut = Image.new('RGBA', (W, H), (0, 0, 0, 0))
-        cut.paste(pic, (0, 0), m)
-        pv.alpha_composite(up(cut, 3), (560 + i * 215, 20))
-    for i, im in enumerate(ico.values()):
-        pv.alpha_composite(up(im, 10), (560 + i * 200, 220))
+    pv = Image.new('RGBA', (1000, 430 * len(PICS)), (46, 52, 78, 255))
+    done = {}
+    for r, (world, (draw, c1, c2)) in enumerate(PICS.items()):
+        pic, y0 = draw(), 430 * r
+        ico = {'pieza_%s_1' % world: outline(*from_map(ICON_1, c1)), 'pieza_%s_2' % world: outline(*from_map(ICON_2, c2))}
+        done[world] = (pic, ico)
+        pv.alpha_composite(up(pic, 8), (20, y0 + 20))
+        for i, m in enumerate((p1, p2)):
+            cut = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+            cut.paste(pic, (0, 0), m)
+            pv.alpha_composite(up(cut, 3), (560 + i * 215, y0 + 20))
+        for i, im in enumerate(ico.values()):
+            pv.alpha_composite(up(im, 10), (560 + i * 200, y0 + 220))
     pv.save(os.path.join(PREV_DIR, 'vista_previa.png'))
     if '--apply' not in sys.argv:
         return
     os.makedirs(PUZ, exist_ok=True)
-    pic.save(os.path.join(PUZ, 'fortaleza.png'))
     p1.save(os.path.join(PUZ, 'piece_1.png'))
     p2.save(os.path.join(PUZ, 'piece_2.png'))
-    for name, im in ico.items():
-        assert im.size == (17, 13), (name, im.size)
-        im.save(os.path.join(ICO, name + '.png'))
+    for world, (pic, ico) in done.items():
+        pic.save(os.path.join(PUZ, world + '.png'))
+        for name, im in ico.items():
+            assert im.size == (17, 13), (name, im.size)
+            im.save(os.path.join(ICO, name + '.png'))
 
 
 if __name__ == '__main__':

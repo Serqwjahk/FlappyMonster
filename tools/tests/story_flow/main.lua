@@ -16,8 +16,8 @@
 --     récord del nivel y una vida extra ya cogida solo da puntos;
 --  7. borrar la partida (dos pulsaciones) la deja vacía;
 --  8. capturas del mapa y de las partidas a 1280, 960 y 1600 de ancho: <save>/story_*.png
---  9. los secretos de PUZLE de la Fortaleza (`secreto_puzle`): la Cantera por su salida secreta abre el primero, y ese el segundo
---   tools/tests/run.sh story_flow       (ONLY=secreto_puzle: solo eso, en ~20 s)
+--  9. los secretos de PUZLE (`secreto_puzle` la Fortaleza, `secreto_puzle_1` la Pradera): un nivel, por su salida secreta, abre el primero, y ese el segundo
+--   tools/tests/run.sh story_flow       (ONLY=secreto_puzle: solo eso, ~20 s por isla; ISLA=pradera: solo esa)
 io.stdout:setvbuf('no')
 love.filesystem.setSymlinksEnabled(true)
 love.filesystem.load('game_main.lua')()
@@ -1454,11 +1454,20 @@ function love.update(dt)
         Run.data.collect.astilla_reina, Run.data.collect.astilla_escorpion, Run.data.collect.astilla_tifon = nil, nil, nil
         Run.save()
         go('pz0')
-    -- LOS SECRETOS DE PUZLE de la Fortaleza (docs/gameplay/puzzle-rooms.md): la salida secreta de la Cantera Dinamita abre La Prensa
-    -- Abandonada y nada más; al terminarla se abre Línea de Montaje; al terminar esa, nada
+    -- LOS SECRETOS DE PUZLE de cada isla (docs/gameplay/puzzle-rooms.md): la salida secreta de un nivel (`from`) abre el primero (A) y
+    -- nada más; al terminarlo se abre el segundo (B); al terminar ese, nada. Una isla más = una fila en PZSETS
     elseif step == 'pz0' and t - T > 0.3 then
-        PZ = { keep = { Run.data.done, Run.data.found, Run.data.collect }, A = 'prensa_abandonada', B = 'linea_de_montaje' }
-        for i = 1, Worlds.count() do if Worlds.get(i).id == 'fortaleza' then PZ.w = i end end
+        PZSETS = PZSETS or {
+            { id = 'fortaleza', check = '', from = 'cantera_dinamita', A = 'prensa_abandonada', B = 'linea_de_montaje',
+              done = { 'fabrica_morteros', 'cantera_dinamita' }, also = { taller_trampas = 'tejados_del_tifon' } },
+            { id = 'pradera', check = '_1', from = 'bosque_interruptores', A = 'corral_aplastador', B = 'paseo_gummy',
+              done = { 'valle_soleado', 'pradera_explosiva', 'bosque_interruptores' }, also = {} } }
+        for i = #PZSETS, 1, -1 do if (os.getenv('ISLA') or PZSETS[i].id) ~= PZSETS[i].id then table.remove(PZSETS, i) end end
+        PZN = PZN or 1
+        PZ = { keep = PZ and PZ.keep or { Run.data.done, Run.data.found, Run.data.collect } }
+        for k, v in pairs(PZSETS[PZN]) do PZ[k] = v end
+        PZ.P1, PZ.P2 = 'pieza_' .. PZ.id .. '_1', 'pieza_' .. PZ.id .. '_2'
+        for i = 1, Worlds.count() do if Worlds.get(i).id == PZ.id then PZ.w = i end end
         function PZ.node(id) for k = 1, 14 do local n = mapNode(PZ.w, k); if n and n.id == id then return k end end end
         function PZ.states() return Run.secretState(PZ.A) .. '/' .. Run.secretState(PZ.B) end
         -- (los nodos que se abren a la vista al volver al mapa)
@@ -1472,23 +1481,23 @@ function love.update(dt)
         local d = Run.data
         d.done, d.found, d.collect = {}, {}, {}
         for w = 1, PZ.w - 1 do for _, n in ipairs(Worlds.nodes(w)) do d.done[n.id] = true end end
-        d.done.fabrica_morteros, d.done.cantera_dinamita = true, true
+        for _, id in ipairs(PZ.done) do d.done[id] = true end
         Run.save()
         PZ.s0 = PZ.states()
-        PZ.exits = Worlds.secretExitOf('taller_trampas').level == 'tejados_del_tifon' and Worlds.secretExitOf('cantera_dinamita') ~= nil
-            and Worlds.secretExitOf('cantera_dinamita').level == PZ.A
+        PZ.exits = Worlds.secretExitOf(PZ.from) ~= nil and Worlds.secretExitOf(PZ.from).level == PZ.A
+        for from, to in pairs(PZ.also) do PZ.exits = PZ.exits and Worlds.secretExitOf(from).level == to end
         PZ.offline = true
         for _, id in ipairs({ PZ.A, PZ.B }) do
             local lv = require('src/world/level/Level').fromData(require('libs/json').decode(love.filesystem.read(Worlds.path(id))))
             if #require('src/world/level/LevelCatalog').info(lv, Worlds.path(id)).modeList > 0 then PZ.offline = false end
         end
         if not (PZ.exits and PZ.node(PZ.A) and PZ.node(PZ.B)) then
-            check('secreto_puzle', false, 'los nodos o la salida no existen')
+            check('secreto_puzle' .. PZ.check, false, 'los nodos o la salida no existen')
             go('pzend'); return
         end
-        gStateMachine:change('story_map', { world = PZ.w, node = PZ.node('cantera_dinamita') }); go('pz1')
+        gStateMachine:change('story_map', { world = PZ.w, node = PZ.node(PZ.from) }); go('pz1')
     elseif step == 'pz1' and t - T > 1.0 then
-        shot('map_puzle_0')
+        shot('map_puzle_0' .. PZ.check)
         st:_play(); go('pz2')
     elseif step == 'pz2' and st.level and t - T > 0.8 then
         PZ.tile = toFinish(st, 'secret_exit'); go('pz3')
@@ -1498,26 +1507,26 @@ function love.update(dt)
         PZ.s1b, PZ.c1 = PZ.states(), next(Run.data.collect) == nil
         gStateMachine:change('story_map', { world = PZ.w, node = PZ.node(PZ.A) }); go('pz4')
     elseif step == 'pz4' and t - T > 2.5 then
-        shot('map_puzle_1')
+        shot('map_puzle_1' .. PZ.check)
         PZ.at1 = st.node == PZ.node(PZ.A)
         st:_play(); go('pz5')
     elseif step == 'pz5' and st.level and t - T > 0.8 then
         PZ.l1 = st.levelPath == Worlds.path(PZ.A)
-        shot('puzle_nivel_1'); go('pz5b')
+        shot('puzle_nivel_1' .. PZ.check); go('pz5b')
     elseif step == 'pz5b' and t - T > 0.2 then
-        PZ.n1 = Run.data.collect.pieza_fortaleza_1 == nil
+        PZ.n1 = Run.data.collect[PZ.P1] == nil
         toFinish(st); go('pz6')
     elseif step == 'pz6' and ((st.args and st.args.summary ~= nil) or t - T > 10) then
         PZ.s2, PZ.o2 = PZ.states(), PZ.opened(st.args and st.args.map)
         PZ.got2 = table.concat(st.args.collected or { '-' }, ',')
-        PZ.p2 = Run.data.collect.pieza_fortaleza_1 == true and Save.load(1).collect.pieza_fortaleza_1 == true and Run.data.collect.pieza_fortaleza_2 == nil
+        PZ.p2 = Run.data.collect[PZ.P1] == true and Save.load(1).collect[PZ.P1] == true and Run.data.collect[PZ.P2] == nil
         go('pz6b')
     elseif step == 'pz6b' and t - T > 8 then
-        shot('results_pieza'); go('pz6c')
+        shot('results_pieza' .. PZ.check); go('pz6c')
     elseif step == 'pz6c' and t - T > 0.2 then
         gStateMachine:change('story_map', { world = PZ.w, node = PZ.node(PZ.B) }); go('pz7')
     elseif step == 'pz7' and t - T > 2.5 then
-        shot('map_puzle_2')
+        shot('map_puzle_2' .. PZ.check)
         PZ.at2 = st.node == PZ.node(PZ.B)
         st:_play(); go('pz8')
     elseif step == 'pz8' and st.level and t - T > 0.8 then
@@ -1530,14 +1539,14 @@ function love.update(dt)
         pa.vx, pa.vy = 0, 0
         go('pz8b')
     elseif step == 'pz8b' and t - T > 1.2 then
-        shot('puzle_sala_' .. PZ.room); go('pz8c')
+        shot('puzle_sala_' .. PZ.room .. PZ.check); go('pz8c')
     elseif step == 'pz8c' and t - T > 0.1 then
         PZ.room = PZ.room + 1
         if PZ.room <= #st.level.rooms then go('pz8a'); return end
         toFinish(st); go('pz9')
     elseif step == 'pz9' and ((st.args and st.args.summary ~= nil) or t - T > 10) then
         PZ.s3, PZ.o3 = PZ.states(), PZ.opened(st.args and st.args.map)
-        PZ.got3, PZ.p3 = table.concat(st.args.collected or { '-' }, ','), Save.load(1).collect.pieza_fortaleza_2 == true
+        PZ.got3, PZ.p3 = table.concat(st.args.collected or { '-' }, ','), Save.load(1).collect[PZ.P2] == true
         gStateMachine:change('story_map', { world = PZ.w, node = PZ.node(PZ.A) }); go('pz10')
     elseif step == 'pz10' and t - T > 1.5 then                            -- (otra vez el primero: la pieza no se da ni se anuncia dos veces)
         st:_play(); go('pz11')
@@ -1546,17 +1555,18 @@ function love.update(dt)
     elseif step == 'pz12' and ((st.args and st.args.summary ~= nil) or t - T > 10) then
         PZ.got4 = table.concat(st.args.collected or { '-' }, ',')
         local a, b = require('src/story/Collect').count(Run.data, 'puzzle')
-        check('piezas_premio', PZ.n1 and PZ.got2 == 'pieza_fortaleza_1' and PZ.p2 and PZ.got3 == 'pieza_fortaleza_2' and PZ.p3 and PZ.got4 == '' and a == 2 and b == 2,
+        check('piezas_premio' .. PZ.check, PZ.n1 and PZ.got2 == PZ.P1 and PZ.p2 and PZ.got3 == PZ.P2 and PZ.p3 and PZ.got4 == '' and a == 2 and b == 4,
             ('antes de terminar, sin pieza=%s; el primero da [%s] (guardada=%s), el segundo [%s] (guardada=%s), repetir da [%s]; %d/%d'):format(tostring(PZ.n1), PZ.got2,
              tostring(PZ.p2), PZ.got3, tostring(PZ.p3), PZ.got4, a, b))
-        check('secreto_puzle', PZ.exits and PZ.offline and PZ.s0 == 'locked/locked' and PZ.tile and PZ.s1 == 'open/locked' and PZ.o1 == PZ.A
+        check('secreto_puzle' .. PZ.check, PZ.exits and PZ.offline and PZ.s0 == 'locked/locked' and PZ.tile and PZ.s1 == 'open/locked' and PZ.o1 == PZ.A
             and PZ.s1b == PZ.s1 and PZ.c1 and PZ.at1 and PZ.l1 and PZ.s2 == 'done/open' and PZ.o2 == PZ.B and PZ.at2 and PZ.l2
             and PZ.s3 == 'done/done' and PZ.o3 == '',
-            ('antes %s; por la salida secreta (tile=%s) %s, se abre [%s]; reabierto el juego %s, sin piezas=%s; el primero: nodo=%s nivel=%s → %s, se abre [%s]; el segundo: nodo=%s nivel=%s → %s, se abre [%s]; fuera del modo en línea=%s; Tifón sigue en su taller=%s'):format(
+            ('antes %s; por la salida secreta (tile=%s) %s, se abre [%s]; reabierto el juego %s, sin piezas=%s; el primero: nodo=%s nivel=%s → %s, se abre [%s]; el segundo: nodo=%s nivel=%s → %s, se abre [%s]; fuera del modo en línea=%s; las salidas, cada una a lo suyo=%s'):format(
              PZ.s0, tostring(PZ.tile), PZ.s1, PZ.o1, PZ.s1b, tostring(PZ.c1), tostring(PZ.at1), tostring(PZ.l1), PZ.s2, PZ.o2, tostring(PZ.at2), tostring(PZ.l2),
              PZ.s3, PZ.o3, tostring(PZ.offline), tostring(PZ.exits)))
         go('pzend')
     elseif step == 'pzend' and t - T > 0.3 then
+        if PZN < #PZSETS then PZN = PZN + 1; go('pz0'); return end
         Run.data.done, Run.data.found, Run.data.collect = PZ.keep[1], PZ.keep[2], PZ.keep[3]
         Run.save()
         if os.getenv('ONLY') then go('end'); return end

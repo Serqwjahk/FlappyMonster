@@ -621,6 +621,10 @@ def node_at(path, k, n):
 
 
 SECRETS = [
+    # los dos de PUZLE de la Pradera (2026-12-25): del Bosque de los Interruptores (nodo 3 de 4) a un islote de hierba al sureste; el
+    # segundo, en su otra punta
+    ('corral_aplastador', 'pradera', (3, 4), [(21.4, 41.0)], (22.8, 43.6), (24.4, 44.3, 3.0, 1.8), 'g'),
+    ('paseo_gummy', 'pradera', 'corral_aplastador', [(24.4, 44.9)], (26.2, 44.4), None, 'g'),
     # la GUARIDA del Mega Crabby: una lengua de arena al norte del Arrecife Globo (nodo 4 de 5 de la Costa) hasta su islote
     ('guarida_cangrejo_rey', 'costa', (4, 5), [(44.5, 32.0)], (45.3, 29.9), (45.5, 29.6, 1.9, 1.5), 's'),
     # la GRUTA del Mega Crabby lúgubre: al oeste del Templo del Eco (nodo 4 de 5 de las Cuevas), por el llano

@@ -91,6 +91,7 @@ level_solve EXPECT=no MAXN=20000 START=23,11 GOALCOL=43 -- assets/levels/paseo_g
 level_solve EXPECT=no MAXN=20000 START=45,11 GOALCOL=75 -- assets/levels/paseo_gummy.json
 level_solve DOORS=all -- assets/levels/paseo_gummy.json
 level_solve GOAL=secret_exit BREAK=1 -- assets/levels/cantera_dinamita.json
+level_solve GOAL=secret_exit START=66,9 -- assets/levels/bosque_interruptores.json
 step_rules
 megagloomy_rules
 giantpuffer_rules

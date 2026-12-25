@@ -34,7 +34,10 @@ local Worlds = {}
 
 Worlds.LIST = {
     -- 1 La Pradera: lo básico; luego bombas e interruptores
-    { id = 'pradera',   levels = { 'valle_soleado', 'pradera_explosiva', 'bosque_interruptores' },                           boss = 'reino_gummy', bonus = 'isla_flotante' },
+    { id = 'pradera',   levels = { 'valle_soleado', 'pradera_explosiva', 'bosque_interruptores' },                           boss = 'reino_gummy', bonus = 'isla_flotante',
+      -- (los dos de PUZLE: por la casita del árbol del bosque; el segundo, al terminar el primero)
+      secrets = { { level = 'corral_aplastador', from = 'bosque_interruptores', exit = true },
+                  { level = 'paseo_gummy', from = 'corral_aplastador', after = { 'corral_aplastador' } } } },
     -- 2 La Costa: trampolines y agua; del más suelto al más denso, y el arrecife (bucear) al final
     { id = 'costa',     levels = { 'playa_rebotes', 'jungla_colgante', 'canon_trampolines', 'arrecife_globo' },              boss = 'cala_resaca', bonus = 'cala_de_los_muelles',     -- (Pez Globo Gigante)
       secrets = { { level = 'guarida_cangrejo_rey', from = 'arrecife_globo', exit = true } } },   -- (el Mega Crabby, jefe secreto: por la salida secreta del arrecife)
@@ -160,8 +163,6 @@ Worlds.MEMBERS = {
     rebote_real         = 'costa',        -- (trampolines y cangrejos saltarines; música de la costa)
     coliseo_pinchos     = 'fortaleza',
     mina_inundada       = 'cuevas',       -- (gummies y cangrejos de cueva; el fondo de montaña la mandaba a las Montañas)
-    corral_aplastador   = 'pradera',
-    paseo_gummy         = 'pradera',
     prueba_aplastador   = 'fortaleza',    -- (las salas de puzle del Aplastador: docs/gameplay/puzzle-rooms.md)
     prueba_gummy_camino = 'fortaleza',    -- (las del Gummy del camino)
     EnemyTest           = false,          -- (banco de pruebas de enemigos)

@@ -268,6 +268,16 @@ story.collect.kind.splinter,Astilla del espejo,Mirror Splinter,
 story.collect.kind.trophy,Trofeo,Trophy,
 story.collect.kind.puzzle,Pieza de puzle,Puzzle Piece,
 story.collect.pieces,{n}/{total} piezas,{n}/{total} pieces,La ficha de un dibujo en la pestaña PUZLES
+story.collect.puzzle.pradera,A la sombra del roble,In the Oak's Shade,"El dibujo de la Pradera: el Aplastador y el Gummy del camino, bajo un roble"
+story.collect.puzzle.pradera.desc,"El Aplastador y el Gummy del camino, juntos bajo el roble. Los dos puzles de la Pradera están resueltos.","The Crusher and the trail Gummy, together under the oak. Both Meadow puzzles are solved.",
+story.collect.pieza_pradera_1.name,Pieza del corral,Pen Piece,
+story.collect.pieza_pradera_1.desc,Media escena de la Pradera: sale el Aplastador.,Half of a Meadow scene. The Crusher is in it.,
+story.collect.pieza_pradera_1.how,Resolviste las tres salas de El Corral del Aplastador.,You solved the three rooms of The Crusher's Pen.,
+story.collect.pieza_pradera_1.hint,Alguien se ha hecho una casita en las copas del bosque...,Somebody built a little house in the treetops of the woods...,
+story.collect.pieza_pradera_2.name,Pieza del paseo,Stroll Piece,
+story.collect.pieza_pradera_2.desc,Media escena de la Pradera: sale el Gummy del camino.,Half of a Meadow scene. The trail Gummy is in it.,
+story.collect.pieza_pradera_2.how,Resolviste las tres salas de El Paseo del Gummy.,You solved the three rooms of The Gummy's Stroll.,
+story.collect.pieza_pradera_2.hint,"Más allá del corral, un Gummy sale a pasear...","Past the pen, a Gummy goes for a stroll...",
 story.collect.puzzle.fortaleza,Compañeros de línea,Line Mates,"El dibujo de la Fortaleza: el Aplastador y el Gummy del camino, en la cinta"
 story.collect.puzzle.fortaleza.desc,"El Aplastador y el Gummy del camino, juntos en la cinta. Los dos puzles de la Fortaleza están resueltos.","The Crusher and the trail Gummy, side by side on the belt. Both Fortress puzzles are solved.",
 story.collect.pieza_fortaleza_1.name,Pieza de la prensa,Press Piece,
@@ -1345,6 +1355,7 @@ tut.pickups,"Una vida extra: cógela, que si te quedas sin vidas se acaba la par
 tut.carry,"Junto a una caja pequeña, pulsa {grab} para cogerla y otra vez para lanzarla. Con {crouch} + {grab} la dejas con cuidado.","Next to a small box, press {grab} to pick it up and again to throw it. {crouch} + {grab} puts it down gently.",
 tut.bomb,"¡Una bomba! Tócala y sal corriendo: ¡BUM! Rompe las rocas con grietas. Con {grab} la coges sin encenderla… y si la lanzas, ¡explota donde caiga!",A bomb! Touch it and run: BOOM! It breaks cracked rocks. Press {grab} to pick it up without lighting it… throw it and it blows up where it lands!,Pradera Explosiva (1-2): el cartel junto a la primera bomba
 tut.seals,"Esta puerta tiene TRES cerrojos. Busca sus tres interruptores: uno en las copas, otro dentro del árbol hueco y otro entre las espinas.","This gate has THREE locks. Find their three switches: one in the treetops, one inside the hollow tree and one among the thorns.",Bosque de los Interruptores (1-3): el cartel de la puerta de los tres sellos
+tut.treehouse,Alguien se ha hecho una casita allá arriba. En vez de puerta tiene una cerradura…,Somebody built a little house up there. Instead of a door it has a keyhole…,Bosque de los Interruptores (1-3): el cartel de las copas que enseña la casita del árbol (salida secreta)
 tut.bubbles,¡Burbujas que suben! Métete en ellas y te llevarán hasta arriba… ¡y fuera del agua!,Rising bubbles! Hop in and they'll carry you all the way up… and out of the water!,Playa de los Rebotes (2-1): la poza de la lección de las corrientes de burbujas
 tut.bubbles_down,"¡Ojo con las burbujas oscuras! Te arrastran al fondo. Hacia arriba no hay manera, pero sí puedes escapar por un lado.","Watch out for dark bubbles! They drag you to the bottom. You can't go up through them, but you can slip out sideways.",Jungla Colgante (2-2): el cartel junto a la corriente hacia abajo del cabo
 tut.dig,¡La laguna está seca! La compuerta para llenarla está en la caseta… cerrada con llave. ¿Y la llave? Alguien la enterró en la arena rara. ¡Machácala con un ground pound!,The lagoon has dried up! The sluice that fills it is in the hut… locked. And the key? Someone buried it in the odd-looking sand. Smash it with a ground pound!,"Playa de los Rebotes (2-1): el cartel de la laguna seca, la llave enterrada y la caseta"

@@ -205,23 +205,30 @@ function love.update(dt)
     elseif step == 'puz' and t - T > 0.3 then
         local full = {}
         for _, c in ipairs(Collect.LIST) do if c.kind ~= 'puzzle' then full[c.id] = true end end        -- (una partida de antes, completa)
-        for i = 1, PZ.n do full['pieza_fortaleza_' .. i] = true end
+        local ALL = { 'pieza_pradera_1', 'pieza_pradera_2', 'pieza_fortaleza_1', 'pieza_fortaleza_2' }
+        local WANT = { { 'pradera', 'corral_aplastador', 'paseo_gummy' }, { 'fortaleza', 'prensa_abandonada', 'linea_de_montaje' } }
+        for i = 1, PZ.n do full[ALL[i]] = true end
         Run.data.collect = full
         st:_setTab('items'); st:_setTab('puzzles')
         local have, total = st:countOf('puzzles')
         local h0, t0 = st:countOf('items')
         local pz = Collect.puzzles and Collect.puzzles() or {}
-        local p1 = pz[1] and pz[1].pieces or {}
         local h2, t2 = Collect.count(Run.data, 'puzzle')
-        local good = #st.list == 1 and total == 1 and have == (PZ.n == 2 and 1 or 0) and h0 == t0 and t0 == N and #p1 == 2 and pz[1].world == 'fortaleza'
-            and p1[1].source.level == 'prensa_abandonada' and p1[2].source.level == 'linea_de_montaje' and h2 == PZ.n and t2 == 2
-            and Collect.hasAll(Run.data, 'splinter') and #Collect.onFinish('prensa_abandonada', Run.data) == (PZ.n == 0 and 1 or 0)
-        for _, c in ipairs(p1) do
-            for _, path in ipairs({ c.icon, c.puzzle.image, c.puzzle.shape }) do good = good and love.filesystem.getInfo(path) ~= nil end
+        local good = #st.list == #WANT and total == #WANT and have == math.floor(PZ.n / 2) and h0 == t0 and t0 == N and #pz == #WANT
+            and h2 == PZ.n and t2 == #ALL and Collect.hasAll(Run.data, 'splinter')
+            and #Collect.onFinish('corral_aplastador', Run.data) == (PZ.n < 1 and 1 or 0) and #Collect.onFinish('prensa_abandonada', Run.data) == (PZ.n < 3 and 1 or 0)
+        for k, w in ipairs(WANT) do                                                      -- (en el orden de las islas)
+            local p1 = pz[k] and pz[k].pieces or {}
+            good = good and pz[k].world == w[1] and #p1 == 2 and p1[1].source.level == w[2] and p1[2].source.level == w[3]
+            for _, c in ipairs(p1) do
+                for _, path in ipairs({ c.icon, c.puzzle.image, c.puzzle.shape }) do good = good and love.filesystem.getInfo(path) ~= nil end
+            end
         end
         for _, lg in ipairs(L.LANGUAGES) do
             local k = L.keys(type(lg) == 'table' and (lg.id or lg[1]) or lg)
-            good = good and k['story.collect.tab_puzzles'] and k['story.collect.puzzle.fortaleza'] and k['story.collect.puzzle.fortaleza.desc'] and k['story.results.collected']
+            good = good and k['story.collect.tab_puzzles'] and k['story.results.collected']
+            for _, w in ipairs(WANT) do good = good and k['story.collect.puzzle.' .. w[1]] and k['story.collect.puzzle.' .. w[1] .. '.desc'] end
+            for _, id in ipairs(ALL) do for _, f in ipairs({ '.name', '.desc', '.how', '.hint' }) do good = good and k['story.collect.' .. id .. f] end end
         end
         PZ.ok = PZ.ok and good and true or false
         PZ.info[#PZ.info + 1] = ('%d piezas: %d/%d dibujos, colección %d/%d, bien=%s'):format(PZ.n, have, total, h0, t0, tostring(good and true or false))
@@ -231,7 +238,7 @@ function love.update(dt)
         go('puz3')
     elseif step == 'puz3' and t - T > 0.2 then
         PZ.n = PZ.n + 1
-        if PZ.n <= 2 then go('puz'); return end
+        if PZ.n <= 4 then go('puz'); return end
         resize(960, 720); go('puz4')
     elseif step == 'puz4' and t - T > 0.4 then
         local R, inside, n = st:_tabRects(), true, 0
