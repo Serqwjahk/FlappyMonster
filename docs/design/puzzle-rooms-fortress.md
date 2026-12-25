@@ -1,6 +1,6 @@
 # Puzzle rooms, step 4, island 4: the Fortress gets longer (2026-12-25)
 
-**Status: PROPOSED, waiting for the user's approval.** Part of step 4 of [puzzle-rooms](puzzle-rooms.md); the ladder is in its § 8. The pair before it:
+**Status: APPROVED by the user on 2026-12-25** (plan: [puzzle-rooms-plan-7](puzzle-rooms-plan-7.md)). Part of step 4 of [puzzle-rooms](puzzle-rooms.md); the ladder is in its § 8. The pair before it:
 [the Jungle](puzzle-rooms-jungle.md). What the two levels have today: [the levels of the Fortress](../gameplay/puzzle-rooms.md#the-levels-of-the-fortress).
 
 ## Why and what
