@@ -66,5 +66,5 @@ Run natively, in this session.
 
 ### Task 5: docs and release
 
-- [ ] Pages (`puzzle-rooms`, `traps-and-mechanisms`, `netcode`, `generators`, `sound`, `save-data`, `generator-and-solver`, tests README), `docs_reference`,
+- [x] Pages (`puzzle-rooms`, `traps-and-mechanisms`, `netcode`, `generators`, `sound`, `save-data`, `generator-and-solver`, tests README), `docs_reference`,
       `project_check`, `run.sh all`, one independent review, `version.txt`, push, deploy, hand-off.

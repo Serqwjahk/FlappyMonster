@@ -227,6 +227,8 @@ wait beside it for something that arrives on its own (a Dispenser was dropped fr
   spare (`margen_linea` asks for 0.2 s before and after, at 60 and 20 FPS).
 - A pound needs a jump, so it needs headroom: a platform above a block stops you from pounding it further down.
 - An Activator on the way up is hit by accident while climbing: keep it off the route.
+- What turns a Crusher works wherever it can be pushed: look at EVERY open column and row it can reach, not only the ones of the solution. Press 7 opened from
+  the left of its lower floor, without the crack or the second Crusher (review before 0.6.71); a wall and a taller pillar close it (`atajo_prensa_7`).
 
 **Records:** the best time and the Free Play ghost of the five-room levels are forgotten once (`Save.RETIMED`, [save-data](../architecture/save-data.md)): a
 seven-room run could never beat them. Grade, points, piece and progress stay.
@@ -295,7 +297,7 @@ out of them on the launcher.
 |---|---|---|
 | 1 | it hits too | pound the Crusher down twice, launch it: it hits the Activator you cannot reach |
 | 2 | one launches the other | move the second over the crack and out of the first one's row; one hit does both |
-| 3 | the launcher | bump the Crusher up twice, launch it, stand on the stone face before it hits the far Activator (a second launcher with its own Activator, the user's, 0.6.71) |
+| 3 | the launcher | bump the Crusher up twice, launch it, stand on the stone face before it hits the far Activator (two launchers side by side on one Activator; the user gave the second its own number and link, 0.6.71) |
 | 4 | everything | the first Crusher under the cracked ceiling, the second bumped up twice; one hit opens the ceiling and fires the launcher |
 
 **El Safari del Gummy / The Gummy's Safari** (`safari_gummy`, 127 × 13, par time 3:20):
@@ -320,7 +322,7 @@ by hand by the user: only empty cells were used, and the sign goes LAST in `enti
 
 `tools/tests/run.sh puzzle_rules` (rules, reset, button, pause, the solutions of the test levels and of the fourteen rooms of the
 Fortress, the six of the Meadow, the eight of the Coast and the eight of the Jungle: `prensa_1..7`, `linea_1..7`, `corral_1..3`, `paseo_1..3`, `muelle_1..4`, `rumbo_1..4`, `ruinas_1..4`, `safari_1..4`, each in a new level, and `seguido_prensa`, `seguido_linea`, `seguido_corral`, `seguido_paseo`, `seguido_muelle`, `seguido_rumbo`, `seguido_ruinas`, `seguido_safari`: all in order in the same
-level, as a person plays them; `enlaces`: nothing obeys a source of another room; ways round: `atajo_prensa`, `techo_entero`, `peso_muelle`, `peldano_ruinas`, `cruce_ruinas`; crouched under the gate: `agachado_muelle`; out of the water: `orilla_muelle`; the tree house, the hut and the ledge: `casita`, `cabana`, `repisa`, `repisa_sale`; the Jungle's objects: `golpea`, `lanzador`, `reja`; the corner block: `esq_giros`, `esq_pared`, `esq_corro`, `esq_mover`, `esq_espera`, `esq_dos`; the Fortress's new rooms: `margen_linea` (spare time of the spikes), `reintento_linea` (again without the reset), `tunel_linea` and `hueco_linea` (no way round); doing things too early or too late: `directo_*`,
+level, as a person plays them; `enlaces`: nothing obeys a source of another room; ways round: `atajo_prensa`, `atajo_prensa_7`, `techo_entero`, `peso_muelle`, `peldano_ruinas`, `cruce_ruinas`; crouched under the gate: `agachado_muelle`; out of the water: `orilla_muelle`; the tree house, the hut and the ledge: `casita`, `cabana`, `repisa`, `repisa_sale`; the Jungle's objects: `golpea`, `lanzador`, `reja`; the corner block: `esq_giros`, `esq_pared`, `esq_corro`, `esq_mover`, `esq_espera`, `esq_dos`; the Fortress's new rooms: `margen_linea` (spare time of the spikes), `reintento_linea` (again without the reset), `tunel_linea` and `hueco_linea` (no way round); doing things too early or too late: `directo_*`,
 `alreves_safari`, `lento_prensa`, `lento_linea`, `lento_paseo`, `lento_costa`, `lento_jungla`). The whole suite takes minutes: in five parts at once, `run.sh batch "puzzle_rules PART=1/5" … "puzzle_rules PART=5/5"` · `editor_open ROOMS=1` · the `level_solve` lines of `tools/tests/battery.txt` (whole levels and room by room) ·
 `story_flow` `secreto_puzle` and `piezas_premio` (the Fortress; `tiempos`: the forgotten times and ghosts, alone with `ONLY=tiempos`; the Meadow's end in `_1`, the Coast's in `_2`, the Jungle's in `_3`; alone: `ONLY=secreto_puzle ISLA=pradera`) · `collection` `piezas_puzle`.
 

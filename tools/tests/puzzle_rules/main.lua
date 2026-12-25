@@ -1775,10 +1775,10 @@ local PRENSA = {
         S.must(bump(level, es, o + 4, 11), 'el Activador')
     end },
     { o = 144, w = 30, sw = { { 4, 11 } }, good = { 'a la 22' }, bad = { 'en la misma columna', 'sin subirla' }, solve = function(level, es, o, S, how)
-        local c1, c2, k2 = placed(es, 'corner', o + 15, 4), placed(es, 'corner', o + 15, 9), placed(es, 'crusher', o + 11, 11)
+        local c1, c2, k2 = placed(es, 'corner', o + 15, 4), placed(es, 'corner', o + 16, 9), placed(es, 'crusher', o + 11, 11)
         S.must(pushTo(level, es, k2, o + 10, 11, o + (how == 'a la 22' and 22 or how == 'en la misma columna' and 21 or 20)), 'el de abajo, bajo la grieta')
-        S.route(level, es, o, { { 11, 11 }, { 13, 9 } }, 'a la plataforma de abajo')
-        S.must(pushTo(level, es, c2, o + 14, 9, o + 21), 'la esquina de abajo')
+        S.route(level, es, o, { { 15, 11 }, { 15, 9 } }, 'a la plataforma de abajo')
+        S.must(pushTo(level, es, c2, o + 15, 9, o + 21), 'la esquina de abajo')
         S.route(level, es, o, { { 5, 11 }, { 6, 9 }, { 8, 9, true }, { 10, 7 }, { 12, 6 }, { 14, 4 } }, 'subir')
         S.must(pushTo(level, es, c1, o + 14, 4, o + 21), 'la esquina de arriba')
         if how ~= 'sin subirla' then S.must(bump(level, es, o + 21, 6) and c1.cr == 3, 'subirla una') end
@@ -3010,6 +3010,38 @@ local FPS = { 1 / 60, 1 / 20 }
 local function send(level, es, secs, dt)
     step(level, es, 0.5, nil, dt); fire(level); step(level, es, secs or 3, nil, dt)
 end
+-- La sala 7 de la Prensa sin la grieta ni el Aplastador de abajo (revisión de la 0.6.71: las dos esquinas a la columna 11, por la izquierda del
+-- piso, y el de arriba bajaba por ahí hasta la salida): a pie, la de abajo ya no pasa de la 14; y puesta a mano en cualquier fila de ahí, tampoco
+case('atajo_prensa_7', function()
+    local o, w = 144, 30
+    for _, dt in ipairs(FPS) do slow = dt
+        local level, es = testLevel('prensa_abandonada'); local S = steps(); put(level, es, o + 3, 11)
+        local c1, c2, crack = placed(es, 'corner', o + 15, 4), placed(es, 'corner', o + 16, 9), placed(es, 'crackwall', o + 20, 7)
+        S.route(level, es, o, { { 18, 11 }, { 18, 9 } }, 'a la plataforma de abajo')
+        pushTo(level, es, c2, o + 18, 9, o + 11)
+        S.must(put(level, es, o + 24, 11) and walkTo(level, es, cx(o + 12)) and level.players[1].onGround, 'volver andando, de pie, por debajo del muro')
+        S.route(level, es, o, { { 12, 11 }, { 11, 10 }, { 10, 7 }, { 12, 6 }, { 17, 6, true }, { 17, 4 } }, 'subir')
+        S.must(pushTo(level, es, c1, o + 17, 4, o + 11), 'la de arriba, a la 11')
+        S.route(level, es, o, { { 5, 11 }, { 6, 9 }, { 8, 9, true }, { 10, 7 } }, 'debajo de ella')
+        S.must(bump(level, es, o + 11, 7) and c1.cr == 3, 'subirla una')
+        S.must(bump(level, es, o + 4, 11), 'el Activador'); step(level, es, 3)
+        local open = exitOpen(level, es, { o = o, w = w })
+        check('atajo_prensa_7', not S.why and not open and c2.cc == o + 14 and c2.cr == 9 and crack.state == 'intact',
+            ('a %d FPS: falla: %s; la de abajo se queda en %s; la grieta, %s; salida %s'):format(1 / dt + 0.5, tostring(S.why or 'nada'), where(c2), crack.state, open and 'ABIERTA' or 'cerrada'))
+    end slow = nil
+    local bad = {}
+    for c = 9, 11 do for r = 8, 11 do
+        local level, es = testLevel('prensa_abandonada'); put(level, es, o + 3, 11)
+        local c1, c2 = placed(es, 'corner', o + 15, 4), placed(es, 'corner', o + 16, 9)
+        for _, q in ipairs({ { c1, c, 3 }, { c2, c, r } }) do
+            local e = q[1]; e.cc, e.cr = o + q[2], q[3]; e.x, e.y = (e.cc - 0.5) * T, (e.cr - 0.5) * T
+        end
+        if c == 11 and r == 11 then local k2 = placed(es, 'crusher', o + 11, 11); k2.cc = o + 16; k2.x = (k2.cc - 0.5) * T end
+        bump(level, es, o + 4, 11); step(level, es, 3)
+        if exitOpen(level, es, { o = o, w = w }) then bad[#bad + 1] = c .. ',' .. r end
+    end end
+    check('atajo_prensa_7', #bad == 0, 'la de abajo, puesta en cualquier casilla de la izquierda: la salida se abre desde ' .. (#bad == 0 and 'ninguna' or table.concat(bad, ' ')))
+end)
 case('esq_giros', function()
     -- { hacia dónde sale, forma, dónde acaba }: por las dos bocas de cada forma
     local START = { down = { 10, 4 }, up = { 10, 16 }, left = { 16, 10 }, right = { 4, 10 } }
@@ -3109,6 +3141,19 @@ case('esq_espera', function()
         local waits = es[1].cc == 10 and es[1].cr == 10 and es[1].state == 'charge'
         level:setTileRaw(10, 11, 0); step(level, es, 2, nil, dt)
         check('esq_espera', put1 and waits and es[1].cr == 19 and es[1].state == 'rest', ('se cierra la salida con él dentro, a %d FPS: espera=%s y sigue %s'):format(1 / dt + 0.5, tostring(waits), where(es[1])))
+    end
+    -- (y otro detrás de él, esperando su turno a la puerta de la esquina: al abrirse siguen los dos)
+    for _, dt in ipairs(FPS) do
+        local level, es = room(20, 20, { crusher(6, 10, 'right', 1), crusher(3, 10, 'right', 1), corner(10, 10, 'down-left') }, withSwitches({}), LINKS)
+        step(level, es, 0.5, nil, dt); fire(level)
+        local shut = false
+        step(level, es, 3, function()
+            if not shut and es[1].cc == 10 and es[1].cr == 10 then shut = true; level:setTileRaw(10, 11, 1) end
+        end, dt)
+        local queue = es[1].cc == 10 and es[1].cr == 10 and es[2].cc == 9 and es[2].state == 'charge'
+        level:setTileRaw(10, 11, 0); step(level, es, 3, nil, dt)
+        check('esq_espera', shut and queue and es[1].cr == 19 and es[2].cc == 10 and es[2].cr == 18 and es[2].state == 'rest',
+            ('otro detrás, a %d FPS: hace cola=%s y bajan los dos, %s %s'):format(1 / dt + 0.5, tostring(queue), where(es[1]), where(es[2])))
     end
 end)
 case('esq_dos', function()

@@ -103,8 +103,10 @@ def prensa_abandonada():
     P.rect(13, 5, 23, 5, DROP); P.ent('corner', 15, 4, open='down-left')
     P.rect(6, 10, 8, 10, DROP); P.rect(9, 8, 11, 8, DROP)
     P.driven(go, 'crusher', 11, 11, dir='up')
-    P.rect(13, 10, 22, 10, DROP); P.ent('corner', 15, 9, open='up-right')
-    P.rect(26, 11, 26, 11, SOLID)
+    P.rect(14, 10, 22, 10, DROP); P.ent('corner', 16, 9, open='up-right')
+    # (el muro de la 13 y el pilar de dos: sin ellos, con las dos esquinas a la izquierda del piso el de arriba salía por las filas 9 y 10 sin
+    # abrir la grieta. A la 13 y no a la 12: pegado al Aplastador de abajo obligaría a pasar agachado)
+    P.rect(13, 8, 13, 9, SOLID); P.rect(26, 10, 26, 11, SOLID)
     P.crack(w, 11, 3, 1)
     return P.finish((3, 4, 5))
 

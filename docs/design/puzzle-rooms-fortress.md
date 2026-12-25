@@ -66,9 +66,9 @@ over that same column and bump it up one row, in line with the upper Crusher. Th
  5 #...........===========......#
  6 #............................#
  7 #..........########XXX########
- 8 #.......===..................#
- 9 #..A..........└..............X
-10 #....===....==========.......X
+ 8 #.......===.#................#
+ 9 #..A........#..└.............X
+10 #....===.....=========...#...X
 11 #R........^..............#...X
 12 ##############################
 ```
@@ -151,6 +151,11 @@ Real player input, at 60 and at 20 frames per second. The four rooms are solved.
 
 Checked while building: 378 random games in the four new rooms opened no exit and left nobody inside a block, and the seven rooms of each level work one
 after another.
+
+**Changed after the review before 0.6.71:** Press 7 opened with both corners pushed to the LEFT of the lower floor (column 11): the upper Crusher came down
+there and left along row 9 or 10, with the cracked floor whole and the lower Crusher untouched. Now a wall two rows high closes that side (column 13), the
+pillar by the exit is two rows high and the lower corner starts one column to the right. Random players and `level_solve` had not found it: neither pushes a
+corner on purpose (`atajo_prensa_7`).
 
 **Changed while building:** the first spikes of Line 6 are one column to the left (column 14). With the box fully at rest before the hit, as a calm player
 leaves it, they came back out only 0.05 s after the Gummy had passed.
