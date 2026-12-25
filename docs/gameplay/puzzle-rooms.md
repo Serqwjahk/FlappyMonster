@@ -3,9 +3,9 @@
 Levels made of ROOMS that are solved by placing objects and setting them off. Each room can be put back as it was at the
 start without touching the others. Single player only. Design, with what is still to come (the other islands):
 [puzzle-rooms](../design/puzzle-rooms.md). This page describes what is built (step 1, 0.6.61; step 2, 0.6.62; step 3, the two
-levels of the Fortress, 0.6.63; step 4, island by island: the Meadow, 0.6.67; the Coast, 0.6.69).
+levels of the Fortress, 0.6.63; step 4, island by island: the Meadow, 0.6.67; the Coast, 0.6.69; the Jungle, 0.6.70).
 
-In the story, two secret levels per island: [the Meadow](#the-levels-of-the-meadow), [the Coast](#the-levels-of-the-coast) and [the Fortress](#the-levels-of-the-fortress). The test levels, in Free Play:
+In the story, two secret levels per island: [the Meadow](#the-levels-of-the-meadow), [the Coast](#the-levels-of-the-coast), [the Jungle](#the-levels-of-the-jungle) and [the Fortress](#the-levels-of-the-fortress). The test levels, in Free Play:
 - "Prueba: el Aplastador" / "Test: the Crusher" (`assets/levels/prueba_aplastador.json`).
 - "Prueba: el Gummy del camino" / "Test: the trail Gummy" (`assets/levels/prueba_gummy_camino.json`, written by
   `tools/levelgen/prueba_gummy_camino.py`).
@@ -252,13 +252,46 @@ Its wall is on the left and it opens on the RIGHT, as in the Meadow (`cabana`): 
 level is edited by hand by the user: the hut was put only in empty cells, and its sign goes LAST in `entities`, because saves remember the extra lives
 already taken by their position in that list (`vida_playa`). The second level opens by finishing the first.
 
+## The levels of the Jungle
+
+Four rooms each: one thing sets off another. No enemies, no stars; `modes` empty. Written by `tools/levelgen/puzles_jungla.py <level>`, which OVERWRITES
+the level, like the Coast's. Drawings of the rooms: [puzzle-rooms-jungle](../design/puzzle-rooms-jungle.md).
+
+**Las Ruinas del Aplastador / The Crusher's Ruins** (`ruinas_aplastador`, 114 × 26, par time 3:20). Rooms 1 to 3 are nine rows lower than room 4: you climb
+out of them on the launcher.
+
+| Room | Idea | Solution |
+|---|---|---|
+| 1 | it hits too | pound the Crusher down twice, launch it: it hits the Activator you cannot reach |
+| 2 | one launches the other | move the second over the crack and out of the first one's row; one hit does both |
+| 3 | the launcher | bump the Crusher up twice, launch it, stand on the stone face before it hits the far Activator |
+| 4 | everything | the first Crusher under the cracked ceiling, the second bumped up twice; one hit opens the ceiling and fires the launcher |
+
+**El Safari del Gummy / The Gummy's Safari** (`safari_gummy`, 127 × 13, par time 3:20):
+
+| Room | Idea | Solution |
+|---|---|---|
+| 1 | one switch, two spikes | hide the first, release it, hit the switch again while it walks between them |
+| 2 | it goes where you cannot | it passes the grate and its plate opens your door; go over and turn the arrow |
+| 3 | the race | release it, overtake it and hide the spikes at the end of your corridor |
+| 4 | taking turns | spikes, release, door, arrow, door, last spikes (0.8 s to spare walking, 1.2 s running) |
+
+**Rules these rooms taught:**
+- A Crusher is a step too. It only moves sideways at floor level, so check the heights its own column allows: `peldano_ruinas` and the `CRUSHERS=` lines of the battery.
+- The camera shows 40 columns at most in 16:9, the shut gate of the entrance included: 39 is the widest room seen whole.
+- `depth` (the darkness of the underground) hides the switches: an indoor room gets a back wall with windows instead.
+
+**Way in:** a ledge UNDER the upper path of `rio_revuelto` (3-2), reached through the crack at its end and shown by the important sign `tut.ledge` (`solo`). Going
+forward nobody touches it (`repisa`), and the end of the ledge is a drop-through platform, so whoever falls in by accident can leave (`repisa_sale`). That level is edited
+by hand by the user: only empty cells were used, and the sign goes LAST in `entities`. The second level opens by finishing the first.
+
 ## Tests
 
 `tools/tests/run.sh puzzle_rules` (rules, reset, button, pause, the solutions of the test levels and of the ten rooms of the
-Fortress, the six of the Meadow and the eight of the Coast: `prensa_1..5`, `linea_1..5`, `corral_1..3`, `paseo_1..3`, `muelle_1..4`, `rumbo_1..4`, each in a new level, and `seguido_prensa`, `seguido_linea`, `seguido_corral`, `seguido_paseo`, `seguido_muelle`, `seguido_rumbo`: all in order in the same
-level, as a person plays them; `enlaces`: nothing obeys a source of another room; ways round: `atajo_prensa`, `techo_entero`, `peso_muelle`; crouched under the gate: `agachado_muelle`; out of the water: `orilla_muelle`; the tree house and the hut: `casita`, `cabana`; doing things too early or too late: `directo_*`,
-`lento_linea`, `lento_paseo`, `lento_costa`) · `editor_open ROOMS=1` · the `level_solve` lines of `tools/tests/battery.txt` (whole levels and room by room) ·
-`story_flow` `secreto_puzle` and `piezas_premio` (the Fortress; the Meadow's end in `_1`, the Coast's in `_2`; alone: `ONLY=secreto_puzle ISLA=pradera`) · `collection` `piezas_puzle`.
+Fortress, the six of the Meadow, the eight of the Coast and the eight of the Jungle: `prensa_1..5`, `linea_1..5`, `corral_1..3`, `paseo_1..3`, `muelle_1..4`, `rumbo_1..4`, `ruinas_1..4`, `safari_1..4`, each in a new level, and `seguido_prensa`, `seguido_linea`, `seguido_corral`, `seguido_paseo`, `seguido_muelle`, `seguido_rumbo`, `seguido_ruinas`, `seguido_safari`: all in order in the same
+level, as a person plays them; `enlaces`: nothing obeys a source of another room; ways round: `atajo_prensa`, `techo_entero`, `peso_muelle`, `peldano_ruinas`; crouched under the gate: `agachado_muelle`; out of the water: `orilla_muelle`; the tree house, the hut and the ledge: `casita`, `cabana`, `repisa`, `repisa_sale`; the Jungle's objects: `golpea`, `lanzador`, `reja`; doing things too early or too late: `directo_*`,
+`alreves_safari`, `lento_linea`, `lento_paseo`, `lento_costa`, `lento_jungla`). The whole suite takes minutes: in five parts at once, `run.sh batch "puzzle_rules PART=1/5" … "puzzle_rules PART=5/5"` · `editor_open ROOMS=1` · the `level_solve` lines of `tools/tests/battery.txt` (whole levels and room by room) ·
+`story_flow` `secreto_puzle` and `piezas_premio` (the Fortress; the Meadow's end in `_1`, the Coast's in `_2`, the Jungle's in `_3`; alone: `ONLY=secreto_puzle ISLA=pradera`) · `collection` `piezas_puzle`.
 
 ## Decisions and history
 

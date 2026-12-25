@@ -105,6 +105,7 @@ level_solve EXPECT=no MAXN=8000 START=79,11 GOALCOL=78 GOALROW=6 -- assets/level
 level_solve EXPECT=no MAXN=8000 -- assets/levels/ruinas_aplastador.json
 level_solve EXPECT=no MAXN=8000 START=25,20 GOALCOL=49 -- assets/levels/ruinas_aplastador.json
 level_solve EXPECT=no MAXN=8000 START=51,24 GOALCOL=77 -- assets/levels/ruinas_aplastador.json
+level_solve EXPECT=no MAXN=7000 GW=12 RAM=1 CRUSHERS=8,18;30,18;34,18;64,19;84,13;105,15 START=64,18 GOALCOL=77 -- assets/levels/ruinas_aplastador.json
 level_solve EXPECT=no MAXN=8000 START=79,15 GOALCOL=108 -- assets/levels/ruinas_aplastador.json
 level_solve EXPECT=no MAXN=5000 RAM=1 CRUSHERS=8,18;30,18;34,18;64,22;105,15;98,11 START=79,15 GOALCOL=108 -- assets/levels/ruinas_aplastador.json
 level_solve EXPECT=no MAXN=5000 RAM=1 CRUSHERS=8,18;30,18;34,18;64,22;105,15;98,12 START=79,15 GOALCOL=108 -- assets/levels/ruinas_aplastador.json

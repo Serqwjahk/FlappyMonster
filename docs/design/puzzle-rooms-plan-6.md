@@ -36,26 +36,26 @@ launched Crusher hits Activators) and two new objects (launcher block, grate).
 
 **Produces:** `launcher` { `id`, `power` = 2.55 (× the jump), states `rest` → `fire` 0.1 s → `spent` 0.3 s }; `grate` { `height` = 3, from its cell upwards }.
 
-- [ ] Failing tests in `puzzle_rules`: `golpea` (charging hits; pushed, pounded or launched already against it does not; another room's is not touched; its own does
+- [x] Failing tests in `puzzle_rules`: `golpea` (charging hits; pushed, pounded or launched already against it does not; another room's is not touched; its own does
       not relaunch it; two facing each other stop), `lanzador` (fires once whoever stands on it, 60 and 20 FPS, crouched, 9.5-11 tiles, no damage, two jumps
       left; nobody on it, a box on it: nothing), `reja` (player walking, running and jumping: no; Gummy, Crusher pushed and charging, thrown box, walker: yes).
-- [ ] Code, art, sound → OK. The Crusher cases of both test levels, the Press, the Line, the Pen and the Pier → OK. Commit.
+- [x] Code, art, sound → OK. The Crusher cases of both test levels, the Press, the Line, the Pen and the Pier → OK. Commit.
 
 ### Task 2: "Las Ruinas del Aplastador" (`ruinas_aplastador`; widths 22, 26, 28, 30; rooms 1-3 nine rows lower than room 4)
 
-- [ ] Failing tests: `ruinas_1..4`, `directo_ruinas` (unprepared, reset, solved), `peldano_ruinas` (Review Focus 2, with `level_solve` and `CRUSHERS`), `seguido_ruinas`.
-- [ ] `puzles_lib` (rooms with their own height; other islands' output identical), `puzles_jungla.py`, level, texts → OK at 60 and 20 FPS; captures looked at; commit.
+- [x] Failing tests: `ruinas_1..4`, `directo_ruinas` (unprepared, reset, solved), `peldano_ruinas` (Review Focus 2, with `level_solve` and `CRUSHERS`), `seguido_ruinas`.
+- [x] `puzles_lib` (rooms with their own height; other islands' output identical), `puzles_jungla.py`, level, texts → OK at 60 and 20 FPS; captures looked at; commit.
 
-### Task 3: "El Safari del Gummy" (`safari_gummy`; widths 24, 26, 32, 38)
+### Task 3: "El Safari del Gummy" (`safari_gummy`; widths 24, 26, 32, 39)
 
-- [ ] Failing tests: `safari_1..4`, `directo_safari`, `alreves_safari` (room 3 backwards, and undone with `B`), `seguido_safari`, `lento_jungla`; `level_solve` lines.
-- [ ] Level, texts → OK; captures; commit.
+- [x] Failing tests: `safari_1..4`, `directo_safari`, `alreves_safari` (room 3 backwards, and undone with `B`), `seguido_safari`, `lento_jungla`; `level_solve` lines.
+- [x] Level, texts → OK; captures; commit.
 
 ### Task 4: the ledge, the story, the map and the prize
 
-- [ ] Failing tests: `level_solve GOAL=secret_exit` for 3-2, `repisa` (forward 0; on purpose; out by the platform), `vida_rio` (lives keep their number), `showcase_rules`
+- [x] Failing tests: `level_solve GOAL=secret_exit` for 3-2, `repisa` (forward 0; on purpose; out by the platform), `vida_rio` (not written: that level has no extra lives), `showcase_rules`
       for the sign, `story_flow` `secreto_puzle_3`, `collection` with four cards.
-- [ ] Cells, sign `tut.ledge`, `secrets` of `jungla`, islet (map diff only in the Jungle), `jungle()` in `make_puzzles.py`, texts → OK; captures; commit.
+- [x] Cells, sign `tut.ledge`, `secrets` of `jungla`, islet (map diff only in the Jungle), `jungle()` in `make_puzzles.py`, texts → OK; captures; commit.
 
 ### Task 5: docs and release
 

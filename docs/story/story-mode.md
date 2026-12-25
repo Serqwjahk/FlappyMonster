@@ -139,7 +139,8 @@ line in `Worlds.lua`, its branch in the map generator and, if it gives something
   `secretOf(level)`, `allSecrets()`. Today: Meadow `corral_aplastador` (from `bosque_interruptores`, exit: the tree house) and `paseo_gummy` (from the first, after it; 0.6.67,
   [puzzle-rooms](../gameplay/puzzle-rooms.md#the-levels-of-the-meadow)), Coast `guarida_cangrejo_rey` (from `arrecife_globo`, exit), `muelle_aplastador` (from `playa_rebotes`, exit: the lifeguard hut) and
   `rumbo_gummy` (from the first, after it; 0.6.69, [puzzle-rooms](../gameplay/puzzle-rooms.md#the-levels-of-the-coast)), Jungle `jardin_de_la_reina` (from
-  `templo_de_los_pesos`, exit; 2026-11-03), Fortress `tejados_del_tifon` (from `taller_trampas`, exit; 2026-11-04) and the two puzzle levels, `prensa_abandonada` (from
+  `templo_de_los_pesos`, exit; 2026-11-03), `ruinas_aplastador` (from `rio_revuelto`, exit: the ledge under the upper path) and `safari_gummy` (from the first, after it;
+  0.6.70, [puzzle-rooms](../gameplay/puzzle-rooms.md#the-levels-of-the-jungle)), Fortress `tejados_del_tifon` (from `taller_trampas`, exit; 2026-11-04) and the two puzzle levels, `prensa_abandonada` (from
   `cantera_dinamita`, exit) and `linea_de_montaje` (from the first, after it; 2026-12-24, [puzzle-rooms](../gameplay/puzzle-rooms.md#the-levels-of-the-fortress)), Caves `gruta_lugubre` (from `templo_del_eco`, exit), Final `nido_del_escorpion`
   (from `caldera_roja`, exit; 2026-11-03, listed after the Groove and the Mashup so their map stops keep their numbers), Final `isla_del_groove` (from the bonus; after `ruta_del_espejo`,
   every `splinter`, scene `groove`) and `mashup_cangrejos` (from the Groove; after it, scene `regrow`), plus the Final's
@@ -174,7 +175,7 @@ line in `Worlds.lua`, its branch in the map generator and, if it gives something
     exit. `run.sh level_solve GOAL=secret_exit BREAK=1 -- assets/levels/cantera_dinamita.json`.
 - **Collectibles** — `assets/story/collectibles.json` (ids `astilla_crabby` = the Shell Crown, `astilla_gloomy` = the
   Gloomy Amulet, `astilla_reina` = the Dewdrop Flower, `astilla_escorpion` = the Obsidian Clasp, `astilla_tifon` = the Brass Weather Vane, kind `splinter` — the
-  Groove's gate asks for ALL of them; `bola_disco` = the Disco Ball, kind `trophy`; `pieza_pradera_1` / `_2`, `pieza_costa_1` / `_2` and `pieza_fortaleza_1` / `_2`, kind `puzzle`: [the puzzles tab](#the-puzzles-tab)). Save `data.collect[id]`: nil = not
+  Groove's gate asks for ALL of them; `bola_disco` = the Disco Ball, kind `trophy`; `pieza_pradera_1` / `_2`, `pieza_costa_1` / `_2`, `pieza_jungla_1` / `_2` and `pieza_fortaleza_1` / `_2`, kind `puzzle`: [the puzzles tab](#the-puzzles-tab)). Save `data.collect[id]`: nil = not
   yet, `true` = owned, any other value is a state (`'stolen'` today); every state counts as EARNED (`Collect.has`,
   `hasAll` — the Groove gate counts owned-or-stolen). A collectible with `source.boss` is DROPPED by that boss like
   a shard (`Shards.drops` `collect` / `onCollect`: the same floating piece, drawn with its icon; only the boss of that
@@ -196,7 +197,7 @@ line in `Worlds.lua`, its branch in the map generator and, if it gives something
 - **Online:** nothing in the shared simulation changed (the tile has no collision and no online mode uses its trigger;
   the drops are single player). `Protocol.VERSION` unchanged by this work; the level files changed, so they travel with
   the next update.
-- **Harness** `story_flow`: `salida_secreta`, `astilla`, `secreto`, `mashup`, `migrar_secretos`, `secreto_puzle`, `piezas_premio` (and both with `_1`: the Meadow's; `_2`: the Coast's).
+- **Harness** `story_flow`: `salida_secreta`, `astilla`, `secreto`, `mashup`, `migrar_secretos`, `secreto_puzle`, `piezas_premio` (and both with `_1`: the Meadow's; `_2`: the Coast's; `_3`: the Jungle's).
 
 ## Lives and Game Over
 

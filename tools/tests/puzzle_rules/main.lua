@@ -2722,6 +2722,23 @@ for i, room in ipairs(RUINAS) do
         end
     end)
 end
+-- El Aplastador de la 3 no vale de peldaño: hasta dónde lo suben los cabezazos (level_solve mira, con él ahí, que no se llegue arriba)
+case('peldano_ruinas', function()
+    local o, level, es = 48, testLevel('ruinas_aplastador')
+    put(level, es, o + 13, D + 15)
+    local k = placed(es, 'crusher', o + 16, D + 13)
+    for _ = 1, 14 do                                            -- (el doble salto entero, debajo)
+        put(level, es, o + 16, D + 15); local was = k.cr
+        for _ = 1, 2 do
+            stub.state.jump, stub.state.jump_pressed = true, true
+            step(level, es, DT); stub.state.jump_pressed = false
+            step(level, es, 0.35); stub.state.jump = false; step(level, es, DT)
+        end
+        step(level, es, 1.2)
+        if k.cr == was then break end
+    end
+    check('peldano_ruinas', k.cc == o + 16 and k.cr >= D + 9, ('a cabezazos llega a la fila %d de la sala (la salida, en la 6)'):format(k.cr - D))
+end)
 -- Darle al Activador sin preparar nada no abre; el reinicio lo arregla
 case('directo_ruinas', function()
     for i, room in ipairs(RUINAS) do

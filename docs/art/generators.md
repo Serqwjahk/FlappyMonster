@@ -62,7 +62,7 @@ the diff before committing anything they write.
   files. Safe to re-run (nothing of it is hand-edited yet). See [story-mode](../story/story-mode.md#the-collection).
 - `tools/art/story/make_puzzles.py` (0.6.63): the PUZZLE pictures of the Collection (`assets/images/story/puzzles/`: `<world>.png`
   64 × 48, and the shared piece shapes `piece_1.png` / `piece_2.png`) and the piece icons (`story/collectibles/pieza_<world>_<n>.png`);
-  one function per island in `PICS` (Meadow, 0.6.67: under the oak; Coast, 0.6.69: under a palm; Fortress: on the belt).
+  one function per island in `PICS` (Meadow, 0.6.67: under the oak; Coast, 0.6.69: under a palm; Jungle, 0.6.70: by a ruined arch; Fortress: on the belt).
   The characters are taken from their own sheets. Its own script so that `make_collectibles.py --apply` is not needed. Safe to re-run.
 - `tools/art/world/make_crusher.py` (0.6.61): the Crusher and its arrows (`mechanisms/crusher/`), the reset button and its mark
   (`mechanisms/roomreset/`), the reset transition (`ui/transition/crushers.png`). `make_crackwall_temple.py` also writes the wide

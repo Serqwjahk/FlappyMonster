@@ -190,7 +190,8 @@ its place along the path, `u`) and the node pops out at `SECRET_OPEN_AT` 1.5 s w
   on the flat; the Groove's islet NE of the volcano (its path, which crossed water as a bridge, now runs on a sand spit);
   the Mega Mashup a little east on the same islet (slightly enlarged); the two puzzle levels on one islet south of the
   Fortress, from Cantera Dinamita (2026-12-24: one islet for both; two left spikes and a hole in the coast); the Meadow's two on a grass
-  islet to its south-east, from Bosque de los Interruptores (0.6.67); the Coast's two on a sand spit to its south, from Playa de los Rebotes (0.6.69).
+  islet to its south-east, from Bosque de los Interruptores (0.6.67); the Coast's two on a sand spit to its south, from Playa de los Rebotes (0.6.69); the Jungle's two on
+  an islet to its south-west, from Río Revuelto (0.6.70).
 - **The map is a TREE** (rewritten 2026-10-29 for the secrets, which hang mid-sequence): every stop hangs from another
   by one leg — a level from the previous one (`seg`), the bonus from the castle (`branch`), a secret from its `from`
   (`secret`), a world's first level from the previous castle (`bridge` = the crossing, the cannon flight of

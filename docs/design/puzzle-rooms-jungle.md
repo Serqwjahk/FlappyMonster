@@ -1,6 +1,6 @@
 # Puzzle rooms, step 4, island 3: the Jungle's two levels (2026-12-25)
 
-**Status: APPROVED by the user on 2026-12-25; being built** (plan: [puzzle-rooms-plan-6](puzzle-rooms-plan-6.md)). Part of step 4 of [puzzle-rooms](puzzle-rooms.md); the ladder is in its
+**Status: APPROVED by the user on 2026-12-25 and built in 0.6.70** (plan: [puzzle-rooms-plan-6](puzzle-rooms-plan-6.md)). Part of step 4 of [puzzle-rooms](puzzle-rooms.md); the ladder is in its
 § 8. The pair before it: [the Coast](puzzle-rooms-coast.md). Rules of every object today: [puzzle rooms](../gameplay/puzzle-rooms.md).
 
 ## Why and what
@@ -170,23 +170,26 @@ release it first and then overtake it.
 **Room 4, taking turns.** You open for it, it opens for you, twice: hide the spikes, release it, its plate opens your door, turn the arrow, its second plate
 opens the next door, and get to `E` before it reaches the last spikes.
 ```
- 1 ######################################
- 5 #..........#...........#.............#
- 6 #..........D...........D.............#
- 7 #..........D...........D.............#
- 8 #.......####===......####===.........#
- 9 #...A....B.%.......C...%.....E.......|
-10 #.....==...%......==...%.............|
-11 #.Rg...M...%.}.p.....{.%p........M.o.|
-12 ######################################
+ 1 #######################################
+ 5 ...........#...........#..............#
+ 6 ...........D...........D..............#
+ 7 ...........D...........D..............#
+ 8 ........####===.....####===...........#
+ 9 ....A....B.%.......C...%.....E........|
+10 ......==...%......==...%..............|
+11 .R...g.M...%.}.p.....{.%p...........Mo|
+12 #######################################
 ```
+
+**Changed while building:** room 4 is 39 wide, not 38, with the last spikes at column 37 and the burrow at 38: with the Gummy at column 6 (its sign was on top of it) the race was
+lost walking. 40 would not fit on the screen.
 
 ## The rest (builder's calls, the user can change them)
 
 - No enemies, no stars; `modes: []`; temple stone, mud and lianas; the Jungle's music; `parTime` 200, `timeLimit` 1800; one important sign per room that shows
   the exit, the burrow, or in Ruins 3 and 4 the launcher, never the solution.
 - **Looks of the new objects:** the launcher is a carved stone face that looks up, squashed when it fires; the grate is old bronze bars with leaves. New
-  sprites and one new sound for the launch.
+  sprites and one new sound for the launch. The Ruins are lit: a temple wall with broken windows at dusk (the underground darkness hid the switches).
 - **Prize:** `pieza_jungla_1` and `pieza_jungla_2`. The picture: the Crusher and the Gummy in front of a ruined arch.
 - **Checks:** those of the Coast (each solution with real input, unprepared, at 20 FPS, `EXPECT=no` whole and by rooms, random attempts to skip each room),
   plus: every room already built with a Crusher and an Activator still behaves the same, by name the Abandoned Press room 4 and the Crusher Test
@@ -200,16 +203,16 @@ Real player input, at 60 and at 20 frames per second. All eight rooms are solved
 |---|---|
 | Ruins 3: time to get on the launcher | on it 0.55-0.68 s after the hit; it fires at 1.35-1.40 s |
 | Ruins 4: the same | on it at about 0.97 s; it fires at 1.98-2.05 s |
-| Height of the launch | 10.5-10.8 tiles, no damage, lands on the ledge |
+| Height of the launch | 9.5-9.9 tiles in the game (10.5-10.8 in the copy), no damage, lands on the ledge |
 | Safari 2 | the Gummy walked between the arrows for 15 s without a problem |
 | Safari 3 | works walking or running, even starting 2 s late |
-| Safari 4 | you reach `E` 2.5-2.9 s after the second plate; the Gummy needs 3.9 s |
+| Safari 4, as built | 0.8-0.9 s to spare walking, 1.2-1.3 s running |
 | 3-2, falling in on purpose | 20 of 20 |
 | 3-2, going forward without stopping, with or without a jump | 0 of 336 fall in |
 | 3-2, stopping, jumping and turning at random near the crack | 7 of 520 land on the ledge, 6 of them end in the exit |
 | 3-2, jumping from the ground below | 0 of 240 reach the ledge |
 | Existing Crusher rooms with the new rule | their tests pass |
 
-Not measured yet: random attempts to skip the new rooms, the hopper that walks below the ledge, and how any of it looks.
+As built, the ledge: 0 of 684 jumps going forward touch the exit. Ruins 3 and 4: the Crusher as a step does not reach the way out from anywhere it can be put.
 
 **For the user to judge:** the door under the path, whether the launch feels good, and whether the last two rooms of the Safari are a puzzle or a hurry.
