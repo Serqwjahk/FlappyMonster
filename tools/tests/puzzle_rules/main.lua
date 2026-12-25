@@ -17,6 +17,7 @@
 --   seguido_prensa y seguido_linea (las cinco salas en orden en el MISMO nivel) y enlaces (nada obedece a la fuente de otra sala)
 --   linea_1..5, directo_linea y lento_linea (a 20 FPS): lo mismo en Línea de Montaje, y que sin el último paso el Gummy explota
 --   los de la Pradera: corral_1..3, directo_corral, seguido_corral; paseo_1..3, directo_paseo, seguido_paseo, lento_paseo
+--   los de la Costa: muelle_1..4, directo_muelle, peso_muelle (los atajos), orilla_muelle, seguido_muelle; rumbo_1..4, directo_rumbo, seguido_rumbo, lento_costa
 --   techo_entero (un muro agrietado del techo no se atraviesa a saltos) · fondo (el cielo no salta al salir de la última sala)
 --   casita (la salida secreta del Bosque de los Interruptores: quien sigue hacia la derecha por las copas, saltando como sea, no la toca)
 --   tools/tests/run.sh puzzle_rules     (CASE=nombre[,otro]: solo esos; SHOT=1 guarda capturas en <save>/)
@@ -1862,11 +1863,11 @@ local function runLine(level, es, room, lazy)
     put(level, es, room.o + 3, 11)
     local shut = not openAt(level, es, room.o + room.w, 11)
     room.solve(level, es, room.o, S, lazy)
-    local last, done, open, w = runTrail(level, es, { gummy = { room.o + 3, 7 }, goal = { room.o + room.goal[1], room.goal[2] }, door = room.o + room.w })
+    local last, done, open, w = runTrail(level, es, { gummy = { room.o + (room.g or 3), 7 }, goal = { room.o + room.goal[1], room.goal[2] }, door = room.o + room.w })
     local pa = level.players[1]
     return shut and S.ok and last == 'home' and done and open and not pa.dying and pa.hp == 3, last, done, open,
            ('falla: %s; %s (columna de la sala %.1f), salida %s'):format(tostring(S.why or 'nada'), w,
-           placed(es, 'trailgummy', room.o + 3, 7).x / T + 1 - room.o, open and 'abierta' or 'cerrada')
+           placed(es, 'trailgummy', room.o + (room.g or 3), 7).x / T + 1 - room.o, open and 'abierta' or 'cerrada')
 end
 for i, room in ipairs(LINEA) do
     case('linea_' .. i, function()
@@ -2182,6 +2183,216 @@ case('lento_paseo', function()
     local ok, err = pcall(function() cases.paseo_1(); cases.paseo_2(); cases.paseo_3(); cases.corral_1(); cases.corral_2(); cases.corral_3() end)
     slow = nil
     check('lento_paseo', ok, 'los de la Pradera, a 20 FPS' .. (ok and '' or ': ' .. tostring(err)))
+end)
+
+-- ── LA COSTA (docs/design/puzzle-rooms-coast.md) ────────────────────────────────────────────────────────────────────
+-- Empuja la caja andando, desde su izquierda, hasta la columna `to` (o hasta que cae en el foso)
+local function shove(level, es, box, to, pit)
+    local col = math.floor(box.x / T) + 1
+    local ok = put(level, es, col - 1, math.floor(box.y / T) + 1)
+    stub.state.right = true
+    local y0 = box.y
+    step(level, es, 9, function() return box.y > y0 + 8 or box.x >= cx(to) + (pit and 40 or -6) end)
+    clearInput(); step(level, es, 0.6)
+    return ok and math.abs(box.x - cx(to)) < T / 2 and (not pit or box.y > y0 + T / 2)
+end
+-- Hacia la derecha, saltando cada `every` s, hasta pasar la columna `to` (por tierra o a nado: el ritmo cambia, que uno fijo
+-- puede quedarse subiendo y bajando contra la orilla)
+local function leave(level, es, to, secs, every)
+    local pa, t, k = level.players[1], 0, 1
+    stub.state.right, stub.state.run = true, true
+    local out = step(level, es, secs or 14, function()
+        t = t + (slow or DT)
+        stub.state.jump_pressed = false
+        if every and t >= every * k then t, k = 0, k == 1 and 0.75 or 1; stub.state.jump, stub.state.jump_pressed = true, true elseif t > 0.25 then stub.state.jump = false end
+        return pa.x > to * T
+    end)
+    clearInput()
+    return out == true and not pa.dying and pa.hp == 3
+end
+local MUELLE = {
+    { o = 0, w = 20, solve = function(level, es, o, S)
+        S.must(shove(level, es, placed(es, 'box', o + 8, 11), o + 14), 'la caja a la placa')
+    end },
+    { o = 20, w = 24, sw = { 5, 11 }, k = { 14, 10 }, solve = function(level, es, o, S)
+        S.must(shove(level, es, placed(es, 'box', o + 6, 11), o + 10), 'la caja a la placa')
+        S.must(bump(level, es, o + 5, 11), 'el Activador'); step(level, es, 2)
+        S.must(placed(es, 'crackwall', o + 24, 11).state == 'broken', 'romper el muro')
+    end },
+    { o = 44, w = 24, sw = { 5, 11 }, k = { 6, 11 }, solve = function(level, es, o, S, col)
+        S.must(pushTo(level, es, placed(es, 'crusher', o + 6, 11), o + 5, 11, o + (col or 11)), 'ponerlo bajo el estante')
+        S.must(bump(level, es, o + 5, 11), 'el Activador'); step(level, es, 2)
+        local box = placed(es, 'box', o + 11, 7)
+        S.must(box.state ~= 'broken' and math.floor(box.y / T) + 1 == 11, 'la caja, abajo y entera')
+        S.must(shove(level, es, box, o + 17, true), 'la caja al foso')
+    end },
+    { o = 68, w = 34, sw = { 5, 11 }, k = { 10, 9 }, solve = function(level, es, o, S)
+        local k = placed(es, 'crusher', o + 10, 9)
+        S.must(shove(level, es, placed(es, 'box', o + 6, 11), o + 16, true), 'la caja al foso')
+        S.route(level, es, o, { { 7, 11 }, { 8, 9 }, { 10, 8 } }, 'subirse al Aplastador')
+        S.must(poundTo(level, es, k, 11), 'bajarlo a la fila de la reja')
+        S.must(bump(level, es, o + 5, 11), 'el Activador'); step(level, es, 2.5)
+        S.must(k.cc == o + 27 and k.cr == 11, 'el Aplastador, en la placa del otro lado')
+    end },
+}
+local function solvePier(level, es, room, arg)
+    local S = steps()
+    put(level, es, room.o + 3, 11)
+    local shut = not openAt(level, es, room.o + room.w, 11)
+    room.solve(level, es, room.o, S, arg)
+    step(level, es, 1.5)
+    local open = openAt(level, es, room.o + room.w, 11)
+    put(level, es, room.o + 5, 11)
+    S.must(leave(level, es, room.o + room.w + 1, 20, 0.5), 'salir andando')
+    return shut and open and S.ok, ('falla: %s; salida %s'):format(tostring(S.why or 'nada'), open and 'abierta' or 'cerrada')
+end
+for i, room in ipairs(MUELLE) do
+    case('muelle_' .. i, function()
+        for _, col in ipairs(i == 3 and { 10, 11, 12 } or { 0 }) do
+            local level, es = testLevel('muelle_aplastador')
+            put(level, es, room.o + 3, 11)
+            if col == 0 or col == 11 then shot(level, es, 'muelle_' .. i .. '.png', room.o, room.w) end
+            local ok, what = solvePier(level, es, room, col > 0 and col or nil)
+            check('muelle_' .. i, ok, (col > 0 and ('columna %d: '):format(col) or '') .. what)
+        end
+    end)
+end
+-- Lanzarlo antes de tiempo no abre; en la 2 basta con seguir, en las otras el reinicio
+case('directo_muelle', function()
+    for i = 2, 4 do
+        local room = MUELLE[i]
+        local level, es = testLevel('muelle_aplastador')
+        put(level, es, room.o + 3, 11)
+        bump(level, es, room.o + 5, 11); step(level, es, 2.5)
+        local shut = not openAt(level, es, room.o + room.w, 11)
+        if i > 2 then Rooms.reset(level, level.rooms[i], es, level.players); step(level, es, 0.5) end
+        local ok, what = solvePier(level, es, room)
+        check('directo_muelle', shut and ok, ('sala %d: sin preparar no se abre=%s; luego, %s'):format(i, tostring(shut), what))
+    end
+end)
+-- Los ATAJOS: nadie hace a la vez de peso y de quien sale, y el Aplastador no sirve de peso de la reja
+case('peso_muelle', function()
+    for _, m in ipairs({ { 1, 14, 11, 20 }, { 2, 10, 11, 18 }, { 3, 17, 12, 24 }, { 4, 16, 12, 19 }, { 4, 27, 11, 34 } }) do
+        local room, got, tries = MUELLE[m[1]], 0, 0
+        for _, every in ipairs({ 0, 0.3, 0.6 }) do for _, back in ipairs({ 0, 20 }) do
+            local level, es = testLevel('muelle_aplastador')
+            put(level, es, room.o + m[2], m[3]); level.players[1].x = level.players[1].x + back
+            step(level, es, 2.5)
+            tries = tries + 1
+            if leave(level, es, room.o + m[4], 4, every > 0 and every or nil) then got = got + 1 end
+        end end
+        check('peso_muelle', got == 0, ('sala %d, el jugador en la placa %d: sale %d de %d'):format(m[1], m[2], got, tries))
+    end
+    local level, es = testLevel('muelle_aplastador')
+    local k = placed(es, 'crusher', 34, 10)
+    for _, side in ipairs({ -1, 1 }) do
+        put(level, es, 34 + side, 11); stub.state[side < 0 and 'right' or 'left'] = true; step(level, es, 1.5); clearInput()
+    end
+    put(level, es, 34, 9); pound(level, es)
+    check('peso_muelle', k.cc == 34 and k.cr == 10, 'sala 2: el del poste no se mueve ' .. where(k))
+    for _, m in ipairs({ { 3, 6, 11, 17, 12 }, { 4, 10, 9, 16, 12 } }) do
+        local o = MUELLE[m[1]].o
+        local l2, e2 = testLevel('muelle_aplastador')
+        local c = placed(e2, 'crusher', o + m[2], m[3])
+        if m[1] == 4 then poundTo(l2, e2, c, 11) end
+        put(l2, e2, o + m[2] - 1, 11); stub.state.right = true
+        local pressed, over = false, false
+        step(l2, e2, 14, function() if c.cc == o + m[4] and c.state == 'rest' and level.players[1] then over = true; pressed = pressed or l2:sourceOn(o + m[4], m[5]) and math.abs(l2.players[1].x - cx(o + m[4])) > T end; return c.cc > o + m[4] end)
+        clearInput()
+        check('peso_muelle', over and not pressed, ('sala %d: empujado sobre el foso (llega=%s), la placa ni se entera'):format(m[1], tostring(over)))
+    end
+end)
+-- El agua de la sala 4: de cualquier punto se sale por los dos lados, a cualquier ritmo de brazada
+case('orilla_muelle', function()
+    local o, bad, n = MUELLE[4].o, {}, 0
+    for _, fps in ipairs({ 60, 20 }) do for _, every in ipairs({ 0.3, 0.5, 0.7, 1, 1.4 }) do for _, col in ipairs({ 20, 22, 24 }) do for _, dir in ipairs({ 1, -1 }) do
+        local level, es = testLevel('muelle_aplastador')
+        local gate = placed(es, 'door', o + 19, 11)                          -- (abierta, como con la caja en su placa)
+        gate:setOpen(true); gate.updateCustom = function() return true end
+        local pa = level.players[1] or player(level, cx(o + col), 11 * T)
+        pa.x, slow = cx(o + col), 1 / fps
+        step(level, es, 1.5)
+        local t = 0
+        stub.state[dir > 0 and 'right' or 'left'] = true
+        local out = step(level, es, 9, function()
+            t = t + slow; stub.state.jump_pressed = false
+            if t >= every then t = 0; stub.state.jump, stub.state.jump_pressed = true, true elseif t > 0.2 then stub.state.jump = false end
+            return pa.onGround and (dir > 0 and pa.x > (o + 24) * T + 10 or dir < 0 and pa.x < (o + 19) * T - 10)
+        end)
+        clearInput(); slow, n = nil, n + 1
+        if not out then bad[#bad + 1] = ('%d fps, cada %.1f s, col %d, %s'):format(fps, every, col, dir > 0 and 'derecha' or 'izquierda') end
+    end end end end
+    check('orilla_muelle', #bad == 0, ('%d salidas del agua, %d fallan %s'):format(n, #bad, table.concat(bad, '; ', 1, math.min(3, #bad))))
+end)
+case('seguido_muelle', function()
+    local level, es = testLevel('muelle_aplastador')
+    for i, room in ipairs(MUELLE) do
+        local ok, what = solvePier(level, es, room)
+        check('seguido_muelle', ok, ('sala %d, tras las anteriores: %s'):format(i, what))
+    end
+end)
+-- (gira la flecha de la columna `c` cuando el Gummy ya pisó la placa `p`: anda entre las dos, sin prisa)
+local function turnLater(level, es, o, S, c, p)
+    put(level, es, o + c, 11)
+    S.must(step(level, es, 20, function() return level:sourceOn(o + p, 7) end), 'el Gummy pisa la placa')
+    S.must(bump(level, es, o + c, 11), 'girarla otra vez')
+end
+local RUMBO = {
+    { o = 0, w = 23, g = 8, r = 9, goal = { 3, 7 }, solve = function(level, es, o, S)
+        S.must(bump(level, es, o + 15, 11), 'la flecha'); S.must(bump(level, es, o + 9, 11), 'soltarlo')
+    end },
+    { o = 23, w = 29, g = 9, r = 10, goal = { 3, 7 }, solve = function(level, es, o, S)
+        S.must(bump(level, es, o + 10, 11), 'soltarlo'); turnLater(level, es, o, S, 16, 22)
+    end },
+    { o = 52, w = 22, r = 5, goal = { 4, 11 }, solve = function(level, es, o, S)
+        S.must(bump(level, es, o + 8, 11), 'el Bloque sorpresa'); S.must(bump(level, es, o + 16, 11), 'la flecha'); S.must(bump(level, es, o + 5, 11), 'soltarlo')
+    end },
+    { o = 74, w = 27, r = 5, goal = { 4, 11 }, solve = function(level, es, o, S)
+        S.must(bump(level, es, o + 8, 11), 'el Bloque sorpresa'); S.must(bump(level, es, o + 14, 11), 'la flecha')
+        S.must(bump(level, es, o + 5, 11), 'soltarlo'); turnLater(level, es, o, S, 14, 20)
+    end },
+}
+for i, room in ipairs(RUMBO) do
+    case('rumbo_' .. i, function()
+        local level, es = testLevel('rumbo_gummy')
+        put(level, es, room.o + 3, 11)
+        shot(level, es, 'rumbo_' .. i .. '.png', room.o, room.w)
+        local ok, _, _, _, what = runLine(level, es, room)
+        put(level, es, room.o + 7, 11)
+        check('rumbo_' .. i, ok and leave(level, es, room.o + room.w + 1, 12, 0.5), what)
+    end)
+end
+-- Soltarlo sin preparar nada: explota, no se pierde nada, y se resuelve sin reiniciar
+case('directo_rumbo', function()
+    for i, room in ipairs(RUMBO) do
+        local level, es = testLevel('rumbo_gummy')
+        put(level, es, room.o + 3, 11)
+        bump(level, es, room.o + room.r, 11)
+        local sol = { gummy = { room.o + (room.g or 3), 7 }, goal = { room.o + room.goal[1], room.goal[2] }, door = room.o + room.w }
+        if i == 2 then                                                       -- (la 2 no explota: va y viene hasta que se gira la flecha)
+            local boom = step(level, es, 25, function() return placed(es, 'trailgummy', sol.gummy[1], 7).state ~= 'walk' end)
+            local S = steps(); turnLater(level, es, room.o, S, 16, 22)
+            local last, done, open = runTrail(level, es, sol)
+            check('directo_rumbo', not boom and S.ok and last == 'home' and done and open, 'sala 2: 25 s yendo y viniendo, sin prisa, y llega')
+        else
+            local last, done, open, w = runTrail(level, es, sol)
+            local ok, _, _, _, what = runLine(level, es, room)
+            check('directo_rumbo', last == 'boom' and not done and not open and ok, ('sala %d: sin preparar, %s; luego, %s'):format(i, w, what))
+        end
+    end
+end)
+case('seguido_rumbo', function()
+    local level, es = testLevel('rumbo_gummy')
+    for i, room in ipairs(RUMBO) do
+        local ok, _, _, _, what = runLine(level, es, room)
+        check('seguido_rumbo', ok, ('sala %d, tras las anteriores: %s'):format(i, what))
+    end
+end)
+case('lento_costa', function()
+    slow = 1 / 20
+    local ok, err = pcall(function() for i = 1, 4 do cases['muelle_' .. i](); cases['rumbo_' .. i]() end end)
+    slow = nil
+    check('lento_costa', ok, 'los de la Costa, a 20 FPS' .. (ok and '' or ': ' .. tostring(err)))
 end)
 
 -- Las cinco salas SEGUIDAS, en el mismo nivel, como las juega una persona: lo que se pulsa en una no toca a las siguientes
