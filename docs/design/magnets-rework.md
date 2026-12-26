@@ -1,7 +1,7 @@
 # The magnets, reworked: a real magnet (2026-12-25)
 
-**Status: APPROVED by the user on 2026-12-25** (rule, rooms and erasing the best times); being built ([plan](magnets-rework-plan.md)). It replaces the rules of
-[the Frozen Coast's design](puzzle-rooms-frozen-coast.md) and five of its ten rooms. How magnets work today: [puzzle rooms](../gameplay/puzzle-rooms.md).
+**Status: APPROVED by the user on 2026-12-25** (rule, rooms and erasing the best times) **and BUILT in 0.6.76** ([plan](magnets-rework-plan.md)). It replaces the rules of
+[the Frozen Coast's design](puzzle-rooms-frozen-coast.md) and five of its ten rooms. How they work, room by room, with the history: [puzzle rooms](../gameplay/puzzle-rooms.md).
 
 ## Why
 
@@ -48,6 +48,7 @@ Measured in the game (0.6.75):
 
 ### Shipyard 1, it comes to you (retouched)
 Same idea. The Crusher could now be parked where launching it hits whoever just hit `B`, so `A` and `B` move to the left of the magnet: behind it, always safe. `1` looks right, off.
+The step at (8,11) (added after the review) keeps it from being pushed along the floor to the left of `B`.
 ```
  1 ########################
  2 #...........############
@@ -59,7 +60,7 @@ Same idea. The Crusher could now be parked where launching it hits whoever just 
  8 #...........############
  9 #..A.B.=...............X
 10 #.==...................X
-11 #......................X
+11 #......#...............X
 12 ########################
 ```
 ### Shipyard 3, the crane (new)
@@ -98,20 +99,22 @@ until `B`.
 12 ########################
 ```
 ### Shipyard 5, everything (one more trap)
-As before: `C` lowers it, `A` calls it, park it by the post, ride it down, ferry across, `E`, launch. Two changes: you no longer stop it with your body, you let go of it (any of five tiles will do); and
+As before: `C` lowers it, `A` calls it, park it by the post, ride it down, ferry across, `E`, launch. Two changes: you no longer stop it with your body, you let go of it (any of four tiles will do); and
 `A` also drives a new magnet at the bottom of the pit, awake while the other sleeps. Ride the ferry like that and it catches you half way: the closest one wins. You have to lower the Crusher **one** tile,
 where nobody pulls it, hit `A` again, and only then lower it to the ferry's row. `1` right, off; `3` left, on; `4` up, off; `5` up, on.
+After the review, `B` moved from the exit floor to the bank, next to `E`: from there no launch can ever hit whoever fires it. And two small ledges lead from the exit floor back up: whoever
+got off the ferry on that side without touching `E` was shut in there, with the reset across the pit.
 ```
  1 ###################################
  2 #..........######..............T..#
  3 #.....A....######.................#
- 4 #..........######.......E.........#
+ 4 #..........######....B..E.........#
  5 1.................................#
  6 #.....#........................4..#
  7 #.....#.....................3.....#
- 8 #.=========..........######...B...#
- 9 #....................######.......X
-10 #...C....===.........#######......X
+ 8 #.=========..........######.......#
+ 9 #....................######..==...X
+10 #...C....===.........#######...==.X
 11 #....................######.......X
 12 ############.........##############
 13 ############.........##############

@@ -53,6 +53,7 @@ function CellBlock:init()
     self.state, self.deadTimer = 'rest', 0
     self.pushT, self.stuckT = 0, 0
     self.holder, self.goT, self.pressing, self.graze = nil, 0, false, nil
+    self.aside = nil                                         -- (hacia qué lado aparta a cada jugador que tiene debajo)
 end
 
 function CellBlock:getOuterBounds(into) return Entity.box(into, self.x - T / 2, self.y - T / 2, T, T) end
@@ -262,22 +263,26 @@ function CellBlock:sweep(level, dx, dy, d, dt)
                     if gap + got < d - 0.01 then d = math.max(0, gap + got) end
                 end
             end
-        elseif q.x < x0 + T - 2 and q.x + q.w > x0 + 2 and (pa.standBody == self) == (dy < 0) then
-            -- (bajando, para los que tiene debajo; subiendo, para el que lleva encima, si no le cabe la cabeza)
-            local gap, stops = q.y - (y0 + T), false
-            if dy > 0 then stops = gap > -T / 2 and gap < d
-            else
+        elseif q.x < x0 + T - 2 and q.x + q.w > x0 + 2 then
+            -- (bajando, para los que tiene debajo; subiendo, para el que lleva encima — o el que le cae encima en este paso —, si no le cabe la cabeza)
+            local rides = pa.standBody == self
+            local gap, stops = dy > 0 and q.y - (y0 + T) or rides and 0 or y0 - (q.y + q.h), false
+            if dy > 0 then stops = not rides and gap > -T / 2 and gap < d
+            elseif gap > -T / 2 and gap < d then
+                local top = q.y - (d - gap) - 1
                 for _, x in ipairs({ q.x + 2, q.x + q.w / 2, q.x + q.w - 2 }) do
-                    stops = stops or level:collisionAt(x, q.y - d - 1) ~= nil or level:bodyAt(x, q.y - d - 1, self) ~= nil
+                    stops = stops or level:collisionAt(x, top) ~= nil or level:bodyAt(x, top, self) ~= nil
                 end
             end
             if stops then
-                d = dy > 0 and math.max(0, gap) or 0
-                if pa.onGround then                          -- (lo echa hacia el lado por el que antes sale)
-                    local left, right, step = q.x + q.w - x0, x0 + T - q.x, PULL_V * dt
-                    local a, b = -math.min(left, step), math.min(right, step)
-                    if left > right then a, b = b, a end
-                    if math.abs(Entity.shove(pa, level, a)) < 0.01 then Entity.shove(pa, level, b) end
+                d = math.min(d, math.max(0, gap))
+                if pa.onGround then                          -- (lo echa hacia el lado por el que antes sale; si ahí hay una pared, hacia el otro, y ya no cambia)
+                    self.aside = self.aside or setmetatable({}, { __mode = 'k' })
+                    local left, right = q.x + q.w - x0, x0 + T - q.x
+                    local way = self.aside[pa] or (left > right and 1 or -1)
+                    local function push(w) return math.abs(Entity.shove(pa, level, w * math.min(PULL_V * dt, w < 0 and left or right))) end
+                    if push(way) < 0.01 then way = -way; push(way) end
+                    self.aside[pa] = way
                 end
             end
         end
@@ -311,7 +316,7 @@ function CellBlock:stepMagnet(dt, level)
         self.holder = m
         if not m or self:beside(m) or not self:cellFree(level, self.cc - m.dx, self.cr - m.dy, nil, nil, true) then return end
         self.state, self.deadTimer, self.stuckT, self.goT = 'pulled', 0, 0, 0
-        self.gx, self.gy = -m.dx, -m.dy
+        self.gx, self.gy, self.aside = -m.dx, -m.dy, nil
         self.cc, self.cr = self.cc + self.gx, self.cr + self.gy
         Sound.play('crusherPush')
     elseif self.state ~= 'pulled' then return end
@@ -326,7 +331,12 @@ function CellBlock:stepMagnet(dt, level)
         self.x, self.y = self.x + self.gx * can, self.y + self.gy * can
         if can < want - 0.001 then
             self.pressing, self.goT = true, 0
-            if not self:magnetNow(level) and self:cellFree(level, self.cc - self.gx, self.cr - self.gy, nil, nil, true) then
+            -- (lo han apagado, o ahora manda uno del lado contrario: vuelve a su casilla, y desde allí se verá. Uno que lo espera a la vuelta de la
+            --  casilla en la que no puede entrar no cuenta mientras el suyo siga tirando: desde la de antes no lo ve, e iría y vendría)
+            local m, h = self:magnetNow(level), self.holder
+            local function ahead(q) return q and -q.dx == self.gx and -q.dy == self.gy end
+            local on = ahead(m) or m and not (m.dx == self.gx and m.dy == self.gy) and ahead(h) and self:seenBy(level, h)
+            if not on and self:cellFree(level, self.cc - self.gx, self.cr - self.gy, nil, nil, true) then
                 self.gx, self.gy = -self.gx, -self.gy
                 self.cc, self.cr = self.cc + self.gx, self.cr + self.gy
             end

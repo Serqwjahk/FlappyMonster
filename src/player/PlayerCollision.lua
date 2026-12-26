@@ -502,9 +502,10 @@ function PlayerAdventure:moveAndCollide(level, dx, dy)
                             y = roof + hh; self.vy = 0
                             headBump(self)
                         end
-                    elseif dy < 0 and not o.oneway and not ramp and headWas >= ob.y + ob.h - 2 and y - hh <= ob.y + ob.h then
+                    elseif dy < 0 and not o.oneway and not ramp and headWas >= ob.y + ob.h - (o.graze and o.graze + 1 or 2) and y - hh <= ob.y + ob.h then
                         self.bodyHit = { o = o, face = 'bottom', speed = -self.vy }
-                        y = ob.y + ob.h + hh; self.vy = 0
+                        -- (con las antenas ya dentro — `graze` —, se queda como estaba: ni sube más ni lo mete en el suelo)
+                        y = math.min(ob.y + ob.h + hh, math.max(y, self.y + yoff - lift)); self.vy = 0
                         if not o.bouncyFace then headBump(self) end
                         local over = math.min(x + hw, ob.x + ob.w) - math.max(x - hw, ob.x)
                         if over > bumpedW then bumped, bumpedW = o, over end

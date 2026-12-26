@@ -49,5 +49,5 @@ players in its way; `Entity.shove(pa, level, dx)` → px the player moved; state
 
 ### Task 3: docs and release
 
-- [ ] Pages (`puzzle-rooms` with its history, `traps-and-mechanisms`, `editor`, `sound`, `generators`, the old design's status, tests README), `docs_reference`, `project_check`, `run.sh all`, one
+- [x] Pages (`puzzle-rooms` with its history, `traps-and-mechanisms`, `editor`, `sound`, `generators`, the old design's status, tests README), `docs_reference`, `project_check`, `run.sh all`, one
       independent review of the whole diff, its fixes, release 0.6.76.

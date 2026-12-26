@@ -20,8 +20,8 @@
 --   los de la Costa: muelle_1..4, directo_muelle, peso_muelle (los atajos), orilla_muelle, agachado_muelle, seguido_muelle; rumbo_1..4, directo_rumbo, seguido_rumbo, lento_costa
 --   lo de la Jungla: golpea (el Aplastador lanzado golpea Activadores), lanzador, reja; ruinas_1..4, directo_ruinas, seguido_ruinas;
 --   safari_1..4, directo_safari, alreves_safari (la 3, empezando por el final), seguido_safari, lento_jungla
---   los IMANES (Costa Helada): iman_llama, iman_sujeta, iman_apaga, iman_toque, iman_ritmo, iman_empuja, iman_antenas, iman_gordo, iman_monta, iman_linea, iman_fila, iman_dos, iman_lanza, iman_reinicia, iman_estorbo (al azar; SEED=n)
---   astillero_1..5, golpe_astillero (lanzarlo sin pensar, desde donde se deje aparcar, no hace daño), trampa_iman (lo que se intenta primero no abre ni quita vida), loco_astillero_3, _4, loco_polizon_2, _5 (Activadores al azar; GAMES=n, SEED=n), foso_astillero (la 5: ni con el salto más largo);
+--   los IMANES (Costa Helada): iman_llama, iman_sujeta, iman_apaga, iman_toque, iman_ritmo, iman_empuja, iman_antenas, iman_rincon, iman_palanca, iman_gordo, iman_monta, iman_linea, iman_fila, iman_dos, iman_lanza, iman_reinicia, iman_estorbo (al azar; SEED=n)
+--   astillero_1..5, golpe_astillero (lanzarlo sin pensar, desde donde se deje aparcar, no hace daño), vuelta_astillero (del suelo de la salida de la 5 se vuelve arriba), trampa_iman (lo que se intenta primero no abre ni quita vida), loco_astillero_3, _4, loco_polizon_2, _5 (Activadores al azar; GAMES=n, SEED=n), foso_astillero (la 5: ni con el salto más largo);
 --   polizon_1..5, directo_polizon, momento_polizon (la palanca a destiempo), palancas_polizon (la 2, a turnos); seguido_*, lento_* (20 FPS) y rapido_* (144 FPS) de los dos;
 --   iceberg_hueco, vida_tempanos (la salida secreta de 6-2); campanario_ahogado, vida_cavernas (la de 7-1)
 --   el ENSAYO de la Campana del Eco (Cuevas): ensayo_vuelve (con todo a medias), ensayo_repite, ensayo_sube (se lleva a quien va encima), ensayo_placa, ensayo_apunta, ensayo_fuera (morir, salir,
@@ -3319,6 +3319,46 @@ case('iman_antenas', function()
     end slow = nil
 end)
 
+-- EN UN RINCÓN (revisión de la 0.6.76): parado encima de sus antenas, pegado a una pared, saltar no lo aplasta; bajando sobre él, o subiéndolo contra un techo,
+-- lo aparta por el lado libre aunque el otro esté más cerca, a cualquier ritmo; y saltando encima de uno que sube, el techo no mata
+case('iman_rincon', function()
+    for _, dt in ipairs({ 1 / 60, 1 / 20, 1 / 30, 1 / 144 }) do slow = dt; local fps = math.floor(1 / dt + 0.5)
+        for _, off in ipairs({ 0, 14 }) do for _, held in ipairs({ true, false }) do
+            local level, es = room(20, 12, { magnet(1, 10, 'right', true, 1), iron(12, 10) }, withSwitches({ { 1, 10, 0 } }), LINKS); local k = es[2]
+            local pa = player(level, T + 19.5 + off, 11 * T); step(level, es, 5); local x0 = pa.x
+            if not held then fire(level); step(level, es, 0.5) end
+            stub.state.jump, stub.state.jump_pressed = true, true; step(level, es, dt); stub.state.jump_pressed = false; step(level, es, 1); clearInput(); step(level, es, 1)
+            check('iman_rincon', sits(k, 2, held and 10 or k.cr) and k.cr <= 10 and pa.hp == 3 and pa.onGround and math.abs(pa.x - x0) < 1, ('a %d FPS, a %d px de la pared, imán %s, saltar debajo: vida %d, %s'):format(fps, off, held and 'encendido' or 'apagado', pa.hp, where(k)))
+        end end
+        for _, side in ipairs({ -1, 1 }) do
+            local wallAt = {}; for r = 2, 11 do wallAt[#wallAt + 1] = { 9 + side, r } end
+            local level, es = room(20, 12, { magnet(9, 12, 'up', false, 1), iron(9, 5) }, withSwitches(wallAt), LINKS)
+            local pa = player(level, cx(9) + side * 12, 11 * T); step(level, es, 0.3); fire(level); step(level, es, 4)
+            local l2, e2 = room(20, 12, { magnet(9, 2, 'down', false, 1), iron(9, 9) }, withSwitches(wallAt), LINKS)
+            local p2 = player(l2, cx(9) + side * 12, 8 * T); step(l2, e2, 0.3); fire(l2); step(l2, e2, 4)
+            check('iman_rincon', sits(es[2], 9, 11) and pa.hp == 3 and sits(e2[2], 9, 3) and p2.hp == 3, ('a %d FPS, la pared a la %s: bajando, %s; subiendo, %s; vidas %d y %d'):format(fps, side < 0 and 'izquierda' or 'derecha', where(es[2]), where(e2[2]), pa.hp, p2.hp))
+        end
+        local bad = 0
+        for i = 0, 19 do for j = -2, 2, 2 do
+            local blk = {}; for r = 3, 4 do for c = 6, 12 do if not (c == 9 and r == 4) then blk[#blk + 1] = { c, r } end end end
+            local level, es = room(20, 14, { magnet(9, 4, 'down', false, 1), iron(9, 12) }, withSwitches(blk), LINKS)
+            local pa = player(level, cx(9) + j * 16, 11 * T); step(level, es, 0.3); fire(level); step(level, es, 1.1 + i * 0.05)
+            local t = 0; stub.state.jump, stub.state.jump_pressed = true, true
+            step(level, es, 2.5, function() t = t + dt; stub.state.jump = t < 0.35 or t > 0.4 and t < 0.8; stub.state.jump_pressed = t > 0.4 and t <= 0.4 + dt; return pa.dying end); clearInput()
+            if pa.hp < 3 or pa.dying then bad = bad + 1 end
+        end end
+        check('iman_rincon', bad == 0, ('a %d FPS, saltando encima de uno que sube hasta el techo: hacen daño %d de 60'):format(fps, bad))
+    end slow = nil
+end)
+-- UNA PALANCA que apaga el que lo tiene apretado contra alguien y enciende el contrario: se da la vuelta (revisión de la 0.6.76: seguía apretando hacia el apagado)
+case('iman_palanca', function()
+    for _, dt in ipairs(FPS) do slow = dt
+        local level, es = room(30, 9, { magnet(3, 8, 'right', true, 1), magnet(28, 8, 'left', false, 1), iron(14, 8) }, withSwitches({}), LINKS); local k = es[3]
+        local pa = player(level, cx(6), 8 * T); step(level, es, 5); local held = k.pressing; fire(level); step(level, es, 6)
+        check('iman_palanca', held and sits(k, 27, 8) and pa.hp == 3, ('a %d FPS: apretando=%s; cambiada, se va a %s'):format(1 / dt + 0.5, tostring(held), where(k)))
+    end slow = nil
+end)
+
 -- Lo que no es un jugador — un Gummy, una caja — es una pared mientras esté, y luego sigue solo
 case('iman_gordo', function()
     for _, dt in ipairs(FPS) do slow = dt
@@ -4267,7 +4307,7 @@ local ASTILLERO = {
         S.must(step(level, es, 9, function() return k.state == 'rest' and k.cc == o + 28 end), 'la barca ' .. at2(k, o)); step(level, es, 0.3)
         S.must(level.players[1].x > (o + 26) * T, 'conmigo: ' .. (level.players[1].x / T + 1 - o))
         S.must(bump(level, es, o + 25, 7), 'E'); step(level, es, 0.5)
-        S.must(poundTo(level, es, k, 9), 'bajar dos'); put(level, es, o + 30, 11); S.must(bump(level, es, o + 31, 11), 'B'); step(level, es, 2)
+        S.must(poundTo(level, es, k, 9), 'bajar dos'); S.route(level, es, o, { { 28, 8 }, { 27, 7 } }, 'volver al banco'); S.must(bump(level, es, o + 22, 7), 'B'); step(level, es, 2)
     end },
 }
 -- (`g` = dónde espera el Gummy)
@@ -4398,21 +4438,35 @@ case('trampa_iman', function()
     for t = 1, 18 do local level, es, o = freshCoast('gummy_polizon', 5); local g = placed(es, 'trailgummy', o + 3, 3); at(level, o, 6, 11); step(level, es, t); at(level, o, 8, 11); step(level, es, 0.5); at(level, o, 12, 11); gone(level, es, g, 40); if g.state == 'home' then good[#good + 1] = t end end
     check('trampa_iman', #good > 4, 'P5, A vale a los segundos: ' .. table.concat(good, ' '))
 end)
--- LANZARLO SIN PENSAR no hace daño: desde donde se golpea el Activador `B`, con el Aplastador a cualquier altura a la que se deje poner
+-- LANZARLO SIN PENSAR no hace daño: desde donde se golpea el Activador `B`, con el Aplastador en cualquier casilla libre a la que se deja llevar
 case('golpe_astillero', function()
     for _, fps in ipairs({ 60, 20 }) do slow = 1 / fps
-        for _, q in ipairs({ { 1, { 6, 11 } }, { 5, { 31, 11 } } }) do
+        for _, q in ipairs({ { 1, { 6, 11 }, 9, 23, { 20, 7 } }, { 5, { 22, 7 }, 28, 34, { 32, 2 } } }) do
             local hurt, n, why = 0, 0, ''
-            for col = q[1] == 1 and 9 or 28, q[1] == 1 and 12 or 28 do for down = 0, 5 do
-                local level, es, o = freshCoast('astillero_helado', q[1]); local k
-                if q[1] == 1 then k = K(es, o, 20, 7); k.cc, k.x = o + col, cx(o + col)
-                else k = K(es, o, 32, 2); k.cc, k.cr, k.x, k.y = o + 28, 7, cx(o + 28), cx(7); level:hitTile(o + 25, 4, 'head'); step(level, es, 0.4) end
-                if poundTo(level, es, k, 7 + down) then
-                    n = n + 1; bump(level, es, o + q[2][1], q[2][2]); step(level, es, 2)
-                    if level.players[1].hp < 3 then hurt = hurt + 1; why = why .. ' columna ' .. col .. ' fila ' .. 7 + down end
+            for col = q[3], q[4] do for row = 7, 11 do
+                local level, es, o = freshCoast('astillero_helado', q[1]); local k = K(es, o, q[5][1], q[5][2])
+                if q[1] == 5 then level:hitTile(o + 25, 4, 'head') end
+                if k:cellFree(level, o + col, row) then
+                    k.cc, k.cr, k.x, k.y = o + col, row, cx(o + col), cx(row); step(level, es, 0.1)
+                    n = n + 1; bump(level, es, o + q[2][1], q[2][2]); step(level, es, 1.5)
+                    if level.players[1].hp < 3 then hurt = hurt + 1; why = why .. ' ' .. col .. ',' .. row end
                 end
             end end
-            check('golpe_astillero', n > 1 and hurt == 0, ('sala %d, a %d FPS: %d sitios; hacen daño %d%s'):format(q[1], fps, n, hurt, why))
+            check('golpe_astillero', n > 20 and hurt == 0, ('sala %d, a %d FPS: %d sitios; hacen daño %d%s'):format(q[1], fps, n, hurt, why))
+        end
+    end slow = nil
+    -- (y en la 1, bajado hasta el suelo, no se deja empujar hacia los Activadores: el escalón)
+    local level, es, o = freshCoast('astillero_helado', 1); local k = K(es, o, 20, 7); k.cc, k.cr, k.x, k.y = o + 9, 11, cx(o + 9), cx(11); put(level, es, o + 10, 11)
+    stub.state.left = true; step(level, es, 1.5); clearInput()
+    check('golpe_astillero', is(k, o, 9, 11), 'sala 1, empujado hacia la izquierda por el suelo: ' .. at2(k, o))
+end)
+-- La 5, con la barca atracada y sin haber tocado E: del suelo de la salida se vuelve al banco (revisión de la 0.6.76: se quedaba uno encerrado sin botón a mano)
+case('vuelta_astillero', function()
+    for _, fps in ipairs({ 60, 20, 144 }) do slow = 1 / fps
+        for _, from in ipairs({ 30, 32, 34 }) do
+            local level, es, o = freshCoast('astillero_helado', 5); local k = K(es, o, 32, 2); k.cc, k.cr, k.x, k.y = o + 28, 7, cx(o + 28), cx(7)
+            local ok, leg = route(level, es, o, { { from, 11 }, { 32, 9 }, { 31, 8 }, { 29, 6 }, { 27, 7 } })
+            check('vuelta_astillero', ok and level.players[1].hp == 3, ('a %d FPS, desde la columna %d: %s'):format(fps, from, leg or 'arriba'))
         end
     end slow = nil
 end)
