@@ -43,6 +43,7 @@ function H.player(pa, level, vy0)
     local pb = pa:getOuterBounds()
     if not (level:collisionAt(pa.x, pb.y - 6) or (level.bodyAt and level:bodyAt(pa.x, pb.y - 6))) then return false end
     local Entity = require 'src/world/entities/base/Entity'
+    require('src/core/Facts').tell('ceiling', pa)
     Sound.play('headBump')
     Entity.emitFx('shake_small', pa.x, pb.y)
     if pa.dying or pa.alive == false or pa:isInvulnerable() then return true end

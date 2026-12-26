@@ -328,7 +328,7 @@ function AdventureState:enter(args)
     end
     -- LOGROS (docs/gameplay/achievements.md): `args.counts` = 'story' | 'flappy' | 'tutorial' en un nivel que cuenta; sin él
     -- (juego libre, Boss Rush, editor, pruebas, la demo) nadie escucha lo que pasa
-    self.rules, self.factSink = nil, nil
+    self.rules, self.factSink, self.checkpointAt = nil, nil, nil
     if not self.demo then Facts.sink = nil end
     if args.counts and not self.demo then
         self.rules = require('src/achievements/Rules').new(self.player, require('src/achievements/Achievements').out(args.counts))
@@ -412,6 +412,7 @@ function AdventureState:checkVentOxyCollisions()
     if hit then
         if player.drownPhase == 'warning' or player.drownPhase == 'drowning' then
             if player.drownPhase == 'drowning' then
+                player:tellGasp()
                 Sound.stopTracked('drowning')
                 Sound.playMusic('level')
             end
@@ -644,7 +645,7 @@ function AdventureState:_makeHitHandlers()
             local player = self.player
             if self.checkpoint == e then return end
             if self.checkpoint then self.checkpoint.activeLocal = false end
-            self.checkpoint = e
+            self.checkpoint, self.checkpointAt = e, self.levelTime
             e:activate()
             player.spawnX, player.spawnY = e:respawnPoint()
             Sound.play('checkpoint'); Particles.emit('checkpoint', e.x, e.y - e.outerH / 2)
@@ -797,6 +798,7 @@ function AdventureState:update(dt)
         for _, e in ipairs(self.level.liveEntities or {}) do
             if e.duelReport then e:duelReport(self.player, bar, acc, failed) end
         end
+        Facts.tell('duel', self.player, { acc = acc, won = not failed })
     end) end
     -- ── Game over ─────────────────────────────────────────────────────────────
     if self.dead then
@@ -866,6 +868,7 @@ function AdventureState:update(dt)
 
     -- (en la escena final no hay pausa, ni ya ganado: salir en la celebración perdía el nivel)
     if not self.demo and Input.pressed('pause') and not self:_startLocked() and not (self.runOut and self.runOut.active) and not self.won and not self.endingT then
+        if self.rules then self.rules:paused() end
         gStateMachine:push('pause')
         return
     end
@@ -1009,6 +1012,7 @@ function AdventureState:update(dt)
     local bq = self.level.brokenQueue
     if bq then for i = #bq, 1, -1 do bq[i] = nil end end
     if not Sim.step(self.level, self.enemies, dt, self._simHooks) then return end      -- (el bonus terminó)
+    if self.rules and not self.showcase and not self.won then self.rules:step(dt, self.level) end
     Voices.step(self.enemies)                                                -- (lo que suena mientras dura: src/audio/Voices.lua)
 
     -- (Boss Rush: vencidos todos sus jefes, el nivel termina — sin ir a la meta —)
@@ -1038,7 +1042,11 @@ function AdventureState:update(dt)
         HitStop.trigger(HitStop.DEATH)                                        -- (al morir)
         -- (de qué: se dice al reaparecer — src/player/DeathCause.lua, src/ui/DeathBanner.lua —)
         self.deathCause = require('src/player/DeathCause').of(self.player, self.level, self.enemies, self.player.deathFlags)
-        Facts.tell('died', self.player, {})
+        if self.rules then
+            local src = self.player.lastHit
+            Facts.tell('died', self.player, { kind = self.deathCause.kind, author = src and src.author, toGoal = self.rules.toGoal(self.level, self.player),
+                                              sinceCheckpoint = self.checkpointAt and self.levelTime - self.checkpointAt })
+        end
     end
     self._hsDying = self.player.dying
     -- ── Detectar muerte del jugador ───────────────────────────────────────────

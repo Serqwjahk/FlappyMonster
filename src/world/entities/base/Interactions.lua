@@ -33,6 +33,7 @@
 -- impacto del ground pound) para un jugador; el juego solo pone los efectos
 -- propios en `cb` (puntos, vidas, eventos online...).
 
+local Facts = require 'src/core/Facts'
 local Blame = require 'src/world/systems/Blame'         -- (de quién es cada golpe y cada empujón)
 
 local Interactions = {}
@@ -383,6 +384,7 @@ function Interactions.run(pa, entities, cb, rewind)
         elseif result == 'launch' then
             pa:launch(a, b, c)
             if e.onLaunch then e:onLaunch(pa) end
+            if e.trampoline then Facts.tell('tramp', pa) end
         elseif result == 'reflect' then
             e:onReflect(pa)
         elseif result == 'pickup' and e.props and e.props.fake then

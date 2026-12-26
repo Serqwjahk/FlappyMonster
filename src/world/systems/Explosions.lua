@@ -64,6 +64,8 @@ function Explosions.blast(level, x, y, radii, source)
     local pushR = (radii.push or Explosions.DEFAULT.push) * T
     local PA = require 'src/player/PlayerAdventure'
     local by = Blame.of(source)
+    -- (`author`: quién la puso — morir por la propia bomba es un logro —; no viaja)
+    local function hitBy() local s = require('src/player/DamageSource').make('explosion', nil, x); s.author = by; return s end
     local fate = { cause = radii.cause or 'blast', by = by, group = {} }      -- (`group`: lo que muere en ESTA explosión)
 
     -- Jugadores (`safe`: ninguno)
@@ -72,9 +74,9 @@ function Explosions.blast(level, x, y, radii, source)
             local d = boxDist(x, y, pa:getOuterBounds())
             local k = 1 - math.min(1, d / pushR)
             if d <= killR then
-                PA.asOwner(pa, function() pa:hazardHit(require('src/player/DamageSource').make('explosion', nil, x)) end)      -- (el centro: un peligro, según la dificultad — 0.5.190 —)
+                PA.asOwner(pa, function() pa:hazardHit(hitBy()) end)      -- (el centro: un peligro, según la dificultad — 0.5.190 —)
             elseif d <= hurtR then
-                PA.asOwner(pa, function() pa:hurt(1, require('src/player/DamageSource').make('explosion', nil, x)) end)
+                PA.asOwner(pa, function() pa:hurt(1, hitBy()) end)
                 pushPlayer(pa, x, y, k)
             elseif d <= pushR then
                 pushPlayer(pa, x, y, k)

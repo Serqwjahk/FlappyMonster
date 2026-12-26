@@ -35,6 +35,7 @@ end
 function PlayerAdventure:payHelmet()
     if not self.helmet or self.dying then return false end
     self.helmet = false
+    require('src/core/Facts').tell('toll_helmet', self)
     Entity.emitFx('helmet_break', self.x, self:getOuterBounds().y + 8)
     return true
 end

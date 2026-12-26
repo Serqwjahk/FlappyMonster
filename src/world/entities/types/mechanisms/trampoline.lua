@@ -55,6 +55,7 @@ end
 -- Sólido como un bloque, con cara que lanza (ver PlayerAdventure.moveAndCollide)
 Tramp.solidFull  = true
 Tramp.bouncyFace = true
+Tramp.trampoline = true         -- (rebotar en él cuenta como rebotar en un trampolín: el hecho `tramp`, Interactions)
 function Tramp:isSolidBody() return self.alive end
 function Tramp:canBeStomped() return false end
 function Tramp:canBeKnocked() return false end

@@ -90,6 +90,7 @@ function PlayerAdventure:fireSpecial()
         local b = { x = self.x + dir * OUTER_W / 2, y = self.y, dir = dir, power = self.charge, own = self:ownCharge(), dist = 0,
                     hit = {}, seq = self.stepSeq }            -- (seq: el input que la lanzó, en línea)
         self.bursts[#self.bursts + 1] = b
+        require('src/core/Facts').tell('special', self, { power = self.charge })
         if PlayerAdventure.onBurst then PlayerAdventure.onBurst(self, b) end        -- (el servidor: se lo cuenta a los clientes)
     end
     self.charge, self.bottled = 0, 0

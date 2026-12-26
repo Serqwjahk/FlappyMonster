@@ -13,7 +13,7 @@ local Credit = {}
 function Credit.run()
     local rows = {}
     for _, r in ipairs(Catalog.LIST) do
-        if Checks.SAVE[r.check] and not Achievements.isCredited(r.id) then rows[#rows + 1] = r end
+        if (Checks.SAVE[r.check] or r.id == 'historia_mercader') and not Achievements.isCredited(r.id) then rows[#rows + 1] = r end
     end
     if #rows == 0 then return 0 end
     local runs = {}
@@ -25,7 +25,14 @@ function Credit.run()
     end
     local n, last = 0, nil
     for _, r in ipairs(rows) do
-        for _, ctx in ipairs(runs) do
+        -- (los capítulos que el mercader ya contó: de contar, no de cumplir)
+        if r.id == 'historia_mercader' then
+            for _, ctx in ipairs(runs) do
+                for k = 1, math.min(r.goal, tonumber(ctx.data.shopStory) or 0) do Achievements.mark(r.set, 'cap_' .. k, true) end
+            end
+            if Achievements.has(r.id) then n, last = n + 1, r end
+        end
+        for _, ctx in ipairs(r.check and runs or {}) do
             -- (con pcall: una partida con datos imposibles no puede dejar el juego sin arrancar)
             local ok, met = pcall(Checks.met, r, ctx)
             if ok and met and Achievements.unlock(r.id, true) then n, last = n + 1, r end

@@ -250,6 +250,7 @@ function MenuScene.update(dt)
         elseif phase == 'out' and phaseT >= MenuScene.IRIS_OUT then phase, phaseT = 'hold', 0 end
     elseif over then
         phase, phaseT = 'out', 0
+        if cur.reason == 'meta' then require('src/achievements/Achievements').unlock('director_tecnico') end
         stats.last = { level = cur.def.level, reason = cur.reason, t = cur.t, deaths = cur.st.stats.deaths }
     end
 end

@@ -85,7 +85,21 @@ enemy beaten while flying is not one of Adventure's). Deeds are saved at once; c
 | `plant_bomb` · `plant_escape` | `carnivoreplant.lua` · `PlayerGulp.lua` (by mashing, not because the plant was blown up) | `planta_bomba` · `planta_escape` |
 | `thief` | `flagthief.lua`, its last stomp | `ladron` (no `died` before it) |
 | `celebrate { n }` | `WinCelebration.new` | `traca` |
-| `died` | `AdventureState` | `ladron` |
+| `died { kind, author, sinceCheckpoint, toGoal }` | `AdventureState` (`kind`: `DeathCause`; `author`: whose explosion, `Explosions`) | `ladron`, `causas`, `muertes_100`, `checkpoint`, `tan_cerca`, `fuego_amigo` |
+| `ceiling` · `penguin` · `toll_helmet` | `HardLaunch.player` · the penguin throwing its rider off · `payHelmet` | `techo` · `pinguino` · `sombrero` |
+| `gasp { left }` | breathing again while already drowning: out of the water (`PlayerAir`) or an air bubble (`AdventureState`) | `aire` |
+| `tramp` | `Interactions`, for anything with `trampoline = true` (trampolines, Trampoline Crabbies) | `boing` |
+| `gummy_lost` | the trail Gummy blowing up on its way; nobody's, and it counts | `perdon_gummy` |
+| `duel { acc, won }` | `AdventureState`, when a rhythm duel ends | `duelo_ritmo` |
+| `special { power }` · `racket` · `powerup { id }` | `fireSpecial` · `Racket.step` when what it hits breaks · `usePowerup` | `carga_plena` · `raqueta` · `catalogo` |
+
+`rules:step(dt, level)` runs on every step really played (not paused, not in a camera scene, not while celebrating): `quieto`
+(no level button held; opening the pause starts over), `claudio`, and the ground that breaks a row of bounces.
+
+Outside a level, whoever knows gives them: the shop (`segundo_cliente`, `solo_aqui`, `historia_mercader`; `Credit` also reads the
+chapters of old slots), `StoryFilmState` (`creditos`; the film test passes `test`), `MenuScene` (`director_tecnico`),
+`AchievementsState` (`no_cuenta`) and `Achievements.finished` (`tostadora`: a tie is a lost match, as the game says; `madrugada`:
+`Achievements.hour()` is 2, 3 or 4).
 
 **A new way to kill an enemy** goes through `Blame.kill`; a new way to push one, through `Blame.mark`.
 

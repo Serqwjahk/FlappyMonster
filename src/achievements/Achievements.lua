@@ -49,9 +49,9 @@ local function have(row)
     if row.key then return tonumber(D().count[row.key]) or 0 end
     return size(D().set[row.set])
 end
-local function reach(field, name)
+local function reach(field, name, quiet)
     for _, r in ipairs(Catalog.LIST) do
-        if r[field] == name and have(r) >= r.goal then A.unlock(r.id) end
+        if r[field] == name and have(r) >= r.goal then A.unlock(r.id, quiet) end
     end
 end
 
@@ -61,14 +61,18 @@ function A.count(key, n)
     dirty = true
     reach('key', key)
 end
-function A.mark(set, value)
+-- (`quiet`: como en unlock)
+function A.mark(set, value, quiet)
     local s = D().set
     s[set] = tab(s[set])
     if s[set][value] then return end
     s[set][value] = true
     dirty = true
-    reach('set', set)
+    reach('set', set, quiet)
 end
+
+-- La hora del aparato (0-23)
+function A.hour() return tonumber(os.date('%H')) end
 
 -- NIVEL TERMINADO (los mapas de la historia y de Flappy, el tutorial): los de progreso que ya se cumplen. `ctx`: Checks.lua
 function A.finished(ctx)
@@ -80,6 +84,10 @@ function A.finished(ctx)
             if ok and met then A.unlock(r.id) end
         end
     end
+    -- (dos que no salen de la partida: perder contra el bot, y la hora a la que se termina)
+    if ctx.bonus and ctx.result and ctx.result.won == false then A.unlock('tostadora') end
+    local h = A.hour()
+    if h and h >= 2 and h < 5 then A.unlock('madrugada') end
     A.save()
 end
 

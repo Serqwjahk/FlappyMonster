@@ -13,7 +13,7 @@ love.filesystem.setSymlinksEnabled(true)
 love.filesystem.load('game_main.lua')()
 local gameLoad, gameUpdate, gameDraw = love.load, love.update, love.draw
 
-local CASES = { 'catalogo', 'almacen', 'roto', 'iconos', 'aviso', 'pantalla', 'reglas', 'final', 'no_cuenta', 'credito', 'nota', 'muertes', 'sin_autor', 'tres_segundos', 'cadena', 'combate', 'real', 'posible', 'partidas' }
+local CASES = { 'catalogo', 'almacen', 'roto', 'iconos', 'aviso', 'pantalla', 'reglas', 'final', 'no_cuenta', 'credito', 'nota', 'muertes', 'sin_autor', 'tres_segundos', 'cadena', 'combate', 'real', 'bromas', 'flappy', 'menus', 'posible', 'partidas' }
 local press, held, realInput = {}, {}, nil
 local fails, shotQ, co, current, waitT = 0, {}, nil, nil, 0
 local PREV = os.getenv('HOME') .. '/FlappyMonster_pruebas/logros/'
@@ -76,6 +76,9 @@ function love.load(a)
     love.audio.setVolume(0)
     love.window.setVSync(0)
     realInput = Input
+    -- (la hora del aparato, fija: probando a las 3 de la madrugada, todo nivel terminado daría `madrugada`)
+    local A = require 'src/achievements/Achievements'
+    T.hour, A.hour = A.hour, function() return 12 end
     T.gameUpdate = gameUpdate
 end
 

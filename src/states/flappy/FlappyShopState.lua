@@ -28,6 +28,7 @@ local FlappyRun     = require 'src/flappy/FlappyRun'
 local Shops         = require 'src/flappy/Shops'
 local Zones         = require 'src/flappy/Zones'
 local Powerups      = require 'src/world/powerups/Powerups'
+local Achievements  = require 'src/achievements/Achievements'
 local utf8          = require 'utf8'
 local L = require 'src/core/Lang'
 
@@ -232,6 +233,8 @@ function FlappyShopState:_chat(asked)
         if d and chats % 3 == 2 and told < LINES.story then
             d.shopStory = told + 1
             FlappyRun.save()
+            Achievements.mark('chapters', 'cap_' .. d.shopStory)
+            Achievements.save()
             return self:_speak('shop.story.' .. d.shopStory)
         end
     end
@@ -337,6 +340,9 @@ function FlappyShopState:_buy()
     if r == 'ok' then
         Sound.play('collect')
         self:_say('shop.bought', true, { name = name })
+        Achievements.unlock('segundo_cliente')
+        if it.special then Achievements.mark('specials', it.id) end
+        Achievements.save()
     else
         Sound.play('headBump')
         self:_say(r == 'poor' and one('shop.poor.', LINES.poor) or 'shop.' .. r, false, { name = name, m = (r == 'full') and FlappyRun.MAX_TOTAL or FlappyRun.MAX_TYPE })

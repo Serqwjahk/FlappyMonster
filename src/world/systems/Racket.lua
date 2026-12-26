@@ -6,6 +6,7 @@
 -- Lo usan los disparos de reserva que vuelan con vx, vy: Racket.takes(self, pa, level) antes de golpear y Racket.step mientras
 -- `returned`; los limpian al volver a lanzarse. Lo que cae a plomo (base/Dropper) solo se deshace. Simulación compartida.
 local Boss = require 'src/world/entities/base/Boss'
+local Facts = require 'src/core/Facts'
 local Racket = { SPD = 700 }
 
 function Racket.ready(pa) return pa.flight and (pa.vy or 0) < 0 and pa.hasEffect ~= nil and pa:hasEffect('racket') end
@@ -50,6 +51,7 @@ function Racket.step(e, dt, level)
                     if o.def.boss then
                         if o.isActive and o:isActive() then o:damage(1, 'racket') end
                     else o:onSpecialHit(1, e.returned, e.vx < 0 and -1 or 1) end
+                    if not o.alive or o.state == 'dead' or o.SPECIAL_DEATH[o.state] or (o.def.boss and o.hp <= 0) then Facts.tell('racket', e.returned) end
                     finish(e)
                     return true
                 end

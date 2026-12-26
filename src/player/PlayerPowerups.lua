@@ -65,6 +65,7 @@ function PlayerAdventure:usePowerup(id)
     if id == 'decoy' then require('src/world/systems/Decoy').place(self) end
     self.puff = P.PUFF_SCALE
     Sound.play('checkpoint', 1.2)
+    require('src/core/Facts').tell('powerup', self, { id = id })
     return true
 end
 

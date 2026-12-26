@@ -212,6 +212,7 @@ function Penguin:updateCustom(dt, level)
         if self.rideGone >= RIDE_GRACE then                            -- (se bajó: frena y al rato se levanta)
             self.state, self.deadTimer = 'dazed', math.max(0, DAZE_T - AFTER_RIDE)
         elseif t >= RIDE_T and self.onGround then
+            require('src/core/Facts').tell('penguin', Sled.rider(self, level))      -- (aguantó hasta que lo tira)
             self:getUp(level)
         end
         return true

@@ -57,6 +57,7 @@ function TrailGummy:onSpecialHit() return false end
 -- ── Explotar ────────────────────────────────────────────────────────────────────
 function TrailGummy:boom()
     if self:isGhost() then return end
+    if self.state == 'walk' then require('src/core/Facts').tell('gummy_lost') end
     self.state, self.deadTimer, self.vx, self.vy = 'boom', 0, 0, 0
     Sound.play('trailBoom')
     Entity.emitFx('enemy_burst', self.x, self.y)

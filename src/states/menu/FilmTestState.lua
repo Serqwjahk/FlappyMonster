@@ -81,7 +81,7 @@ local function items()
             local function go(collect)
                 return function()
                     fakeRun(collect)
-                    gStateMachine:change('story_film', { film = id, xtra = false, onDone = back })
+                    gStateMachine:change('story_film', { film = id, xtra = false, onDone = back, test = true })
                 end
             end
             add({ group = 'film', id = id, name = name, desc = L.has('ft.desc_' .. id) and L('ft.desc_' .. id) or '', go = go('none') })

@@ -17,6 +17,7 @@ local Crawler         = require 'src/world/entities/base/Crawler'
 local Crabby          = base.class
 
 local TC = Entity.extend(Crabby, { debugColor = { 1, 0.85, 0.2 } })
+TC.trampoline = true                 -- (trampoline.lua)
 
 local S           = GUMMY_SCALE
 local TRAMP_H     = 9 * S            -- filas 7..15 del sprite del trampolín

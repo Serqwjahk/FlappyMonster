@@ -17,7 +17,7 @@ local KEYS = { 'confirm', 'flap', 'jump', 'resume', 'back', 'pause' }
 function StoryFilmState:enter(args)
     require('src/ui/View').lockGameplay()          -- (encuadres fijos: 1280x720 en todas las pantallas)
     args = args or {}
-    self.onDone = args.onDone
+    self.onDone, self.test = args.onDone, args.test          -- (test: la prueba de películas, FilmTestState: no da el logro de los créditos)
     self.film = Film.new(args.film or 'intro', { xtra = args.xtra })
     self.hold, self.hintT, self.left = 0, 0, false
     Sound.stopMusic()
@@ -54,7 +54,10 @@ function StoryFilmState:update(dt)
         self.hold = 0
         self.hintT = math.max(0, self.hintT - dt)
     end
-    if self.film:done() then self:_finish() end
+    if self.film:done() then
+        if self.film.name == 'credits' and not self.test then require('src/achievements/Achievements').unlock('creditos') end
+        self:_finish()
+    end
 end
 
 function StoryFilmState:touchpressed() end          -- (que un toque no caiga en los menús de debajo)

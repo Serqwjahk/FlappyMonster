@@ -3,9 +3,13 @@
 -- La carga PlayerAdventure.lua con require(...)(PlayerAdventure, P): añade sus funciones a la tabla PlayerAdventure. P = lo que
 -- antes eran locales del archivo y comparten las partes.
 local Difficulty = require 'src/core/Difficulty'
+local Facts      = require 'src/core/Facts'
 
 return function(PlayerAdventure, P)
 local DROWN_TOTAL, DROWN_CHIME_INT, DROWN_CHIMES, DROWN_AUDIO_DUR, AIR_BAR_W, AIR_BAR_H = P.DROWN_TOTAL, P.DROWN_CHIME_INT, P.DROWN_CHIMES, P.DROWN_AUDIO_DUR, P.AIR_BAR_W, P.AIR_BAR_H
+
+-- Vuelve a respirar ahogándose ya: cuánto le quedaba (se llama ANTES de poner el reloj a 0)
+function PlayerAdventure:tellGasp() Facts.tell('gasp', self, { left = DROWN_AUDIO_DUR - (self.drownAudT or 0) }) end
 
 -- ── Ahogamiento ───────────────────────────────────────────────────────────────
 -- La "cabeza" es la franja superior del 25% de la outerBounds.
@@ -20,6 +24,7 @@ function PlayerAdventure:updateDrowning(dt, level)
     -- ── Salió del agua: reset total ──────────────────────────────────────────
     if not headUnder then
         if self.drownPhase ~= 'none' then
+            if self.drownPhase == 'drowning' then self:tellGasp() end
             self.drownTimer  = 0
             self.drownChime  = 0
             self.drownAudT   = 0

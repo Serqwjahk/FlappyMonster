@@ -57,6 +57,7 @@ end
 
 function AchievementsState:enter()
     self.t = 0
+    Achievements.count('opened')
     self.anim = MenuAnim.new({ n = 5 })
     self.tab, self.mode, self.show, self.focus = 'all', 'all', 'all', 'grid'
     self:_filter()
