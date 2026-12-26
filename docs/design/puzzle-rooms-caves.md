@@ -1,6 +1,6 @@
 # Puzzle rooms, step 4, island 7: the Caves' two levels (2026-12-25)
 
-**Status: PROPOSED, waiting for the user.** Part of step 4 of [puzzle-rooms](puzzle-rooms.md); the ladder is in its § 8. The pair before it:
+**Status: APPROVED by the user on 2026-12-25 (approach A), being built** (plan: [puzzle-rooms-plan-10](puzzle-rooms-plan-10.md)). Part of step 4 of [puzzle-rooms](puzzle-rooms.md); the ladder is in its § 8. The pair before it:
 [the Frozen Coast](puzzle-rooms-frozen-coast.md). Rules of every object today: [puzzle rooms](../gameplay/puzzle-rooms.md).
 
 ## Why and what
