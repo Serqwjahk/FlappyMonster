@@ -3,9 +3,9 @@
 Levels made of ROOMS that are solved by placing objects and setting them off. Each room can be put back as it was at the
 start without touching the others. Single player only. Design, with what is still to come (the other islands):
 [puzzle-rooms](../design/puzzle-rooms.md). This page describes what is built (step 1, 0.6.61; step 2, 0.6.62; step 3, the two
-levels of the Fortress, 0.6.63; step 4, island by island: the Meadow, 0.6.67; the Coast, 0.6.69; the Jungle, 0.6.70; the longer Fortress, 0.6.71; the Mountains, 0.6.73).
+levels of the Fortress, 0.6.63; step 4, island by island: the Meadow, 0.6.67; the Coast, 0.6.69; the Jungle, 0.6.70; the longer Fortress, 0.6.71; the Mountains, 0.6.73; the Frozen Coast, 0.6.74).
 
-In the story, two secret levels per island: [the Meadow](#the-levels-of-the-meadow), [the Coast](#the-levels-of-the-coast), [the Jungle](#the-levels-of-the-jungle), [the Fortress](#the-levels-of-the-fortress) and [the Mountains](#the-levels-of-the-mountains). The test levels, in Free Play:
+In the story, two secret levels per island: [the Meadow](#the-levels-of-the-meadow), [the Coast](#the-levels-of-the-coast), [the Jungle](#the-levels-of-the-jungle), [the Fortress](#the-levels-of-the-fortress), [the Mountains](#the-levels-of-the-mountains) and [the Frozen Coast](#the-levels-of-the-frozen-coast). The test levels, in Free Play:
 - "Prueba: el Aplastador" / "Test: the Crusher" (`assets/levels/prueba_aplastador.json`).
 - "Prueba: el Gummy del camino" / "Test: the trail Gummy" (`assets/levels/prueba_gummy_camino.json`, written by
   `tools/levelgen/prueba_gummy_camino.py`).
@@ -15,10 +15,11 @@ In the story, two secret levels per island: [the Meadow](#the-levels-of-the-mead
 | File | Role |
 |---|---|
 | `src/world/systems/Rooms.lua` | the rooms: data, who is in which, what they were like at the start, the reset. No drawing, no sound |
-| `src/world/entities/base/CellBlock.lua` | what "moved tile by tile" means (bumped, pounded, pushed; `cellFree`, `tryMove`) and the TWINS (`brother`, 0.6.73): the base of the Crusher and of the corner block (0.6.71) |
+| `src/world/entities/base/CellBlock.lua` | what "moved tile by tile" means (bumped, pounded, pushed; `cellFree`, `tryMove`) the TWINS (`brother`, 0.6.73) and what a magnet does to it (`seenBy`, `magnetNow`, `stepMagnet`, 0.6.74): the base of the Crusher and of the corner block (0.6.71) |
 | `src/world/entities/types/mechanisms/crusher.lua` · `corner.lua` | the Crusher (`crusher`, "Aplastador") · the corner block that turns it (`corner`, "Bloque esquina", 0.6.71) |
 | `src/world/entities/types/mechanisms/trailgummy.lua` · `burrow.lua` | the trail Gummy (`trailgummy`, "Gummy del camino") and the burrow it must reach (`burrow`, "Madriguera final") |
 | `src/world/entities/types/mechanisms/plate.lua` · `popblock.lua` · `turnarrow.lua` · `types/traps/popspikes.lua` | the pressure plate, the pop block, the arrow, the retractable spikes |
+| `src/world/entities/types/mechanisms/magnet.lua` | the magnet (`magnet`, "Imán", 0.6.74): where it looks, whether it is on, the line of points it draws |
 | `src/world/entities/types/mechanisms/launcher.lua` · `grate.lua` | the launcher block and the grate (0.6.70) |
 | `src/world/level/LevelTiles.lua` | the SOURCES: `Level:setSource`, `sourceOn`, `isSource` |
 | `src/world/entities/types/mechanisms/roomreset.lua` | the reset button (`roomreset`, "Botón de reinicio") |
@@ -31,6 +32,7 @@ In the story, two secret levels per island: [the Meadow](#the-levels-of-the-mead
 | `tools/art/world/make_trailgummy.py` · `tools/sounds/trailgummy.py` | art and sounds of the Gummy and its objects |
 | `tools/art/world/make_jungle_puzzle.py` | art of the launcher and the grate (the launcher's sound is in `crusher.py`) |
 | `tools/art/world/make_corner.py` | art of the corner block (its sound, `cornerTurn`, is in `crusher.py`) |
+| `tools/art/world/make_magnet.py` | art of the magnet and of its line of points (its four sounds are in `crusher.py`) |
 
 ## Rooms
 
@@ -103,6 +105,28 @@ Two Crushers with the same number in `twin` ("Pareja", 1 to 9; 0 = none) in the 
 
 **Looks:** a knitted hat and scarf (`crusher/twin-Sheet.png`), red, green or purple by pair number. A twin that no Activator moves shows a snowflake (`flake.png`) where the
 arrow would be, and the editor does not ask for its Activator. Nothing new travels online: rooms are single player.
+
+## The magnets (0.6.74)
+
+A red horseshoe bolted to its cell, solid, with a mouth on one side (`dir`). While it is ON it calls every Crusher in line with its mouth, however far, up to the first
+wall. `on` = how it starts; its Activator turns it over, and one Activator can drive several, some on and some off: a lever. The magnet only says where it looks and
+whether it is on (`Magnet:pulls`); going to it is in the base (`CellBlock:stepMagnet`), for types with the trait `magnetic`: only the Crusher.
+
+| What happens | Rule |
+|---|---|
+| It starts to call | the Crusher shivers 0.5 s (`PULL_T`), then goes tile by tile at 320 px/s until it touches the magnet or something stops it (state `pulled`) |
+| Switched off half way | it arrives all the same. Once there it stays where it is, floating, and is yours again |
+| A player in its way | it stops IN FRONT of them, also in the middle of a tile, and never hurts or pushes: you are the stop. Half way into a tile it waits, finishes only that tile when it can, and is called again if the magnet is still on |
+| A player on top | rides along; hanging rock sweeps them off |
+| Held (`holder`) or on its way | bumps, pounds and pushes only thud |
+| Two magnets on | the one that has it keeps it; if none has it, the nearest. To pass it on, switch the next one on and then the first one off |
+| Another Crusher in between | does not block the call (it is iron too): two in a row leave together, and the one behind waits for the one in front without stopping (`behind`) |
+| Launched | the launch wins, also from a magnet that holds it. When it stops, a magnet that is on and in line calls it back, with its 0.5 s of warning |
+| Another room | never |
+
+**Looks:** asleep (grey, eyes shut) or awake (red, eyes open), and a line of points runs over everything it calls, up to the first wall (`reachNow`, drawing only); faster while it is calling
+somebody, when it also hums (`magnetLoop`). A Crusher that no Activator launches, in a room with magnets, shows a nut (`iron.png`) where the arrow would be, and the editor does not ask for its
+Activator. Rooms are single player: the type list is shared (protocol 209) and the state of the magnet travels, but not the Crusher's warning shiver (`called`). To use magnets online, pack it.
 
 ## The corner block (0.6.71, the user's idea)
 
@@ -375,13 +399,50 @@ level. In that script each room IS its drawing, letter by letter, the ones the u
 the cliff; the cabin goes down to the secret exit and never stops, so nobody is trapped (`cabina_vieja`). The important sign `tut.oldcabin` (`solo`), on top of the cliff, shows it. Only solid
 rock was emptied and one block added (73,18); the cabin and the sign are LAST in `entities` (`vida_teleferico`). `level_solve` cannot ride cable cars. The second level opens by finishing the first.
 
+## The levels of the Frozen Coast
+
+Five rooms each, all with magnets. No enemies, no stars; `modes` empty. Written by `tools/levelgen/puzles_costa_helada.py <level>`, which OVERWRITES the level. Each room IS its drawing, the
+ones the user approved: [puzzle-rooms-frozen-coast](../design/puzzle-rooms-frozen-coast.md) (the class `Drawn` of `puzles_lib.py`, shared with the Mountains).
+
+**El Astillero Helado / The Frozen Shipyard** (`astillero_helado`, 141 × 16, par time 4:30):
+
+| Room | Idea | Solution |
+|---|---|---|
+| 1 | it comes to you | call it, switch the magnet off, lower it two tiles onto the ledge, launch |
+| 2 | the ferry | switch the upper magnet off, lower the Crusher three tiles while riding it: the lower magnet carries you both over the pit |
+| 3 | you are the stop | stand under the Activator: it stops in front of you, over the grate; switch the magnet off, get out, launch it down |
+| 4 | the merry-go-round | two Crushers, four magnets, two levers: C A C C A A C sends the other one up first, so that yours stops under it; launch |
+| 5 | everything | stop it by standing on the post, lower it two tiles riding it, cross with it, switch that magnet off, lower it two more, launch |
+
+**El Gummy Polizón / The Stowaway Gummy** (`gummy_polizon`, 148 × 18, par time 5:00). The Gummy walks above and the Crushers are its floor:
+
+| Room | Idea | Solution |
+|---|---|---|
+| 1 | into the hole | one lever, two magnets: over the hole, then down into it |
+| 2 | two holes, two levers | lift the lower magnets first; the second Crusher to arrive stops over the far hole: A C A C C |
+| 3 | the trapdoor | release the Gummy and lower the trapdoor while it is far away on the right, so that it falls in walking left |
+| 4 | one lever moves everything | release the Gummy, wait until it has crossed the first bridge, and only then take the ferry (same lever); turn the arrow from the other side |
+| 5 | everything | be the stop of the lower Crusher so that it stays on the plate; release the Gummy; lower its floor once it has walked over it |
+
+**Rules these rooms taught:**
+- **With levers, count what mashing solves.** Room 4 of the Shipyard was a crane with one Crusher, and hitting its two levers in turns opened it. A search over random layouts, played with every
+  order of hits, found the one that thinking solves and turns do not (`tiovivo_astillero`, `palancas_polizon`).
+- A pit crossed by a ferry: 9 or 10 tiles wide, with a step that lets you out on the near side only (`foso_astillero`: the longest jump crosses 7.6).
+- **Launching at the wrong height must not hurt.** The Activator that launches is hit from the floor, and a ledge keeps the Crusher from being lowered to the player's rows: any launch passes over
+  their head (`golpe_astillero`: every height it can be left at). First they were hit in rooms 1 and 5.
+- Whatever may crush a player who jumps into a closing gap must yield (`yieldsToPlayers` while `pulled`): found by `iman_estorbo`, random jumps around a moving Crusher.
+
+**Way in:** a HOLLOW ICEBERG behind the Gust that never moves, in `tempanos_a_la_deriva` (6-2). It is behind you: from the second floe, jump back past the Gust (`iceberg_hueco`); also by dropping
+close to the ice or swimming. Going forward never touches it. The important sign `tut.gustguard` (`solo`), at the foot of the iceberg, shows it. Only solid ice was emptied, with a back wall of
+ice bricks (`bgTiles`), and the sign is LAST in `entities` (`vida_tempanos`). 6-2 has no bots. The second level opens by finishing the first.
+
 ## Tests
 
 `tools/tests/run.sh puzzle_rules` (rules, reset, button, pause, the solutions of the test levels and of the fourteen rooms of the
-Fortress, the six of the Meadow, the eight of the Coast, the eight of the Jungle and the ten of the Mountains: `prensa_1..7`, `linea_1..7`, `corral_1..3`, `paseo_1..3`, `muelle_1..4`, `rumbo_1..4`, `ruinas_1..4`, `safari_1..4`, `glaciar_1..5`, `expedicion_1..5`, each in a new level, and `seguido_prensa`, `seguido_linea`, `seguido_corral`, `seguido_paseo`, `seguido_muelle`, `seguido_rumbo`, `seguido_ruinas`, `seguido_safari`, `seguido_glaciar`, `seguido_expedicion`: all in order in the same
-level, as a person plays them; `enlaces`: nothing obeys a source of another room; ways round: `atajo_prensa`, `atajo_prensa_7`, `mano_prensa_7`, `unica_prensa_7` (every placement of the pieces of Press 7, launched: only those that use all of them open it), `techo_entero`, `peso_muelle`, `peldano_ruinas`, `cruce_ruinas`; crouched under the gate: `agachado_muelle`; out of the water: `orilla_muelle`; the tree house, the hut and the ledge: `casita`, `cabana`, `repisa`, `repisa_sale`; the Jungle's objects: `golpea`, `lanzador`, `reja`; the corner block: `esq_giros`, `esq_pared`, `esq_corro`, `esq_mover`, `esq_espera`, `esq_dos`; the twins: `gemelo_mueve`, `gemelo_solo`, `gemelo_espera`, `gemelo_viudo`, `gemelo_encima`, `gemelo_lanza`, `gemelo_reinicia`; the Mountains: `unica_glaciar`, `grieta_glaciar`, `atajo_glaciar` (the late double jump at 20, 60, 144 and 240 FPS), `prisa_expedicion` (room 4 without the arrows: too late), `cabina_vieja`, `vida_teleferico`; the Fortress's new rooms: `margen_linea` (spare time of the spikes), `reintento_linea` (again without the reset), `tunel_linea` and `hueco_linea` (no way round); doing things too early or too late: `directo_*`,
-`alreves_safari`, `lento_prensa`, `lento_linea`, `lento_paseo`, `lento_costa`, `lento_jungla`, `lento_glaciar`, `lento_expedicion`). The whole suite takes minutes: in five parts at once, `run.sh batch "puzzle_rules PART=1/5" … "puzzle_rules PART=5/5"` · `editor_open ROOMS=1` · the `level_solve` lines of `tools/tests/battery.txt` (whole levels and room by room) ·
-`story_flow` `secreto_puzle` and `piezas_premio` (the Fortress; `tiempos`: the forgotten times and ghosts, alone with `ONLY=tiempos`; the Meadow's end in `_1`, the Coast's in `_2`, the Jungle's in `_3`, the Mountains' in `_5`; alone: `ONLY=secreto_puzle ISLA=pradera`) · `collection` `piezas_puzle`.
+Fortress, the six of the Meadow, the eight of the Coast, the eight of the Jungle, the ten of the Mountains and the ten of the Frozen Coast: `prensa_1..7`, `linea_1..7`, `corral_1..3`, `paseo_1..3`, `muelle_1..4`, `rumbo_1..4`, `ruinas_1..4`, `safari_1..4`, `glaciar_1..5`, `expedicion_1..5`, `astillero_1..5`, `polizon_1..5`, each in a new level, and `seguido_prensa`, `seguido_linea`, `seguido_corral`, `seguido_paseo`, `seguido_muelle`, `seguido_rumbo`, `seguido_ruinas`, `seguido_safari`, `seguido_glaciar`, `seguido_expedicion`, `seguido_astillero`, `seguido_polizon` (these two after a careless try and a reset): all in order in the same
+level, as a person plays them; `enlaces`: nothing obeys a source of another room; ways round: `atajo_prensa`, `atajo_prensa_7`, `mano_prensa_7`, `unica_prensa_7` (every placement of the pieces of Press 7, launched: only those that use all of them open it), `techo_entero`, `peso_muelle`, `peldano_ruinas`, `cruce_ruinas`; crouched under the gate: `agachado_muelle`; out of the water: `orilla_muelle`; the tree house, the hut and the ledge: `casita`, `cabana`, `repisa`, `repisa_sale`; the Jungle's objects: `golpea`, `lanzador`, `reja`; the corner block: `esq_giros`, `esq_pared`, `esq_corro`, `esq_mover`, `esq_espera`, `esq_dos`; the twins: `gemelo_mueve`, `gemelo_solo`, `gemelo_espera`, `gemelo_viudo`, `gemelo_encima`, `gemelo_lanza`, `gemelo_reinicia`; the Mountains: `unica_glaciar`, `grieta_glaciar`, `atajo_glaciar` (the late double jump at 20, 60, 144 and 240 FPS), `prisa_expedicion` (room 4 without the arrows: too late), `cabina_vieja`, `vida_teleferico`; the magnets: `iman_llama`, `iman_sujeta`, `iman_sigue`, `iman_tope`, `iman_monta`, `iman_linea`, `iman_fila`, `iman_dos`, `iman_lanza`, `iman_reinicia`, `iman_tarde`, `iman_estorbo` (random, `SEED=n`); the Frozen Coast: `golpe_astillero`, `sin_tope_astillero`, `tiovivo_astillero`, `palancas_polizon`, `foso_astillero`, `directo_polizon`, `momento_polizon`, `iceberg_hueco`, `vida_tempanos`; the Fortress's new rooms: `margen_linea` (spare time of the spikes), `reintento_linea` (again without the reset), `tunel_linea` and `hueco_linea` (no way round); doing things too early or too late: `directo_*`,
+`alreves_safari`, `lento_prensa`, `lento_linea`, `lento_paseo`, `lento_costa`, `lento_jungla`, `lento_glaciar`, `lento_expedicion`, `lento_astillero`, `lento_polizon`; at 144 FPS, `rapido_astillero`, `rapido_polizon`). The whole suite takes minutes: in five parts at once, `run.sh batch "puzzle_rules PART=1/5" … "puzzle_rules PART=5/5"` · `editor_open ROOMS=1` · the `level_solve` lines of `tools/tests/battery.txt` (whole levels and room by room) ·
+`story_flow` `secreto_puzle` and `piezas_premio` (the Fortress; `tiempos`: the forgotten times and ghosts, alone with `ONLY=tiempos`; the Meadow's end in `_1`, the Coast's in `_2`, the Jungle's in `_3`, the Mountains' in `_5`, the Frozen Coast's in `_6`; alone: `ONLY=secreto_puzle ISLA=pradera`) · `collection` `piezas_puzle`.
 
 ## Decisions and history
 
@@ -449,3 +510,12 @@ level, as a person plays them; `enlaces`: nothing obeys a source of another room
   in 5, a rock on the brother's right. The eight older puzzle levels have no gap used as a barrier.
 - **To be judged by the user (0.6.73):** whether it is clear who is whose brother, Glacier 4 and 5 (a good challenge or too many steps), whether the old cable car is too hidden, the
   looks, and the shiver (`twinStuck`, not listened to).
+- **The Frozen Coast (the user, 2026-12-25): design approved with the ten rooms drawn and played in a throwaway copy.** Three ways were offered: magnets bolted to the wall and switched by Activators won over
+  a magnet you push and one you carry, with which any Crusher could be taken anywhere.
+- **Found while building it:** a pulled Crusher closed the gap to a wall little by little, and whoever jumped in at the last moment counted as crushed; after a launch the magnet pulled it back with no
+  warning. Both fixed in the base.
+- **Found by the independent review, before the release:** in Shipyard 1 the most natural first try (call it, launch it) cost 1 of the 3 health, and so did lowering it too far in Shipyard 5: the launching
+  Activator and the ledges moved (above). Two Crushers called in a row: the one behind stopped and set off again at every tile at 20, 30, 90 and 120 FPS. It found no way to skip a room's idea.
+- Not fixed, and older: standing up under a solid object in a corner costs a life ([known-debt](../architecture/known-debt.md)).
+- **To be judged by the user (0.6.74):** whether it is clear which magnets are on and what each one calls, whether the merry-go-round (Shipyard 4) is a good challenge or too much, whether the ferry is fun
+  to ride, whether the hollow iceberg is too hidden, the looks, and the four sounds (not listened to).

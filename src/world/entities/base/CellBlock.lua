@@ -12,7 +12,7 @@
 -- mueve ninguno; si él está a medias de algo, ninguno (así nunca cambian de distancia sin querer). Lanzados, cada uno va por su cuenta.
 -- LOS IMANES (types/mechanisms/magnet.lua; docs/design/puzzle-rooms-frozen-coast.md), solo para quien tenga el rasgo `magnetic`: uno encendido, en línea y sin
 -- muros en medio (`seenBy`) lo llama: PULL_T s de aviso y casilla a casilla hacia él (estado `pulled`). Una vez en marcha, llega, aunque se apague; se para
--- ante cualquiera, también a mitad de casilla (nunca empuja ni hace daño) y se lleva a quien va encima. Mientras lo tiene uno (`holder`) no se deja mover. Con dos, se queda con el que
+-- ante cualquiera (ante un jugador, también a mitad de casilla: nunca empuja ni hace daño), detrás de otro al que llama el mismo solo espera (`behind`), y se lleva a quien va encima. Mientras lo tiene uno (`holder`) no se deja mover. Con dos, se queda con el que
 -- ya lo tenía; si no lo tenía ninguno, con el más cercano (a la misma distancia, el primero de la lista).
 -- Un tipo nuevo: `updateBlock(dt, level)` en cada paso, y `canMove(level)` si a ratos no se deja mover.
 local Entity = require 'src/world/entities/base/Entity'
@@ -211,6 +211,9 @@ end
 
 function CellBlock:beside(m) return math.abs(self.cc - m.col) + math.abs(self.cr - m.row) <= 1 end
 
+-- ¿Lo que tapa la casilla de delante es otro que va hacia el mismo imán?
+function CellBlock:behind(who) return who ~= nil and who.state == 'pulled' and who.to == self.to end
+
 function CellBlock:stepMagnet(dt, level)
     self.called = false
     -- (de camino cede ante los jugadores: el hueco que deja con una pared se cierra poco a poco, y a quien cae en él justo cuando casi no cabe,
@@ -238,7 +241,10 @@ function CellBlock:stepMagnet(dt, level)
         if d > left then self.x, self.y = self.x - m.dx * left, self.y - m.dy * left; return end
         self.x, self.y, left = tx, ty, left - d
         if self.cut then self.state, self.deadTimer = 'rest', 0; return end
-        if self:beside(m) or not self:cellFree(level, self.cc - m.dx, self.cr - m.dy) then
+        local free, who = self:cellFree(level, self.cc - m.dx, self.cr - m.dy)
+        -- (el de delante aún no ha salido del todo de esa casilla: van en fila, y pararse sería arrancar otra vez en cada una)
+        if not free and self:behind(who) then return end
+        if self:beside(m) or not free then
             self.state, self.deadTimer = 'rest', 0
             Sound.play(self:beside(m) and 'magnetClank' or 'crusherStuck')
             return

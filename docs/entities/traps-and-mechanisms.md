@@ -231,7 +231,8 @@ Harness `mechanics`: `muro_embestida` (the rule), `templo_muros` (both walls of 
 
 `crusher` ("Aplastador") and `roomreset` ("Botón de reinicio"), category Mecanismos: a cube pushed tile by tile and
 launched by its Activator, and the post that puts its room back. Two with the same `twin` number in a room are
-[twins](../gameplay/puzzle-rooms.md#the-twins-0673): move one and the other makes the mirrored move (0.6.73). Rules, states and how to build a level with them:
+[twins](../gameplay/puzzle-rooms.md#the-twins-0673): move one and the other makes the mirrored move (0.6.73).
+The [magnet](../gameplay/puzzle-rooms.md#the-magnets-0674) (`magnet`, 0.6.74) calls every Crusher in line with its mouth. Rules, states and how to build a level with them:
 [puzzle-rooms](../gameplay/puzzle-rooms.md).
 
 ## Corner block (0.6.71)

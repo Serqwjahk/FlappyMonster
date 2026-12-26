@@ -77,7 +77,8 @@ to hang. A script that writes `foliage` must set it: without `sub` it used to fl
 `world/decorations/frozen_coast/`, anim set `world/decorations/frozen_coast`): iceberg and floe (flat facets, like the
 ice of the `frozen_coast` sky), ice_chunks, anchor, buoy (lamp blinks: 2 frames, amber glow + light while on), bollard,
 crab_pot, kelp_rock, rowboat (icicles drip), net_hang (hangs, sways), starfish_ice, floe (bobs 1 art px; goes in the cell
-just ABOVE the water, anchored 2 art px under the surface). Showcase arena `tools/levelgen/arenas/costa_helada.json`.
+just ABOVE the water, anchored 2 art px under the surface), ship_hull (0.6.74, `make_shipyard.py`: a half-built ship, 7.5 tiles,
+always on the background plane so that nobody takes it for a platform). Showcase arena `tools/levelgen/arenas/costa_helada.json`.
 
 ## Starway set (2026-11-14)
 

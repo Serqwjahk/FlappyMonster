@@ -62,12 +62,15 @@ the diff before committing anything they write.
   files. Safe to re-run (nothing of it is hand-edited yet). See [story-mode](../story/story-mode.md#the-collection).
 - `tools/art/story/make_puzzles.py` (0.6.63): the PUZZLE pictures of the Collection (`assets/images/story/puzzles/`: `<world>.png`
   64 × 48, and the shared piece shapes `piece_1.png` / `piece_2.png`) and the piece icons (`story/collectibles/pieza_<world>_<n>.png`);
-  one function per island in `PICS` (Meadow, 0.6.67: under the oak; Coast, 0.6.69: under a palm; Jungle, 0.6.70: by a ruined arch; Mountains, 0.6.73: the brothers and the Gummy on one rope; Fortress: on the belt).
+  one function per island in `PICS` (Meadow, 0.6.67: under the oak; Coast, 0.6.69: under a palm; Jungle, 0.6.70: by a ruined arch; Mountains, 0.6.73: the brothers and the Gummy on one rope; Frozen Coast, 0.6.74: the crane's magnet with the Crusher and the Gummy asleep on it; Fortress: on the belt).
   The characters are taken from their own sheets. Its own script so that `make_collectibles.py --apply` is not needed. Safe to re-run.
 - `tools/art/world/make_crusher.py` (0.6.61): the Crusher and its arrows (`mechanisms/crusher/`; since 0.6.73 also the twins' hat and scarf, `twin-Sheet.png`, one colour per row, and the snowflake `flake.png`), the reset button and its mark
   (`mechanisms/roomreset/`), the reset transition (`ui/transition/crushers.png`). `make_crackwall_temple.py` also writes the wide
   cracked wall (`world/crackwall_temple_h.png`). Both safe to re-run (nothing hand-edited yet).
 - `tools/art/world/make_corner.py` (0.6.71): the corner block in its four shapes (`mechanisms/corner/`). Not hand-edited.
+- `tools/art/world/make_magnet.py` (0.6.74): the magnet, four directions × asleep, awake, calling (`mechanisms/magnet/magnet-Sheet.png`), its line of points (`pull-Sheet.png`) and the Crusher's nut
+  (`mechanisms/crusher/iron.png`). Not hand-edited.
+- `tools/art/world/make_shipyard.py --apply` (0.6.74): the half-built ship of the Frozen Shipyard (`world/decorations/frozen_coast/ship_hull.png`). Not hand-edited.
 - `tools/art/world/make_jungle_puzzle.py` (0.6.70): the launcher block (`mechanisms/launcher/`) and the grate (`mechanisms/grate/`).
 - `tools/art/world/make_trailgummy.py` (0.6.62): the trail Gummy and its burrows (`mechanisms/trailgummy/`), the plate, the pop
   block, the arrow (`mechanisms/plate/`, `popblock/`, `turnarrow/`) and the base of the retractable spikes (`traps/popspikes/`).

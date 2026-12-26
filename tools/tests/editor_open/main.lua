@@ -886,7 +886,7 @@ function love.update(dt)
         local again = E.listLevels()                                -- (la 2ª vez, de la caché)
         local t2 = love.timer.getTime()
         OPEN_N = #E.modal.files
-        -- FILTROS (el usuario: aislar por isla, por modo y los de jefe): la Costa Helada = sus 6 niveles de la historia;
+        -- FILTROS (el usuario: aislar por isla, por modo y los de jefe): la Costa Helada = sus 8 niveles de la historia (los dos de puzle, dentro);
         -- Rey de la Colina = solo niveles con zona de puntos; solo jefes = con jefe (sí el templo del escarabajo, no el
         -- valle soleado); los tres a la vez se combinan
         local files = E.modal.files
@@ -898,7 +898,7 @@ function love.update(dt)
         for _, p in ipairs(koth) do if not files.meta[p].modes.koth then kothOk = false end end
         local boss = set(E.filterLevels(files, '', { boss = true }))
         local both = E.filterLevels(files, '', { world = 'nieve', boss = true })
-        local ok = nch == 6 and ch.fabrica_criogenica and ch.bajo_el_hielo and ch.glaciar_cangrejo and ch.lago_de_cristal
+        local ok = nch == 8 and ch.fabrica_criogenica and ch.astillero_helado and ch.gummy_polizon and ch.bajo_el_hielo and ch.glaciar_cangrejo and ch.lago_de_cristal
             and kothOk and boss.templo_escarabajo and boss.lago_helado and not boss.valle_soleado
             and #both == 1 and both[1]:match('lago_helado') ~= nil
         print(('%-10s %s  Costa Helada %d niveles · Rey de la Colina %d · con jefe %d · Montañas + jefe = %s · lista %.2f s (2ª vez %.2f s)'):format(

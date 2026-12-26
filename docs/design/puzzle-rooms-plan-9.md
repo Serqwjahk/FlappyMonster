@@ -57,5 +57,5 @@ and this one share goes to `puzles_lib.Drawn`.
 
 ### Task 5: docs and release
 
-- [ ] Pages (`puzzle-rooms`, `traps-and-mechanisms`, `editor`, `generators`, `sound`, `netcode`, `story-mode`, `world-map`, tests README), `docs_reference`, `project_check`, `run.sh all`, one independent
+- [x] Pages (`puzzle-rooms`, `traps-and-mechanisms`, `editor`, `generators`, `sound`, `netcode`, `story-mode`, `world-map`, tests README), `docs_reference`, `project_check`, `run.sh all`, one independent
       review, `version.txt`, push, deploy, hand-off.

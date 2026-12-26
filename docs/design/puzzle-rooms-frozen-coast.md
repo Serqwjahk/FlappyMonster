@@ -1,6 +1,6 @@
 # Puzzle rooms, step 4, island 6: the Frozen Coast's two levels (2026-12-25)
 
-**Status: APPROVED by the user on 2026-12-25 (approach A); being built** (plan: [puzzle-rooms-plan-9](puzzle-rooms-plan-9.md)). Part of step 4 of [puzzle-rooms](puzzle-rooms.md); the ladder is in its § 8. The pair before it:
+**Status: APPROVED by the user on 2026-12-25 (approach A) and BUILT in 0.6.74** (plan: [puzzle-rooms-plan-9](puzzle-rooms-plan-9.md)). Part of step 4 of [puzzle-rooms](puzzle-rooms.md); the ladder is in its § 8. The pair before it:
 [the Mountains](puzzle-rooms-mountains.md). Rules of every object today: [puzzle rooms](../gameplay/puzzle-rooms.md).
 
 ## Why and what
@@ -290,6 +290,17 @@ placeholder magnet: `~/FlappyMonster_pruebas/puzles_costa_helada/vista_previa.pn
 **What the measuring changed:** room 4 of the Shipyard was a crane with one Crusher, and hitting the two levers in turns solved it. Tens of millions of random layouts later, the one with two
 Crushers and four magnets is the simplest that thinking solves and mashing does not. Room 2 of the Stowaway comes from the same search.
 
-**Not checked yet** (part of building it): `level_solve` and the race bots of 6-2 with the hollow iceberg, which also becomes a new place to hide in hide-and-seek.
+**6-2:** `level_solve` reaches the secret exit from the foot and from the top of the iceberg. It cannot play the whole level, because it does not ride floes (it failed the same way before), and the level
+has no bots. The hollow is also a new place to hide in hide-and-seek.
+
+**Changed while building (0.6.74):**
+- **Shipyard 1 and 5 are not exactly the ones drawn above.** Launching the Crusher at a wrong height hit the player who had just hit the Activator (1 of 3 health), in room 1 with the most natural first
+  try. Room 1: `B` is now next to `A`, both hit from the floor (row 8, columns 9 and 7), and a ledge at (2,10) stops the Crusher two tiles below the magnet. Room 5: a ledge at (28,10), the same. The idea
+  and the steps are the same.
+- A Crusher on its way stops in the middle of a tile if a player gets in front of it, waits, and then finishes only that tile. Before, whoever jumped into the last gap lost a life.
+- After a launch the magnet waits its half second again before calling it back.
+- The Crusher that no Activator launches shows a nut instead of an arrow, so that it is clear what it is made of and that nothing launches it.
+- The hollow iceberg has a back wall of ice bricks: with the sky behind it did not look like an inside.
+- One more loop sound: the magnet hums only while it is calling somebody. Always on, five magnets in a room would never be quiet.
 
 **For the user to judge:** whether it is clear which magnets are on and what each one calls, whether the merry-go-round is a good challenge or too much, and whether the ferry (Shipyard 2) is fun to ride.
