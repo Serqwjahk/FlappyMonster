@@ -40,14 +40,15 @@ Activator (so that the zones of today, saved without a number, never obey number
 
 ### Task 2: "Las Esclusas Estelares" (`esclusas_estelares`; widths 24, 24, 28, 24, 26, 24)
 
-- [ ] Failing tests: `esclusas_1..6` (real input), `directo_esclusas` (every room sealed, flood fill), `momento_esclusas` (room 3's window), `seguido_`, `lento_` (20 FPS), `rapido_esclusas` (144 FPS), `azar_esclusas`, `boton_esclusas`
-      (out of the shafts, or a button in reach).
-- [ ] `puzles_estelar.py`, the decorations of both levels, level, texts → OK; captures looked at; commit.
+- [x] Failing tests: `esclusas_1..6` (real input), `directo_esclusas` (every room sealed, flood fill), `momento_esclusas` (room 3's window), `seguido_`, `lento_` (20 FPS), `rapido_esclusas` (144 FPS), `azar_esclusas`, `boton_esclusas`
+      (out of the shafts, or a button in reach); and `prueba_esclusas` (sensible first tries).
+- [x] Random play found a way through a cracked wall from below, also in the Corral and the Press: fixed in the player (`roofOver`), test `tabla_muro`.
+- [x] `puzles_estelar.py`, the decorations of both levels, level, texts → OK; captures looked at; commit.
 
 ### Task 3: "El Gummy Astronauta" (`gummy_astronauta`; widths 28, 34, 35, 28, 30, 35)
 
-- [ ] Failing tests: `astronauta_1..6`, `directo_astronauta` (released unprepared: it explodes and nothing is lost), `momento_astronauta` (the windows of 3, 4 and 6), `seguido_`, `lento_`, `rapido_`, `azar_`, `boton_astronauta`.
-- [ ] Level, texts → OK; captures; commit.
+- [x] Failing tests: `astronauta_1..6`, `directo_astronauta` (released unprepared: it explodes and nothing is lost), `momento_astronauta` (the windows of 3, 4 and 6), `seguido_`, `lento_`, `rapido_`, `azar_`, `boton_`, `prueba_`, `solo_astronauta`.
+- [x] Level, texts → OK; captures; commit.
 
 ### Task 4: the telescope, the story, the map and the prize
 

@@ -288,6 +288,23 @@ function PlayerAdventure:canStand(level)
     return true
 end
 
+-- Agachado: ¿tiene justo encima un cuerpo SÓLIDO (un muro agrietado del techo, un Aplastador) en el que se metería al ponerse de pie? (0.6.77) `canStand` solo mira
+-- las casillas, y quien se levantaba DENTRO de uno contaba como aplastado: un corazón menos y encima de él, o sea, al otro lado del muro. Solo se mira estando
+-- agachado: de pie, lo que baja sobre alguien lo aparta el que baja
+local ROOF_ME, ROOF_IT = {}, {}
+function PlayerAdventure:roofOver(level)
+    local b = self:getOuterBounds(ROOF_ME)
+    local top = b.y + b.h - OUTER_H * (self.sizeK or 1)
+    for _, o in ipairs(level.solidBodies or {}) do
+        if o.solidFull and not o.oneway and not o.topAt and o ~= self and o.alive ~= false and not o.dying and not (o.passes and o:passes(self)) then
+            local q = o:getOuterBounds(ROOF_IT)
+            local low = q.y + q.h
+            if b.x + b.w - 1 > q.x and b.x + 1 < q.x + q.w and low - (o.graze or 1) > top and low <= b.y + 8 then return true end
+        end
+    end
+    return false
+end
+
 -- ── Acciones ──────────────────────────────────────────────────────────────────
 function PlayerAdventure:jump()
     if self.jumpsLeft > 0 then
@@ -631,7 +648,7 @@ function PlayerAdventure:_update(dt, level)
     -- Ground pound: agacharse (pulsar) en el aire o nadando
     if pCrouch and not self.onGround and not stunned
        and not self.gpPhase and not self.dropping
-       and (not self.crouching or self:canStand(level)) then     -- (en un túnel bajo no cabe)
+       and (not self.crouching or self:canStand(level) and not self:roofOver(level)) then     -- (en un túnel bajo no cabe)
         self.gpPhase, self.gpT = 'windup', 0
         self.vx, self.vy = 0, 0
         self.crouching = false
@@ -650,13 +667,13 @@ function PlayerAdventure:_update(dt, level)
     -- saltar (salto agachado). En el aire solo sigue agachado quien saltó
     -- agachado, mientras mantenga agachar. Sin sitio para ponerse de pie
     -- (hueco de 1 casilla de alto) sigue agachado pase lo que pase.
-    local wantCrouch = hCrouch
+    local wantCrouch, low = hCrouch, self.crouching and self:roofOver(level)
     if self.onGround then
         self.crouching = (wantCrouch and not stunned) or (self.squashT or 0) > 0   -- (aplastado: aunque esté aturdido)
     else
         self.crouching = self.crouching and wantCrouch
     end
-    if not self.crouching and not self:canStand(level) then self.crouching = true end
+    if not self.crouching and (low or not self:canStand(level)) then self.crouching = true end
 
     -- Bajar por plataforma traspasable: hay que MANTENER agachado DROP_DELAY
     -- segundos (margen contra agachados accidentales). Las plataformas no
@@ -669,7 +686,7 @@ function PlayerAdventure:_update(dt, level)
             self.dropping  = true
             self.dropTop   = dropTop
             self.onGround  = false
-            self.crouching = false
+            self.crouching = low or not self:canStand(level)      -- (con algo encima, baja agachado hasta que quepa de pie)
             self.vy        = DROP_PUSH
         end
     else

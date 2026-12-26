@@ -20,7 +20,7 @@
 --   loadAssets()               carga sus imágenes (una vez)
 --   init(d)                    estado propio de la instancia (d.phase ∈ [0,1) es
 --                              una fase estable derivada de la posición)
---   update(d, dt)              animación propia (d.animT ya avanza solo)
+--   update(d, dt, viewer)      animación propia (d.animT ya avanza solo); viewer = el jugador de este aparato, o nil
 --   draw(d, sx, sy)            dibujo en pantalla; (sx,sy) = punto de anclaje.
 --                              d.flip = -1 si está espejada, 1 si no.
 

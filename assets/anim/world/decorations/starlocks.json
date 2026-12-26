@@ -1,0 +1,30 @@
+{
+  "id": "world/decorations/starlocks",
+  "scale": 4,
+  "origin": [0.5, 1],
+  "fallback": "hanging_gauge",
+  "frames": [
+    {"h": 37, "image": "assets/images/world/decorations/starlocks/hanging_gauge-Sheet.png", "w": 24, "x": 0, "y": 0},
+    {"h": 37, "image": "assets/images/world/decorations/starlocks/hanging_gauge-Sheet.png", "w": 24, "x": 24, "y": 0},
+    {"h": 37, "image": "assets/images/world/decorations/starlocks/hanging_gauge-Sheet.png", "w": 24, "x": 48, "y": 0},
+    {"h": 39, "image": "assets/images/world/decorations/starlocks/lock_wheel.png", "w": 36, "x": 0, "y": 0},
+    {"h": 67, "image": "assets/images/world/decorations/starlocks/moored_buoy.png", "w": 26, "x": 0, "y": 0},
+    {"h": 89, "image": "assets/images/world/decorations/starlocks/launch_pad.png", "w": 68, "x": 0, "y": 0},
+    {"h": 37, "image": "assets/images/world/decorations/starlocks/moon_flag-Sheet.png", "w": 28, "x": 0, "y": 0},
+    {"h": 37, "image": "assets/images/world/decorations/starlocks/moon_flag-Sheet.png", "w": 28, "x": 28, "y": 0},
+    {"h": 37, "image": "assets/images/world/decorations/starlocks/moon_flag-Sheet.png", "w": 28, "x": 56, "y": 0},
+    {"h": 116, "image": "assets/images/world/decorations/starlocks/great_telescope.png", "w": 224, "x": 0, "y": 0},
+    {"h": 116, "image": "assets/images/world/decorations/starlocks/great_telescope_side.png", "w": 224, "x": 0, "y": 0},
+    {"h": 116, "image": "assets/images/world/decorations/starlocks/great_telescope_in.png", "w": 224, "x": 0, "y": 0}
+  ],
+  "anims": {
+    "great_telescope": {"fps": 8, "frames": [10], "loop": true},
+    "great_telescope_in": {"fps": 8, "frames": [12], "loop": true},
+    "great_telescope_side": {"fps": 8, "frames": [11], "loop": true},
+    "hanging_gauge": {"fps": 3, "frames": [1, 2, 3], "loop": true},
+    "launch_pad": {"fps": 8, "frames": [6], "loop": true},
+    "lock_wheel": {"fps": 8, "frames": [4], "loop": true},
+    "moon_flag": {"fps": 5, "frames": [7, 8, 9], "loop": true},
+    "moored_buoy": {"fps": 8, "frames": [5], "loop": true}
+  }
+}

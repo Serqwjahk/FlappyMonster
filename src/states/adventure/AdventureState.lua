@@ -947,7 +947,7 @@ function AdventureState:update(dt)
     end
 
     -- (solo dibujo / solo de este jugador: decoraciones, bloques escondidos que ve, la espuma de las inundaciones)
-    self.level:updateFoliage(dt)
+    self.level:updateFoliage(dt, self.player)
     -- (la lista y la caja se reutilizan: updateHiddenBlocks solo las mira)
     self._obHidden = self.player:getOuterBounds(self._obHidden)
     local hb = self._hiddenBoxes or {}

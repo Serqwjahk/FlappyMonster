@@ -149,7 +149,14 @@ Registered in `src/world/decorations/Decorations.lua` (level JSON key `foliage`)
 | `crystal_cluster` | Racimo de cristales | Estelar | cell |  |
 | `crystal_shard` | Esquirla de cristal | Estelar | sub |  |
 | `floating_star` | Estrella flotante | Estelar | cell | yes |
+| `great_telescope` | Gran telescopio | Estelar | cell |  |
+| `great_telescope_in` | Gran telescopio (interior) | Estelar | cell |  |
+| `hanging_gauge` | Manómetro | Estelar | cell |  |
+| `launch_pad` | Cohete en su plataforma | Estelar | cell |  |
+| `lock_wheel` | Rueda de esclusa | Estelar | cell |  |
+| `moon_flag` | Bandera del Gummy | Estelar | cell |  |
 | `moon_flower` | Flor de luna | Estelar | sub | yes |
+| `moored_buoy` | Boya amarrada | Estelar | cell |  |
 | `star_banner` | Banderín estelar | Estelar | cell |  |
 | `star_lantern` | Farolillo estelar | Estelar | cell | yes |
 | `telescope` | Telescopio | Estelar | cell |  |

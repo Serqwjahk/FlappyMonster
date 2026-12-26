@@ -73,6 +73,7 @@ the diff before committing anything they write.
 - `tools/art/world/make_shipyard.py --apply` (0.6.74): the half-built ship of the Frozen Shipyard (`world/decorations/frozen_coast/ship_hull.png`). Not hand-edited.
 - `tools/art/world/make_belfry.py --apply` (0.6.75): the sunken belfry (`world/decorations/belfry/`), the hung Echo Bell and its rope (`mechanisms/echobell/hung-Sheet.png`, `rope.png`; the bell itself is the one of
   `make_echo_bell.py`). Not hand-edited.
+- `tools/art/world/make_starlocks.py --apply` (0.6.77): the star locks and the great telescope of the Observatory (`world/decorations/starlocks/`). Not hand-edited.
 - `tools/art/world/make_jungle_puzzle.py` (0.6.70): the launcher block (`mechanisms/launcher/`) and the grate (`mechanisms/grate/`).
 - `tools/art/world/make_trailgummy.py` (0.6.62): the trail Gummy and its burrows (`mechanisms/trailgummy/`), the plate, the pop
   block, the arrow (`mechanisms/plate/`, `popblock/`, `turnarrow/`) and the base of the retractable spikes (`traps/popspikes/`).

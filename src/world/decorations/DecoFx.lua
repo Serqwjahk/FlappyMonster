@@ -21,6 +21,7 @@
 --   DecoFx.every(d, key, dt, a, b)  true cada [a,b] s (temporizador propio)
 --   DecoFx.leaf(d, x, y, sheet)     hoja que cae de una copa (las altas, hasta el suelo)
 --   DecoFx.drip(d, x, y, color, drop, splash)   gota que se forma, cae y salpica
+--   DecoFx.opened(d, dt, viewer, x0, y0, x1, y1)   0…1: cuánto se ha abierto por tener dentro al jugador de este aparato
 local SpriteStrip = require 'src/fx/SpriteStrip'
 
 local DecoFx = {}
@@ -134,6 +135,16 @@ function DecoFx.glow(sx, sy, radius, c, alpha)
     love.graphics.setColor(c[1], c[2], c[3], alpha or 0.5)
     g:draw(1, math.floor(sx), math.floor(sy), 0, radius / 16, radius / 16)
     love.graphics.setBlendMode(mode, am)
+end
+
+-- Algo con interior: se abre cuando `viewer` (el jugador de este aparato: Level:updateFoliage) está dentro, y se cierra al salir.
+-- El hueco, en px desde su ancla. → d.open (0 cerrado … 1 abierto)
+DecoFx.OPEN_T = 0.2
+function DecoFx.opened(d, dt, viewer, x0, y0, x1, y1)
+    local x, y = viewer and viewer.x - d.x, viewer and viewer.y - d.y
+    local step = (x and x > x0 and x < x1 and y > y0 and y < y1 and dt or -dt) / DecoFx.OPEN_T
+    d.open = math.max(0, math.min(1, (d.open or 0) + step))
+    return d.open
 end
 
 -- ── Partículas propias ──────────────────────────────────────────────────────

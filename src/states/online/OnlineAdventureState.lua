@@ -663,7 +663,7 @@ function OnlineAdventureState:update(dt)
     -- ── Animaciones visuales del nivel (foliaje, burbujas) ────────────────────
     if not frozen then
         self.level:update(dt)
-        self.level:updateFoliage(dt)
+        self.level:updateFoliage(dt, self.localPaInit and not self.ownData.isSpectator and self.localPa or nil)
     end
 
     -- ── Mundo remoto: interpolación entre snapshots + eventos sincronizados ──

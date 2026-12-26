@@ -419,11 +419,12 @@ local function findSupports(level)
     end
 end
 
-function Level:updateFoliage(dt)
+-- (`viewer` = el jugador de este aparato, o nil: hay adornos que se abren cuando entra — DecoFx.opened —)
+function Level:updateFoliage(dt, viewer)
     if self.decoSupport ~= false and not self._decoSupports then self._decoSupports = true; findSupports(self) end
     for _, d in ipairs(self.decorations) do
         d.animT = d.animT + dt
-        if d.def.update then d.def.update(d, dt) end
+        if d.def.update then d.def.update(d, dt, viewer) end
         local sp = d.support
         if sp and self.decoSupport ~= false then
             local gone = not present(self, sp[1], sp[2])

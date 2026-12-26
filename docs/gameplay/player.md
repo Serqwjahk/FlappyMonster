@@ -140,6 +140,8 @@ there to its animation. Used by the player, online players, Flappy mode and both
   crouched `moveAndCollide` and contact hazards use the crouched boxes (feet
   anchored); no GP without headroom; no 'headBump' sound while crouched.
   `crouching` is in own-state flags (protocol v14 for the new rules).
+  Since 0.6.77 `roofOver(level)` does the same for solid BODIES just above (a cracked wall, a Crusher), which `canStand` does not see: standing
+  up inside one counted as being crushed. It is only asked while crouched: a standing player is moved aside by whatever comes down.
 
 - `bounce(vy)`, `knockback(dirX)` (GP shove + stun), `die()`, `respawn()`.
 - `launch(vx, vy, jumps)`: `jumps` = the jumps left after it (default 1). Trampolines and crab trampolines answer
