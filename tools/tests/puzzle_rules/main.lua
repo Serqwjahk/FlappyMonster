@@ -2,7 +2,7 @@
 -- a mano con el paso de verdad (Sim.step) y un jugador real con mandos de prueba; los de la pantalla, con el juego entero.
 --   muro_*       el muro agrietado (`breakBy = ram`) se rompe embistiéndolo por los cuatro lados; `cols` = su ancho
 --   el Aplastador, EMPUJADO (una casilla cada vez): cabezazo, culetazo, lado, lado_altura, una_a_una, atraviesa, dos_juntos, quieto
---   …y LANZADO por su Activador: lanza_4 (las 4 direcciones, con muro y sin él), explota (al romper el muro), otra_vez, ladrillos, golpe, encima, montado, dos, lento, enemigos
+--   …y LANZADO por su Activador: lanza_4 (las 4 direcciones, con muro y sin él), explota (al romper el muro), otra_vez, ladrillos, golpe, encima, montado, roza, dos, lento, enemigos
 --   las SALAS y su reinicio: restaura, vecina, llevada, en_marcha, una_vez, enterrada, muerte, borde, entrada,
 --   cierra y cierra_puerta (la anterior, para siempre), campana (el eco), su_sitio (lo que reaparece no sale dentro del Aplastador)
 --   en el juego entero (AdventureState): se_oye (lo que se ve de la sala se oye), camara y camara_enorme (la sala entera, centrada), boton, pausa, cancelar, jefe, doble (una sola vez, a 60 y a 20 FPS), puntos
@@ -26,7 +26,7 @@
 --   iceberg_hueco, vida_tempanos (la salida secreta de 6-2); campanario_ahogado, vida_cavernas (la de 7-1)
 --   el ENSAYO de la Campana del Eco (Cuevas): ensayo_vuelve (con todo a medias), ensayo_repite, ensayo_sube (se lleva a quien va encima), ensayo_placa, ensayo_apunta, ensayo_fuera (morir, salir,
 --   reiniciar), ensayo_dos, ensayo_otra_vez, ensayo_premios, ensayo_azar (al azar; SEED=n); ensayo_real (en el juego entero: el marco, el fogonazo, el eco a la vista; SHOT=1: las once salas como se ven al entrar)
---   los niveles de las Cuevas: campanario_1..6, espeleologo_1..5; directo_* (sin la campana no se abren), prisa_espeleologo (la 3, a la carrera), azar_* (RUNS, SECS, SEED), seguido_*, lento_*, rapido_*
+--   los niveles de las Cuevas: campanario_1..6, espeleologo_1..5; directo_* (sin la campana no se abren), prisa_espeleologo (la 3, a la carrera), espera_campanario (junto a la salida, el lanzado no hace daño), boton_espeleologo (de donde no se vuelve, un botón), ensayo_borde, azar_* (RUNS, SECS, SEED), seguido_*, lento_*, rapido_*
 --   los GEMELOS (Montañas): gemelo_mueve, gemelo_solo, gemelo_espera, gemelo_viudo, gemelo_encima, gemelo_lanza, gemelo_reinicia;
 --   glaciar_1..5, directo_glaciar, seguido_glaciar, lento_glaciar, unica_glaciar (sin cambiar la distancia no se abre), grieta_glaciar, atajo_glaciar;
 --   expedicion_1..5, directo_expedicion, prisa_expedicion (la 4, sin las flechas), seguido_expedicion, lento_expedicion; cabina_vieja, vida_teleferico (la salida secreta de 5-2)
@@ -481,6 +481,20 @@ case('encima', function()
     clearInput()
     local b = pa:getOuterBounds()
     check('encima', b.x + b.w <= 14 * T + 1, 'y ya no se atraviesa')
+end)
+
+-- (por la fila de encima de la suya solo le roza las antenas: 11 px; por la suya, o si salta, el golpe de siempre)
+case('roza', function()
+    for _, dt in ipairs({ 1 / 60, 1 / 20, 1 / 144 }) do
+        for _, m in ipairs({ { 10, false, 0 }, { 11, false, 1 }, { 10, true, 1 } }) do
+            local level, es = room(24, 12, { crusher(4, m[1], 'right', 1) }, withSwitches(), LINKS)
+            local pa = player(level, cx(14), 11 * T); slow = dt
+            step(level, es, 0.5); local hp = pa.hp; fire(level)
+            stub.state.jump = m[2]; step(level, es, 2.5, function() stub.state.jump_pressed = m[2] and pa.onGround end); clearInput()
+            check('roza', hp - pa.hp == m[3], ('a %d FPS, por la fila %s%s: quita %d (%d)'):format(1 / dt + 0.5, m[1] == 11 and 'suya' or 'de encima', m[2] and ', saltando' or '', hp - pa.hp, m[3]))
+        end
+    end
+    slow = nil
 end)
 
 -- (el eco lanza el Aplastador con el jugador montado: se queda sin suelo, no sin un corazón; el que está delante sí lo pierde)
@@ -4881,6 +4895,46 @@ for _, id in ipairs({ 'campanario_hundido', 'gummy_espeleologo' }) do
 end
 
 -- LO PRIMERO QUE SE LE OCURRE A CUALQUIERA, sin la campana: nada abre la salida (en la 2 sí, pero desde un pozo del que no se sale: hay reinicio abajo)
+-- (la revisión de la 0.6.75) Resuelta la sala, se puede esperar junto a la salida: el Aplastador lanzado desde donde toca no quita nada a quien está en el suelo
+case('espera_campanario', function()
+    for _, q in ipairs({ { 1, { 3, 6 }, { 5, 12 }, { 5, 12, 20, 23 } }, { 2, { 11, 12 }, { 14, 20 }, { 5, 9, 12, 18, 21 } }, { 2, { 11, 13 }, { 14, 20 }, { 5, 9, 12, 18, 21 } },
+                         { 5, { 16, 13 }, { 3, 6 }, { 19, 21, 23, 25 } }, { 6, { 11, 12 }, { 3, 11 }, { 6, 14, 18, 22 } }, { 6, { 11, 13 }, { 3, 11 }, { 14, 18, 22 } } }) do
+        local lost, cols, flew = 0, {}, true
+        for _, c in ipairs(q[4]) do
+            local o = BELFRY[q[1]].o; local level, es = caveLevel('campanario_hundido'); put(level, es, o + c, TOP); step(level, es, 0.3)
+            local k; for _, e in ipairs(es) do if e.def.name == 'crusher' and e.cc > o and e.cc <= o + BELFRY[q[1]].w then k = e end end
+            k.cc, k.cr = o + q[2][1], q[2][2]; k.x, k.y = cx(k.cc), cx(k.cr); step(level, es, 0.1)
+            local pa, was = level.players[1], k.cc; local hp = pa.hp
+            level:hitTile(o + q[3][1], q[3][2], 'head'); step(level, es, 3)
+            if k.alive and k.cc == was then flew = false end
+            if pa.hp < hp then lost = lost + 1; cols[#cols + 1] = c end
+        end
+        check('espera_campanario', lost == 0 and flew, ('sala %d, lanzado desde la fila %d: sale %s; quita vida en %d de %d sitios %s'):format(q[1], q[2][2], tostring(flew), lost, #q[4], table.concat(cols, ',')))
+    end
+end)
+-- (lo mismo) De donde no se vuelve se llega siempre a un botón de reinicio
+case('boton_espeleologo', function()
+    for _, q in ipairs({ { 1, 24, 14 }, { 2, 11, 19 }, { 2, 17, 19 }, { 2, 23, 19 }, { 2, 24, 14 }, { 4, 12, 19 }, { 4, 24, 14 }, { 4, 18, 14 }, { 5, 28, 14 }, { 5, 24, 14 } }) do
+        local o = CAVING[q[1]].o; local level, es = caveLevel('gummy_espeleologo'); put(level, es, o + q[2], q[3]); step(level, es, 0.3)
+        local pa, found = level.players[1], nil
+        for _, d in ipairs({ 'left', 'right' }) do
+            if not found then stub.state[d] = true; step(level, es, 12, function() found = require('src/world/entities/types/mechanisms/roomreset').class.usable(es, pa); return found end); clearInput() end
+        end
+        check('boton_espeleologo', found ~= nil, ('sala %d, desde (%d,%d), andando: %s'):format(q[1], q[2], q[3], found and ('el botón de la columna %d'):format(found.col - o) or 'NINGÚN botón, acaba en ' .. here(level, o)))
+    end
+end)
+-- (lo mismo) Suena con el jugador justo en el borde: o está dentro y vuelve, o se ha ido y se anula; nunca las dos cosas (se quedaban las dos salas cerradas)
+case('ensayo_borde', function()
+    for _, off in ipairs({ -30, -1.5, -1, -0.5, 0, 0.5, 4 }) do
+        local o = BELFRY[3].o; local level, es = caveLevel('campanario_hundido'); local b = belled(es, o, 4, 12); put(level, es, o + 5, TOP); step(level, es, 0.3)
+        local pa = level.players[1]; b:startListening(pa, level); step(level, es, 0.5)
+        put(level, es, o + 22, TOP); local q = pa:getOuterBounds(); pa.x = pa.x + (o + 24) * T + off - q.x; pa.vx = 0
+        step(level, es, DT); if b.state == 'listen' then b.t = (b.props.time or 20) - DT end; step(level, es, 0.4)
+        local r3, r4 = level.rooms[3], level.rooms[4]
+        local back = pa.x < (o + 12) * T
+        check('ensayo_borde', not r4.closed and back == not r3.closed, ('a %.1f px del borde: %s; la 3 %s, la 4 %s'):format(off, back and 'vuelve a la campana' or 'se queda en la 4', r3.closed and 'cerrada' or 'abierta', r4.closed and 'CERRADA' or 'abierta'))
+    end
+end)
 case('directo_campanario', function()
     for _, fps in ipairs({ 60, 20 }) do slow = 1 / fps
         for i, try in ipairs({

@@ -124,11 +124,12 @@ function Bell:cancel(level)
     end
 end
 
--- ¿Ha salido del todo de la sala del ensayo? (asomado a la puerta, aún no: se le cerraría encima)
+-- ¿Ha salido del todo de la sala del ensayo? (asomado a la puerta, aún no: se le cerraría encima). Con 1 px de margen, el mismo con el que Rooms.lua
+-- lo da por dentro de la siguiente (`wholeIn`): si no, justo en ese borde volvía a la campana con las dos salas cerradas
 local function leftRoom(rec, pa)
     if not rec.room or pa.room == rec.room then return false end
     local b, rm = pa:getOuterBounds(), rec.room
-    return b.x >= (rm.col - 1 + rm.w) * T or b.x + b.w <= (rm.col - 1) * T or b.y >= (rm.row - 1 + rm.h) * T or b.y + b.h <= (rm.row - 1) * T
+    return b.x >= (rm.col - 1 + rm.w) * T - 1 or b.x + b.w <= (rm.col - 1) * T + 1 or b.y >= (rm.row - 1 + rm.h) * T - 1 or b.y + b.h <= (rm.row - 1) * T + 1
 end
 
 -- La sala de puzle en la que está se reinicia (systems/Rooms): ni escucha ni suena

@@ -2,7 +2,7 @@
 -- CASILLA a cabezazos, a ground pounds y andando contra él: todo eso es de la base (base/CellBlock.lua, que comparte con el Bloque esquina).
 -- Su Activador lo LANZA cada vez que cambia: se enfurece ANGRY_T s y embiste hacia su flecha, casilla a casilla, rompiendo
 -- los muros agrietados (Entity:ramInto) y los bloques rompibles, hasta que algo sólido lo para. Embistiendo NO es sólido:
--- quita 1 a cada jugador que toca (una vez; al que estaba de pie encima al salir, no) y lo atraviesa, y despide a los enemigos. Al parar encima de un jugador espera
+-- quita 1 a cada jugador que toca (una vez; al que estaba de pie encima al salir, no; tampoco si pasa por la fila de encima de la suya: solo le roza las antenas) y lo atraviesa, y despide a los enemigos. Al parar encima de un jugador espera
 -- (`settle`) a que salga para volver a ser sólido. Estados: rest → slide → rest; rest → angry → charge → [settle →] rest.
 -- Si lo para un ACTIVADOR, lo golpea como un cabezazo (`hitAhead`; idea del usuario, 2026-12-25): una cosa pone en marcha otra.
 -- Si lo que tiene delante es OTRO embistiendo, que solo pasa por ahí, lo espera (`waits`) en vez de pararse para siempre (revisión de la 0.6.70:
@@ -27,6 +27,7 @@ local T, S     = TILE_PX, GUMMY_SCALE
 local ANGRY_T  = 0.4                 -- s de aviso antes de embestir
 local CHARGE_V = 900                 -- px/s embistiendo
 local INSET    = CellBlock.INSET
+local GRAZE    = 16                  -- px de cabeza que puede rozar al pasar por la fila de encima sin que sea un golpe (el jugador mide 11 más que una casilla)
 local CHAIN    = 32                  -- (esquinas pegadas que se miran de una vez)
 local DIRS = { right = { 1, 0 }, left = { -1, 0 }, up = { 0, -1 }, down = { 0, 1 } }
 local ARROW = { right = 1, left = 2, up = 3, down = 4 }
@@ -46,7 +47,9 @@ local EB, PB = {}, {}
 -- (una consulta sin efectos: el golpe se apunta en onHurtPlayer)
 function Crusher:interact(pa)
     if self.state ~= 'charge' or (self.hitPa and self.hitPa[pa]) then return nil end
-    if overlap(self:getOuterBounds(EB), pa:getOuterBounds(PB)) then return 'hurt', 1, 'hazard', { part = 'dash' } end
+    local b, p = self:getOuterBounds(EB), pa:getOuterBounds(PB)
+    if not overlap(b, p) or (DIRS[self.run][1] ~= 0 and b.y + b.h - p.y < GRAZE) then return nil end      -- (por la fila de encima solo le roza las antenas)
+    return 'hurt', 1, 'hazard', { part = 'dash' }
 end
 function Crusher:onHurtPlayer(pa) self.hitPa = self.hitPa or {}; self.hitPa[pa] = true end
 

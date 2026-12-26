@@ -14,7 +14,7 @@ a Crusher is noted by the base that moves it (`base/CellBlock.lua`), as Activato
 - No new type and nothing new travels: `Protocol.VERSION` stays at 209. `version.txt` → 0.6.75.
 - Outside puzzle rooms the bell does exactly what it does today (the Echo Temple); no existing test is touched.
 - `modes: []`, `timeLimit` 1800, `parTime` 300 and 330, no enemies, no stars, one important sign per room: it hints at the rule, never at the steps, and never covers a plate or an Activator.
-- `cavernas_cristal.json`: only the 26 cells of the spec, the exit and one `solo` sign, LAST in `entities`. Everything else stays as it is.
+- `cavernas_cristal.json`: only the 24 cells of the spec (22 of water and the exit's 2), two decorations and one `solo` sign, LAST in `entities`. Everything else stays as it is.
 - The rooms are the ones of the spec, cell by cell. If a cell turns out wrong, change the level, never the physics, and correct the spec. What you must do has a whole row to spare.
 - Lives, stars and points taken during a rehearsal stay taken and are never given twice (golden rule 7).
 
@@ -59,5 +59,5 @@ a Crusher is noted by the base that moves it (`base/CellBlock.lua`), as Activato
 
 ### Task 5: docs and release
 
-- [ ] Pages (`puzzle-rooms`, `traps-and-mechanisms`, `decorations`, `generators`, `story-mode`, `world-map`, `generator-and-solver`, tests README), `docs_reference`, `project_check`, `run.sh all`, one
+- [x] Pages (`puzzle-rooms`, `traps-and-mechanisms`, `decorations`, `generators`, `story-mode`, `world-map`, `generator-and-solver`, tests README), `docs_reference`, `project_check`, `run.sh all`, one
       independent review, `version.txt`, push, deploy, hand-off.

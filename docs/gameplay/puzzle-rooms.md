@@ -80,7 +80,8 @@ A one-tile cube with no physics (no gravity, wind or belts). Always exactly on a
   player or an enemy standing in that cell. If it does not fit it shakes and thuds.
 - **Charging**, it breaks breakable blocks (not blast-only rock) and goes on until something solid stops it. When it breaks a
   cracked wall (`Entity:ramInto`) it EXPLODES (`burst`): it hurts nobody, breaks nothing else and leaves the way free. It is not solid: it takes 1 from each player it touches, once, and flings enemies.
-  Whoever is STANDING on it when it sets off loses the floor, not a heart (0.6.75: an echo may launch the one you are riding, and that is the right place to be; case `montado`).
+  Whoever is STANDING on it when it sets off loses the floor, not a heart (0.6.75: an echo may launch the one you are riding, and that is the right place to be; case `montado`). Flying sideways through the row ABOVE
+  the player's it only brushes their antennae (11 px, `GRAZE` 16) and does nothing; through their own row, or if they jump, it hits (`roza`).
 - **It hits Activators (0.6.70, the user's idea):** a charging Crusher stopped by an Activator hits it, like a head bump (`Crusher:hitAhead`). Not when it
   is pushed or pounded onto one, not without having moved at least one tile (so two Crushers facing each other's Activators stop instead of launching each
   other for ever), and never one of another room. Hitting its own does not launch it again: the change arrives while it is stopping (`settle`).
@@ -497,7 +498,8 @@ ones the user approved: [puzzle-rooms-caves](../design/puzzle-rooms-caves.md). T
 **Rules these rooms taught:**
 - What a rehearsal must reach has a whole row to spare: five drawings asked for a perfect double jump, impossible at 20 FPS.
 - What must NOT be reached without the echo is at least 4 rows up, or at the bottom of a well (`directo_campanario`, `directo_espeleologo`; the `level_solve` lines, one per room).
-- **A well with no way out is fair only with its own reset button at the bottom** (`r` in the drawings): the bell is not always listening.
+- **Wherever there is no way back, there is a reset button** (`r` in the drawings), not only at the bottom of a well: also past a gate that can shut, or a ledge you drop from (`boton_espeleologo`).
+- Once the room is solved the player waits by the exit: nothing launched may hit them there (`espera_campanario`).
 - Random play cannot open any of them (`azar_*`): the echo repeats what you did, so it needs to have been thought.
 
 **Way in:** a FLOODED CHAMBER under the tank of `cavernas_cristal` (7-1). Everybody dives there to hit the switch in its left corner; in the opposite one, under the ledge of the Gust, some steps go down to the
@@ -594,5 +596,8 @@ level, as a person plays them; `enlaces`: nothing obeys a source of another room
   was (what you pushed stays pushed, so it becomes a free trip home) and over two echoes at once (kept for the Final).
 - **Found while building it:** the echo launched the Crusher under the player who was riding it (Belfry 6, solved the right way) and it cost a heart: whoever stands on it is not hurt any more. And against
   the cave the echo could not be seen, only its face: it has a silhouette of light.
+- **Found by the independent review, before the release:** Caving 2, 4 and 5 had places with no way back and no button in reach (three more buttons); in Belfry 5, solved as intended, the Crusher brushed the
+  head of whoever waited by the exit and cost a heart (`GRAZE`); and a bell ringing with the player exactly on the border (1 px) took them back with both rooms closed (`ensayo_borde`). It found no way to
+  pass any of the eleven rooms without the echo.
 - **To be judged by the user (0.6.75):** whether it is clear that a rehearsal does not count and that the echo does not wait for you, whether Belfry 5 and Caving 4 and 5 are a good challenge or too much,
   whether the steps under the Gust are too hidden, and the looks of the hung bell, the belfry and the blue echo.

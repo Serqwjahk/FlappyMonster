@@ -315,6 +315,9 @@ double jump (2 % faster). It has no clock: it lets the echo wait as long as it l
 - Whoever is standing on the Crusher when it is launched is not hurt: in Belfry 6, solved the right way, your own echo launches it under you.
 - The echo has a light-blue silhouette behind it. Almost black and see-through, against the cave only its face could be seen. Only in the rooms: the Echo Temple is as it was.
 - The bells hang from a wooden yoke and two ropes, up to the ceiling. The Echo Temple's keep their stone arch.
+- **Three more reset buttons**, found missing by the independent review: Caving 2 (second well, column 16 of row 13), Caving 4 (right of `K`, column 19) and Caving 5 (right-hand chamber, column 23). From those places
+  there was no way back and no button in reach.
+- A Crusher that flies through the row above yours only brushes your antennae: in Belfry 5, waiting by the exit cost a heart.
 - The sign of Caving 1 no longer covers the plate. 7-1 has no bots and is not offered for hide-and-seek, so there was nothing to check there.
 
 **For the user to judge:** whether it is clear that a rehearsal does not count, whether "your echo does not wait for you, unless you rehearsed waiting" is learnt by playing, whether Belfry 5 and Caving 4
