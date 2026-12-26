@@ -1,0 +1,18 @@
+{
+  "id": "world/decorations/belfry",
+  "scale": 4,
+  "origin": [0.5, 1],
+  "fallback": "belfry_frame",
+  "frames": [
+    {"h": 63, "image": "assets/images/world/decorations/belfry/belfry_frame.png", "w": 90, "x": 0, "y": 0},
+    {"h": 48, "image": "assets/images/world/decorations/belfry/belfry_top.png", "w": 60, "x": 0, "y": 0},
+    {"h": 26, "image": "assets/images/world/decorations/belfry/broken_bell.png", "w": 36, "x": 0, "y": 0},
+    {"h": 41, "image": "assets/images/world/decorations/belfry/cut_rope.png", "w": 11, "x": 0, "y": 0}
+  ],
+  "anims": {
+    "belfry_frame": {"fps": 8, "frames": [1], "loop": true},
+    "belfry_top": {"fps": 8, "frames": [2], "loop": true},
+    "broken_bell": {"fps": 8, "frames": [3], "loop": true},
+    "cut_rope": {"fps": 8, "frames": [4], "loop": true}
+  }
+}

@@ -67,7 +67,7 @@ again: those pieces are what made them all the same. Done: `pradera_explosiva`, 
 **Puzzle test level** (0.6.62): `tools/levelgen/prueba_gummy_camino.py` is a script of its own that writes only
 `prueba_gummy_camino.json` ([puzzle-rooms](../gameplay/puzzle-rooms.md)). If the user edits that level, delete the script, as was
 done with the Crusher's. The Meadow's two puzzle levels come from `tools/levelgen/puzles_pradera.py <level>` (0.6.67) and the
-Coast's two from `puzles_costa.py <level>` (0.6.69) and the Jungle's Safari from `puzles_jungla.py safari_gummy` (0.6.70; the Ruins are edited by hand by the user) and the Mountains' two from `puzles_montana.py <level>` (0.6.73; each room is a drawing in the script) and the Frozen Coast's two from `puzles_costa_helada.py <level>` (0.6.74; the same), under the same rule. The Fortress's two are not generated:
+Coast's two from `puzles_costa.py <level>` (0.6.69) and the Jungle's Safari from `puzles_jungla.py safari_gummy` (0.6.70; the Ruins are edited by hand by the user) and the Mountains' two from `puzles_montana.py <level>` (0.6.73; each room is a drawing in the script) and the Frozen Coast's two from `puzles_costa_helada.py <level>` (0.6.74; the same) and the Caves' two from `puzles_cuevas.py <level>` (0.6.75; the same), under the same rule. The Fortress's two are not generated:
 `puzles_fortaleza.py <level>` (0.6.71) only ADDS rooms 6 and 7 after what the level already has, and refuses to run twice. `puzles_lib.py` holds what they share: the class `Puzzle` (rooms, signs, links, exits) and `Theme`.
 
 **Batch 2** (`tools/levelgen/levels_batch2.py`, 15 levels, 3.35.0): 10 race + hunt (pradera_explosiva, bosque_interruptores,

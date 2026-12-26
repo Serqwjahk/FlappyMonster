@@ -80,6 +80,12 @@ crab_pot, kelp_rock, rowboat (icicles drip), net_hang (hangs, sways), starfish_i
 just ABOVE the water, anchored 2 art px under the surface), ship_hull (0.6.74, `make_shipyard.py`: a half-built ship, 7.5 tiles,
 always on the background plane so that nobody takes it for a platform). Showcase arena `tools/levelgen/arenas/costa_helada.json`.
 
+## Belfry set (0.6.75)
+
+`belfry_set` (category Cueva; `tools/art/world/make_belfry.py --apply` → `assets/images/world/decorations/belfry/` + `assets/anim/world/decorations/belfry.json`), for the two puzzle levels of the Caves:
+belfry_frame (beams with a big cracked bell, 5.5 tiles), belfry_top (the roof of a sunken tower, 3.5), broken_bell (lying, 2), always on the background plane so that nobody takes them for a platform or for
+a bell that rings; and cut_rope (hangs from the ceiling and sways, 2.5 tiles).
+
 ## Starway set (2026-11-14)
 
 `starway_set` (category Estelar; `tools/art/world/make_starway_decor.py --apply` → `assets/images/world/decorations/starway/`

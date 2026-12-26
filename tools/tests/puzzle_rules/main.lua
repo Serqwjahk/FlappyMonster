@@ -2,7 +2,7 @@
 -- a mano con el paso de verdad (Sim.step) y un jugador real con mandos de prueba; los de la pantalla, con el juego entero.
 --   muro_*       el muro agrietado (`breakBy = ram`) se rompe embistiéndolo por los cuatro lados; `cols` = su ancho
 --   el Aplastador, EMPUJADO (una casilla cada vez): cabezazo, culetazo, lado, lado_altura, una_a_una, atraviesa, dos_juntos, quieto
---   …y LANZADO por su Activador: lanza_4 (las 4 direcciones, con muro y sin él), explota (al romper el muro), otra_vez, ladrillos, golpe, encima, dos, lento, enemigos
+--   …y LANZADO por su Activador: lanza_4 (las 4 direcciones, con muro y sin él), explota (al romper el muro), otra_vez, ladrillos, golpe, encima, montado, dos, lento, enemigos
 --   las SALAS y su reinicio: restaura, vecina, llevada, en_marcha, una_vez, enterrada, muerte, borde, entrada,
 --   cierra y cierra_puerta (la anterior, para siempre), campana (el eco), su_sitio (lo que reaparece no sale dentro del Aplastador)
 --   en el juego entero (AdventureState): se_oye (lo que se ve de la sala se oye), camara y camara_enorme (la sala entera, centrada), boton, pausa, cancelar, jefe, doble (una sola vez, a 60 y a 20 FPS), puntos
@@ -25,7 +25,8 @@
 --   polizon_1..5, directo_polizon, momento_polizon (la palanca a destiempo), palancas_polizon (la 2, a turnos); seguido_*, lento_* (20 FPS) y rapido_* (144 FPS) de los dos;
 --   iceberg_hueco, vida_tempanos (la salida secreta de 6-2)
 --   el ENSAYO de la Campana del Eco (Cuevas): ensayo_vuelve (con todo a medias), ensayo_repite, ensayo_sube (se lleva a quien va encima), ensayo_placa, ensayo_apunta, ensayo_fuera (morir, salir,
---   reiniciar), ensayo_dos, ensayo_otra_vez, ensayo_premios, ensayo_azar (al azar; SEED=n)
+--   reiniciar), ensayo_dos, ensayo_otra_vez, ensayo_premios, ensayo_azar (al azar; SEED=n); ensayo_real (en el juego entero: el marco, el fogonazo, el eco a la vista; SHOT=1: las once salas como se ven al entrar)
+--   los niveles de las Cuevas: campanario_1..6, espeleologo_1..5; directo_* (sin la campana no se abren), prisa_espeleologo (la 3, a la carrera), azar_* (RUNS, SECS, SEED), seguido_*, lento_*, rapido_*
 --   los GEMELOS (Montañas): gemelo_mueve, gemelo_solo, gemelo_espera, gemelo_viudo, gemelo_encima, gemelo_lanza, gemelo_reinicia;
 --   glaciar_1..5, directo_glaciar, seguido_glaciar, lento_glaciar, unica_glaciar (sin cambiar la distancia no se abre), grieta_glaciar, atajo_glaciar;
 --   expedicion_1..5, directo_expedicion, prisa_expedicion (la 4, sin las flechas), seguido_expedicion, lento_expedicion; cabina_vieja, vida_teleferico (la salida secreta de 5-2)
@@ -480,6 +481,18 @@ case('encima', function()
     clearInput()
     local b = pa:getOuterBounds()
     check('encima', b.x + b.w <= 14 * T + 1, 'y ya no se atraviesa')
+end)
+
+-- (el eco lanza el Aplastador con el jugador montado: se queda sin suelo, no sin un corazón; el que está delante sí lo pierde)
+case('montado', function()
+    for _, dir in ipairs({ 'right', 'left', 'down', 'up' }) do
+        local level, es = room(16, 12, { crusher(8, 9, dir, 1) }, withSwitches(), LINKS)
+        local pa = player(level, 7.5 * T, 8 * T)
+        step(level, es, 0.3)
+        local on, hp = pa.standBody == es[1], pa.hp
+        fire(level); step(level, es, 3)
+        check('montado', on and es[1].cc * 100 + es[1].cr ~= 809 and pa.hp == hp, ('hacia %s: iba montado (%s), acaba en %s, quita %d'):format(dir, tostring(on), where(es[1]), hp - pa.hp))
+    end
 end)
 
 case('dos', function()
@@ -4579,6 +4592,297 @@ case('hueco_linea', function()
     clearInput(); step(level, es, 1)
     check('hueco_linea', up and east < 36 and down == true and not openAt(level, es, o + 36, 11), ('arriba llega a la columna %.1f y vuelve a caer por el hueco: %s'):format(east, tostring(down)))
 end)
+-- ── Los dos niveles de las Cuevas: EL ENSAYO EN SALAS (docs/design/puzzle-rooms-caves.md) ────────────────────────────────────────────────────────
+-- Con el jugador de verdad de principio a fin: anda, salta, da cabezazos y culetazos; nadie lo coloca en ningún sitio después de entrar.
+-- (`f` = la fila del suelo en el dibujo; en el nivel es la 14 en todas)
+do
+local TOP = 14
+local function K(es, o, c, r) return placed(es, 'crusher', o + c, r) end
+local function belled(es, o, c, r) return placed(es, 'echobell', o + c, r) end
+local function caveLevel(id) local level, es = testLevel(id); for _, e in ipairs(es) do if e.onSoloStart then e:onSoloStart(level) end end return level, es end
+local function again(level) return { prepare = function(e) if e.onSoloStart then e:onSoloStart(level) end end } end
+local function feetRow(pa) local q = pa:getOuterBounds(); return math.floor((q.y + q.h - 2) / T) + 1 end
+local function here(level, o) local pa = level.players[1]; return ('%.1f,%d%s'):format(pa.x / T + 0.5 - o, feetRow(pa), pa.onGround and '' or ' (aire)') end
+-- W anda hasta una columna · J salta a una casilla (doble; `up`, sin moverse de lado hasta estar por encima) · U cabezazo recto · PD culetazo
+local function W(level, es, c, run, secs) if math.abs(level.players[1].x - cx(c)) < (slow and 9 or 5) then return true end return go(level, es, c, run, secs) or slow and math.abs(level.players[1].x - cx(c)) < 14 end
+local function J(level, es, c, r, up)
+    local pa = level.players[1]; local x, landed = cx(c), nil
+    local function steer()
+        local q = pa:getOuterBounds(); local ok = not up or q.y + q.h <= r * T
+        stub.state.right, stub.state.left = ok and pa.x < x - 8, ok and pa.x > x + 8
+        if pa.onGround and landed ~= nil then return true end
+        landed = landed or (pa.vy > 0 and pa.vy) or nil
+    end
+    stub.state.jump, stub.state.jump_pressed = true, true; step(level, es, DT); stub.state.jump_pressed = false
+    step(level, es, 0.7, function() steer(); return pa.vy > -30 end)
+    stub.state.jump = false; step(level, es, DT); stub.state.jump, stub.state.jump_pressed = true, true
+    step(level, es, DT); stub.state.jump_pressed = false; landed = nil
+    step(level, es, 2.5, steer); clearInput(); step(level, es, 0.1)
+    return feetRow(pa) == r and pa.onGround
+end
+local function U(level, es, single)
+    local pa = level.players[1]; local prev, hit = 0, false
+    local function up() hit = hit or prev < -90 and pa.vy >= 0; prev = pa.vy; return hit or pa.vy > -30 end
+    for i = 1, single and 1 or 2 do
+        prev = 0; stub.state.jump, stub.state.jump_pressed = true, true; step(level, es, DT, up); stub.state.jump_pressed = false
+        step(level, es, 0.6, up)
+        if hit then break end
+        if i == 1 and not single then stub.state.jump = false; step(level, es, DT) end
+    end
+    clearInput(); step(level, es, 1.2, function() return pa.onGround end)
+end
+local PD = pound
+-- Toca la campana, hace `fn` y espera a que suene
+local function rehearse(level, es, o, S, bell, fn, what)
+    if bell.state ~= 'listen' then
+        S.must(W(level, es, bell.col), 'llegar a la campana'); step(level, es, 1.5, function() return level.players[1].onGround end)
+        if bell.state ~= 'listen' then
+            stub.state.jump, stub.state.jump_pressed = true, true; step(level, es, DT); stub.state.jump_pressed = false
+            step(level, es, 0.4, function() return bell.state == 'listen' end); clearInput(); step(level, es, 1.5, function() return level.players[1].onGround end)
+        end
+    end
+    S.must(bell.state == 'listen', 'escucha (' .. tostring(bell.state) .. ')')
+    fn()
+    local t = bell.t; S.why0 = here(level, o)
+    step(level, es, 30, function() return bell.state ~= 'listen' end)
+    S.must(bell.echo ~= nil, 'suena'); S.ens = ('ensayo %.1f s, acaba en %s'):format(t, S.why0)
+    step(level, es, 1.5, function() return level.players[1].onGround end); step(level, es, 0.05)
+end
+local function openCol(level, es, c) return openAt(level, es, c, TOP) and openAt(level, es, c, TOP - 1) end
+
+local BELFRY = {
+    { o = 0, w = 24, f = 11, solve = function(level, es, o, S)
+        local b = belled(es, o, 8, 12)
+        rehearse(level, es, o, S, b, function() W(level, es, o + 21) end)
+        W(level, es, o + 5); step(level, es, 4.5); U(level, es); step(level, es, 3)
+    end },
+    { o = 24, w = 24, f = 11, out = function(level, es, o, S) W(level, es, o + 13.2); S.must(J(level, es, o + 17.4, 14), 'saltar el pozo ' .. here(level, o)) end,
+      solve = function(level, es, o, S)
+        local b, k = belled(es, o, 5, 12), K(es, o, 11, 11)
+        S.must(W(level, es, o + 6), 'a'); S.must(J(level, es, o + 8.6, 12), 'sube ' .. here(level, o)); S.must(J(level, es, o + 11, 10), 'encima ' .. here(level, o)); PD(level, es); S.must(is(k, o, 11, 12), 'baja ' .. at2(k, o))
+        rehearse(level, es, o, S, b, function() W(level, es, o + 15.6); step(level, es, 1.5); W(level, es, o + 14); U(level, es) end)
+        step(level, es, 11)
+    end },
+    { o = 48, w = 24, f = 13, open = true, solve = function(level, es, o, S)
+        local b, k = belled(es, o, 4, 12), K(es, o, 10, 12)
+        rehearse(level, es, o, S, b, function() J(level, es, o + 6.5, 13); W(level, es, o + 10); step(level, es, 2.5); U(level, es); U(level, es) end)
+        S.must(J(level, es, o + 7.5, 13), 'escalón ' .. here(level, o)); S.must(J(level, es, o + 10, 11), 'encima ' .. here(level, o))
+        step(level, es, 9, function() return k.cr == 10 end); step(level, es, 0.5); S.must(k.cr == 10, 'sube ' .. at2(k, o)); S.must(feetRow(level.players[1]) == 9, 'conmigo ' .. here(level, o))
+        S.must(J(level, es, o + 13.5, 7), 'el muro ' .. here(level, o))
+    end },
+    { o = 72, w = 24, f = 11, out = function(level, es, o, S) W(level, es, o + 13.6); S.must(J(level, es, o + 15, 15), 'sobre el Aplastador ' .. here(level, o)); S.must(J(level, es, o + 16.8, 14), 'salir del foso ' .. here(level, o)) end,
+      solve = function(level, es, o, S)
+        local b, k = belled(es, o, 4, 12), K(es, o, 6, 14)
+        stub.state.right = true; step(level, es, 5, function() return k.cc == o + 10 end); clearInput(); S.must(is(k, o, 10, 14), 'sobre el foso ' .. at2(k, o)); step(level, es, 0.3)
+        W(level, es, o + 7.6); W(level, es, o + 9); step(level, es, 0.6); W(level, es, o + 10); U(level, es, true); S.must(is(k, o, 10, 13), 'subido ' .. at2(k, o)); W(level, es, o + 9); S.must(J(level, es, o + 7.6, 14), 'fuera del foso ' .. here(level, o))
+        rehearse(level, es, o, S, b, function() W(level, es, o + 8.2); S.must(J(level, es, o + 10, 12), 'encima ' .. here(level, o)); S.must(J(level, es, o + 11.5, 10), 'repisa ' .. here(level, o)); W(level, es, o + 12); step(level, es, 5); U(level, es) end)
+        W(level, es, o + 8.2); S.must(J(level, es, o + 10, 12), 'encima 2 ' .. here(level, o)); W(level, es, o + 10); step(level, es, 0.4); while k.cr < 16 and S.ok do local r = k.cr; PD(level, es); if k.cr == r then break end end; S.must(is(k, o, 10, 16), 'abajo ' .. at2(k, o))
+        step(level, es, 9)
+    end },
+    { o = 96, w = 26, f = 11, out = function(level, es, o, S) S.must(J(level, es, o + 19.2, 14), 'salir del foso ' .. here(level, o)); S.must(J(level, es, o + 22, 14), 'el poste ' .. here(level, o)) end,
+      solve = function(level, es, o, S)
+        local b, k = belled(es, o, 8, 6), K(es, o, 8, 14)
+        S.must(pushTo(level, es, k, o + 6, 14, o + 15), 'a la placa ' .. at2(k, o)); step(level, es, 1.5)
+        W(level, es, o + 11.4); S.must(J(level, es, o + 12, 12), 'p1 ' .. here(level, o)); S.must(J(level, es, o + 13.4, 10), 'p2 ' .. here(level, o)); S.must(J(level, es, o + 10, 8), 'repisa ' .. here(level, o))
+        rehearse(level, es, o, S, b, function() W(level, es, o + 3); step(level, es, 7); U(level, es, true) end)
+        W(level, es, o + 10.7); step(level, es, 0.9); S.must(feetRow(level.players[1]) == 14, 'abajo ' .. here(level, o)); W(level, es, o + 13)
+        stub.state.right = true; step(level, es, 3, function() return k.cc == o + 16 end); clearInput(); S.must(is(k, o, 16, 14), 'fuera de la placa ' .. at2(k, o))
+        S.must(J(level, es, o + 15, 12), 'a la reja ' .. here(level, o)); W(level, es, o + 17.6); step(level, es, 0.8); S.must(feetRow(level.players[1]) == 16, 'al foso ' .. here(level, o)); W(level, es, o + 16); U(level, es, true); step(level, es, 0.2); S.must(is(k, o, 16, 13), 'sube ' .. at2(k, o))
+        step(level, es, 12)
+    end },
+    { o = 122, w = 24, f = 13, out = function(level, es, o, S) W(level, es, o + 11.5); S.must(J(level, es, o + 15, 14), 'el poste ' .. here(level, o)) end,
+      solve = function(level, es, o, S)
+        local b, d, k = belled(es, o, 16, 12), belled(es, o, 6, 5), K(es, o, 11, 12)
+        W(level, es, o + 12); S.must(J(level, es, o + 13, 13), 'escalón 0 ' .. here(level, o)); W(level, es, o + 15)
+        rehearse(level, es, o, S, b, function() W(level, es, o + 14.4); J(level, es, o + 13, 13); W(level, es, o + 11); step(level, es, 2.5); U(level, es); U(level, es) end)
+        W(level, es, o + 14.4); S.must(J(level, es, o + 13, 13), 'escalón ' .. here(level, o)); S.must(J(level, es, o + 11, 11), 'encima ' .. here(level, o))
+        step(level, es, 9, function() return k.cr == 10 end); step(level, es, 0.5); S.must(is(k, o, 11, 10), 'sube ' .. at2(k, o)); S.must(J(level, es, o + 7.6, 7), 'repisa ' .. here(level, o))
+        rehearse(level, es, o, S, d, function() J(level, es, o + 4, 6); W(level, es, o + 3); step(level, es, 1.5, function() return level.players[1].onGround end); W(level, es, o + 3); step(level, es, 5.5); PD(level, es) end)
+        W(level, es, o + 7.6); S.must(J(level, es, o + 11, 9), 'al Aplastador ' .. here(level, o)); W(level, es, o + 11); step(level, es, 0.4); while k.cr < 12 and S.ok do local r = k.cr; PD(level, es); if k.cr == r then break end end; S.must(is(k, o, 11, 12), 'baja ' .. at2(k, o))
+        step(level, es, 9)
+    end },
+}
+local CAVING = {
+    { o = 0, w = 26, f = 13, g = { 3, 5 }, solve = function(level, es, o, S, g)
+        local b = belled(es, o, 9, 12)
+        rehearse(level, es, o, S, b, function() W(level, es, o + 5) end)
+        W(level, es, o + 12); U(level, es, true); S.must(g.state == 'walk', 'anda'); W(level, es, o + 23)
+    end },
+    { o = 26, w = 28, f = 8, g = { 3, 3 }, out = function(level, es, o, S) W(level, es, o + 22.6); S.must(J(level, es, o + 22.4, 17), 'tabla 1 ' .. here(level, o)); S.must(J(level, es, o + 23, 15), 'tabla 2 ' .. here(level, o)); S.must(J(level, es, o + 24.6, 14), 'fuera ' .. here(level, o)) end,
+      solve = function(level, es, o, S, g)
+        local b = belled(es, o, 8, 12)
+        W(level, es, o + 5); U(level, es, true); S.must(g.state == 'walk', 'anda')
+        rehearse(level, es, o, S, b, function() W(level, es, o + 11); step(level, es, 1.5, function() return level.players[1].onGround end); S.must(step(level, es, 5, function() return g.x > cx(o + 9) + 50 or g.state ~= 'walk' end) and g.state == 'walk', 'lo ve pasar'); PD(level, es) end)
+        S.must(g.state == 'walk', 'vuelve a andar ' .. at(g))
+        W(level, es, o + 9); S.must(J(level, es, o + 13, 14), 'salta el foso ' .. here(level, o)); W(level, es, o + 16); step(level, es, 1.5, function() return level.players[1].onGround end); W(level, es, o + 21)
+        S.must(step(level, es, 5, function() return g.x > cx(o + 13) + 50 or g.state ~= 'walk' end) and g.state == 'walk', 'pasa el segundo ' .. at(g)); U(level, es)
+    end },
+    { o = 54, w = 24, f = 13, g = { 9, 10 }, out = function(level, es, o, S) W(level, es, o + 5.1); step(level, es, 1) end,
+      solve = function(level, es, o, S, g)
+        local b, k = belled(es, o, 7, 9), K(es, o, 12, 12)
+        W(level, es, o + 3); J(level, es, o + 5.4, 14); W(level, es, o + 12); for _ = 1, 4 do if k.cr > 10 then U(level, es) end end; S.must(k.cr <= 10, 'sube ' .. at2(k, o))
+        W(level, es, o + 5.2); S.must(J(level, es, o + 4, 13), 'escalón ' .. here(level, o)); S.must(J(level, es, o + 6.4, 11), 'losa ' .. here(level, o))
+        rehearse(level, es, o, S, b, function() W(level, es, o + 10.6); S.must(J(level, es, o + 12, k.cr - 1), 'encima ' .. here(level, o)); S.must(J(level, es, o + 13.6, 7), 'repisa ' .. here(level, o)); W(level, es, o + 20); step(level, es, 3); U(level, es) end)
+        W(level, es, o + 10.6); S.must(J(level, es, o + 12, k.cr - 1), 'encima 2 ' .. here(level, o)); W(level, es, o + 12); while k.cr < 12 and S.ok do local r = k.cr; PD(level, es); if k.cr == r then break end end; S.must(is(k, o, 12, 12), 'puente ' .. at2(k, o))
+        S.must(g.state ~= 'boom', 'a tiempo ' .. at(g)); step(level, es, 9, function() return g.state == 'walk' end)
+    end },
+    { o = 78, w = 26, f = 11, g = { 3, 3 }, solve = function(level, es, o, S, g)
+        local b, t, u = belled(es, o, 6, 12), K(es, o, 7, 7), K(es, o, 15, 7)
+        W(level, es, o + 9); U(level, es, true); S.must(g.state == 'walk', 'anda')
+        rehearse(level, es, o, S, b, function() W(level, es, o + 10); step(level, es, 4.5); W(level, es, o + 12); step(level, es, 1.5, function() return level.players[1].onGround end); step(level, es, 0.4); PD(level, es) end)
+        W(level, es, o + 10); S.must(J(level, es, o + 15, 14), 'salta el foso ' .. here(level, o)); step(level, es, 4, function() return openAt(level, es, o + 17, 14) end); S.must(W(level, es, o + 21), 'pasa la reja ' .. here(level, o))
+        S.must(step(level, es, 9, function() return g.x > cx(o + 15) + 50 or g.state ~= 'walk' end) and g.state == 'walk', 'pasa el segundo ' .. at(g)); U(level, es, true)
+    end },
+    { o = 104, w = 30, f = 13, g = { 3, 7 }, solve = function(level, es, o, S, g)
+        local b, k = belled(es, o, 4, 12), K(es, o, 8, 12)
+        rehearse(level, es, o, S, b, function() J(level, es, o + 7.4, 14); W(level, es, o + 8); step(level, es, 2.5); for _ = 1, 5 do if k.cr > 9 then U(level, es) end end; S.must(k.cr == 9, 'subirlo ' .. at2(k, o)); W(level, es, o + 11); U(level, es, true); W(level, es, o + 16) end)
+        S.must(J(level, es, o + 6, 13), 'escalón ' .. here(level, o)); S.must(J(level, es, o + 8, 11), 'encima ' .. here(level, o))
+        step(level, es, 9, function() return k.cr == 9 end); step(level, es, 0.4); S.must(is(k, o, 8, 9), 'sube ' .. at2(k, o)); S.must(J(level, es, o + 9.6, 6, true), 'repisa ' .. here(level, o)); W(level, es, o + 14)
+        S.must(step(level, es, 12, function() return g.x > cx(o + 11) + 50 or g.state == 'boom' end) and g.state == 'walk', 'pasa el primero ' .. at(g)); U(level, es, true)
+        W(level, es, o + 25.5); step(level, es, 1)
+    end },
+}
+local CAVES = { campanario_hundido = { BELFRY, 'campanario' }, gummy_espeleologo = { CAVING, 'espeleologo' } }
+local function gummyOf(es, room) return room.g and placed(es, 'trailgummy', room.o + room.g[1], room.g[2] + TOP - room.f) end
+local function shutCave(level, es, room) return room.open or not openCol(level, es, room.o + room.w) end
+
+-- La solución de una sala, y salir andando
+local function solveCave(level, es, room)
+    local S, g, o, pa = steps(), gummyOf(es, room), room.o, level.players[1]
+    room.solve(level, es, o, S, g)
+    if g then gone(level, es, g, 60); S.must(g.state == 'home', 'el Gummy, ' .. at(g)) end
+    step(level, es, 1.2); S.must(openCol(level, es, o + room.w), 'abierto')
+    if S.ok and room.out then room.out(level, es, o, S) end
+    if S.ok then stub.state.right = true; S.must(step(level, es, 8, function() return pa.x > (o + room.w) * T + 24 end) == true, 'salir andando: se queda en ' .. here(level, o)); clearInput() end
+    S.must(pa.hp == 3, 'sin un rasguño')
+    return S.ok, ('%s · %s'):format(S.why and 'falla: ' .. S.why or 'bien', S.ens or '')
+end
+
+local rnd = love.math.random
+local function crushers(es, rm) local t = {}; for _, e in ipairs(es) do if e.room == rm and e.def.name == 'crusher' then t[#t + 1] = e end end return t end
+local function bells(es, rm) local t = {}; for _, e in ipairs(es) do if e.room == rm and e.def.name == 'echobell' then t[#t + 1] = e end end return t end
+local function stateOf(level, es, rm) local s = {}; for _, e in ipairs(crushers(es, rm)) do s[#s + 1] = e.cc .. ',' .. e.cr .. ',' .. e.state end; for _, t in ipairs(rm.tiles) do s[#s + 1] = level:getRaw(t[1], t[2]) end return table.concat(s, ' ') end
+local function mash(level, es, room, o, stop)
+    local pa, rm, k = level.players[1], level.players[1].room, rnd(100)
+    local bl = bells(es, rm)
+    if k <= 30 then go(level, es, o + 2 + rnd() * (room.w - 3), rnd() < 0.4, 0.4 + rnd() * 2)
+    elseif k <= 55 then local d = rnd() < 0.5 and 'left' or 'right'; stub.state[d], stub.state.run = true, rnd() < 0.5; stub.state.jump, stub.state.jump_pressed = true, true; step(level, es, DT); stub.state.jump_pressed = false; step(level, es, rnd() * 0.45); stub.state.jump = false; step(level, es, DT)
+        if rnd() < 0.7 then stub.state.jump, stub.state.jump_pressed = true, true; step(level, es, DT); stub.state.jump_pressed = false end; step(level, es, 0.3 + rnd() * 0.5); clearInput()
+    elseif k <= 68 then U(level, es, rnd() < 0.5)
+    elseif k <= 80 then PD(level, es)
+    elseif k <= 85 then stub.state.crouch = true; step(level, es, 0.4); clearInput()
+    elseif k <= 92 and bl[1] then local b = bl[rnd(#bl)]; go(level, es, b.col, true, 2); U(level, es, true)
+    elseif k <= 95 then local c = crushers(es, rm)[1]; if c then go(level, es, c.cc + (rnd() < 0.5 and -1 or 1) * 0.6, false, 2) end
+    else step(level, es, rnd() * 2.5) end
+    clearInput(); step(level, es, 0.05)
+end
+
+for _, id in ipairs({ 'campanario_hundido', 'gummy_espeleologo' }) do
+    local rooms, short = CAVES[id][1], CAVES[id][2]
+    for i, room in ipairs(rooms) do
+        case(short .. '_' .. i, function()
+            local level, es = caveLevel(id); put(level, es, room.o + 3, TOP); step(level, es, 0.3)
+            shot(level, es, short .. '_' .. i .. '.png', room.o, room.w)
+            local shut = shutCave(level, es, room); local ok, what = solveCave(level, es, room)
+            check(short .. '_' .. i, shut and ok, what)
+        end)
+    end
+    -- (en orden en el MISMO nivel, cada una tras liarla al azar un rato y reiniciarla; se pasa a la siguiente andando)
+    case('seguido_' .. short, function()
+        love.math.setRandomSeed(tonumber(os.getenv('SEED') or '1'))
+        local level, es = caveLevel(id)
+        for i, room in ipairs(rooms) do
+            put(level, es, room.o + 3, TOP); step(level, es, 0.3); local rm = level.rooms[i]
+            for _ = 1, 12 do if level.players[1].room == rm then mash(level, es, room, room.o) end end
+            put(level, es, room.o + 3, TOP); step(level, es, 0.2); level.players[1].hp = 3
+            Rooms.reset(level, rm, es, level.players, again(level)); step(level, es, 0.6)
+            local shut = shutCave(level, es, room); local ok, what = solveCave(level, es, room)
+            check('seguido_' .. short, shut and ok, ('sala %d, tras liarla y reiniciar: %s'):format(i, what))
+        end
+    end)
+    for _, fps in ipairs({ 20, 144 }) do
+        local tag = (fps == 20 and 'lento_' or 'rapido_') .. short
+        case(tag, function()
+            slow = 1 / fps
+            local ok, err = pcall(function() for i = 1, #rooms do cases[short .. '_' .. i]() end end)
+            slow = nil
+            check(tag, ok, ('todas, a %d FPS%s'):format(fps, ok and '' or ': ' .. tostring(err)))
+        end)
+    end
+    -- AL AZAR (con la campana también): nunca se pasa sin eco, nadie se queda dentro de nada, y el reinicio lo deja como al empezar. RUNS, SECS, SEED
+    case('azar_' .. short, function()
+        local RUNS, SECS = tonumber(os.getenv('RUNS') or '2'), tonumber(os.getenv('SECS') or '45')
+        for i, room in ipairs(rooms) do
+            love.math.setRandomSeed(tonumber(os.getenv('SEED') or '1') * 1000 + i); local open, solo, stuck, bad, rungs, how = 0, 0, 0, 0, 0, {}
+            for _ = 1, RUNS do
+                local level, es = caveLevel(id); put(level, es, room.o + 3, TOP); step(level, es, 0.3); local pa, rm = level.players[1], level.rooms[i]
+                local s0, rang, seen = stateOf(level, es, rm), 0, {}
+                for _ = 1, math.floor(SECS / 0.9) do
+                    mash(level, es, room, room.o)
+                    for _, b in ipairs(bells(es, rm)) do if b.echo and not seen[b.echo] then seen[b.echo] = true; rang = rang + 1 end end
+                    if pa.dying or pa.alive == false then break end
+                    local q = pa:getOuterBounds()
+                    if level:collisionAt(q.x + q.w / 2, q.y + q.h / 2) then stuck = stuck + 1; how[#how + 1] = 'dentro de la pared ' .. here(level, room.o); break end
+                    if pa.x > cx(room.o + room.w) then open = open + 1; if rang == 0 then solo = solo + 1; how[#how + 1] = 'pasada SIN ECO' end break end
+                end
+                rungs = rungs + rang
+                if pa.room == rm and not pa.dying then
+                    clearInput(); Rooms.reset(level, rm, es, level.players, again(level)); step(level, es, 0.6)
+                    if stateOf(level, es, rm) ~= s0 or #level.echoes > 0 then bad = bad + 1; how[#how + 1] = 'reinicio distinto' end
+                end
+            end
+            check('azar_' .. short, solo == 0 and stuck == 0 and bad == 0, ('sala %d: %d partidas de %d s, suena %d veces, se pasa %d, sin eco %d %s'):format(i, RUNS, SECS, rungs, open, solo, table.concat(how, ' · '):sub(1, 200)))
+        end
+    end)
+end
+
+-- LO PRIMERO QUE SE LE OCURRE A CUALQUIERA, sin la campana: nada abre la salida (en la 2 sí, pero desde un pozo del que no se sale: hay reinicio abajo)
+case('directo_campanario', function()
+    for _, fps in ipairs({ 60, 20 }) do slow = 1 / fps
+        for i, try in ipairs({
+            function(level, es, o) W(level, es, o + 5); U(level, es); step(level, es, 3); W(level, es, o + 21); step(level, es, 3) end,
+            function(level, es, o) W(level, es, o + 15.6); step(level, es, 1.5); W(level, es, o + 14); U(level, es); step(level, es, 3); for _ = 1, 4 do J(level, es, o + 16, 14); J(level, es, o + 13, 14) end end,
+            function(level, es, o) J(level, es, o + 6.5, 13); W(level, es, o + 10); U(level, es); U(level, es); J(level, es, o + 7.5, 13); J(level, es, o + 10, 9); for _ = 1, 4 do J(level, es, o + 13.5, 7) end end,
+            function(level, es, o) local k = K(es, o, 6, 14); stub.state.right = true; step(level, es, 5, function() return k.cc == o + 10 end); clearInput(); W(level, es, o + 7.6); W(level, es, o + 9); step(level, es, 0.6); W(level, es, o + 10); U(level, es, true)
+                W(level, es, o + 9); J(level, es, o + 7.6, 14); J(level, es, o + 10, 12); J(level, es, o + 11.5, 10); W(level, es, o + 12); U(level, es); step(level, es, 4) end,
+            function(level, es, o) local k = K(es, o, 8, 14); pushTo(level, es, k, o + 6, 14, o + 15); step(level, es, 1.5); J(level, es, o + 12, 12); J(level, es, o + 13.4, 10); J(level, es, o + 10, 8); W(level, es, o + 3); U(level, es, true); step(level, es, 4) end,
+            function(level, es, o) W(level, es, o + 12); J(level, es, o + 13, 13); W(level, es, o + 11); U(level, es); U(level, es); J(level, es, o + 13, 13); for _ = 1, 4 do J(level, es, o + 11, 9); J(level, es, o + 7.6, 7) end end,
+        }) do
+            local room = BELFRY[i]; local level, es = caveLevel('campanario_hundido'); put(level, es, room.o + 3, TOP); step(level, es, 0.3); try(level, es, room.o); clearInput()
+            local pa = level.players[1]; local past = pa.x > cx(room.o + room.w); stub.state.right = true; step(level, es, 5); clearInput(); past = past or pa.x > cx(room.o + room.w)
+            check('directo_campanario', not past and (i == 2 or shutCave(level, es, room)), ('sala %d, a %d FPS, sin la campana: acaba en %s, %s'):format(i, fps, here(level, room.o), past and 'FUERA' or 'dentro'))
+        end
+    end slow = nil
+end)
+
+-- Soltar al Gummy sin más: explota y vuelve a esperar en su madriguera; no se pierde nada. Y en la 1, corriendo de una placa a la otra, no llega
+case('directo_espeleologo', function()
+    for _, fps in ipairs({ 60, 20 }) do slow = 1 / fps
+        for i, room in ipairs(CAVING) do
+            local level, es = caveLevel('gummy_espeleologo'); put(level, es, room.o + 3, TOP); step(level, es, 0.3); local g = gummyOf(es, room)
+            if i == 3 then for _ = 1, 2 do K(es, room.o, 12, 12):tryMove(level, 0, -1); step(level, es, 0.4) end end          -- (a su palanca solo se llega con el puente subido)
+            for _, l in ipairs(level.links) do if l.to == g.props.id then level:hitTile(l.col, l.row, 'head') end end
+            step(level, es, 0.2); local off = g.state == 'walk'
+            if i == 1 then put(level, es, room.o + 5, TOP); step(level, es, 9, function() return g.x > cx(room.o + 13) + 40 or g.state == 'boom' end); go(level, es, room.o + 23, true) end
+            gone(level, es, g, 25); step(level, es, 1.5)
+            check('directo_espeleologo', off and g.state == 'wait' and shutCave(level, es, room), ('sala %d, a %d FPS: sale=%s, explota y vuelve a esperar=%s'):format(i, fps, tostring(off), tostring(g.state == 'wait')))
+        end
+    end slow = nil
+end)
+
+-- La 3 del Gummy, sin eco y a toda velocidad: subir el puente, dar a la palanca, bajar y dejarlo de puente. El Gummy llega antes
+case('prisa_espeleologo', function()
+    for _, up in ipairs({ 1, 2 }) do
+        local level, es = caveLevel('gummy_espeleologo'); local o = CAVING[3].o; local g, k = gummyOf(es, CAVING[3]), K(es, o, 12, 12)
+        put(level, es, o + 12, TOP); local pa = level.players[1]; for _ = 1, up do U(level, es); step(level, es, 0.3) end
+        put(level, es, o + 20, 7); step(level, es, 0.3); U(level, es); local off = g.state
+        go(level, es, o + 13.2, true, 4); stub.state.left = true; step(level, es, 0.4, function() return pa.x < cx(o + 12.2) end); clearInput()
+        for _ = 1, 3 do if k.cr < 12 then PD(level, es) end end; gone(level, es, g, 12)
+        check('prisa_espeleologo', off == 'walk' and g.state ~= 'home', ('subido %d, sin eco y corriendo: el Gummy acaba %s, el puente en la fila %d'):format(up, g.state, k.cr))
+    end
+end)
+end
+
 -- Cuánto antes de que llegue el Gummy están metidos los pinchos, y cuánto después de pasar siguen sin hacer daño
 case('margen_linea', function()
     for _, dt in ipairs(FPS) do
@@ -4980,6 +5284,71 @@ realCase('puntos', function()
     for _ = 1, 70 do st:update(DT) end
     find(st.enemies, 'gummy'):dieFling(1)
     check('puntos', st.stats.kills == 1, 'ni vencido de otra manera')
+end)
+
+-- EL ENSAYO en el juego de verdad: con la pantalla del nivel, la cámara de la sala, el marco azul, el fogonazo y el eco. La sala 2 del Campanario (el
+-- pozo): se toca la campana, se salta al pozo, se da al Activador; al sonar, el jugador vuelve a la campana y todo está como antes
+realCase('ensayo_real', function()
+    local st = play(json.decode(love.filesystem.read('assets/levels/campanario_hundido.json')))
+    local held, down, pressed = {}, Input.down, Input.pressed
+    Input.down = function(a) return held[a] == true end
+    local function run(secs, stop) for _ = 1, math.floor(secs * 60) do st:update(DT); if stop and stop() then return true end end end
+    local function tap(a) press({ [a] = true }) end
+    local function walk(c, secs)
+        local x = cx(c)
+        run(secs or 6, function() held.move_right, held.move_left = st.player.x < x - 6, st.player.x > x + 6; return not held.move_right and not held.move_left end)
+        held.move_right, held.move_left = false, false
+    end
+    local function leap() held.jump = true; tap('jump'); run(0.3); held.jump = false; run(1.2, function() return st.player.onGround end) end
+    local function blue(img, rm)                                            -- (el marco: la línea de arriba y la de la izquierda, dentro de la sala)
+        local x, y = st.roomView:point((rm.col - 1) * T, (rm.row - 1) * T)
+        local n = 0
+        for i = 1, 20 do
+            local r, g, b = img:getPixel(math.floor(math.max(0, x)) + 60 + i * 20, math.floor(math.max(0, y)) + 1)
+            if b > 0.6 and b > r + 0.15 then n = n + 1 end
+        end
+        return n
+    end
+    local rm, bell, act = st.level.rooms[2], nil, nil
+    for _, e in ipairs(st.enemies) do if e.def.name == 'echobell' and e.col > 24 and e.col < 48 then bell = e end end
+    st.player.x, st.player.y = cx(27), 14 * T - 48; st.camSnap = true
+    run(8, function() return st.showcase == nil and st.levelTime > 1 end); run(0.5)
+    shotState(st, 'ensayo_1_antes.png')
+    local before = blue(screen(st), rm)
+    walk(bell.col); leap()
+    check('ensayo_real', bell.state == 'listen', 'la campana escucha al saltar debajo: ' .. tostring(bell.state))
+    run(0.4); shotState(st, 'ensayo_2_marco.png')
+    local on = blue(screen(st), rm)
+    check('ensayo_real', before == 0 and on >= 18, ('el marco azul solo mientras escucha (%d puntos antes, %d ahora, de 20)'):format(before, on))
+    local lives, hp, t0 = st.player.lives, st.player.hp, st.levelTime
+    walk(24 + 15.5); run(1); shotState(st, 'ensayo_3_pozo.png')
+    local deep = math.floor(st.player.y / T) + 1
+    leap(); leap()
+    run(14, function() return bell.state ~= 'listen' end)
+    st:update(DT); shotState(st, 'ensayo_4_vuelve.png')
+    check('ensayo_real', deep >= 20 and math.abs(st.player.x - cx(bell.col)) < T and st.player.y < 15 * T,
+          ('del pozo (fila %d) a la campana (columna %.1f, fila %d)'):format(deep, st.player.x / T + 0.5 - 24, math.floor(st.player.y / T) + 1))
+    run(0.8); local off = blue(screen(st), rm)
+    run(3); shotState(st, 'ensayo_5_eco.png')
+    local e, img, lit = bell.echo, screen(st), 0
+    for i = -8, 8 do                                                        -- (el eco se ve entero, no solo la cara: el monstruo es casi negro y la cueva también)
+        local x, y = st.roomView:point(e and e.x or 0, (e and e.y or 0) + i * 4)
+        local r, g, b = img:getPixel(math.floor(x), math.floor(y))
+        if b > 0.4 then lit = lit + 1 end
+    end
+    check('ensayo_real', lit >= 9, ('y se le ve de la cabeza a la cintura: %d puntos azules de 17'):format(lit))
+    check('ensayo_real', bell.echo ~= nil and off == 0, ('suena: el eco repite lo hecho y el marco se va (%d puntos)'):format(off))
+    check('ensayo_real', st.player.lives == lives and st.player.hp == hp and st.showcase == nil, ('sin perder nada: %d vidas, %d de vida'):format(st.player.lives, st.player.hp))
+    Input.down, Input.pressed = down, pressed
+    if not SHOT then return end
+    for _, id in ipairs({ 'campanario_hundido', 'gummy_espeleologo' }) do   -- (las salas, como se ven al entrar)
+        st = play(json.decode(love.filesystem.read('assets/levels/' .. id .. '.json')))
+        for i, q in ipairs(st.level.rooms) do
+            st.player.x, st.player.y, st.player.hp = cx(q.entry[1] + 0.6), q.entry[2] * T - 48, 3; st.camSnap = true
+            run(12, function() return st.showcase == nil and st.levelTime > 1 end); run(1.5); run(8, function() return st.showcase == nil end); run(0.5)
+            shotState(st, ('sala_%s_%d.png'):format(id, i))
+        end
+    end
 end)
 
 function love.load(a)

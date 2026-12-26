@@ -80,6 +80,7 @@ A one-tile cube with no physics (no gravity, wind or belts). Always exactly on a
   player or an enemy standing in that cell. If it does not fit it shakes and thuds.
 - **Charging**, it breaks breakable blocks (not blast-only rock) and goes on until something solid stops it. When it breaks a
   cracked wall (`Entity:ramInto`) it EXPLODES (`burst`): it hurts nobody, breaks nothing else and leaves the way free. It is not solid: it takes 1 from each player it touches, once, and flings enemies.
+  Whoever is STANDING on it when it sets off loses the floor, not a heart (0.6.75: an echo may launch the one you are riding, and that is the right place to be; case `montado`).
 - **It hits Activators (0.6.70, the user's idea):** a charging Crusher stopped by an Activator hits it, like a head bump (`Crusher:hitAhead`). Not when it
   is pushed or pounded onto one, not without having moved at least one tile (so two Crushers facing each other's Activators stop instead of launching each
   other for ever), and never one of another room. Hitting its own does not launch it again: the change arrives while it is stopping (`settle`).
@@ -154,6 +155,9 @@ puzzle room. **What you do while it listens is a rehearsal; when it rings, the r
 - Both happen when the step is over (`Rooms.later`, run by `Sim.step`): the bell rings in the middle of the list of objects.
 - **Hang the bell** two tiles above the floor. On the floor it rang by accident; on a ledge it was a step.
 - On screen: a thin blue frame around the room while nothing counts yet, the countdown over the player, and the flash when it rings.
+- **The echo has its own light-blue silhouette** (`glow` in `echobell.lua`, `Silhouette.draw` behind it): the monster is almost black and see-through, and against the cave only its face could be seen
+  (`ensayo_real`). In the Echo Temple too.
+- A bell with no floor under it is drawn HUNG: a wooden yoke and two ropes up to the ceiling (`Bell:hungFrom`, `renderBack`; `hung-Sheet.png`, `rope.png`). On a floor, its stone arch, as in the Echo Temple.
 - Rooms are single player, and so is the bell: nothing travels.
 
 ## The corner block (0.6.71, the user's idea)
@@ -464,12 +468,44 @@ ones the user approved: [puzzle-rooms-frozen-coast](../design/puzzle-rooms-froze
 close to the ice or swimming. Going forward never touches it. The important sign `tut.gustguard` (`solo`), at the foot of the iceberg, shows it. Only solid ice was emptied, with a back wall of
 ice bricks (`bgTiles`), and the sign is LAST in `entities` (`vida_tempanos`). 6-2 has no bots. The second level opens by finishing the first.
 
+## The levels of the Caves
+
+Six and five rooms, all with an Echo Bell: the REHEARSAL. No enemies, no stars; `modes` empty. Written by `tools/levelgen/puzles_cuevas.py <level>`, which OVERWRITES the level. Each room IS its drawing, the
+ones the user approved: [puzzle-rooms-caves](../design/puzzle-rooms-caves.md). The script refuses to write a level with a decoration in the air, in the rock or on something that must be seen (`Echo.dress`).
+
+**El Campanario Hundido / The Sunken Belfry** (`campanario_hundido`, 152 × 24, par time 5:00):
+
+| Room | Idea | Solution |
+|---|---|---|
+| 1 | in two places at once | rehearse standing on the plate; then launch the Crusher while your echo holds its gate |
+| 2 | no way back | pound the Crusher down to the row of the wall; rehearse falling into the well and hitting its Activator |
+| 3 | the lift | rehearse lifting the Crusher from below, after a wait; be on top of it when your echo does |
+| 4 | the step that isn't there any more | rehearse climbing the lifted Crusher to the Activator; then pound it to the bottom, in front of the other one |
+| 5 | the door it remembers | with the Crusher on the plate, rehearse going in; then take it off the plate and over the bump |
+| 6 | everything | first bell: your echo lifts you; second bell: rehearse the well, then ride the Crusher down to the row of the wall |
+
+**El Gummy Espeleólogo / The Caving Gummy** (`gummy_espeleologo`, 140 × 24, par time 5:30). Released before touching the bell, the Gummy goes back too: your echo is in step with it:
+
+| Room | Idea | Solution |
+|---|---|---|
+| 1 | four feet | two plates, one for each spike: your echo on one, you on the other |
+| 2 | four hands | each Activator hides one spike and brings out another: hit it with the Gummy in between; the one in the well is for your echo |
+| 3 | the bridge is the ladder | rehearse climbing the lifted Crusher to the release; then pound it back into the Gummy's floor before your echo gets there |
+| 4 | hold first, hit later | your echo holds the plate until you are through the gate, and then falls into the well; you drop the second Crusher |
+| 5 | everything | lift the Crusher, release the Gummy and stand on the plate, all in one rehearsal; then ride it up to the ledge |
+
+**Rules these rooms taught:**
+- What a rehearsal must reach has a whole row to spare: five drawings asked for a perfect double jump, impossible at 20 FPS.
+- What must NOT be reached without the echo is at least 4 rows up, or at the bottom of a well (`directo_campanario`, `directo_espeleologo`; the `level_solve` lines, one per room).
+- **A well with no way out is fair only with its own reset button at the bottom** (`r` in the drawings): the bell is not always listening.
+- Random play cannot open any of them (`azar_*`): the echo repeats what you did, so it needs to have been thought.
+
 ## Tests
 
 `tools/tests/run.sh puzzle_rules` (rules, reset, button, pause, the solutions of the test levels and of the fourteen rooms of the
-Fortress, the six of the Meadow, the eight of the Coast, the eight of the Jungle, the ten of the Mountains and the ten of the Frozen Coast: `prensa_1..7`, `linea_1..7`, `corral_1..3`, `paseo_1..3`, `muelle_1..4`, `rumbo_1..4`, `ruinas_1..4`, `safari_1..4`, `glaciar_1..5`, `expedicion_1..5`, `astillero_1..5`, `polizon_1..5`, each in a new level, and `seguido_prensa`, `seguido_linea`, `seguido_corral`, `seguido_paseo`, `seguido_muelle`, `seguido_rumbo`, `seguido_ruinas`, `seguido_safari`, `seguido_glaciar`, `seguido_expedicion`, `seguido_astillero`, `seguido_polizon` (these two after a careless try and a reset): all in order in the same
+Fortress, the six of the Meadow, the eight of the Coast, the eight of the Jungle, the ten of the Mountains, the ten of the Frozen Coast and the eleven of the Caves: `prensa_1..7`, `linea_1..7`, `corral_1..3`, `paseo_1..3`, `muelle_1..4`, `rumbo_1..4`, `ruinas_1..4`, `safari_1..4`, `glaciar_1..5`, `expedicion_1..5`, `astillero_1..5`, `polizon_1..5`, `campanario_1..6`, `espeleologo_1..5`, each in a new level, and `seguido_prensa`, `seguido_linea`, `seguido_corral`, `seguido_paseo`, `seguido_muelle`, `seguido_rumbo`, `seguido_ruinas`, `seguido_safari`, `seguido_glaciar`, `seguido_expedicion`, `seguido_astillero`, `seguido_polizon`, `seguido_campanario`, `seguido_espeleologo` (these four after a careless try and a reset): all in order in the same
 level, as a person plays them; `enlaces`: nothing obeys a source of another room; ways round: `atajo_prensa`, `atajo_prensa_7`, `mano_prensa_7`, `unica_prensa_7` (every placement of the pieces of Press 7, launched: only those that use all of them open it), `techo_entero`, `peso_muelle`, `peldano_ruinas`, `cruce_ruinas`; crouched under the gate: `agachado_muelle`; out of the water: `orilla_muelle`; the tree house, the hut and the ledge: `casita`, `cabana`, `repisa`, `repisa_sale`; the Jungle's objects: `golpea`, `lanzador`, `reja`; the corner block: `esq_giros`, `esq_pared`, `esq_corro`, `esq_mover`, `esq_espera`, `esq_dos`; the twins: `gemelo_mueve`, `gemelo_solo`, `gemelo_espera`, `gemelo_viudo`, `gemelo_encima`, `gemelo_lanza`, `gemelo_reinicia`; the Mountains: `unica_glaciar`, `grieta_glaciar`, `atajo_glaciar` (the late double jump at 20, 60, 144 and 240 FPS), `prisa_expedicion` (room 4 without the arrows: too late), `cabina_vieja`, `vida_teleferico`; the magnets: `iman_llama`, `iman_sujeta`, `iman_sigue`, `iman_tope`, `iman_monta`, `iman_linea`, `iman_fila`, `iman_dos`, `iman_lanza`, `iman_reinicia`, `iman_tarde`, `iman_estorbo` (random, `SEED=n`); the Frozen Coast: `golpe_astillero`, `sin_tope_astillero`, `tiovivo_astillero`, `palancas_polizon`, `foso_astillero`, `directo_polizon`, `momento_polizon`, `iceberg_hueco`, `vida_tempanos`; the Fortress's new rooms: `margen_linea` (spare time of the spikes), `reintento_linea` (again without the reset), `tunel_linea` and `hueco_linea` (no way round); doing things too early or too late: `directo_*`,
-`alreves_safari`, `lento_prensa`, `lento_linea`, `lento_paseo`, `lento_costa`, `lento_jungla`, `lento_glaciar`, `lento_expedicion`, `lento_astillero`, `lento_polizon`; at 144 FPS, `rapido_astillero`, `rapido_polizon`). The whole suite takes minutes: in five parts at once, `run.sh batch "puzzle_rules PART=1/5" … "puzzle_rules PART=5/5"` · `editor_open ROOMS=1` · the `level_solve` lines of `tools/tests/battery.txt` (whole levels and room by room) ·
+`alreves_safari`, `lento_prensa`, `lento_linea`, `lento_paseo`, `lento_costa`, `lento_jungla`, `lento_glaciar`, `lento_expedicion`, `lento_astillero`, `lento_polizon`, `lento_campanario`, `lento_espeleologo`; at 144 FPS, `rapido_astillero`, `rapido_polizon`, `rapido_campanario`, `rapido_espeleologo`; the rehearsal: `ensayo_*`, and `ensayo_real` with the real screen; random play in the Caves: `azar_campanario`, `azar_espeleologo`, `RUNS`, `SECS`, `SEED`). The whole suite takes minutes: in five parts at once, `run.sh batch "puzzle_rules PART=1/5" … "puzzle_rules PART=5/5"` · `editor_open ROOMS=1` · the `level_solve` lines of `tools/tests/battery.txt` (whole levels and room by room) ·
 `story_flow` `secreto_puzle` and `piezas_premio` (the Fortress; `tiempos`: the forgotten times and ghosts, alone with `ONLY=tiempos`; the Meadow's end in `_1`, the Coast's in `_2`, the Jungle's in `_3`, the Mountains' in `_5`, the Frozen Coast's in `_6`; alone: `ONLY=secreto_puzle ISLA=pradera`) · `collection` `piezas_puzle`.
 
 ## Decisions and history

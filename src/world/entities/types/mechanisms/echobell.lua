@@ -22,7 +22,7 @@
 --     encima del suelo, y saltar debajo no cuenta.
 --   * Morir o salir de la sala mientras escucha lo anula, y la sala vuelve. Un marco azul dice que nada cuenta aún.
 -- Arte: assets/images/mechanisms/echobell/bell-Sheet.png (3 cuadros 16x20: quieta, a la izquierda, a la derecha;
--- tools/art/world/make_echo_bell.py). Sonidos echoListen y echoRing (tools/sounds/props.py).
+-- tools/art/world/make_echo_bell.py); colgada, hung-Sheet.png y rope.png (tools/art/world/make_belfry.py). Sonidos echoListen y echoRing (tools/sounds/props.py).
 local Entity = require 'src/world/entities/base/Entity'
 local Rooms = require 'src/world/systems/Rooms'
 
@@ -35,6 +35,7 @@ local STEP = 1 / 20                  -- s entre muestras
 local FADE = 0.45                    -- s del fundido al volver a la campana
 local GONE = 0.5                     -- s que tarda el eco en desvanecerse al terminar
 local ECHO_COLOR = { 0.55, 0.85, 1 }
+local GLOW_A = 0.22                  -- alfa de cada una de las 8 copias de su silueta
 local AWAY_X, AWAY_Y = 1.5 * T, 2.5 * T   -- px que hay que apartarse para poder tocarla otra vez (en una sala)
 local FRAME = 4                      -- px del marco del ensayo
 Bell.STEP = STEP
@@ -270,10 +271,52 @@ function Bell:lights()
 end
 
 -- ── Dibujo ────────────────────────────────────────────────────────────────────
-local strip
-local function art()
-    strip = strip or require('src/fx/SpriteStrip').load('assets/images/mechanisms/echobell/bell-Sheet.png', ART_W)
-    return strip
+local strip, yoke, rope
+local function art(hung)
+    local load = require('src/fx/SpriteStrip').load
+    strip = strip or load('assets/images/mechanisms/echobell/bell-Sheet.png', ART_W)
+    yoke = yoke or load('assets/images/mechanisms/echobell/hung-Sheet.png', ART_W)
+    return hung and yoke or strip
+end
+
+-- COLGADA (sin suelo debajo): un yugo de madera en vez del arco de piedra, y dos sogas hasta el techo. → la y del techo, o nil = en el suelo
+function Bell:hungFrom()
+    if self.ceilY == nil then
+        self.ceilY = false
+        local level = self.level
+        if level and not level:collisionAt(self.x, self.footY + T / 2) and level:getDef(self.col, self.row + 1).collision ~= 'oneway' then
+            local r = self.row - 1
+            while r > 0 and level:getDef(self.col, r).collision ~= 'solid' do r = r - 1 end
+            self.ceilY = r * T
+        end
+    end
+    return self.ceilY or nil
+end
+
+function Bell:renderBack(camX, camY)
+    local top = self.state ~= 'off' and self:hungFrom()
+    if not top then return end
+    if not rope then
+        rope = { img = love.graphics.newImage('assets/images/mechanisms/echobell/rope.png') }
+        rope.img:setFilter('nearest', 'nearest')
+        rope.quad = love.graphics.newQuad(0, 0, ART_W, ART_W, ART_W, ART_W)
+    end
+    love.graphics.setColor(1, 1, 1, 1)
+    local x, y = math.floor(self.x - camX + 0.5) - ART_W * S / 2, self.footY - ART_H * S
+    while y > top do                                                       -- (de abajo arriba; el último trozo, lo que falte)
+        local h = math.min(ART_W * S, y - top)
+        rope.quad:setViewport(0, ART_W - h / S, ART_W, h / S, ART_W, ART_W)
+        love.graphics.draw(rope.img, rope.quad, x, math.floor(y - h - camY + 0.5), 0, S, S)
+        y = y - h
+    end
+end
+
+-- El eco ES luz azul: detrás de él, su silueta (casi negro y medio transparente, en una cueva no se le veía más que la cara, y en una sala hay que
+-- seguirlo con la vista)
+local Edge, Silhouette, PS
+local function glow(op, camX, camY, a)
+    local img = op.frame == 5 and PS.rec('crouch') or PS.recOf(op, op.frame)
+    Silhouette.draw(img, op.renderX - camX, op.renderY - camY, 0, PLAYER_SCALE * op.facing, PLAYER_SCALE, a, ECHO_COLOR)
 end
 
 function Bell:render(camX, camY)
@@ -284,14 +327,15 @@ function Bell:render(camX, camY)
         fr = math.floor(love.timer.getTime() * (self.state == 'listen' and 3 or 8)) % 2 == 0 and 2 or 3
     end
     love.graphics.setColor(1, 1, 1, 1)
-    art():draw(fr, x, fy - ART_H * S / 2, 0, S, S)
+    art(self:hungFrom() ~= nil):draw(fr, x, fy - ART_H * S / 2, 0, S, S)
     local e = self.echo
     if e and e.x then
         e.op = e.op or require('src/player/OnlinePlayer'):new('echo', '', ECHO_COLOR)
         e.op.ghost = true
         local fade = e.gone and (1 - e.gone / GONE) or math.min(1, e.t / 0.25)
         e.op:applyData({ x = e.x, y = e.y, frame = e.frame, facing = e.facing, isSpectator = true })
-        if fade > 0.05 then e.op:render(camX, camY) end
+        if not Edge then Edge, Silhouette, PS = require 'src/fx/Edge', require 'src/fx/Silhouette', require 'src/player/PlayerSprite' end
+        if fade > 0.05 then Edge.direct(glow, e.op, camX, camY, fade * GLOW_A); e.op:render(camX, camY) end
     end
 end
 

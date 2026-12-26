@@ -2,7 +2,7 @@
 -- CASILLA a cabezazos, a ground pounds y andando contra él: todo eso es de la base (base/CellBlock.lua, que comparte con el Bloque esquina).
 -- Su Activador lo LANZA cada vez que cambia: se enfurece ANGRY_T s y embiste hacia su flecha, casilla a casilla, rompiendo
 -- los muros agrietados (Entity:ramInto) y los bloques rompibles, hasta que algo sólido lo para. Embistiendo NO es sólido:
--- quita 1 a cada jugador que toca (una vez) y lo atraviesa, y despide a los enemigos. Al parar encima de un jugador espera
+-- quita 1 a cada jugador que toca (una vez; al que estaba de pie encima al salir, no) y lo atraviesa, y despide a los enemigos. Al parar encima de un jugador espera
 -- (`settle`) a que salga para volver a ser sólido. Estados: rest → slide → rest; rest → angry → charge → [settle →] rest.
 -- Si lo para un ACTIVADOR, lo golpea como un cabezazo (`hitAhead`; idea del usuario, 2026-12-25): una cosa pone en marcha otra.
 -- Si lo que tiene delante es OTRO embistiendo, que solo pasa por ahí, lo espera (`waits`) en vez de pararse para siempre (revisión de la 0.6.70:
@@ -193,6 +193,8 @@ function Crusher:updateCustom(dt, level)
         if self.deadTimer >= ANGRY_T - 1e-6 then
             self.state, self.deadTimer, self.swept, self.hitPa, self.ran = 'charge', 0, {}, nil, false
             self.run, self.turning, self.inside, self.seen = self.dir, nil, false, {}
+            -- (quien estaba de pie encima se queda sin suelo, pero no recibe el golpe: su sitio es ese después de bajarlo a culetazos)
+            for _, pa in ipairs(level.players or {}) do if pa.onGround and pa.standBody == self then self:onHurtPlayer(pa) end end
         end
     elseif self.state == 'charge' then self:stepCharge(dt, level)
     elseif self.state == 'settle' then self:stepSettle(level) end

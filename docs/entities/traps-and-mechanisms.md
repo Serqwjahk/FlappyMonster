@@ -207,7 +207,7 @@ time-trial ghost) does everything again from there while the player plays on.
 - A countdown bar over the player while it listens; a light flash when it rings; in dark levels the bell and the echo
   give light (`lights()`).
 - Art: `assets/images/mechanisms/echobell/bell-Sheet.png` (3 frames 16x20: still, swing left, swing right;
-  `tools/art/world/make_echo_bell.py`). Sounds `echoListen`, `echoRing` (`tools/sounds/props.py`; not listened to yet).
+  `tools/art/world/make_echo_bell.py`); with no floor under it, hung from the ceiling (`hung-Sheet.png`, `rope.png`, `tools/art/world/make_belfry.py`, 0.6.75). The echo has a light-blue silhouette behind it. Sounds `echoListen`, `echoRing` (`tools/sounds/props.py`; not listened to yet).
 - The door's prop **`soloClose`** (s): in single player only, the door does not stay open and closes after that many
   seconds; online it behaves as set above. Made for the bell: the echo opens it while you wait.
 - Used in the Templo del Eco ([progression-ideas § 7](../design/progression-ideas.md)). Harness `mechanics`: `eco`.

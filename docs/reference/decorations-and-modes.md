@@ -37,10 +37,14 @@ Registered in `src/world/decorations/Decorations.lua` (level JSON key `foliage`)
 | `snowy_fir_small` | Abeto nevado pequeño | Hielo y nieve | cell |  |
 | `snowy_pine` | Pino nevado | Hielo y nieve | cell |  |
 | `winter_grass` | Hierba helada | Hielo y nieve | cell |  |
+| `belfry_frame` | Armazón del campanario | Cueva | cell |  |
+| `belfry_top` | Lo alto de una torre | Cueva | cell |  |
 | `bones` | Huesos | Cueva | sub |  |
+| `broken_bell` | Campana caída | Cueva | cell |  |
 | `cave_boulder` | Roca de cueva | Cueva | cell |  |
 | `cave_crystals` | Cristales brillantes | Cueva | cell | yes |
 | `cobweb` | Telaraña | Cueva | cell |  |
+| `cut_rope` | Soga cortada | Cueva | cell |  |
 | `giant_mushroom` | Seta gigante | Cueva | cell | yes |
 | `giant_mushroom_violet` | Seta gigante violeta | Cueva | cell | yes |
 | `glow_mushroom` | Seta luminosa | Cueva | sub | yes |
