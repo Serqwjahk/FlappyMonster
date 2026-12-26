@@ -6,6 +6,9 @@
 --   Collect.has(data, id) · Collect.hasAll(data, kind) · Collect.count(data[, kind]) → tengo, total (sin `kind`: todo
 --                                                   menos las piezas de puzle, que tienen su propia pestaña)
 --   Collect.puzzles() → { { world, pieces = { entradas } }, … }   los dibujos (isla a isla, solo las que tienen piezas)
+--   Collect.filmSeen(data, id) · Collect.shardOwned(data, n) · Collect.pictureDone(data, pieces)   lo de las otras
+--                                                   pestañas de la Colección (FILMS: sus películas)
+--   Collect.museum(data) → tengo, total             las cuatro pestañas juntas (el logro `coleccion`)
 --   Collect.forLevel(level) → { entradas }          las que se ganan en ese nivel
 --   Collect.drops(level, data) → { { id, boss }, … } las que SUELTA un jefe de ese nivel y la partida aún no tiene
 --   Collect.onFinish(level, data) → { ids }         las que se ganan al TERMINAR ese nivel (sin jefe que las suelte)
@@ -68,6 +71,36 @@ function Collect.puzzles()
         if #pieces > 0 then out[#out + 1] = { world = w.id, pieces = pieces } end
     end
     return out
+end
+
+-- ¿Película ya vista en esta partida? (la intro, al crearla; la emboscada y la guarida, al entrar en sus niveles; el
+-- final y los créditos, al vencer al Espejo; `mind`: el epílogo, 2026-12-18)
+Collect.FILMS = { 'intro', 'chase', 'lair', 'ending', 'credits', 'mind' }
+function Collect.filmSeen(data, id)
+    if not data then return false end
+    if id == 'intro' then return true end
+    if id == 'ending' or id == 'credits' then return data.done.ruta_del_espejo == true end
+    return data.films ~= nil and data.films[id] == true
+end
+-- ¿Tiene ese fragmento del espejo? (en Xtra extremo, cualquiera de sus dos mitades)
+function Collect.shardOwned(data, n)
+    local Shards = require 'src/story/Shards'
+    for _, id in ipairs(Shards.ids(n, Shards.isXtra(data.difficulty))) do
+        if data.shards and data.shards[id] then return true end
+    end
+    return false
+end
+function Collect.pictureDone(data, pieces)
+    for _, p in ipairs(pieces) do if not Collect.has(data, p.id) then return false end end
+    return true
+end
+function Collect.museum(data)
+    local have, total = Collect.count(data)
+    local function add(ok) total = total + 1; if ok then have = have + 1 end end
+    for _, n in ipairs(require('src/story/Shards').ORDER) do add(Collect.shardOwned(data, n)) end
+    for _, p in ipairs(Collect.puzzles()) do add(Collect.pictureDone(data, p.pieces)) end
+    for _, f in ipairs(Collect.FILMS) do add(Collect.filmSeen(data, f)) end
+    return have, total
 end
 
 function Collect.forLevel(level)

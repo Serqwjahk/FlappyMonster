@@ -3,6 +3,8 @@
 --   T.check(nombre, ok, texto)   una comprobación            T.wait(s) / T.frames(n)   deja correr el juego
 --   T.press(acción)              una pulsación (un fotograma) T.hold(acción, bool)      mantenerla
 --   T.shot(nombre)               captura <save>/achievements_<nombre>.png (y a ~/FlappyMonster_pruebas/logros/ si existe)
+--   T.level()                    espera a que un nivel esté en marcha (sin su cuenta atrás) → su estado, o nil
+--   T.name()                     el nombre del estado de arriba
 --   T.texts()                    lo que se escribe en un fotograma, todo seguido
 --   T.resize(w, h)  T.top()  T.reset() (sin logros guardados)  T.untilTrue(f, s)
 --   tools/tests/run.sh achievements [CASE=catalogo,almacen]
@@ -11,7 +13,7 @@ love.filesystem.setSymlinksEnabled(true)
 love.filesystem.load('game_main.lua')()
 local gameLoad, gameUpdate, gameDraw = love.load, love.update, love.draw
 
-local CASES = { 'catalogo', 'almacen', 'roto', 'iconos', 'aviso', 'pantalla' }
+local CASES = { 'catalogo', 'almacen', 'roto', 'iconos', 'aviso', 'pantalla', 'reglas', 'final', 'no_cuenta' }
 local press, held, realInput = {}, {}, nil
 local fails, shotQ, co, current, waitT = 0, {}, nil, nil, 0
 local PREV = os.getenv('HOME') .. '/FlappyMonster_pruebas/logros/'
@@ -49,6 +51,18 @@ function T.texts()
 end
 function T.resize(w, h) love.window.setMode(w, h, { resizable = true, vsync = 0 }); love.resize(w, h); T.frames(3) end
 function T.top() return gStateMachine:_top() end
+function T.name()
+    for k, v in pairs(package.loaded) do if type(k) == 'string' and k:match('^src/states/') and v == getmetatable(T.top()) then return k:match('[^/]+$') end end
+    return '?'
+end
+function T.level()
+    local Transition = require 'src/ui/menu/Transition'
+    if not T.untilTrue(function() return T.name() == 'AdventureState' and not Transition.active() end, 12) then return nil end
+    local st = T.top()
+    st.card, st.introScene, st.mirrorIntro, st.startCd = nil, nil, nil, nil          -- (sin tarjeta ni cuenta atrás)
+    T.frames(3)
+    return T.top() == st and st or nil
+end
 function T.device(d) realInput.lastDevice = d end
 T.input = function() return realInput end
 T.FILE = 'achievements.dat'

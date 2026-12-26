@@ -21,6 +21,14 @@ Offer.LEVEL = 'assets/levels/tutorial.json'
 
 local pending                                      -- { state, args }: sobrevive a la ida y vuelta por el nivel
 
+-- Los argumentos del nivel (se lanza desde aquí y desde el menú de Aventura): en su META, su logro; luego a `returnTo`
+function Offer.levelArgs(returnTo)
+    return { level = Offer.LEVEL, returnTo = returnTo, onFinish = function(result)
+        require('src/achievements/Achievements').finished({ campaign = 'tutorial', level = 'tutorial', result = result })
+        gStateMachine:change(returnTo)
+    end }
+end
+
 function Offer.shouldOffer() return not Settings.tutorialOffered end
 function Offer.markOffered()
     if not Settings.tutorialOffered then Settings.set('tutorialOffered', true) end
@@ -40,7 +48,7 @@ end
 
 function Offer:_play()
     self.anim:leave(function() end, 4)
-    Transition.go('adventure', { level = Offer.LEVEL, returnTo = 'tutorial_offer' })
+    Transition.go('adventure', Offer.levelArgs('tutorial_offer'))
 end
 
 function Offer:_skip()

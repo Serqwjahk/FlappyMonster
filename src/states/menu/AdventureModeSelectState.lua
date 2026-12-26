@@ -22,7 +22,7 @@ function AdventureModeSelectState:enter(args)
     self.list = MenuList.new({ anim = self.anim, first = 2, top = 0.34, selected = (args and args.selected) or 2, items = {   -- (por defecto, HISTORIA: el tutorial va primero en la lista)
         -- (el nivel TUTORIAL — docs/design/tutorial-level.md —: se vuelve a este menú)
         { text = 'adv.tutorial', color = 'green', desc = 'adv.desc_tutorial',
-          go = function() TutorialOffer.markOffered(); self:_leave('adventure', { level = TutorialOffer.LEVEL, returnTo = 'adv_mode_select' }) end },
+          go = function() TutorialOffer.markOffered(); self:_leave('adventure', TutorialOffer.levelArgs('adv_mode_select')) end },
         { text = 'adv.story',  color = 'yellow', desc = 'adv.desc_story',  go = go('story_slots') },
     } })
     Sound.playMusic('menus')

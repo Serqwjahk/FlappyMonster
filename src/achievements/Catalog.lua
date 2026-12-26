@@ -42,7 +42,7 @@ local ROWS = {
         { 'diez_s',           15, 'P', check = 'grades', arg = 10 },
         { 'isla_nota',        15, 'P', check = 'average' },
         { 'sin_rasguno',      10, 'P', check = 'clean', arg = 'plain' },
-        { 'todas_estrellas',  10, 'P', check = 'all', arg = 'items' },
+        { 'todas_estrellas',  10, 'P', check = 'all', arg = 'stars' },
         { 'por_los_pelos',    10, 'P', check = 'thread' },
         { 'a_ciegas',         15, 'P', check = 'blind' },
         { 'sin_rival',        10, 'P', check = 'rival', arg = 2 },

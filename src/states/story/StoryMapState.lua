@@ -17,6 +17,7 @@ local CornerButtons = require 'src/ui/CornerButtons'
 local PixelFont     = require 'src/ui/PixelFont'
 local Run           = require 'src/story/Run'
 local Score = require 'src/story/Score'
+local Achievements = require 'src/achievements/Achievements'
 local Worlds        = require 'src/story/Worlds'
 local Shards = require 'src/story/Shards'
 local Difficulty    = require 'src/core/Difficulty'
@@ -718,6 +719,7 @@ function StoryMapState:_play()
             bonus = { onEnd = function(result)
                 -- a la pantalla de RESULTADOS (la misma de los niveles, con las líneas del bonus) y de ahí al mapa
                 local summary = Run.bonusResult(n.id, result)
+                Achievements.finished({ campaign = 'story', data = Run.data, level = n.id, result = result, summary = summary, bonus = true })
                 local function count(v) return function(k) return tostring(math.floor((v or 0) * k + 0.5)) end end
                 local W, P = Score.BONUS_WEIGHTS, summary.parts
                 gStateMachine:change('story_results', {
@@ -768,6 +770,7 @@ function StoryMapState:_start(world, node)
         lives = Run.data.lives,
         taken = Run.data.taken and Run.data.taken[n.id] or nil,      -- (vidas extra ya cogidas aquí: solo dan puntos)
         onLeave = function(lives) Run.setLives(lives) end,
+        onFail = function(deaths) Run.addFails(n.id, deaths) end,
         -- los FRAGMENTOS DEL ESPEJO que guarda el jefe de este nivel (los que aún no tiene); con el último, el final
         -- en los niveles con JEFE (`auto`) el nivel termina solo al vencerlo y recoger su fragmento (sin ir a la meta)
         -- (y los COLECCIONABLES que suelta su jefe — las astillas de los cangrejos secretos: src/story/Collect.lua —; los
@@ -804,6 +807,7 @@ function StoryMapState:_start(world, node)
             local sx = result.secretExit and Worlds.secretExitOf(n.id)
             if sx then Run.findSecret(sx.level, true) end
             local summary = Run.complete(n.id, result)
+            Achievements.finished({ campaign = 'story', data = Run.data, level = n.id, result = result, summary = summary })
             -- a los RESULTADOS y, de ahí, al mapa, ya en el siguiente (tras el jefe: al mundo que se abre)
             -- de vuelta al mapa se queda en el nodo que ACABA de superar y ve abrirse lo siguiente (antes aparecía ya
             -- colocado en el nivel nuevo): las paradas que estaban cerradas y ahora no

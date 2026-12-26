@@ -2,7 +2,7 @@
 -- Las reglas de PROGRESO que comparten las campañas (la historia: src/story/Run.lua; la campaña Flappy:
 -- src/flappy/FlappyRun.lua). RunCore.install(R, saves, worlds) añade a la tabla `R` (con `R.slot`, `R.data`):
 --   open(i[, difficulty]) · close() · active() · save() · isDone(id) · worldOpen(w) · state(w, k) · progress([w])
---   frontier() · setLives(n) · worldRating(w) · score(id, result) → resumen · giveReward(rw) · restartWorld(w)
+--   frontier() · setLives(n) · addFails(id, n) · worldRating(w) · score(id, result) → resumen · giveReward(rw) · restartWorld(w)
 -- `saves`: SLOTS, new(difficulty), load(i), write(i, d). `worlds`: count(), get(w) (con `.boss`, que puede faltar),
 -- nodes(w) → { { id = nivel }, ... } en orden (el jefe, el último).
 -- Reglas: en un mundo los niveles se abren en orden; el mundo siguiente, al superar el último nodo del anterior (su
@@ -81,6 +81,16 @@ function RunCore.install(R, saves, worlds)
         R.save()
     end
 
+    -- Las MUERTES de una visita que no terminó el nivel (AdventureState `onFail`): `data.fails[id]`, hasta que se termina
+    -- (el logro `terco`: src/achievements/Checks.lua; R.score las pasa al resumen y las borra). Guarda
+    function R.addFails(id, n)
+        local d = R.data
+        if not d or n <= 0 then return end
+        d.fails = type(d.fails) == 'table' and d.fails or {}
+        d.fails[id] = (tonumber(d.fails[id]) or 0) + n
+        R.save()
+    end
+
     -- Nota de un mundo: la media de la mejor valoración de cada nivel suyo (los no superados, 0)
     function R.worldRating(w)
         local Score = require 'src/story/Score'
@@ -94,7 +104,7 @@ function RunCore.install(R, saves, worlds)
 
     -- Nivel superado: se apunta, se guardan las vidas, se calcula su NOTA (src/story/Score.lua), su mejor marca y los
     -- puntos (solo lo que MEJORA el récord del nivel). NO guarda: quien llama añade lo suyo y guarda una vez.
-    --   → { rating, grade, parts, points, record, par, reward (premio de la letra, la primera vez), gain, first }
+    --   → { rating, grade, parts, points, record, par, reward (premio de la letra, la primera vez), gain, first, fails }
     -- (`R.rate(id, result)` → { rating, grade, parts, v }: el reparto de la campaña — la Flappy tiene el suyo —. `v` = la
     -- versión de sus reglas: una mejor nota sacada con otras se cambia por la nueva al repetir el nivel, aunque sea peor)
     function R.score(id, result)
@@ -115,6 +125,7 @@ function RunCore.install(R, saves, worlds)
         -- (`record`: solo si MEJORA una nota que ya tenía en ESTA partida; la primera vez no hay récord que batir)
         local out = { rating = sc.rating, grade = sc.grade, parts = sc.parts, points = points, record = b.rating ~= nil and not old and sc.rating > b.rating,
                       par = sc.par or result.par or Score.par(result.width), first = first }
+        if type(d.fails) == 'table' then out.fails, d.fails[id] = tonumber(d.fails[id]), nil end
         -- premio del nivel: solo la primera vez que se llega a esa letra
         local order = { S = 4, A = 3, B = 2, C = 1, D = 0 }
         if (order[sc.grade] or 0) > (order[b.grade or ''] or -1) then out.reward = Score.LEVEL_REWARD[sc.grade] end

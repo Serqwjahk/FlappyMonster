@@ -72,7 +72,8 @@ function AdventureState:exit()
     -- entraba, se cogía la vida, se salía y otra vez, sin fin. Saliendo a medias cuentan solo las vidas PERDIDAS:
     -- las de entrada menos las muertes (nunca menos de 1: quedarse sin ninguna es el Game Over, que va aparte).
     -- TERMINADO no se llama: las vidas ya las guardó `onFinish` con los premios (llamarlo aquí las pisaba).
-    if not self.finished then self:_saveLostLives() end
+    -- (y sus muertes, para quien las cuente: `onFail`)
+    if not self.finished then self:_saveLostLives(); self:_fail() end
     if self.rec then self.rec:finish(self); self.rec = nil end
     if self.bossTest then self.bossTest:detach(self, self.finished and 'finished' or 'left') end
 end
@@ -86,6 +87,12 @@ function AdventureState:_saveLostLives()
         lives = math.max(1, math.min(lives, self.startLives - (self.stats and self.stats.deaths or 0)))
     end
     self.onLeave(lives)
+end
+
+-- Las muertes de un intento que NO termina el nivel (args.onFail(muertes): las campañas, RunCore `fails`)
+function AdventureState:_fail()
+    local n = self.stats and self.stats.deaths or 0
+    if self.onFail and n > 0 then self.onFail(n) end
 end
 
 function AdventureState:enter(args)
@@ -112,6 +119,10 @@ function AdventureState:enter(args)
     -- "reintentar": se vuelve al principio del mundo). `gameOverNote` = la frase que lo explica.
     self.startLives = args.lives
     self.onLeave, self.onGameOver, self.gameOverNote = args.onLeave, args.onGameOver, args.gameOverNote
+    self.onFail = args.onFail
+    -- (`carried` = { hits, deaths }: los del tramo anterior, si este nivel es la continuación de otro — `nextLevel` —)
+    self.carried = args.carried or { hits = 0, deaths = 0 }
+    self.lit, self.resets = false, 0                -- (¿ha encendido la linterna? · salas reiniciadas: los logros)
     -- POWER-UPS (docs/design/powerups.md): `args.powerups` = el inventario de la partida { items(), spend(id) } (la
     -- campaña Flappy: FlappyMapState); con él, la RUEDA RÁPIDA (WheelState) y los atajos 1–6
     self.powerups = args.powerups
@@ -288,8 +299,9 @@ function AdventureState:enter(args)
 
     self.score      = 0
     -- Estadísticas del nivel (para la nota del modo historia: src/story/Score.lua)
-    local stars = 0
+    local stars, motes = 0, 0
     for _, e in ipairs(self.level.entities) do
+        if e.type == 'mote' then motes = motes + 1 end
         if e.type == 'star' and not (e.props and e.props.fake) then stars = stars + 1 end   -- (las falsas no cuentan)
     end
     -- (la mente del espejo: el chasquido del disco rayado, donde salta — src/world/systems/OddMinds.lua —)
@@ -299,7 +311,8 @@ function AdventureState:enter(args)
         elseif what == 'vanish' then Sound.playAt('mirrorFake', e.x, e.y, 0.62) end
     end
     self.stats = { kills = 0, killable = require('src/world/modes/Modes').entityInfo(self.level.entities).killable or 0,
-                   stars = 0, starsTotal = stars, deaths = 0, hits = 0, items = 0, itemsTotal = 0, zoneT = 0 }
+                   stars = 0, starsTotal = stars, deaths = 0, hits = 0, items = 0, itemsTotal = 0, zoneT = 0,
+                   motes = 0, motesTotal = motes }
     -- (los vencidos SIN pisotón —bomba, bloque roto, pinchos, lava— también cuentan: antes usar bombas bajaba la nota)
     if not self.demo then
         self.onKill = function(e)
@@ -591,6 +604,7 @@ function AdventureState:_makeHitHandlers()
             if pk.lives and not e.taken and e.placeIdx then self.takenNow[e.placeIdx] = true end
             pk = Entities.interactions.pickupEffect(player, pk, e)
             if e.def.graded ~= false then self.stats.items = self.stats.items + 1 end
+            if e.def.name == 'mote' then self.stats.motes = self.stats.motes + 1 end
             if pk.heal then
                 player.hp = player.hp + pk.heal
                 self.prevHp = player.hp
@@ -666,6 +680,7 @@ end
 function AdventureState:resetRoom()
     if not self:canResetRoom() then return false end
     Sound.play('roomReset')
+    self.resets = self.resets + 1
     self.roomWipe = RoomWipe.new(function()
         Rooms.reset(self.level, self.player.room, self.enemies, { self.player }, { prepare = function(e, i)
             self:_mark(e, i)
@@ -694,7 +709,11 @@ function AdventureState:result()
     return { score = self.score, time = self.levelTime, lives = self.player.lives, width = self.level.tileW, par = self.level.parTime, taken = taken, rescued = rescued,
              kills = st.kills, killable = st.killable, stars = st.stars, starsTotal = st.starsTotal,
              items = st.items, itemsTotal = st.itemsTotal, freed = freed, cages = cages,                 -- (la nota de la campaña Flappy)
-             deaths = st.deaths, hits = st.hits, secretExit = self.secretExit or nil }
+             deaths = st.deaths, hits = st.hits, secretExit = self.secretExit or nil,
+             -- (para los logros: src/achievements/Checks.lua; `all…`: con los del tramo anterior, que NO cuentan en la nota)
+             allDeaths = st.deaths + self.carried.deaths, allHits = st.hits + self.carried.hits, hp = self.player.hp,
+             dark = self.level.dark == true, lit = self.lit, resets = self.resets, motes = st.motes, motesTotal = st.motesTotal,
+             boss = #(self.level.bossZones or {}) > 0, rooms = #(self.level.rooms or {}) > 0 }
 end
 
 -- Fragmentos del espejo: cada jefe vencido suelta el suyo; al recogerlo se apunta en la partida (onGet). Con el
@@ -891,6 +910,8 @@ function AdventureState:update(dt)
                 a.level, a.difficulty = 'assets/levels/' .. nx .. '.json', self.level.difficulty or a.difficulty
                 if a.lives ~= nil then a.lives = self.player.lives end
                 a.ghost = nil
+                a.carried = { hits = self.stats.hits + self.carried.hits, deaths = self.stats.deaths + self.carried.deaths }
+                self:_fail()                              -- (sus muertes ya no vuelven a salir: este tramo no cierra el nivel)
                 gStateMachine:change('adventure', a)
                 return
             end
@@ -995,6 +1016,7 @@ function AdventureState:update(dt)
         if not self.demo then Rumble.hurt() end
     end
     self.prevHp = self.player.hp
+    if self.player.lightOn then self.lit = true end
 
     if self.player.dying and not self._hsDying and not self.demo then
         HitStop.trigger(HitStop.DEATH)                                        -- (al morir)

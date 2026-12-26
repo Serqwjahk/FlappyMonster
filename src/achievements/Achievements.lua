@@ -69,6 +69,15 @@ function A.mark(set, value)
     reach('set', set)
 end
 
+-- NIVEL TERMINADO (los mapas de la historia y de Flappy, el tutorial): los de progreso que ya se cumplen. `ctx`: Checks.lua
+function A.finished(ctx)
+    local Checks = require 'src/achievements/Checks'
+    for _, r in ipairs(Catalog.LIST) do
+        if r.kind == 'P' and not A.has(r.id) and Checks.met(r, ctx) then A.unlock(r.id) end
+    end
+    A.save()
+end
+
 -- lo que lleva y su meta (nil si no es de contar)
 function A.progress(id)
     local row = Catalog.get(id)

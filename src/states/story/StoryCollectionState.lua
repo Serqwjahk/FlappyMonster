@@ -33,7 +33,7 @@ local Worlds        = require 'src/story/Worlds'
 -- primera fila da el foco a las pestañas (◀ ▶ cambian, ABAJO vuelve); tocar una pestaña la abre.
 -- PUZLES (0.6.63): un dibujo por isla, partido en las piezas que dan sus dos niveles de puzles; cuenta los TERMINADOS.
 local TABS = { 'items', 'shards', 'puzzles', 'films' }
-local FILMS = { 'intro', 'chase', 'lair', 'ending', 'credits', 'mind' }   -- (mind: el epílogo, 2026-12-18)
+local FILMS = Collect.FILMS
 
 local StoryCollectionState = BaseState:new()
 StoryCollectionState.FILMS = FILMS                 -- (el arnés collection cuenta con ella)
@@ -72,17 +72,6 @@ local function layout(n)
     local contentH = rows * (CARD_H + GAP) - GAP
     return { view = view, cols = cols, cards = cards, maxScroll = math.max(0, contentH - view.h) }
 end
-
--- ¿Película ya vista en esta partida? (la intro, al crearla; la emboscada y la guarida, al entrar en sus niveles; el
--- final y los créditos, al vencer al Espejo)
-local function filmSeen(id)
-    if not Run.active() then return false end
-    local d = Run.data
-    if id == 'intro' then return true end
-    if id == 'ending' or id == 'credits' then return Run.isDone('ruta_del_espejo') end
-    return d.films ~= nil and d.films[id] == true
-end
-StoryCollectionState.filmSeen = filmSeen
 
 -- La lista de cada pestaña: coleccionables, fragmentos ({ shard = n, def }), puzles ({ puzzle = mundo, pieces }),
 -- películas ({ film = id })
@@ -159,17 +148,9 @@ end
 function StoryCollectionState:owned(i)
     local c = self.list[i]
     if not c or not Run.active() then return false end
-    if c.film then return filmSeen(c.film) end
-    if c.shard then
-        for _, id in ipairs(Shards.ids(c.shard, Shards.isXtra(Run.data.difficulty))) do
-            if Run.data.shards and Run.data.shards[id] then return true end
-        end
-        return false
-    end
-    if c.picture then
-        for _, p in ipairs(c.pieces) do if not Collect.has(Run.data, p.id) then return false end end
-        return true
-    end
+    if c.film then return Collect.filmSeen(Run.data, c.film) end
+    if c.shard then return Collect.shardOwned(Run.data, c.shard) end
+    if c.picture then return Collect.pictureDone(Run.data, c.pieces) end
     return Collect.has(Run.data, c.id)
 end
 

@@ -24,6 +24,7 @@ local Transition    = require 'src/ui/menu/Transition'
 local PixelFont     = require 'src/ui/PixelFont'
 local PixelIcons    = require 'src/ui/PixelIcons'
 local FlappyRun     = require 'src/flappy/FlappyRun'
+local Achievements  = require 'src/achievements/Achievements'
 local Shops         = require 'src/flappy/Shops'
 local Zones         = require 'src/flappy/Zones'
 local Worlds        = require 'src/story/Worlds'
@@ -202,6 +203,7 @@ function FlappyMapState:_play()
         rescued = FlappyRun.data.rescued and FlappyRun.data.rescued[id] or nil,   -- (flappies ya liberados: jaulas vacías)
         powerups = FlappyRun.powerupInventory(),                            -- (la rueda rápida: docs/design/powerups.md)
         onLeave = function(lives) FlappyRun.setLives(lives) end,
+        onFail = function(deaths) FlappyRun.addFails(id, deaths) end,
         gameOverNote = L('flappy.go_zone'),
         onGameOver = function()
             local z = FlappyRun.gameOver()
@@ -210,6 +212,7 @@ function FlappyMapState:_play()
         onFinish = function(result)
             local first = not FlappyRun.isDone(id)
             local summary = FlappyRun.complete(id, result)
+            Achievements.finished({ campaign = 'flappy', data = FlappyRun.data, level = id, result = result, summary = summary })
             -- (de vuelta al mapa: en la siguiente si se abrió, si no en la misma)
             local nk = (node < #Zones.nodes(world) and FlappyRun.state(world, node + 1) ~= 'locked') and node + 1 or node
             -- (y la 1ª vez que se vence al jefe, en el mapa de la zona que se abre)

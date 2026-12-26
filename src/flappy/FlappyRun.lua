@@ -101,16 +101,17 @@ function FlappyRun.cageGift(id, i)
     return g ~= 'none' and g or nil
 end
 
--- Flappies liberados en una etapa (guardados) y cuántas jaulas tiene → liberados, total
+-- Flappies liberados en una etapa (guardados) y cuántas jaulas tiene → liberados, total (`data`: otra partida que la abierta)
 local cageCount = {}
-function FlappyRun.rescuedCount(id)
+function FlappyRun.rescuedCount(id, data)
+    data = data or FlappyRun.data
     if cageCount[id] == nil then
         local n = 0
         for _, e in ipairs(entitiesOf(id)) do if e.type == 'cage' then n = n + 1 end end
         cageCount[id] = n
     end
     local freed = 0
-    for _ in pairs((FlappyRun.data and FlappyRun.data.rescued and FlappyRun.data.rescued[id]) or {}) do freed = freed + 1 end
+    for _ in pairs((data and data.rescued and data.rescued[id]) or {}) do freed = freed + 1 end
     return freed, cageCount[id]
 end
 
