@@ -12,6 +12,7 @@
 -- No hace daño, y nada más que un pisotón le hace nada. Arte: tools/art/enemies/make_flag_thief.py
 local Entity = require 'src/world/entities/base/Entity'
 local RoutePlan = require 'src/world/entities/base/RoutePlan'
+local Facts = require 'src/core/Facts'
 
 local S = 4
 local W, H = 64, 92                 -- la caja: él (36) y la bandera encima
@@ -84,6 +85,7 @@ function Thief:stomp()
     if self.caught < #self.stages then self.state = 'dazed'; return end
     -- LA ÚLTIMA: suelta la bandera (cae en su casilla: _land) y sale volando
     self.state = 'drop'
+    Facts.tell('thief', self.lastHitter)
 end
 -- Lo que sale encima al pisarlo (AdventureState): por cuántas va
 function Thief:stompNote() return self.caught .. '/' .. #self.stages end

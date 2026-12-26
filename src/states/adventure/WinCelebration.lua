@@ -76,6 +76,7 @@ end
 function WC.new(st, trigger)
     local self = setmetatable({ st = st, t = 0, chain = 0, popped = 0 }, WC)
     self.queue = enemiesInView(st)
+    require('src/core/Facts').tell('celebrate', st.player, { n = #self.queue })
     self.flag = flagCells(st.level, st.player:getOuterBounds(), trigger)
     -- (fuera del nivel: las dibuja esta celebración; si la celda tenía agua, se queda el agua)
     local codec = Tiles.codec

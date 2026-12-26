@@ -14,6 +14,7 @@ Google Play (4) are in the [plan](../design/achievements-plan.md).
 | `src/achievements/Achievements.lua` | the store: earned, dates, counters, what has not been seen |
 | `src/achievements/Credit.lua` | at boot: what the saves already prove |
 | `src/core/Facts.lua`, `src/world/systems/Blame.lua` | what the simulation tells, and who is behind each death |
+| `src/achievements/Rules.lua` | the deeds: from those facts to the achievements |
 | `src/achievements/Platform.lua` | the door to Google Play; empty today |
 | `src/ui/AchievementBanner.lua` | the banner |
 | `src/states/menu/AchievementsState.lua` | the screen ([menus](../architecture/menus.md#achievements)) |
@@ -69,6 +70,23 @@ snowball plant lava spikes void block special goal`. Without a given end, the ca
 Roly-poly, kills. Enemies already beaten before a room reset (`counted`) and bosses tell nothing. `Entity.onKill` and the
 grade are untouched (case `nota`: ten levels, same numbers as in 0.6.79).
 
+### From facts to deeds
+
+`AdventureState` listens only when it was entered with `args.counts` (`'story'` · `'flappy'` · `'tutorial'`: the maps and the
+tutorial pass it; retries and `nextLevel` keep it). It makes one `src/achievements/Rules.lua` per level played:
+`Rules.new(pa, out)`, `rules:fact(name, by, data)`. Rules ignore facts of anybody but their player (the bonus bot, nobody) and
+what they remember lives as long as that attempt. `out` is `Achievements.out(counts)`: it drops the rows of another mode (an
+enemy beaten while flying is not one of Adventure's). Deeds are saved at once; counters and sets, when leaving the level.
+
+| Fact | Told by | For |
+|---|---|---|
+| `kill { type, cause, group }` | `Blame` | most of the section; counters `stomps`, `kills`; sets `gummies`, `crabbies` |
+| `chain { n }` | `StompChain.award` | `racha` |
+| `plant_bomb` · `plant_escape` | `carnivoreplant.lua` · `PlayerGulp.lua` (by mashing, not because the plant was blown up) | `planta_bomba` · `planta_escape` |
+| `thief` | `flagthief.lua`, its last stomp | `ladron` (no `died` before it) |
+| `celebrate { n }` | `WinCelebration.new` | `traca` |
+| `died` | `AdventureState` | `ladron` |
+
 **A new way to kill an enemy** goes through `Blame.kill`; a new way to push one, through `Blame.mark`.
 
 ## The banner
@@ -89,6 +107,7 @@ The online ones (release 3) will need a message to the player who caused them.
 2. `ach.<id>.name` and `ach.<id>.desc` in `assets/lang/translations.csv`, in every language.
 3. Its icon: a function in `tools/art/ui/make_achievements.py`, from the game's own sprites, and run it.
 4. A progress one with a new condition: a function in `Checks.lua` (`SAVE` if the slot proves it, so old saves get it too).
+   A deed: a function in `Rules.lua` for the fact that proves it; if nothing tells that fact yet, `Facts.tell` where it happens.
 5. Its case in `tools/tests/achievements/cases/reglas.lua`: just under, at and over its limit; and the totals in
    `cases/catalogo.lua`.
 6. If its number is a guess, prove that it can be done (`cases/posible.lua`).

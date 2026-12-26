@@ -715,7 +715,7 @@ function StoryMapState:_play()
     if n.bonus then
         -- BONUS: Rey de la Colina contra el bot (src/story/BonusMatch.lua); las vidas de la aventura no se tocan
         self:_go('adventure', {
-            level = Worlds.path(n.id), returnTo = 'story_map', difficulty = Run.data.difficulty,
+            level = Worlds.path(n.id), returnTo = 'story_map', difficulty = Run.data.difficulty, counts = 'story',
             bonus = { onEnd = function(result)
                 -- a la pantalla de RESULTADOS (la misma de los niveles, con las líneas del bonus) y de ahí al mapa
                 local summary = Run.bonusResult(n.id, result)
@@ -764,7 +764,7 @@ function StoryMapState:_start(world, node)
     local gotShards, gotCollect = {}, {}
     local Collect = require 'src/story/Collect'
     self:_go('adventure', {
-        level = Worlds.path(n.id), returnTo = 'story_map', difficulty = Run.data.difficulty,
+        level = Worlds.path(n.id), returnTo = 'story_map', difficulty = Run.data.difficulty, counts = 'story',
         -- las VIDAS son de la aventura: entran con las que lleva; las PERDIDAS se guardan salga como salga, las
         -- ganadas (como todo lo demás del nivel: puntos, fragmentos) solo si lo TERMINA (AdventureState:exit)
         lives = Run.data.lives,

@@ -40,6 +40,7 @@
 local Entity       = require 'src/world/entities/base/Entity'
 local Interactions = require 'src/world/entities/base/Interactions'
 local Blame        = require 'src/world/systems/Blame'
+local Facts        = require 'src/core/Facts'
 local BossFx
 
 local Plant = Entity.extend(Entity, {
@@ -335,6 +336,7 @@ function Plant:snapOn(food)
     self:aimAt(food.x, food.y)
     local bx, by = self:base()
     if food.onEaten and food:onEaten(self) then
+        Facts.tell('plant_bomb', Blame.of(food))
         self.inside = food
         self.state, self.deadTimer = 'bomb', 0
         Entity.emitFx('crab_dig', bx, by - self.ny * 4, { n = 4 })

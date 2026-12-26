@@ -38,6 +38,7 @@ local SceneLayers     = require 'src/world/level/SceneLayers'
 local CameraLook      = require 'src/ui/CameraLook'
 local Rumble          = require 'src/core/Rumble'
 local HitStop         = require 'src/ui/HitStop'
+local Facts           = require 'src/core/Facts'
 
 local AdventureState = BaseState:new()
 
@@ -61,6 +62,10 @@ local ICON_SCALE = 4
 function AdventureState:exit()
     if not self.demo then require('src/audio/Hurry').reset(self) end      -- (la música a su velocidad)
     if Entity.onKill and Entity.onKill == self.onKill then Entity.onKill = nil end
+    if self.factSink then                                                  -- (lo contado en este nivel se guarda, terminado o no)
+        if Facts.sink == self.factSink then Facts.sink = nil end
+        require('src/achievements/Achievements').save()
+    end
     require('src/fx/Edge').level = nil
     require('src/ui/View').unlock()
     -- Música y sonidos de partida a cero (también la pista de jefe): al volver
@@ -320,6 +325,15 @@ function AdventureState:enter(args)
             if e.props and e.props.stompable and not (e.def and e.def.boss) then self.stats.kills = self.stats.kills + 1 end
         end
         Entity.onKill = self.onKill
+    end
+    -- LOGROS (docs/gameplay/achievements.md): `args.counts` = 'story' | 'flappy' | 'tutorial' en un nivel que cuenta; sin él
+    -- (juego libre, Boss Rush, editor, pruebas, la demo) nadie escucha lo que pasa
+    self.rules, self.factSink = nil, nil
+    if not self.demo then Facts.sink = nil end
+    if args.counts and not self.demo then
+        self.rules = require('src/achievements/Rules').new(self.player, require('src/achievements/Achievements').out(args.counts))
+        self.factSink = function(name, by, data) self.rules:fact(name, by, data) end
+        Facts.sink = self.factSink
     end
     for _, e in ipairs(self.level.entities) do
         if require('src/world/entities/base/EntityTypes').graded(e.type) then self.stats.itemsTotal = self.stats.itemsTotal + 1 end
@@ -644,7 +658,7 @@ function AdventureState:retryArgs()
     return { level = self.levelPath, returnTo = self.returnTo, onFinish = self.onFinish, difficulty = self.level.difficulty,
              shards = self.shardArgs, outro = self.outroArgs, taken = self.takenArg, rescued = self.rescuedArg,
              eventCheckpoint = self.level.eventCheckpointNow,     -- (Mega Mashup: se reintenta en el cangrejo en que estabas)
-             fromEditor = (self.enterArgs or {}).fromEditor }
+             fromEditor = (self.enterArgs or {}).fromEditor, counts = (self.enterArgs or {}).counts }
 end
 
 -- REINTENTAR desde la pausa (el usuario, 2026-11-02): el nivel otra vez desde el principio, con los mismos argumentos.
@@ -1024,6 +1038,7 @@ function AdventureState:update(dt)
         HitStop.trigger(HitStop.DEATH)                                        -- (al morir)
         -- (de qué: se dice al reaparecer — src/player/DeathCause.lua, src/ui/DeathBanner.lua —)
         self.deathCause = require('src/player/DeathCause').of(self.player, self.level, self.enemies, self.player.deathFlags)
+        Facts.tell('died', self.player, {})
     end
     self._hsDying = self.player.dying
     -- ── Detectar muerte del jugador ───────────────────────────────────────────

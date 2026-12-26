@@ -16,7 +16,7 @@
 -- Catalog.ALL: todos. Catalog.LIST: los construidos, en el orden de la pantalla. Catalog.build() la rehace.
 local Catalog = {}
 
-Catalog.STEP = 1
+Catalog.STEP = 2
 Catalog.SECTIONS = { 'story', 'bosses', 'secrets', 'flappy', 'online', 'combat', 'jokes' }
 
 local MODE = { story = 'adventure', bosses = 'adventure', secrets = 'adventure', flappy = 'flappy', online = 'online',

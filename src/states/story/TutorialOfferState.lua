@@ -23,7 +23,7 @@ local pending                                      -- { state, args }: sobrevive
 
 -- Los argumentos del nivel (se lanza desde aquí y desde el menú de Aventura): en su META, su logro; luego a `returnTo`
 function Offer.levelArgs(returnTo)
-    return { level = Offer.LEVEL, returnTo = returnTo, onFinish = function(result)
+    return { level = Offer.LEVEL, returnTo = returnTo, counts = 'tutorial', onFinish = function(result)
         require('src/achievements/Achievements').finished({ campaign = 'tutorial', level = 'tutorial', result = result })
         gStateMachine:change(returnTo)
     end }

@@ -197,7 +197,7 @@ function FlappyMapState:_play()
     self.anim:leave(function() end, 4)
     local p = self:_layout().nodes[node]
     Transition.go('adventure', {
-        level = Zones.path(id), returnTo = 'flappy_map', difficulty = FlappyRun.data.difficulty,
+        level = Zones.path(id), returnTo = 'flappy_map', difficulty = FlappyRun.data.difficulty, counts = 'flappy',
         lives = FlappyRun.data.lives,
         taken = FlappyRun.data.taken and FlappyRun.data.taken[id] or nil,   -- (vidas extra ya cogidas aquí: solo dan puntos)
         rescued = FlappyRun.data.rescued and FlappyRun.data.rescued[id] or nil,   -- (flappies ya liberados: jaulas vacías)

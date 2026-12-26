@@ -1,11 +1,14 @@
 -- LO QUE NO CUENTA: Juego Libre (y su contrarreloj y su partida contra el bot), Boss Rush, el nivel que se prueba en el
--- editor, la prueba de jefes, el film test y el fondo del menú terminan un nivel sin que salga ningún logro
+-- editor, la prueba de jefes, el film test y el fondo del menú terminan un nivel sin que salga ningún logro y sin que nadie
+-- escuche lo que pasa en él (Facts.sink)
 return function(T)
     local A = require 'src/achievements/Achievements'
+    local Facts = require 'src/core/Facts'
     T.reset()
     local bad, done = {}, {}
     local function check(what, st)
         if not st then bad[#bad + 1] = what .. ' (no entra en el nivel)'; return end
+        if Facts.sink then bad[#bad + 1] = what .. ' (escucha)' end
         if st.bonus then st.score, st.bonus.botScore, st.bonus.t = 40, 10, 1e6 else st:win('finish') end
         if not T.untilTrue(function() return T.top() ~= st end, 20) then bad[#bad + 1] = what .. ' (no termina)' end
         T.frames(4)
@@ -43,7 +46,7 @@ return function(T)
     sc.st:win('finish')
     T.untilTrue(function() return sc.reason ~= nil end, 10)
     local n = A.sum()
-    if n > 0 or not sc.reason then bad[#bad + 1] = ('fondo del menú (%d, %s)'):format(n, tostring(sc.reason)) else done[#done + 1] = 'fondo del menú' end
+    if n > 0 or Facts.sink or not sc.reason then bad[#bad + 1] = ('fondo del menú (%d, %s)'):format(n, tostring(sc.reason)) else done[#done + 1] = 'fondo del menú' end
     T.check('no_cuenta', #bad == 0 and #done == 9, table.concat(done, ', ') .. (#bad > 0 and ' · mal: ' .. table.concat(bad, ', ') or ''))
     T.reset()
 end

@@ -83,6 +83,22 @@ function A.finished(ctx)
     A.save()
 end
 
+-- LO QUE APUNTAN las hazañas (src/achievements/Rules.lua) jugando a `mode` ('story' | 'tutorial' | 'flappy'): solo lo que es
+-- de ese modo (un enemigo vencido volando no es de los de Aventura)
+function A.out(mode)
+    local here = mode == 'flappy' and 'flappy' or 'adventure'
+    local function mine(r) return r.mode == 'both' or r.mode == here end
+    local function any(field, name)
+        for _, r in ipairs(Catalog.LIST) do if r[field] == name and mine(r) then return true end end
+        return false
+    end
+    return {
+        deed  = function(id) local r = Catalog.get(id); if r and mine(r) then A.unlock(id) end end,
+        count = function(key, n) if any('key', key) then A.count(key, n) end end,
+        mark  = function(set, v) if any('set', set) then A.mark(set, v) end end,
+    }
+end
+
 -- lo que lleva y su meta (nil si no es de contar)
 function A.progress(id)
     local row = Catalog.get(id)

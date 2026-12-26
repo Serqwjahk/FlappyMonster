@@ -10,6 +10,7 @@
 --   StompChain.pitch(pa)         tono del sonido del pisotón que va a caer (0.5.235, el usuario: que se oiga la escalerita)
 --   StompChain.step(n, pts)      la regla sola: el n.º `n` de una racha → puntos, multiplicador, true si da una vida
 --   StompChain.pitchOf(n)        el tono del n.º `n` (la escalerita) — los usa también la racha de la META (WinCelebration) —
+local Facts = require 'src/core/Facts'
 local StompChain = {}
 
 StompChain.MULTS = { 1, 2, 4, 8, 16, 32, 64 }
@@ -22,6 +23,7 @@ function StompChain.award(pa, e, pts)
     if pts <= 0 or (e and e.def and e.def.boss) then return pts, 1, false end
     local n = (pa.stompChain or 0) + 1
     pa.stompChain = n
+    Facts.tell('chain', pa, { n = n })
     return StompChain.step(n, pts)
 end
 

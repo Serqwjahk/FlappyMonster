@@ -54,6 +54,8 @@ end
 function PlayerAdventure:gulpEscape()
     local nx, ny = self.gulpNx or 0, self.gulpNy or -1
     local kind = GULP_KINDS[self.gulpKind or 0] or GULP_KINDS[0]
+    -- (se ha salido ÉL de una planta: no si la reventaron con él dentro, ni de la pinza)
+    if (self.gulpKind or 0) == 0 and (self.gulpMash or 0) >= GULP_MASH then require('src/core/Facts').tell('plant_escape', self) end
     self:gulpClear()
     if ny ~= 0 then self.vx, self.vy = 0, ny * SPIT_V
     else self.vx, self.vy = nx * SPIT_V * 0.8, -SPIT_V * 0.55 end
