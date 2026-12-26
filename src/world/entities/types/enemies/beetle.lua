@@ -25,6 +25,7 @@
 -- frame y facing (lo que viaja en las instantáneas): online se ve igual.
 local Entity       = require 'src/world/entities/base/Entity'
 local Interactions = require 'src/world/entities/base/Interactions'
+local Blame        = require 'src/world/systems/Blame'
 
 local Beetle = Entity.extend(Entity, {
     walkFps = 8, walkFrames = 4,
@@ -72,6 +73,9 @@ function Beetle:init()
     -- (sus reglas de contacto son fijas: no se cambian en el editor — `hide` —, así que se ponen aquí)
     self.props.stompable, self.props.onTouch = true, 'hurt'
 end
+
+-- (al volver a andar deja de ser el arma de quien lo lanzó: systems/Blame)
+function Beetle:startWalk() Blame.own(self, nil); Entity.startWalk(self) end
 
 -- ── Reglas ────────────────────────────────────────────────────────────────────
 -- El volador en el aire (lo que se dibuja: sale del estado; derribado no vuelve a 'walk' hasta volar otra vez)
@@ -157,11 +161,12 @@ function Beetle:thrownHits(level)
             local cat = e.def and e.def.category
             if overlap(b, e:getOuterBounds()) then
                 if cat == 'Enemigos' and e.dieFling and not Entity.SPECIAL_DEATH[e.state] then
-                    e:dieFling(dir)
+                    Blame.kill(e, { cause = 'beetle', by = Blame.of(self) }, 'dieFling', dir)
                     Sound.play('crabPop')
                     self.vx = -self.vx * THROWN_BOUNCE
                     return
                 elseif e.breakApart and e.state == 'rest' then
+                    Blame.own(e, Blame.of(self))
                     e:breakApart()
                     self.vx = -self.vx * THROWN_BOUNCE
                     return

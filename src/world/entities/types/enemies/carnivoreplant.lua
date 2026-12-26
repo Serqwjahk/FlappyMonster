@@ -39,6 +39,7 @@
 -- BossFx.sleepZ. Sonidos plantRustle / plantCrunch (tools/sounds/jungle_enemies.py), plantBite (tools/sounds/plant_bites.py).
 local Entity       = require 'src/world/entities/base/Entity'
 local Interactions = require 'src/world/entities/base/Interactions'
+local Blame        = require 'src/world/systems/Blame'
 local BossFx
 
 local Plant = Entity.extend(Entity, {
@@ -248,7 +249,12 @@ function Plant:updateCustom(dt, level)
     self.vx = 0
     if self.mounted then
         self:tryAttach(level)
-        if self.mounted and not self:supported(level) then self:dieFling(self.nx ~= 0 and self.nx or self.facing); return true end
+        if self.mounted and not self:supported(level) then
+            local bx, by = self:base()
+            local c, r = math.floor((bx - self.nx * 4) / TILE_PX) + 1, math.floor((by - self.ny * 4) / TILE_PX) + 1
+            Blame.kill(self, { cause = 'block', by = level.brokeBy and level.brokeBy[r * 65536 + c] }, 'dieFling', self.nx ~= 0 and self.nx or self.facing)
+            return true
+        end
     end
     self:fall(level, dt)
     if self:onDeadlyGround(level) or self:fellOut(level) or self:inVoid(level) then self:dieBurst(); return true end
@@ -302,7 +308,11 @@ function Plant:updateCustom(dt, level)
     elseif st == 'bomb' then
         -- (con una bomba dentro: cuando explota — BombCore, estado 'eaten' → 'exploding' —, revienta)
         local b = self.inside
-        if not b or not b.alive or b.state ~= 'eaten' then self.inside = nil; self:dieBurst(); return true end
+        if not b or not b.alive or b.state ~= 'eaten' then
+            self.inside = nil
+            Blame.kill(self, { cause = 'blast', by = Blame.of(b) }, 'dieBurst')
+            return true
+        end
     elseif st == 'chew' then
         if t >= (p.chewTime or CHEW_T) then self.state, self.deadTimer = 'open', 0 end
     elseif st == 'sleep' then
@@ -330,7 +340,7 @@ function Plant:snapOn(food)
         Entity.emitFx('crab_dig', bx, by - self.ny * 4, { n = 4 })
         return
     end
-    food:dieEaten()
+    Blame.kill(food, { cause = 'plant', by = Blame.of(food) }, 'dieEaten')
     self.state, self.deadTimer = 'eat', 0
     Sound.play('plantCrunch')
     Entity.emitFx('crab_dig', bx, by - self.ny * 4, { n = 4 })

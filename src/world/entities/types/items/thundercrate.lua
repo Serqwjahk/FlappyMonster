@@ -14,11 +14,12 @@
 local Entity     = require 'src/world/entities/base/Entity'
 local Explosions = require 'src/world/systems/Explosions'
 local SmallBox   = require('src/world/entities/types/items/box')[2].class
+local Blame      = require 'src/world/systems/Blame'
 
 local TC = Entity.extend(SmallBox, { debugColor = { 1, 0.8, 0.3 } })
 
 local S        = GUMMY_SCALE
-TC.RADII       = { kill = 4, hurt = 4, push = 5, safe = true, bossHit = true }
+TC.RADII       = { kill = 4, hurt = 4, push = 5, safe = true, bossHit = true, cause = 'thunder' }
 local BLAST_T  = 0.45            -- s del estallido (los rayos) antes de irse / esperar a reaparecer
 local HIT_V    = 200             -- px/s: lanzado, a más que esto contra un enemigo o un jefe, revienta
 local CRACKLE  = 0.6             -- s entre chisporroteos llevándolo
@@ -39,8 +40,18 @@ function TC:breakApart(quiet)
     self:breakFx(true)
     if self.levelRef then Explosions.blast(self.levelRef, self.x, self.y, TC.RADII, self) end
 end
-function TC:onBlastHit()                                  -- (otra explosión: en cadena, un momento después)
-    if self.state == 'rest' and not self.chainT then self.chainT = CHAIN_T end
+function TC:onBlastHit(x, y, d, by)                       -- (otra explosión: en cadena, un momento después; y es suya)
+    if self.state == 'rest' and not self.chainT then
+        self.chainT = CHAIN_T
+        if not self.inFlight then Blame.own(self, by) end
+    end
+end
+function TC:onPound(pa, z)                               -- (reventado de un ground pound: de quien le cae encima)
+    local by = self.blameOwner
+    Blame.own(self, pa)
+    if SmallBox.onPound(self, pa, z) then return true end
+    Blame.own(self, by)
+    return false
 end
 function TC:onLava() self:breakApart() end               -- (la Caja se iba sin ruido: este revienta)
 

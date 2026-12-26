@@ -19,6 +19,7 @@ local Entity       = require 'src/world/entities/base/Entity'
 local Interactions = require 'src/world/entities/base/Interactions'
 local Anim         = require 'src/fx/Anim'
 local Isles        = require 'src/world/level/Isles'
+local Blame        = require 'src/world/systems/Blame'
 
 local Rollbug = Entity.extend(Entity, {
     walkFps = 6, walkFrames = 2,
@@ -63,6 +64,9 @@ function Rollbug:init()
     self.kickCd = 0
     self.props.stompable, self.props.onTouch = true, 'hurt'
 end
+
+-- (al volver a andar deja de ser el arma de quien la pateó)
+function Rollbug:startWalk() Blame.own(self, nil); Entity.startWalk(self) end
 
 function Rollbug:isBall() return BALL[self.state] == true end
 function Rollbug:freeOfRoute() return FREE[self.state] == true end
@@ -111,6 +115,8 @@ function Rollbug:kick(dir, pa)
     self.state, self.deadTimer, self.swept = 'roll', 0, {}
     self.facing, self.vx, self.kickCd = dir, dir * ROLL_V, KICK_CD
     self.thrownBy, self.thrownT = pa, pa and KICK_GRACE or 0
+    self.kickId = {}                                                   -- (lo que derriba ESTA patada: Blame, `group`)
+    Blame.own(self, pa)
     Sound.play('snowballLaunch', 1.2, 0.8)
 end
 
@@ -130,7 +136,9 @@ end
 -- El empujón de un ground pound cercano (o lo que embiste): andando, se enrosca y sale rodando; bola, rueda
 function Rollbug:knockback(dirX)
     if self.state == 'roll' then return end
+    local by = Blame.of(self)
     self:kick(dirX, nil)
+    Blame.own(self, by)                                                -- (de quien la empujó)
 end
 
 -- Rodando: derriba a los enemigos que toca (despedidos, como el Escarabajo lanzado), patea las bombas y lo ligero
@@ -144,13 +152,15 @@ function Rollbug:rollHits(level, dir)
             local cat = e.def and e.def.category
             if e.kicked ~= nil and e.knockback then                       -- (una bomba: la patea)
                 self.swept[e] = true
+                Blame.own(e, Blame.of(self))
                 e:knockback(dir)
             elseif cat == 'Enemigos' and e.dieFling and not Entity.SPECIAL_DEATH[e.state] then
                 self.swept[e] = true
-                e:dieFling(dir)
+                Blame.kill(e, { cause = 'roll', by = Blame.of(self), group = self.kickId }, 'dieFling', dir)
                 Sound.play('crabPop')
             elseif e.carryable and e.canBeCarried and e:canBeCarried() and e.onThrow then
                 self.swept[e] = true
+                Blame.own(e, Blame.of(self))
                 e:onThrow(nil, dir * 420, -260)
                 Sound.play('boxLand', 1.2, 0.8)
             end

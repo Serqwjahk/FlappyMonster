@@ -20,6 +20,8 @@
 -- índice del jugador; 0 = nadie). Se suelta al morir quien lo lleva.
 -- Dónde corre: Carry.step en un jugador (AdventureState) y en el servidor, tras mover a los jugadores; el cliente
 -- solo dibuja (lo suyo, pegado a SU jugador predicho: Carry.clientFollow).
+local Blame = require 'src/world/systems/Blame'
+
 local Carry = {}
 
 local REACH    = 28        -- px de margen alrededor del objeto para cogerlo
@@ -85,6 +87,7 @@ function Carry.throw(pa, e)
     local dir = pa.facing or 1
     local vx = dir * (THROW_VX + math.abs(pa.vx or 0) * 0.5)
     e.thrownBy, e.thrownT = pa, THROW_SAFE
+    Blame.own(e, pa)
     if e.onThrow then e:onThrow(pa, vx, THROW_VY)
     else e.vx, e.vy = vx, THROW_VY end
 end
@@ -149,6 +152,7 @@ function Carry.putDown(pa, e, level)
     end
     e.x, e.y = x, y
     e.vx, e.vy = 0, 0
+    Blame.mark(e, pa)
     if e.onPutDown then e:onPutDown(pa) end
 end
 

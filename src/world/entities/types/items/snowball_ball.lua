@@ -10,6 +10,7 @@
 -- Arte: assets/images/items/snowball/ball.png (10x10, de tools/art/items/make_snowball_ball.py).
 local Entity   = require 'src/world/entities/base/Entity'
 local SmallBox = require('src/world/entities/types/items/box')[2].class
+local Blame    = require 'src/world/systems/Blame'
 
 local Ball = Entity.extend(SmallBox, { debugColor = { 0.85, 0.92, 1 },
     hitbox = { outerW = 1, outerH = 1, innerW = 1, innerH = 1 } })
@@ -73,7 +74,9 @@ function Ball:updateCustom(dt, level)
     if self.thrown then
         local e = hitEnemy(self, level)
         if e then
-            e:stomp()
+            local by = Blame.of(self)
+            Blame.kill(e, { cause = 'snowball', by = by }, 'stomp')
+            Blame.mark(e, by)
             self:poof()
         elseif (self.onGround and not wasGround) or (vx0 ~= 0 and self.vx ~= vx0 and math.abs(self.vx) < math.abs(vx0) * 0.5) then
             self:poof()                                        -- (contra el suelo o una pared: nieve)

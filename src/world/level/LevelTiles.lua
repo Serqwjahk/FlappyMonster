@@ -3,6 +3,8 @@
 -- La carga Level.lua con require(...)(Level, P): añade sus funciones a la tabla Level. P = lo que
 -- antes eran locales del archivo y comparten las partes.
 
+local Blame = require 'src/world/systems/Blame'
+
 return function(Level, P)
 local TileCodec, TileTypes, decTile, tileBaseId, hasSpikes, spikeHitbox = P.TileCodec, P.TileTypes, P.decTile, P.tileBaseId, P.hasSpikes, P.spikeHitbox
 
@@ -11,7 +13,8 @@ local TileCodec, TileTypes, decTile, tileBaseId, hasSpikes, spikeHitbox = P.Tile
 -- el servidor (evento), para no romper nada por una predicción equivocada.
 -- Los bloques rotos se apuntan en self.brokenQueue para que el servidor los
 -- difunda (col, row, nuevo valor).
-function Level:breakTile(col, row)
+-- `by` = el jugador que lo rompe (o de quien es la explosión): lo que muere con él es suyo (systems/Blame)
+function Level:breakTile(col, row, by)
     if self.canBreak == false then return false end
     local raw = self:getRaw(col, row)
     if not TileTypes.get(tileBaseId(raw)).breakable then return false end
@@ -22,13 +25,15 @@ function Level:breakTile(col, row)
     self.tileVersion = (self.tileVersion or 0) + 1      -- (la caché de bloques lo mira: TileCache)
     self.brokenQueue = self.brokenQueue or {}
     table.insert(self.brokenQueue, { col, row, new })
+    self.brokeBy = self.brokeBy or {}
+    self.brokeBy[row * 65536 + col] = by                    -- (la planta colgada de él muere en su paso: carnivoreplant)
     self:unbury(col, row)                                   -- (lo que estaba enterrado en ella sale: Sim.buryPlaced)
     local Noise = require 'src/world/systems/Noise'
     Noise.emit((col - 0.5) * TILE_PX, (row - 0.5) * TILE_PX, Noise.R.tile)       -- (romper un bloque se oye)
     -- Enemigos de pie encima: mueren despedidos girando (no se quedan flotando)
     self:forStanders(col, row, function(e)
         local cx = (col - 0.5) * TILE_PX
-        e:dieFling((e.x >= cx) and 1 or -1)
+        Blame.kill(e, { cause = 'block', by = by }, 'dieFling', (e.x >= cx) and 1 or -1)
     end)
     return true
 end
@@ -70,22 +75,22 @@ end
 -- types/mechanisms/echobell) se graba, y un Activador SOLO se apunta el golpe (salta, sin cambiar): lo pulsará el eco
 -- (el usuario, 2026-12-20: pulsado de verdad, la puerta seguía abierta al volver a la campana y se pasaba sin el eco).
 -- → lo de hitTile, o 'held' (el Activador apuntado)
-function Level:playerHitTile(col, row, from)
+function Level:playerHitTile(col, row, from, pa)
     local ear = self.echoEar
-    if not ear then return self:hitTile(col, row, from) end
+    if not ear then return self:hitTile(col, row, from, pa) end
     ear(col, row, from)
     if self:getDef(col, row).toggle and self.canBreak ~= false then
         self:tileBump(col, row, from)
         return 'held'
     end
-    return self:hitTile(col, row, from)
+    return self:hitTile(col, row, from, pa)
 end
 
-function Level:hitTile(col, row, from)
+function Level:hitTile(col, row, from, by)
     local def = self:getDef(col, row)
     if def.breakable then
         if def.blastOnly then return nil end                    -- (la roca agrietada: solo explosiones)
-        return self:breakTile(col, row) and 'break' or nil
+        return self:breakTile(col, row, by) and 'break' or nil
     end
     -- Hielo fino: un ground pound encima avanza 3 estados; un cabezazo, 1 — y como mucho uno cada HEAD_ICE_GAP s en la
     -- misma casilla (2026-12-18, el usuario: empujado hacia arriba por una columna de burbujas o el viento, la cabeza lo
@@ -122,6 +127,7 @@ function Level:hitTile(col, row, from)
     -- Enemigos encima del activador: un saltito con el golpe (no mueren)
     self:forStanders(col, row, function(e)
         if e.releaseCrawl then e:releaseCrawl() end
+        Blame.mark(e, by)
         e.vy, e.onGround = -380, false
     end)
     self:updateSwitchBlocks()

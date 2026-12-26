@@ -93,7 +93,7 @@ end
 function WC:_pop(e)
     local st = self.st
     local pts = (e.props and e.props.points) or 0
-    e:dieBurst()                                             -- (la muerte la cuenta Entity.onKill: stats.kills)
+    require('src/world/systems/Blame').kill(e, { cause = 'goal', by = st.player }, 'dieBurst')     -- (la cuenta Entity.onKill: stats.kills)
     if pts <= 0 then return end
     self.chain = self.chain + 1
     local got, mult, up = StompChain.step(self.chain, pts)

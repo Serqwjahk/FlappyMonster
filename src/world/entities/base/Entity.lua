@@ -65,6 +65,7 @@ local Push = require 'src/world/systems/Push'
 local Carry = require 'src/world/systems/Carry'
 local HardLaunch = require 'src/world/systems/HardLaunch'
 local Gravity = require 'src/world/systems/Gravity'
+local Blame = require 'src/world/systems/Blame'
 local FreeFlight
 local function randRange(a, b)
     return a + math.random() * (b - a)
@@ -263,6 +264,7 @@ function Entity:resetToHome()
     self.ffx, self.ffy, self.ffArea, self.fvx, self.fvy, self.ffBlock, self.ffSeen = nil, nil, nil, nil, nil, nil, nil   -- (vuelo libre)
     self.animT, self.frame = 0, 1
     self.dropped = false
+    Blame.clear(self)
     self:init()
     self.state = h.state
 end
@@ -462,6 +464,7 @@ function Entity:sweepAhead(level, box, dir, swept, vx, vy)
                 Sound.play('crabPop', 1.1, 0.7)
             elseif e.carryable and e.canBeCarried and e:canBeCarried() and e.onThrow then
                 swept[e], n = true, n + 1
+                Blame.own(e, nil)                                -- (lo lanza ella: ya no es de ningún jugador)
                 e:onThrow(nil, dir * vx, vy)
                 Sound.play('boxLand', 1.2, 0.8)
             end
@@ -531,7 +534,11 @@ end
 -- arriba y hacia fuera, girando (no la muerte de "aplastada")
 -- Avisa de una muerte especial (lo pone AdventureState para la nota; nil en el servidor y el editor)
 Entity.onKill = nil
-local function killed(e) if Entity.onKill then Entity.onKill(e) end end
+-- (y cuenta QUIÉN la mató y CÓMO: systems/Blame, hecho `kill`; los pisotones no pasan por onKill, solo por Blame.told)
+local function killed(e)
+    if Entity.onKill then Entity.onKill(e) end
+    Blame.told(e)
+end
 
 function Entity:dieFling(dirX)
     if Entity.SPECIAL_DEATH[self.state] or self.state == 'dead' then return end
@@ -683,7 +690,8 @@ end
 function Entity:feetInLava(level)
     local b = self:getOuterBounds(LAVA_B)
     local t = level:getDefAt(self.x, b.y + b.h - 6)              -- (los pies ya dentro)
-    return t ~= nil and t.lava == true
+    if t ~= nil and t.lava == true then self.doom = 'lava'; return true end      -- (doom: de qué moriría — systems/Blame)
+    return false
 end
 function Entity:onLava(level) self:dieBurst() end
 
@@ -692,7 +700,7 @@ function Entity:onLava(level) self:dieBurst() end
 function Entity:onVoid(level)
     if self.def and self.def.boss then return end
     if self.breakApart then return self:breakApart() end
-    if self.def and self.def.category == 'Enemigos' then self:dieBurst() end
+    if self.def and self.def.category == 'Enemigos' then self.doom = 'void'; self:dieBurst() end
 end
 
 -- El jugador vivo más cercano (lo vertical cuenta menos) y su distancia. `filter(self, level, pa)` (opcional): solo
@@ -731,26 +739,33 @@ function Entity:droppedOnSpikes(level)
 end
 
 -- ¿Se cayó por debajo del nivel? (la regla de todos: antes copiada en cada tipo)
-function Entity:fellOut(level) return level ~= nil and self.y > (level.heightPx or 1e9) + TILE_PX * 4 end
+function Entity:fellOut(level)
+    if level == nil or self.y <= (level.heightPx or 1e9) + TILE_PX * 4 then return false end
+    self.doom = 'void'
+    return true
+end
 -- ¿Cayó AL VACÍO? Fuera del nivel es sólido (también por debajo: Level.getRaw), así que lo que cae por un hueco del
 -- suelo se posa en el borde de abajo, fuera del mapa: eso es el vacío (`fellOut` no llega a pasar nunca). Lo usa quien
 -- tiene que reventar al caer por un hueco (el Escarabajo Rinoceronte)
 function Entity:inVoid(level)
     if not level or not level.heightPx or not self.onGround then return false end
-    return self.y + self.outerH / 2 >= level.heightPx - 2
+    if self.y + self.outerH / 2 < level.heightPx - 2 then return false end
+    self.doom = 'void'
+    return true
 end
 
 -- ¿Algo mortal donde está? (pinchos de verdad o material 'deadly')
 local DEADLY_B, SPIKES_S = {}, {}   -- (caja y lista de pinchos reutilizadas: se pregunta en cada paso)
 local function killsAt(level, x, y)
     local t = level:getDefAt(x, y)
-    return t and t.mat and t.mat.contact == 'kill'
+    return t and t.mat and t.mat.contact == 'kill' and (t.lava and 'lava' or 'spikes') or nil
 end
 function Entity:onDeadlyGround(level)
     local b = self:getOuterBounds(DEADLY_B)
-    if #level:getSpikesInBox(b.x, b.y, b.w, b.h, SPIKES_S) > 0 then return true end
+    if #level:getSpikesInBox(b.x, b.y, b.w, b.h, SPIKES_S) > 0 then self.doom = 'spikes'; return true end
     for k = 1, 2 do
-        if killsAt(level, self.x, k == 1 and self.y or b.y + b.h - 4) then return true end
+        local doom = killsAt(level, self.x, k == 1 and self.y or b.y + b.h - 4)
+        if doom then self.doom = doom; return true end
     end
     return false
 end
@@ -843,7 +858,7 @@ function Entity:getHazardBoxes() return nil end
 -- el muro agrietado).
 function Entity:onSpecialHit(power, pa, dir)
     if self.def and self.def.category == 'Enemigos' and not self.def.boss and self.state ~= 'dead' and self.dieFling then
-        self:dieFling(dir or 1)
+        Blame.kill(self, { cause = 'special', by = pa }, 'dieFling', dir or 1)
         return true
     end
     -- máquinas (`diesToSpecial` en su definición): la ráfaga las revienta en pedazos
@@ -927,6 +942,7 @@ end
 function Entity:makeReserve(key)
     self.summonOf = key
     self.alive, self.state = false, 'reserve'
+    Blame.clear(self)
     self.leftBoundPx, self.rightBoundPx = -math.huge, math.huge
     if self.onMakeReserve then self:onMakeReserve(key) end
 end
@@ -1385,6 +1401,7 @@ function Entity:update(dt, level)
     end
     if (self.thrownT or 0) > 0 then self.thrownT = self.thrownT - dt end
     if (self.bonkT or 0) > 0 then self.bonkT = self.bonkT - dt end   -- (acaba de rebotar en un casco: Entity:headBonk)
+    if self.blameT then Blame.tick(self, dt) end                              -- (quién la empujó: systems/Blame)
     if (self.trampCd or 0) > 0 then self.trampCd = self.trampCd - dt end     -- (touchBody: no repite trampolín enseguida)
     if self.stepAlways then self:stepAlways(dt, level) end
 
@@ -1686,6 +1703,7 @@ function Entity:shatter(pitch)
         Sound.play('enemyExplode', pitch)
         Entity.emitFx('ice_shatter', self.x, self.y)
         Entity.emitFx('enemy_pop', self.x, self.y + self.outerH / 2, { look = self:debrisKey() })
+        Blame.told(self, 'shatter')
     else
         self:thaw()
     end
@@ -1703,6 +1721,7 @@ function Entity:stomp()
     self.vx        = 0
     self.vy        = 0
     self:onStomp()
+    Blame.told(self, 'stomp')
     Sound.play('enemyExplode', pitch)
     Entity.emitFx('enemy_pop', self.x, self.y + self.outerH / 2, { look = self:debrisKey() })
     require('src/world/systems/Noise').emit(self.x, self.y, require('src/world/systems/Noise').R.kill)   -- (un enemigo que muere se oye)

@@ -21,6 +21,7 @@ local Entity       = require 'src/world/entities/base/Entity'
 local Interactions = require 'src/world/entities/base/Interactions'
 local Core         = require 'src/world/entities/base/BombCore'
 local SpriteStrip  = require 'src/fx/SpriteStrip'
+local Blame        = require 'src/world/systems/Blame'
 
 local BombObject = Entity.extend(Entity, { debugColor = { 1, 0.5, 0.2 },
     hitbox = { outerW = 0.8, outerH = 0.8, innerW = 0.7, innerH = 0.7 } })
@@ -98,14 +99,14 @@ function BombObject:interact(pa)
     if self:isFlyingHit() then return 'hurt' end
     return nil
 end
-function BombObject:onBounced(pa) Core.kick(self, (self.x >= pa.x) and 1 or -1, 0.8) end
+function BombObject:onBounced(pa) Blame.own(self, pa); Core.kick(self, (self.x >= pa.x) and 1 or -1, 0.8) end
 function BombObject:onHurtPlayer(pa)
     pa:knockback((pa.x >= self.x) and 1 or -1)
     self.vx = -self.vx * 0.3                        -- (rebota en él)
     Core.light(self)
 end
-function BombObject:knockback(dir) Core.kick(self, dir, 1) end
-function BombObject:onBlast(x, y, d, pushR) Core.onBlast(self, x, y, d, pushR) end
+function BombObject:knockback(dir) Blame.own(self, Blame.of(self)); Core.kick(self, dir, 1) end      -- (de quien la empujó)
+function BombObject:onBlast(x, y, d, pushR, by) Core.onBlast(self, x, y, d, pushR, by) end
 function BombObject:dieBurst()
     if self.state == 'exploding' then return end
     Core.light(self, 0.05)
@@ -148,7 +149,8 @@ function BombObject:updateCustom(dt, level)
         return true
     end
     if self.onGround then self.thrown = false end
-    if Core.touched(self, level) and not self:isFlyingHit() then Core.light(self); self.kickCd = Core.KICK_CD end
+    local touched, pa = Core.touched(self, level)
+    if touched and not self:isFlyingHit() then Blame.own(self, pa); Core.light(self); self.kickCd = Core.KICK_CD end
     return true
 end
 

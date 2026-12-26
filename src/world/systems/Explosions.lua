@@ -19,6 +19,9 @@
 --   Explosions.blast(level, x, y, radii, source)   radii = { kill, hurt, push } (casillas) y, opcionales:
 --     safe    = true  a los JUGADORES no les hace nada (ni daño ni empujón): el Bloque Trueno (el usuario)
 --     bossHit = true  a los JEFES dentro de `hurt` les quita UN golpe (Boss:damage: su invulnerabilidad y sus fases)
+--     cause   = la causa de las muertes ('blast' si no se dice): systems/Blame, que también dice de quién es (`source`)
+
+local Blame = require 'src/world/systems/Blame'
 
 local Explosions = {}
 
@@ -60,6 +63,8 @@ function Explosions.blast(level, x, y, radii, source)
     local hurtR = (radii.hurt or Explosions.DEFAULT.hurt) * T
     local pushR = (radii.push or Explosions.DEFAULT.push) * T
     local PA = require 'src/player/PlayerAdventure'
+    local by = Blame.of(source)
+    local fate = { cause = radii.cause or 'blast', by = by, group = {} }      -- (`group`: lo que muere en ESTA explosión)
 
     -- Jugadores (`safe`: ninguno)
     for _, pa in ipairs(radii.safe and {} or level.players or {}) do
@@ -87,14 +92,15 @@ function Explosions.blast(level, x, y, radii, source)
             if radii.bossHit and e.def and e.def.boss and e.damage then
                 if d <= hurtR then e:damage(1, 'blast') end
             elseif e.onBlast then
-                if d <= pushR then e:onBlast(x, y, d, pushR) end
+                if d <= pushR then e:onBlast(x, y, d, pushR, by) end
             elseif e.onBlastHit then
                 -- (jefes a los que les afectan las bombas: la Gran Bola de Nieve se marea)
-                if d <= hurtR then e:onBlastHit(x, y, d) end
+                if d <= hurtR then e:onBlastHit(x, y, d, by) end
             elseif e.def and e.def.category == 'Enemigos' and not e.def.boss and e.state ~= 'dead' then
                 if d <= hurtR and e.dieFling then
-                    e:dieFling(dir)
+                    Blame.kill(e, fate, 'dieFling', dir)
                 elseif d <= pushR and e:canBeKnocked() then
+                    Blame.mark(e, by)
                     e:knockback(dir)
                 end
             end
@@ -112,12 +118,12 @@ function Explosions.blast(level, x, y, radii, source)
                 if def.thinIce then
                     level:crackIce(c, r, 4, 'blast')                 -- (el hielo fino se rompe)
                 elseif def.breakable then
-                    if level:breakTile(c, r) then
+                    if level:breakTile(c, r, by) then
                         local Entity = require 'src/world/entities/base/Entity'
                         Entity.emitFx('block_break', (c - 1) * T, (r - 1) * T)
                     end
                 elseif def.toggle then
-                    if level:hitTile(c, r, 'pound') == 'toggle' then
+                    if level:hitTile(c, r, 'pound', by) == 'toggle' then
                         local Entity = require 'src/world/entities/base/Entity'
                         Entity.emitFx('switch_hit', (c - 1) * T, (r - 1) * T)
                         Sound.play(level:getDef(c, r).name == 'switch_on' and 'switchOn' or 'switchOff')

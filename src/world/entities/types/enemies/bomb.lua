@@ -11,6 +11,7 @@ local Entity       = require 'src/world/entities/base/Entity'
 local Interactions = require 'src/world/entities/base/Interactions'
 local Core         = require 'src/world/entities/base/BombCore'
 local SpriteStrip  = require 'src/fx/SpriteStrip'
+local Blame        = require 'src/world/systems/Blame'
 
 local Bomb = Entity.extend(Entity, {
     walkFps = 7, walkFrames = 2,
@@ -60,12 +61,13 @@ end
 -- Pisada: sale pateada (lejos del jugador) y se enciende
 function Bomb:onBounced(pa)
     self.kickCd = KICK_CD
+    Blame.own(self, pa)
     Core.kick(self, (self.x >= pa.x) and 1 or -1, 0.8)
 end
 -- Empujón de un ground pound cercano: igual
-function Bomb:knockback(dir) Core.kick(self, dir, 1) end
+function Bomb:knockback(dir) Blame.own(self, Blame.of(self)); Core.kick(self, dir, 1) end      -- (de quien la empujó)
 -- Otra explosión cerca
-function Bomb:onBlast(x, y, d, pushR) Core.onBlast(self, x, y, d, pushR) end
+function Bomb:onBlast(x, y, d, pushR, by) Core.onBlast(self, x, y, d, pushR, by) end
 -- Lanzada a unos pinchos: explota ahí mismo (no revienta como un enemigo)
 function Bomb:dieBurst()
     if self.state == 'exploding' then return end

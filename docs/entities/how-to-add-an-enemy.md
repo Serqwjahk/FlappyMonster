@@ -139,6 +139,8 @@ Gummies `artDir`, `helmetDx`, `helmetDy`.
 
 ## 5. Before handing it over
 
+- If it kills or pushes OTHER enemies: `Blame.kill` / `Blame.mark` instead of calling `dieFling`, `stomp` or `knockback` directly
+  ([achievements](../gameplay/achievements.md#who-killed-whom)), and it appears by itself in `run.sh achievements CASE=muertes`.
 - Harness: a case in an existing `tools/tests/` harness (or a new one) + its row in `tools/tests/README.md`;
   `tools/tests/run.sh all`.
 - `tools/tests/run.sh docs_reference` (regenerates the entity table) and a paragraph in

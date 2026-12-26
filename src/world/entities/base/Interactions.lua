@@ -33,6 +33,8 @@
 -- impacto del ground pound) para un jugador; el juego solo pone los efectos
 -- propios en `cb` (puntos, vidas, eventos online...).
 
+local Blame = require 'src/world/systems/Blame'         -- (de quién es cada golpe y cada empujón)
+
 local Interactions = {}
 
 local function overlap(a, b)
@@ -348,12 +350,14 @@ function Interactions.run(pa, entities, cb, rewind)
             if killed then Noise.src(nil); return end
         elseif result == 'stomp' then
             e.lastHitter = pa                               -- (quién le dio: el ranking del Mega Mashup)
-            local dealt = Interactions.hit(e, e.stomp, e)
+            local dealt = Interactions.hit(e, Blame.kill, e, { cause = pa.gpPhase == 'fall' and 'pound' or 'stomp', by = pa }, 'stomp')
+            Blame.mark(e, pa)                               -- (si aguanta — tumbado, volcado —, lo que le pase luego es suyo)
             pa:bounce(a, c, true)
             if cb.stomp and dealt then cb.stomp(e, b, i) end
         elseif result == 'pound' then
             e.lastHitter = pa
-            local dealt = Interactions.hit(e, e.pound or e.stomp, e, pa)
+            local dealt = Interactions.hit(e, Blame.kill, e, { cause = 'pound', by = pa }, e.pound and 'pound' or 'stomp', pa)
+            Blame.mark(e, pa)
             pa:bounce(a)
             if cb.stomp and dealt then cb.stomp(e, b, i) end
         elseif result == 'helmet' then
@@ -362,15 +366,17 @@ function Interactions.run(pa, entities, cb, rewind)
             if e.onHelmetBounce then e:onHelmetBounce(pa) end
         elseif result == 'headbonk' then
             e.bonkedBy, e.bonkT = pa, (e.BONK_T or 0.5)
+            Blame.mark(e, pa)
             if e.onHeadBonk then e:onHeadBonk(pa) else e:headBonk(pa) end
             pa:helmetBonk()
         elseif result == 'bounce' then
             pa:bounce(a, b)
+            Blame.mark(e, pa)
             if e.onBounced then e:onBounced(pa) end         -- (bombas: salen pateadas)
         elseif result == 'freeze' then
             pa:freeze(a)
         elseif result == 'shatter' then
-            e:shatter()
+            Blame.kill(e, { cause = 'shatter', by = pa }, 'shatter')
             pa:bounce(a)
         elseif result == 'recoil' then
             pa:recoil(a)
@@ -417,14 +423,16 @@ function Interactions.run(pa, entities, cb, rewind)
                     -- (congelada: el impacto rompe el hielo)
                     if overlap(z, e:getOuterBounds()) then
                         local killed = e.props.stompable
-                        e:shatter()
+                        Blame.kill(e, { cause = 'shatter', by = pa }, 'shatter')
                         if killed and cb.stomp then cb.stomp(e, e.props.points, i) end
                     end
                 elseif e.props.stompable and not e.stompProof and e:canBeStomped() and overlap(z, e:getInnerBounds()) then
-                    e:stomp()
+                    Blame.kill(e, { cause = 'pound', by = pa }, 'stomp')
+                    Blame.mark(e, pa)
                     if cb.stomp then cb.stomp(e, e.props.points, i) end
                 else
                     if Interactions.poundReaches(pa, e) and e:canBeKnocked() then
+                        Blame.mark(e, pa)
                         e:knockback(e.x >= pa.x and 1 or -1)
                     end
                 end

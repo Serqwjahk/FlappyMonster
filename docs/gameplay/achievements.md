@@ -13,6 +13,7 @@ Google Play (4) are in the [plan](../design/achievements-plan.md).
 | `src/achievements/Checks.lua` | the conditions of the progress ones |
 | `src/achievements/Achievements.lua` | the store: earned, dates, counters, what has not been seen |
 | `src/achievements/Credit.lua` | at boot: what the saves already prove |
+| `src/core/Facts.lua`, `src/world/systems/Blame.lua` | what the simulation tells, and who is behind each death |
 | `src/achievements/Platform.lua` | the door to Google Play; empty today |
 | `src/ui/AchievementBanner.lua` | the banner |
 | `src/states/menu/AchievementsState.lua` | the screen ([menus](../architecture/menus.md#achievements)) |
@@ -46,6 +47,29 @@ achievement (`credited`), and shows one banner for all of them. An achievement a
 
 **What never counts:** Free Play, Boss Rush, endless Flappy, the editor, the demos, films and stages, and the boss test. They
 do not go through the maps, so there is nothing to switch off.
+
+## Who killed whom
+
+The combat deeds need to know who is behind a death and how it happened. The simulation only TELLS facts; it does not know who
+listens (`src/core/Facts.lua`: `Facts.tell(name, by, data)` does nothing while `Facts.sink` is nil: the server, the editor, demos,
+the intro scene of a level).
+
+`src/world/systems/Blame.lua` keeps the author on the entity, in fields that never travel:
+
+| Call | For |
+|---|---|
+| `Blame.own(e, pa)` | a WEAPON: thrown, kicked or lit by `pa`, until somebody else does. A Rhino Beetle or Roly-poly that walks again, or anything that respawns, is nobody's |
+| `Blame.mark(e, pa)` | a VICTIM pushed by `pa` (near ground pound, blast, seesaw, helmet, a stomp it survives, put down): 3 s |
+| `Blame.of(e)` | its owner, or whoever pushed it in the last 3 s |
+| `Blame.kill(e, { cause, by, group }, method, ...)` | kill it with a known end |
+
+Every enemy death tells ONE `kill` fact: `by`, `{ type, cause, group }`. Causes: `stomp pound shatter blast thunder roll beetle
+snowball plant lava spikes void block special goal`. Without a given end, the cause is the last deadly thing the entity found
+(`e.doom`, noted by `onDeadlyGround`, `feetInLava`, `inVoid`…). `group` is shared by what one explosion, or one kick of a
+Roly-poly, kills. Enemies already beaten before a room reset (`counted`) and bosses tell nothing. `Entity.onKill` and the
+grade are untouched (case `nota`: ten levels, same numbers as in 0.6.79).
+
+**A new way to kill an enemy** goes through `Blame.kill`; a new way to push one, through `Blame.mark`.
 
 ## The banner
 

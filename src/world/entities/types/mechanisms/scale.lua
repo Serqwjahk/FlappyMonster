@@ -187,6 +187,7 @@ function Scale:catapult(hit, except, power, by)
         end
     end
     for _, e in ipairs(ents) do
+        require('src/world/systems/Blame').mark(e, except)                -- (de quien cayó en el otro platillo)
         if e.def and e.def.boss then                                      -- (un jefe que pesa: lo dispara onScaleLaunch, abajo)
         elseif e.launch and e.canBeLaunched and e:canBeLaunched() then e:launch(e.vx or 0, v); HardLaunch.mark(e, by)
         else e.vy, e.onGround = v, false end

@@ -13,7 +13,7 @@ love.filesystem.setSymlinksEnabled(true)
 love.filesystem.load('game_main.lua')()
 local gameLoad, gameUpdate, gameDraw = love.load, love.update, love.draw
 
-local CASES = { 'catalogo', 'almacen', 'roto', 'iconos', 'aviso', 'pantalla', 'reglas', 'final', 'no_cuenta', 'credito', 'posible', 'partidas' }
+local CASES = { 'catalogo', 'almacen', 'roto', 'iconos', 'aviso', 'pantalla', 'reglas', 'final', 'no_cuenta', 'credito', 'nota', 'muertes', 'sin_autor', 'tres_segundos', 'cadena', 'posible', 'partidas' }
 local press, held, realInput = {}, {}, nil
 local fails, shotQ, co, current, waitT = 0, {}, nil, nil, 0
 local PREV = os.getenv('HOME') .. '/FlappyMonster_pruebas/logros/'

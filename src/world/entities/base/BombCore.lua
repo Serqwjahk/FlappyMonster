@@ -20,6 +20,7 @@
 local Entity      = require 'src/world/entities/base/Entity'
 local Explosions  = require 'src/world/systems/Explosions'
 local SpriteStrip = require 'src/fx/SpriteStrip'
+local Blame       = require 'src/world/systems/Blame'
 
 local Core = {}
 
@@ -93,6 +94,7 @@ function Core.touchKick(self, level)
     local pa, dir = self:sideToucher(level)                              -- (la regla de la base: Entity:sideToucher)
     if not pa then return false end
     self.kickCd = Core.KICK_CD
+    Blame.own(self, pa)
     Core.kick(self, dir, 0.7)
     return true
 end
@@ -124,8 +126,10 @@ function Core.onEaten(self, eater)
 end
 
 -- Otra explosión la alcanza: patada y mecha corta (reacción en cadena)
-function Core.onBlast(self, x, y, d, pushR)
+-- (`by`: de quién es esa explosión. La que ya ardía sigue siendo de quien la encendió — systems/Blame —)
+function Core.onBlast(self, x, y, d, pushR, by)
     if self.state == 'exploding' or self.state == 'eaten' or not self.alive then return end
+    if self.state ~= 'lit' and self.carryPrevState ~= 'lit' then Blame.own(self, by) end
     -- (en las manos: se enciende con su mecha entera, para que dé tiempo a lanzarla; si ya ardía, se acorta)
     if self.carriedBy then
         if self.carryPrevState == 'lit' then self.fuseT = math.min(self.fuseT, self.deadTimer + Core.CHAIN_FUSE)
@@ -139,14 +143,14 @@ function Core.onBlast(self, x, y, d, pushR)
     else self.fuseT = math.min(self.fuseT, self.deadTimer + Core.CHAIN_FUSE) end
 end
 
--- ¿Algo la toca? (jugadores; y enemigos/objetos que chocan con ella)
+-- ¿Algo la toca? (jugadores; y enemigos/objetos que chocan con ella) → true y, si es un jugador, cuál
 function Core.touched(self, level)
     local b = self:getOuterBounds()
     local function ov(o)
         return b.x < o.x + o.w and b.x + b.w > o.x and b.y < o.y + o.h and b.y + b.h > o.y
     end
     for _, pa in ipairs(level.players or {}) do
-        if not pa.dying and pa.alive ~= false and ov(pa:getOuterBounds()) then return true end
+        if not pa.dying and pa.alive ~= false and ov(pa:getOuterBounds()) then return true, pa end
     end
     for _, e in ipairs(level.liveEntities or {}) do
         if e ~= self and e.alive and not (e.isGhost and e:isGhost()) and e.def and not e.def.boss

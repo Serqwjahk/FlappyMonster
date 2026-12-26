@@ -435,7 +435,7 @@ function PlayerAdventure:moveAndCollide(level, dx, dy)
                 y = edge + hh; self.vy=0
                 -- Cabezazo: rompe bloques rompibles y cambia los ON/OFF (desde abajo)
                 local c, r = math.floor(px/T)+1, math.floor((y-hh-2)/T)+1
-                local how = (t.breakable or t.toggle or t.thinIce) and level:playerHitTile(c, r, 'head')
+                local how = (t.breakable or t.toggle or t.thinIce) and level:playerHitTile(c, r, 'head', self)
                 if how == 'crack' then
                     -- (hielo fino: los efectos los hace crackIce / el evento del servidor)
                 elseif how == 'break' then

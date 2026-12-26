@@ -95,11 +95,12 @@ function IntroScene.new(level, id, o)
     local st = AdventureState:new()
     local Entity = require 'src/world/entities/base/Entity'
     local PlayerAdventure = require 'src/player/PlayerAdventure'
-    local keepKill, keepPfx, keepEfx = Entity.onKill, PlayerAdventure.fx, Entity.fx
+    local Facts = require 'src/core/Facts'
+    local keepKill, keepPfx, keepEfx, keepSink = Entity.onKill, PlayerAdventure.fx, Entity.fx, Facts.sink
     st:enter({ level = IntroScene.FILE, returnTo = 'main_menu',
                demo = { camera = function() return self.camX, self.camY end,
                         step = function(dt, lv) self:_step(dt, lv) end } })
-    Entity.onKill, PlayerAdventure.fx, Entity.fx = keepKill, keepPfx, keepEfx
+    Entity.onKill, PlayerAdventure.fx, Entity.fx, Facts.sink = keepKill, keepPfx, keepEfx, keepSink
     self.st = st
     self.player = st.player
     self.enemy = st.enemies[1]
@@ -149,8 +150,9 @@ end
 function IntroScene:update(dt, hold, restore)
     local Entity = require 'src/world/entities/base/Entity'
     local PlayerAdventure = require 'src/player/PlayerAdventure'
-    local keepKill, keepPfx, keepEfx = Entity.onKill, PlayerAdventure.fx, Entity.fx
-    Entity.onKill = nil                                -- (vencer al enemigo de la escena no cuenta en el nivel)
+    local Facts = require 'src/core/Facts'
+    local keepKill, keepPfx, keepEfx, keepSink = Entity.onKill, PlayerAdventure.fx, Entity.fx, Facts.sink
+    Entity.onKill, Facts.sink = nil, nil               -- (lo que pasa en la escena no cuenta en el nivel, ni para los logros)
     self.st:rebindGlobals()
     self.st.sceneCanvas = require('src/fx/SceneCanvas').get()
     self.acc = math.min((self.acc or 0) + dt, 0.1)
@@ -162,7 +164,7 @@ function IntroScene:update(dt, hold, restore)
         self.st:update(1 / 60)
         Sound.setListener(self.camX + WINDOW_W / 2, self.player.y)
     end
-    Entity.onKill, PlayerAdventure.fx, Entity.fx = keepKill, keepPfx, keepEfx
+    Entity.onKill, PlayerAdventure.fx, Entity.fx, Facts.sink = keepKill, keepPfx, keepEfx, keepSink
     require('src/ui/HitStop').reset()                  -- (un golpe de la escena no congela el nivel de verdad)
     if restore then restore() end
 end
