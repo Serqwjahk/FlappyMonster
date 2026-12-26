@@ -15,7 +15,7 @@ In the story, two secret levels per island: [the Meadow](#the-levels-of-the-mead
 | File | Role |
 |---|---|
 | `src/world/systems/Rooms.lua` | the rooms: data, who is in which, what they were like at the start, the reset. No drawing, no sound |
-| `src/world/entities/base/CellBlock.lua` | what "moved tile by tile" means (bumped, pounded, pushed; `cellFree`, `tryMove`) the TWINS (`brother`, 0.6.73) and what a magnet does to it (`seenBy`, `magnetNow`, `stepMagnet`, 0.6.74): the base of the Crusher and of the corner block (0.6.71) |
+| `src/world/entities/base/CellBlock.lua` | what "moved tile by tile" means (bumped, pounded, pushed; `cellFree`, `tryMove`) the TWINS (`brother`, 0.6.73) and what a magnet does to it (`seenBy`, `magnetNow`, `stepMagnet`, `sweep`; 0.6.74, reworked in 0.6.76): the base of the Crusher and of the corner block (0.6.71) |
 | `src/world/entities/types/mechanisms/crusher.lua` · `corner.lua` | the Crusher (`crusher`, "Aplastador") · the corner block that turns it (`corner`, "Bloque esquina", 0.6.71) |
 | `src/world/entities/types/mechanisms/trailgummy.lua` · `burrow.lua` | the trail Gummy (`trailgummy`, "Gummy del camino") and the burrow it must reach (`burrow`, "Madriguera final") |
 | `src/world/entities/types/mechanisms/plate.lua` · `popblock.lua` · `turnarrow.lua` · `types/traps/popspikes.lua` | the pressure plate, the pop block, the arrow, the retractable spikes |
@@ -110,27 +110,29 @@ Two Crushers with the same number in `twin` ("Pareja", 1 to 9; 0 = none) in the 
 **Looks:** a knitted hat and scarf (`crusher/twin-Sheet.png`), red, green or purple by pair number. A twin that no Activator moves shows a snowflake (`flake.png`) where the
 arrow would be, and the editor does not ask for its Activator. Nothing new travels online: rooms are single player.
 
-## The magnets (0.6.74)
+## The magnets (0.6.76)
 
-A red horseshoe bolted to its cell, solid, with a mouth on one side (`dir`). While it is ON it calls every Crusher in line with its mouth, however far, up to the first
-wall. `on` = how it starts; its Activator turns it over, and one Activator can drive several, some on and some off: a lever. The magnet only says where it looks and
-whether it is on (`Magnet:pulls`); going to it is in the base (`CellBlock:stepMagnet`), for types with the trait `magnetic`: only the Crusher.
+A red horseshoe bolted to its cell, solid, with a mouth on one side (`dir`). **On, it pulls every Crusher in line with its mouth, however far, up to the first wall. Off, it lets go.** Nothing else
+moves or stops one. `on` = how it starts; its Activator turns it over, and one Activator can drive several, some on and some off: a lever. The magnet only says where it looks and whether it is on
+(`Magnet:pulls`); going to it is in the base (`CellBlock:stepMagnet`), for types with the trait `magnetic`: only the Crusher. Design: [magnets-rework](../design/magnets-rework.md); why it changed: [history](#decisions-and-history).
 
 | What happens | Rule |
 |---|---|
-| It starts to call | the Crusher shivers 0.5 s (`PULL_T`), then goes tile by tile at 320 px/s until it touches the magnet or something stops it (state `pulled`) |
-| Switched off half way | it arrives all the same. Once there it stays where it is, floating, and is yours again |
-| A player in its way | it stops IN FRONT of them, also in the middle of a tile, and never hurts or pushes: you are the stop. Half way into a tile it waits, finishes only that tile when it can, and is called again if the magnet is still on |
+| Switched on | the Crusher leaves at once and goes tile by tile until it touches the magnet or something solid (state `pulled`). It starts gently: from 40 to 320 px/s at 250 px/s² (`gone(t)`, the same at any frame rate) |
+| Switched off half way | it stops on the tile it is entering, floating, and is yours again. The first tile takes 0.55 s and two quick hits 0.3 to 0.4 s: **a quick on and off is exactly one tile** |
+| Several magnets see it | the closest one, always (`magnetNow`), also on the way: one it passes in front of catches it, and a turn starts gently again. A tie: the one that had it |
+| A player in its way | it pushes them along with their own physics (`sweep`, `Entity.shove`) and never hurts. No room left: it presses (`pressing`, a straining face and a loop sound) and goes on by itself when they leave; switched off meanwhile, it backs to the tile it came from. Going down or up, it moves aside whoever stands under it or rides it with no headroom |
+| A player one row below | it passes over their antennae (16 px, `GRAZE`, `graze`): it never stops it |
+| Anything else in its way (a Gummy, a box, an enemy, a closed door) | a wall for as long as it is there |
 | A player on top | rides along; hanging rock sweeps them off |
-| Held (`holder`) or on its way | bumps, pounds and pushes only thud |
-| Two magnets on | the one that has it keeps it; if none has it, the nearest. To pass it on, switch the next one on and then the first one off |
-| Another Crusher in between | does not block the call (it is iron too): two in a row leave together, and the one behind waits for the one in front without stopping (`behind`) |
-| Launched | the launch wins, also from a magnet that holds it. When it stops, a magnet that is on and in line calls it back, with its 0.5 s of warning |
+| Held (`holder`) or on its way | bumps, pounds and pushes only thud; so does launching one that is moving |
+| Another Crusher in between | does not block the pull (it is iron too): two in a row leave together, and the one behind waits for the one in front without stopping (`behind`). When the first one stops against the magnet the other keeps coming: that is how their distance changes |
+| Launched while held | the launch wins. When it stops, a magnet that is on and in line pulls it back |
 | Another room | never |
 
 **Looks:** asleep (grey, eyes shut) or awake (red, eyes open), and a line of points runs over everything it calls, up to the first wall (`reachNow`, drawing only); faster while it is calling
-somebody, when it also hums (`magnetLoop`). A Crusher that no Activator launches, in a room with magnets, shows a nut (`iron.png`) where the arrow would be, and the editor does not ask for its
-Activator. Rooms are single player: the type list is shared (protocol 209) and the state of the magnet travels, but not the Crusher's warning shiver (`called`). To use magnets online, pack it.
+somebody, when it also hums (`magnetLoop`). A Crusher that presses against somebody strains (6th frame) and growls (`crusherStrain`, a voice). A Crusher that no Activator launches, in a room with magnets, shows a nut (`iron.png`) where the arrow would be, and the editor does not ask for its
+Activator. Rooms are single player: the type list is shared (protocol 209) and the state of the magnet travels, but not the Crusher's straining face (`pressing`). To use magnets online, pack it.
 
 ## The rehearsal (0.6.75)
 
@@ -435,35 +437,39 @@ rock was emptied and one block added (73,18); the cabin and the sign are LAST in
 ## The levels of the Frozen Coast
 
 Five rooms each, all with magnets. No enemies, no stars; `modes` empty. Written by `tools/levelgen/puzles_costa_helada.py <level>`, which OVERWRITES the level. Each room IS its drawing, the
-ones the user approved: [puzzle-rooms-frozen-coast](../design/puzzle-rooms-frozen-coast.md) (the class `Drawn` of `puzles_lib.py`, shared with the Mountains).
+ones the user approved: [magnets-rework](../design/magnets-rework.md) for Shipyard 1, 3, 4 and 5 and Stowaway 2 and 5 (0.6.76), [puzzle-rooms-frozen-coast](../design/puzzle-rooms-frozen-coast.md) for the other four
+(the class `Drawn` of `puzles_lib.py`, shared with the Mountains; a door whose letter is in several cells needs them all).
 
 **El Astillero Helado / The Frozen Shipyard** (`astillero_helado`, 141 × 16, par time 4:30):
 
 | Room | Idea | Solution |
 |---|---|---|
-| 1 | it comes to you | call it, switch the magnet off, lower it two tiles onto the ledge, launch |
+| 1 | it comes to you | call it, switch the magnet off, lower it two tiles, launch. The two Activators are behind the magnet, where no launch can hit you |
 | 2 | the ferry | switch the upper magnet off, lower the Crusher three tiles while riding it: the lower magnet carries you both over the pit |
-| 3 | you are the stop | stand under the Activator: it stops in front of you, over the grate; switch the magnet off, get out, launch it down |
-| 4 | the merry-go-round | two Crushers, four magnets, two levers: C A C C A A C sends the other one up first, so that yours stops under it; launch |
-| 5 | everything | stop it by standing on the post, lower it two tiles riding it, cross with it, switch that magnet off, lower it two more, launch |
+| 3 | the crane | one magnet pulls left and one right: park it exactly over the Activator in the floor and drop it. Dropped in the wrong place, the reset |
+| 4 | two at once | the exit needs both Activators and `B` drops both Crushers. They hang 8 apart and the buttons are 5 apart: send them to one side until the first one stops and the other is 5 away, then carry the pair |
+| 5 | everything | lower it to the row of the left magnet, park it by the post, ride it down ONE tile, switch again (the magnet at the bottom of the pit sleeps while the left one is awake), lower it another, cross with it, switch that magnet off, launch. Without that switch the pit magnet, closer, takes the ferry down: no harm, reset |
 
 **El Gummy Polizón / The Stowaway Gummy** (`gummy_polizon`, 148 × 18, par time 5:00). The Gummy walks above and the Crushers are its floor:
 
 | Room | Idea | Solution |
 |---|---|---|
 | 1 | into the hole | one lever, two magnets: over the hole, then down into it |
-| 2 | two holes, two levers | lift the lower magnets first; the second Crusher to arrive stops over the far hole: A C A C C |
+| 2 | two holes and a stop | a magnet in the ceiling, just short of the far hole, holds `T` while the first one drops: let it pass, wake the magnets, bring it back over the hole: A A C C A |
 | 3 | the trapdoor | release the Gummy and lower the trapdoor while it is far away on the right, so that it falls in walking left |
 | 4 | one lever moves everything | release the Gummy, wait until it has crossed the first bridge, and only then take the ferry (same lever); turn the arrow from the other side |
-| 5 | everything | be the stop of the lower Crusher so that it stays on the plate; release the Gummy; lower its floor once it has walked over it |
+| 5 | everything | release the Gummy, wait until it has crossed the trapdoor, `A` (lowers the trapdoor to the hole below, and wakes the stop over the plate), `C` (sends the other one to the plate). `A` works from 4 to 14 s after the release |
 
 **Rules these rooms taught:**
-- **With levers, count what mashing solves.** Room 4 of the Shipyard was a crane with one Crusher, and hitting its two levers in turns opened it. A search over random layouts, played with every
-  order of hits, found the one that thinking solves and turns do not (`tiovivo_astillero`, `palancas_polizon`).
+- **With levers, count what mashing solves.** A search over random layouts, played with every order of hits and also with hits in the middle of a trip, found the ones that thinking solves and
+  mashing does not (`palancas_polizon`, `loco_*`: 20 random hits per game; in 115 games Shipyard 3 opened once, Shipyard 4 never, Stowaway 2 and 5 five times each).
+- **A Crusher that can be parked anywhere is a crane.** Either that is the room (Shipyard 3 and 4), or the switch is a lever that always pulls to one side or the other (Stowaway 2 and 5), and then the
+  room needs a stop: another magnet, closer.
 - A pit crossed by a ferry: 9 or 10 tiles wide, with a step that lets you out on the near side only (`foso_astillero`: the longest jump crosses 7.6).
-- **Launching at the wrong height must not hurt.** The Activator that launches is hit from the floor, and a ledge keeps the Crusher from being lowered to the player's rows: any launch passes over
-  their head (`golpe_astillero`: every height it can be left at). First they were hit in rooms 1 and 5.
-- Whatever may crush a player who jumps into a closing gap must yield (`yieldsToPlayers` while `pulled`): found by `iman_estorbo`, random jumps around a moving Crusher.
+- **Launching from the wrong place must not hurt.** The Activator that launches is behind the line of fire, or hit from the floor with a ledge that keeps the Crusher off the player's rows
+  (`golpe_astillero`: every place it can be parked in rooms 1 and 5).
+- What pushes a player does the pushing itself: `yieldsToPlayers` while `pulled`, so that the player's own physics neither pushes back nor counts anybody as crushed (`iman_estorbo`, random play around
+  four moving Crushers).
 
 **Way in:** a HOLLOW ICEBERG behind the Gust that never moves, in `tempanos_a_la_deriva` (6-2). It is behind you: from the second floe, jump back past the Gust (`iceberg_hueco`); also by dropping
 close to the ice or swimming. Going forward never touches it. The important sign `tut.gustguard` (`solo`), at the foot of the iceberg, shows it. Only solid ice was emptied, with a back wall of
@@ -510,8 +516,8 @@ inside, by the exit. Only solid rock became water, and the sign is LAST in `enti
 
 `tools/tests/run.sh puzzle_rules` (rules, reset, button, pause, the solutions of the test levels and of the fourteen rooms of the
 Fortress, the six of the Meadow, the eight of the Coast, the eight of the Jungle, the ten of the Mountains, the ten of the Frozen Coast and the eleven of the Caves: `prensa_1..7`, `linea_1..7`, `corral_1..3`, `paseo_1..3`, `muelle_1..4`, `rumbo_1..4`, `ruinas_1..4`, `safari_1..4`, `glaciar_1..5`, `expedicion_1..5`, `astillero_1..5`, `polizon_1..5`, `campanario_1..6`, `espeleologo_1..5`, each in a new level, and `seguido_prensa`, `seguido_linea`, `seguido_corral`, `seguido_paseo`, `seguido_muelle`, `seguido_rumbo`, `seguido_ruinas`, `seguido_safari`, `seguido_glaciar`, `seguido_expedicion`, `seguido_astillero`, `seguido_polizon`, `seguido_campanario`, `seguido_espeleologo` (these four after a careless try and a reset): all in order in the same
-level, as a person plays them; `enlaces`: nothing obeys a source of another room; ways round: `atajo_prensa`, `atajo_prensa_7`, `mano_prensa_7`, `unica_prensa_7` (every placement of the pieces of Press 7, launched: only those that use all of them open it), `techo_entero`, `peso_muelle`, `peldano_ruinas`, `cruce_ruinas`; crouched under the gate: `agachado_muelle`; out of the water: `orilla_muelle`; the tree house, the hut and the ledge: `casita`, `cabana`, `repisa`, `repisa_sale`; the Jungle's objects: `golpea`, `lanzador`, `reja`; the corner block: `esq_giros`, `esq_pared`, `esq_corro`, `esq_mover`, `esq_espera`, `esq_dos`; the twins: `gemelo_mueve`, `gemelo_solo`, `gemelo_espera`, `gemelo_viudo`, `gemelo_encima`, `gemelo_lanza`, `gemelo_reinicia`; the Mountains: `unica_glaciar`, `grieta_glaciar`, `atajo_glaciar` (the late double jump at 20, 60, 144 and 240 FPS), `prisa_expedicion` (room 4 without the arrows: too late), `cabina_vieja`, `vida_teleferico`; the magnets: `iman_llama`, `iman_sujeta`, `iman_sigue`, `iman_tope`, `iman_monta`, `iman_linea`, `iman_fila`, `iman_dos`, `iman_lanza`, `iman_reinicia`, `iman_tarde`, `iman_estorbo` (random, `SEED=n`); the Frozen Coast: `golpe_astillero`, `sin_tope_astillero`, `tiovivo_astillero`, `palancas_polizon`, `foso_astillero`, `directo_polizon`, `momento_polizon`, `iceberg_hueco`, `vida_tempanos`; the Fortress's new rooms: `margen_linea` (spare time of the spikes), `reintento_linea` (again without the reset), `tunel_linea` and `hueco_linea` (no way round); doing things too early or too late: `directo_*`,
-`alreves_safari`, `lento_prensa`, `lento_linea`, `lento_paseo`, `lento_costa`, `lento_jungla`, `lento_glaciar`, `lento_expedicion`, `lento_astillero`, `lento_polizon`, `lento_campanario`, `lento_espeleologo`; at 144 FPS, `rapido_astillero`, `rapido_polizon`, `rapido_campanario`, `rapido_espeleologo`; the rehearsal: `ensayo_*`, and `ensayo_real` with the real screen; random play in the Caves: `azar_campanario`, `azar_espeleologo`, `RUNS`, `SECS`, `SEED`). The whole suite takes minutes: in five parts at once, `run.sh batch "puzzle_rules PART=1/5" … "puzzle_rules PART=5/5"` · `editor_open ROOMS=1` · the `level_solve` lines of `tools/tests/battery.txt` (whole levels and room by room) ·
+level, as a person plays them; `enlaces`: nothing obeys a source of another room; ways round: `atajo_prensa`, `atajo_prensa_7`, `mano_prensa_7`, `unica_prensa_7` (every placement of the pieces of Press 7, launched: only those that use all of them open it), `techo_entero`, `peso_muelle`, `peldano_ruinas`, `cruce_ruinas`; crouched under the gate: `agachado_muelle`; out of the water: `orilla_muelle`; the tree house, the hut and the ledge: `casita`, `cabana`, `repisa`, `repisa_sale`; the Jungle's objects: `golpea`, `lanzador`, `reja`; the corner block: `esq_giros`, `esq_pared`, `esq_corro`, `esq_mover`, `esq_espera`, `esq_dos`; the twins: `gemelo_mueve`, `gemelo_solo`, `gemelo_espera`, `gemelo_viudo`, `gemelo_encima`, `gemelo_lanza`, `gemelo_reinicia`; the Mountains: `unica_glaciar`, `grieta_glaciar`, `atajo_glaciar` (the late double jump at 20, 60, 144 and 240 FPS), `prisa_expedicion` (room 4 without the arrows: too late), `cabina_vieja`, `vida_teleferico`; the magnets: `iman_llama`, `iman_sujeta`, `iman_apaga` (off: at most one tile more), `iman_toque` (a real double hit: one tile), `iman_ritmo` (the same tile at the same second at any frame rate), `iman_empuja`, `iman_antenas`, `iman_gordo`, `iman_monta`, `iman_linea`, `iman_fila`, `iman_dos`, `iman_lanza`, `iman_reinicia`, `iman_estorbo` (random, `SEED=n`); the Frozen Coast: `golpe_astillero`, `trampa_iman` (the wrong first tries), `loco_astillero_3`, `loco_astillero_4`, `loco_polizon_2`, `loco_polizon_5` (random hits, `GAMES=n`), `palancas_polizon`, `foso_astillero`, `directo_polizon`, `momento_polizon`, `iceberg_hueco`, `vida_tempanos`; the Fortress's new rooms: `margen_linea` (spare time of the spikes), `reintento_linea` (again without the reset), `tunel_linea` and `hueco_linea` (no way round); doing things too early or too late: `directo_*`,
+`alreves_safari`, `lento_prensa`, `lento_linea`, `lento_paseo`, `lento_costa`, `lento_jungla`, `lento_glaciar`, `lento_expedicion`, `lento_astillero`, `lento_polizon`, `lento_campanario`, `lento_espeleologo`; at 144 FPS, `rapido_astillero`, `rapido_polizon`, `rapido_campanario`, `rapido_espeleologo`; the rehearsal: `ensayo_*`, and `ensayo_real` with the real screen; photos of the rooms of any level as they look on entering: `SHOT=1 CASE=salas LEVELS=id,id`; random play in the Caves: `azar_campanario`, `azar_espeleologo`, `RUNS`, `SECS`, `SEED`). The whole suite takes minutes: in five parts at once, `run.sh batch "puzzle_rules PART=1/5" … "puzzle_rules PART=5/5"` · `editor_open ROOMS=1` · the `level_solve` lines of `tools/tests/battery.txt` (whole levels and room by room) ·
 `story_flow` `secreto_puzle` and `piezas_premio` (the Fortress; `tiempos`: the forgotten times and ghosts, alone with `ONLY=tiempos`; the Meadow's end in `_1`, the Coast's in `_2`, the Jungle's in `_3`, the Mountains' in `_5`, the Frozen Coast's in `_6`, the Caves' in `_7`; alone: `ONLY=secreto_puzle ISLA=pradera`) · `collection` `piezas_puzle`.
 
 ## Decisions and history
@@ -601,3 +607,11 @@ level, as a person plays them; `enlaces`: nothing obeys a source of another room
   pass any of the eleven rooms without the echo.
 - **To be judged by the user (0.6.75):** whether it is clear that a rehearsal does not count and that the echo does not wait for you, whether Belfry 5 and Caving 4 and 5 are a good challenge or too much,
   whether the steps under the Gust are too hidden, and the looks of the hung bell, the belfry and the blue echo.
+- **The magnets, reworked (the user, 2026-12-25, from the beta testers):** "they make no sense: Crushers keep moving with the magnet off, stop out of nowhere with it on, sometimes stop when they hit
+  you". Measured: up to 16.4 tiles after switching off; it stopped 2 to 42 px before a player, and for as long as anybody stood ONE ROW BELOW, for 11 px of antennae. All three were rules on purpose
+  ("once it sets off it arrives", "you are the stop"). **Rejected with that: a rule that has to be explained.** The user chose the real magnet (on pulls, off lets go) over an express trip with the
+  switch locked, and over patching "you are the stop". With it the old merry-go-round opened in 3 hits and Stowaway 2 in 2, so six rooms were redrawn or retouched.
+- **Found while building it:** a player squeezed between a Crusher and a wall came out on the other side of it: whoever brushed a body by less than half a pixel and could not move away from it was
+  stuck to its far side (`PlayerCollision`). Rubbing against something you are leaving is not a collision any more.
+- **To be judged by the user (0.6.76):** whether the crane feels good (the gentle start, the speed), whether Shipyard 4 is a good challenge or fiddly, whether the pit magnet of Shipyard 5 is noticed in
+  time, the straining face, and its sound (`crusherStrain`, not listened to).

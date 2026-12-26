@@ -1,6 +1,7 @@
 # Puzzle rooms, step 4, island 6: the Frozen Coast's two levels (2026-12-25)
 
-**Status: APPROVED by the user on 2026-12-25 (approach A) and BUILT in 0.6.74** (plan: [puzzle-rooms-plan-9](puzzle-rooms-plan-9.md)). Part of step 4 of [puzzle-rooms](puzzle-rooms.md); the ladder is in its § 8. The pair before it:
+**Status: APPROVED by the user on 2026-12-25 (approach A) and BUILT in 0.6.74** (plan: [puzzle-rooms-plan-9](puzzle-rooms-plan-9.md)). **In 0.6.76 the rule of the magnets and six of the ten rooms
+were replaced by [magnets-rework](magnets-rework.md)**: Shipyard 1, 3, 4 and 5, Stowaway 2 and 5. Part of step 4 of [puzzle-rooms](puzzle-rooms.md); the ladder is in its § 8. The pair before it:
 [the Mountains](puzzle-rooms-mountains.md). Rules of every object today: [puzzle rooms](../gameplay/puzzle-rooms.md).
 
 ## Why and what
