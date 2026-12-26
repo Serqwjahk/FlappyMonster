@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Los dos niveles de PUZLES de la Costa Helada (docs/design/puzzle-rooms-frozen-coast.md; docs/gameplay/puzzle-rooms.md): los IMANES.
-  astillero_helado    1 viene a ti · 2 la barca · 3 tú eres el tope · 4 el tiovivo · 5 todo
-  gummy_polizon       1 al agujero · 2 dos agujeros, dos palancas · 3 la trampilla · 4 una palanca lo mueve todo · 5 todo
+  astillero_helado    1 viene a ti · 2 la barca · 3 la grúa · 4 dos a la vez · 5 todo, y un imán en el foso
+  gummy_polizon       1 al agujero · 2 dos agujeros y un tope · 3 la trampilla · 4 una palanca lo mueve todo · 5 todo
+Rehechas para los imanes de verdad (0.6.76; docs/design/magnets-rework.md): 1, 3, 4 y 5 del Astillero, 2 y 5 del Polizón.
 Cada sala ES su dibujo, casilla a casilla (puzles_lib.Drawn), el mismo del diseño (aprobado por el usuario). La solución de cada una la ejecuta tools/tests/puzzle_rules.
 Dibujo, además de lo de Drawn: 1 a 6 los imanes de la sala · T U V sus Aplastadores
 
@@ -19,15 +20,15 @@ def level(name, name_en, rooms, sign, top, h, par, music, time):
 
 SHIPYARD = ('''\
 ########################
-#........###############
-#........###############
-#........###############
-#........###############
-#........###############
-1..................T####
-#.....A.B###############
+#...........############
+#...........############
+#...........############
+#...........############
+#...........############
+#......1...........T####
+#...........############
+#..A.B.=...............X
 #.==...................X
-##..==.................X
 #......................X
 ########################''', '''\
 ############################
@@ -47,26 +48,24 @@ SHIPYARD = ('''\
 ##########..........########
 ############################''', '''\
 ########################
-#.............G#########
-#.............G#########
-#......A......G#########
-#.............G#########
-1.............G...T.####
-#.=======###############
-#=.....................#
-#...............B......D
-#..==..................D
+########################
+##1.T................2##
+##....................##
+##....................##
+##....................##
+##############E#########
+########################
+#...A.......C......B...D
 #......................D
-########G###############
-########C###############
+#......................D
 ########################''', '''\
 ########################
-##..................1.##
-##2UT.................##
-##E...................##
+########################
+##1..T.......U.......2##
 ##....................##
-##...................3##
-##.4..................##
+##....................##
+##....................##
+############E####E######
 ########################
 #...A.......C......B...D
 #......................D
@@ -87,26 +86,25 @@ SHIPYARD = ('''\
 ############.........##############
 ############=........##############
 ############.........##############
-###################################''')
+################5##################''')
 
 
 def astillero_helado():
     P = level('El Astillero Helado', 'The Frozen Shipyard', SHIPYARD, 'shipyard', 11, 16, 270, 'nieve_1', 'day')
     # 1 ─ viene a ti
     P.drawn(11, (23, 10), 4, {'A': '1', 'B': 'T'}, {'T': dict(dir='right')}, {'1': ('right', OFF)})
-    P.deco('ship_hull', 5, 11, None); P.deco('bollard', 13); P.deco('crab_pot', 18, 11, None)
+    P.deco('ship_hull', 10, 11, None); P.deco('bollard', 16); P.deco('crab_pot', 19, 11, None)
     # 2 ─ la barca: el imán de arriba se la lleva antes de tiempo
     P.drawn(11, (27, 10), 4, {'A': '1'}, {'T': dict(dir='right')}, {'1': ('left', ON), '2': ('left', ON)})
     P.deco('anchor', 26, 11, None); P.deco('ice_chunks', 9)
-    # 3 ─ tú eres el tope
-    P.drawn(11, (23, 10), 4, {'A': '1', 'B': 'T', 'C': 'D'}, {'T': dict(dir='down')}, {'1': ('right', OFF)})
+    # 3 ─ la grúa: uno tira a cada lado y B lo suelta encima de E
+    P.drawn(11, (23, 10), 4, {'A': '1', 'C': '2', 'B': 'T', 'E': 'D'}, {'T': dict(dir='down')}, {'1': ('right', OFF), '2': ('left', OFF)})
     P.deco('rowboat', 19, 11, None); P.deco('bollard', 13)
-    # 4 ─ el tiovivo
-    P.drawn(11, (23, 10), 4, {'A': '14', 'C': '23', 'B': 'T', 'E': 'D'}, {'T': dict(dir='left'), 'U': dict(dir='left')},
-            {'1': ('down', OFF), '4': ('up', ON), '2': ('right', ON), '3': ('left', OFF)})
+    # 4 ─ dos a la vez: la salida pide las dos E, y B suelta a los dos: antes hay que juntarlos lo justo contra un imán
+    P.drawn(11, (23, 10), 4, {'A': '1', 'C': '2', 'B': 'TU', 'E': 'D'}, {'T': dict(dir='down'), 'U': dict(dir='down')}, {'1': ('right', OFF), '2': ('left', OFF)})
     P.deco('kelp_rock', 16, 11, None); P.deco('ice_chunks', 21, 11, 4)
-    # 5 ─ todo
-    P.drawn(11, (34, 10), 4, {'A': '1', 'E': '3', 'C': '4', 'B': 'T'}, {'T': dict(dir='right')}, {'1': ('right', OFF), '3': ('left', ON), '4': ('up', OFF)})
+    # 5 ─ todo; y el del fondo del foso (5), despierto mientras 1 duerme, se queda con la barca a medio camino
+    P.drawn(11, (34, 10), 4, {'A': '15', 'E': '3', 'C': '4', 'B': 'T'}, {'T': dict(dir='right')}, {'1': ('right', OFF), '3': ('left', ON), '4': ('up', OFF), '5': ('up', ON)})
     P.deco('ice_chunks', 17, 15); P.deco('anchor', 30, 11, None); P.deco('bollard', 11)
     return P.snowed()
 
@@ -127,12 +125,12 @@ STOWAWAY = ('''\
 #......................D
 ########################''', '''\
 ########################
-#......................#
-#....3TU.........4.....#
+################5#######
+#...3..........UT...4..#
 #......................#
 #.g..................o.#
-######.########.########
-#.....1........2.......#
+########.#########.#####
+#.......1.........2....#
 #......................#
 #......................#
 #......................#
@@ -179,11 +177,11 @@ STOWAWAY = ('''\
 #................................#
 #................................#
 #.o.............M............{...#
-#########.#####C##################
-#........1......G................#
-2...............p.............U..#
-#....B.A....=====################D
-#.........==.....................D
+#########.########################
+#........1###########3############
+#................2...p.........U4#
+#....B.A...C....#################D
+#................................D
 #................................D
 ##################################''')
 
@@ -193,8 +191,9 @@ def gummy_polizon():
     # 1 ─ al agujero
     P.drawn(13, (21, 5), 4, {'A': '12', 'B': 'g', 'o': 'D'}, {'T': {}}, {'1': ('right', OFF), '2': ('up', ON)})
     P.deco('rowboat', 17, 13, None); P.deco('crab_pot', 10, 13, None)
-    # 2 ─ dos agujeros, dos palancas
-    P.drawn(13, (22, 5), 4, {'A': '12', 'C': '34', 'B': 'g', 'o': 'D'}, {'T': {}, 'U': {}}, {'1': ('up', ON), '2': ('up', ON), '3': ('right', ON), '4': ('left', OFF)})
+    # 2 ─ dos agujeros y un tope (5): los de los agujeros y él se apagan a la vez
+    P.drawn(13, (22, 5), 4, {'A': '34', 'C': '125', 'B': 'g', 'o': 'D'}, {'T': {}, 'U': {}},
+            {'1': ('up', ON), '2': ('up', ON), '5': ('down', ON), '3': ('right', OFF), '4': ('left', ON)})
     P.deco('kelp_rock', 13, 13, None); P.deco('bollard', 20, 13)
     # 3 ─ la trampilla
     P.drawn(13, (3, 7), 4, {'A': '12', 'B': 'g', 'o': 'D'}, {'T': {}, 'U': {}}, {'1': ('up', OFF), '2': ('up', OFF)})
@@ -203,8 +202,8 @@ def gummy_polizon():
     P.drawn(13, (32, 5), 4, {'A': '123456', 'B': 'g', 'E': '{', 'o': 'D'}, {'T': {}, 'U': {}, 'V': {}},
             {'1': ('up', ON), '2': ('down', OFF), '3': ('up', OFF), '4': ('down', ON), '5': ('right', ON), '6': ('left', OFF)})
     P.deco('anchor', 26, 13, None); P.deco('ice_chunks', 30, 13)
-    # 5 ─ todo
-    P.drawn(13, (3, 7), 4, {'A': '1', 'C': '2', 'B': 'g', 'o': 'D'}, {'T': {}, 'U': {}}, {'1': ('up', OFF), '2': ('right', OFF)}, bars=[(17, 10)])
+    # 5 ─ todo: A baja la trampilla y pone el tope de la placa (3); sin él, C se lleva a U de largo
+    P.drawn(13, (3, 7), 4, {'A': '13', 'C': '24', 'B': 'g', 'o': 'D'}, {'T': {}, 'U': {}}, {'1': ('up', OFF), '3': ('down', OFF), '2': ('right', OFF), '4': ('left', ON)})
     P.deco('starfish_ice', 14, 13); P.deco('rowboat', 21, 13, None); P.deco('bollard', 30, 13)
     return P.snowed()
 

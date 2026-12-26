@@ -125,7 +125,10 @@ class Drawn(Puzzle):
             while (c, r - rows_) in at['G']: rows_ += 1
             self.ent('grate', c, r, height=rows_)
         if 'X' in at: self.crack(*at['X'][-1], len(at['X']), 1)
-        if 'D' in at: self.driven(at[source['D']][0], 'door', *at['D'][-1], width=1, height=len(at['D']), stay=True)
+        if 'D' in at:                                         # (con varias casillas de su letra, las pide todas)
+            src = at[source['D']]
+            self.driven(src[0], 'door', *at['D'][-1], width=1, height=len(at['D']), stay=True, **({'need': len(src)} if len(src) > 1 else {}))
+            for c, r in src[1:]: self.links.append({'col': self.off + c, 'row': self.dy + r, 'to': self.ident})
 
     def snowed(self):
         """La meta, y nieve sobre la roca que tiene aire encima"""

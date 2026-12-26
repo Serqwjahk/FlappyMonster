@@ -43,9 +43,9 @@ players in its way; `Entity.shove(pa, level, dx)` → px the player moved; state
 
 **Files:** `tools/levelgen/puzles_lib.py` (`Drawn`: a door that needs every cell of its letter), `puzles_costa_helada.py`, both levels, `translations.csv` (signs), `src/story/Save.lua`, `tools/tests/battery.txt`.
 
-- [ ] Tests first: `astillero_1..5`, `polizon_1..5` (real input), `golpe_astillero` (every tile it can be parked on), `trampa_iman` (the wrong ways of the spec), `loco_iman` (mashing), `palancas_polizon`
+- [x] Tests first: `astillero_1..5`, `polizon_1..5` (real input), `golpe_astillero` (every tile it can be parked on), `trampa_iman` (the wrong ways of the spec), `loco_astillero_3`, `_4`, `loco_polizon_2`, `_5` (mashing), `palancas_polizon`
       (levers in turns), `momento_polizon` (when `A` works), `seguido_*`, `lento_*`, `rapido_*`, `foso_astillero`; `sin_tope_astillero` and `tiovivo_astillero` go.
-- [ ] Drawings, levels, texts, best times → OK; the levels of the other islands come out identical; captures looked at; commit.
+- [x] Drawings, levels, texts, best times → OK; the levels of the other islands come out identical; captures looked at; commit.
 
 ### Task 3: docs and release
 

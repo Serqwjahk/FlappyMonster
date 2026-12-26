@@ -72,6 +72,8 @@ Save.REBUILT = {
 Save.RETIMED = {
     prensa_abandonada = 2,          -- (2026-12-25: de cinco salas a siete)
     linea_de_montaje = 2,           -- (2026-12-25: de cinco salas a siete)
+    astillero_helado = 2,           -- (2026-12-26: los imanes de verdad; cuatro salas nuevas o retocadas)
+    gummy_polizon = 2,              -- (2026-12-26: los imanes de verdad; dos salas nuevas)
 }
 function Save.forgetRebuilt(d)
     d.rebuilt = type(d.rebuilt) == 'table' and d.rebuilt or {}
