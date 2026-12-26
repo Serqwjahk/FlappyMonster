@@ -158,7 +158,7 @@ and the clock (animated tiles are detected and stay live by themselves); if its 
   [{col,row,from=[c,r]}]` or the NEAREST activator. `Level:updateSwitchBlocks` (after
   every toggle; swaps tile ids, queues `tile` events with `k='set'` = no fx) — a block
   ALWAYS switches: whoever is inside one that turns solid (players, moving entities) is PUSHED OUT by the smallest move
-  to a free side, up winning ties (`Level:pushOutOfCell`; the online client pushes its predicted player the same way
+  to a free side — free of tiles and, since 0.6.77, of solid bodies too —, up winning ties (`Level:pushOutOfCell`; the online client pushes its predicted player the same way
   when the `set` event arrives). Until 0.5.228 it WAITED for the cell to be empty (`pending`); the user (2026-11-14):
   "it must switch whether or not there is an entity; just push it out". Editor: Conectar tool → pick an activator,
   then click/drag ON/OFF Blocks to (un)link; cyan lines = links, faint = nearest.

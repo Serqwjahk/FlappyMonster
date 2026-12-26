@@ -10,7 +10,7 @@ base that already does it for the magnets (`base/CellBlock.lua`, state `pulled`)
 ## Global Constraints
 
 - Ids, final once released: levels `esclusas_estelares`, `gummy_astronauta`; prizes `pieza_estelar_1`, `pieza_estelar_2`; texts `puzzle.locks_1..6`, `puzzle.astro_1..6`, `tut.telescope`.
-- No new entity type and nothing new travels: `Protocol.VERSION` stays at 209. `version.txt` → 0.6.77.
+- No new entity type and nothing new travels: `Protocol.VERSION` stays at 209. *(In the end 210: the two player fixes found on the way change the physics the client predicts.)* `version.txt` → 0.6.77.
 - A zone without an Activator does exactly what it does today, and so does everything in it. No existing test is touched.
 - `modes: []`, `timeLimit` 1800, `parTime` 330 both, no enemies, no stars, one important sign per room: it hints at the rule, never at the steps, and never covers a plate, an Activator or a zone.
 - `observatorio_estelar.json`: only empty cells become the tube (columns 56-67, rows 2-5) and the exit's 2, plus the telescope and one `solo` sign, LAST in `entities`. Everything else stays as it is.
@@ -34,7 +34,7 @@ Activator (so that the zones of today, saved without a number, never obey number
 `CellBlock:calledNow(level)` → `gx, gy, magnet` or nil. A magnet goes first, then the dust. The state is still `pulled`. A launch wins; when it ends the dust takes it.
 
 - [x] Tests in `puzzle_rules`: `polvo_va` (to the first cell outside, or against something solid; floats outside), `polvo_vuelta` (Review Focus 1, and the player's own jump), `polvo_empuja` (Review Focus 2, 20/60/144 FPS),
-      `polvo_lanza` (launched through a zone, and taken where it stops), `polvo_dos` (Review Focus 3, magnets included), `polvo_reinicia` (reset and Echo Bell with the air turned over), `polvo_azar` (random rooms: `SEED`).
+      `polvo_lanza` (launched through a zone, and taken where it stops), `polvo_dos` (Review Focus 3, magnets included), `polvo_reinicia` (reset with the air turned over; the Echo Bell, `ensayo_polvo`), `polvo_azar` (random rooms: `SEED`).
 - [x] Code, denser dust in narrow columns, the grain of dust on the belly of a Crusher nobody launches, two sounds (`airTurn`, `crusherDust`), the editor's texts → OK: 24 random runs of 4 minutes, nobody hurt nor trapped; every case
       of every level already built (1,244 checks), `mechanics`, `sounds` and `editor_open` → OK.
 
@@ -58,5 +58,6 @@ Activator (so that the zones of today, saved without a number, never obey number
 
 ### Task 5: docs and release
 
-- [ ] Pages (`puzzle-rooms`, `gravity`, `traps-and-mechanisms`, `decorations`, `generators`, `sound`, `story-mode`, `world-map`, `generator-and-solver`, tests README), `docs_reference`, `project_check`, `run.sh all`, one independent
+- [x] Pages (`puzzle-rooms`, `gravity`, `traps-and-mechanisms`, `decorations`, `generators`, `sound`, `story-mode`, `world-map`, `generator-and-solver`, tests README), `docs_reference`, `project_check`, `run.sh all`, one independent
       review, `version.txt`, push, deploy, hand-off.
+      The review's findings and what was done about each: `docs/gameplay/puzzle-rooms.md`, history.

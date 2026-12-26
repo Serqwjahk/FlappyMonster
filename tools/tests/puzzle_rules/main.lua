@@ -25,12 +25,12 @@
 --   polizon_1..5, directo_polizon, momento_polizon (la palanca a destiempo), palancas_polizon (la 2, a turnos); seguido_*, lento_* (20 FPS) y rapido_* (144 FPS) de los dos;
 --   iceberg_hueco, vida_tempanos (la salida secreta de 6-2); campanario_ahogado, vida_cavernas (la de 7-1); gran_telescopio, vida_observatorio (la de 8-3)
 --   el ENSAYO de la Campana del Eco (Cuevas): ensayo_vuelve (con todo a medias), ensayo_repite, ensayo_sube (se lleva a quien va encima), ensayo_placa, ensayo_apunta, ensayo_fuera (morir, salir,
---   reiniciar), ensayo_dos, ensayo_otra_vez, ensayo_premios, ensayo_azar (al azar; SEED=n); ensayo_real (en el juego entero: el marco, el fogonazo, el eco a la vista); salas (SHOT=1 LEVELS=id,id: fotos de sus salas como se ven al entrar)
+--   reiniciar), ensayo_dos, ensayo_otra_vez, ensayo_premios, ensayo_polvo (con el aire dándose la vuelta), ensayo_azar (al azar; SEED=n); ensayo_real (en el juego entero: el marco, el fogonazo, el eco a la vista); salas (SHOT=1 LEVELS=id,id: fotos de sus salas como se ven al entrar)
 --   los niveles de las Cuevas: campanario_1..6, espeleologo_1..5; directo_* (sin la campana no se abren), prisa_espeleologo (la 3, a la carrera), espera_campanario (junto a la salida, el lanzado no hace daño), boton_espeleologo (de donde no se vuelve, un botón), ensayo_borde, azar_* (RUNS, SECS, SEED), seguido_*, lento_*, rapido_*
 --   los GEMELOS (Montañas): gemelo_mueve, gemelo_solo, gemelo_espera, gemelo_viudo, gemelo_encima, gemelo_lanza, gemelo_reinicia;
 --   glaciar_1..5, directo_glaciar, seguido_glaciar, lento_glaciar, unica_glaciar (sin cambiar la distancia no se abre), grieta_glaciar, atajo_glaciar;
 --   expedicion_1..5, directo_expedicion, prisa_expedicion (la 4, sin las flechas), seguido_expedicion, lento_expedicion; cabina_vieja, vida_teleferico (la salida secreta de 5-2)
---   los de la Isla Estelar: esclusas_1..6, astronauta_1..6; directo_* (selladas), prueba_* (lo primero que se intenta), momento_* (cuánto dura el bueno), solo_astronauta (todas las combinaciones), azar_*, boton_* (RUNS, SECS, SEED), seguido_*, lento_*, rapido_*
+--   los de la Isla Estelar: esclusas_1..6, astronauta_1..6; directo_* (selladas), prueba_* (lo primero que se intenta), momento_* (cuánto dura el bueno), aporrea_astronauta (sin pensar no se abre), pozo_esclusas, solo_astronauta (todas las combinaciones), azar_*, boton_* (RUNS, SECS, SEED), seguido_*, lento_*, rapido_*
 --   techo_entero (un muro agrietado del techo no se atraviesa a saltos), tabla_muro (ni bajando agachado por la tabla de debajo), agachado_debajo (bajo cualquier cosa sólida) · fondo (el cielo no salta al salir de la última sala)
 --   vida_playa (la vida extra de la Playa de los Rebotes no cambia de número)
 --   cabana, repisa (lo mismo que casita, en la Playa de los Rebotes y en Río Revuelto; de la repisa se sale por su plataforma: repisa_sale)
@@ -3669,6 +3669,15 @@ case('polvo_lanza', function()
 end)
 
 -- Dos zonas que se tocan o se pisan, dos en fila y dos gemelos: nadie va y viene
+-- (el polvo lo baja por un pozo hasta alguien que no tiene a dónde apartarse, con un imán que lo llamaría desde la casilla en la que no puede entrar: aprieta y espera, ni va ni viene)
+case('polvo_iman', function()
+    for _, dt in ipairs(FPS3) do slow = dt; for _, left in ipairs({ true, false }) do
+        local pit = { { left and 10 or 8, 12 } }; for r = 9, 13 do if r ~= 12 then pit[#pit + 1] = { 8, r }; pit[#pit + 1] = { 10, r } end end
+        local level, es = room(20, 14, { air(HIGH, 9, 4, 9, 13), left and magnet(4, 12, 'right', true, 5) or magnet(15, 12, 'left', true, 5), iron(9, 4) }, withSwitches(pit), LINKS)
+        local pa, k = player(level, cx(9), 13 * T), es[3]; step(level, es, 4); local y, hp = k.y, pa.hp; local sway = still(level, es, k, 4)
+        check('polvo_iman', sway < 1 and hp == 3 and pa.hp == 3, ('a %d FPS, imán a la %s: se mueve %.1f px en 4 s, vida %d'):format(1 / dt + 0.5, left and 'izquierda' or 'derecha', sway, pa.hp))
+    end end slow = nil
+end)
 case('polvo_dos', function()
     for _, dt in ipairs(FPS3) do slow = dt
         local level, es = room(24, 14, { air(HIGH, 5, 3, 9, 7), air(LOW, 5, 8, 9, 13), iron(6, 4), iron(8, 12), air(LOW, 12, 3, 16, 7), air(HIGH, 12, 8, 16, 12), iron(13, 7), iron(15, 8),
@@ -3814,6 +3823,23 @@ case('ensayo_vuelve', function()
             bad = bad or why and (i .. ': ' .. why)
         end
         check('ensayo_vuelve', not bad, ('a %d FPS, %d veces: %s'):format(1 / dt + 0.5, n, bad or 'al sonar, todo como al tocarla, y sigue su camino'))
+    end slow = nil
+end)
+
+-- Con el AIRE dándose la vuelta (0.6.77): Aplastadores subiendo, bajando y a medio giro al tocarla, y el aire del revés durante el ensayo
+case('ensayo_polvo', function()
+    for _, dt in ipairs(FPS3) do slow = dt; local bad
+        for i = 0, 11 do
+            local level, es = scene(24, 14, { bell(20, 11, 3), { type = 'gravityzone', col = 5, row = 3, props = { kind = 'high', id = 1, corner = { col = 15, row = 13 } } }, crusher(9, 12, 'right', 8), crusher(12, 5, 'left', 8), crusher(7, 7, 'up', 8) },
+                withSwitches({ { 12, 6 } }), LINKS)
+            player(level, cx(20), 13 * T); step(level, es, 0.3); if i % 2 == 1 then fire(level) end; step(level, es, i * 0.12)
+            local b = find(es, 'echobell'); local before, sig = touch(level, es, b), level:signal(1)
+            step(level, es, 0.2 + i * 0.15); fire(level); if i % 3 == 0 then step(level, es, 0.4); fire(level) end; ringing(level, es, b)
+            local why = not before and 'no escuchó' or differ(before, print_(level, es, level.rooms[1])) or level:signal(1) ~= sig and 'el aire, del revés'
+            if not why then step(level, es, 5); for _, e in ipairs(es) do if e.takesCell and e.cc and e.state ~= 'rest' then why = 'a medias para siempre: ' .. where(e) end end end
+            bad = bad or why and (i .. ': ' .. why)
+        end
+        check('ensayo_polvo', not bad, ('a %d FPS, 12 momentos: %s'):format(1 / dt + 0.5, bad or 'al sonar, el aire y los Aplastadores como al tocarla'))
     end slow = nil
 end)
 
@@ -5523,10 +5549,23 @@ local LOCKS = {
 }
 
 -- El Gummy de cada sala: su fila, y el Activador que lo suelta
-local GR, BP = { 9, 9, 5, 4, 12, 9 }, { { 5, 12 }, { 5, 12 }, { 5, 10 }, { 5, 13 }, { 5, 7 }, { 5, 12 } }
+-- (en la 3, la 4 y la 6, una placa de un solo uso, encima de una tabla)
+local GR, BP, ONCE = { 9, 9, 5, 4, 12, 9 }, { { 5, 12 }, { 5, 12 }, { 6, 10 }, { 6, 13 }, { 5, 7 }, { 6, 12 } }, { [3] = true, [4] = true, [6] = true }
 local function gum(es, o, dy, i) return placed(es, 'trailgummy', o + 3, dy + GR[i]) end
 local function col(g, o) return g.x / T + 0.5 - o end
-local function release(level, es, o, dy, S, i, g) S.must(W(level, es, o + BP[i][1]), 'a B ' .. here(level, o)); U(level, es, true); S.must(step(level, es, 0.5, function() return g.state == 'walk' end), 'anda') end
+-- (listo para soltarlo: bajo el Activador, o en la tabla, a un paso de la placa)
+local function ready(level, es, o, dy, i, S)
+    if not ONCE[i] then S.must(W(level, es, o + BP[i][1]), 'a B ' .. here(level, o)); return end
+    local pa = level.players[1]; if pa.onGround and feetRow(pa) == dy + BP[i][2] then return end
+    W(level, es, o + 4.4); S.must(J(level, es, o + 4.4, dy + BP[i][2]), 'a la tabla ' .. here(level, o))
+end
+-- (lo suelta sin que nadie se mueva: el Activador o la placa)
+local function go(level, es, o, dy, i)
+    if ONCE[i] then placed(es, 'plate', o + BP[i][1], dy + BP[i][2]):press(level, true) else level:hitTile(o + BP[i][1], dy + BP[i][2], 'head') end
+end
+local function release(level, es, o, dy, S, i, g) ready(level, es, o, dy, i, S)
+    if ONCE[i] then stub.state.right = true; step(level, es, 1, function() return level:sourceOn(o + BP[i][1], dy + BP[i][2]) end); clearInput() else U(level, es, true) end
+    S.must(step(level, es, 0.5, function() return g.state == 'walk' end), 'anda') end
 local function passes(level, es, S, g, o, c, what) S.must(step(level, es, 20, function() return col(g, o) >= c or g.state ~= 'walk' end) and g.state == 'walk', what .. ' ' .. ('%s en %.1f'):format(g.state, col(g, o))) end
 local ASTRO = {
     function(level, es, o, dy, S, g) W(level, es, o + 5.5); S.must(J(level, es, o + 8, dy + 13), 'al escalón ' .. here(level, o)); S.must(W(level, es, o + 10), 'al bloque'); U(level, es); W(level, es, o + 5); release(level, es, o, dy, S, 1, g); W(level, es, o + 5.5); S.must(J(level, es, o + 8, dy + 13), 'al escalón 2 ' .. here(level, o)) end,
@@ -5534,9 +5573,9 @@ local ASTRO = {
         W(level, es, o + 9); U(level, es, true); release(level, es, o, dy, S, 2, g); W(level, es, o + 9)
         passes(level, es, S, g, o, 11.5, 'el primero'); U(level, es, true); passes(level, es, S, g, o, 24.3, 'el foso'); U(level, es, true)
     end,
-    function(level, es, o, dy, S, g, at) W(level, es, o + 5); beatTo(level, es, at or 6.9); release(level, es, o, dy, S, 3, g) end,
+    function(level, es, o, dy, S, g, at) ready(level, es, o, dy, 3, S); beatTo(level, es, at or 6.9); release(level, es, o, dy, S, 3, g) end,
     function(level, es, o, dy, S, g, at)
-        W(level, es, o + 5); beatTo(level, es, at or 7.2); release(level, es, o, dy, S, 4, g); W(level, es, o + 9); passes(level, es, S, g, o, 12, 'la rosa'); U(level, es, true)
+        ready(level, es, o, dy, 4, S); beatTo(level, es, at or 7.2); release(level, es, o, dy, S, 4, g); W(level, es, o + 9); passes(level, es, S, g, o, 12, 'la rosa'); U(level, es, true)
         S.must(step(level, es, 12, function() return g.dir < 0 or g.state ~= 'walk' end) and g.state == 'walk', 'da la vuelta'); U(level, es, true)
     end,
     function(level, es, o, dy, S, g, wait)
@@ -5546,7 +5585,7 @@ local ASTRO = {
         W(level, es, o + 20); rides(level, es)
     end,
     function(level, es, o, dy, S, g, at, flip)
-        local t = kk(es, o, dy, 16, 14); W(level, es, o + 13); S.must(push(level, es, t, 'right', o + 20), 'T bajo el hueco ' .. pos(t, o, dy)); W(level, es, o + 5); beatTo(level, es, at or 7.8); release(level, es, o, dy, S, 6, g); W(level, es, o + 9)
+        local t = kk(es, o, dy, 16, 14); W(level, es, o + 13); S.must(push(level, es, t, 'right', o + 20), 'T bajo el hueco ' .. pos(t, o, dy)); ready(level, es, o, dy, 6, S); beatTo(level, es, at or 7.8); release(level, es, o, dy, S, 6, g); W(level, es, o + 9)
         passes(level, es, S, g, o, flip or 13.5, 'el foso'); U(level, es, true)
     end,
 }
@@ -5569,6 +5608,7 @@ end
 local function acts(level, o, dy, rm)
     local t = {}
     for r = 1, rm.h do for c = 1, rm.w do local d = level:getDef(o + c, dy + r); if d.toggle and (d.name == 'switch_on' or d.name == 'switch_off') then t[#t + 1] = { c, r } end end end
+    for _, e in ipairs(level.liveEntities) do if e.def.name == 'plate' and e.col > o and e.col <= o + rm.w and e.props.mode == 'latch' then t[#t + 1] = { e.col - o, e.row - dy, plate = true } end end
     return t
 end
 -- (agachado: a saltitos, que es como se anda por un túnel de una casilla)
@@ -5587,7 +5627,7 @@ local function wild(level, es, o, dy, rm, A)
         if rnd() < 0.5 then J(level, es, c.cc + side * 1.6, c.cr) end
         stub.state[pa.x < c.x and 'right' or 'left'] = true; step(level, es, 0.1 + 0.4 * rnd(5)); clearInput()
     elseif k <= 34 and #cs > 0 then local c = cs[rnd(#cs)]; J(level, es, c.cc, c.cr - 1); if rnd() < 0.6 then PD(level, es) end
-    elseif k <= 62 and #A > 0 then local a = A[rnd(#A)]; W(level, es, o + a[1], rnd() < 0.5, 3); if math.abs(pa.x - cx(o + a[1])) < 24 then U(level, es, true) end
+    elseif k <= 62 and #A > 0 then local a = A[rnd(#A)]; if a.plate then J(level, es, o + a[1], dy + a[2]); return clearInput() end; W(level, es, o + a[1], rnd() < 0.5, 3); if math.abs(pa.x - cx(o + a[1])) < 24 then U(level, es, true) end
     elseif k <= 80 then W(level, es, o + 2 + rnd() * (rm.w - 3), rnd() < 0.5, 1.5)
     elseif k <= 92 then J(level, es, o + 2 + rnd() * (rm.w - 3), feetRow(pa) - rnd(0, 3), rnd() < 0.5)
     elseif k <= 95 then PD(level, es)
@@ -5743,6 +5783,36 @@ case('prueba_astronauta', function()
     end
 end)
 
+-- APORREAR lo que suelta al Gummy, sin pensar (revisión de la 0.6.77: con un Activador en la 3, un fallo salía gratis y siempre acababa por caer en el momento bueno).
+-- En las que van al compás, un mal momento cuesta el reinicio; en las demás no hay momento que valga
+case('aporrea_astronauta', function()
+    for _, i in ipairs({ 1, 2, 3, 4, 5, 6 }) do
+        local home, walks, hurt = 0, 0, 0
+        for t = 0, 7, 1 do
+            local level, es, o, dy = starLevel(AS, i, t); local g = gum(es, o, dy, i); local t0, was = level.beat.t, g.state
+            local n = 0; local function see() if g.state == 'walk' and was ~= 'walk' then n = n + 1 end; was = g.state; return g.state == 'home' end
+            while level.beat.t - t0 < 60 and g.state ~= 'home' do
+                if ONCE[i] then J(level, es, o + 4.4, dy + BP[i][2]); see(); stub.state.right = true; step(level, es, 0.5, see); clearInput(); W(level, es, o + 8); step(level, es, 0.5, see)
+                else W(level, es, o + BP[i][1]); U(level, es, true); step(level, es, 0.2, see) end
+            end
+            walks = math.max(walks, n); if g.state == 'home' then home = home + 1 end; if level.players[1].hp < 3 then hurt = hurt + 1 end
+        end
+        -- (la 3 no pide más que el momento: a la primera sale de suerte una de cada ocho)
+        check('aporrea_astronauta', home <= (i == 3 and 2 or 0) and hurt == 0 and (not ONCE[i] or walks == 1), ('sala %d: un minuto aporreando desde 8 momentos: se abre %d, sale %d veces como mucho, golpes %d'):format(i, home, walks, hurt))
+    end
+end)
+-- (lo que un cristal saca de dentro no acaba en el Aplastador que tiene debajo: bajando agachado encima de él por los pozos de la 5)
+case('pozo_esclusas', function()
+    for _, fps in ipairs({ 20, 60, 144 }) do slow = 1 / fps; local hurt = 0
+        for t = 0, 7.5, 0.5 do
+            local level, es, o, dy = starLevel(LK, 5, t); local u = kk(es, o, dy, 5, 4); W(level, es, o + 3.8); push(level, es, u, 'right', o + 8)
+            stub.state.right = true; step(level, es, 3, function() return level.players[1].x > cx(o + 8) - 6 end); clearInput(); stub.state.crouch = true; step(level, es, 14); clearInput()
+            if level.players[1].hp < 3 then hurt = hurt + 1 end
+        end
+        slow = nil; check('pozo_esclusas', hurt == 0, ('a %d FPS: agachado encima del que baja, pierden vida %d de 16'):format(fps, hurt))
+    end
+end)
+
 -- LOS MOMENTOS: cuánto dura el bueno, de los 8 s que da la vuelta el compás; y sin la idea, ninguno
 local function hit(level, o, dy, c, r) level:hitTile(o + c, dy + r, 'head') end
 -- (suelta el Gummy en el instante t, sin jugador; `flips` = { {cuando pasa de esta columna, [-1 = de vuelta], col, fila del Activador}, … })
@@ -5750,7 +5820,7 @@ local function trial(i, t, flips, pops)
     local level, es, o, dy = starLevel(AS, i, 0); local g = gum(es, o, dy, i)
     for _, p in ipairs(pops or {}) do placed(es, 'popblock', o + p, dy + 10):onHeadBump(level.players[1], level) end
     if pops then step(level, es, 1) end
-    level.beat.t = t; level:updateSwitchBlocks(true); hit(level, o, dy, BP[i][1], BP[i][2]); local k = 1
+    level.beat.t = t; level:updateSwitchBlocks(true); go(level, es, o, dy, i); local k = 1
     step(level, es, 40, function()
         local f = flips and flips[k]
         if f and g.state == 'walk' and (f[2] < 0 and g.dir < 0 and col(g, o) < f[1] or f[2] > 0 and col(g, o) > f[1]) then hit(level, o, dy, f[3], f[4]); k = k + 1 end
@@ -5790,7 +5860,7 @@ case('solo_astronauta', function()
             local level, es, o, dy = starLevel(AS, 6); local g, k = gum(es, o, dy, 6), kk(es, o, dy, 16, 14)
             if q[2] then W(level, es, o + 13); push(level, es, k, 'right', o + q[2]) end
             for _ = 1, q[3] or 0 do hit(level, o, dy, 9, 12); step(level, es, 3) end
-            beatTo(level, es, t); hit(level, o, dy, 5, 12); local done = false
+            beatTo(level, es, t); go(level, es, o, dy, 6); local done = false
             step(level, es, 40, function() if q[4] and not done and g.state == 'walk' and col(g, o) > q[4] then done = true; hit(level, o, dy, 9, 12) end; return g.state == 'home' or g.state == 'boom' end)
             if g.state == 'home' then home = home + 1 end
         end

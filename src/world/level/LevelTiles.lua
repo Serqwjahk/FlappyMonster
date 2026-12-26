@@ -206,13 +206,15 @@ end
 -- (arriba gana los empates: queda de pie encima). Igual en un jugador, el servidor y el cliente online (al recibir el
 -- cambio de tile: OnlineAdventureNet), así la predicción no se separa.
 local PUSH_PAD = 0.5                       -- px de holgura al sacarlo (que no quede rozando la cara)
-local function boxFree(level, x, y, w, h)
+-- (`me` = a quien se saca. Tampoco vale un sitio con un CUERPO sólido: agachado encima de un Aplastador, dentro de un Bloque Beep que se enciende, lo más corto era
+--  hacia abajo, dentro de él, y contaba como aplastado — 0.6.77 —)
+local function boxFree(level, x, y, w, h, me)
     local xs = { x + 1, x + w / 2, x + w - 1 }
     local ys = { y + 1, y + h / 2, y + h - 1 }
     for _, px in ipairs(xs) do
         for _, py in ipairs(ys) do
             local d = level:getDefAt(px, py)
-            if d.collision == 'solid' then return false end
+            if d.collision == 'solid' or level:bodyAt(px, py, me) then return false end
         end
     end
     return y + h <= level.tileH * TILE_PX and y >= -TILE_PX and x >= 0 and x + w <= level.tileW * TILE_PX
@@ -235,7 +237,7 @@ local function pushOut(self, o, b, x0, y0)
         elseif mv[1] < 0 then dx = x0 - (b.x + b.w) - PUSH_PAD
         else dx = x0 + T - b.x + PUSH_PAD end
         local cost = (math.abs(dx) + math.abs(dy)) * mv[3]
-        if (not best or cost < best) and boxFree(self, b.x + dx, b.y + dy, b.w, b.h) then best, bdx, bdy = cost, dx, dy end
+        if (not best or cost < best) and boxFree(self, b.x + dx, b.y + dy, b.w, b.h, o) then best, bdx, bdy = cost, dx, dy end
     end
     if not best then bdx, bdy = 0, y0 - (b.y + b.h) - PUSH_PAD end      -- (sin sitio: arriba, encima del bloque)
     o.x, o.y = o.x + bdx, o.y + bdy

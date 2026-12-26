@@ -359,11 +359,13 @@ function CellBlock:stepPull(dt, level)
         if can < want - 0.001 then
             self.pressing, self.goT = true, 0
             -- (lo han apagado, o ahora manda uno del lado contrario: vuelve a su casilla, y desde allí se verá. Uno que lo espera a la vuelta de la
-            --  casilla en la que no puede entrar no cuenta mientras el suyo siga tirando: desde la de antes no lo ve, e iría y vendría.
+            --  casilla en la que no puede entrar no cuenta mientras el suyo — o el polvo — siga tirando: desde la de antes no lo ve, e iría y vendría.
+            --  Con el polvo, cuenta el de la casilla de la que sale: en la de llegada puede no haberlo)
             local m, h = self:magnetNow(level), self.holder
             local function ahead(q) return q and -q.dx == self.gx and -q.dy == self.gy end
-            --  Con el polvo, cuenta el de la casilla de la que sale: en la de llegada puede no haberlo)
-            local on = ahead(m) or not m and not h and self:dustAt(level, self.cc, self.cr - self.gy) == self.gy or m and not (m.dx == self.gx and m.dy == self.gy) and ahead(h) and self:seenBy(level, h)
+            local against = m and m.dx == self.gx and m.dy == self.gy                  -- (uno del lado contrario)
+            local same = h and ahead(h) and self:seenBy(level, h) or not h and self:dustAt(level, self.cc, self.cr - self.gy) == self.gy
+            local on = ahead(m) or same and not against and (m ~= nil or not h)
             if not on and self:cellFree(level, self.cc - self.gx, self.cr - self.gy, nil, nil, true) then
                 self.gx, self.gy = -self.gx, -self.gy
                 self.cc, self.cr = self.cc + self.gx, self.cr + self.gy

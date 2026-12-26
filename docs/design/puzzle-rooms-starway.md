@@ -200,6 +200,7 @@ pink crystals while they are there. From that height, `A` breaks the wall.
 15 ##################################
 ```
 **Room 3, on the beat.** Pink, cyan and pink, seven tiles each: the Gummy walks nearly nine per phrase. If it leaves just before the pink ones light up, there is always floor under its feet.
+*(Built with a one-use plate `P` on a plank instead of `B`, here and in rooms 4 and 6: the review saw that hitting `B` without stopping always ended up right. A miss now costs the reset.)*
 ```
  1 ###################################
  2 #.................................#
