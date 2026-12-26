@@ -20,6 +20,7 @@
 --   los de la Costa: muelle_1..4, directo_muelle, peso_muelle (los atajos), orilla_muelle, agachado_muelle, seguido_muelle; rumbo_1..4, directo_rumbo, seguido_rumbo, lento_costa
 --   lo de la Jungla: golpea (el Aplastador lanzado golpea Activadores), lanzador, reja; ruinas_1..4, directo_ruinas, seguido_ruinas;
 --   safari_1..4, directo_safari, alreves_safari (la 3, empezando por el final), seguido_safari, lento_jungla
+--   los IMANES (Costa Helada): iman_llama, iman_sujeta, iman_sigue, iman_tope, iman_monta, iman_linea, iman_dos, iman_lanza, iman_reinicia, iman_tarde, iman_estorbo (al azar; SEED=n)
 --   los GEMELOS (Montañas): gemelo_mueve, gemelo_solo, gemelo_espera, gemelo_viudo, gemelo_encima, gemelo_lanza, gemelo_reinicia;
 --   glaciar_1..5, directo_glaciar, seguido_glaciar, lento_glaciar, unica_glaciar (sin cambiar la distancia no se abre), grieta_glaciar, atajo_glaciar;
 --   expedicion_1..5, directo_expedicion, prisa_expedicion (la 4, sin las flechas), seguido_expedicion, lento_expedicion; cabina_vieja, vida_teleferico (la salida secreta de 5-2)
@@ -3152,6 +3153,214 @@ case('gemelo_reinicia', function()
     put(level, es, 6, 13); put(level, es, 4, 13); step(level, es, 3)
     check('gemelo_reinicia', gone and back and again and not b.alive, ('rota la pareja=%s; vuelven los dos=%s, siguen siendo hermanos=%s, y la placa vuelve a valer=%s')
         :format(tostring(gone), tostring(back), tostring(again), tostring(not b.alive)))
+end)
+
+-- ── LOS IMANES (docs/design/puzzle-rooms-frozen-coast.md): encendido, llama a todo Aplastador de su línea hasta el primer muro, y lo sujeta ──────
+local function magnet(col, row, dir, on, id) return { type = 'magnet', col = col, row = row, props = { dir = dir, on = on ~= false, id = id or 9 } } end
+local function iron(col, row, dir, id) return crusher(col, row, dir or 'right', id or 8) end
+local function sits(e, c, r) return e.alive and e.state == 'rest' and e.cc == c and e.cr == r and centred(e) end
+
+case('iman_llama', function()
+    for _, dt in ipairs({ 1 / 60, 1 / 20, 1 / 144 }) do
+        for _, d in ipairs({ { 'right', 3, 8, 15, 8, 4, 8 }, { 'left', 15, 8, 3, 8, 14, 8 }, { 'down', 9, 2, 9, 12, 9, 3 }, { 'up', 9, 12, 9, 3, 9, 11 } }) do
+            local level, es = room(20, 14, { magnet(d[2], d[3], d[1]), iron(d[4], d[5]), iron(17, 5) })
+            step(level, es, 0.4, nil, dt); local wait = sits(es[2], d[4], d[5])
+            step(level, es, 4, nil, dt)
+            check('iman_llama', wait and sits(es[2], d[6], d[7]) and sits(es[3], 17, 5) and played.magnetClank == 1,
+                ('a %d FPS, con la boca a %s: avisa=%s, llega a %s; el de fuera de su línea, quieto=%s'):format(1 / dt + 0.5, d[1], tostring(wait), where(es[2]), tostring(sits(es[3], 17, 5))))
+            played = {}
+        end
+    end
+end)
+
+case('iman_sujeta', function()
+    local level, es = room(20, 14, { magnet(3, 8, 'right', true, 1), iron(4, 8) }, withSwitches({ { 5, 9 }, { 6, 9 }, { 7, 9 }, { 4, 11 } }), LINKS)
+    local k = es[2]
+    step(level, es, 1); player(level, cx(4), 7 * T); step(level, es, 0.2); pound(level, es)
+    local held = sits(k, 4, 8) and played.crusherStuck == 1
+    player(level, cx(4), 10 * T); level.players[1], level.players[2] = level.players[2], nil; step(level, es, 0.2); headbutt(level, es); step(level, es, 0.4)
+    held = held and sits(k, 4, 8) and played.crusherStuck == 2
+    fire(level); step(level, es, 1); local stays = sits(k, 4, 8)                       -- (apagado: se queda flotando)
+    headbutt(level, es); step(level, es, 0.4); local free = sits(k, 4, 7)
+    check('iman_sujeta', held and stays and free, ('sujeto no se mueve=%s; apagado se queda=%s y vuelve a ser tuyo=%s %s'):format(tostring(held), tostring(stays), tostring(free), where(k)))
+end)
+
+-- Una vez en marcha, llega aunque se apague; apagado durante el aviso, no sale. Encender y apagar a lo loco no lo deja fuera de su casilla
+case('iman_sigue', function()
+    for _, dt in ipairs(FPS) do
+        local level, es = room(30, 12, { magnet(3, 8, 'right', false, 1), iron(26, 8) }, withSwitches({}), LINKS)
+        step(level, es, 0.2, nil, dt); fire(level); step(level, es, 0.3, nil, dt); fire(level); step(level, es, 2, nil, dt)
+        local still = sits(es[2], 26, 8)
+        fire(level); step(level, es, 1.5, nil, dt); local going = es[2].state == 'pulled'
+        fire(level); step(level, es, 5, nil, dt)
+        check('iman_sigue', still and going and sits(es[2], 4, 8), ('a %d FPS: apagado antes de salir, quieto=%s; apagado de camino, llega a %s'):format(1 / dt + 0.5, tostring(still), where(es[2])))
+        love.math.setRandomSeed(7)
+        local l2, e2 = room(30, 12, { magnet(3, 8, 'right', false, 1), magnet(28, 8, 'left', true, 1), iron(12, 8), iron(18, 8) }, withSwitches({}), LINKS)
+        local bad
+        for _ = 1, 60 do
+            fire(l2); step(l2, e2, love.math.random() * 1.2, nil, dt)
+            for i = 3, 4 do if e2[i].state == 'rest' and not centred(e2[i]) then bad = where(e2[i]) end end
+        end
+        step(l2, e2, 6, nil, dt)
+        local a, b = e2[3], e2[4]
+        check('iman_sigue', not bad and ((sits(a, 4, 8) and sits(b, 5, 8)) or (sits(a, 26, 8) and sits(b, 27, 8))), ('a %d FPS, sesenta cambios a lo loco: juntos en una punta, %s %s %s'):format(1 / dt + 0.5, where(a), where(b), tostring(bad or '')))
+    end
+end)
+
+case('iman_tope', function()
+    for _, dt in ipairs(FPS) do slow = dt
+        local level, es = room(24, 9, { magnet(3, 8, 'right'), iron(20, 8) }); local pa = player(level, cx(10), 8 * T)
+        step(level, es, 6); local k = es[2]
+        local before = sits(k, 11, 8) and pa.hp == 3 and math.abs(pa.x - cx(10)) < 2
+        pa.x = cx(16); step(level, es, 4)
+        check('iman_tope', before and sits(k, 4, 8) and pa.hp == 3, ('a %d FPS, ante el jugador se para sin tocarlo=%s; al irse, sigue: %s'):format(1 / dt + 0.5, tostring(before), where(k)))
+        local l2, e2 = room(24, 9, { magnet(3, 8, 'right', false, 1), iron(20, 8), { type = 'trailgummy', col = 10, row = 8, props = { dir = 'left', id = 2 } } }, withSwitches({}), LINKS)
+        step(l2, e2, 0.5); fire(l2); step(l2, e2, 5); local g = find(e2, 'trailgummy')
+        check('iman_tope', sits(e2[2], 11, 8) and g.state ~= 'boom', ('a %d FPS, ante el Gummy también: %s, él %s'):format(1 / dt + 0.5, where(e2[2]), at(g)))
+    end slow = nil
+end)
+
+case('iman_monta', function()
+    for _, dt in ipairs({ 1 / 60, 1 / 20, 1 / 144 }) do slow = dt
+        local level, es = room(30, 12, { magnet(28, 8, 'left', false, 1), iron(5, 8) }, withSwitches({}), LINKS); local k = es[2]
+        local pa = player(level, cx(5) + 10, 7 * T); step(level, es, 0.3); fire(level)
+        step(level, es, 7)
+        local ride = sits(k, 27, 8) and math.abs(pa.x - cx(27) - 10) < 3 and pa.onGround and pa.standBody == k
+        local l2, e2 = room(30, 12, { magnet(28, 8, 'left', false, 1), iron(5, 8) }, withSwitches({ { 15, 7 }, { 15, 6 }, { 15, 5 }, { 15, 4 } }), LINKS)
+        local p2 = player(l2, cx(5), 7 * T); step(l2, e2, 0.3); fire(l2); step(l2, e2, 7)
+        check('iman_monta', ride and sits(e2[2], 27, 8) and p2.x < 14 * T and p2.hp == 3, ('a %d FPS: se lleva a quien va encima=%s (%.1f px); una roca colgante lo tira sin daño (columna %.1f)'):format(1 / dt + 0.5, tostring(ride), pa.x - cx(27), p2.x / T + 1))
+        -- (hacia arriba, con alguien encima, no sube: nunca lo aplasta contra el techo)
+        local l3, e3 = room(20, 12, { magnet(9, 2, 'down', false, 1), iron(9, 9) }, withSwitches({}), LINKS)
+        local p3 = player(l3, cx(9), 8 * T); step(l3, e3, 0.3); fire(l3); step(l3, e3, 3); local stay = sits(e3[2], 9, 9) and p3.hp == 3
+        p3.x = cx(14); step(l3, e3, 4)
+        check('iman_monta', stay and sits(e3[2], 9, 3), ('a %d FPS, hacia arriba espera a que se baje: %s'):format(1 / dt + 0.5, where(e3[2])))
+    end slow = nil
+end)
+
+case('iman_linea', function()
+    local function try(name, ents, blocks, c, r, want)
+        local list = { magnet(3, 8, 'right'), iron(16, 8) }
+        for _, e in ipairs(ents) do list[#list + 1] = e end
+        local level, es = room(24, 12, list, blocks); step(level, es, 5)
+        check('iman_linea', sits(es[2], c, r) == want, ('%s: %s'):format(name, where(es[2])))
+        return es
+    end
+    try('un muro en medio lo tapa', {}, { { 9, 8 } }, 16, 8, true)
+    try('una puerta cerrada, también', { { type = 'door', col = 9, row = 9, props = { height = 3, id = 3 } } }, nil, 16, 8, true)
+    try('una reja no', { grate(9, 9, 3) }, nil, 4, 8, true)
+    try('una plataforma no', {}, { { 9, 8, TILE_ONEWAY or 11 } }, 4, 8, true)
+    local es = try('otro Aplastador no: van los dos, en fila', { iron(10, 8) }, nil, 5, 8, true)
+    check('iman_linea', sits(es[3], 4, 8), 'y el de delante, junto al imán: ' .. where(es[3]))
+    local e2 = try('un Bloque esquina sí lo tapa, y él no es de hierro', { corner(9, 8, 'up-left') }, nil, 16, 8, true)
+    check('iman_linea', sits(e2[3], 9, 8), 'el Bloque esquina no se mueve: ' .. where(e2[3]))
+    -- (una pared rota deja pasar la llamada)
+    local level, e3 = room(24, 12, { magnet(3, 8, 'right'), iron(16, 8) }, { { 9, 8 } }); step(level, e3, 2); level:setTileRaw(9, 8, 0); step(level, e3, 5)
+    check('iman_linea', sits(e3[2], 4, 8), 'sin el muro, viene: ' .. where(e3[2]))
+end)
+
+-- Dos imanes: el que lo tiene se lo queda; si no lo tiene ninguno, el más cercano. Da igual el orden de la lista
+case('iman_dos', function()
+    for _, turn in ipairs({ false, true }) do
+        local function pair(a, b) if turn then return { b, a, iron(10, 8) } end return { a, b, iron(10, 8) } end
+        local level, es = room(24, 12, pair(magnet(4, 8, 'right', true, 1), magnet(20, 8, 'left', true, 2)), withSwitches({}), LINKS)
+        step(level, es, 4); local near = sits(es[3], 5, 8)
+        fire(level, 1); step(level, es, 4); local pass = sits(es[3], 19, 8)              -- (apagas el que lo tiene: se va con el otro)
+        fire(level, 1); step(level, es, 3); local keeps = sits(es[3], 19, 8)             -- (vuelves a encender el primero: ni caso)
+        check('iman_dos', near and pass and keeps, ('%s: el más cercano=%s; suelto, el otro=%s; el que lo tiene se lo queda=%s'):format(turn and 'en el otro orden' or 'en un orden', tostring(near), tostring(pass), tostring(keeps)))
+        -- (en cruz: el de la línea que lo ve más cerca)
+        local l2, e2 = room(24, 14, pair(magnet(3, 8, 'right'), magnet(10, 12, 'up'))); step(l2, e2, 4)
+        check('iman_dos', sits(e2[3], 10, 11), 'en cruz, el más cercano: ' .. where(e2[3]))
+        -- (dos de la misma palanca, contrarios: va y viene)
+        local l3, e3 = room(24, 12, pair(magnet(4, 8, 'right', true, 1), magnet(20, 8, 'left', false, 1)), withSwitches({}), LINKS); local seen = {}
+        for i = 1, 4 do step(l3, e3, 4); seen[i] = e3[3].cc; fire(l3) end
+        check('iman_dos', table.concat(seen, ' ') == '5 19 5 19', 'una palanca con dos: ' .. table.concat(seen, ' '))
+    end
+    -- (un gemelo sujeto: el otro se mueve solo; y uno al que se llevan no arrastra a su hermano)
+    local level, es = room(30, 14, { twin(8, 8), twin(22, 6), magnet(24, 6, 'left') }, { { 5, 9 }, { 6, 9 }, { 7, 9 }, { 9, 9 }, { 10, 9 } })
+    step(level, es, 3); local alone = sits(es[2], 23, 6) and sits(es[1], 8, 8)
+    shoved(level, es, 7, 'right')
+    check('iman_dos', alone and sits(es[1], 9, 8) and sits(es[2], 23, 6), ('gemelos: llevarse a uno no mueve al otro=%s; sujeto, el tuyo va solo: %s'):format(tostring(alone), cells(es[1], es[2])))
+end)
+
+case('iman_lanza', function()
+    for _, dt in ipairs(FPS) do
+        local level, es = room(24, 12, { magnet(3, 8, 'right'), iron(4, 8, 'right', 1) }, withSwitches({ { 18, 8 } }), LINKS)
+        step(level, es, 1, nil, dt); fire(level); step(level, es, 1.6, nil, dt); local far = es[2].cc == 17
+        step(level, es, 4, nil, dt); local back = sits(es[2], 4, 8)
+        -- (lanzado justo cuando el imán se lo iba a llevar: sale siempre)
+        local lost = 0
+        for i = 0, 12 do
+            local l2, e2 = room(24, 12, { magnet(3, 8, 'right'), iron(10, 8, 'right', 1) }, withSwitches({ { 18, 8 } }), LINKS)
+            step(l2, e2, 0.3 + i / 60, nil, dt); local was = e2[2].state; fire(l2); step(l2, e2, 0.1, nil, dt)
+            if was == 'rest' and e2[2].state ~= 'angry' then lost = lost + 1 end
+        end
+        check('iman_lanza', far and back and lost == 0, ('a %d FPS: lanzado, se va=%s y el imán lo vuelve a llamar=%s; lanzamientos perdidos durante el aviso: %d'):format(1 / dt + 0.5, tostring(far), tostring(back), lost))
+    end
+end)
+
+case('iman_reinicia', function()
+    local rooms = { { id = 1, col = 1, row = 1, w = 30, h = 12, entry = { 20, 11 } } }
+    local bad
+    for i = 0, 11 do
+        local level, es = room(30, 12, { magnet(3, 8, 'right', false, 1), iron(26, 8), magnet(28, 5, 'left', true, 1), iron(10, 5) }, withSwitches({}), LINKS, rooms)
+        put(level, es, 20, 11); fire(level); step(level, es, 0.2 + i * 0.35)
+        Rooms.reset(level, level.rooms[1], es, level.players); step(level, es, 0.05)
+        local a, b = placed(es, 'crusher', 26, 8), placed(es, 'crusher', 10, 5)
+        local back = sits(a, 26, 8) and sits(b, 10, 5) and not placed(es, 'magnet', 3, 8):pulls(level)
+        step(level, es, 6); fire(level); step(level, es, 6)
+        if not (back and sits(a, 4, 8) and sits(b, 27, 5)) then bad = ('a los %.2f s: %s %s'):format(0.2 + i * 0.35, where(a), where(b)) end
+    end
+    check('iman_reinicia', not bad, 'a medias de todo, vuelven a su sitio y la palanca vale igual: ' .. tostring(bad or 'doce de doce'))
+end)
+
+-- Se le pone delante A MITAD de una casilla: espera sin tocarlo; si en ese rato lo apagas, al apartarte acaba esa casilla y se queda ahí
+case('iman_tarde', function()
+    for _, dt in ipairs(FPS) do slow = dt
+        local n, bad = 0, nil
+        for i = 0, 15 do for _, off in ipairs({ true, false }) do
+            local level, es = room(24, 9, { magnet(3, 8, 'right', true, 1), iron(20, 8) }, withSwitches({}), LINKS); local k = es[2]
+            step(level, es, 2.2 + i * 0.02); local pa = player(level, k.x - T / 2 - 22, 8 * T); local x0 = pa.x
+            step(level, es, 1); local wait = pa.hp == 3 and math.abs(pa.x - x0) < 1 and k.x - T / 2 >= pa:getOuterBounds().x + pa:getOuterBounds().w - 0.01
+            if off then fire(level) end
+            local c = k.cc; pa.x = cx(22); step(level, es, 5); n = n + 1
+            if not (wait and (off and sits(k, c, 8) or not off and sits(k, 4, 8))) then bad = ('%d %s: %s'):format(i, tostring(off), where(k)) end
+        end end
+        check('iman_tarde', not bad, ('a %d FPS, %d veces: %s'):format(1 / dt + 0.5, n, tostring(bad or 'espera; apagado, se queda en esa casilla; encendido, sigue')))
+    end slow = nil
+end)
+
+-- Un jugador que hace de todo delante, encima y debajo de los que van y vienen: nunca dentro de uno, ni herido, ni al otro lado de una pared
+case('iman_estorbo', function()
+    for k, dt in ipairs({ 1 / 60, 1 / 20, 1 / 144 }) do slow = dt
+        love.math.setRandomSeed((tonumber(os.getenv('SEED')) or 40) + k)
+        -- (los imanes, dentro de las paredes, como en los niveles)
+        local blocks = withSwitches({ { 12, 9 }, { 13, 9 }, { 20, 6 }, { 21, 6 }, { 8, 6 }, { 1, 11, 0 }, { 30, 11, 0 }, { 1, 8, 0 }, { 30, 8, 0 }, { 16, 1, 0 } })
+        local level, es = room(30, 12, { magnet(1, 11, 'right', true, 1), magnet(30, 11, 'left', false, 1), magnet(16, 1, 'down', false, 1), magnet(1, 8, 'right', false, 1), magnet(30, 8, 'left', true, 1),
+            iron(12, 11), iron(16, 7), iron(22, 8), iron(24, 11) }, blocks, LINKS)
+        local pa, deep, when = player(level, cx(6), 11 * T), 0, ''
+        local t, nextKey, nextFire = 0, 0, 0
+        local secs = 90
+        step(level, es, secs, function()
+            t = t + dt; stub.state.jump_pressed, stub.state.crouch_pressed = false, false
+            if t > nextFire then nextFire = t + 0.4 + love.math.random() * 3; fire(level) end
+            if t > nextKey then
+                nextKey = t + 0.1 + love.math.random() * 0.5
+                local way = love.math.random(4)
+                stub.state.left, stub.state.right, stub.state.run = way == 1, way == 2, love.math.random() < 0.4
+                stub.state.jump = love.math.random() < 0.6; stub.state.jump_pressed = stub.state.jump
+                stub.state.crouch_pressed = love.math.random() < 0.15; stub.state.crouch = stub.state.crouch_pressed
+            end
+            local q = pa:getOuterBounds()
+            for i = 6, 9 do
+                local e = es[i]; local b = e:getOuterBounds()
+                local ox, oy = math.min(q.x + q.w, b.x + b.w) - math.max(q.x, b.x), math.min(q.y + q.h, b.y + b.h) - math.max(q.y, b.y)
+                local d = math.min(ox, oy); if d > deep then deep, when = d, ('t %.2f %s'):format(t, where(e)) end
+            end
+            if pa.hp < 3 then when = ('herido a los %.2f s, él en %.0f,%.0f (%.1f, %.1f)'):format(t, pa.x, pa.y, pa.x / T + 1, pa.y / T + 1); for i = 6, 9 do when = when .. ' ' .. where(es[i]) .. (' %.0f,%.0f'):format(es[i].x, es[i].y) end end
+            return pa.hp < 3 or pa.dying
+        end); clearInput()
+        check('iman_estorbo', pa.hp == 3 and deep < 26 and pa.x > T and pa.x < 29 * T and pa.y > T and pa.y < 11 * T, ('a %d FPS, %d s de todo: vida %d, metido como mucho %.0f px (%s)'):format(1 / dt + 0.5, secs, pa.hp, deep, when))
+    end slow = nil
 end)
 
 -- ── Los dos niveles de las Montañas: LOS GEMELOS EN SALAS (docs/design/puzzle-rooms-mountains.md) ───────────────────────────────────────────

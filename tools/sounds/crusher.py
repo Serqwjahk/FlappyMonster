@@ -9,6 +9,10 @@
 #   crusherBoom  (mechanics/crusher_boom.wav, 0,8 s) rompe el muro agrietado y explota: estallido grave y trozos que caen
 #   launcherFire (mechanics/launcher_fire.wav, 0,5 s) el Bloque lanzador dispara: golpe de piedra, muelle que se estira y soplido hacia arriba
 #   cornerTurn   (mechanics/corner_turn.wav, 0,3 s) gira dentro de un Bloque esquina: chapa que encaja y raíl que canta
+#   magnetOn     (mechanics/magnet_on.wav, 0,4 s) un imán se enciende: palanca que encaja y zumbido que sube
+#   magnetOff    (mechanics/magnet_off.wav, 0,35 s) se apaga: el zumbido se cae y un clac apagado
+#   magnetClank  (mechanics/magnet_clank.wav, 0,6 s) el Aplastador llega al imán: hierro contra hierro
+#   magnetLoop   (mechanics/magnet_loop.wav, 1,0 s) BUCLE: zumba mientras llama a alguien (parciales de 1 Hz en 1 Hz: da la vuelta sin costura)
 #   roomReset    (mechanics/room_reset.wav, 1,0 s) la sala se reinicia: bloques que se cierran, golpe y se abren
 #   python3 tools/sounds/crusher.py [--apply]     (sin --apply: solo a FlappyMonster_pruebas/aplastador/sonidos/)
 # Se comprueban con números: NO se han escuchado.
@@ -87,6 +91,44 @@ def corner_turn():
     return fades(mix(clank, body, ring, at(scrape, 0.03), np.zeros(n_(0.3))), 0.001, 0.04)
 
 
+def buzz(f):
+    """Zumbido de bobina: el tono y sus parciales, con el temblor de la corriente"""
+    ph = 2 * np.pi * np.cumsum(f) / 22050
+    return sum(g * np.sin(k * ph) for k, g in ((1, 0.5), (2, 1.0), (3, 0.55), (4, 0.5), (6, 0.3), (8, 0.2)))
+
+
+def magnet_on():
+    d = 0.4
+    t = t_(d)
+    clack = band(noise(0.05), 1200, 5000) * env(n_(0.05), 0.0005, 0.012) * 2.2
+    rise = buzz(np.geomspace(70, 165, len(t))) * np.clip(t / 0.04, 0, 1) * (0.5 + 0.5 * t / d)
+    ping = np.sin(2 * np.pi * 1320 * t) * env(len(t), 0.002, 0.08) * 0.5
+    return fades(mix(clack, rise * 0.7, at(ping, 0.24)[:len(t)]), 0.001, 0.07)
+
+
+def magnet_off():
+    d = 0.35
+    t = t_(d)
+    fall = buzz(np.geomspace(150, 45, len(t))) * np.exp(-t / 0.12)
+    clack = band(noise(0.05), 700, 2600) * env(n_(0.05), 0.0005, 0.014) * 1.6
+    return fades(mix(fall * 0.8, at(clack, 0.1), np.zeros(n_(d))), 0.002, 0.05)
+
+
+def magnet_clank():
+    t = t_(0.55)
+    ring = sum(g * np.sin(2 * np.pi * f * t) * np.exp(-t / d) for f, g, d in ((523, 1.0, 0.11), (1187, 0.8, 0.13), (1870, 0.55, 0.09), (2741, 0.35, 0.06)))
+    hit = band(noise(0.06), 600, 5000) * env(n_(0.06), 0.0005, 0.012) * 2.4
+    body = sweep(210, 90, 0.18) * env(n_(0.18), 0.001, 0.05) * 1.2
+    again = band(noise(0.04), 900, 4000) * env(n_(0.04), 0.0005, 0.01) * 0.8                            # (rebota una vez)
+    return fades(mix(ring * 0.8, hit, body, at(again, 0.09), np.zeros(n_(0.6))), 0.001, 0.08)
+
+
+def magnet_loop():
+    t = np.arange(22050) / 22050
+    hum = sum(g * np.sin(2 * np.pi * f * t + p) for f, g, p in ((120, 0.7, 0), (240, 1.0, 0.7), (360, 0.5, 1.9), (480, 0.45, 0.3), (720, 0.25, 2.2), (960, 0.15, 1.1)))
+    return hum * (0.75 + 0.25 * np.sin(2 * np.pi * 9 * t))
+
+
 def room_reset():
     parts = [np.zeros(n_(1.0))]
     for i in range(6):                                                    # (se cierran, cada vez más agudo)
@@ -99,10 +141,12 @@ def room_reset():
 
 def main():
     for name, fn in (('crusher_push', push), ('crusher_stuck', stuck), ('twin_stuck', twin_stuck), ('crusher_angry', angry), ('crusher_slam', slam), ('crusher_boom', boom),
-                     ('launcher_fire', launcher_fire), ('corner_turn', corner_turn), ('room_reset', room_reset)):
+                     ('launcher_fire', launcher_fire), ('corner_turn', corner_turn), ('room_reset', room_reset),
+                     ('magnet_on', magnet_on), ('magnet_off', magnet_off), ('magnet_clank', magnet_clank), ('magnet_loop', magnet_loop)):
         x = fn()
-        save(os.path.join(PRUEBAS, name + '.wav'), x.copy())
-        if '--apply' in sys.argv: save(os.path.join(ROOT, 'assets/sounds/mechanics', name + '.wav'), x.copy())
+        loop = name.endswith('_loop')
+        save(os.path.join(PRUEBAS, name + '.wav'), x.copy(), loop=loop)
+        if '--apply' in sys.argv: save(os.path.join(ROOT, 'assets/sounds/mechanics', name + '.wav'), x.copy(), loop=loop)
 
 
 if __name__ == '__main__': main()

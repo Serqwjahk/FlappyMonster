@@ -33,9 +33,9 @@ and this one share goes to `puzles_lib.Drawn`.
 
 **Produces:** `Magnet:pulls(level)` → is it on; `CellBlock:seenBy(level, m)` → distance in tiles or nil; `CellBlock:magnetNow(level)` → the one that has it; `CellBlock.magnetic`.
 
-- [ ] Failing tests in `puzzle_rules`: `iman_llama` (four ways, 60 and 20 FPS), `iman_sujeta`, `iman_sigue` (Review Focus 2), `iman_tope` (stops before a player and a Gummy), `iman_monta` (rides),
-      `iman_linea` (wall, door, grate, another Crusher in between), `iman_dos` (Review Focus 3), `iman_lanza`, `iman_palanca`, `iman_reinicia`, `iman_estorbo` (Review Focus 1, at random).
-- [ ] Code, editor, art, sound → OK, and every case of every level already built → OK. Commit.
+- [x] Failing tests in `puzzle_rules`: `iman_llama` (four ways, 60 and 20 FPS), `iman_sujeta`, `iman_sigue` (Review Focus 2), `iman_tope` (stops before a player and a Gummy), `iman_monta` (rides),
+      `iman_linea` (wall, door, grate, another Crusher in between), `iman_dos` (Review Focus 3), `iman_lanza`, `iman_palanca`, `iman_reinicia`, `iman_tarde` (somebody steps in halfway through a tile), `iman_estorbo` (Review Focus 1, at random).
+- [x] Code, editor, art, sound → OK, and every case of every level already built → OK. Commit.
 
 ### Task 2: "El Astillero Helado" (`astillero_helado`; widths 24, 28, 24, 24, 35)
 

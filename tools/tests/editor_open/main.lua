@@ -663,6 +663,7 @@ function roomsCase()
             gummy = { 'warn', 'Gummy del camino (30,11) fuera de toda sala: no se podrá reiniciar' },
             pareja1 = { 'warn', 'La sala #1 tiene 1 Aplastador de la pareja 1: los gemelos son dos' },
             pareja3 = { 'warn', 'La sala #1 tiene 3 Aplastadores de la pareja 2: los gemelos son dos' },
+            suelto = { 'warn', 'Aplastador #1 (8,8): no tiene ningún Activador ON/OFF conectado (herramienta Conectar, K)' },
             sinmadriguera = { 'warn', 'La sala #1 tiene un Gummy del camino y ninguna madriguera final' },
         }
         local function linkTo(k, typ, c, r)
@@ -692,6 +693,9 @@ function roomsCase()
             { 'conexion_placa', 'conexion', function(k) plateTo(k, 'door', 20, 11) end },
             { 'gemelos_bien', nil, function(k) twinAt(k, 1, 8, 10); twinAt(k, 3, 20, 22) end },
             { 'gemelo_solo', 'pareja1', function(k) twinAt(k, 1, 8) end },
+            { 'aplastador_suelto', 'suelto', function(k) assert(k:addEntity('crusher', 8, 8)) end },
+            { 'aplastador_iman', nil, function(k) assert(k:addEntity('crusher', 8, 8)); assert(k:addEntity('magnet', 10, 8)) end },
+            { 'iman_otra_sala', 'suelto', function(k) assert(k:addEntity('crusher', 8, 8)); assert(k:addEntity('magnet', 22, 8)) end },
             { 'gemelos_tres', 'pareja3', function(k) twinAt(k, 2, 8, 9, 10) end },
             { 'bien', nil, function() end },
             { 'bien_enlace', nil, function(k) linkTo(k, 'crusher', 9, 11) end },

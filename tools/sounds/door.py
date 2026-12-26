@@ -50,12 +50,12 @@ def loudest_db(x):
     return 10 * np.log10(np.max(sq) + 1e-12)
 
 
-def save(path, x, target=-12.0):
+def save(path, x, target=-12.0, loop=False):                    # (`loop`: un bucle no se apaga al final)
     x = x / (np.max(np.abs(x)) + 1e-9)
     x = np.tanh(x * 1.6) / np.tanh(1.6)
     x = x * 10 ** ((target - loudest_db(x)) / 20)
     x = np.clip(x, -0.99, 0.99)
-    k = min(len(x), n_(0.004)); x[-k:] *= np.linspace(1, 0, k)
+    if not loop: k = min(len(x), n_(0.004)); x[-k:] *= np.linspace(1, 0, k)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with wave.open(path, 'wb') as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)

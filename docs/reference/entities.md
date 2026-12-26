@@ -113,6 +113,7 @@ and the network use; **Label** is the (Spanish) name in the editor. Own props = 
 | `gravityzone` | Zona de gravedad | `types/mechanisms/gravityzone.lua` |  | `corner`: point = … · `kind`: enum = low · `power`: number = 0 |
 | `iceberg` | Iceberg | `types/mechanisms/iceberg.lua` |  | `width`: int = 3 · `height`: int = 1 · `capacity`: number = 1.5 · `float`: number = 0.3 · `anchored`: bool = false · `sinkDepth`: number = 1 |
 | `launcher` | Bloque lanzador | `types/mechanisms/launcher.lua` | activatable | `power`: number = 2.55 |
+| `magnet` | Imán | `types/mechanisms/magnet.lua` | activatable | `dir`: enum = right · `on`: bool = true |
 | `metronome` | Plataforma metrónomo | `types/mechanisms/metronome.lua` |  | `steps`: int = 4 · `dir`: enum = right · `oneway`: bool = true |
 | `mirror_shadow` | Sombra del monstruo | `types/mechanisms/mirror_shadow.lua` | diesWithBlock | `range`: number = 6 |
 | `phaseblock` | Bloques de fase | `types/mechanisms/phaseblock.lua` |  | `corner`: point = … · `phase`: int = 3 · `zone`: int = 0 · `hiddenAs`: enum = empty |

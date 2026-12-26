@@ -1099,7 +1099,13 @@ function Model:validate()
     for _, e in ipairs(self:activatables()) do
         local t = ET.get(e.type)
         local need = t.needsLink
-        if type(need) == 'function' then need = need(e.props) end
+        if type(need) == 'function' then                      -- (`mates(tipo)`: ¿hay alguno en su misma sala?)
+            need = need(e.props, function(typ)
+                local rm = self:roomAt(e.col, e.row)
+                for _, o in ipairs(self.entities) do if o.type == typ and self:roomAt(o.col, o.row) == rm then return true end end
+                return false
+            end)
+        end
         local id = tonumber(e.props.id) or 1
         if need and not linked[id] then
             w[#w+1] = { 'warn', t.label .. ' #' .. id .. ' (' .. e.col .. ',' .. e.row .. '): no tiene ningún Activador ON/OFF conectado (herramienta Conectar, K)', e }

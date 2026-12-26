@@ -11,6 +11,8 @@
 -- Al ROMPER UN MURO AGRIETADO explota (`burst`) y desaparece, sin dañar a nadie: así no estorba en el paso que acaba de abrir
 -- (el usuario, 2026-12-24). El reinicio de su sala lo vuelve a crear.
 -- GEMELOS (prop `twin`; la regla, en la base): llevan gorro y bufanda del color de su pareja; el que no tiene Activador, un copo en vez de flecha.
+-- De HIERRO (rasgo `magnetic`; la regla, en la base): un imán encendido lo llama. Lanzarlo puede más que el imán. El que nadie lanza, en una sala con
+-- imanes, lleva una tuerca en vez de flecha.
 -- Arte: assets/images/mechanisms/crusher/ (tools/art/world/make_crusher.py). Sonidos: tools/sounds/crusher.py.
 local Entity = require 'src/world/entities/base/Entity'
 local CellBlock = require 'src/world/entities/base/CellBlock'
@@ -19,6 +21,7 @@ local SpriteStrip = require 'src/fx/SpriteStrip'
 local Rooms = require 'src/world/systems/Rooms'
 
 local Crusher = Entity.extend(CellBlock)
+Crusher.magnetic = true              -- (los imanes lo llaman: la regla, en la base)
 
 local T, S     = TILE_PX, GUMMY_SCALE
 local ANGRY_T  = 0.4                 -- s de aviso antes de embestir
@@ -180,9 +183,11 @@ end
 
 function Crusher:updateCustom(dt, level)
     local hit, was = self:fired(level), self.state
+    self.busy = hit                                          -- (lanzado en el mismo paso en que un imán se lo iba a llevar: sale lanzado)
     self:updateBlock(dt, level)
     if hit and was == 'rest' and self.state == 'rest' then
         self.state, self.deadTimer = 'angry', 0
+        self.holder = nil                                    -- (se suelta: al parar, el imán que lo vea lo vuelve a llamar, con su aviso)
         Sound.play('crusherAngry')
     elseif self.state == 'angry' then
         if self.deadTimer >= ANGRY_T - 1e-6 then
@@ -195,19 +200,21 @@ function Crusher:updateCustom(dt, level)
 end
 
 -- ── Dibujo ──────────────────────────────────────────────────────────────────────
-local body, arrows, wool, flake
+local body, arrows, wool, flake, iron
 function Crusher.loadAssets()
     if body then return end
     body = SpriteStrip.load('assets/images/mechanisms/crusher/crusher-Sheet.png', 16)
     arrows = SpriteStrip.load('assets/images/mechanisms/crusher/arrow-Sheet.png', 8)
     wool = SpriteStrip.load('assets/images/mechanisms/crusher/twin-Sheet.png', 16)
     flake = SpriteStrip.load('assets/images/mechanisms/crusher/flake.png', 8)
+    iron = SpriteStrip.load('assets/images/mechanisms/crusher/iron.png', 8)
 end
 
-local LOOK = { slide = 2, charge = 4 }
+local LOOK = { slide = 2, pulled = 2, charge = 4 }
 -- (cuadros: 1 feliz, 2 empujado, 3 y 4 furioso, 5 atascado)
 function Crusher:frameNow()
     if self.stuckT > 0 then return 5 end
+    if self.called then return 2 end
     if self.state == 'angry' then return math.floor(self.deadTimer * 16) % 2 == 0 and 3 or 4 end
     return LOOK[self.state] or 1
 end
@@ -221,13 +228,23 @@ function Crusher:hasSwitch(level)
     return self.linked ~= false
 end
 
--- (`twin` = su pareja, 0 = ninguna; sin `dir`, el copo)
+-- ¿Hay imanes en su sala?
+function Crusher:nearMagnets(level)
+    if self.irony == nil and level then
+        self.irony = false
+        local rm = Rooms.of(level, self)
+        for _, pl in ipairs(level.entities or {}) do if pl.type == 'magnet' and Rooms.of(level, pl) == rm then self.irony = true end end
+    end
+    return self.irony == true
+end
+
+-- (`twin` = su pareja, 0 = ninguna; sin `dir`, el copo de los gemelos o la tuerca)
 local function drawAt(frame, dir, x, y, k, twin)
     Crusher.loadAssets()
     love.graphics.setColor(1, 1, 1, 1)
     body:draw(frame, x, y, 0, k, k)
     if dir then arrows:draw(ARROW[dir] or 1, x, y + 3 * k, 0, k, k)  -- (hacia dónde sale lanzado, en la barriga)
-    else flake:draw(1, x, y + 3 * k, 0, k, k) end
+    else ((twin or 0) > 0 and flake or iron):draw(1, x, y + 3 * k, 0, k, k) end
     if (twin or 0) > 0 then wool:draw((twin - 1) % 3 + 1, x, y - 2 * k, 0, k, k) end
 end
 
@@ -235,7 +252,8 @@ function Crusher:render(camX, camY)
     local dx = self:shakeX()
     if self.state == 'angry' then dx = (math.floor(self.deadTimer * 30) % 2 == 0) and -2 or 2 end
     local twin = self.props.twin or 0
-    drawAt(self:frameNow(), (twin == 0 or self:hasSwitch(self.levelRef)) and self.dir or nil, math.floor(self.x - camX) + dx, math.floor(self.y - camY), S, twin)
+    local arrow = self:hasSwitch(self.levelRef) or (twin == 0 and not self:nearMagnets(self.levelRef))
+    drawAt(self:frameNow(), arrow and self.dir or nil, math.floor(self.x - camX) + dx, math.floor(self.y - camY), S, twin)
 end
 
 return {
@@ -244,7 +262,7 @@ return {
                .. 'lado). Su Activador conectado lo LANZA hacia su flecha: rompe bloques rompibles y, al romper un muro agrietado, explota. '
                .. 'Ponlo dentro de una Sala de puzle para que se pueda recolocar.',
     defaults = { movement = 'static' }, hide = 'all',
-    activatable = true, needsLink = function(p) return (tonumber(p.twin) or 0) == 0 end,
+    activatable = true, needsLink = function(p, mates) return (tonumber(p.twin) or 0) == 0 and not (mates and mates('magnet')) end,
     props = {
         { key = 'dir', kind = 'enum', label = 'Sale hacia', group = 'Aplastador', default = 'right',
           options = { { value = 'right', label = 'Derecha' }, { value = 'left', label = 'Izquierda' },

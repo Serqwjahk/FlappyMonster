@@ -6,10 +6,14 @@
 --     una casilla más alto que el suelo del jugador es una pared (el usuario, 2026-12-24).
 -- Atraviesa las plataformas que se cruzan; lo para todo lo sólido (`cellFree`). Si no puede moverse, tiembla y suena sordo.
 -- `cc`, `cr` = la casilla en la que está (o a la que va): dos nunca van a la misma. Solo se mueve donde se decide la partida (`level.canBreak`):
--- los niveles de puzles son de un jugador. Estados de la base: rest → slide → rest.
+-- los niveles de puzles son de un jugador. Estados de la base: rest → slide → rest; rest → pulled → rest.
 -- GEMELOS (docs/design/puzzle-rooms-mountains.md): dos del mismo tipo con el mismo número en `twin`, en la misma sala, son hermanos (`brother`): cada
 -- casilla que mueves uno la hace el otro con izquierda y derecha cambiadas. Si él no puede, tiembla y el tuyo se mueve solo; si no puede el tuyo, no se
 -- mueve ninguno; si él está a medias de algo, ninguno (así nunca cambian de distancia sin querer). Lanzados, cada uno va por su cuenta.
+-- LOS IMANES (types/mechanisms/magnet.lua; docs/design/puzzle-rooms-frozen-coast.md), solo para quien tenga el rasgo `magnetic`: uno encendido, en línea y sin
+-- muros en medio (`seenBy`) lo llama: PULL_T s de aviso y casilla a casilla hacia él (estado `pulled`). Una vez en marcha, llega, aunque se apague; se para
+-- ante cualquiera, también a mitad de casilla (nunca empuja ni hace daño) y se lleva a quien va encima. Mientras lo tiene uno (`holder`) no se deja mover. Con dos, se queda con el que
+-- ya lo tenía; si no lo tenía ninguno, con el más cercano (a la misma distancia, el primero de la lista).
 -- Un tipo nuevo: `updateBlock(dt, level)` en cada paso, y `canMove(level)` si a ratos no se deja mover.
 local Entity = require 'src/world/entities/base/Entity'
 local Rooms = require 'src/world/systems/Rooms'
@@ -25,9 +29,11 @@ local T        = TILE_PX
 local PUSH_T   = 0.2                 -- s empujando de lado para que se mueva
 local SLIDE_T  = 0.15                -- s que tarda una casilla
 local STUCK_T  = 0.25                -- s de temblor cuando no puede
+local PULL_T   = 0.5                 -- s de aviso antes de irse hacia un imán
+local PULL_V   = 320                 -- px/s hacia él
 local FLOOR    = 4                   -- px: su base y los pies de quien lo empuja, a la misma altura
 local INSET    = 4                   -- px: las muestras de una casilla no tocan las de al lado
-CellBlock.PUSH_T, CellBlock.SLIDE_T, CellBlock.INSET = PUSH_T, SLIDE_T, INSET
+CellBlock.PUSH_T, CellBlock.SLIDE_T, CellBlock.INSET, CellBlock.PULL_T, CellBlock.PULL_V = PUSH_T, SLIDE_T, INSET, PULL_T, PULL_V
 
 function CellBlock.sizePx() return T, T end
 
@@ -38,6 +44,7 @@ function CellBlock:init()
     self.x, self.y = (self.cc - 0.5) * T, (self.cr - 0.5) * T
     self.state, self.deadTimer = 'rest', 0
     self.pushT, self.stuckT = 0, 0
+    self.holder, self.warm, self.called = nil, 0, false
 end
 
 function CellBlock:getOuterBounds(into) return Entity.box(into, self.x - T / 2, self.y - T / 2, T, T) end
@@ -51,7 +58,7 @@ function CellBlock:canBeEaten() return false end
 function CellBlock:isBodyDisabled() return true end
 function CellBlock:collect() return false end
 function CellBlock:interact() return nil end
-function CellBlock:canMove() return true end
+function CellBlock:canMove() return not self.holder end
 
 local EB, PB = {}, {}
 
@@ -161,11 +168,91 @@ function CellBlock:stepPush(dt, level)
     end
 end
 
--- Cada paso: lo que empujan de lado y, moviéndose, el deslizarse hasta su casilla
+-- ── Los imanes ──────────────────────────────────────────────────────────────────
+-- ¿Lo ve ese imán, encendido? A cuántas casillas; nil = no: otra sala, fuera de su línea, o algo sólido en medio (otro que se deja llamar no tapa)
+function CellBlock:seenBy(level, m)
+    if not (m.alive and m.pulls) then return nil end
+    local dc, dr = self.cc - m.col, self.cr - m.row
+    local n = dc * m.dx + dr * m.dy
+    if n < 1 or dc ~= m.dx * n or dr ~= m.dy * n then return nil end
+    if not m:pulls(level) or Rooms.of(level, m) ~= Rooms.of(level, self) then return nil end
+    for i = 1, n - 1 do
+        local x, y = (m.col + m.dx * i - 0.5) * T, (m.row + m.dy * i - 0.5) * T
+        if level:collisionAt(x, y) then return nil end
+        local o = level:bodyAt(x, y, self)
+        if o and not o.oneway and not o.magnetic then return nil end
+    end
+    return n
+end
+
+-- El imán que lo tiene
+function CellBlock:magnetNow(level)
+    if self.holder and self:seenBy(level, self.holder) then return self.holder end
+    local best, bn
+    for _, m in ipairs(level.liveEntities or {}) do
+        local n = m.pulls and self:seenBy(level, m)
+        if n and (not bn or n < bn) then best, bn = m, n end
+    end
+    return best
+end
+
+-- ¿Hay un jugador en los `d` px que va a recorrer hacia (dx, dy)? (se le ha metido delante a mitad de casilla)
+function CellBlock:playerAhead(level, dx, dy, d)
+    local x0, y0 = self.x - T / 2 + math.min(0, dx * d) + math.abs(dy) * 2, self.y - T / 2 + math.min(0, dy * d) + math.abs(dx) * 2
+    local w, h = T + math.abs(dx) * d - math.abs(dy) * 4, T + math.abs(dy) * d - math.abs(dx) * 4
+    for _, pa in ipairs(level.players or {}) do
+        if not pa.dying and pa.alive ~= false then
+            local q = pa:getOuterBounds(PB)
+            if q.x < x0 + w and q.x + q.w > x0 and q.y < y0 + h and q.y + q.h > y0 then return true end
+        end
+    end
+    return false
+end
+
+function CellBlock:beside(m) return math.abs(self.cc - m.col) + math.abs(self.cr - m.row) <= 1 end
+
+function CellBlock:stepMagnet(dt, level)
+    self.called = false
+    -- (de camino cede ante los jugadores: el hueco que deja con una pared se cierra poco a poco, y a quien cae en él justo cuando casi no cabe,
+    --  PlayerCollision lo daba por aplastado)
+    self.yieldsToPlayers = self.state == 'pulled'
+    if self.state == 'rest' then
+        local m = self:magnetNow(level)
+        if m ~= self.holder then self.holder, self.warm = m, m and PULL_T or 0 end
+        if not m then return end
+        self.warm = math.max(0, self.warm - dt)              -- (aunque aún no quepa: dos en fila salen casi a la vez)
+        if self:beside(m) or not self:cellFree(level, self.cc - m.dx, self.cr - m.dy) then return end
+        m:calling()
+        if self.warm > 1e-6 then self.called = true; return end
+        self.state, self.deadTimer, self.stuckT, self.to, self.cut = 'pulled', 0, 0, m, false
+        self.cc, self.cr = self.cc - m.dx, self.cr - m.dy
+        Sound.play('crusherPush')
+    elseif self.state ~= 'pulled' then return end
+    local m, left = self.to, PULL_V * dt
+    m:calling()
+    while true do
+        local tx, ty = (self.cc - 0.5) * T, (self.cr - 0.5) * T
+        local d = math.abs(tx - self.x) + math.abs(ty - self.y)
+        -- (alguien se le pone delante a mitad de casilla: espera ahí, y luego solo acaba esa: si el imán sigue encendido, lo vuelve a llamar)
+        if self:playerAhead(level, -m.dx, -m.dy, math.min(d, left) + 1) then self.called, self.cut = true, true; return end
+        if d > left then self.x, self.y = self.x - m.dx * left, self.y - m.dy * left; return end
+        self.x, self.y, left = tx, ty, left - d
+        if self.cut then self.state, self.deadTimer = 'rest', 0; return end
+        if self:beside(m) or not self:cellFree(level, self.cc - m.dx, self.cr - m.dy) then
+            self.state, self.deadTimer = 'rest', 0
+            Sound.play(self:beside(m) and 'magnetClank' or 'crusherStuck')
+            return
+        end
+        self.cc, self.cr = self.cc - m.dx, self.cr - m.dy
+    end
+end
+
+-- Cada paso: el imán que lo llame, lo que empujan de lado y, moviéndose, el deslizarse hasta su casilla
 function CellBlock:updateBlock(dt, level)
     self.levelRef = level
     self.deadTimer = self.deadTimer + dt
     self.stuckT = math.max(0, self.stuckT - dt)
+    if self.magnetic and not self.busy and level.canBreak ~= false then self:stepMagnet(dt, level) end
     self:stepPush(dt, level)
     if self.state ~= 'slide' then return end
     local tx, ty = (self.cc - 0.5) * T, (self.cr - 0.5) * T
@@ -177,7 +264,7 @@ end
 function CellBlock:updateCustom(dt, level) self:updateBlock(dt, level); return true end
 
 -- (lo que tiembla al dibujarse, en px)
-function CellBlock:shakeX() return self.stuckT > 0 and ((math.floor(self.deadTimer * 30) % 2 == 0) and -2 or 2) or 0 end
+function CellBlock:shakeX() return (self.stuckT > 0 or self.called) and ((math.floor(self.deadTimer * 30) % 2 == 0) and -2 or 2) or 0 end
 
 -- ── Red ─────────────────────────────────────────────────────────────────────────
 function CellBlock:netAtRest() return self.state == 'rest' and self.cc == self.col and self.cr == self.row end
