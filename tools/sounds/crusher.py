@@ -13,6 +13,7 @@
 #   magnetOff    (mechanics/magnet_off.wav, 0,35 s) se apaga: el zumbido se cae y un clac apagado
 #   magnetClank  (mechanics/magnet_clank.wav, 0,6 s) el Aplastador llega al imán: hierro contra hierro
 #   magnetLoop   (mechanics/magnet_loop.wav, 1,0 s) BUCLE: zumba mientras llama a alguien (parciales de 1 Hz en 1 Hz: da la vuelta sin costura)
+#   crusherStrain (mechanics/crusher_strain_loop.wav, 1,0 s) BUCLE: hace fuerza contra alguien que lo aguanta: gruñido que tiembla y piedra que roza
 #   roomReset    (mechanics/room_reset.wav, 1,0 s) la sala se reinicia: bloques que se cierran, golpe y se abren
 #   python3 tools/sounds/crusher.py [--apply]     (sin --apply: solo a FlappyMonster_pruebas/aplastador/sonidos/)
 # Se comprueban con números: NO se han escuchado.
@@ -129,6 +130,18 @@ def magnet_loop():
     return hum * (0.75 + 0.25 * np.sin(2 * np.pi * 9 * t))
 
 
+def crusher_strain():
+    """Todo en múltiplos de 1 Hz sobre 1 s justo (el roce, ruido hecho por espectro): da la vuelta sin costura"""
+    n = 22050
+    t = np.arange(n) / n
+    growl = sum(g * np.sin(2 * np.pi * f * t + p) for f, g, p in ((96, 0.5, 0), (192, 1.0, 0.9), (288, 0.8, 2.1), (384, 0.7, 0.4), (576, 0.45, 1.7), (768, 0.25, 2.9)))
+    growl = growl * (0.6 + 0.4 * np.sin(2 * np.pi * 13 * t)) * (0.8 + 0.2 * np.sin(2 * np.pi * 2 * t))
+    f = np.fft.rfftfreq(n, 1 / n)
+    mag = np.where((f > 350) & (f < 2200), 1.0, 0.0) / np.sqrt(np.maximum(f, 1))
+    rub = np.fft.irfft(mag * np.exp(2j * np.pi * np.random.default_rng(76).uniform(0, 1, len(f))), n)
+    return growl + rub / rub.std() * growl.std() * 0.6 * (0.6 + 0.4 * np.sin(2 * np.pi * 5 * t + 1))
+
+
 def room_reset():
     parts = [np.zeros(n_(1.0))]
     for i in range(6):                                                    # (se cierran, cada vez más agudo)
@@ -142,7 +155,7 @@ def room_reset():
 def main():
     for name, fn in (('crusher_push', push), ('crusher_stuck', stuck), ('twin_stuck', twin_stuck), ('crusher_angry', angry), ('crusher_slam', slam), ('crusher_boom', boom),
                      ('launcher_fire', launcher_fire), ('corner_turn', corner_turn), ('room_reset', room_reset),
-                     ('magnet_on', magnet_on), ('magnet_off', magnet_off), ('magnet_clank', magnet_clank), ('magnet_loop', magnet_loop)):
+                     ('magnet_on', magnet_on), ('magnet_off', magnet_off), ('magnet_clank', magnet_clank), ('magnet_loop', magnet_loop), ('crusher_strain_loop', crusher_strain)):
         x = fn()
         loop = name.endswith('_loop')
         save(os.path.join(PRUEBAS, name + '.wav'), x.copy(), loop=loop)

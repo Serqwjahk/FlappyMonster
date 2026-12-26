@@ -33,11 +33,11 @@ Pushing a player with their own physics, which the Box already does, goes to the
 **Produces:** `CellBlock:magnetNow(level)` → the closest magnet that is on and sees it (a tie: the one that had it); `CellBlock:sweep(level, dx, dy, d)` → px it can really move, having pushed the
 players in its way; `Entity.shove(pa, level, dx)` → px the player moved; states: `rest` → `pulled` → `rest`; `self.pressing` while somebody holds it back.
 
-- [ ] Tests first, in `puzzle_rules`: `iman_apaga` (off at any moment: at most one tile more, whole tile), `iman_toque` (a real double hit = one tile), `iman_empuja` (pushes the player, any distance, no
-      damage; squeezed against a wall it waits, then goes on; switched off, backs away), `iman_antenas` (one row below never stops it), `iman_cerca` (the closest wins, also on the way and in any order),
-      `iman_gordo` (a Gummy, a box: waits and goes on), `iman_ritmo` (same tile at the same second at 20, 60, 144 FPS), `iman_quieto` (launched while moving: thuds and goes on). The old
-      `iman_llama`, `iman_sigue`, `iman_tope`, `iman_monta`, `iman_fila`, `iman_dos`, `iman_lanza`, `iman_reinicia`, `iman_tarde`, `iman_estorbo` say the new rule.
-- [ ] Code, art, sound → OK, and every case of every room without magnets → OK. Commit.
+- [x] Tests first, in `puzzle_rules`: `iman_apaga` (off at any moment: at most one tile more, whole tile), `iman_toque` (a real double hit = one tile), `iman_empuja` (pushes the player, any distance, no
+      damage; squeezed against a wall it waits, then goes on; switched off, backs away), `iman_antenas` (one row below never stops it), `iman_dos` (the closest wins, also on the way and in any order),
+      `iman_gordo` (a Gummy, a box: waits and goes on), `iman_ritmo` (same tile at the same second at 20, 60, 144 FPS), `iman_lanza` (launched while moving: thuds and goes on). The old
+      `iman_llama`, `iman_monta`, `iman_fila`, `iman_reinicia`, `iman_estorbo` say the new rule; `iman_sigue`, `iman_tope` and `iman_tarde` go.
+- [x] Code, art, sound → OK, and every case of every room without magnets → OK. Commit.
 
 ### Task 2: the rooms
 

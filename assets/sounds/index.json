@@ -138,6 +138,7 @@
     {"id": "magnetOff", "file": "assets/sounds/mechanics/magnet_off.wav", "note": "un imán se apaga · no escuchado aún por el usuario"},
     {"id": "magnetClank", "file": "assets/sounds/mechanics/magnet_clank.wav", "note": "el Aplastador llega al imán · no escuchado aún por el usuario"},
     {"id": "magnetLoop", "file": "assets/sounds/mechanics/magnet_loop.wav", "note": "BUCLE: el imán zumba mientras llama a un Aplastador · no escuchado aún por el usuario"},
+    {"id": "crusherStrain", "file": "assets/sounds/mechanics/crusher_strain_loop.wav", "note": "BUCLE: el Aplastador hace fuerza contra quien lo aguanta, mientras un imán tira de él · no escuchado aún por el usuario"},
     {"id": "cornerTurn", "file": "assets/sounds/mechanics/corner_turn.wav", "note": "el Aplastador gira en un Bloque esquina · no escuchado aún por el usuario"},
     {"id": "crusherBoom", "file": "assets/sounds/mechanics/crusher_boom.wav", "note": "rompe el muro agrietado y explota · no escuchado aún por el usuario"},
     {"id": "roomReset", "file": "assets/sounds/mechanics/room_reset.wav", "note": "la sala de puzle se reinicia · no escuchado aún por el usuario"},

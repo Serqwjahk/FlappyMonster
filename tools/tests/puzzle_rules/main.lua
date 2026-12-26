@@ -20,7 +20,7 @@
 --   los de la Costa: muelle_1..4, directo_muelle, peso_muelle (los atajos), orilla_muelle, agachado_muelle, seguido_muelle; rumbo_1..4, directo_rumbo, seguido_rumbo, lento_costa
 --   lo de la Jungla: golpea (el Aplastador lanzado golpea Activadores), lanzador, reja; ruinas_1..4, directo_ruinas, seguido_ruinas;
 --   safari_1..4, directo_safari, alreves_safari (la 3, empezando por el final), seguido_safari, lento_jungla
---   los IMANES (Costa Helada): iman_llama, iman_sujeta, iman_sigue, iman_tope, iman_monta, iman_linea, iman_fila, iman_dos, iman_lanza, iman_reinicia, iman_tarde, iman_estorbo (al azar; SEED=n)
+--   los IMANES (Costa Helada): iman_llama, iman_sujeta, iman_apaga, iman_toque, iman_ritmo, iman_empuja, iman_antenas, iman_gordo, iman_monta, iman_linea, iman_fila, iman_dos, iman_lanza, iman_reinicia, iman_estorbo (al azar; SEED=n)
 --   astillero_1..5, golpe_astillero (lanzarlo sin pensar, a cualquier altura, no hace daño), sin_tope_astillero (las salas 3 y 5, sin hacer de tope), tiovivo_astillero (la 4, a turnos), foso_astillero (la 5: ni con el salto más largo);
 --   polizon_1..5, directo_polizon, momento_polizon (la palanca a destiempo), palancas_polizon (la 2, a turnos); seguido_*, lento_* (20 FPS) y rapido_* (144 FPS) de los dos;
 --   iceberg_hueco, vida_tempanos (la salida secreta de 6-2); campanario_ahogado, vida_cavernas (la de 7-1)
@@ -3196,10 +3196,10 @@ case('iman_llama', function()
     for _, dt in ipairs({ 1 / 60, 1 / 20, 1 / 144 }) do
         for _, d in ipairs({ { 'right', 3, 8, 15, 8, 4, 8 }, { 'left', 15, 8, 3, 8, 14, 8 }, { 'down', 9, 2, 9, 12, 9, 3 }, { 'up', 9, 12, 9, 3, 9, 11 } }) do
             local level, es = room(20, 14, { magnet(d[2], d[3], d[1]), iron(d[4], d[5]), iron(17, 5) })
-            step(level, es, 0.4, nil, dt); local wait = sits(es[2], d[4], d[5])
-            step(level, es, 4, nil, dt)
-            check('iman_llama', wait and sits(es[2], d[6], d[7]) and sits(es[3], 17, 5) and played.magnetClank == 1,
-                ('a %d FPS, con la boca a %s: avisa=%s, llega a %s; el de fuera de su línea, quieto=%s'):format(1 / dt + 0.5, d[1], tostring(wait), where(es[2]), tostring(sits(es[3], 17, 5))))
+            step(level, es, 0.1, nil, dt); local off = es[2].state == 'pulled'
+            step(level, es, 4.4, nil, dt)
+            check('iman_llama', off and sits(es[2], d[6], d[7]) and sits(es[3], 17, 5) and played.magnetClank == 1,
+                ('a %d FPS, con la boca a %s: sale enseguida=%s, llega a %s; el de fuera de su línea, quieto=%s'):format(1 / dt + 0.5, d[1], tostring(off), where(es[2]), tostring(sits(es[3], 17, 5))))
             played = {}
         end
     end
@@ -3217,38 +3217,116 @@ case('iman_sujeta', function()
     check('iman_sujeta', held and stays and free, ('sujeto no se mueve=%s; apagado se queda=%s y vuelve a ser tuyo=%s %s'):format(tostring(held), tostring(stays), tostring(free), where(k)))
 end)
 
--- Una vez en marcha, llega aunque se apague; apagado durante el aviso, no sale. Encender y apagar a lo loco no lo deja fuera de su casilla
-case('iman_sigue', function()
+-- APAGADO, SUELTA (los que prueban el juego: «se siguen moviendo aun con el imán apagado»): en el momento que sea, acaba como mucho la casilla en la que está
+-- entrando. Encender y apagar a lo loco no lo deja fuera de su casilla
+case('iman_apaga', function()
     for _, dt in ipairs(FPS) do
-        local level, es = room(30, 12, { magnet(3, 8, 'right', false, 1), iron(26, 8) }, withSwitches({}), LINKS)
-        step(level, es, 0.2, nil, dt); fire(level); step(level, es, 0.3, nil, dt); fire(level); step(level, es, 2, nil, dt)
-        local still = sits(es[2], 26, 8)
-        fire(level); step(level, es, 1.5, nil, dt); local going = es[2].state == 'pulled'
-        fire(level); step(level, es, 5, nil, dt)
-        check('iman_sigue', still and going and sits(es[2], 4, 8), ('a %d FPS: apagado antes de salir, quieto=%s; apagado de camino, llega a %s'):format(1 / dt + 0.5, tostring(still), where(es[2])))
+        local worst, slowest, bad = 0, 0, nil
+        for i = 0, 23 do
+            local level, es = room(30, 12, { magnet(3, 8, 'right', false, 1), iron(26, 8) }, withSwitches({}), LINKS); local k = es[2]
+            step(level, es, 0.2, nil, dt); fire(level); step(level, es, 0.05 + i * 0.13, nil, dt); fire(level)
+            local x0, t = k.x, 0
+            step(level, es, 1, function() t = t + dt; return k.state == 'rest' end, dt)
+            worst, slowest = math.max(worst, math.abs(k.x - x0)), math.max(slowest, t)
+            local c = k.cc; step(level, es, 1, nil, dt)
+            if not sits(k, c, 8) then bad = where(k) end
+        end
+        check('iman_apaga', not bad and worst <= T + 0.01 and slowest < 0.65, ('a %d FPS, apagado en 24 momentos: anda como mucho %.0f px más, %.2f s; %s'):format(1 / dt + 0.5, worst, slowest, tostring(bad or 'siempre en su casilla')))
         love.math.setRandomSeed(7)
         local l2, e2 = room(30, 12, { magnet(3, 8, 'right', false, 1), magnet(28, 8, 'left', true, 1), iron(12, 8), iron(18, 8) }, withSwitches({}), LINKS)
-        local bad
         for _ = 1, 60 do
             fire(l2); step(l2, e2, love.math.random() * 1.2, nil, dt)
             for i = 3, 4 do if e2[i].state == 'rest' and not centred(e2[i]) then bad = where(e2[i]) end end
         end
-        step(l2, e2, 12, nil, dt)                               -- (el último cambio puede pillarlos de camino a la otra punta: llegan, y luego vuelven)
-        local a, b = e2[3], e2[4]
-        check('iman_sigue', not bad and ((sits(a, 4, 8) and sits(b, 5, 8)) or (sits(a, 26, 8) and sits(b, 27, 8))), ('a %d FPS, sesenta cambios a lo loco: juntos en una punta, %s %s %s'):format(1 / dt + 0.5, where(a), where(b), tostring(bad or '')))
+        step(l2, e2, 8, nil, dt); local a, b = e2[3], e2[4]
+        check('iman_apaga', not bad and ((sits(a, 4, 8) and sits(b, 5, 8)) or (sits(a, 26, 8) and sits(b, 27, 8))), ('a %d FPS, sesenta cambios a lo loco: juntos en una punta, %s %s %s'):format(1 / dt + 0.5, where(a), where(b), tostring(bad or '')))
     end
 end)
 
-case('iman_tope', function()
+-- UN TOQUE ES UNA CASILLA: encender y apagar con dos cabezazos seguidos de verdad, con el botón de salto machacado o a un ritmo cómodo
+case('iman_toque', function()
     for _, dt in ipairs(FPS) do slow = dt
-        local level, es = room(24, 9, { magnet(3, 8, 'right'), iron(20, 8) }); local pa = player(level, cx(10), 8 * T)
-        step(level, es, 6); local k = es[2]
-        local before = sits(k, 11, 8) and pa.hp == 3 and math.abs(pa.x - cx(10)) < 2
-        pa.x = cx(16); step(level, es, 4)
-        check('iman_tope', before and sits(k, 4, 8) and pa.hp == 3, ('a %d FPS, ante el jugador se para sin tocarlo=%s; al irse, sigue: %s'):format(1 / dt + 0.5, tostring(before), where(k)))
+        for _, beat in ipairs({ 0.2, 0.26 }) do
+            local level, es = room(24, 9, { magnet(3, 3, 'right', false, 1), iron(20, 3) }, { { 10, 6, SW_OFF } }, { { col = 10, row = 6, to = 1 } })
+            local k, seen = es[2], {}
+            local pa = player(level, cx(10), 8 * T); step(level, es, 0.3)
+            for i = 1, 6 do
+                local t, n, was = 0, 0, level:sourceOn(10, 6)
+                step(level, es, 3, function() t = t + dt; local q = t % beat; stub.state.jump = q < beat - 0.05; stub.state.jump_pressed = q < dt
+                    local on = level:sourceOn(10, 6); if on ~= was then was = on; n = n + 1 end; return n == 2 end)
+                clearInput(); step(level, es, 0.9); seen[i] = k.cc
+            end
+            check('iman_toque', table.concat(seen, ' ') == '19 18 17 16 15 14' and pa.hp == 3, ('a %d FPS, a golpes cada %.2f s: %s'):format(1 / dt + 0.5, beat, table.concat(seen, ' ')))
+        end
+    end slow = nil
+end)
+
+-- Igual de deprisa a cualquier ritmo: a los mismos segundos, en el mismo sitio
+case('iman_ritmo', function()
+    local ref
+    for _, dt in ipairs({ 1 / 60, 1 / 20, 1 / 144, 1 / 240 }) do
+        local level, es = room(30, 12, { magnet(3, 8, 'right'), iron(26, 8) }); local at = {}
+        for i = 1, 3 do step(level, es, 1, nil, dt); at[i] = es[2].x end
+        ref = ref or at; local far = 0; for i = 1, 3 do far = math.max(far, math.abs(at[i] - ref[i])) end
+        check('iman_ritmo', far < 8, ('a %d FPS: a los 1, 2 y 3 s, a %.1f px como mucho de donde está a 60 (%.0f %.0f %.0f)'):format(1 / dt + 0.5, far, at[1], at[2], at[3]))
+    end
+end)
+
+-- Al jugador lo EMPUJA («a veces se paran cuando chocan contra ti»): sin daño y sin pararse, esté donde esté. Sin sitio, aprieta y espera; al salir, sigue solo; y
+-- si lo apagan mientras aprieta, vuelve atrás hasta su casilla
+case('iman_empuja', function()
+    for _, dt in ipairs(FPS) do slow = dt
+        local bad, late = nil, 0
+        for i = 0, 11 do
+            local level, es = room(30, 9, { magnet(3, 8, 'right'), iron(26, 8) }); local k = es[2]; step(level, es, 1 + i * 0.05)
+            local pa = player(level, k.x - T / 2 - 22 - i * 7, 8 * T); local x0, still, last = pa.x, 0, k.x
+            step(level, es, 2, function() if math.abs(k.x - last) < 0.01 then still = still + dt end last = k.x end)
+            late = math.max(late, still)
+            local gap = (k.x - T / 2) - (pa.x + 19.44)
+            if pa.hp < 3 or x0 - pa.x < 4 * T or gap < -1 or gap > 8 then bad = ('%d: hueco %.0f, llevado %.0f px, vida %d'):format(i, gap, x0 - pa.x, pa.hp) end
+        end
+        check('iman_empuja', not bad and late < 0.11, ('a %d FPS, desde doce sitios: %s; parado %.2f s'):format(1 / dt + 0.5, tostring(bad or 'se lo lleva delante sin tocarlo'), late))
+        -- (contra una pared, contra el imán y contra otro Aplastador)
+        for _, w in ipairs({ { 'el imán', {}, {} }, { 'una pared', { { 12, 8 }, { 12, 7 }, { 12, 6 } }, {}, true }, { 'otro', {}, { iron(4, 8) } } }) do
+            local list = { magnet(w[4] and 13 or 3, 8, 'right', true, 1), iron(26, 8) }; for _, e in ipairs(w[3]) do list[#list + 1] = e end
+            local walls = withSwitches(w[4] and { { 14, 7 }, { 14, 6 } } or {})
+            local level, es = room(30, 9, list, walls, LINKS); local k = es[2]
+            local pa = player(level, cx(17), 8 * T); step(level, es, 8)
+            local pressed, x = k.pressing and pa.hp == 3 and k.x - T / 2 >= pa.x + 19.4, k.x
+            step(level, es, 2); pressed = pressed and k.x == x and pa.hp == 3
+            fire(level); step(level, es, 1.2); local back = k.state == 'rest' and centred(k) and k.x >= x
+            fire(level); step(level, es, 1); pa.x, pa.y = cx(28), 5 * T; step(level, es, 4)
+            local last = w[4] and 14 or #w[3] > 0 and 5 or 4
+            check('iman_empuja', pressed and back and sits(k, last, 8) and pa.hp == 3, ('a %d FPS, contra %s: aprieta y espera=%s; apagado, atrás a su casilla=%s; al irme, %s'):format(1 / dt + 0.5, w[1], tostring(pressed), tostring(back), where(k)))
+        end
+    end slow = nil
+end)
+
+-- Una fila por debajo de la suya, las antenas asoman 11 px: pasa por encima, sin pararse y sin moverlo; y si se para encima, se sale andando y se salta sin quedarse dentro
+case('iman_antenas', function()
+    for _, dt in ipairs(FPS) do slow = dt
+        local level, es = room(30, 9, { magnet(3, 7, 'right', true, 1), iron(26, 7) }, withSwitches({}), LINKS); local k = es[2]
+        local pa = player(level, cx(12), 8 * T); local x0, still, last = pa.x, 0, k.x
+        step(level, es, 6, function() if k.cc > 4 and math.abs(k.x - last) < 0.01 then still = still + dt end last = k.x end)
+        check('iman_antenas', still < 0.06 and sits(k, 4, 7) and math.abs(pa.x - x0) < 1 and pa.hp == 3, ('a %d FPS: parado %.2f s, acaba en %s; a mí me mueve %.0f px'):format(1 / dt + 0.5, still, where(k), pa.x - x0))
+        for i = 0, 5 do
+            local l2, e2 = room(30, 9, { magnet(3, 7, 'right', true, 1), iron(26, 7) }, withSwitches({}), LINKS); local c = e2[2]
+            local p2 = player(l2, cx(16) + i * 9 - 27, 8 * T); step(l2, e2, 9, function() return c.cc == 16 end); fire(l2); step(l2, e2, 0.8)
+            local jump = i % 2 == 1; if jump then stub.state.jump, stub.state.jump_pressed = true, true; step(l2, e2, dt); stub.state.jump_pressed = false; step(l2, e2, 0.5); clearInput(); step(l2, e2, 0.5) end
+            local low = p2.y > 6.5 * T; stub.state.left = true; step(l2, e2, 0.8); clearInput(); step(l2, e2, 0.2)
+            check('iman_antenas', low and p2.hp == 3 and math.abs(p2.x - c.x) > 50 and (jump or p2.x < cx(15)) and p2.onGround, ('a %d FPS, parado encima de mí%s: salgo andando a la columna %.1f, vida %d'):format(1 / dt + 0.5, jump and ', saltando' or '', p2.x / T + 1, p2.hp))
+        end
+    end slow = nil
+end)
+
+-- Lo que no es un jugador — un Gummy, una caja — es una pared mientras esté, y luego sigue solo
+case('iman_gordo', function()
+    for _, dt in ipairs(FPS) do slow = dt
         local l2, e2 = room(24, 9, { magnet(3, 8, 'right', false, 1), iron(20, 8), { type = 'trailgummy', col = 10, row = 8, props = { dir = 'left', id = 2 } } }, withSwitches({}), LINKS)
         step(l2, e2, 0.5); fire(l2); step(l2, e2, 5); local g = find(e2, 'trailgummy')
-        check('iman_tope', sits(e2[2], 11, 8) and g.state ~= 'boom', ('a %d FPS, ante el Gummy también: %s, él %s'):format(1 / dt + 0.5, where(e2[2]), at(g)))
+        local wait = sits(e2[2], 11, 8) and g.state ~= 'boom'
+        fire(l2, 2); step(l2, e2, 8)
+        check('iman_gordo', wait and e2[2].cc < 11, ('a %d FPS, ante el Gummy se para sin tocarlo=%s; cuando se va, sigue: %s'):format(1 / dt + 0.5, tostring(wait), where(e2[2])))
     end slow = nil
 end)
 
@@ -3261,11 +3339,28 @@ case('iman_monta', function()
         local l2, e2 = room(30, 12, { magnet(28, 8, 'left', false, 1), iron(5, 8) }, withSwitches({ { 15, 7 }, { 15, 6 }, { 15, 5 }, { 15, 4 } }), LINKS)
         local p2 = player(l2, cx(5), 7 * T); step(l2, e2, 0.3); fire(l2); step(l2, e2, 7)
         check('iman_monta', ride and sits(e2[2], 27, 8) and p2.x < 14 * T and p2.hp == 3, ('a %d FPS: se lleva a quien va encima=%s (%.1f px); una roca colgante lo tira sin daño (columna %.1f)'):format(1 / dt + 0.5, tostring(ride), pa.x - cx(27), p2.x / T + 1))
-        -- (hacia arriba, con alguien encima, no sube: nunca lo aplasta contra el techo)
-        local l3, e3 = room(20, 12, { magnet(9, 2, 'down', false, 1), iron(9, 9) }, withSwitches({}), LINKS)
-        local p3 = player(l3, cx(9), 8 * T); step(l3, e3, 0.3); fire(l3); step(l3, e3, 3); local stay = sits(e3[2], 9, 9) and p3.hp == 3
-        p3.x = cx(14); step(l3, e3, 4)
-        check('iman_monta', stay and sits(e3[2], 9, 3), ('a %d FPS, hacia arriba espera a que se baje: %s'):format(1 / dt + 0.5, where(e3[2])))
+        -- (hacia arriba también; cuando no le cabe la cabeza, lo echa a un lado; y en un pozo sin lados, aprieta y espera)
+        for _, x in ipairs({ -14, 0, 14 }) do
+            local l3, e3 = room(20, 12, { magnet(9, 2, 'down', false, 1), iron(9, 9) }, withSwitches({}), LINKS)
+            local p3 = player(l3, cx(9) + x, 8 * T); step(l3, e3, 0.3); fire(l3); local top = 99
+            step(l3, e3, 5, function() if p3.standBody == e3[2] then top = math.min(top, p3.y / T) end end)
+            check('iman_monta', top < 4.2 and sits(e3[2], 9, 3) and p3.hp == 3 and p3.onGround and p3.y > 10 * T, ('a %d FPS, hacia arriba lo sube (hasta la fila %.1f) y arriba lo echa a un lado: %s, vida %d'):format(1 / dt + 0.5, top + 1, where(e3[2]), p3.hp))
+        end
+        local pit = {}; for r = 3, 11 do pit[#pit + 1] = { 8, r }; pit[#pit + 1] = { 10, r } end
+        local l4, e4 = room(20, 12, { magnet(9, 2, 'down', false, 1), iron(9, 10) }, withSwitches(pit), LINKS)
+        local p4 = player(l4, cx(9), 9 * T); step(l4, e4, 0.3); fire(l4); step(l4, e4, 6)
+        local held = e4[2].pressing and p4.hp == 3 and not l4:collisionAt(p4.x, p4:getOuterBounds().y + 1); p4.x, p4.y = cx(14), 5 * T; step(l4, e4, 4)
+        check('iman_monta', held and sits(e4[2], 9, 3), ('a %d FPS, en un pozo sin lados aprieta sin aplastarlo=%s; al irse, %s'):format(1 / dt + 0.5, tostring(held), where(e4[2])))
+        -- (y bajando sobre alguien: lo echa a un lado; en un hoyo, espera encima de su cabeza)
+        for _, x in ipairs({ -20, 0, 20 }) do
+            local l5, e5 = room(20, 12, { magnet(9, 12, 'up', false, 1), iron(9, 4) }, withSwitches({}), LINKS)
+            local p5 = player(l5, cx(9) + x, 11 * T); step(l5, e5, 0.3); fire(l5); step(l5, e5, 5)
+            check('iman_monta', sits(e5[2], 9, 11) and p5.hp == 3 and math.abs(p5.x - cx(9)) > 50, ('a %d FPS, bajando sobre mí: %s, y yo a un lado (%.0f px), vida %d'):format(1 / dt + 0.5, where(e5[2]), p5.x - cx(9), p5.hp))
+        end
+        local l6, e6 = room(20, 12, { magnet(9, 12, 'up', false, 1), iron(9, 4) }, withSwitches({ { 8, 11 }, { 8, 10 }, { 10, 11 }, { 10, 10 } }), LINKS)
+        local p6 = player(l6, cx(9), 11 * T); step(l6, e6, 0.3); fire(l6); step(l6, e6, 5); local over = e6[2].pressing and p6.hp == 3 and p6.onGround
+        fire(l6); step(l6, e6, 1); local up = e6[2].state == 'rest' and centred(e6[2])
+        check('iman_monta', over and up, ('a %d FPS, en un hoyo: espera sobre mi cabeza=%s; apagado, sube a su casilla=%s %s'):format(1 / dt + 0.5, tostring(over), tostring(up), where(e6[2])))
     end slow = nil
 end)
 
@@ -3302,29 +3397,36 @@ case('iman_fila', function()
             step(level, es, 1.3, function() if k.state == 'pulled' and was ~= 'pulled' then starts = starts + 1 end was = k.state end)
             if cut then fire(level, 1) end
             step(level, es, 4, function() if k.state == 'pulled' and was ~= 'pulled' then starts = starts + 1 end was = k.state end)
-            check('iman_fila', starts == 1 and sits(k, 5, 8) and (played.crusherStuck or 0) - stuck <= 1,
+            check('iman_fila', starts == 1 and (cut and k.state == 'rest' and centred(k) and k.cc > 5 or not cut and sits(k, 5, 8)) and (played.crusherStuck or 0) - stuck <= 1,
                 ('a %d FPS%s%s: el de detrás sale %d vez, %s, atascado %d'):format(fps, cut and ', apagado a medio camino' or '', turn and ', al revés en la lista' or '', starts, where(k), (played.crusherStuck or 0) - stuck))
         end end
     end slow = nil
 end)
 
--- Dos imanes: el que lo tiene se lo queda; si no lo tiene ninguno, el más cercano. Da igual el orden de la lista
+-- Dos imanes: manda SIEMPRE el más cercano, también de camino y también si ya lo tenía otro. Da igual el orden de la lista
 case('iman_dos', function()
-    for _, turn in ipairs({ false, true }) do
+    for _, turn in ipairs({ false, true }) do for _, dt in ipairs({ 1 / 60, 1 / 20, 1 / 144 }) do slow = dt
+        local how = ('a %d FPS, %s'):format(1 / dt + 0.5, turn and 'en el otro orden' or 'en un orden')
         local function pair(a, b) if turn then return { b, a, iron(10, 8) } end return { a, b, iron(10, 8) } end
         local level, es = room(24, 12, pair(magnet(4, 8, 'right', true, 1), magnet(20, 8, 'left', true, 2)), withSwitches({}), LINKS)
         step(level, es, 4); local near = sits(es[3], 5, 8)
-        fire(level, 1); step(level, es, 4); local pass = sits(es[3], 19, 8)              -- (apagas el que lo tiene: se va con el otro)
-        fire(level, 1); step(level, es, 3); local keeps = sits(es[3], 19, 8)             -- (vuelves a encender el primero: ni caso)
-        check('iman_dos', near and pass and keeps, ('%s: el más cercano=%s; suelto, el otro=%s; el que lo tiene se lo queda=%s'):format(turn and 'en el otro orden' or 'en un orden', tostring(near), tostring(pass), tostring(keeps)))
-        -- (en cruz: el de la línea que lo ve más cerca)
+        fire(level, 1); step(level, es, 5); local pass = sits(es[3], 19, 8)              -- (apagas el que lo tiene: se va con el otro)
+        fire(level, 1); step(level, es, 3); local keeps = sits(es[3], 19, 8)             -- (vuelves a encender el primero: está más lejos)
+        check('iman_dos', near and pass and keeps, ('%s: el más cercano=%s; suelto, el otro=%s; el de lejos, ni caso=%s'):format(how, tostring(near), tostring(pass), tostring(keeps)))
+        -- (de camino al de lejos, se enciende uno que le queda más cerca: da la vuelta)
+        local l1, e1 = room(24, 12, pair(magnet(4, 8, 'right', false, 1), magnet(20, 8, 'left', true, 2)), withSwitches({}), LINKS)
+        step(l1, e1, 0.3); local c = e1[3].cc; fire(l1, 1); step(l1, e1, 5)
+        check('iman_dos', c == 11 and sits(e1[3], 5, 8), ('%s: en la columna %d se enciende el de detrás, y vuelve: %s'):format(how, c, where(e1[3])))
+        -- (en cruz: el de la línea que lo ve más cerca; y al pasar por delante de uno más cercano, lo desvía)
         local l2, e2 = room(24, 14, pair(magnet(3, 8, 'right'), magnet(10, 12, 'up'))); step(l2, e2, 4)
-        check('iman_dos', sits(e2[3], 10, 11), 'en cruz, el más cercano: ' .. where(e2[3]))
+        local l4, e4 = room(24, 14, pair(magnet(23, 8, 'left', true, 1), magnet(15, 12, 'up', true, 2)), withSwitches({}), LINKS); step(l4, e4, 6); local caught = sits(e4[3], 15, 11)
+        local l5, e5 = room(24, 14, pair(magnet(23, 8, 'left', true, 1), magnet(15, 12, 'up', false, 2)), withSwitches({}), LINKS); step(l5, e5, 6)
+        check('iman_dos', sits(e2[3], 10, 11) and caught and sits(e5[3], 22, 8), ('%s: en cruz, el más cercano %s; al pasar por delante de uno despierto, lo coge=%s; dormido, sigue %s'):format(how, where(e2[3]), tostring(caught), where(e5[3])))
         -- (dos de la misma palanca, contrarios: va y viene)
         local l3, e3 = room(24, 12, pair(magnet(4, 8, 'right', true, 1), magnet(20, 8, 'left', false, 1)), withSwitches({}), LINKS); local seen = {}
-        for i = 1, 4 do step(l3, e3, 4); seen[i] = e3[3].cc; fire(l3) end
-        check('iman_dos', table.concat(seen, ' ') == '5 19 5 19', 'una palanca con dos: ' .. table.concat(seen, ' '))
-    end
+        for i = 1, 4 do step(l3, e3, 5); seen[i] = e3[3].cc; fire(l3) end
+        check('iman_dos', table.concat(seen, ' ') == '5 19 5 19', how .. ': una palanca con dos: ' .. table.concat(seen, ' '))
+    end end slow = nil
     -- (un gemelo sujeto: el otro se mueve solo; y uno al que se llevan no arrastra a su hermano)
     local level, es = room(30, 14, { twin(8, 8), twin(22, 6), magnet(24, 6, 'left') }, { { 5, 9 }, { 6, 9 }, { 7, 9 }, { 9, 9 }, { 10, 9 } })
     step(level, es, 3); local alone = sits(es[2], 23, 6) and sits(es[1], 8, 8)
@@ -3334,17 +3436,20 @@ end)
 
 case('iman_lanza', function()
     for _, dt in ipairs(FPS) do
-        local level, es = room(24, 12, { magnet(3, 8, 'right'), iron(4, 8, 'right', 1) }, withSwitches({ { 18, 8 } }), LINKS)
-        step(level, es, 1, nil, dt); fire(level); step(level, es, 1.6, nil, dt); local far = es[2].cc == 17
-        step(level, es, 4, nil, dt); local back = sits(es[2], 4, 8)
-        -- (lanzado justo cuando el imán se lo iba a llevar: sale siempre)
-        local lost = 0
+        local level, es = room(24, 12, { magnet(3, 8, 'right'), iron(4, 8, 'right', 1) }, withSwitches({ { 18, 8 } }), LINKS); local k, far = es[2], 0
+        step(level, es, 1, nil, dt); fire(level); step(level, es, 1.6, function() far = math.max(far, k.cc) end, dt)
+        step(level, es, 5, nil, dt); local back = sits(k, 4, 8)
+        check('iman_lanza', far == 17 and back, ('a %d FPS: lanzado, se va hasta la %d y el imán se lo vuelve a llevar=%s'):format(1 / dt + 0.5, far, tostring(back)))
+        -- (de camino no se deja lanzar: se queja y sigue. Quieto, siempre)
+        local n, bad = 0, nil
         for i = 0, 12 do
-            local l2, e2 = room(24, 12, { magnet(3, 8, 'right'), iron(10, 8, 'right', 1) }, withSwitches({ { 18, 8 } }), LINKS)
-            step(l2, e2, 0.3 + i / 60, nil, dt); local was = e2[2].state; fire(l2); step(l2, e2, 0.1, nil, dt)
-            if was == 'rest' and e2[2].state ~= 'angry' then lost = lost + 1 end
+            local l2, e2 = room(24, 12, { magnet(3, 8, 'right', i > 0, 2), iron(10, 8, 'right', 1) }, withSwitches({ { 18, 8 } }), LINKS); local c = e2[2]
+            step(l2, e2, 0.2 + i * 0.11, nil, dt); local was, thud = c.state, played.crusherStuck or 0; fire(l2); step(l2, e2, 0.1, nil, dt)
+            if was == 'pulled' then n = n + 1; if (played.crusherStuck or 0) == thud or c.state == 'angry' then bad = i .. ' ' .. c.state end
+            elseif c.state ~= 'angry' then bad = i .. ' quieto: ' .. c.state end
+            step(l2, e2, 5, nil, dt); if was == 'pulled' and not sits(c, 4, 8) then bad = i .. ' ' .. where(c) end
         end
-        check('iman_lanza', far and back and lost == 0, ('a %d FPS: lanzado, se va=%s y el imán lo vuelve a llamar=%s; lanzamientos perdidos durante el aviso: %d'):format(1 / dt + 0.5, tostring(far), tostring(back), lost))
+        check('iman_lanza', n > 8 and not bad, ('a %d FPS, de camino, %d veces: %s'):format(1 / dt + 0.5, n, tostring(bad or 'suena sordo y sigue')))
     end
 end)
 
@@ -3354,7 +3459,7 @@ case('iman_reinicia', function()
     for i = 0, 11 do
         local level, es = room(30, 12, { magnet(3, 8, 'right', false, 1), iron(26, 8), magnet(28, 5, 'left', true, 1), iron(10, 5) }, withSwitches({}), LINKS, rooms)
         put(level, es, 20, 11); fire(level); step(level, es, 0.2 + i * 0.35)
-        Rooms.reset(level, level.rooms[1], es, level.players); step(level, es, 0.05)
+        Rooms.reset(level, level.rooms[1], es, level.players)
         local a, b = placed(es, 'crusher', 26, 8), placed(es, 'crusher', 10, 5)
         local back = sits(a, 26, 8) and sits(b, 10, 5) and not placed(es, 'magnet', 3, 8):pulls(level)
         step(level, es, 6); fire(level); step(level, es, 6)
@@ -3363,29 +3468,13 @@ case('iman_reinicia', function()
     check('iman_reinicia', not bad, 'a medias de todo, vuelven a su sitio y la palanca vale igual: ' .. tostring(bad or 'doce de doce'))
 end)
 
--- Se le pone delante A MITAD de una casilla: espera sin tocarlo; si en ese rato lo apagas, al apartarte acaba esa casilla y se queda ahí
-case('iman_tarde', function()
-    for _, dt in ipairs(FPS) do slow = dt
-        local n, bad = 0, nil
-        for i = 0, 15 do for _, off in ipairs({ true, false }) do
-            local level, es = room(24, 9, { magnet(3, 8, 'right', true, 1), iron(20, 8) }, withSwitches({}), LINKS); local k = es[2]
-            step(level, es, 2.2 + i * 0.02); local pa = player(level, k.x - T / 2 - 22, 8 * T); local x0 = pa.x
-            step(level, es, 1); local wait = pa.hp == 3 and math.abs(pa.x - x0) < 1 and k.x - T / 2 >= pa:getOuterBounds().x + pa:getOuterBounds().w - 0.01
-            if off then fire(level) end
-            local c = k.cc; pa.x = cx(22); step(level, es, 5); n = n + 1
-            if not (wait and (off and sits(k, c, 8) or not off and sits(k, 4, 8))) then bad = ('%d %s: %s'):format(i, tostring(off), where(k)) end
-        end end
-        check('iman_tarde', not bad, ('a %d FPS, %d veces: %s'):format(1 / dt + 0.5, n, tostring(bad or 'espera; apagado, se queda en esa casilla; encendido, sigue')))
-    end slow = nil
-end)
-
 -- Un jugador que hace de todo delante, encima y debajo de los que van y vienen: nunca dentro de uno, ni herido, ni al otro lado de una pared
 case('iman_estorbo', function()
     for k, dt in ipairs({ 1 / 60, 1 / 20, 1 / 144 }) do slow = dt
         love.math.setRandomSeed((tonumber(os.getenv('SEED')) or 40) + k)
         -- (los imanes, dentro de las paredes, como en los niveles)
-        local blocks = withSwitches({ { 12, 9 }, { 13, 9 }, { 20, 6 }, { 21, 6 }, { 8, 6 }, { 1, 11, 0 }, { 30, 11, 0 }, { 1, 8, 0 }, { 30, 8, 0 }, { 16, 1, 0 } })
-        local level, es = room(30, 12, { magnet(1, 11, 'right', true, 1), magnet(30, 11, 'left', false, 1), magnet(16, 1, 'down', false, 1), magnet(1, 8, 'right', false, 1), magnet(30, 8, 'left', true, 1),
+        local blocks = withSwitches({ { 12, 9 }, { 13, 9 }, { 20, 6 }, { 21, 6 }, { 8, 6 }, { 5, 10 }, { 25, 10 }, { 26, 10 }, { 1, 11, 0 }, { 30, 11, 0 }, { 1, 8, 0 }, { 30, 8, 0 }, { 16, 1, 0 }, { 23, 12, 0 } })
+        local level, es = room(30, 12, { magnet(1, 11, 'right', true, 1), magnet(30, 11, 'left', false, 1), magnet(16, 1, 'down', false, 1), magnet(1, 8, 'right', false, 1), magnet(30, 8, 'left', true, 1), magnet(23, 12, 'up', false, 1),
             iron(12, 11), iron(16, 7), iron(22, 8), iron(24, 11) }, blocks, LINKS)
         local pa, deep, when, inside, longest = player(level, cx(6), 11 * T), 0, '', 0, 0      -- (se roza una esquina saltando: lo que no vale es quedarse dentro)
         local t, nextKey, nextFire = 0, 0, 0
@@ -3401,13 +3490,13 @@ case('iman_estorbo', function()
                 stub.state.crouch_pressed = love.math.random() < 0.15; stub.state.crouch = stub.state.crouch_pressed
             end
             local q, now = pa:getOuterBounds(), 0
-            for i = 6, 9 do
+            for i = 7, 10 do
                 local e = es[i]; local b = e:getOuterBounds()
                 local ox, oy = math.min(q.x + q.w, b.x + b.w) - math.max(q.x, b.x), math.min(q.y + q.h, b.y + b.h) - math.max(q.y, b.y)
                 local d = math.min(ox, oy); now = math.max(now, d); if d > deep then deep, when = d, ('t %.2f %s'):format(t, where(e)) end
             end
-            inside = now > 8 and inside + dt or 0; longest = math.max(longest, inside)
-            if pa.hp < 3 then when = ('herido a los %.2f s, él en %.0f,%.0f (%.1f, %.1f)'):format(t, pa.x, pa.y, pa.x / T + 1, pa.y / T + 1); for i = 6, 9 do when = when .. ' ' .. where(es[i]) .. (' %.0f,%.0f'):format(es[i].x, es[i].y) end end
+            inside = now > 12 and inside + dt or 0; longest = math.max(longest, inside)
+            if pa.hp < 3 then when = ('herido a los %.2f s, él en %.0f,%.0f (%.1f, %.1f)'):format(t, pa.x, pa.y, pa.x / T + 1, pa.y / T + 1); for i = 7, 10 do when = when .. ' ' .. where(es[i]) .. (' %.0f,%.0f'):format(es[i].x, es[i].y) end end
             return pa.hp < 3 or pa.dying
         end); clearInput()
         check('iman_estorbo', pa.hp == 3 and longest < 1 and pa.x > T and pa.x < 29 * T and pa.y > T and pa.y < 11 * T, ('a %d FPS, %d s de todo: vida %d, metido como mucho %.0f px y %.1f s seguidos (%s)'):format(1 / dt + 0.5, secs, pa.hp, deep, longest, when))

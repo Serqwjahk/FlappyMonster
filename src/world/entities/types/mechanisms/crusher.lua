@@ -22,12 +22,13 @@ local Rooms = require 'src/world/systems/Rooms'
 
 local Crusher = Entity.extend(CellBlock)
 Crusher.magnetic = true              -- (los imanes lo llaman: la regla, en la base)
+Crusher.voices = { pulled = { 'crusherStrain', loop = true, volume = 0.6, when = function(self) return self.pressing end } }      -- (aprieta contra alguien)
 
 local T, S     = TILE_PX, GUMMY_SCALE
 local ANGRY_T  = 0.4                 -- s de aviso antes de embestir
 local CHARGE_V = 900                 -- px/s embistiendo
 local INSET    = CellBlock.INSET
-local GRAZE    = 16                  -- px de cabeza que puede rozar al pasar por la fila de encima sin que sea un golpe (el jugador mide 11 más que una casilla)
+local GRAZE    = CellBlock.GRAZE     -- px de cabeza que puede rozar al pasar por la fila de encima sin que sea un golpe
 local CHAIN    = 32                  -- (esquinas pegadas que se miran de una vez)
 local DIRS = { right = { 1, 0 }, left = { -1, 0 }, up = { 0, -1 }, down = { 0, 1 } }
 local ARROW = { right = 1, left = 2, up = 3, down = 4 }
@@ -190,8 +191,9 @@ function Crusher:updateCustom(dt, level)
     self:updateBlock(dt, level)
     if hit and was == 'rest' and self.state == 'rest' then
         self.state, self.deadTimer = 'angry', 0
-        self.holder = nil                                    -- (se suelta: al parar, el imán que lo vea lo vuelve a llamar, con su aviso)
+        self.holder = nil                                    -- (se suelta: al parar, el imán que lo vea se lo vuelve a llevar)
         Sound.play('crusherAngry')
+    elseif hit and was == 'pulled' then self:shiver('crusherStuck')      -- (de camino a un imán no se deja lanzar: se queja)
     elseif self.state == 'angry' then
         if self.deadTimer >= ANGRY_T - 1e-6 then
             self.state, self.deadTimer, self.swept, self.hitPa, self.ran = 'charge', 0, {}, nil, false
@@ -216,10 +218,10 @@ function Crusher.loadAssets()
 end
 
 local LOOK = { slide = 2, pulled = 2, charge = 4 }
--- (cuadros: 1 feliz, 2 empujado, 3 y 4 furioso, 5 atascado)
+-- (cuadros: 1 feliz, 2 empujado, 3 y 4 furioso, 5 atascado, 6 apretando)
 function Crusher:frameNow()
     if self.stuckT > 0 then return 5 end
-    if self.called then return 2 end
+    if self.pressing then return 6 end
     if self.state == 'angry' then return math.floor(self.deadTimer * 16) % 2 == 0 and 3 or 4 end
     return LOOK[self.state] or 1
 end

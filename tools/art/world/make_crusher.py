@@ -2,7 +2,7 @@
 """El APLASTADOR (types/mechanisms/crusher.lua; docs/design/puzzle-rooms.md § 5): un cubo amarillo de cara feliz con una
 flecha en la barriga que dice hacia dónde sale lanzado. Pocos colores, planos.
 
-    crusher-Sheet.png   5 cuadros de 16x16: feliz, empujado, furioso A, furioso B, atascado
+    crusher-Sheet.png   6 cuadros de 16x16: feliz, empujado, furioso A, furioso B, atascado, apretando (un imán tira y alguien lo aguanta)
     arrow-Sheet.png     4 cuadros de 8x8: derecha, izquierda, arriba, abajo
     twin-Sheet.png      3 cuadros de 16x20: lo que lleva puesto un GEMELO (gorro y bufanda de punto), un color por pareja: rojo, verde, morado.
                         Se dibuja encima del cubo, con los 4 px de arriba asomando
@@ -73,6 +73,15 @@ def stuck():
     im = cube(CALM)
     put(im, [(3, 2), (4, 3), (3, 4), (5, 2), (5, 4), (10, 2), (12, 2), (11, 3), (10, 4), (12, 4)], INK)   # (ojos x x)
     put(im, [(7, 5), (8, 5)], INK)
+    return im
+
+
+def pressing():
+    """Ojos apretados (> <), dientes apretados y una gota de sudor: hace fuerza"""
+    im = cube(CALM)
+    put(im, [(2, 2), (3, 2), (4, 3), (3, 4), (2, 4), (13, 2), (12, 2), (11, 3), (12, 4), (13, 4)], INK)
+    put(im, rect(6, 4, 9, 5), INK); put(im, [(6, 4), (8, 4), (7, 5), (9, 5)], WHITE)
+    put(im, [(14, 6), (14, 7), (13, 7)], (150, 214, 246, 255)); put(im, [(14, 8)], (92, 160, 224, 255))
     return im
 
 
@@ -189,11 +198,11 @@ def strip(frames):
 def main():
     a = arrow()
     arrows = strip([a, a.transpose(Image.FLIP_LEFT_RIGHT), a.transpose(Image.ROTATE_90), a.transpose(Image.ROTATE_270)])
-    frames = [happy(), pushed(), mad(False), mad(True), stuck()]
+    frames = [happy(), pushed(), mad(False), mad(True), stuck(), pressing()]
     body = strip(frames)
     os.makedirs(PREV, exist_ok=True)
     k = 8
-    prev = Image.new('RGBA', (5 * 16 * k + 6 * 16, 2 * 16 * k + 48), (60, 80, 60, 255))
+    prev = Image.new('RGBA', (6 * 16 * k + 7 * 16, 2 * 16 * k + 48), (60, 80, 60, 255))
     for i, f in enumerate(frames):
         for row in range(2):
             g = f.copy()
@@ -204,7 +213,7 @@ def main():
             prev.alpha_composite(g, (16 + i * (16 * k + 16), 16 + row * (16 * k + 16)))
     prev.save(os.path.join(PREV, 'vista_previa.png'))
     twins = [twin(w) for w in WOOL]
-    prev = Image.new('RGBA', (5 * 16 * k + 6 * 16, 3 * 20 * k + 64), (150, 180, 206, 255))
+    prev = Image.new('RGBA', (6 * 16 * k + 7 * 16, 3 * 20 * k + 64), (150, 180, 206, 255))
     for i, f in enumerate(frames):
         for row, tw in enumerate(twins):
             g = Image.new('RGBA', (16, 20)); g.paste(f, (0, 4))

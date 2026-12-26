@@ -246,12 +246,16 @@ function PlayerAdventure:moveAndCollide(level, dx, dy)
                 -- p. ej. el mortero) de verdad; en los demás, sin contar la zona de
                 -- la cabeza (eso es pisarlo) ni los pies
                 local sideTop = o.solidFull and (ob.y + 1) or (ob.y + ob.h * 0.35 + 10)
-                local sideBot = o.solidFull and (ob.y + ob.h - 1) or (ob.y + ob.h - 8)
+                -- (`graze`: px de cabeza por encima de los que pasa — lo que lleva un imán, base/CellBlock —)
+                local sideBot = o.solidFull and (ob.y + ob.h - (o.graze or 1)) or (ob.y + ob.h - 8)
                 if myBot > sideTop and myTop < sideBot
                    and x + hw > ob.x and x - hw < ob.x + ob.w then
                     -- (con margen: pegado a su cara por un redondeo contaba como «ya dentro» y lo separaba)
                     local was = x0 + hw > ob.x + 0.5 and x0 - hw < ob.x + ob.w - 0.5
-                    if not was and dx ~= 0 then
+                    if not was and dx ~= 0 and (ob.x + ob.w / 2 - x0) * dx <= 0 then
+                        -- (lo roza por un pelo y se ALEJA de él, pero no puede: una pared al otro lado. No es un choque: lo pegaba al costado de enfrente,
+                        --  al otro lado del cuerpo — apretado por un Aplastador contra una pared, 0.6.76 —)
+                    elseif not was and dx ~= 0 then
                         -- (algo que se EMPUJA — la Caja —: andando por el suelo contra ella, se mueve lo que pueda y el
                         -- jugador se queda pegado a su cara sin perder el paso)
                         local pushed = 0

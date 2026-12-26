@@ -397,9 +397,9 @@ Level.THIN_ICE_REGROW = 4
 -- sea `except` (ni `except2`). LA regla de "¿está libre este sitio?" (0.5.188): el hielo fino que vuelve, el lago de la Gran Bola de
 -- Nieve, el sitio de salida de una caja que reaparece (antes cada uno con la suya)
 local TAKEN_B = {}
-function Level:boxTaken(x, y, w, h, except, except2)
+function Level:boxTaken(x, y, w, h, except, except2, noPlayers)
     local b = TAKEN_B
-    for _, pa in ipairs(self.players or {}) do
+    for _, pa in ipairs(not noPlayers and self.players or {}) do
         if pa ~= except and pa ~= except2 and not pa.dying and pa.alive ~= false and pa.getOuterBounds then
             pa:getOuterBounds(b)
             if b.x < x + w and b.x + b.w > x and b.y < y + h and b.y + b.h > y then return true end

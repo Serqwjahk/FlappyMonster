@@ -11,10 +11,15 @@
 -- GEMELOS (docs/design/puzzle-rooms-mountains.md): dos del mismo tipo con el mismo número en `twin`, en la misma sala, son hermanos (`brother`): cada
 -- casilla que mueves uno la hace el otro con izquierda y derecha cambiadas. Si él no puede, tiembla y el tuyo se mueve solo; si no puede el tuyo, no se
 -- mueve ninguno; si él está a medias de algo, ninguno (así nunca cambian de distancia sin querer). Lanzados, cada uno va por su cuenta.
--- LOS IMANES (types/mechanisms/magnet.lua; docs/design/puzzle-rooms-frozen-coast.md), solo para quien tenga el rasgo `magnetic`: uno encendido, en línea y sin
--- muros en medio (`seenBy`) lo llama: PULL_T s de aviso y casilla a casilla hacia él (estado `pulled`). Una vez en marcha, llega, aunque se apague; se para
--- ante cualquiera (ante un jugador, también a mitad de casilla: nunca empuja ni hace daño), detrás de otro al que llama el mismo solo espera (`behind`), y se lleva a quien va encima. Mientras lo tiene uno (`holder`) no se deja mover. Con dos, se queda con el que
--- ya lo tenía; si no lo tenía ninguno, con el más cercano (a la misma distancia, el primero de la lista).
+-- LOS IMANES (types/mechanisms/magnet.lua; docs/design/magnets-rework.md), solo para quien tenga el rasgo `magnetic`. Encendido, tira; apagado, suelta:
+--   * uno encendido, en línea y sin muros en medio (`seenBy`) se lo lleva casilla a casilla (estado `pulled`) hasta tocarlo o hasta algo sólido. Sale despacio y coge
+--     carrera (`gone`): encender y apagar deprisa es UNA casilla;
+--   * apagado, se para en la casilla en la que está entrando, y vuelve a ser tuyo;
+--   * manda SIEMPRE el más cercano (`magnetNow`), también de camino: el que tiene al pasar por delante lo desvía. Empatados, el que ya lo tenía;
+--   * a un jugador que esté en medio lo EMPUJA, sin daño (`sweep`); si no le deja sitio, aprieta (`pressing`) y espera, y si lo apagan entonces, retrocede a su
+--     casilla. Por encima de sus antenas pasa (`graze`). A quien va encima se lo lleva;
+--   * otra cosa en medio (un Gummy, una caja…) es una pared mientras esté. Detrás de otro que va con él, espera sin pararse (`behind`).
+-- Mientras lo tiene uno (`holder`) no se deja mover.
 -- Un tipo nuevo: `updateBlock(dt, level)` en cada paso, y `canMove(level)` si a ratos no se deja mover.
 local Entity = require 'src/world/entities/base/Entity'
 local Rooms = require 'src/world/systems/Rooms'
@@ -30,12 +35,13 @@ local T        = TILE_PX
 local PUSH_T   = 0.2                 -- s empujando de lado para que se mueva
 local SLIDE_T  = 0.15                -- s que tarda una casilla
 local STUCK_T  = 0.25                -- s de temblor cuando no puede
-local PULL_T   = 0.5                 -- s de aviso antes de irse hacia un imán
-local PULL_V   = 320                 -- px/s hacia él
+local PULL_V0, PULL_V, PULL_A = 40, 320, 250      -- hacia un imán: sale a 40 px/s y llega a 320 (px/s²). La primera casilla son 0,55 s: más de lo que se tarda en
+                                     -- dar dos cabezazos seguidos a un Activador (0,3-0,4 s)
+local GRAZE    = 16                  -- px de antenas por encima de los que pasa (el jugador mide 11 más que una casilla)
 local FLOOR    = 4                   -- px: su base y los pies de quien lo empuja, a la misma altura
 local INSET    = 4                   -- px: las muestras de una casilla no tocan las de al lado
 local NUDGE    = { 0, 8, -8, 16, -16, 24, -24, 32, -32, 40, -40 }      -- px que se corre a quien va encima para que quepa por un hueco de una casilla
-CellBlock.PUSH_T, CellBlock.SLIDE_T, CellBlock.INSET, CellBlock.PULL_T, CellBlock.PULL_V = PUSH_T, SLIDE_T, INSET, PULL_T, PULL_V
+CellBlock.PUSH_T, CellBlock.SLIDE_T, CellBlock.INSET, CellBlock.GRAZE = PUSH_T, SLIDE_T, INSET, GRAZE
 
 function CellBlock.sizePx() return T, T end
 
@@ -46,7 +52,7 @@ function CellBlock:init()
     self.x, self.y = (self.cc - 0.5) * T, (self.cr - 0.5) * T
     self.state, self.deadTimer = 'rest', 0
     self.pushT, self.stuckT = 0, 0
-    self.holder, self.warm, self.called = nil, 0, false
+    self.holder, self.goT, self.pressing, self.graze = nil, 0, false, nil
 end
 
 function CellBlock:getOuterBounds(into) return Entity.box(into, self.x - T / 2, self.y - T / 2, T, T) end
@@ -68,8 +74,8 @@ local EB, PB = {}, {}
 -- ¿Hay algo sólido en la casilla? Tiles (los de un solo sentido no), cuerpos sólidos, otro Aplastador que esté o vaya
 -- a ella, el borde de su sala y, colocándolo (no embistiendo), jugadores y enemigos: no se mete encima de nadie
 -- (`swept` = embistiendo: lo que ya ha despedido no lo para; `gone` = quien se está yendo de ella: su hermano, o el jugador que sube con él).
--- Si lo tapa una entidad, la 2.ª respuesta es cuál
-function CellBlock:cellFree(level, c, r, swept, gone)
+-- Si lo tapa una entidad, la 2.ª respuesta es cuál. `shoves` = llevado por un imán: los jugadores no cuentan (los empuja: `sweep`)
+function CellBlock:cellFree(level, c, r, swept, gone, shoves)
     if c < 1 or r < 1 or c > level.tileW or r > level.tileH then return false end
     local rm = Rooms.of(level, self)                          -- (nunca sale de su sala)
     if rm and not Rooms.containsCell(rm, c, r) then return false end
@@ -86,7 +92,7 @@ function CellBlock:cellFree(level, c, r, swept, gone)
     for _, e in ipairs(level.liveEntities or {}) do
         if e ~= self and e.alive and e.cc == c and e.cr == r then return false, e end
     end
-    return swept ~= nil or not level:boxTaken(x0 + INSET, y0 + INSET, T - 2 * INSET, T - 2 * INSET, self, gone)
+    return swept ~= nil or not level:boxTaken(x0 + INSET, y0 + INSET, T - 2 * INSET, T - 2 * INSET, self, gone, shoves)
 end
 
 -- Su hermano: el ÚNICO otro de su tipo con su número en su sala. Con uno explotado, o con tres iguales, no hay hermanos: es uno cualquiera
@@ -219,10 +225,10 @@ function CellBlock:seenBy(level, m)
     return n
 end
 
--- El imán que lo tiene
+-- El imán que lo tiene: el más cercano (empatados, el que ya lo tenía)
 function CellBlock:magnetNow(level)
-    if self.holder and self:seenBy(level, self.holder) then return self.holder end
-    local best, bn
+    local best, bn = self.holder, self.holder and self:seenBy(level, self.holder)
+    if not bn then best = nil end
     for _, m in ipairs(level.liveEntities or {}) do
         local n = m.pulls and self:seenBy(level, m)
         if n and (not bn or n < bn) then best, bn = m, n end
@@ -230,60 +236,116 @@ function CellBlock:magnetNow(level)
     return best
 end
 
--- ¿Hay un jugador en los `d` px que va a recorrer hacia (dx, dy)? (se le ha metido delante a mitad de casilla)
-function CellBlock:playerAhead(level, dx, dy, d)
-    local x0, y0 = self.x - T / 2 + math.min(0, dx * d) + math.abs(dy) * 2, self.y - T / 2 + math.min(0, dy * d) + math.abs(dx) * 2
-    local w, h = T + math.abs(dx) * d - math.abs(dy) * 4, T + math.abs(dy) * d - math.abs(dx) * 4
-    for _, pa in ipairs(level.players or {}) do
-        if not pa.dying and pa.alive ~= false then
-            local q = pa:getOuterBounds(PB)
-            if q.x < x0 + w and q.x + q.w > x0 and q.y < y0 + h and q.y + q.h > y0 then return true end
-        end
-    end
-    return false
-end
-
 function CellBlock:beside(m) return math.abs(self.cc - m.col) + math.abs(self.cr - m.row) <= 1 end
 
--- ¿Lo que tapa la casilla de delante es otro que va hacia el mismo imán?
-function CellBlock:behind(who) return who ~= nil and who.state == 'pulled' and who.to == self.to end
+-- ¿Lo que tapa la casilla de delante es otro que va hacia el mismo lado?
+function CellBlock:behind(who) return who ~= nil and who.state == 'pulled' and who.gx == self.gx and who.gy == self.gy end
+
+-- Px que lleva andados a los t s de salir (así va igual a cualquier ritmo)
+local T1 = (PULL_V - PULL_V0) / PULL_A
+local function gone(t)
+    if t <= T1 then return PULL_V0 * t + PULL_A * t * t / 2 end
+    return PULL_V0 * T1 + PULL_A * T1 * T1 / 2 + PULL_V * (t - T1)
+end
+
+-- Va a andar `d` px hacia (dx, dy): empuja a los jugadores que tiene en medio. Devuelve los que de verdad puede andar (menos: a alguien no le queda sitio)
+function CellBlock:sweep(level, dx, dy, d, dt)
+    local x0, y0 = self.x - T / 2, self.y - T / 2
+    for _, pa in ipairs(level.players or {}) do
+        local q = not pa.dying and pa.alive ~= false and pa:getOuterBounds(PB)
+        if not q then -- (nadie)
+        elseif dx ~= 0 then
+            if q.y < y0 + T - GRAZE and q.y + q.h > y0 + 2 then
+                local gap = dx > 0 and q.x - (x0 + T) or x0 - (q.x + q.w)
+                if gap > -T / 2 and gap < d then
+                    local got = math.abs(Entity.shove(pa, level, (d - gap) * dx))
+                    if gap + got < d - 0.01 then d = math.max(0, gap + got) end
+                end
+            end
+        elseif q.x < x0 + T - 2 and q.x + q.w > x0 + 2 and (pa.standBody == self) == (dy < 0) then
+            -- (bajando, para los que tiene debajo; subiendo, para el que lleva encima, si no le cabe la cabeza)
+            local gap, stops = q.y - (y0 + T), false
+            if dy > 0 then stops = gap > -T / 2 and gap < d
+            else
+                for _, x in ipairs({ q.x + 2, q.x + q.w / 2, q.x + q.w - 2 }) do
+                    stops = stops or level:collisionAt(x, q.y - d - 1) ~= nil or level:bodyAt(x, q.y - d - 1, self) ~= nil
+                end
+            end
+            if stops then
+                d = dy > 0 and math.max(0, gap) or 0
+                if pa.onGround then                          -- (lo echa hacia el lado por el que antes sale)
+                    local left, right, step = q.x + q.w - x0, x0 + T - q.x, PULL_V * dt
+                    local a, b = -math.min(left, step), math.min(right, step)
+                    if left > right then a, b = b, a end
+                    if math.abs(Entity.shove(pa, level, a)) < 0.01 then Entity.shove(pa, level, b) end
+                end
+            end
+        end
+    end
+    return d
+end
+
+function CellBlock:letGo(sound)
+    self.state, self.deadTimer, self.goT = 'rest', 0, 0
+    if sound then Sound.play(sound) end
+end
+
+-- Parado encima de las antenas de alguien, sigue sin ser una pared para él hasta que salga de debajo
+function CellBlock:grazes(level)
+    if self.state == 'pulled' and self.gx ~= 0 then return GRAZE end
+    if not self.graze then return nil end
+    for _, pa in ipairs(level.players or {}) do
+        local q = pa:getOuterBounds(PB)
+        if q.x < self.x + T / 2 and q.x + q.w > self.x - T / 2 and q.y < self.y + T / 2 and q.y > self.y + T / 2 - GRAZE - 1 then return GRAZE end
+    end
+    return nil
+end
 
 function CellBlock:stepMagnet(dt, level)
-    self.called = false
-    -- (de camino cede ante los jugadores: el hueco que deja con una pared se cierra poco a poco, y a quien cae en él justo cuando casi no cabe,
-    --  PlayerCollision lo daba por aplastado)
-    self.yieldsToPlayers = self.state == 'pulled'
+    self.pressing = false
+    self.graze = self:grazes(level)
+    -- (de camino empuja él: PlayerCollision ni empuja ni da por aplastado a nadie)
+    self.yieldsToPlayers = self.state == 'pulled' or self.graze ~= nil
     if self.state == 'rest' then
         local m = self:magnetNow(level)
-        if m ~= self.holder then self.holder, self.warm = m, m and PULL_T or 0 end
-        if not m then return end
-        self.warm = math.max(0, self.warm - dt)              -- (aunque aún no quepa: dos en fila salen casi a la vez)
-        if self:beside(m) or not self:cellFree(level, self.cc - m.dx, self.cr - m.dy) then return end
-        m:calling()
-        if self.warm > 1e-6 then self.called = true; return end
-        self.state, self.deadTimer, self.stuckT, self.to, self.cut = 'pulled', 0, 0, m, false
-        self.cc, self.cr = self.cc - m.dx, self.cr - m.dy
+        self.holder = m
+        if not m or self:beside(m) or not self:cellFree(level, self.cc - m.dx, self.cr - m.dy, nil, nil, true) then return end
+        self.state, self.deadTimer, self.stuckT, self.goT = 'pulled', 0, 0, 0
+        self.gx, self.gy = -m.dx, -m.dy
+        self.cc, self.cr = self.cc + self.gx, self.cr + self.gy
         Sound.play('crusherPush')
     elseif self.state ~= 'pulled' then return end
-    local m, left = self.to, PULL_V * dt
-    m:calling()
+    if self.holder and self.holder:pulls(level) then self.holder:calling() end
+    local left = gone(self.goT + dt) - gone(self.goT)
+    self.goT = self.goT + dt
     while true do
         local tx, ty = (self.cc - 0.5) * T, (self.cr - 0.5) * T
         local d = math.abs(tx - self.x) + math.abs(ty - self.y)
-        -- (alguien se le pone delante a mitad de casilla: espera ahí, y luego solo acaba esa: si el imán sigue encendido, lo vuelve a llamar)
-        if self:playerAhead(level, -m.dx, -m.dy, math.min(d, left) + 1) then self.called, self.cut = true, true; return end
-        if d > left then self.x, self.y = self.x - m.dx * left, self.y - m.dy * left; return end
-        self.x, self.y, left = tx, ty, left - d
-        if self.cut then self.state, self.deadTimer = 'rest', 0; return end
-        local free, who = self:cellFree(level, self.cc - m.dx, self.cr - m.dy)
-        -- (el de delante aún no ha salido del todo de esa casilla: van en fila, y pararse sería arrancar otra vez en cada una)
-        if not free and self:behind(who) then return end
-        if self:beside(m) or not free then
-            self.state, self.deadTimer = 'rest', 0
-            Sound.play(self:beside(m) and 'magnetClank' or 'crusherStuck')
+        local want = math.min(d, left)
+        local can = self:sweep(level, self.gx, self.gy, want, dt)
+        self.x, self.y = self.x + self.gx * can, self.y + self.gy * can
+        if can < want - 0.001 then
+            self.pressing, self.goT = true, 0
+            if not self:magnetNow(level) and self:cellFree(level, self.cc - self.gx, self.cr - self.gy, nil, nil, true) then
+                self.gx, self.gy = -self.gx, -self.gy
+                self.cc, self.cr = self.cc + self.gx, self.cr + self.gy
+            end
             return
         end
-        self.cc, self.cr = self.cc - m.dx, self.cr - m.dy
+        if d > left then return end
+        self.x, self.y, left = tx, ty, left - d
+        local m = self:magnetNow(level)
+        self.holder = m
+        if not m then self:letGo(); return end
+        if self:beside(m) then self:letGo('magnetClank'); return end
+        local turns = -m.dx ~= self.gx or -m.dy ~= self.gy
+        self.gx, self.gy = -m.dx, -m.dy
+        local free, who = self:cellFree(level, self.cc + self.gx, self.cr + self.gy, nil, nil, true)
+        -- (el de delante aún no ha salido del todo de esa casilla: van en fila, y pararse sería arrancar otra vez en cada una)
+        if not free and self:behind(who) then return end
+        if not free then self:letGo('crusherStuck'); return end
+        self.cc, self.cr = self.cc + self.gx, self.cr + self.gy
+        if turns then self.goT = 0; return end               -- (cambia de rumbo: vuelve a coger carrera)
     end
 end
 
@@ -304,7 +366,7 @@ end
 function CellBlock:updateCustom(dt, level) self:updateBlock(dt, level); return true end
 
 -- (lo que tiembla al dibujarse, en px)
-function CellBlock:shakeX() return (self.stuckT > 0 or self.called) and ((math.floor(self.deadTimer * 30) % 2 == 0) and -2 or 2) or 0 end
+function CellBlock:shakeX() return (self.stuckT > 0 or self.pressing) and ((math.floor(self.deadTimer * 30) % 2 == 0) and -2 or 2) or 0 end
 
 -- ── Red ─────────────────────────────────────────────────────────────────────────
 function CellBlock:netAtRest() return self.state == 'rest' and self.cc == self.col and self.cr == self.row end

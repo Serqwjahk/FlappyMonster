@@ -1,7 +1,7 @@
--- EL IMÁN (el usuario, 2026-12-25; docs/design/puzzle-rooms-frozen-coast.md): una herradura atornillada, maciza, con la boca hacia `dir`. ENCENDIDO llama a
--- todo Aplastador que tenga en línea delante, por lejos que esté, hasta el primer muro; su Activador lo enciende y lo apaga (`on` = cómo empieza), y uno
+-- EL IMÁN (el usuario, 2026-12-25; docs/design/puzzle-rooms-frozen-coast.md): una herradura atornillada, maciza, con la boca hacia `dir`. ENCENDIDO tira de
+-- todo Aplastador que tenga en línea delante, por lejos que esté, hasta el primer muro; APAGADO lo suelta donde vaya (0.6.76, docs/design/magnets-rework.md); su Activador lo enciende y lo apaga (`on` = cómo empieza), y uno
 -- mismo puede llevar varios, unos encendidos y otros apagados: una palanca.
--- Aquí solo se dice hacia dónde mira y si está encendido (`pulls`). Ir hacia él, pararse ante alguien, quedarse sujeto: es de lo que se mueve casilla a
+-- Aquí solo se dice hacia dónde mira y si está encendido (`pulls`). Ir hacia él, apartar a quien estorbe, quedarse sujeto: es de lo que se mueve casilla a
 -- casilla (base/CellBlock.lua: `seenBy`, `magnetNow`, `stepMagnet`), que le avisa cuando lo está llamando (`calling`).
 -- Estados: off ⇄ on ⇄ call (llamando a alguien). La línea de puntas que se ve delante (`reachNow`) es lo que llama: solo dibujo.
 -- Arte: assets/images/mechanisms/magnet/ (tools/art/world/make_magnet.py). Sonidos: magnetOn, magnetOff, magnetClank, magnetLoop (tools/sounds/crusher.py).
@@ -115,7 +115,7 @@ end
 return {
     name = 'magnet', label = 'Imán', category = 'Mecanismos', class = Magnet,
     description = 'Sólido y fijo. Encendido, atrae a todo Aplastador que tenga en línea delante de su boca, por lejos que esté, hasta el primer muro, y lo '
-               .. 'sujeta. Se para ante un jugador. Su Activador lo enciende y lo apaga; el mismo puede llevar varios.',
+               .. 'sujeta; apagado, lo suelta en la casilla en la que esté entrando. Si dos lo ven, gana el más cercano. A un jugador lo aparta sin hacerle daño. Su Activador lo enciende y lo apaga; el mismo puede llevar varios.',
     defaults = { movement = 'static' }, hide = 'all',
     activatable = true,
     props = {

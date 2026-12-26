@@ -1157,6 +1157,17 @@ local function probe(level, self, px, py, side)
     return nil
 end
 
+-- Empujar a un jugador `dx` px de lado con su propia física (sus choques con el nivel), sin cambiar si está en el suelo. Devuelve los px que se movió
+-- (la Caja, lo que lleva un imán)
+function Entity.shove(pa, level, dx)
+    if pa.dying or dx == 0 then return 0 end
+    local g, gd, sb, bh = pa.onGround, pa.groundDef, pa.standBody, pa.bodyHit
+    local vx, x0 = pa.vx, pa.x
+    pa:moveSteps(level, dx, 0)
+    pa.onGround, pa.groundDef, pa.standBody, pa.bodyHit, pa.vx = g, gd, sb, bh, vx
+    return pa.x - x0
+end
+
 function Entity:moveAndCollide(level, dx, dy)
     local hw = self.outerW / 2
     local hh = self.outerH / 2

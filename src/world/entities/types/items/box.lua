@@ -159,7 +159,7 @@ function Box:moveAndCollide(level, dx, dy)
             -- aparecía al otro lado)
             local hw, pb = self.outerW / 2, pa:getOuterBounds(PB)
             local over = (dx > 0) and (self.x + hw - pb.x) or (self.x - hw - (pb.x + pb.w))
-            self:shove(pa, level, over)
+            Entity.shove(pa, level, over)
             pb = pa:getOuterBounds(PB)
             if dx > 0 then self.x = math.max(x0, math.min(self.x, pb.x - hw))
             else self.x = math.min(x0, math.max(self.x, pb.x + pb.w + hw)) end
@@ -181,14 +181,6 @@ function Box:moveAndCollide(level, dx, dy)
             end
         end
     end
-end
--- Empujar a un jugador `dx` px de lado con su propia física (sus choques con el nivel), sin cambiar si está en el suelo
-function Box:shove(pa, level, dx)
-    if pa.dying or dx == 0 then return end
-    local g, gd, sb, bh = pa.onGround, pa.groundDef, pa.standBody, pa.bodyHit
-    local vx = pa.vx
-    pa:moveSteps(level, dx, 0)
-    pa.onGround, pa.groundDef, pa.standBody, pa.bodyHit, pa.vx = g, gd, sb, bh, vx
 end
 -- (¿su sitio de salida está ocupado? La regla común: Level:boxTaken — un jugador, un obstáculo o un sólido —)
 function Box:homeBlocked(level)
