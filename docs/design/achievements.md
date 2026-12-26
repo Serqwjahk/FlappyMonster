@@ -1,7 +1,7 @@
 # Achievements (2026-12-26)
 
-**Status:** design, waiting for the user's approval. Nothing is built. Preview (a drawing, not the game):
-`~/FlappyMonster_pruebas/logros/vista_previa.png`.
+**Status:** approved by the user (2026-12-26). Nothing is built. [Plan](achievements-plan.md). Preview (a drawing, not the
+game): `~/FlappyMonster_pruebas/logros/vista_previa.png`.
 
 ## Why
 
@@ -374,8 +374,9 @@ and the grade must keep counting exactly what it counts today. The places that k
 **Missing from `result()`** and to be added: hearts left, whether the flashlight was used, room resets, motes (left out
 of `items` on purpose, so apart), and the hits and deaths carried over `nextLevel`.
 
-**Online.** The server runs the simulation, so it knows the author. It sends the fact as an event only to the player
-who caused it; the client counts and saves it. The server stores nothing. It is an incompatible change:
+**Online.** The server runs the simulation, so it knows the author. It applies the same rules and sends the id of the
+deed with its player as one more event of the room; only that player's client uses it and saves it. The server stores
+nothing. It is an incompatible change:
 `Protocol.VERSION` + 1 and a new `version.txt`. A client that cheats only fools its own list.
 
 **Saving.** `achievements.dat`, through `src/core/SaveFile.lua` (with its `.bak`): unlocked ids with their date,
@@ -434,7 +435,7 @@ For a person: whether the names are funny, the icons, the sound, and whether the
 Each of steps 1 to 3 is a version that can be published. Until its step is built, an achievement is not shown, so the
 screen never lists one that cannot be earned.
 
-## Calls I made (for the user to check)
+## Calls I made (approved by the user, 2026-12-26)
 
 1. An island needs its bonus match won; a Flappy zone needs all its caged flappies freed.
 2. Beating the game on a hard difficulty also grants the easier ones.
