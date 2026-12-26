@@ -1,6 +1,6 @@
 # The magnets, reworked: a real magnet (2026-12-25)
 
-**Status: PROPOSED.** The rule (approach A) was chosen by the user on 2026-12-25; the rooms below wait for their approval. Nothing is built. It replaces the rules of
+**Status: APPROVED by the user on 2026-12-25** (rule, rooms and erasing the best times); being built ([plan](magnets-rework-plan.md)). It replaces the rules of
 [the Frozen Coast's design](puzzle-rooms-frozen-coast.md) and five of its ten rooms. How magnets work today: [puzzle rooms](../gameplay/puzzle-rooms.md).
 
 ## Why
