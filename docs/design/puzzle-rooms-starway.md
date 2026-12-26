@@ -1,6 +1,6 @@
 # Puzzle rooms, step 4, island 8: the Starway's two levels (2026-12-26)
 
-**Status: PROPOSAL, waiting for the user's approval. Nothing of it is in the game.** Part of step 4 of [puzzle-rooms](puzzle-rooms.md); the ladder is in its § 8. The pair before it: [the Caves](puzzle-rooms-caves.md). Rules of every
+**Status: APPROVED by the user on 2026-12-26 (approach A), being built** (plan: [puzzle-rooms-plan-11](puzzle-rooms-plan-11.md)). Part of step 4 of [puzzle-rooms](puzzle-rooms.md); the ladder is in its § 8. The pair before it: [the Caves](puzzle-rooms-caves.md). Rules of every
 object today: [puzzle rooms](../gameplay/puzzle-rooms.md), [gravity](../gameplay/gravity.md).
 
 ## Why and what
