@@ -71,6 +71,14 @@
     { "id": "pieza_costa_helada_2", "icon": "assets/images/story/collectibles/pieza_costa_helada_2.png",
       "source": { "level": "gummy_polizon", "from": "astillero_helado" },
       "puzzle": { "world": "costa_helada", "index": 2 },
-      "keys": "story.collect.pieza_costa_helada_2", "kind": "puzzle" }
+      "keys": "story.collect.pieza_costa_helada_2", "kind": "puzzle" },
+    { "id": "pieza_cuevas_1", "icon": "assets/images/story/collectibles/pieza_cuevas_1.png",
+      "source": { "level": "campanario_hundido", "from": "cavernas_cristal" },
+      "puzzle": { "world": "cuevas", "index": 1 },
+      "keys": "story.collect.pieza_cuevas_1", "kind": "puzzle" },
+    { "id": "pieza_cuevas_2", "icon": "assets/images/story/collectibles/pieza_cuevas_2.png",
+      "source": { "level": "gummy_espeleologo", "from": "campanario_hundido" },
+      "puzzle": { "world": "cuevas", "index": 2 },
+      "keys": "story.collect.pieza_cuevas_2", "kind": "puzzle" }
   ]
 }

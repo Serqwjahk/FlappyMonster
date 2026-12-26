@@ -144,7 +144,7 @@ function Bell:ring(pa, level)
     self.rec = nil
     if not rec or #rec.d < 2 then return end
     self:dropEcho(level)
-    self.echo = { d = rec.d, ev = rec.ev, t = 0, i = 1, len = (#rec.d - 1) * STEP, standBody = nil, gone = nil,
+    self.echo = { d = rec.d, ev = rec.ev, inRoom = rec.room ~= nil, t = 0, i = 1, len = (#rec.d - 1) * STEP, standBody = nil, gone = nil,
                   op = nil }
     level.echoes[#level.echoes + 1] = self.echo
     -- (de vuelta a la campana: donde la tocó, quieto)
@@ -311,7 +311,7 @@ function Bell:renderBack(camX, camY)
     end
 end
 
--- El eco ES luz azul: detrás de él, su silueta (casi negro y medio transparente, en una cueva no se le veía más que la cara, y en una sala hay que
+-- En una sala, el eco ES luz azul: detrás de él, su silueta (casi negro y medio transparente, en una cueva no se le veía más que la cara, y en una sala hay que
 -- seguirlo con la vista)
 local Edge, Silhouette, PS
 local function glow(op, camX, camY, a)
@@ -335,7 +335,10 @@ function Bell:render(camX, camY)
         local fade = e.gone and (1 - e.gone / GONE) or math.min(1, e.t / 0.25)
         e.op:applyData({ x = e.x, y = e.y, frame = e.frame, facing = e.facing, isSpectator = true })
         if not Edge then Edge, Silhouette, PS = require 'src/fx/Edge', require 'src/fx/Silhouette', require 'src/player/PlayerSprite' end
-        if fade > 0.05 then Edge.direct(glow, e.op, camX, camY, fade * GLOW_A); e.op:render(camX, camY) end
+        if fade > 0.05 then
+            if e.inRoom then Edge.direct(glow, e.op, camX, camY, fade * GLOW_A) end
+            e.op:render(camX, camY)
+        end
     end
 end
 

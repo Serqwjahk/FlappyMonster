@@ -42,20 +42,20 @@ a Crusher is noted by the base that moves it (`base/CellBlock.lua`), as Activato
 
 ### Task 2: "El Campanario Hundido" (`campanario_hundido`; widths 24, 24, 24, 24, 26, 24)
 
-- [ ] Failing tests: `campanario_1..6` (real input), `directo_campanario` (each room without the bell), `seguido_campanario`, `lento_campanario` (20 FPS), `rapido_campanario` (144 FPS); `level_solve` lines.
-- [ ] `puzles_cuevas.py`, the drowned belfry (decorations), level, texts → OK; captures looked at; commit.
+- [x] Failing tests: `campanario_1..6` (real input), `directo_campanario` (each room without the bell), `seguido_campanario`, `lento_campanario` (20 FPS), `rapido_campanario` (144 FPS); `level_solve` lines.
+- [x] `puzles_cuevas.py`, the drowned belfry (decorations), level, texts → OK; captures looked at; commit.
 
 ### Task 3: "El Gummy Espeleólogo" (`gummy_espeleologo`; widths 26, 28, 24, 26, 30)
 
-- [ ] Failing tests: `espeleologo_1..5`, `directo_espeleologo` (released unprepared: it explodes and nothing is lost), `prisa_espeleologo` (room 3, running from `B` to the bridge), `seguido_`, `lento_`,
+- [x] Failing tests: `espeleologo_1..5`, `directo_espeleologo` (released unprepared: it explodes and nothing is lost), `prisa_espeleologo` (room 3, running from `B` to the bridge), `seguido_`, `lento_`,
       `rapido_espeleologo`; `level_solve` lines.
-- [ ] Level, texts → OK; captures; commit.
+- [x] Level, texts → OK; captures; commit.
 
 ### Task 4: the flooded chamber, the story, the map and the prize
 
-- [ ] Failing tests: `campanario_ahogado` (the way in, from anywhere in the tank, and out again), `vida_cavernas` (lives keep their place), `showcase_rules` for the sign, `story_flow` `secreto_puzle_7`,
+- [x] Failing tests: `campanario_ahogado` (the way in, from anywhere in the tank, and out again), `vida_cavernas` (lives keep their place), `showcase_rules` for the sign, `story_flow` `secreto_puzle_7`,
       `collection` with the new cards; `level_solve`, race bots and hide-and-seek of 7-1.
-- [ ] Cells, sign `tut.drownedbell`, `secrets` of `cuevas`, islet (map diff only there), picture in `make_puzzles.py`, texts → OK; captures; commit.
+- [x] Cells, sign `tut.drownedbell`, `secrets` of `cuevas`, islet (map diff only there), picture in `make_puzzles.py`, texts → OK; captures; commit.
 
 ### Task 5: docs and release
 

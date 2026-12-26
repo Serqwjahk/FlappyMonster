@@ -3,9 +3,9 @@
 Levels made of ROOMS that are solved by placing objects and setting them off. Each room can be put back as it was at the
 start without touching the others. Single player only. Design, with what is still to come (the other islands):
 [puzzle-rooms](../design/puzzle-rooms.md). This page describes what is built (step 1, 0.6.61; step 2, 0.6.62; step 3, the two
-levels of the Fortress, 0.6.63; step 4, island by island: the Meadow, 0.6.67; the Coast, 0.6.69; the Jungle, 0.6.70; the longer Fortress, 0.6.71; the Mountains, 0.6.73; the Frozen Coast, 0.6.74).
+levels of the Fortress, 0.6.63; step 4, island by island: the Meadow, 0.6.67; the Coast, 0.6.69; the Jungle, 0.6.70; the longer Fortress, 0.6.71; the Mountains, 0.6.73; the Frozen Coast, 0.6.74; the Caves, 0.6.75).
 
-In the story, two secret levels per island: [the Meadow](#the-levels-of-the-meadow), [the Coast](#the-levels-of-the-coast), [the Jungle](#the-levels-of-the-jungle), [the Fortress](#the-levels-of-the-fortress), [the Mountains](#the-levels-of-the-mountains) and [the Frozen Coast](#the-levels-of-the-frozen-coast). The test levels, in Free Play:
+In the story, two secret levels per island: [the Meadow](#the-levels-of-the-meadow), [the Coast](#the-levels-of-the-coast), [the Jungle](#the-levels-of-the-jungle), [the Fortress](#the-levels-of-the-fortress), [the Mountains](#the-levels-of-the-mountains), [the Frozen Coast](#the-levels-of-the-frozen-coast) and [the Caves](#the-levels-of-the-caves). The test levels, in Free Play:
 - "Prueba: el Aplastador" / "Test: the Crusher" (`assets/levels/prueba_aplastador.json`).
 - "Prueba: el Gummy del camino" / "Test: the trail Gummy" (`assets/levels/prueba_gummy_camino.json`, written by
   `tools/levelgen/prueba_gummy_camino.py`).
@@ -156,7 +156,7 @@ puzzle room. **What you do while it listens is a rehearsal; when it rings, the r
 - **Hang the bell** two tiles above the floor. On the floor it rang by accident; on a ledge it was a step.
 - On screen: a thin blue frame around the room while nothing counts yet, the countdown over the player, and the flash when it rings.
 - **The echo has its own light-blue silhouette** (`glow` in `echobell.lua`, `Silhouette.draw` behind it): the monster is almost black and see-through, and against the cave only its face could be seen
-  (`ensayo_real`). In the Echo Temple too.
+  (`ensayo_real`). Only in rooms: the Echo Temple stays as it was, as approved.
 - A bell with no floor under it is drawn HUNG: a wooden yoke and two ropes up to the ceiling (`Bell:hungFrom`, `renderBack`; `hung-Sheet.png`, `rope.png`). On a floor, its stone arch, as in the Echo Temple.
 - Rooms are single player, and so is the bell: nothing travels.
 
@@ -500,13 +500,17 @@ ones the user approved: [puzzle-rooms-caves](../design/puzzle-rooms-caves.md). T
 - **A well with no way out is fair only with its own reset button at the bottom** (`r` in the drawings): the bell is not always listening.
 - Random play cannot open any of them (`azar_*`): the echo repeats what you did, so it needs to have been thought.
 
+**Way in:** a FLOODED CHAMBER under the tank of `cavernas_cristal` (7-1). Everybody dives there to hit the switch in its left corner; in the opposite one, under the ledge of the Gust, some steps go down to the
+top of a drowned belfry (`campanario_ahogado`: from anywhere in the tank, and back up). The chamber can be seen from the tank; going on never passes by it. The important sign `tut.drownedbell` (`solo`) is
+inside, by the exit. Only solid rock became water, and the sign is LAST in `entities` (`vida_cavernas`). 7-1 is online only as a race and has no bots. The second level opens by finishing the first.
+
 ## Tests
 
 `tools/tests/run.sh puzzle_rules` (rules, reset, button, pause, the solutions of the test levels and of the fourteen rooms of the
 Fortress, the six of the Meadow, the eight of the Coast, the eight of the Jungle, the ten of the Mountains, the ten of the Frozen Coast and the eleven of the Caves: `prensa_1..7`, `linea_1..7`, `corral_1..3`, `paseo_1..3`, `muelle_1..4`, `rumbo_1..4`, `ruinas_1..4`, `safari_1..4`, `glaciar_1..5`, `expedicion_1..5`, `astillero_1..5`, `polizon_1..5`, `campanario_1..6`, `espeleologo_1..5`, each in a new level, and `seguido_prensa`, `seguido_linea`, `seguido_corral`, `seguido_paseo`, `seguido_muelle`, `seguido_rumbo`, `seguido_ruinas`, `seguido_safari`, `seguido_glaciar`, `seguido_expedicion`, `seguido_astillero`, `seguido_polizon`, `seguido_campanario`, `seguido_espeleologo` (these four after a careless try and a reset): all in order in the same
 level, as a person plays them; `enlaces`: nothing obeys a source of another room; ways round: `atajo_prensa`, `atajo_prensa_7`, `mano_prensa_7`, `unica_prensa_7` (every placement of the pieces of Press 7, launched: only those that use all of them open it), `techo_entero`, `peso_muelle`, `peldano_ruinas`, `cruce_ruinas`; crouched under the gate: `agachado_muelle`; out of the water: `orilla_muelle`; the tree house, the hut and the ledge: `casita`, `cabana`, `repisa`, `repisa_sale`; the Jungle's objects: `golpea`, `lanzador`, `reja`; the corner block: `esq_giros`, `esq_pared`, `esq_corro`, `esq_mover`, `esq_espera`, `esq_dos`; the twins: `gemelo_mueve`, `gemelo_solo`, `gemelo_espera`, `gemelo_viudo`, `gemelo_encima`, `gemelo_lanza`, `gemelo_reinicia`; the Mountains: `unica_glaciar`, `grieta_glaciar`, `atajo_glaciar` (the late double jump at 20, 60, 144 and 240 FPS), `prisa_expedicion` (room 4 without the arrows: too late), `cabina_vieja`, `vida_teleferico`; the magnets: `iman_llama`, `iman_sujeta`, `iman_sigue`, `iman_tope`, `iman_monta`, `iman_linea`, `iman_fila`, `iman_dos`, `iman_lanza`, `iman_reinicia`, `iman_tarde`, `iman_estorbo` (random, `SEED=n`); the Frozen Coast: `golpe_astillero`, `sin_tope_astillero`, `tiovivo_astillero`, `palancas_polizon`, `foso_astillero`, `directo_polizon`, `momento_polizon`, `iceberg_hueco`, `vida_tempanos`; the Fortress's new rooms: `margen_linea` (spare time of the spikes), `reintento_linea` (again without the reset), `tunel_linea` and `hueco_linea` (no way round); doing things too early or too late: `directo_*`,
 `alreves_safari`, `lento_prensa`, `lento_linea`, `lento_paseo`, `lento_costa`, `lento_jungla`, `lento_glaciar`, `lento_expedicion`, `lento_astillero`, `lento_polizon`, `lento_campanario`, `lento_espeleologo`; at 144 FPS, `rapido_astillero`, `rapido_polizon`, `rapido_campanario`, `rapido_espeleologo`; the rehearsal: `ensayo_*`, and `ensayo_real` with the real screen; random play in the Caves: `azar_campanario`, `azar_espeleologo`, `RUNS`, `SECS`, `SEED`). The whole suite takes minutes: in five parts at once, `run.sh batch "puzzle_rules PART=1/5" … "puzzle_rules PART=5/5"` · `editor_open ROOMS=1` · the `level_solve` lines of `tools/tests/battery.txt` (whole levels and room by room) ·
-`story_flow` `secreto_puzle` and `piezas_premio` (the Fortress; `tiempos`: the forgotten times and ghosts, alone with `ONLY=tiempos`; the Meadow's end in `_1`, the Coast's in `_2`, the Jungle's in `_3`, the Mountains' in `_5`, the Frozen Coast's in `_6`; alone: `ONLY=secreto_puzle ISLA=pradera`) · `collection` `piezas_puzle`.
+`story_flow` `secreto_puzle` and `piezas_premio` (the Fortress; `tiempos`: the forgotten times and ghosts, alone with `ONLY=tiempos`; the Meadow's end in `_1`, the Coast's in `_2`, the Jungle's in `_3`, the Mountains' in `_5`, the Frozen Coast's in `_6`, the Caves' in `_7`; alone: `ONLY=secreto_puzle ISLA=pradera`) · `collection` `piezas_puzle`.
 
 ## Decisions and history
 
@@ -586,3 +590,9 @@ level, as a person plays them; `enlaces`: nothing obeys a source of another room
 - Not fixed, and older: standing up under a solid object in a corner costs a life ([known-debt](../architecture/known-debt.md)).
 - **The Frozen Coast played by the user (2026-12-25): "all good".** What had been left for them to judge (0.6.74): whether it is clear which magnets are on and what each one calls, whether the merry-go-round (Shipyard 4) is a good challenge or too much, whether the ferry is fun
   to ride, whether the hollow iceberg is too hidden, the looks, and the four sounds (not listened to).
+- **The Caves (the user, 2026-12-25): design approved with the eleven rooms drawn and played in a throwaway copy.** Three ways were offered; the rehearsal won over the bell of the Echo Temple as it
+  was (what you pushed stays pushed, so it becomes a free trip home) and over two echoes at once (kept for the Final).
+- **Found while building it:** the echo launched the Crusher under the player who was riding it (Belfry 6, solved the right way) and it cost a heart: whoever stands on it is not hurt any more. And against
+  the cave the echo could not be seen, only its face: it has a silhouette of light.
+- **To be judged by the user (0.6.75):** whether it is clear that a rehearsal does not count and that the echo does not wait for you, whether Belfry 5 and Caving 4 and 5 are a good challenge or too much,
+  whether the steps under the Gust are too hidden, and the looks of the hung bell, the belfry and the blue echo.

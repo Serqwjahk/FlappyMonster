@@ -1,6 +1,6 @@
 # Puzzle rooms, step 4, island 7: the Caves' two levels (2026-12-25)
 
-**Status: APPROVED by the user on 2026-12-25 (approach A), being built** (plan: [puzzle-rooms-plan-10](puzzle-rooms-plan-10.md)). Part of step 4 of [puzzle-rooms](puzzle-rooms.md); the ladder is in its § 8. The pair before it:
+**Status: APPROVED by the user on 2026-12-25 (approach A) and BUILT in 0.6.75, not played yet** (plan: [puzzle-rooms-plan-10](puzzle-rooms-plan-10.md)). Part of step 4 of [puzzle-rooms](puzzle-rooms.md); the ladder is in its § 8. The pair before it:
 [the Frozen Coast](puzzle-rooms-frozen-coast.md). Rules of every object today: [puzzle rooms](../gameplay/puzzle-rooms.md).
 
 ## Why and what
@@ -308,8 +308,14 @@ double jump (2 % faster). It has no clock: it lets the echo wait as long as it l
 - Belfry 5 could be left entirely to the echo, because plates only took note during the rehearsal. Now they work as always, which is also one rule less to explain.
 - The bells were on the floor, and then on a ledge: the first rang by accident and the second was a step. So they hang.
 
-**Not checked yet** (part of building it): leaving the room or dying while the bell listens, several Crushers moving at the instant of the ring, `level_solve` and the race bots of 7-1 with the chamber
+**Not checked in the throwaway copy** (all done while building it): leaving the room or dying while the bell listens, several Crushers moving at the instant of the ring, `level_solve` and the race bots of 7-1 with the chamber
 (also a new place to hide in hide-and-seek), and the sign of Caving 1, which now covers the plate.
+
+**Changed while building (0.6.75):**
+- Whoever is standing on the Crusher when it is launched is not hurt: in Belfry 6, solved the right way, your own echo launches it under you.
+- The echo has a light-blue silhouette behind it. Almost black and see-through, against the cave only its face could be seen. Only in the rooms: the Echo Temple is as it was.
+- The bells hang from a wooden yoke and two ropes, up to the ceiling. The Echo Temple's keep their stone arch.
+- The sign of Caving 1 no longer covers the plate. 7-1 has no bots and is not offered for hide-and-seek, so there was nothing to check there.
 
 **For the user to judge:** whether it is clear that a rehearsal does not count, whether "your echo does not wait for you, unless you rehearsed waiting" is learnt by playing, whether Belfry 5 and Caving 4
 and 5 are a good challenge or too much, and whether the steps under the Gust are too hidden.

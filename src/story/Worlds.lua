@@ -71,7 +71,11 @@ Worlds.LIST = {
                   { level = 'gummy_polizon', from = 'astillero_helado', after = { 'astillero_helado' } } } },
     -- 7 Las Cuevas: cristal, los dos laberintos de agua y el templo a oscuras justo antes del jefe a oscuras
     { id = 'cuevas',    levels = { 'cavernas_cristal', 'nivel01', 'laberinto_submarino', 'templo_del_eco' },             boss = 'gruta_del_farol', bonus = 'cripta_del_silencio',   -- (Saltarín Gigante)
-      secrets = { { level = 'gruta_lugubre', from = 'templo_del_eco', exit = true } } },       -- (el Mega Crabby lúgubre: por la salida secreta del templo)
+      -- (el Mega Crabby lúgubre, por la salida secreta del templo; los dos de PUZLE: por la cámara inundada bajo el estanque de Cavernas Cristalinas;
+      --  el segundo, al terminar el primero)
+      secrets = { { level = 'gruta_lugubre', from = 'templo_del_eco', exit = true },
+                  { level = 'campanario_hundido', from = 'cavernas_cristal', exit = true },
+                  { level = 'gummy_espeleologo', from = 'campanario_hundido', after = { 'campanario_hundido' } } } },
     -- 8 La Isla Estelar (2026-12-18, el usuario: «la estelar como 9.ª isla, antes del Volcán»): una isla en el CIELO a
     -- la que se llega porque el cañón de las Cuevas se pasa de alto. Sin fragmento ni astilla: su jefe, el Gólem
     -- Metrónomo, es el guardián de la isla y al vencerlo se abre el camino de bajada al Volcán. Todo va con la música

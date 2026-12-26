@@ -144,6 +144,7 @@ level_solve EXPECT=no MAXN=8000 START=51,13 GOALCOL=75 -- assets/levels/gummy_po
 level_solve EXPECT=no MAXN=20000 START=77,13 GOALCOL=109 -- assets/levels/gummy_polizon.json
 level_solve EXPECT=no MAXN=8000 START=111,13 GOALCOL=143 -- assets/levels/gummy_polizon.json
 level_solve DOORS=all CRUSHERS=19,3;31,3;32,3;61,4;62,4;90,13;83,6;99,2;118,4;139,10 -- assets/levels/gummy_polizon.json
+level_solve START=164,26 GOAL=secret_exit -- assets/levels/cavernas_cristal.json
 level_solve EXPECT=no MAXN=8000 GOALCOL=25 -- assets/levels/campanario_hundido.json
 level_solve EXPECT=no MAXN=8000 START=27,14 GOALCOL=49 -- assets/levels/campanario_hundido.json
 level_solve EXPECT=no MAXN=8000 START=51,14 GOALCOL=73 -- assets/levels/campanario_hundido.json

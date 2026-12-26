@@ -332,6 +332,8 @@ story.collect.pieza_costa_helada_2.name,Pieza del polizón,Stowaway Piece,
 story.collect.pieza_costa_helada_2.desc,"Media escena de la Costa Helada: sale el Gummy del camino, dormido sobre el Aplastador.","Half of a Frozen Coast scene. The trail Gummy is in it, asleep on the Crusher.",
 story.collect.pieza_costa_helada_2.how,Resolviste las cinco salas de El Gummy Polizón.,You solved the five rooms of The Stowaway Gummy.,
 story.collect.pieza_costa_helada_2.hint,"Más allá del astillero, un Gummy viaja sin billete...","Past the shipyard, a Gummy is riding without a ticket...",
+story.collect.puzzle.cuevas,El badajo,The Clapper,"El dibujo de las Cuevas: el Aplastador hace de badajo en una campana enorme, y el Gummy del camino, con casco de minero, se tapa los oídos"
+story.collect.puzzle.cuevas.desc,"El Aplastador ha encontrado trabajo en la campana grande. El Gummy del camino y su eco preferirían que no. Los dos puzles de las Cuevas están resueltos.","The Crusher has found a job in the big bell. The trail Gummy and its echo wish it hadn't. Both puzzles of the Caves are solved.",
 story.collect.pieza_cuevas_1.name,Pieza del campanario,Belfry Piece,
 story.collect.pieza_cuevas_1.desc,"Media escena de las Cuevas: sale la campana grande, con un badajo muy contento.","Half of a scene of the Caves. The big bell is in it, with a very happy clapper.",
 story.collect.pieza_cuevas_1.how,Resolviste las seis salas de El Campanario Hundido.,You solved the six rooms of The Sunken Belfry.,

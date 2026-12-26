@@ -23,7 +23,7 @@
 --   los IMANES (Costa Helada): iman_llama, iman_sujeta, iman_sigue, iman_tope, iman_monta, iman_linea, iman_fila, iman_dos, iman_lanza, iman_reinicia, iman_tarde, iman_estorbo (al azar; SEED=n)
 --   astillero_1..5, golpe_astillero (lanzarlo sin pensar, a cualquier altura, no hace daño), sin_tope_astillero (las salas 3 y 5, sin hacer de tope), tiovivo_astillero (la 4, a turnos), foso_astillero (la 5: ni con el salto más largo);
 --   polizon_1..5, directo_polizon, momento_polizon (la palanca a destiempo), palancas_polizon (la 2, a turnos); seguido_*, lento_* (20 FPS) y rapido_* (144 FPS) de los dos;
---   iceberg_hueco, vida_tempanos (la salida secreta de 6-2)
+--   iceberg_hueco, vida_tempanos (la salida secreta de 6-2); campanario_ahogado, vida_cavernas (la de 7-1)
 --   el ENSAYO de la Campana del Eco (Cuevas): ensayo_vuelve (con todo a medias), ensayo_repite, ensayo_sube (se lleva a quien va encima), ensayo_placa, ensayo_apunta, ensayo_fuera (morir, salir,
 --   reiniciar), ensayo_dos, ensayo_otra_vez, ensayo_premios, ensayo_azar (al azar; SEED=n); ensayo_real (en el juego entero: el marco, el fogonazo, el eco a la vista; SHOT=1: las once salas como se ven al entrar)
 --   los niveles de las Cuevas: campanario_1..6, espeleologo_1..5; directo_* (sin la campana no se abren), prisa_espeleologo (la 3, a la carrera), azar_* (RUNS, SECS, SEED), seguido_*, lento_*, rapido_*
@@ -4055,6 +4055,50 @@ case('vida_tempanos', function()
     local where = {}; for i, e in ipairs(lv.entities) do if e.type == 'extralife' then where[#where + 1] = ('%d:%d,%d'):format(i, e.col, e.row) end end
     local k = #lv.entities
     check('vida_tempanos', table.concat(where, ' ') == '12:78,16' and lv.entities[k].type == 'hint' and lv.entities[k].props.text == 'tut.gustguard', 'las vidas extra: ' .. table.concat(where, ' '))
+end)
+
+-- LA CÁMARA INUNDADA (7-1): los escalones bajo la repisa del Soplón, al fondo del estanque. Se entra desde cualquier sitio del estanque; dentro, la salida
+-- secreta; y sin tocarla se vuelve arriba (a la derecha del todo, subiendo pegado a la pared)
+case('campanario_ahogado', function()
+    local function touched(level, pa) local q = pa:getOuterBounds(); return level:triggerInBox(q.x, q.y, q.w, q.h, 'secret_exit') end
+    for _, dt in ipairs(FPS) do slow = dt
+        local good, back, hp, secs, why = 0, 0, 9, 0, ''
+        for i = 0, 9 do
+            local level, es = testLevel('cavernas_cristal'); local pa = player(level, cx(161 + (i % 5) * 1.2), 21 * T); step(level, es, 0.2)
+            local t, k = 0, 9
+            -- (hacia la columna `c`; `every` = una brazada cada tantos segundos)
+            local function swim(c, most, done, every)
+                k = 9
+                step(level, es, most, function() t = t + dt; k = k + dt; stub.state.right, stub.state.left = pa.x < cx(c) - 6, pa.x > cx(c) + 6
+                    stub.state.jump_pressed = false; if every and k >= every then k = 0; stub.state.jump_pressed = true end
+                    stub.state.jump = every ~= nil and k < 0.25; return pa.dying or done() end)
+            end
+            swim(165.9, 9, function() return pa.y > 26.9 * T and math.abs(pa.x - cx(165.9)) < 12 end); swim(167.4, 1.2, function() return false end)
+            swim(162.5, 9, function() return math.abs(pa.x - cx(162.5)) < 10 end)
+            local inside = pa.y > 31 * T
+            if i < 5 then
+                swim(160, 5, function() return touched(level, pa) end)
+                if touched(level, pa) and not pa.dying then good = good + 1 else why = why .. (' %d: %.1f,%.1f'):format(i, pa.x / T + 0.5, pa.y / T + 1) end
+            else
+                local up = false
+                for try = 1, 4 do if not up then
+                    swim(168, 8, function() return pa.x > cx(167.7) and pa.onGround end, 0.5)
+                    swim(165.3, 2.5, function() return pa.x < cx(165.6) and pa.y < 28 * T end, 0.35 + 0.05 * try)
+                    up = pa.x < cx(165.8) and pa.y < 28.2 * T
+                end end
+                if inside and up and not pa.dying then back = back + 1 else why = why .. (' vuelta %d: %.1f,%.1f'):format(i, pa.x / T + 0.5, pa.y / T + 1) end
+            end
+            secs = math.max(secs, t); clearInput(); hp = math.min(hp, pa.hp)
+        end
+        check('campanario_ahogado', good == 5 and back >= 4, ('a %d FPS: entra %d de 5, vuelve arriba %d de 5; %.1f s como mucho, vida mínima %d%s'):format(1 / dt + 0.5, good, back, secs, hp, why))
+        if dt < 0.02 then local l2, e2 = testLevel('cavernas_cristal'); player(l2, cx(165), 25 * T); step(l2, e2, 0.4); shot(l2, e2, 'campanario_ahogado.png', 153, 22) end
+    end slow = nil
+end)
+case('vida_cavernas', function()
+    local lv = json.decode(love.filesystem.read('assets/levels/cavernas_cristal.json'))
+    local where = {}; for i, e in ipairs(lv.entities) do if e.type == 'extralife' then where[#where + 1] = ('%d:%d,%d'):format(i, e.col, e.row) end end
+    local k = #lv.entities
+    check('vida_cavernas', table.concat(where, ' ') == '24:152,26 50:117,11 69:192,30' and lv.entities[k].type == 'hint' and lv.entities[k].props.text == 'tut.drownedbell', 'las vidas extra: ' .. table.concat(where, ' '))
 end)
 
 -- ── Los dos niveles de la Costa Helada: LOS IMANES EN SALAS (docs/design/puzzle-rooms-frozen-coast.md) ──────────────────────────────────────────

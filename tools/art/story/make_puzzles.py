@@ -8,7 +8,9 @@
 #                                                    ruinas, al atardecer; las Montañas: en una cumbre, los dos GEMELOS y el
 #                                                    Gummy, atados a la misma cuerda; la Costa Helada: en el muelle, al
 #                                                    atardecer, el IMÁN de la grúa se lleva al Aplastador con el Gummy dormido
-#                                                    encima: cada pieza enseña a uno o dos)
+#                                                    encima; las Cuevas: el Aplastador de BADAJO de una campana enorme, y el
+#                                                    Gummy, con casco de minero, tapándose los oídos, con su eco: cada pieza
+#                                                    enseña a uno o dos)
 #   assets/images/story/puzzles/piece_1.png, piece_2.png   la FORMA de cada pieza, en blanco sobre el lienzo del dibujo
 #                                                    (el juego recorta el dibujo con ella y la tiñe de oscuro si falta);
 #                                                    las comparten todas las islas
@@ -197,6 +199,79 @@ def frozen_coast():
     return im
 
 
+# (el casco en lugar del sombrero, con su lámpara; los ojos apretados y las manos en los oídos)
+CAVER = [
+    ".....KKKKKK.....",
+    "...KKyyYYYYKK...",
+    "..KyyYYYYLLLYK..",
+    "..KyYYYYYLWLYK..",
+    ".KyyYYYYYLLLYYK.",
+    ".KKKKKKKKKKKKKK.",
+    "KKKKwwwwwwwwKKKK",
+    "KwwKKwwwwwKwKwwK",
+    "KwwKwKwwwKwwKwwK",
+    "KwwKKwwwwwKwKwwK",
+    "KKKKwwwKKwwgKKKK",
+    "..KKwwwKKwggKK..",
+    "...KKKKKKKKKK...",
+    ".....K...K......",
+    ".....K...K......",
+    "....KKK.KKK.....",
+]
+
+
+def caver():
+    ink = {'K': '#1e1e2a', 'y': '#ffe48c', 'Y': '#f0b440', 'L': '#8c5a28', 'W': '#fffce0', 'w': '#f2f2f6', 'g': '#c4c8d6'}
+    im = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
+    for y, row in enumerate(CAVER):
+        for x, ch in enumerate(row):
+            if ch != '.': im.putpixel((x, y), rgb(ink[ch]))
+    return im
+
+
+def caves():
+    im = Image.new('RGBA', (W, H), rgb('#241f3a'))
+    d = ImageDraw.Draw(im)
+    # la cueva: el fondo a escalones, estalactitas, el suelo y dos cristales
+    for x0, x1, y in ((0, 6, 30), (30, 40, 33), (52, 64, 27), (57, 64, 22)): d.rectangle((x0, y, x1, 40), fill=rgb('#2f2850'))
+    for x, w, h in ((1, 4, 7), (33, 5, 5), (43, 6, 9), (50, 3, 5), (57, 6, 8)):
+        for k in range(h):
+            a = k * w // (2 * h); d.line((x + a, k, x + w - 1 - a, k), fill=rgb('#4a4274')); d.point((x + a, k), fill=rgb('#6c64a0'))
+    d.rectangle((0, 40, W, 47), fill=rgb('#3c3560')); d.line((0, 40, W, 40), fill=rgb('#8078b4'))
+    for x in range(2, W, 7): d.line((x, 43 + (x // 7) % 3, x + 2, 43 + (x // 7) % 3), fill=rgb('#2f2850'))
+    # la campana, enorme: la viga, el yugo, el bronce a franjas; el Aplastador le hace de BADAJO
+    ink = rgb('#2c1620')
+    d.rectangle((0, 1, 31, 4), fill=ink); d.rectangle((0, 2, 31, 3), fill=rgb('#7c4c34')); d.line((0, 2, 31, 2), fill=rgb('#a87048'))
+    d.rectangle((12, 4, 19, 7), fill=ink); d.rectangle((13, 5, 18, 6), fill=rgb('#c88838'))
+    half = [5, 7, 8, 9, 9, 10, 10, 10, 10, 11, 11, 11, 11, 12, 12, 13, 14, 15]
+    for k, h in enumerate(half):
+        y = 7 + k
+        d.line((15 - h, y, 16 + h, y), fill=ink)
+        for x in range(16 - h, 16 + h):
+            t = (x - (16 - h)) / (2 * h - 1)
+            d.point((x, y), fill=rgb('#fff0a4' if .14 < t < .24 else '#f4c048' if t < .5 else '#d08c30' if t < .82 else '#94582c'))
+        if k in (4, 14): d.line((16 - h, y, 15 + h, y), fill=rgb('#94582c'))
+    d.line((2, 7, 11, 7), fill=rgb('#241f3a')); d.line((20, 7, 29, 7), fill=rgb('#241f3a')); d.line((10, 7, 21, 7), fill=ink)
+    d.rectangle((0, 25, 31, 26), fill=ink)
+    d.line((15, 25, 15, 28), fill=rgb('#a87048')); d.line((16, 25, 16, 28), fill=rgb('#7c4c34'))
+    d.rectangle((7, 25, 24, 39), fill=ink)
+    im.alpha_composite(cell('crusher/crusher-Sheet.png', 1).crop((0, 0, 16, 15)), (8, 25))
+    # el Gummy del camino, con casco y las manos en los oídos; su eco, detrás, hecho de luz
+    g = caver(); echo = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
+    for y in range(16):
+        for x in range(16):
+            r, gr, b, a = g.getpixel((x, y))
+            if a:
+                v = (r + gr + b) / 765; echo.putpixel((x, y), (int(60 + 100 * v), int(120 + 110 * v), int(190 + 65 * v), 150))
+    im.alpha_composite(echo, (48, 24)); im.alpha_composite(g, (33, 25))
+    # el tañido: arcos a escalones hacia el Gummy
+    for x, y, n in ((33, 14, 5), (36, 12, 8)):
+        d.line((x, y, x, y + n), fill=rgb('#a8dcff')); d.point((x - 1, y - 1), fill=rgb('#a8dcff')); d.point((x - 1, y + n + 1), fill=rgb('#a8dcff'))
+    for x, y, h, c in ((1, 34, 6, '#a078e4'), (4, 37, 3, '#7c58c4')):
+        d.rectangle((x, y, x + 2, y + h), fill=rgb(c)); d.line((x, y, x, y + h), fill=rgb('#dcc8ff'))
+    return im
+
+
 def shapes():
     out = []
     kx, ky, kr = KNOB
@@ -251,11 +326,13 @@ MOSS = palette(({'a': rgb('#e4ec94'), 'A': rgb('#a8b844'), 'd': rgb('#6c7c28')},
 FROST = palette(({'a': rgb('#ffffff'), 'A': rgb('#c4dcf4'), 'd': rgb('#7c9cc8')}, rgb('#2c3c64')))
 WOOL = palette(({'a': rgb('#ffa49c'), 'A': rgb('#d8444c'), 'd': rgb('#8c2038')}, rgb('#44101f')))
 STEEL = palette(({'a': rgb('#d4d8ec'), 'A': rgb('#8c90b4'), 'd': rgb('#565a80')}, rgb('#24263e')))
+BRONZE = palette(({'a': rgb('#ffe0a0'), 'A': rgb('#d08c30'), 'd': rgb('#8a5024')}, rgb('#3c2014')))
+ECHO = palette(({'a': rgb('#dcf4ff'), 'A': rgb('#8cc8f4'), 'd': rgb('#4c7cb8')}, rgb('#1e2c50')))
 DUSK = palette(({'a': rgb('#ffd0c0'), 'A': rgb('#f08c84'), 'd': rgb('#a8486c')}, rgb('#4a1c40')))
 
 PICS = {'pradera': (meadow, BLUE, ROSE), 'costa': (coast, ORANGE, TEAL), 'jungla': (jungle, VIOLET, MOSS),
         'fortaleza': (fortress, GOLD, GREEN), 'nieve': (mountains, FROST, WOOL),
-        'costa_helada': (frozen_coast, STEEL, DUSK)}       # isla → su dibujo y el color de sus dos piezas
+        'costa_helada': (frozen_coast, STEEL, DUSK), 'cuevas': (caves, BRONZE, ECHO)}       # isla → su dibujo y el color de sus dos piezas
 
 
 def main():
