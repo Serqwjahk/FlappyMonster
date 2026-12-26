@@ -110,6 +110,7 @@ src/world/entities/   Entities (registry) · base/ (Entity, Interactions, Crawle
 src/world/decorations/ · src/world/modes/
 src/states/           menu/ flappy/ adventure/ online/ story/
 src/story/            Worlds, Save, Run, Score, Shards, BonusMatch, Film, Stage, films/
+src/achievements/     Catalog, Checks, Achievements (the store), Credit, Platform
 src/ai/ src/fx/ src/ui/ src/editor/ src/update/
 assets/               images/ sounds/ music/ levels/ nav/ anim/ enemies/ lang/ story/ fonts/ shaders/   (docs/art/asset-layout.md)
 tools/                art/ sounds/ music/ levelgen/ tests/ video/ deploy_server.sh        (tools/README.md)
@@ -147,6 +148,7 @@ Large files are split into parts that add methods to the same table (`Level`, `P
 | Important signs, switches that show their effect (camera scenes) | `docs/gameplay/showcase.md` |
 | Puzzle rooms: the Crusher, the trail Gummy, plates, the reset of one room | `docs/gameplay/puzzle-rooms.md` |
 | The Crabby that steals the goal | `docs/gameplay/flag-thief.md` |
+| Achievements: the list, conditions, banner, screen | `docs/gameplay/achievements.md` |
 | Free Play · Flappy mode | `docs/gameplay/free-play.md` · `flappy-mode.md` |
 | Entity base system · enemies · traps and mechanisms | `docs/entities/overview.md` · `enemies.md` · `traps-and-mechanisms.md` |
 | Animations as data + the animation editor | `docs/art/animation.md` |
@@ -174,6 +176,7 @@ Large files are split into parts that add methods to the same table (`Level`, `P
 | A difficulty modifier | `docs/gameplay/difficulty.md` ("To add a modifier") |
 | A text / a language | `docs/architecture/i18n.md` |
 | A menu screen / option | `docs/architecture/menus.md` § How to extend |
+| An achievement | `docs/gameplay/achievements.md` ("To add an achievement") |
 | A sound / a music track | `docs/audio/sound.md`, `docs/audio/music-catalog.md`, `docs/audio/music-guide.md`, `docs/art/asset-layout.md` |
 | An image, animation set, decoration, particle | `docs/art/asset-layout.md`, `docs/art/animation.md`, `docs/art/decorations.md`, `docs/art/fx-and-particles.md` |
 | A level / a level object in the editor / retheme | `docs/levels/level-format.md`, `docs/levels/editor.md`, `docs/levels/retheme.md` |

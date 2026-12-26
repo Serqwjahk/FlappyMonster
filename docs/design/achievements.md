@@ -1,6 +1,7 @@
 # Achievements (2026-12-26)
 
-**Status:** approved by the user (2026-12-26). Nothing is built. [Plan](achievements-plan.md). Preview (a drawing, not the
+**Status:** approved by the user (2026-12-26). Release 1 built (0.6.79): how it works now is in
+[gameplay/achievements](../gameplay/achievements.md); releases 2 and 3 are in the [plan](achievements-plan.md). Preview (a drawing, not the
 game): `~/FlappyMonster_pruebas/logros/vista_previa.png`.
 
 ## Why
@@ -408,6 +409,10 @@ done, the number goes down: 4 stomps without landing (`racha`), 2 with one explo
 Roly-poly (`rodillo_strike`), 4 enemies at the goal (`traca`), 10 bounces (`boing`), twice the bot's points
 (`sin_rival`), a dark level without the flashlight (`a_ciegas`), 95 % in the duel (`duelo_ritmo`), and the grades: an S
 in 10 levels (`diez_s`), an average of 85 in a whole island or zone (`isla_nota`, `zona_nota`).
+
+**Checked (2026-12-26, harness `achievements`, case `posible`):** `sin_rival` and `a_ciegas` can be done as written. The
+user's own saves already have `isla_nota` and `zona_nota`. `diez_s` is not proven (their best slot has 2 S). The others
+belong to release 2.
 
 "An S in every level" and an S for a whole island were left out: nothing shows they can be done.
 

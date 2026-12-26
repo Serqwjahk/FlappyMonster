@@ -1,0 +1,94 @@
+# Achievements
+
+One list for the whole game: a trophy in the main menu opens it, and a banner drops from the top of the screen when one is
+earned. Design and full list, approved by the user on 2026-12-26: [design/achievements](../design/achievements.md). Release 1
+has the 74 PROGRESS ones (935 points), checked when a level is finished; deeds and jokes (release 2), the online ones (3) and
+Google Play (4) are in the [plan](../design/achievements-plan.md).
+
+## Files
+
+| File | What |
+|---|---|
+| `src/achievements/Catalog.lua` | the list, data only: id, points, kind, condition, secret or not |
+| `src/achievements/Checks.lua` | the conditions of the progress ones |
+| `src/achievements/Achievements.lua` | the store: earned, dates, counters, what has not been seen |
+| `src/achievements/Credit.lua` | at boot: what the saves already prove |
+| `src/achievements/Platform.lua` | the door to Google Play; empty today |
+| `src/ui/AchievementBanner.lua` | the banner |
+| `src/states/menu/AchievementsState.lua` | the screen ([menus](../architecture/menus.md#achievements)) |
+| `assets/images/ui/achievements/<id>.png` | one 16×16 icon each, plus `hidden`, `tab_<section>` and the trophy (`tools/art/ui/make_achievements.py`) |
+| `assets/sounds/ui/achievement.wav` | the sound (`tools/sounds/achievement.py`) |
+
+## Data
+
+- A row of the catalog: `{ id, points, kind, ... }` inside its section. `kind`: `P` progress (`check` and `arg`: a function
+  of `Checks`), `D` deed (earned on the spot), `N` count (`goal` with `key`, a counter, or `set`, different things).
+  `mode`, `hidden`, `step` and `playId` are explained at the top of the file.
+- `Catalog.STEP` = what is built. A row of a later step exists for nobody: not in the list, the totals or the filters.
+- Texts: `ach.<id>.name` (30 letters at most) and `ach.<id>.desc` in the translation sheet.
+- Saved in `achievements.dat` ([save-data](../architecture/save-data.md)), one for the player, not one per slot: deleting a
+  slot or a Game Over takes nothing away.
+
+## How one is earned
+
+1. A level is FINISHED (golden rule 7). The map that launched it calls `Achievements.finished(ctx)` after saving the
+   result: `StoryMapState`, `FlappyMapState`, and the tutorial's way out.
+2. `Checks.met(row, ctx)` for every progress row not earned yet. `Checks.SAVE` conditions only need the slot (an island
+   finished, ten S grades); `Checks.FINISH` ones look at the level just finished (`AdventureState:result()`: hits and deaths of
+   both halves, `dark`, `lit`, `resets`, `motes`, `hp`…). None of those fields changes the grade.
+3. `Achievements.unlock(id)` saves at once and calls `onUnlock`, which `game.lua` points at the banner.
+
+"Finished" means `done` OR a grade in `best`: a Game Over takes `done` away but not what was achieved. Deaths of visits that did
+not finish a level are kept in the slot (`fails[level]`) for `terco`, and cleared when it is finished.
+
+**Already done before achievements existed:** `Credit.run()` looks at the 3 story and 3 Flappy slots at boot, ONCE per
+achievement (`credited`), and shows one banner for all of them. An achievement added later is credited on its first boot.
+
+**What never counts:** Free Play, Boss Rush, endless Flappy, the editor, the demos, films and stages, and the boss test. They
+do not go through the maps, so there is nothing to switch off.
+
+## The banner
+
+A black box with a gold edge, the icon and the name, 3 s in all (0.25 in, 2.5, 0.25 out). `game.lua` draws it last, over
+everything, touch controls included. Several wait in a queue. It never pauses the game or takes input. A state with
+`holdBanner` (films, the boot logo, the update screen) keeps new ones waiting until it ends.
+
+## Single player / server / client
+
+Only each player's own game. The server never loads this module and nothing travels: `Protocol.VERSION` did not change.
+The online ones (release 3) will need a message to the player who caused them.
+
+## To add an achievement
+
+1. A row in `Catalog.lua`, in its section. **Its id is final once released**: it is stored in `achievements.dat`. Points: a
+   multiple of 5; Google allows 2,000 in all.
+2. `ach.<id>.name` and `ach.<id>.desc` in `assets/lang/translations.csv`, in every language.
+3. Its icon: a function in `tools/art/ui/make_achievements.py`, from the game's own sprites, and run it.
+4. A progress one with a new condition: a function in `Checks.lua` (`SAVE` if the slot proves it, so old saves get it too).
+5. Its case in `tools/tests/achievements/cases/reglas.lua`: just under, at and over its limit; and the totals in
+   `cases/catalogo.lua`.
+6. If its number is a guess, prove that it can be done (`cases/posible.lua`).
+
+## Tests
+
+`run.sh achievements` (`CASE=a,b` for some cases; each is described in `tools/tests/README.md`), and in `menu_flow` the
+`trofeo*` checks.
+
+## Can they be done?
+
+| Achievement | Evidence |
+|---|---|
+| `sin_rival` (twice the rival's points) | case `posible`: `la_cima` on Normal, the player driven by the bot; 29-9 to 67-11 |
+| `a_ciegas` (a dark level, no flashlight) | case `posible`: `templo_del_eco` whole, echo puzzle included |
+| `zona_nota`, `isla_nota` (an average of 85) | the user's own saves of 2026-12-26 already have one of each |
+| `diez_s` (an S in 10 levels of one slot) | NOT proven: the user's best story slot has 2. Lower it if nobody gets there |
+
+## History and decisions
+
+- **2026-12-26, the user's request:** a trophy at the bottom left like the gear, a screen with sections and filters, a lot of
+  achievements for anything in the game, jokes and easter eggs included, "but not in excess, or without sense or merit";
+  one per island, per boss, funny kills. The banner: an icon in a box, a line, the name, on black, over everything.
+- **One list, and the game announces facts** (the user's pick), instead of `unlock` calls all over the simulation or
+  only reading the saves.
+- "An S in every level" was left out: nothing shows that it can be done.
+- The version number moved to the top right to leave its corner to the trophy.

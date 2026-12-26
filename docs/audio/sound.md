@@ -33,7 +33,7 @@ of its own rate (`musicRate`: Hurry, Timer button) unless `withMusic` is false (
 
 `tools/sounds/ui.py` → `assets/sounds/ui/`: `levelEnter` (entering a level from the world map: falling sweep +
 bells as the iris closes), `countTick` / `countGo` (the start countdown), `shopBell` (the shop's door) and `merchantTalk` (one
-syllable of the merchant, pitched at random) (0.6.19), `zoneTravel` (the trip between Flappy zones: air and four flaps, 0.6.21). At ≈ −12 dBFS, no GAIN entry. Not listened
+syllable of the merchant, pitched at random) (0.6.19), `zoneTravel` (the trip between Flappy zones: air and four flaps, 0.6.21). `achievement` (the achievement banner, 0.6.79, its own script `tools/sounds/achievement.py`). At ≈ −12 dBFS, no GAIN entry. Not listened
 to by anyone yet.
 
 ## Voices: sounds that last as long as what causes them (0.6.66)

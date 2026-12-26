@@ -30,6 +30,7 @@ are never edited by hand.
 | change the world map | [story/world-map](story/world-map.md) |
 | add a secret (secret exit, secret level, splinter, map scene) | [story/story-mode](story/story-mode.md#the-secrets-secret-exits-splinters-the-groove-and-the-mashup) |
 | change a cinematic | [story/cinematics](story/cinematics.md), [story/story](story/story.md) |
+| add or change an achievement, its banner or its screen | [gameplay/achievements](gameplay/achievements.md) |
 | change the credits, add a credit or a license | [story/credits](story/credits.md) |
 | touch the bonus matches or the bot | [story/bonus-and-bot](story/bonus-and-bot.md), [gameplay/game-modes](gameplay/game-modes.md) |
 | make a character stand out from the background (the edge), or keep a part of a render without it | [art/contrast-edge](art/contrast-edge.md) |
@@ -63,7 +64,7 @@ are never edited by hand.
 - **gameplay/** — [player](gameplay/player.md) · [tiles-and-blocks](gameplay/tiles-and-blocks.md) ·
   [water-and-floods](gameplay/water-and-floods.md) · [gravity](gameplay/gravity.md) · [dark-levels](gameplay/dark-levels.md) ·
   [difficulty](gameplay/difficulty.md) · [game-modes](gameplay/game-modes.md) · [autoscroll](gameplay/autoscroll.md) · [start-countdown](gameplay/start-countdown.md) ·
-  [pickups](gameplay/pickups.md) · [showcase](gameplay/showcase.md) · [puzzle-rooms](gameplay/puzzle-rooms.md) · [flag-thief](gameplay/flag-thief.md) · [free-play](gameplay/free-play.md) · [flappy-mode](gameplay/flappy-mode.md) · [flappy-campaign](gameplay/flappy-campaign.md) · [powerups](gameplay/powerups.md)
+  [pickups](gameplay/pickups.md) · [showcase](gameplay/showcase.md) · [puzzle-rooms](gameplay/puzzle-rooms.md) · [flag-thief](gameplay/flag-thief.md) · [free-play](gameplay/free-play.md) · [achievements](gameplay/achievements.md) · [flappy-mode](gameplay/flappy-mode.md) · [flappy-campaign](gameplay/flappy-campaign.md) · [powerups](gameplay/powerups.md)
 - **entities/** — [overview](entities/overview.md) · [enemies](entities/enemies.md) ·
   [traps-and-mechanisms](entities/traps-and-mechanisms.md) · [enemy-editor](entities/enemy-editor.md) ·
   [how-to-add-an-enemy](entities/how-to-add-an-enemy.md)

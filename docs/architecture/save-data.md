@@ -14,6 +14,7 @@ the save directory is searched before the game's own files.
 | `flappy1.sav` … `flappy3.sav` | `src/flappy/FlappySave.lua` | one Flappy campaign slot each ([flappy-campaign](../gameplay/flappy-campaign.md)): `version`, difficulty (easy / normal / hard), zone (`world`) and stage (`node`), lives, done stages, per-stage best, points, play time, Game Overs, flappies freed per stage (`rescued[stage][placement]`, version 2), power-ups (`inventory[id] = count`, version 3: [powerups](../gameplay/powerups.md)), the shops' points `wallet` (version 4, older slots load with 0; separate from the `points` record: [flappy-campaign](../gameplay/flappy-campaign.md)), and, optional, the shops' stock turn `shopTurn` and what the merchant remembers: `shopMet`, `shopStory`, `shopLast`, `shopSeen[zone]`, `shopFalls`, `shopFar[zone]`, `shopWon[zone]` ([the shop](../gameplay/flappy-campaign.md#the-shop-0619)) |
 | `ghosts/<level>.dat` | `src/story/Ghost.lua` | Free Play: the best time of a level without a boss and its recording. `rev` = the level's revision (`Save.RETIMED`): one of a shorter version is ignored and replaced |
 | `story.sav` | `src/story/Save.lua` | global: unlocked difficulties, cleared difficulties, `adventure` (Adventure unlocked by finishing the Flappy campaign: `src/flappy/Campaign.lua`), `online` (levels ever unlocked, the ones this player can pick as an online host: `src/story/OnlineUnlocks.lua`) |
+| `achievements.dat` (+ `.bak`, `.damaged`) | `src/achievements/Achievements.lua` (through `src/core/SaveFile.lua`) | one for the player, not per slot: `got[id]` = `{ t = date, new = not seen yet }`, `count[key]`, `set[group][value]`, `credited[id]` (already looked up in the old saves); ids it does not know are kept ([achievements](../gameplay/achievements.md)) |
 | `*.sav.bak`, `*.sav.damaged` | `src/story/Save.lua` | copy written before each save; a file found unreadable (with its copy) is kept here |
 | `update/state.lua`, `update/slots/<version>/`, `update/boot.log` | `main.lua`, `src/update/Updater.lua` | downloaded versions (see [updates-and-release](updates-and-release.md)) |
 | `recordings/*.csv` | `src/core/PlayRecorder.lua` | only with `FM_RECORD=1` (development) |
@@ -35,6 +36,9 @@ Going to Google Play: cloud saves would wrap `src/story/Save.lua` and `src/core/
 every read and write through two functions each.
 
 ## Story slots
+
+- `fails[level]` (story and Flappy slots, 0.6.79; missing = 0): deaths in visits that did not finish that level, for the
+  achievement `terco`. Cleared when the level is finished. It is something LOST, so it is saved at once.
 
 - `src/story/Save.lua`: 3 slots `story1..3.sav` + global `story.sav` (unlocks) in the save dir — Lua tables loaded
   without an environment; never a `.lua` name. `src/story/Run.lua`: the open slot; `state(w, k)` = done / open /

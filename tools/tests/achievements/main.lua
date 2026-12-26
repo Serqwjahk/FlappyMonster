@@ -13,7 +13,7 @@ love.filesystem.setSymlinksEnabled(true)
 love.filesystem.load('game_main.lua')()
 local gameLoad, gameUpdate, gameDraw = love.load, love.update, love.draw
 
-local CASES = { 'catalogo', 'almacen', 'roto', 'iconos', 'aviso', 'pantalla', 'reglas', 'final', 'no_cuenta', 'credito' }
+local CASES = { 'catalogo', 'almacen', 'roto', 'iconos', 'aviso', 'pantalla', 'reglas', 'final', 'no_cuenta', 'credito', 'posible', 'partidas' }
 local press, held, realInput = {}, {}, nil
 local fails, shotQ, co, current, waitT = 0, {}, nil, nil, 0
 local PREV = os.getenv('HOME') .. '/FlappyMonster_pruebas/logros/'
@@ -85,6 +85,7 @@ local function nextCase()
         if not only or only[c] then
             current = c
             print('— ' .. c)
+            T.fast = nil
             local ok, f = pcall(require, 'cases/' .. c)
             if ok then co = coroutine.create(function() f(T) end); return end
             T.check(c, false, tostring(f):match('^[^\n]*'))
@@ -95,8 +96,9 @@ local function nextCase()
     co = false
 end
 
-function love.update(dt)
-    dt = 1 / 60
+-- (T.fast = n: n pasos del juego por cada cuadro dibujado, para los casos que juegan niveles enteros)
+local function tick()
+    local dt = 1 / 60
     -- (la entrada de la prueba, encima de la real: solo lo que el caso pulsa)
     local now = press; press = {}
     Input = setmetatable({
@@ -112,6 +114,10 @@ function love.update(dt)
     if not co or coroutine.status(co) == 'dead' then nextCase(); return end
     local ok, err = coroutine.resume(co)
     if not ok then T.check(current, false, tostring(err)); print(debug.traceback(co)) end
+end
+
+function love.update()
+    for _ = 1, T.fast or 1 do tick() end
 end
 
 function love.draw()
