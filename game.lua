@@ -59,6 +59,7 @@ local OnlineAdventureState        = require 'src/states/online/OnlineAdventureSt
 local OnlineErrorState            = require 'src/states/online/OnlineErrorState'
 local OnlineResultsState          = require 'src/states/online/OnlineResultsState'
 local SettingsState               = require 'src/states/menu/SettingsState'
+local AchievementsState           = require 'src/states/menu/AchievementsState'
 local TouchEditorState            = require 'src/states/menu/TouchEditorState'
 local SoundTestState              = require 'src/states/menu/SoundTestState'
 local FilmTestState               = require 'src/states/menu/FilmTestState'
@@ -106,6 +107,7 @@ function love.load()
         main_menu          = function() local s = TitleState:new(); s.startInMenu = true; return s end,   -- (la misma pantalla, con los botones)
         difficulty         = function() return DifficultySelectionState:new() end,
         settings           = function() return SettingsState:new() end,
+        achievements       = function() return AchievementsState:new() end,
         touch_editor       = function() return TouchEditorState:new() end,   -- (los controles táctiles a su gusto)
         keys               = function() return require('src/states/menu/KeysState'):new() end,               -- (teclas y botones a su gusto)
         rhythm_calibrate   = function() return require('src/states/menu/RhythmCalibrateState'):new() end,   -- (medir el retardo del sonido, duelo de ritmo)

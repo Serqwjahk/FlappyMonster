@@ -34,7 +34,7 @@ return function(T)
             end
         end
         for _, s in ipairs(C.SECTIONS) do if not k['ach.section.' .. s] then miss[#miss + 1] = lg.id .. ':section.' .. s end end
-        for _, key in ipairs({ 'title', 'points', 'mode', 'show', 'all', 'unlocked', 'missing', 'hidden', 'empty', 'credited',
+        for _, key in ipairs({ 'title', 'points', 'mode', 'show', 'all', 'unlocked', 'missing', 'hidden', 'empty', 'credited', 'hint',
                                'section.all', 'mode.adventure', 'mode.flappy', 'mode.online' }) do
             if not k['ach.' .. key] then miss[#miss + 1] = lg.id .. ':' .. key end
         end

@@ -5,11 +5,12 @@
 --     una a una y luego se mecen en ola;
 --     "Presiona ENTER" parpadea debajo.
 --   · Al pulsar, el logo SUBE y entran los botones desde abajo, uno detrás de otro: CONTINUAR (solo si hay una
---     partida: la última que se jugó), FLAPPY, AVENTURA y ONLINE (y el engranaje de la esquina). Atrás = vuelta al título.
+--     partida: la última que se jugó), FLAPPY, AVENTURA y ONLINE (y en las esquinas, el trofeo de los logros y el engranaje). Atrás = vuelta al título.
 --   · Al elegir, los botones y el logo SALEN y se pasa a la pantalla siguiente (que entra sobre el mismo fondo);
 --     CONTINUAR va directamente al mapa de la historia con la transición de bloques (src/ui/menu/Transition).
 -- Dos nombres de estado: `title` (empieza en el título) y `main_menu` (empieza con los botones; a él vuelven las
--- demás pantallas: args.select = el id del botón que queda elegido: 'classic' (FLAPPY), 'adventure', 'online', 'settings').
+-- demás pantallas: args.select = el id del botón que queda elegido: 'classic' (FLAPPY), 'adventure', 'online', 'settings' (el
+-- engranaje) o 'achievements' (el trofeo)).
 local BaseState  = require 'src/core/BaseState'
 local L          = require 'src/core/Lang'
 local CornerButtons = require 'src/ui/CornerButtons'
@@ -19,6 +20,8 @@ local MenuList   = require 'src/ui/menu/MenuList'
 local Transition = require 'src/ui/menu/Transition'
 local TitleLogo  = require 'src/ui/menu/TitleLogo'
 local Campaign   = require 'src/flappy/Campaign'
+local Achievements = require 'src/achievements/Achievements'
+local AchievementsState = require 'src/states/menu/AchievementsState'
 local TitleState = BaseState:new()
 
 local LOGO_S = math.floor(LOGO_SCALE / 2)      -- el logo remasterizado está a 2x: a media escala ocupa lo de siempre
@@ -84,10 +87,10 @@ function TitleState:_buildList(select)
                           go = function() self:_leave('online_login') end }
     -- (CONFIGURACIÓN ya no es un botón de la lista: es el ENGRANAJE de la esquina — docs/design/settings-menu-rework.md —)
     -- `select` = id del botón elegido al volver de otra pantalla (sin él, el primero: CONTINUAR si está); 'settings' =
-    -- el engranaje
+    -- el engranaje; 'achievements' = el trofeo
     local sel = 1
     for i, it in ipairs(items) do if it.id == select then sel = i end end
-    self.gearSel = select == 'settings'
+    self.gearSel, self.trophySel = select == 'settings', select == 'achievements'
     self.list = MenuList.new({ items = items, anim = self.anim, first = 2, top = 0.33, selected = sel })
 end
 
@@ -126,7 +129,7 @@ end
 
 -- MENÚ DE DEPURACIÓN secreto (src/states/menu/DebugMenuState.lua: clásico infinito, Aventura sin candado, juego libre,
 -- sound test, film test): ↑ ↑ ↓ ↓ ← → ← → (flechas o cruceta), o 7 toques seguidos
--- en la versión (abajo a la IZQUIERDA desde 0.5.197: a la derecha está el engranaje)
+-- en la versión (arriba a la DERECHA: abajo a la izquierda, donde estaba, va el trofeo de los logros)
 local SECRET = { 'nav_up', 'nav_up', 'nav_down', 'nav_down', 'nav_left', 'nav_right', 'nav_left', 'nav_right' }
 function TitleState:_secret()
     for _, a in ipairs({ 'nav_up', 'nav_down', 'nav_left', 'nav_right' }) do
@@ -148,35 +151,43 @@ function TitleState:_openDebug()
     Sound.play('oneUp')
     gStateMachine:change('debug_menu')
 end
--- La versión (y sus 7 toques secretos) abajo a la IZQUIERDA; a la derecha, el engranaje (el usuario, 2026-11-11)
-function TitleState:_versionRect() return 0, WINDOW_H - 50, 180, 50 end
+-- La versión (y sus 7 toques secretos), arriba a la DERECHA; abajo, el trofeo a la izquierda y el engranaje a la derecha
+-- (el usuario, 2026-12-26)
+function TitleState:_versionRect() return WINDOW_W - 180, 0, 180, 50 end
 
 -- EL ENGRANAJE (la configuración): abajo a la derecha, solo con el menú abierto, en cualquier aparato. Teclado / mando:
--- abajo desde el último botón lo elige (gearSel); arriba vuelve a la lista; abajo otra vez, al primero
-local GEAR_S = 3                                  -- (el arte es de 20x20: 60 px en pantalla)
-function TitleState:_gearRect() local s = 20 * GEAR_S + 16; return WINDOW_W - s - 16, WINDOW_H - s - 16, s, s end
--- Lo ancho que puede ser la descripción de abajo sin tapar el engranaje (centrada: el mismo hueco a cada lado)
+-- abajo desde el último botón lo elige (gearSel); arriba vuelve a la lista; abajo otra vez, al primero.
+-- EL TROFEO (los logros: src/states/menu/AchievementsState.lua), lo mismo abajo a la izquierda (trophySel): izquierda /
+-- derecha pasa del uno al otro. Con un punto rojo si hay algún logro que no se ha visto
+local CORNER_S = 3                                  -- (el arte es de 20x20: 60 px en pantalla)
+function TitleState:_gearRect() local s = 20 * CORNER_S + 16; return WINDOW_W - s - 16, WINDOW_H - s - 16, s, s end
+function TitleState:_trophyRect() local s = 20 * CORNER_S + 16; return 16, WINDOW_H - s - 16, s, s end
+-- Lo ancho que puede ser la descripción de abajo sin tapar el trofeo ni el engranaje (centrada: el mismo hueco a cada lado)
 function TitleState:_footerMaxW() local _, _, w = self:_gearRect(); return WINDOW_W - 2 * (w + 24) end
-local gearImg, gearQ
-local function gearArt()
-    if not gearImg then
-        gearImg = love.graphics.newImage('assets/images/ui/settings/gear-Sheet.png')
-        gearImg:setFilter('nearest', 'nearest')
-        gearQ = { love.graphics.newQuad(0, 0, 20, 20, 40, 20), love.graphics.newQuad(20, 0, 20, 20, 40, 20) }
+local cornerArt = {}
+local function drawCorner(self, art, x, y, w, h, sel)
+    local c = cornerArt[art]
+    if not c then
+        c = { img = love.graphics.newImage(art) }
+        c.img:setFilter('nearest', 'nearest')
+        for i = 1, 2 do c[i] = love.graphics.newQuad((i - 1) * 20, 0, 20, 20, 40, 20) end      -- (normal, elegido)
+        cornerArt[art] = c
     end
-    return gearImg, gearQ
-end
-function TitleState:_drawGear()
-    local x, y, w, h = self:_gearRect()
     local _, oy, a = self.anim:slide(#self.list.items + 2, 0, 200)
     local MenuButton = require 'src/ui/menu/MenuButton'
-    local sel = self.gearSel or self.gearHover
     local bob = (sel and math.floor(self.t * 3) % 2 == 0) and -4 or 0
     MenuButton.draw('', x, y + oy + bob, w, h, sel and 'yellow' or 'blue', sel, { alpha = a })
-    local img, q = gearArt()
     love.graphics.setColor(1, 1, 1, a)
-    love.graphics.draw(img, q[sel and 2 or 1], x + 8, y + oy + bob + 4, 0, GEAR_S, GEAR_S)
+    love.graphics.draw(c.img, c[sel and 2 or 1], x + 8, y + oy + bob + 4, 0, CORNER_S, CORNER_S)
     love.graphics.setColor(1, 1, 1, 1)
+    return oy + bob, a
+end
+function TitleState:_drawCorners()
+    local x, y, w, h = self:_gearRect()
+    drawCorner(self, 'assets/images/ui/settings/gear-Sheet.png', x, y, w, h, self.gearSel or self.gearHover)
+    x, y, w, h = self:_trophyRect()
+    local oy, a = drawCorner(self, 'assets/images/ui/achievements/trophy-Sheet.png', x, y, w, h, self.trophySel or self.trophyHover)
+    if Achievements.anyNew() then AchievementsState.dot(x + w - 10, y + oy - 6, a) end
 end
 
 function TitleState:update(dt)
@@ -196,10 +207,19 @@ function TitleState:update(dt)
     if self.anim:busy() then return end
     if Input.pressed('back') then return self:_close() end
     local n = #self.list.items
-    if self.gearSel then
-        if Input.pressed('nav_up') then self.gearSel = false; self.list.selected = n; Sound.play('select', 0.94); return end
-        if Input.pressed('nav_down') then self.gearSel = false; self.list.selected = 1; Sound.play('select', 1.08); return end
-        if Input.pressed('confirm') or Input.pressed('flap') then Sound.play('select', 1.2); return self:_leave('settings') end
+    if self.gearSel or self.trophySel then
+        local function toList(i, pitch) self.gearSel, self.trophySel = false, false; self.list.selected = i; Sound.play('select', pitch) end
+        if Input.pressed('nav_up') then return toList(n, 0.94) end
+        if Input.pressed('nav_down') then return toList(1, 1.08) end
+        if Input.pressed('nav_left') or Input.pressed('nav_right') then
+            self.gearSel, self.trophySel = self.trophySel, self.gearSel
+            Sound.play('select')
+            return
+        end
+        if Input.pressed('confirm') or Input.pressed('flap') then
+            Sound.play('select', 1.2)
+            return self:_leave(self.gearSel and 'settings' or 'achievements')
+        end
         return
     end
     if (Input.pressed('nav_down') and self.list.selected == n) or (Input.pressed('nav_up') and self.list.selected == 1) then
@@ -252,11 +272,11 @@ function TitleState:render()
         end
     else
         local keep = self.list.selected
-        if self.gearSel then self.list.selected = 0 end            -- (con el engranaje elegido, ningún botón lo está)
+        if self.gearSel or self.trophySel then self.list.selected = 0 end     -- (con una esquina elegida, ningún botón lo está)
         self.list:draw()
         self.list.selected = keep
-        self:_drawGear()
-        MenuList.footer(self.gearSel and L('menu.desc_settings') or self.list:desc(), self.anim, #self.list.items + 2, nil,
+        self:_drawCorners()
+        MenuList.footer(self.gearSel and L('menu.desc_settings') or self.trophySel and L('menu.desc_achievements') or self.list:desc(), self.anim, #self.list.items + 2, nil,
                         self:_footerMaxW())
     end
 
@@ -267,26 +287,26 @@ function TitleState:render()
     end
     love.graphics.setFont(FONT_SMALL)
     love.graphics.setColor(0, 0, 0, 0.6)
-    love.graphics.print(self.version, 16, WINDOW_H - 22)
+    love.graphics.printf(self.version, 2, 16, WINDOW_W - 14, 'right')
     love.graphics.setColor(1, 1, 1, 0.85)
-    love.graphics.print(self.version, 14, WINDOW_H - 24)
+    love.graphics.printf(self.version, 0, 14, WINDOW_W - 14, 'right')
     love.graphics.setColor(1, 1, 1, 1)
     if self.menu then CornerButtons.drawBack(self.backHover) end
 end
 
 -- ── Ratón y táctil ──────────────────────────────────────────────────────────
+local function within(px, py, x, y, w, h) return px >= x and px <= x + w and py >= y and py <= y + h end
+
 function TitleState:mousemoved(x, y)
     if not self.menu then return end
     self.backHover = CornerButtons.hitBack(x, y)
-    local gx, gy, gw, gh = self:_gearRect()
-    self.gearHover = x >= gx and x <= gx + gw and y >= gy and y <= gy + gh
-    if self.gearHover then return end
-    if not self.backHover and self.list:mousemoved(x, y) then self.gearSel = false end
+    self.gearHover, self.trophyHover = within(x, y, self:_gearRect()), within(x, y, self:_trophyRect())
+    if self.gearHover or self.trophyHover then return end
+    if not self.backHover and self.list:mousemoved(x, y) then self.gearSel, self.trophySel = false, false end
 end
 
 function TitleState:touchpressed(id, x, y)
-    local vx, vy, vw, vh = self:_versionRect()
-    if x >= vx and x <= vx + vw and y >= vy and y <= vy + vh then
+    if within(x, y, self:_versionRect()) then
         local now = love.timer.getTime()
         local vt = self.versionTaps
         if not vt or now - vt.t > 0.8 then vt = { n = 0 } end
@@ -298,10 +318,11 @@ function TitleState:touchpressed(id, x, y)
     if self.anim:busy() then return end
     if not self.menu then return self:_open() end
     if CornerButtons.hitBack(x, y) then return self:_close() end
-    local gx, gy, gw, gh = self:_gearRect()
-    if x >= gx and x <= gx + gw and y >= gy and y <= gy + gh then
-        self.gearSel = true; Sound.play('select', 1.2)
-        return self:_leave('settings')
+    local gear = within(x, y, self:_gearRect())
+    if gear or within(x, y, self:_trophyRect()) then
+        self.gearSel, self.trophySel = gear, not gear
+        Sound.play('select', 1.2)
+        return self:_leave(gear and 'settings' or 'achievements')
     end
     self.list:touchpressed(x, y)
 end

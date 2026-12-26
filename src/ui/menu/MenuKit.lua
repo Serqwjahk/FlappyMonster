@@ -15,6 +15,7 @@
 --   MenuKit.title(text, color, A, i, maxS)            el rótulo de arriba (MenuList.header; texto libre si la fuente pixel
 --                                                 no tiene sus letras: nombres de sala)
 --   MenuKit.hint(text, A, i)                      la línea de ayuda de abajo
+--   MenuKit.checker()                             el fondo A CUADROS que se desliza (configuración, logros)
 --   MenuKit.dim(a)                                oscurece la pantalla (bajo una ventana)
 --   MenuKit.optionsWindow(title, labels, colors, sel, a, o) / optionsLayout(n, o) / optionAt(n, x, y, o)
 --                                                 la ventana de opciones de las pausas y los fines de partida
@@ -268,6 +269,21 @@ function MenuKit.title(text, color, A, i, maxS)
     local shown = require('src/ui/TextUtil').fit(f, text, w - 20 * S)
     MenuKit.text(f, shown, x + ox, y + oy + math.floor((h - S - f:getHeight()) / 2), w, 'center', nil, a)
     return y + h
+end
+
+-- El fondo a cuadros de la configuración y de los logros: se desliza en diagonal
+local checker, checkerQ
+function MenuKit.checker()
+    if not checker then
+        checker = love.graphics.newImage('assets/images/ui/settings/checker.png')
+        checker:setFilter('nearest', 'nearest')
+        checker:setWrap('repeat', 'repeat')
+        checkerQ = love.graphics.newQuad(0, 0, 1, 1, 32, 32)
+    end
+    local off = math.floor(love.timer.getTime() * 12) % 32
+    checkerQ:setViewport(off, off, math.ceil(WINDOW_W / S) + 1, math.ceil(WINDOW_H / S) + 1, 32, 32)
+    love.graphics.setColor(1, 1, 1, 1)
+    love.graphics.draw(checker, checkerQ, 0, 0, 0, S, S)
 end
 
 function MenuKit.hint(text, A, i)

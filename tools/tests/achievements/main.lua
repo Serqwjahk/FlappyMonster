@@ -3,6 +3,7 @@
 --   T.check(nombre, ok, texto)   una comprobación            T.wait(s) / T.frames(n)   deja correr el juego
 --   T.press(acción)              una pulsación (un fotograma) T.hold(acción, bool)      mantenerla
 --   T.shot(nombre)               captura <save>/achievements_<nombre>.png (y a ~/FlappyMonster_pruebas/logros/ si existe)
+--   T.texts()                    lo que se escribe en un fotograma, todo seguido
 --   T.resize(w, h)  T.top()  T.reset() (sin logros guardados)  T.untilTrue(f, s)
 --   tools/tests/run.sh achievements [CASE=catalogo,almacen]
 io.stdout:setvbuf('no')
@@ -10,7 +11,7 @@ love.filesystem.setSymlinksEnabled(true)
 love.filesystem.load('game_main.lua')()
 local gameLoad, gameUpdate, gameDraw = love.load, love.update, love.draw
 
-local CASES = { 'catalogo', 'almacen', 'roto', 'iconos', 'aviso' }
+local CASES = { 'catalogo', 'almacen', 'roto', 'iconos', 'aviso', 'pantalla' }
 local press, held, realInput = {}, {}, nil
 local fails, shotQ, co, current, waitT = 0, {}, nil, nil, 0
 local PREV = os.getenv('HOME') .. '/FlappyMonster_pruebas/logros/'
@@ -33,6 +34,19 @@ end
 function T.press(a) press[a] = true; T.frames(2) end
 function T.hold(a, on) held[a] = on or nil end
 function T.shot(name) shotQ[#shotQ + 1] = name; T.frames(3) end
+function T.texts()
+    local out, real = {}, { print = love.graphics.print, printf = love.graphics.printf }
+    for k, f in pairs(real) do
+        love.graphics[k] = function(text, ...)
+            if type(text) == 'table' then for _, p in ipairs(text) do if type(p) == 'string' then out[#out + 1] = p end end
+            else out[#out + 1] = tostring(text) end
+            return f(text, ...)
+        end
+    end
+    T.frames(2)
+    love.graphics.print, love.graphics.printf = real.print, real.printf
+    return table.concat(out, ' | ')
+end
 function T.resize(w, h) love.window.setMode(w, h, { resizable = true, vsync = 0 }); love.resize(w, h); T.frames(3) end
 function T.top() return gStateMachine:_top() end
 function T.device(d) realInput.lastDevice = d end

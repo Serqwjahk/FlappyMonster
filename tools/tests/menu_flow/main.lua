@@ -1490,9 +1490,10 @@ local function run()
         m2:touchpressed('dedo', gx + gw / 2, gy + gh / 2); wait(0.75)
         local closedOk = name(top()) == 'TitleState'
         local vx = m2:_versionRect()
-        check('engranaje', tapOk and closedOk and gx > WINDOW_W / 2 and vx < WINDOW_W / 2,
-            ('tocarlo abre=%s · en el título no=%s · engranaje a la derecha=%s · versión a la izquierda=%s'):format(tostring(tapOk),
-             tostring(closedOk), tostring(gx > WINDOW_W / 2), tostring(vx < WINDOW_W / 2)))
+        local _, vy = m2:_versionRect()
+        check('engranaje', tapOk and closedOk and gx > WINDOW_W / 2 and vx > WINDOW_W / 2 and vy == 0,
+            ('tocarlo abre=%s · en el título no=%s · engranaje a la derecha=%s · versión arriba a la derecha=%s'):format(tostring(tapOk),
+             tostring(closedOk), tostring(gx > WINDOW_W / 2), tostring(vx > WINDOW_W / 2 and vy == 0)))
         -- a 960 de ancho la descripción más larga no tapa el engranaje
         resize(960, 720); wait(0.2)
         local m3 = top()
@@ -1509,6 +1510,78 @@ local function run()
         resize(1280, 720); wait(0.2)
         check('engranaje_pie', worst == 0, 'la descripción tapa el engranaje en 960: ' .. worst .. ' px')
         gStateMachine:change('main_menu', { select = 'settings' }); wait(0.6)
+    end
+    -- EL TROFEO (los logros: docs/gameplay/achievements.md), abajo a la IZQUIERDA, donde estaba la versión: como el
+    -- engranaje, y ◀ ▶ pasan del uno al otro
+    do
+        local SCREEN = 'AchievementsState'
+        local m = top()
+        local function toGear() for _ = 1, 7 do if m.gearSel then return end; press('nav_down', 0.1) end end
+        local hasIt = m._trophyRect ~= nil
+        if not hasIt then check('trofeo', false, 'el menú no tiene trofeo') else
+            toGear(); press('nav_left', 0.1)
+            local left = m.trophySel == true and not m.gearSel
+            press('nav_right', 0.1)
+            local right = m.gearSel == true and not m.trophySel
+            press('nav_left', 0.1); press('nav_up', 0.1)
+            local up = not m.trophySel and not m.gearSel and selId(m) == m.list.items[#m.list.items].id
+            press('nav_down', 0.1); press('nav_left', 0.1); press('nav_down', 0.1)
+            local down = not m.trophySel and not m.gearSel and m.list.selected == 1
+            check('trofeo_teclas', left and right and up and down, ('◀ desde el engranaje=%s · ▶ vuelve=%s · arriba, el último=%s · abajo, el primero=%s'):format(
+                tostring(left), tostring(right), tostring(up), tostring(down)))
+            -- se abre con teclado / mando (las mismas acciones), con el ratón y con el dedo; ATRÁS vuelve con él elegido
+            local how, bad = {}, {}
+            for _, way in ipairs({ 'teclas', 'mouse', 'dedo' }) do
+                m = top()
+                local x, y, w, h = m:_trophyRect()
+                if way == 'teclas' then toGear(); press('nav_left', 0.1); press('confirm', 0.75)
+                else
+                    if way == 'mouse' then m:mousemoved(x + w / 2, y + h / 2); if not m.trophyHover then bad[#bad + 1] = 'sin brillo con el ratón' end end
+                    m:touchpressed(way, x + w / 2, y + h / 2); wait(0.75)
+                end
+                local opened = name(top())
+                press('back', 0.7)
+                local okWay = opened == SCREEN and name(top()) == 'TitleState' and top().menu and top().trophySel == true and not top().gearSel
+                if okWay then how[#how + 1] = way else bad[#bad + 1] = ('%s: %s'):format(way, opened) end
+                if name(top()) ~= 'TitleState' then gStateMachine:change('main_menu', { select = 'achievements' }); wait(0.7) end
+            end
+            check('trofeo', #bad == 0, 'se abre y vuelve elegido con: ' .. table.concat(how, ', ') .. (#bad > 0 and ' · mal: ' .. table.concat(bad, ', ') or ''))
+            -- a 960 ninguna descripción lo tapa (tampoco la suya) y no pisa la lista; en el título cerrado no está
+            m = top()
+            resize(960, 720); wait(0.2)
+            local x, y, w, h = m:_trophyRect()
+            local worst = 0
+            local descs = { 'menu.desc_achievements', 'menu.desc_settings' }
+            for _, it in ipairs(m.list.items) do descs[#descs + 1] = it.desc end
+            for _, k in ipairs(descs) do for _, lg in ipairs(L.LANGUAGES) do
+                local fx, fy, fw, fh = MenuList.footerRect(L.keys(lg.id)[k] or '', m:_footerMaxW())
+                if fx < x + w and fy + fh > y then worst = math.max(worst, x + w - fx) end
+            end end
+            for _, r in ipairs(m.list:layout()) do if r.x < x + w and r.y + r.h > y then worst = math.max(worst, x + w - r.x) end end
+            shot('main_960_trophy')
+            resize(1280, 720); wait(0.2)
+            shot('main_trophy')
+            check('trofeo_pie', worst == 0, 'algo tapa el trofeo en 960: ' .. worst .. ' px')
+            m:_close(); wait(0.8)
+            m:touchpressed('dedo', x + w / 2, y + h / 2); wait(0.75)
+            check('trofeo_titulo', name(top()) == 'TitleState', 'con el menú cerrado no está: ' .. name(top()))
+            -- el código secreto sigue abriendo la depuración (◀ ▶ también mueven el trofeo) y los 7 toques, solo en la versión
+            gStateMachine:change('main_menu'); wait(0.7)
+            for _, k in ipairs({ 'up', 'up', 'down', 'down', 'left', 'right', 'left', 'right' }) do press('nav_' .. k, 0.05) end
+            wait(0.2)
+            local code = name(top()) == 'DebugMenuState'
+            local function taps(px, py)
+                gStateMachine:change('title'); wait(1.8)
+                local t = top()
+                for _ = 1, 7 do t:touchpressed('dedo', px, py); wait(0.05); if top() ~= t then break end end
+                wait(0.2)
+                return name(top()) == 'DebugMenuState'
+            end
+            local tv = taps(WINDOW_W - 40, 20)
+            local old = taps(40, WINDOW_H - 20)
+            check('trofeo_secreto', code and tv and not old, ('código=%s · 7 toques en la versión=%s · en la esquina de antes=%s'):format(tostring(code), tostring(tv), tostring(old)))
+            gStateMachine:change('main_menu', { select = 'settings' }); wait(0.7)
+        end
     end
 
     -- ── 3. transición (el iris): Aventura → Historia ─────────────────────

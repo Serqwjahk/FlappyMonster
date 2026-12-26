@@ -1585,6 +1585,7 @@ ach.unlocked,Conseguidos,Unlocked,
 ach.missing,Pendientes,Missing,
 ach.hidden,Logro secreto,Secret achievement,En la ficha de uno secreto sin conseguir; su nombre es ???
 ach.empty,No hay ninguno con estos filtros,None with these filters,
+ach.hint,{move} elegir      {tabs} pestaña      {back} volver,{move} choose      {tabs} tab      {back} back,
 ach.credited,{n} logros que ya tenías,{n} achievements you already had,El aviso al abrir el juego: los que demuestran las partidas guardadas
 ach.section.all,TODOS,ALL,Pestañas
 ach.section.story,HISTORIA,STORY,

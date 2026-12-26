@@ -14,6 +14,7 @@ local CornerButtons = require 'src/ui/CornerButtons'
 local BaseState     = require 'src/core/BaseState'
 local MenuAnim      = require 'src/ui/menu/MenuAnim'
 local MenuList      = require 'src/ui/menu/MenuList'
+local MenuKit       = require 'src/ui/menu/MenuKit'
 local MenuButton    = require 'src/ui/menu/MenuButton'
 local Clip          = require 'src/ui/Clip'
 local Rows          = require 'src/ui/menu/SettingsRows'
@@ -29,8 +30,7 @@ local art
 local function loadArt()
     if art then return art end
     local function im(n) local i = love.graphics.newImage(ART .. n); i:setFilter('nearest', 'nearest'); return i end
-    art = { checker = im('checker.png'), switch = im('switch-Sheet.png'), bar = im('bar-Sheet.png') }
-    art.checker:setWrap('repeat', 'repeat')
+    art = { switch = im('switch-Sheet.png'), bar = im('bar-Sheet.png') }
     local function quads(img, n)
         local w, h = img:getWidth() / n, img:getHeight()
         local q = {}
@@ -39,7 +39,6 @@ local function loadArt()
     end
     art.swQ, art.swW, art.swH = quads(art.switch, 2)
     art.barQ, art.barW, art.barH = quads(art.bar, 2)
-    art.bg = love.graphics.newQuad(0, 0, 1, 1, 32, 32)
     return art
 end
 
@@ -179,14 +178,6 @@ end
 -- ── Dibujo ────────────────────────────────────────────────────────────────────
 local GOLD, INK, TEXT, DIM = { 1, 0.84, 0.38 }, { 0.13, 0.12, 0.2 }, { 0.93, 0.93, 0.97 }, { 0.6, 0.62, 0.74 }
 
-local function drawBackground(A)
-    local s = SC
-    local off = math.floor(love.timer.getTime() * 12) % 32
-    A.bg:setViewport(off, off, math.ceil(WINDOW_W / s) + 1, math.ceil(WINDOW_H / s) + 1, 32, 32)
-    love.graphics.setColor(1, 1, 1, 1)
-    love.graphics.draw(A.checker, A.bg, 0, 0, 0, s, s)
-end
-
 local function drawControl(self, r, row, sel, a)
     local A = art
     local c = ctrlRect(r)
@@ -229,7 +220,7 @@ end
 
 function SettingsState:render()
     loadArt()
-    drawBackground(art)
+    MenuKit.checker()
     MenuList.header(L('menu.settings'), 'blue', self.anim, 1)
     local Lt = self:layout()
     local A = self.anim

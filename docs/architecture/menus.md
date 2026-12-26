@@ -112,6 +112,18 @@ open, on every device; down from the last button / up from the first selects it,
 `menu_flow` `cfg_datos`, `cfg_pestanas`, `opciones_son`, `idioma`, `cfg_tactil`, `cfg_scroll`, `a settings`, `vuelve cfg`,
 `engranaje`.
 
+## Achievements
+
+`src/states/menu/AchievementsState.lua` (state `achievements`), opened from the TROPHY in the bottom-left corner of the
+main menu (`TitleState:_trophyRect`; left / right swaps trophy and gear, a red dot while there is an achievement the
+player has not seen). Title, total (`n / N`, bar, points), one icon tab per section (only the selected one shows its
+name), the MODE and SHOW filters and a scrolling grid of cards (2 columns, 3 from 1340 px). Rows come from
+`Catalog.LIST`; a section or a mode with no built row has no tab and no option. `layout()` and `card()` are the only
+geometry (drawing, mouse, touch and test). Up / down goes tabs ↔ MODE ↔ SHOW ↔ cards; `tab_prev` / `tab_next` change tab
+from anywhere; a combination with no cards sends the cursor to the filters. The dots go away on leaving the screen. The
+chequered background is `MenuKit.checker()`, shared with Settings. Harness: `achievements` case `pantalla`; `menu_flow`
+`trofeo`, `trofeo_teclas`, `trofeo_pie`, `trofeo_titulo`, `trofeo_secreto`.
+
 History: the user (2026-11-11) on the old screen: "horrible, uncomfortable, strange, unpleasant"; no hint that it
 scrolled, every option a big identical button, the language changing on confirm, ON / OFF as text. On the first
 mockup: centre the switch knob vertically, and leave a gap between the title and the content.
@@ -119,7 +131,7 @@ mockup: centre the switch knob vertically, and leave a gap between the title and
 ## Debug menu (secret)
 
 0.5.163 (step 1 of [flappy-prequel](../design/flappy-prequel.md)). `DebugMenuState` (state `debug_menu`, red banner),
-opened from the TITLE with ↑ ↑ ↓ ↓ ← → ← → (arrows or d-pad) or 7 quick taps on the version number (bottom LEFT since 0.5.197; the gear took the bottom right) —
+opened from the TITLE with ↑ ↑ ↓ ↓ ← → ← → (arrows or d-pad) or 7 quick taps on the version number (top RIGHT; the bottom corners are the achievements trophy and the gear) —
 the combination that used to open the sound test. Buttons: ENDLESS CLASSIC (the old Flappy, `difficulty` with
 `from = 'debug_menu'`), UNLOCKED ADVENTURE (`Campaign.debugOpen = true`, then `adv_mode_select`: Adventure stays open
 for the rest of the SESSION, not saved), FREE PLAY (also
