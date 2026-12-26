@@ -15,7 +15,7 @@ local RAMP = 0.3             -- s de la rampa de entrada / salida
 local AMB = { low = 'gravityLowAmb', high = 'gravityHighAmb' }
 local AMB_VOL = 0.5          -- × su volumen: el ambiente va por debajo de todo (como el de las islas)
 
-local st = { kind = nil, last = nil, rate = 1, match = -1, t = 0 }
+local st = { kind = nil, zone = nil, last = nil, rate = 1, match = -1, t = 0 }
 
 local function stopAmb()
     for _, name in pairs(AMB) do Sound.loop(name, false) end
@@ -35,13 +35,16 @@ function GravityAudio.update(level, pa, dt)
         st.match, st.kind, st.rate = Sound.matchCount(), nil, 1
     end
     local z = (pa and not pa.dying) and Gravity.zoneAt(level, pa.x, pa.y) or nil
-    local kind = z and z.kind or nil
+    local kind
+    if z then kind = select(2, Gravity.now(level, z)) end       -- (la que tiene Activador se da la vuelta)
     st.t = st.t + dt
     if kind then st.last = kind end
     if kind ~= st.kind then
-        Sound.play(kind and 'gravityIn' or 'gravityOut')
+        -- (la misma zona que se da la vuelta con él dentro ya suena sola: `airTurn`)
+        if not (kind and st.kind and z == st.zone) then Sound.play(kind and 'gravityIn' or 'gravityOut') end
         st.kind = kind
     end
+    st.zone = z
     if not kind and st.rate == 1 then          -- (fuera y ya normal: nada que hacer, no pisa a nadie)
         if st.amb then stopAmb(); st.amb = false end
         return

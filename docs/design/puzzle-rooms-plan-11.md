@@ -11,7 +11,7 @@ base that already does it for the magnets (`base/CellBlock.lua`, state `pulled`)
 
 - Ids, final once released: levels `esclusas_estelares`, `gummy_astronauta`; prizes `pieza_estelar_1`, `pieza_estelar_2`; texts `puzzle.locks_1..6`, `puzzle.astro_1..6`, `tut.telescope`.
 - No new entity type and nothing new travels: `Protocol.VERSION` stays at 209. `version.txt` → 0.6.77.
-- A zone without `turns` does exactly what it does today, and so does everything in it. No existing test is touched.
+- A zone without an Activator does exactly what it does today, and so does everything in it. No existing test is touched.
 - `modes: []`, `timeLimit` 1800, `parTime` 330 both, no enemies, no stars, one important sign per room: it hints at the rule, never at the steps, and never covers a plate, an Activator or a zone.
 - `observatorio_estelar.json`: only empty cells become the tube (columns 56-67, rows 2-5) and the exit's 2, plus the telescope and one `solo` sign, LAST in `entities`. Everything else stays as it is.
 - `via_estelar.json` has an edit of the user's, not committed: not touched and not committed here.
@@ -29,13 +29,14 @@ base that already does it for the magnets (`base/CellBlock.lua`, state `pulled`)
 
 **Files:** `src/world/systems/Gravity.lua`, `types/mechanisms/gravityzone.lua`, `base/CellBlock.lua`, `types/mechanisms/crusher.lua`, `src/audio/GravityAudio.lua` if it reads the kind; sounds in `tools/sounds/`.
 
-**Produces:** `Gravity.now(level, z)` → `k, kind` (with `turns`, the other one while its Activator is on); the zone's prop `turns` (bool, `false`); trait `CellBlock.dusty` (on in `Crusher`); `CellBlock:dustNow(level)` → 1 down, -1 up, 0 floats;
+**Produces:** `Gravity.now(level, z)` → `k, kind` (the other one while its Activator is on: connecting it is enough, as with the conveyors); the zone's own `id`, 0 by default = no
+Activator (so that the zones of today, saved without a number, never obey number 1); trait `CellBlock.dusty` (on in `Crusher`); `CellBlock:dustNow(level)` → 1 down, -1 up, 0 floats;
 `CellBlock:calledNow(level)` → `gx, gy, magnet` or nil. A magnet goes first, then the dust. The state is still `pulled`. A launch wins; when it ends the dust takes it.
 
-- [ ] Failing tests in `puzzle_rules`: `polvo_sube` and `polvo_baja` (to the first cell outside, or against something solid; floats outside), `polvo_vuelta` (Review Focus 1), `polvo_empuja` (Review Focus 2, 20/60/144 FPS), `polvo_lanza`
-      (launched through a zone, and taken where it stops), `polvo_iman`, `polvo_dos` (Review Focus 3), `polvo_reinicia` (reset and Echo Bell with the air turned over), `polvo_azar` (random rooms: `SEED`). `gravity` harness: a zone
-      with `turns` for the player, on and off.
-- [ ] Code, denser dust in narrow columns, the grain of dust on the belly of a Crusher nobody launches, two sounds (`airTurn`, `crusherDust`), the editor's texts → OK, and every case of every level already built → OK. Commit.
+- [x] Tests in `puzzle_rules`: `polvo_va` (to the first cell outside, or against something solid; floats outside), `polvo_vuelta` (Review Focus 1, and the player's own jump), `polvo_empuja` (Review Focus 2, 20/60/144 FPS),
+      `polvo_lanza` (launched through a zone, and taken where it stops), `polvo_dos` (Review Focus 3, magnets included), `polvo_reinicia` (reset and Echo Bell with the air turned over), `polvo_azar` (random rooms: `SEED`).
+- [x] Code, denser dust in narrow columns, the grain of dust on the belly of a Crusher nobody launches, two sounds (`airTurn`, `crusherDust`), the editor's texts → OK: 24 random runs of 4 minutes, nobody hurt nor trapped; every case
+      of every level already built (1,244 checks), `mechanics`, `sounds` and `editor_open` → OK.
 
 ### Task 2: "Las Esclusas Estelares" (`esclusas_estelares`; widths 24, 24, 28, 24, 26, 24)
 

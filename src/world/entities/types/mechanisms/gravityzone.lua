@@ -4,6 +4,9 @@
 --   * Baja  (`low`,  ×0,5): todo cae más despacio y salta más (~3 casillas con un salto), con tope de caída.
 --   * Alta  (`high`, ×1,33): un salto sube un bloque, pero justo.
 --   * `power` > 0 sustituye al multiplicador de su tipo.
+--   * Con un ACTIVADOR conectado (`id`; 0 = ninguno) se da la vuelta mientras esté encendido: la baja pasa a alta y la alta a baja (Gravity.now).
+--     Suena desde su centro (`airTurn`).
+-- Lo que lleva a los Aplastadores (el polvo): base/CellBlock.lua, rasgo `dusty`.
 -- Como la zona de puntos, la entidad solo sirve para colocarla: el nivel construye `level.gravityZones`
 -- (systems/Gravity.build) con sus colocaciones, igual en un jugador, en el servidor y en el cliente (nunca se envía).
 -- Lo dibuja el nivel (Gravity.render); el sonido de dentro lo pone el cliente (src/audio/GravityAudio.lua).
@@ -29,7 +32,17 @@ function GZ:isBodyDisabled() return true end
 function GZ:isObstacle() return false end
 function GZ:isGhost() return true end
 function GZ:interact() return nil end
-function GZ:updateCustom() return true end
+function GZ:updateCustom(_, level)
+    if not (level and (tonumber(self.props.id) or 0) ~= 0) then return true end
+    self.zone = self.zone or Gravity.fromPlacement({ col = self.col, row = self.row, props = self.props })
+    local _, kind = Gravity.now(level, self.zone)
+    local was = self.lit
+    self.lit = kind
+    if was and was ~= kind then                                      -- (el primer paso solo apunta cómo estaba)
+        Sound.playAt('airTurn', (self.zone.x0 + self.zone.x1) / 2, (self.zone.y0 + self.zone.y1) / 2)
+    end
+    return true
+end
 function GZ:netAtRest() return true end      -- nunca se envía (es un dato del nivel)
 function GZ:netRest() end
 
@@ -52,7 +65,7 @@ function GZ.drawEditorOverlay(props, cx, cy, zoom, ctx)
     love.graphics.rectangle('line', x0, y0, x1 - x0, y1 - y0)
     love.graphics.push()
     love.graphics.translate(x0, y1 + 4 / zoom); love.graphics.scale(1 / zoom)
-    local txt = ('Gravedad %s ×%.2f'):format(z.kind == 'high' and 'alta' or 'baja', z.k)
+    local txt = ('Gravedad %s ×%.2f%s'):format(z.kind == 'high' and 'alta' or 'baja', z.k, z.id ~= 0 and (' · Activador ' .. z.id) or '')
     love.graphics.setColor(0, 0, 0, 0.6); love.graphics.print(txt, 1, 1)
     love.graphics.setColor(c[1], c[2], c[3], 1); love.graphics.print(txt, 0, 0)
     love.graphics.pop()
@@ -65,10 +78,11 @@ return {
     awake = true,       -- (activo desde el inicio, lejos o no: un ÁREA o un ciclo de todo el nivel — Sim.stepEntities)
     description = 'Área que cambia solo la gravedad de todo lo que hay dentro (no a los jefes): baja = se cae despacio '
                .. 'y se salta más; alta = un salto sube un bloque, justo. Dentro, el sonido va más lento y con eco. '
-               .. 'Arrastra la esquina para el tamaño.',
+               .. 'Los Aplastadores van a donde va su polvo: arriba en la baja, abajo en la alta. Un Activador conectado le da la vuelta '
+               .. '(baja ↔ alta) mientras esté encendido. Arrastra la esquina para el tamaño.',
     inBlockOk = true,          -- (zona: puede cubrir bloques)
     hide = 'all',
-    defaults = { movement = 'static' },
+    defaults = { movement = 'static' }, activatable = true,
     props = {
         { key = 'corner', kind = 'point', label = 'Esquina inferior derecha', group = 'Área',
           default = function(d) return { col = (d.col or 1) + 6, row = (d.row or 1) + 5 } end,
@@ -78,6 +92,9 @@ return {
           help = 'Baja: ×0,5 (un salto sube ~3 casillas). Alta: ×1,33 (un salto sube un bloque, justo)' },
         { key = 'power', kind = 'number', label = 'Fuerza (0 = la del tipo)', group = G, default = 0, min = 0, max = 3,
           step = 0.05, help = 'Multiplicador de la gravedad dentro; 0 usa el del tipo (0,5 baja, 1,33 alta)' },
+        -- (suyo y con 0 de fábrica: las zonas guardadas sin número obedecerían al 1, como los demás mecanismos)
+        { key = 'id', kind = 'int', label = 'Número (id)', group = 'Conexión', default = 0, min = 0, max = 99, step = 1,
+          help = 'El Activador conectado a este número le da la vuelta: baja ↔ alta. 0 = ninguno' },
     },
     editor = { draw = function(x, y, s) Gravity.drawIcon('low', x, y, s) end },
 }

@@ -25,7 +25,7 @@ function Gravity.k(level, x, y)
     local k = 1
     for i = 1, #zs do
         local z = zs[i]
-        if x >= z.x0 and x < z.x1 and y >= z.y0 and y < z.y1 then k = k * z.k end
+        if x >= z.x0 and x < z.x1 and y >= z.y0 and y < z.y1 then k = k * (z.id == 0 and z.k or Gravity.now(level, z)) end
     end
     return k
 end
@@ -57,6 +57,15 @@ function Gravity.fall(vy, add, k, cap, dt)
 end
 
 -- ── Las zonas (datos del nivel) ──────────────────────────────────────────────
+-- Lo que tira AHORA una zona → k, tipo: con su Activador encendido, la otra (la baja pasa a alta y la alta a baja). Lo decide el nivel (las
+-- fuentes y sus enlaces): igual en un jugador, en el servidor y en el cliente. Sin número (id 0) no obedece a nada
+function Gravity.now(level, z)
+    if z.id ~= 0 and level and level.signal and level:signal(z.id) then
+        if z.kind == 'high' then return Gravity.LOW, 'low' end
+        return Gravity.HIGH, 'high'
+    end
+    return z.k, z.kind
+end
 local function num(v, d) v = tonumber(v); return v and math.floor(v) or d end
 
 -- Una colocación 'gravityzone' → { x0, y0, x1, y1 (px), k, kind }: la casilla de la entidad es la esquina de arriba a
@@ -70,7 +79,7 @@ function Gravity.fromPlacement(pl)
     local kind = (p.kind == 'high') and 'high' or 'low'
     local power = tonumber(p.power) or 0
     local k = power > 0 and power or (kind == 'high' and Gravity.HIGH or Gravity.LOW)
-    return { x0 = (c0 - 1) * T, y0 = (r0 - 1) * T, x1 = c1 * T, y1 = r1 * T, k = k, kind = kind }
+    return { x0 = (c0 - 1) * T, y0 = (r0 - 1) * T, x1 = c1 * T, y1 = r1 * T, k = k, kind = kind, id = num(p.id, 0) }
 end
 
 -- Las zonas de un nivel, de sus colocaciones (Level.lua: un jugador, servidor y cliente igual); nil si no tiene
@@ -142,7 +151,7 @@ function Gravity.render(level, camX, camY)
         local vx0, vy0 = math.max(z.x0, camX), math.max(z.y0, camY)
         local vx1, vy1 = math.min(z.x1, camX + W), math.min(z.y1, camY + H)
         if vx1 > vx0 and vy1 > vy0 then
-            local kind = z.kind == 'high' and 'high' or 'low'
+            local _, kind = Gravity.now(level, z)
             local tile, edge = img(DIR .. kind .. '-tile.png'), img(DIR .. kind .. '-edge.png')
             local sheet = img(DIR .. kind .. '-motes-Sheet.png')
             love.graphics.setColor(1, 1, 1, 1)
@@ -165,11 +174,14 @@ function Gravity.render(level, camX, camY)
                 love.graphics.draw(edge, qv, x0, y1, -math.pi / 2, S, S)
                 love.graphics.draw(edge, qv, x1, y0, math.pi / 2, S, S)
             end
-            -- las partículas: una cada ~2 casillas², en columnas fijas; recorren la zona en bucle
+            -- las partículas: una cada ~2 casillas², en columnas fijas; recorren la zona en bucle. En una columna estrecha, el doble y medio:
+            -- es lo que dice hacia dónde va el Aplastador que entre en ella
             if sheet then
                 local m = MOTE[kind]
                 local zw, zh = z.x1 - z.x0, z.y1 - z.y0
-                local n = math.max(2, math.floor(zw * zh / (TILE_PX * TILE_PX * 2)))
+                local thin = zw <= TILE_PX * 2
+                local n = math.max(2, math.floor(zw * zh / (TILE_PX * TILE_PX * (thin and 0.8 or 2))))
+                local sway = thin and 0 or m.sway
                 local span = zh + m.h * S
                 for i = 1, n do
                     local hx = (i * 0.7548777 + zi * 0.31) % 1      -- (secuencia R2: repartidas sin amontonarse)
@@ -178,7 +190,7 @@ function Gravity.render(level, camX, camY)
                     local speed = m.v * (0.7 + 0.6 * ((i * 37) % 10) / 10)
                     local u = (hy * span + now * speed) % span
                     local py = (m.v < 0) and (z.y1 - u) or (z.y0 - m.h * S + u)
-                    local px = z.x0 + hx * (zw - m.w * S) + (m.sway > 0 and math.sin(now * 1.3 + i) * m.sway or 0)
+                    local px = z.x0 + hx * (zw - m.w * S) + (sway > 0 and math.sin(now * 1.3 + i) * sway or 0)
                     if px >= vx0 - 32 and px <= vx1 and py >= vy0 - 32 and py <= vy1
                        and py >= z.y0 and py + m.h * S <= z.y1 then                 -- (enteras dentro de la zona)
                         love.graphics.setColor(1, 1, 1, 0.85)

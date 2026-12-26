@@ -234,7 +234,8 @@ Harness `mechanics`: `muro_embestida` (the rule), `templo_muros` (both walls of 
 `crusher` ("Aplastador") and `roomreset` ("Botón de reinicio"), category Mecanismos: a cube pushed tile by tile and
 launched by its Activator, and the post that puts its room back. Two with the same `twin` number in a room are
 [twins](../gameplay/puzzle-rooms.md#the-twins-0673): move one and the other makes the mirrored move (0.6.73).
-The [magnet](../gameplay/puzzle-rooms.md#the-magnets-0676) (`magnet`, 0.6.74; reworked in 0.6.76): on, it pulls every Crusher in line with its mouth; off, it lets go. Rules, states and how to build a level with them:
+The [magnet](../gameplay/puzzle-rooms.md#the-magnets-0676) (`magnet`, 0.6.74; reworked in 0.6.76): on, it pulls every Crusher in line with its mouth; off, it lets go.
+In a [gravity zone](../gameplay/gravity.md) it goes [where the stardust goes](../gameplay/puzzle-rooms.md#the-stardust-0677), up or down (0.6.77). Rules, states and how to build a level with them:
 [puzzle-rooms](../gameplay/puzzle-rooms.md).
 
 ## Corner block (0.6.71)

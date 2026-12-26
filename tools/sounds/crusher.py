@@ -14,6 +14,8 @@
 #   magnetClank  (mechanics/magnet_clank.wav, 0,6 s) el Aplastador llega al imán: hierro contra hierro
 #   magnetLoop   (mechanics/magnet_loop.wav, 1,0 s) BUCLE: zumba mientras llama a alguien (parciales de 1 Hz en 1 Hz: da la vuelta sin costura)
 #   crusherStrain (mechanics/crusher_strain_loop.wav, 1,0 s) BUCLE: hace fuerza contra alguien que lo aguanta: gruñido que tiembla y piedra que roza
+#   crusherDust  (mechanics/crusher_dust.wav, 0,35 s) el polvo de una zona de gravedad se lo lleva: soplo suave que coge carrera y un tintineo
+#   airTurn      (mechanics/air_turn.wav, 0,7 s) una zona de gravedad se da la vuelta: el aire se para y sopla al revés
 #   roomReset    (mechanics/room_reset.wav, 1,0 s) la sala se reinicia: bloques que se cierran, golpe y se abren
 #   python3 tools/sounds/crusher.py [--apply]     (sin --apply: solo a FlappyMonster_pruebas/aplastador/sonidos/)
 # Se comprueban con números: NO se han escuchado.
@@ -142,6 +144,26 @@ def crusher_strain():
     return growl + rub / rub.std() * growl.std() * 0.6 * (0.6 + 0.4 * np.sin(2 * np.pi * 5 * t + 1))
 
 
+def crusher_dust():
+    d = 0.35
+    t = t_(d)
+    rush = band(noise(d), 500, 2200) * np.clip(t / 0.2, 0, 1) ** 1.5 * np.exp(-np.maximum(t - 0.2, 0) / 0.05)
+    parts = [rush * 1.4, sweep(190, 290, 0.2) * env(n_(0.2), 0.03, 0.07) * 0.5, np.zeros(n_(d))]
+    for i, f in enumerate((1568, 2093, 2637)):                            # (motas)
+        parts.append(at(np.sin(2 * np.pi * f * t_(0.1)) * env(n_(0.1), 0.001, 0.03) * 0.28, 0.02 + i * 0.07))
+    return fades(mix(*parts), 0.01, 0.05)
+
+
+def air_turn():
+    d = 0.7
+    t = t_(d)
+    parts = [np.zeros(n_(d)), sweep(420, 130, 0.3) * env(n_(0.3), 0.02, 0.1) * 0.6]                    # (se para)
+    parts.append(band(noise(0.3), 400, 1500) * np.exp(-t_(0.3) / 0.1) * 0.8)
+    parts.append(at(sweep(130, 520, 0.36) * np.sin(np.pi * t_(0.36) / 0.36) * 0.7, 0.28))               # (y arranca hacia el otro lado)
+    parts.append(at(band(noise(0.4), 700, 2800) * np.sin(np.pi * t_(0.4) / 0.4) ** 2 * 1.1, 0.28))
+    return fades(mix(*parts), 0.004, 0.06)
+
+
 def room_reset():
     parts = [np.zeros(n_(1.0))]
     for i in range(6):                                                    # (se cierran, cada vez más agudo)
@@ -155,7 +177,8 @@ def room_reset():
 def main():
     for name, fn in (('crusher_push', push), ('crusher_stuck', stuck), ('twin_stuck', twin_stuck), ('crusher_angry', angry), ('crusher_slam', slam), ('crusher_boom', boom),
                      ('launcher_fire', launcher_fire), ('corner_turn', corner_turn), ('room_reset', room_reset),
-                     ('magnet_on', magnet_on), ('magnet_off', magnet_off), ('magnet_clank', magnet_clank), ('magnet_loop', magnet_loop), ('crusher_strain_loop', crusher_strain)):
+                     ('magnet_on', magnet_on), ('magnet_off', magnet_off), ('magnet_clank', magnet_clank), ('magnet_loop', magnet_loop), ('crusher_strain_loop', crusher_strain),
+                     ('crusher_dust', crusher_dust), ('air_turn', air_turn)):
         x = fn()
         loop = name.endswith('_loop')
         save(os.path.join(PRUEBAS, name + '.wav'), x.copy(), loop=loop)

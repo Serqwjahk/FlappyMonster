@@ -110,7 +110,7 @@ and the network use; **Label** is the (Spanish) name in the editor. Own props = 
 | `freezehole` | Agujero que se congela | `types/mechanisms/freezehole.lua` |  | `width`: int = 2 |
 | `geyser` | Géiser | `types/mechanisms/geyser.lua` |  | `height`: int = 5 · `interval`: number = 3 · `warn`: number = 1 · `erupt`: number = 2 · `freeze`: number = 3 · `firstDelay`: number = 1.5 · `power`: number = 1 |
 | `grate` | Reja de paso | `types/mechanisms/grate.lua` |  | `height`: int = 3 |
-| `gravityzone` | Zona de gravedad | `types/mechanisms/gravityzone.lua` |  | `corner`: point = … · `kind`: enum = low · `power`: number = 0 |
+| `gravityzone` | Zona de gravedad | `types/mechanisms/gravityzone.lua` | activatable | `corner`: point = … · `kind`: enum = low · `power`: number = 0 · `id`: int = 0 |
 | `iceberg` | Iceberg | `types/mechanisms/iceberg.lua` |  | `width`: int = 3 · `height`: int = 1 · `capacity`: number = 1.5 · `float`: number = 0.3 · `anchored`: bool = false · `sinkDepth`: number = 1 |
 | `launcher` | Bloque lanzador | `types/mechanisms/launcher.lua` | activatable | `power`: number = 2.55 |
 | `magnet` | Imán | `types/mechanisms/magnet.lua` | activatable | `dir`: enum = right · `on`: bool = true |

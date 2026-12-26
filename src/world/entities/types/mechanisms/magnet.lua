@@ -2,7 +2,7 @@
 -- todo Aplastador que tenga en línea delante, por lejos que esté, hasta el primer muro; APAGADO lo suelta donde vaya (0.6.76, docs/design/magnets-rework.md); su Activador lo enciende y lo apaga (`on` = cómo empieza), y uno
 -- mismo puede llevar varios, unos encendidos y otros apagados: una palanca.
 -- Aquí solo se dice hacia dónde mira y si está encendido (`pulls`). Ir hacia él, apartar a quien estorbe, quedarse sujeto: es de lo que se mueve casilla a
--- casilla (base/CellBlock.lua: `seenBy`, `magnetNow`, `stepMagnet`), que le avisa cuando lo está llamando (`calling`).
+-- casilla (base/CellBlock.lua: `seenBy`, `magnetNow`, `stepPull`), que le avisa cuando lo está llamando (`calling`).
 -- Estados: off ⇄ on ⇄ call (llamando a alguien). La línea de puntas que se ve delante (`reachNow`) es lo que llama: solo dibujo.
 -- Arte: assets/images/mechanisms/magnet/ (tools/art/world/make_magnet.py). Sonidos: magnetOn, magnetOff, magnetClank, magnetLoop (tools/sounds/crusher.py).
 local Entity = require 'src/world/entities/base/Entity'

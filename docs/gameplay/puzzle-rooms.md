@@ -15,7 +15,7 @@ In the story, two secret levels per island: [the Meadow](#the-levels-of-the-mead
 | File | Role |
 |---|---|
 | `src/world/systems/Rooms.lua` | the rooms: data, who is in which, what they were like at the start, the reset. No drawing, no sound |
-| `src/world/entities/base/CellBlock.lua` | what "moved tile by tile" means (bumped, pounded, pushed; `cellFree`, `tryMove`) the TWINS (`brother`, 0.6.73) and what a magnet does to it (`seenBy`, `magnetNow`, `stepMagnet`, `sweep`; 0.6.74, reworked in 0.6.76): the base of the Crusher and of the corner block (0.6.71) |
+| `src/world/entities/base/CellBlock.lua` | what "moved tile by tile" means (bumped, pounded, pushed; `cellFree`, `tryMove`) the TWINS (`brother`, 0.6.73) and what a magnet does to it (`seenBy`, `magnetNow`, `stepPull`, `sweep`; 0.6.74, reworked in 0.6.76), and the stardust (`dustAt`, `dustNow`, `calledNow`; 0.6.77): the base of the Crusher and of the corner block (0.6.71) |
 | `src/world/entities/types/mechanisms/crusher.lua` · `corner.lua` | the Crusher (`crusher`, "Aplastador") · the corner block that turns it (`corner`, "Bloque esquina", 0.6.71) |
 | `src/world/entities/types/mechanisms/trailgummy.lua` · `burrow.lua` | the trail Gummy (`trailgummy`, "Gummy del camino") and the burrow it must reach (`burrow`, "Madriguera final") |
 | `src/world/entities/types/mechanisms/plate.lua` · `popblock.lua` · `turnarrow.lua` · `types/traps/popspikes.lua` | the pressure plate, the pop block, the arrow, the retractable spikes |
@@ -114,7 +114,7 @@ arrow would be, and the editor does not ask for its Activator. Nothing new trave
 
 A red horseshoe bolted to its cell, solid, with a mouth on one side (`dir`). **On, it pulls every Crusher in line with its mouth, however far, up to the first wall. Off, it lets go.** Nothing else
 moves or stops one. `on` = how it starts; its Activator turns it over, and one Activator can drive several, some on and some off: a lever. The magnet only says where it looks and whether it is on
-(`Magnet:pulls`); going to it is in the base (`CellBlock:stepMagnet`), for types with the trait `magnetic`: only the Crusher. Design: [magnets-rework](../design/magnets-rework.md); why it changed: [history](#decisions-and-history).
+(`Magnet:pulls`); going to it is in the base (`CellBlock:stepPull`), for types with the trait `magnetic`: only the Crusher. Design: [magnets-rework](../design/magnets-rework.md); why it changed: [history](#decisions-and-history).
 
 | What happens | Rule |
 |---|---|
@@ -133,6 +133,23 @@ moves or stops one. `on` = how it starts; its Activator turns it over, and one A
 **Looks:** asleep (grey, eyes shut) or awake (red, eyes open), and a line of points runs over everything it calls, up to the first wall (`reachNow`, drawing only); faster while it is calling
 somebody, when it also hums (`magnetLoop`). A Crusher that presses against somebody strains (6th frame) and growls (`crusherStrain`, a voice). A Crusher that no Activator launches, in a room with magnets, shows a nut (`iron.png`) where the arrow would be, and the editor does not ask for its
 Activator. Rooms are single player: the type list is shared (protocol 209) and the state of the magnet travels, but not the Crusher's straining face (`pressing`). To use magnets online, pack it.
+
+## The stardust (0.6.77)
+
+Design: [Starway](../design/puzzle-rooms-starway.md) (approved by the user, 2026-12-26). The [gravity zones](gravity.md) of the game already draw where their dust goes: up in the light ones, down in the
+heavy ones. **A Crusher goes where the stardust goes**, in any level, with nothing to configure (trait `dusty`; only the Crusher). Outside the zones nothing changes: a Crusher floats, as ever.
+
+| What happens | Rule |
+|---|---|
+| Inside a light zone | it goes up, tile by tile, until something solid or the first cell outside, where it floats. Inside a heavy one, the same, down. The movement is the magnets': same speeds, same way of moving players aside, never hurts (state `pulled`) |
+| The zone's Activator is on | the zone turns over: light becomes heavy and heavy light (`Gravity.now`), dust, sound and jump included. A Crusher on its way turns round on the tile it is entering |
+| Pushed or launched through a zone | the launch wins; where it stops, the dust takes it. Pushed one tile into a zone, too |
+| A magnet and dust | the magnet first; let go by it, the dust |
+| Two dusts that push against each other | it floats at the border: it never goes to and fro (`dustNow`) |
+| Resting on the dust's floor or ceiling | an ordinary Crusher: it is pushed, bumped and launched as always, and the dust brings it back |
+
+**Looks:** the dust of a column one or two tiles wide is denser, so that it is seen at a glance. A Crusher that no Activator launches, in a room with zones, shows a grain of dust (`mote.png`) where the
+arrow would be. Sounds: `airTurn` (a zone turns over, from its centre) and `crusherDust` (it sets off).
 
 ## The rehearsal (0.6.75)
 

@@ -64,7 +64,7 @@ the diff before committing anything they write.
   64 × 48, and the shared piece shapes `piece_1.png` / `piece_2.png`) and the piece icons (`story/collectibles/pieza_<world>_<n>.png`);
   one function per island in `PICS` (Meadow, 0.6.67: under the oak; Coast, 0.6.69: under a palm; Jungle, 0.6.70: by a ruined arch; Mountains, 0.6.73: the brothers and the Gummy on one rope; Frozen Coast, 0.6.74: the crane's magnet with the Crusher and the Gummy asleep on it; Fortress: on the belt).
   The characters are taken from their own sheets. Its own script so that `make_collectibles.py --apply` is not needed. Safe to re-run.
-- `tools/art/world/make_crusher.py` (0.6.61): the Crusher and its arrows (`mechanisms/crusher/`; since 0.6.73 also the twins' hat and scarf, `twin-Sheet.png`, one colour per row, and the snowflake `flake.png`; since 0.6.76 a 6th frame, straining against somebody a magnet pulls it into), the reset button and its mark
+- `tools/art/world/make_crusher.py` (0.6.61): the Crusher and its arrows (`mechanisms/crusher/`; since 0.6.73 also the twins' hat and scarf, `twin-Sheet.png`, one colour per row, and the snowflake `flake.png`; since 0.6.76 a 6th frame, straining against somebody a magnet pulls it into; since 0.6.77 the grain of stardust `mote.png`), the reset button and its mark
   (`mechanisms/roomreset/`), the reset transition (`ui/transition/crushers.png`). `make_crackwall_temple.py` also writes the wide
   cracked wall (`world/crackwall_temple_h.png`). Both safe to re-run (nothing hand-edited yet).
 - `tools/art/world/make_corner.py` (0.6.71): the corner block in its four shapes (`mechanisms/corner/`). Not hand-edited.

@@ -188,6 +188,19 @@ def flake():
     return im
 
 
+MOTE = ['........', '...o....', '..oYo...', '.oYWYo..', 'oYWWWYo.', '.oYWYo..', '..oYo...', '...o....']
+
+
+def mote():
+    """la mota de polvo de estrellas: la lleva en la barriga el que solo mueve el polvo"""
+    im = Image.new('RGBA', (8, 8))
+    pal = {'o': (74, 62, 112, 255), 'Y': (255, 226, 138, 255), 'W': (255, 255, 255, 255)}
+    for y, row in enumerate(MOTE):
+        for x, ch in enumerate(row):
+            if ch in pal: im.putpixel((x, y), pal[ch])
+    return im
+
+
 def strip(frames):
     w, h = frames[0].size
     im = Image.new('RGBA', (w * len(frames), h))
@@ -225,6 +238,7 @@ def main():
         os.makedirs(OUT, exist_ok=True)
         body.save(os.path.join(OUT, 'crusher-Sheet.png')); arrows.save(os.path.join(OUT, 'arrow-Sheet.png'))
         strip(twins).save(os.path.join(OUT, 'twin-Sheet.png')); flake().save(os.path.join(OUT, 'flake.png'))
+        mote().save(os.path.join(OUT, 'mote.png'))
         base = os.path.join(ROOT, 'assets/images')
         os.makedirs(os.path.join(base, 'mechanisms/roomreset'), exist_ok=True)
         strip([button(False), button(True)]).save(os.path.join(base, 'mechanisms/roomreset/roomreset-Sheet.png'))

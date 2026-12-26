@@ -272,7 +272,7 @@ it starts closing), `tollEat` (`mechanics/toll_eat.wav`, 0.9 s: the Toll Mouth's
 entry. Not listened to by anyone yet.
 
 The puzzle rooms' sounds come from `tools/sounds/crusher.py` (Crusher, reset, launcher, and `cornerTurn`, `mechanics/corner_turn.wav`: the corner block
-turning a Crusher; 0.6.71, not listened to; `twinStuck`, `mechanics/twin_stuck.wav`: a twin that cannot follow his brother shivers; 0.6.73, not listened to; `magnetOn`, `magnetOff`, `magnetClank` and the loop `magnetLoop`: a magnet switched, a Crusher that reaches it, the hum while it calls one; 0.6.74, not listened to; the loop `crusherStrain`, `mechanics/crusher_strain_loop.wav`: a pulled Crusher held back by a player, a voice of the Crusher; 0.6.76, not listened to) and `tools/sounds/trailgummy.py`.
+turning a Crusher; 0.6.71, not listened to; `twinStuck`, `mechanics/twin_stuck.wav`: a twin that cannot follow his brother shivers; 0.6.73, not listened to; `magnetOn`, `magnetOff`, `magnetClank` and the loop `magnetLoop`: a magnet switched, a Crusher that reaches it, the hum while it calls one; 0.6.74, not listened to; the loop `crusherStrain`, `mechanics/crusher_strain_loop.wav`: a pulled Crusher held back by a player, a voice of the Crusher; 0.6.76, not listened to; `crusherDust`, `mechanics/crusher_dust.wav`: the stardust carries a Crusher off, and `airTurn`, `mechanics/air_turn.wav`: a gravity zone turned over by its Activator; 0.6.77, not listened to. Its `--apply` also rewrites five older sounds with new noise (`corner_turn`, `crusher_angry`, `crusher_boom`, `crusher_slam`, `launcher_fire`): put those back with git) and `tools/sounds/trailgummy.py`.
 
 ## Distance attenuation
 

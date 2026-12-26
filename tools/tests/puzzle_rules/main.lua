@@ -108,6 +108,7 @@ local function step(level, es, secs, each, dt)
     end
     h.interactions = function() for _, pa in ipairs(level.players) do Interactions.run(pa, es, {}) end end
     for _ = 1, math.max(1, math.floor(secs / dt + 0.5)) do
+        if level.beat then require('src/world/systems/BeatClock').update(level, dt, nil) end      -- (el reloj de compás, como AdventureState)
         Sim.step(level, es, dt, h)
         if each and each() then return true end
     end
@@ -3542,6 +3543,186 @@ case('iman_estorbo', function()
         check('iman_estorbo', pa.hp == 3 and longest < 1 and pa.x > T and pa.x < 29 * T and pa.y > T and pa.y < 11 * T, ('a %d FPS, %d s de todo: vida %d, metido como mucho %.0f px y %.1f s seguidos (%s)'):format(1 / dt + 0.5, secs, pa.hp, deep, longest, when))
     end slow = nil
 end)
+
+-- ── EL POLVO DE ESTRELLAS (docs/design/puzzle-rooms-starway.md): en una zona de gravedad, el Aplastador va a donde va el polvo; un Activador le da la vuelta ──────
+;(function()
+local LOW, HIGH = 'low', 'high'
+local function air(kind, c0, r0, c1, r1, id) return { type = 'gravityzone', col = c0, row = r0, props = { kind = kind, id = id, corner = { col = c1, row = r1 } } } end
+local function fps(dt) return math.floor(1 / dt + 0.5) end
+local FPS3 = { 1 / 60, 1 / 20, 1 / 144 }
+-- Lo que se ha movido `k` en los próximos `secs` s
+local function still(level, es, k, secs)
+    local lo, hi = k.y, k.y
+    step(level, es, secs, function() lo, hi = math.min(lo, k.y), math.max(hi, k.y) end)
+    return hi - lo
+end
+
+-- Hasta la primera casilla de fuera, o hasta algo sólido; las plataformas no cuentan, y fuera flota
+case('polvo_va', function()
+    for _, dt in ipairs(FPS3) do slow = dt
+        for _, w in ipairs({ { LOW, 4, 'sube' }, { HIGH, 10, 'baja' } }) do
+            local ledge = w[1] == LOW and 6 or 8
+            local level, es = room(24, 14, { air(w[1], 5, 5, 14, 9), iron(8, 7), iron(11, 7), iron(13, 7), iron(18, 7) }, withSwitches({ { 11, ledge }, { 13, ledge, DROP } }), LINKS)
+            played = {}; step(level, es, 0.1); local off = es[2].state == 'pulled' and played.crusherDust == 2
+            step(level, es, 3)
+            check('polvo_va', off and sits(es[2], 8, w[2]) and sits(es[3], 11, 7) and sits(es[4], 13, w[2]) and sits(es[5], 18, 7),
+                ('a %d FPS, %s: sale enseguida=%s, acaba en %s; bajo o sobre una roca %s; con una plataforma en medio %s; fuera, flota %s'):format(fps(dt), w[3], tostring(off), where(es[2]), where(es[3]), where(es[4]), where(es[5])))
+        end
+    end slow = nil
+end)
+
+-- El Activador le da la vuelta: al jugador (lo que salta), al Aplastador y a lo que se ve. Sin número no obedece a nadie, tampoco al 1
+case('polvo_vuelta', function()
+    local G = require 'src/world/systems/Gravity'
+    local function jump(level, es)
+        local pa = level.players[1]; local y0, top = pa.y, pa.y
+        stub.state.jump, stub.state.jump_pressed = true, true; step(level, es, 2.5, function() stub.state.jump_pressed = false; top = math.min(top, pa.y) end); clearInput()
+        return y0 - top
+    end
+    local level, es = room(24, 14, { air(LOW, 5, 2, 14, 13, 1), air(LOW, 16, 2, 20, 13), air(HIGH, 21, 2, 23, 13, 0) }, withSwitches({}), LINKS)
+    player(level, cx(8), 13 * T); step(level, es, 0.3); played = {}
+    local a = jump(level, es); fire(level); step(level, es, 0.1); local rang = played.airTurn
+    local b = jump(level, es); local other = G.k(level, cx(18), cx(8)); local zero = G.k(level, cx(22), cx(8)); fire(level); local c = jump(level, es)
+    check('polvo_vuelta', a > 180 and b < 85 and math.abs(a - c) < 3 and rang == 1 and other == G.LOW and zero == G.HIGH,
+        ('un salto sube %.0f px; con el Activador, %.0f; apagado, %.0f; suena=%s; las que no tienen número no se enteran: ×%.2f ×%.2f'):format(a, b, c, tostring(rang), other, zero))
+    for _, dt in ipairs(FPS3) do slow = dt
+        local bad, n = nil, 0
+        -- (en cualquier momento de la bajada, antes de salir por debajo)
+        for i = 0, 30 do
+            local l2, e2 = room(20, 14, { air(HIGH, 5, 4, 15, 10, 1), iron(9, 4), iron(12, 12) }, withSwitches({}), LINKS); local k, still_ = e2[2], e2[3]
+            step(l2, e2, 0.05 + i * 0.045); fire(l2); n = n + 1
+            local low, up, last = k.y, true, nil
+            step(l2, e2, 0.6); last = k.y; step(l2, e2, 3, function() up = up and k.y <= last + 0.01; last = k.y end)
+            if not (up and sits(k, 9, 3) and sits(still_, 12, 12)) then bad = ('a los %.2f s: %s, solo sube=%s'):format(0.05 + i * 0.045, where(k), tostring(up)) end
+            fire(l2); step(l2, e2, 4); if not sits(k, 9, 3) then bad = 'aparcado encima de la zona, no vuelve a bajar: ' .. where(k) end
+        end
+        -- (aporreándolo: nunca fuera de su columna, y al final en una casilla)
+        for i = 1, 12 do
+            local l3, e3 = room(20, 14, { air(LOW, 5, 4, 15, 10, 1), iron(9, 8) }, withSwitches({}), LINKS); local k = e3[2]
+            for _ = 1, 25 do fire(l3); step(l3, e3, 0.05 + i * 0.05); if k.cc ~= 9 or k.x ~= cx(9) or k.cr < 3 or k.cr > 11 then bad = 'aporreado se sale: ' .. where(k) end end
+            step(l3, e3, 4); if not (sits(k, 9, 3) or sits(k, 9, 11)) then bad = 'aporreado acaba en ' .. where(k) end
+        end
+        check('polvo_vuelta', not bad, ('a %d FPS, %d momentos y 12 aporreos: %s'):format(fps(dt), n, tostring(bad or 'va hacia el otro lado y para en una casilla')))
+    end slow = nil
+end)
+
+-- Con un jugador en medio: lo aparta o lo sube, sin daño; si no le deja sitio, aprieta y espera SIN ir y venir, y dándole la vuelta al aire lo suelta
+case('polvo_empuja', function()
+    for _, dt in ipairs(FPS3) do slow = dt
+        for _, x in ipairs({ -30, -20, 0, 20, 30 }) do
+            local level, es = room(20, 14, { air(HIGH, 5, 2, 15, 13, 1), iron(9, 5) }, withSwitches({ { 9, 6 } }), LINKS); local k = es[2]
+            local pa = player(level, cx(9) + x, 13 * T); step(level, es, 0.5); level:setTileRaw(9, 6, 0); step(level, es, 5)
+            check('polvo_empuja', sits(k, 9, 13) and pa.hp == 3 and math.abs(pa.x - k.x) > 50 and pa.onGround, ('a %d FPS, bajando sobre mí (%d px): %s, yo a %.0f px, vida %d'):format(fps(dt), x, where(k), pa.x - k.x, pa.hp))
+        end
+        local pit = {}; for r = 9, 13 do pit[#pit + 1] = { 8, r }; pit[#pit + 1] = { 10, r } end
+        local l2, e2 = room(20, 14, { air(HIGH, 5, 4, 15, 13, 1), iron(9, 4) }, withSwitches(pit), LINKS); local k = e2[2]
+        local pa = player(l2, cx(9), 13 * T); step(l2, e2, 4); local wait, moved = k.pressing and pa.hp == 3 and pa.onGround, still(l2, e2, k, 3)
+        fire(l2); step(l2, e2, 4)
+        check('polvo_empuja', wait and moved < 0.01 and sits(k, 9, 3) and pa.hp == 3, ('a %d FPS, en un pozo: espera sobre mi cabeza=%s (se mueve %.2f px); el aire al revés se lo lleva: %s'):format(fps(dt), tostring(wait), moved, where(k)))
+        -- (subiendo con él encima: lo sube; con un techo que no le deja, espera quieto, también en la última casilla, donde ya no hay polvo)
+        for _, roof in ipairs({ 0, 4, 3, 2 }) do
+            local rock = {}; if roof > 0 then for c = 7, 11 do rock[#rock + 1] = { c, roof } end; for r = roof + 1, 12 do rock[#rock + 1] = { 8, r }; rock[#rock + 1] = { 10, r } end end
+            local l3, e3 = room(20, 14, { air(LOW, 5, 6, 15, 12), iron(9, 12) }, withSwitches(rock), LINKS); local c = e3[2]
+            step(l3, e3, 0.001); local p3 = player(l3, cx(9), 11 * T); step(l3, e3, 5); local ride, sway = p3.onGround and p3.standBody == c and p3.hp == 3, still(l3, e3, c, 2)
+            local want = roof == 4 and 7 or roof == 3 and 6 or 5
+            check('polvo_empuja', ride and sway < 0.01 and (sits(c, 9, want) or c.pressing) and not l3:collisionAt(p3.x, p3:getOuterBounds().y + 1),
+                ('a %d FPS, subiéndome%s: %s, encima=%s, se mueve %.2f px, vida %d'):format(fps(dt), roof > 0 and ' con el techo en la fila ' .. roof or '', where(c), tostring(ride), sway, p3.hp))
+        end
+    end slow = nil
+end)
+
+-- Lanzado puede más que el polvo: cruza una columna sin hundirse, y donde para se lo lleva. De camino no se deja lanzar. Y los imanes mandan sobre el polvo
+case('polvo_lanza', function()
+    for _, dt in ipairs(FPS3) do slow = dt
+        local level, es = room(30, 14, { air(HIGH, 10, 4, 11, 12), air(LOW, 17, 3, 18, 12), crusher(5, 7, 'right', 1) }, withSwitches({ { 19, 7 } }), LINKS); local k, dip = es[3], 0
+        local far = 0
+        step(level, es, 0.3); fire(level); step(level, es, 2, function() far = math.max(far, k.cc); if k.state == 'charge' then dip = math.max(dip, math.abs(k.y - cx(7))) end end)
+        step(level, es, 4)
+        check('polvo_lanza', dip == 0 and far == 18 and sits(k, 18, 2), ('a %d FPS: cruza sin hundirse (%.0f px) hasta la %d y allí sube: %s'):format(fps(dt), dip, far, where(k)))
+        local l2, e2 = room(30, 14, { air(LOW, 4, 4, 8, 12), crusher(6, 11, 'right', 1) }, withSwitches({}), LINKS); local c = e2[2]
+        step(l2, e2, 0.8); played = {}; fire(l2); step(l2, e2, 4)
+        check('polvo_lanza', (played.crusherStuck or 0) >= 1 and not played.crusherAngry and sits(c, 6, 3), ('a %d FPS, de camino se queja y sigue: %s'):format(fps(dt), where(c)))
+        local l3, e3 = room(30, 14, { magnet(3, 8, 'right', false, 1), air(HIGH, 8, 3, 25, 12), crusher(16, 3, 'right', 7) }, withSwitches({ { 16, 9 } }), LINKS); local m = e3[3]
+        step(l3, e3, 3); local down = sits(m, 16, 8); fire(l3); step(l3, e3, 6); local stuck = sits(m, 4, 8)
+        local l4, e4 = room(30, 14, { magnet(3, 8, 'right', true, 1), air(HIGH, 4, 3, 25, 12), crusher(12, 8, 'right', 7) }, withSwitches({}), LINKS); local h = e4[3]
+        step(l4, e4, 6); local near = sits(h, 4, 8); fire(l4); step(l4, e4, 4)
+        check('polvo_lanza', down and stuck and near and sits(h, 4, 13), ('a %d FPS, con imanes: el polvo lo baja=%s, el imán se lo lleva por dentro de la zona=%s y lo sujeta en ella=%s; apagado, se hunde: %s'):format(fps(dt), tostring(down), tostring(stuck), tostring(near), where(h)))
+    end slow = nil
+end)
+
+-- Dos zonas que se tocan o se pisan, dos en fila y dos gemelos: nadie va y viene
+case('polvo_dos', function()
+    for _, dt in ipairs(FPS3) do slow = dt
+        local level, es = room(24, 14, { air(HIGH, 5, 3, 9, 7), air(LOW, 5, 8, 9, 13), iron(6, 4), iron(8, 12), air(LOW, 12, 3, 16, 7), air(HIGH, 12, 8, 16, 12), iron(13, 7), iron(15, 8),
+            air(LOW, 19, 3, 21, 12), air(HIGH, 19, 3, 21, 12), iron(20, 9) }, withSwitches({}), LINKS)
+        step(level, es, 5); local a, b, c, d, e = es[3], es[4], es[7], es[8], es[11]
+        local sway = math.max(still(level, es, a, 1), still(level, es, b, 1), still(level, es, c, 1), still(level, es, e, 1))
+        check('polvo_dos', sits(a, 6, 7) and sits(b, 8, 8) and sits(c, 13, 2) and sits(d, 15, 13) and sits(e, 20, 2) and sway == 0,
+            ('a %d FPS: donde chocan dos polvos flotan %s %s; donde se separan, cada uno por su lado %s %s; pisándose, puede la baja %s; se mueven %.1f px'):format(fps(dt), where(a), where(b), where(c), where(d), where(e), sway))
+        local l2, e2 = room(20, 14, { air(HIGH, 5, 3, 15, 13, 1), iron(9, 3), iron(9, 4), iron(9, 6) }, withSwitches({}), LINKS)
+        step(l2, e2, 5); local down = sits(e2[2], 9, 11) and sits(e2[3], 9, 12) and sits(e2[4], 9, 13); fire(l2); step(l2, e2, 5)
+        check('polvo_dos', down and sits(e2[2], 9, 2) and sits(e2[3], 9, 3) and sits(e2[4], 9, 4), ('a %d FPS, tres en fila: abajo en orden=%s; dada la vuelta, %s %s %s'):format(fps(dt), tostring(down), where(e2[2]), where(e2[3]), where(e2[4])))
+        -- (gemelos: el del polvo, de camino, no se deja mover ni mueve al otro; parados los dos, el espejo de siempre)
+        local function pair(c0, r0) return { type = 'crusher', col = c0, row = r0, props = { dir = 'right', id = 8, twin = 1 } } end
+        local rooms = { { id = 1, col = 1, row = 1, w = 24, h = 14, entry = { 2, 13 } } }
+        local l3, e3 = room(24, 14, { air(LOW, 14, 4, 20, 13, 1), pair(6, 13), pair(17, 13) }, withSwitches({}), LINKS, rooms); local p, q = e3[2], e3[3]
+        local pa = player(l3, cx(4) + 10, 13 * T); stub.state.right = true; step(l3, e3, 0.9); local waited = p.cc == 6 or q.cc == 17 - (p.cc - 6)
+        step(l3, e3, 4, function() return p.cc >= 8 end); clearInput(); step(l3, e3, 3)
+        check('polvo_dos', waited and centred(p) and centred(q) and q.cr == 3 and q.cc == 17 - (p.cc - 6), ('a %d FPS, gemelos: el mío en %s, el suyo arriba en %s'):format(fps(dt), where(p), where(q)))
+    end slow = nil
+end)
+
+-- El reinicio, con el aire dado la vuelta y todo a medias
+case('polvo_reinicia', function()
+    local rooms = { { id = 1, col = 1, row = 1, w = 24, h = 14, entry = { 20, 13 } } }
+    local bad
+    for i = 0, 15 do
+        local level, es = room(24, 14, { air(HIGH, 5, 3, 15, 13, 1), iron(9, 12), iron(12, 5), iron(18, 8) }, withSwitches({ { 12, 6 } }), LINKS, rooms)
+        put(level, es, 20, 13); fire(level); step(level, es, 0.1 + i * 0.2)
+        Rooms.reset(level, level.rooms[1], es, level.players)
+        local a, b, c = placed(es, 'crusher', 9, 12), placed(es, 'crusher', 12, 5), placed(es, 'crusher', 18, 8)
+        local back = a.x == cx(9) and a.y == cx(12) and sits(b, 12, 5) and sits(c, 18, 8) and not level:signal(1)
+        step(level, es, 3); local down = sits(a, 9, 13); fire(level); step(level, es, 5)
+        if not (back and down and sits(a, 9, 2) and sits(b, 12, 2)) then bad = ('a los %.1f s: vuelve=%s, baja=%s, %s %s'):format(0.1 + i * 0.2, tostring(back), tostring(down), where(a), where(b)) end
+    end
+    check('polvo_reinicia', not bad, 'a medias de todo, vuelven a su sitio, el aire también, y la palanca vale igual: ' .. tostring(bad or 'dieciséis de dieciséis'))
+end)
+
+-- Un jugador que hace de todo entre los que suben y bajan (SEED, SECS): ni dentro de uno, ni herido, ni fuera; y ellos siempre en su columna o de lado a una casilla
+case('polvo_azar', function()
+    for j, dt in ipairs(FPS3) do slow = dt
+        love.math.setRandomSeed((tonumber(os.getenv('SEED')) or 90) + j)
+        local blocks = withSwitches({ { 12, 9 }, { 13, 9 }, { 20, 6 }, { 21, 6 }, { 8, 6 }, { 5, 10 }, { 25, 10 }, { 26, 10 }, { 16, 11 }, { 17, 10, DROP }, { 18, 10, DROP } })
+        local level, es = room(30, 14, { air(HIGH, 6, 3, 11, 13, 1), air(LOW, 14, 4, 19, 13, 1), air(LOW, 22, 3, 27, 9, 2), air(HIGH, 22, 10, 27, 13), iron(7, 5), iron(10, 13), iron(15, 12), iron(18, 8), iron(23, 8), iron(26, 5) }, blocks, LINKS)
+        local ks = {}; for _, e in ipairs(es) do if e.def.name == 'crusher' then ks[#ks + 1] = e end end
+        local pa, deep, when, inside, longest, t, nextKey, nextFire, twice = player(level, cx(3), 13 * T), 0, '', 0, 0, 0, 0, 0, nil
+        local secs = tonumber(os.getenv('SECS')) or 90
+        step(level, es, secs, function()
+            t = t + dt; stub.state.jump_pressed, stub.state.crouch_pressed = false, false
+            if t > nextFire then nextFire = t + 0.4 + love.math.random() * 4; fire(level, love.math.random(2)) end
+            if t > nextKey then
+                nextKey = t + 0.1 + love.math.random() * 0.5; local way = love.math.random(5)
+                stub.state.left, stub.state.right, stub.state.run = way <= 2, way == 3 or way == 4, love.math.random() < 0.4
+                stub.state.jump = love.math.random() < 0.6; stub.state.jump_pressed = stub.state.jump
+                stub.state.crouch_pressed = love.math.random() < 0.15; stub.state.crouch = stub.state.crouch_pressed
+            end
+            local q, now = pa:getOuterBounds(), 0
+            for a, e in ipairs(ks) do
+                local b = e:getOuterBounds()
+                local d = math.min(math.min(q.x + q.w, b.x + b.w) - math.max(q.x, b.x), math.min(q.y + q.h, b.y + b.h) - math.max(q.y, b.y))
+                now = math.max(now, d); if d > deep then deep, when = d, ('t %.2f %s'):format(t, where(e)) end
+                for c = a + 1, #ks do if ks[c].cc == e.cc and ks[c].cr == e.cr then twice = ('t %.2f %s'):format(t, where(e)) end end
+                if level:collisionAt(e.x, e.y) then twice = ('en la piedra t %.2f %s'):format(t, where(e)) end
+            end
+            inside = now > 12 and inside + dt or 0; longest = math.max(longest, inside)
+            if pa.hp < 3 then when = ('herido a los %.2f s en (%.1f, %.1f)'):format(t, pa.x / T + 1, pa.y / T + 1); for _, e in ipairs(ks) do when = when .. ' ' .. where(e) end end
+            return pa.hp < 3 or pa.dying
+        end); clearInput()
+        check('polvo_azar', pa.hp == 3 and longest < 1 and not twice and pa.x > T and pa.x < 29 * T and pa.y > T and pa.y < 13 * T,
+            ('a %d FPS, %d s de todo: vida %d, metido como mucho %.0f px y %.1f s seguidos (%s)%s'):format(fps(dt), secs, pa.hp, deep, longest, when, twice and ' · dos en una: ' .. twice or ''))
+    end slow = nil
+end)
+end)()
 
 -- ── EL ENSAYO (docs/design/puzzle-rooms-caves.md): en una sala, lo que se hace mientras la Campana del Eco escucha es un ensayo; al sonar, la sala vuelve ──
 do

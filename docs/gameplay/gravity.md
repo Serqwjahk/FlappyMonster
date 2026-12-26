@@ -10,13 +10,17 @@ changes ONLY gravity, never speed, for everything inside it. A body is inside wh
 | low (`low`, "Baja") | 0.5 | ~197 px (≈3 tiles), double ~394 | gravity stops accelerating at 520 px/s (`Gravity.LOW_FALL_MAX`; × √(k/0.5) for other k < 1): floaty; anything faster (falling in from above, launched) eases down (`LOW_EASE` 4/s), never snaps |
 | high (`high`, "Alta") | 1.33 | ~71 px: clears a 1-tile block, only just | |
 
+**An Activator can turn a zone over (0.6.77):** give the zone its own number (`id`, 0 by default = nobody's) and connect one: while it is on, light is heavy and heavy is light
+(`Gravity.now(level, z)` → multiplier and kind; turned over it is the other kind's preset, whatever its `power`). Everything asks it: bodies, dust, tint, sounds and overlay. **Crushers go where the dust
+goes**, up or down: [puzzle rooms](puzzle-rooms.md#the-stardust-0677).
+
 Bosses and their attacks are never affected (the user), nor a boss's player body (the Mirror: `bossBody`). Inside water the zone multiplies the water's own gravity.
 
 ## Files
 
 | File | What |
 |---|---|
-| `src/world/systems/Gravity.lua` | `Gravity.k / g / lowCap / fall` (one downward step with the caps), `Gravity.build / fromPlacement / zoneAt`, the zone's drawing (`Gravity.render`, `Gravity.drawIcon`) |
+| `src/world/systems/Gravity.lua` | `Gravity.k / g / lowCap / fall` (one downward step with the caps), `Gravity.build / fromPlacement / zoneAt / now`, the zone's drawing (`Gravity.render`, `Gravity.drawIcon`) |
 | `src/world/entities/base/Entity.lua` | `Entity:gravity(level)` (bosses → `ADV_GRAVITY`), `Entity:applyGravity(level, dt, cap, mult, dir)` |
 | `src/world/entities/types/mechanisms/gravityzone.lua` | the editor object: placement only (like the point zone) |
 | `src/player/PlayerAdventure.lua` (`_update`) | the player's gravity = liquid × `Gravity.k`, with the low-zone fall cap |
@@ -31,7 +35,8 @@ Bosses and their attacks are never affected (the user), nor a boss's player body
 Level JSON entity `gravityzone`: the entity's cell is the top-left corner, prop `corner {col,row}` the bottom-right
 (drag the box in the editor); `kind` (`low` | `high`); `power` (0 = the kind's preset, else the multiplier, 0.2-3).
 `Level.lua` builds `level.gravityZones = Gravity.build(self.entities)`: a list of `{x0, y0, x1, y1, k, kind}` in px,
-nil without zones. Overlapping zones multiply.
+nil without zones. Overlapping zones multiply. `id` (0.6.77): the Activator number it obeys, 0 = none (the zones saved before have no number, and 0 keeps them out of
+number 1's reach).
 
 ## Single player / server / client
 
@@ -42,6 +47,8 @@ nil without zones. Overlapping zones multiply.
   (Crabby and family, Gloomy, Hopper, Beetle, Piranha, Mortar projectiles, Spike fall, Box, Iceberg). Left on
   `ADV_GRAVITY` on purpose: every boss file, `Boss.lua`, `DataBoss.lua`, the player's death jump, and drawing-only
   arcs (geyser / box debris particles). Fish stranded on land (`Swimmer`) fall with their own dry gravity × the zone.
+- **A zone that turns over** (0.6.77): its Activator is a switch tile, which already travels, so nothing new does. It sounds from its centre (`airTurn`); whoever is inside does not hear
+  `gravityIn` again. Rooms are single player: the online prediction with a zone that turns over is not measured.
 - **Look** (render only, `Level:render`): a translucent veil of the kind's colour (bluish low, orange high) with a dot
   pattern, a hard dashed edge, and particles that show the pull: motes drifting up (low), streaks falling (high).
 - **Sound** (client only, by the LOCAL player's position; `AdventureState` / `OnlineAdventureState` update):
@@ -64,7 +71,7 @@ nil without zones. Overlapping zones multiply.
 ## Tests
 
 `run.sh mechanics`: `gravedad_base` (no zones = the old fall, step for step; boss unchanged), `gravedad_salto`,
-`gravedad_entidades`, `gravedad_borde`, `gravedad_agua`; `SHOT_GRAVEDAD=1` → `<save>/mechanics_gravedad.png` +
+`gravedad_entidades`, `gravedad_borde`, `gravedad_agua`; `run.sh puzzle_rules`: `polvo_*` (zones that turn over, and Crushers in the dust); `SHOT_GRAVEDAD=1` → `<save>/mechanics_gravedad.png` +
 `gravedad_dibujo` (tint per zone) and `gravedad_velo` (the overlay, `mechanics_gravedad_velo_{low,high}.png`).
 `run.sh sounds`: the zone slowdown, echo, ambience, Hurry, beat clock and `leaveMatch`. `run.sh online_helmet`
 phase G (`LEVEL=tools/tests/online_helmet/level.json`).

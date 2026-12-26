@@ -20,9 +20,13 @@
 --     casilla. Por encima de sus antenas pasa (`graze`). A quien va encima se lo lleva;
 --   * otra cosa en medio (un Gummy, una caja…) es una pared mientras esté. Detrás de otro que va con él, espera sin pararse (`behind`).
 -- Mientras lo tiene uno (`holder`) no se deja mover.
+-- EL POLVO DE ESTRELLAS (zonas de gravedad: systems/Gravity.lua; docs/design/puzzle-rooms-starway.md), solo para quien tenga el rasgo `dusty`: va hacia donde va el polvo,
+-- arriba en la zona baja y abajo en la alta, con el mismo movimiento que un imán (`calledNow`: primero el imán y, si no hay, el polvo), hasta algo sólido o hasta la
+-- primera casilla de fuera, donde flota. Si la zona se da la vuelta, él también, en la casilla en la que entra. Entre dos polvos que chocan, flota (`dustNow`).
 -- Un tipo nuevo: `updateBlock(dt, level)` en cada paso, y `canMove(level)` si a ratos no se deja mover.
 local Entity = require 'src/world/entities/base/Entity'
 local Rooms = require 'src/world/systems/Rooms'
+local Gravity = require 'src/world/systems/Gravity'
 
 local CellBlock = Entity.extend(Entity, { debugColor = { 1, 0.8, 0.3 },
     hitbox = { outerW = 1, outerH = 1, innerW = 1, innerH = 1 } })
@@ -237,6 +241,28 @@ function CellBlock:magnetNow(level)
     return best
 end
 
+-- ── El polvo de estrellas ───────────────────────────────────────────────────────
+-- Hacia dónde lleva el polvo en esa casilla: 1 abajo, -1 arriba, 0 a ningún sitio
+function CellBlock:dustAt(level, c, r)
+    if not self.dusty or not level.gravityZones then return 0 end
+    local k = Gravity.k(level, (c - 0.5) * T, (r - 0.5) * T)
+    return k > 1 and 1 or k < 1 and -1 or 0
+end
+-- El suyo, ahora. Si el de la casilla de al lado lo devolvería aquí, ninguno: no va y viene
+function CellBlock:dustNow(level)
+    local d = self:dustAt(level, self.cc, self.cr)
+    if d ~= 0 and self:dustAt(level, self.cc, self.cr + d) == -d then return 0 end
+    return d
+end
+
+-- Quién lo lleva y hacia dónde: dx, dy, el imán (nil = el polvo); nil = nadie
+function CellBlock:calledNow(level)
+    local m = self:magnetNow(level)
+    if m then return -m.dx, -m.dy, m end
+    local d = self:dustNow(level)
+    if d ~= 0 then return 0, d end
+end
+
 function CellBlock:beside(m) return math.abs(self.cc - m.col) + math.abs(self.cr - m.row) <= 1 end
 
 -- ¿Lo que tapa la casilla de delante es otro que va hacia el mismo lado?
@@ -306,19 +332,20 @@ function CellBlock:grazes(level)
     return nil
 end
 
-function CellBlock:stepMagnet(dt, level)
+-- Lo que lo lleva (un imán o el polvo), este paso
+function CellBlock:stepPull(dt, level)
     self.pressing = false
     self.graze = self:grazes(level)
     -- (de camino empuja él: PlayerCollision ni empuja ni da por aplastado a nadie)
     self.yieldsToPlayers = self.state == 'pulled' or self.graze ~= nil
     if self.state == 'rest' then
-        local m = self:magnetNow(level)
+        local gx, gy, m = self:calledNow(level)
         self.holder = m
-        if not m or self:beside(m) or not self:cellFree(level, self.cc - m.dx, self.cr - m.dy, nil, nil, true) then return end
+        if not gx or m and self:beside(m) or not self:cellFree(level, self.cc + gx, self.cr + gy, nil, nil, true) then return end
         self.state, self.deadTimer, self.stuckT, self.goT = 'pulled', 0, 0, 0
-        self.gx, self.gy, self.aside = -m.dx, -m.dy, nil
+        self.gx, self.gy, self.aside = gx, gy, nil
         self.cc, self.cr = self.cc + self.gx, self.cr + self.gy
-        Sound.play('crusherPush')
+        Sound.play(m and 'crusherPush' or 'crusherDust')
     elseif self.state ~= 'pulled' then return end
     if self.holder and self.holder:pulls(level) then self.holder:calling() end
     local left = gone(self.goT + dt) - gone(self.goT)
@@ -332,10 +359,11 @@ function CellBlock:stepMagnet(dt, level)
         if can < want - 0.001 then
             self.pressing, self.goT = true, 0
             -- (lo han apagado, o ahora manda uno del lado contrario: vuelve a su casilla, y desde allí se verá. Uno que lo espera a la vuelta de la
-            --  casilla en la que no puede entrar no cuenta mientras el suyo siga tirando: desde la de antes no lo ve, e iría y vendría)
+            --  casilla en la que no puede entrar no cuenta mientras el suyo siga tirando: desde la de antes no lo ve, e iría y vendría.
             local m, h = self:magnetNow(level), self.holder
             local function ahead(q) return q and -q.dx == self.gx and -q.dy == self.gy end
-            local on = ahead(m) or m and not (m.dx == self.gx and m.dy == self.gy) and ahead(h) and self:seenBy(level, h)
+            --  Con el polvo, cuenta el de la casilla de la que sale: en la de llegada puede no haberlo)
+            local on = ahead(m) or not m and not h and self:dustAt(level, self.cc, self.cr - self.gy) == self.gy or m and not (m.dx == self.gx and m.dy == self.gy) and ahead(h) and self:seenBy(level, h)
             if not on and self:cellFree(level, self.cc - self.gx, self.cr - self.gy, nil, nil, true) then
                 self.gx, self.gy = -self.gx, -self.gy
                 self.cc, self.cr = self.cc + self.gx, self.cr + self.gy
@@ -344,12 +372,12 @@ function CellBlock:stepMagnet(dt, level)
         end
         if d > left then return end
         self.x, self.y, left = tx, ty, left - d
-        local m = self:magnetNow(level)
+        local gx, gy, m = self:calledNow(level)
         self.holder = m
-        if not m then self:letGo(); return end
-        if self:beside(m) then self:letGo('magnetClank'); return end
-        local turns = -m.dx ~= self.gx or -m.dy ~= self.gy
-        self.gx, self.gy = -m.dx, -m.dy
+        if not gx then self:letGo(); return end
+        if m and self:beside(m) then self:letGo('magnetClank'); return end
+        local turns = gx ~= self.gx or gy ~= self.gy
+        self.gx, self.gy = gx, gy
         local free, who = self:cellFree(level, self.cc + self.gx, self.cr + self.gy, nil, nil, true)
         -- (el de delante aún no ha salido del todo de esa casilla: van en fila, y pararse sería arrancar otra vez en cada una)
         if not free and self:behind(who) then return end
@@ -359,12 +387,12 @@ function CellBlock:stepMagnet(dt, level)
     end
 end
 
--- Cada paso: el imán que lo llame, lo que empujan de lado y, moviéndose, el deslizarse hasta su casilla
+-- Cada paso: el imán o el polvo que se lo lleve, lo que empujan de lado y, moviéndose, el deslizarse hasta su casilla
 function CellBlock:updateBlock(dt, level)
     self.levelRef = level
     self.deadTimer = self.deadTimer + dt
     self.stuckT = math.max(0, self.stuckT - dt)
-    if self.magnetic and not self.busy and level.canBreak ~= false then self:stepMagnet(dt, level) end
+    if (self.magnetic or self.dusty and level.gravityZones) and not self.busy and level.canBreak ~= false then self:stepPull(dt, level) end
     self:stepPush(dt, level)
     if self.state ~= 'slide' then return end
     local tx, ty = (self.cc - 0.5) * T, (self.cr - 0.5) * T

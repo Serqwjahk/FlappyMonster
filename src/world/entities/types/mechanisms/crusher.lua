@@ -13,6 +13,7 @@
 -- GEMELOS (prop `twin`; la regla, en la base): llevan gorro y bufanda del color de su pareja; el que no tiene Activador, un copo en vez de flecha.
 -- De HIERRO (rasgo `magnetic`; la regla, en la base): un imán encendido lo llama. Lanzarlo puede más que el imán. El que nadie lanza, en una sala con
 -- imanes, lleva una tuerca en vez de flecha.
+-- En una zona de gravedad va a donde va EL POLVO (rasgo `dusty`; la regla, en la base). El que nadie lanza, en una sala con zonas, lleva una mota en vez de flecha.
 -- Arte: assets/images/mechanisms/crusher/ (tools/art/world/make_crusher.py). Sonidos: tools/sounds/crusher.py.
 local Entity = require 'src/world/entities/base/Entity'
 local CellBlock = require 'src/world/entities/base/CellBlock'
@@ -22,6 +23,7 @@ local Rooms = require 'src/world/systems/Rooms'
 
 local Crusher = Entity.extend(CellBlock)
 Crusher.magnetic = true              -- (los imanes lo llaman: la regla, en la base)
+Crusher.dusty    = true              -- (y el polvo de estrellas se lo lleva: ídem)
 Crusher.voices = { pulled = { 'crusherStrain', loop = true, volume = 0.6, when = function(self) return self.pressing end } }      -- (aprieta contra alguien)
 
 local T, S     = TILE_PX, GUMMY_SCALE
@@ -207,14 +209,14 @@ function Crusher:updateCustom(dt, level)
 end
 
 -- ── Dibujo ──────────────────────────────────────────────────────────────────────
-local body, arrows, wool, flake, iron
+local body, arrows, wool
+local badges = {}                    -- (lo que lleva en la barriga quien no tiene flecha)
 function Crusher.loadAssets()
     if body then return end
     body = SpriteStrip.load('assets/images/mechanisms/crusher/crusher-Sheet.png', 16)
     arrows = SpriteStrip.load('assets/images/mechanisms/crusher/arrow-Sheet.png', 8)
     wool = SpriteStrip.load('assets/images/mechanisms/crusher/twin-Sheet.png', 16)
-    flake = SpriteStrip.load('assets/images/mechanisms/crusher/flake.png', 8)
-    iron = SpriteStrip.load('assets/images/mechanisms/crusher/iron.png', 8)
+    for _, b in ipairs({ 'flake', 'iron', 'mote' }) do badges[b] = SpriteStrip.load('assets/images/mechanisms/crusher/' .. b .. '.png', 8) end
 end
 
 local LOOK = { slide = 2, pulled = 2, charge = 4 }
@@ -235,23 +237,27 @@ function Crusher:hasSwitch(level)
     return self.linked ~= false
 end
 
--- ¿Hay imanes en su sala?
-function Crusher:nearMagnets(level)
-    if self.irony == nil and level then
-        self.irony = false
+-- Lo que lo mueve en su sala, si no lo lanza nadie: 'iron' (hay imanes), 'mote' (hay zonas de gravedad) o false
+local MOVES = { magnet = 'iron', gravityzone = 'mote' }
+function Crusher:badge(level)
+    if self.mark == nil and level then
+        self.mark = false
         local rm = Rooms.of(level, self)
-        for _, pl in ipairs(level.entities or {}) do if pl.type == 'magnet' and Rooms.of(level, pl) == rm then self.irony = true end end
+        for _, pl in ipairs(level.entities or {}) do
+            local b = MOVES[pl.type]
+            if b and self.mark ~= 'iron' and Rooms.of(level, pl) == rm then self.mark = b end
+        end
     end
-    return self.irony == true
+    return self.mark or false
 end
 
--- (`twin` = su pareja, 0 = ninguna; sin `dir`, el copo de los gemelos o la tuerca)
-local function drawAt(frame, dir, x, y, k, twin)
+-- (`twin` = su pareja, 0 = ninguna; sin `dir`, el copo de los gemelos o su `badge`)
+local function drawAt(frame, dir, x, y, k, twin, badge)
     Crusher.loadAssets()
     love.graphics.setColor(1, 1, 1, 1)
     body:draw(frame, x, y, 0, k, k)
     if dir then arrows:draw(ARROW[dir] or 1, x, y + 3 * k, 0, k, k)  -- (hacia dónde sale lanzado, en la barriga)
-    else ((twin or 0) > 0 and flake or iron):draw(1, x, y + 3 * k, 0, k, k) end
+    else badges[(twin or 0) > 0 and 'flake' or badge or 'iron']:draw(1, x, y + 3 * k, 0, k, k) end
     if (twin or 0) > 0 then wool:draw((twin - 1) % 3 + 1, x, y - 2 * k, 0, k, k) end
 end
 
@@ -259,8 +265,9 @@ function Crusher:render(camX, camY)
     local dx = self:shakeX()
     if self.state == 'angry' then dx = (math.floor(self.deadTimer * 30) % 2 == 0) and -2 or 2 end
     local twin = self.props.twin or 0
-    local arrow = self:hasSwitch(self.levelRef) or (twin == 0 and not self:nearMagnets(self.levelRef))
-    drawAt(self:frameNow(), arrow and self.dir or nil, math.floor(self.x - camX) + dx, math.floor(self.y - camY), S, twin)
+    local badge = self:badge(self.levelRef)
+    local arrow = self:hasSwitch(self.levelRef) or (twin == 0 and not badge)
+    drawAt(self:frameNow(), arrow and self.dir or nil, math.floor(self.x - camX) + dx, math.floor(self.y - camY), S, twin, badge)
 end
 
 return {
