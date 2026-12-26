@@ -9,6 +9,7 @@ local BaseState = require 'src/core/BaseState'
 local Updater   = require 'src/update/Updater'
 local L         = require 'src/core/Lang'
 local UpdateState = BaseState:new()
+UpdateState.holdBanner = true          -- (los avisos de logro esperan: src/ui/AchievementBanner.lua)
 
 local SHOW_AFTER = 0.6        -- s antes de enseñar "buscando" (si no, ni se ve)
 

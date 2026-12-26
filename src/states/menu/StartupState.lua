@@ -18,6 +18,7 @@ local BaseState    = require 'src/core/BaseState'
 local Preload      = require 'src/core/Preload'
 local PlayerSprite = require 'src/player/PlayerSprite'
 local StartupState = BaseState:new()
+StartupState.holdBanner = true          -- (los avisos de logro esperan: src/ui/AchievementBanner.lua)
 
 local DIR = 'assets/startup/'
 local SW, SH = 320, 180                  -- el cuadro del diseño (píxeles lógicos; ×4 en 1280x720)

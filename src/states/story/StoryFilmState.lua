@@ -8,6 +8,7 @@ local PixelFont = require 'src/ui/PixelFont'
 local L = require 'src/core/Lang'
 
 local StoryFilmState = BaseState:new()
+StoryFilmState.holdBanner = true          -- (los avisos de logro esperan: src/ui/AchievementBanner.lua)
 
 local HOLD = 1.0                                   -- s manteniendo pulsado para saltarla
 local HINT = 2.5                                   -- s que se ve el aviso tras tocar algo

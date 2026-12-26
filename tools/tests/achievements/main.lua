@@ -10,7 +10,7 @@ love.filesystem.setSymlinksEnabled(true)
 love.filesystem.load('game_main.lua')()
 local gameLoad, gameUpdate, gameDraw = love.load, love.update, love.draw
 
-local CASES = { 'catalogo', 'almacen', 'roto', 'iconos' }
+local CASES = { 'catalogo', 'almacen', 'roto', 'iconos', 'aviso' }
 local press, held, realInput = {}, {}, nil
 local fails, shotQ, co, current, waitT = 0, {}, nil, nil, 0
 local PREV = os.getenv('HOME') .. '/FlappyMonster_pruebas/logros/'
@@ -25,15 +25,15 @@ function T.check(name, ok, msg)
 end
 function T.wait(s) waitT = s; coroutine.yield() end
 function T.frames(n) for _ = 1, n or 1 do waitT = 0; coroutine.yield() end end
+-- (segundos DEL JUEGO, a 60 por segundo: el arnés va sin vsync, tan deprisa como puede)
 function T.untilTrue(f, s)
-    local t0 = love.timer.getTime()
-    while not f() do if love.timer.getTime() - t0 > (s or 5) then return false end; T.frames(1) end
-    return true
+    for _ = 1, (s or 5) * 60 do if f() then return true end; T.frames(1) end
+    return f()
 end
 function T.press(a) press[a] = true; T.frames(2) end
 function T.hold(a, on) held[a] = on or nil end
 function T.shot(name) shotQ[#shotQ + 1] = name; T.frames(3) end
-function T.resize(w, h) love.window.setMode(w, h, { resizable = true }); love.resize(w, h); T.frames(3) end
+function T.resize(w, h) love.window.setMode(w, h, { resizable = true, vsync = 0 }); love.resize(w, h); T.frames(3) end
 function T.top() return gStateMachine:_top() end
 function T.device(d) realInput.lastDevice = d end
 T.input = function() return realInput end
@@ -46,6 +46,7 @@ end
 function love.load(a)
     gameLoad(a)
     love.audio.setVolume(0)
+    love.window.setVSync(0)
     realInput = Input
     T.gameUpdate = gameUpdate
 end

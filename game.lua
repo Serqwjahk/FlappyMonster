@@ -66,6 +66,7 @@ local UpdateState                 = require 'src/states/menu/UpdateState'
 local StartupState                = require 'src/states/menu/StartupState'
 local Settings                    = require 'src/core/Settings'
 local Achievements                = require 'src/achievements/Achievements'
+local AchievementBanner           = require 'src/ui/AchievementBanner'
 local RhythmInput                 = require 'src/ui/RhythmInput'         -- (las pulsaciones del duelo de ritmo, evento a evento)
 local CornerButtons               = require 'src/ui/CornerButtons'
 local TouchControls               = require 'src/ui/TouchControls'
@@ -91,6 +92,7 @@ function love.load()
 
     Settings.load()                 -- idioma guardado (src/core/Lang.lua)
     Achievements.load()             -- los logros ganados (src/achievements/)
+    Achievements.onUnlock = AchievementBanner.push
     Input.load()
     Input.lastDevice = Input.isMobile and 'touch' or (Input.isSwitch and 'gamepad' or 'keyboard')
     require('src/core/Lang').autoArgs = Input.hints       -- (teclas de las ayudas según el aparato)
@@ -152,6 +154,7 @@ end
 
 function love.update(dt)
     PerfOverlay.beginStep()
+    local real = dt
     dt = math.min(dt, 0.05)
     Timer.update(dt)
     Sound.update(dt)
@@ -161,6 +164,8 @@ function love.update(dt)
     Notify.update(dt)
     Transition.update(dt)
     if not blocked and not Transition.blocking() then gStateMachine:update(dt) end
+    local top = gStateMachine:_top()
+    AchievementBanner.update(real, top and top.holdBanner)
     PerfOverlay.endUpdate(dt)
 end
 
@@ -176,6 +181,9 @@ function love.draw()
     -- negras de los móviles alargados): controles táctiles de los niveles
     local top = gStateMachine:_top()
     if top and top.drawScreen then top:drawScreen() end
+    if AchievementBanner.current() then         -- (el aviso de logro, por encima de todo)
+        lovesize.begin(); AchievementBanner.render(); lovesize.finish()
+    end
     PerfOverlay.endDraw()
 end
 
