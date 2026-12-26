@@ -80,7 +80,10 @@ Worlds.LIST = {
     -- la que se llega porque el cañón de las Cuevas se pasa de alto. Sin fragmento ni astilla: su jefe, el Gólem
     -- Metrónomo, es el guardián de la isla y al vencerlo se abre el camino de bajada al Volcán. Todo va con la música
     -- (Bloques Beep, metrónomos, palmas, órbitas). Las Nubes de Cristal y el Observatorio se hicieron para ella
-    { id = 'estelar',   levels = { 'nubes_de_cristal', 'pulsar', 'observatorio_estelar', 'via_estelar' },     boss = 'santuario_del_compas', bonus = 'escenario_estelar' },
+    { id = 'estelar',   levels = { 'nubes_de_cristal', 'pulsar', 'observatorio_estelar', 'via_estelar' },     boss = 'santuario_del_compas', bonus = 'escenario_estelar',
+      -- (los dos de PUZLE: por el gran telescopio de la azotea del Observatorio; el segundo, al terminar el primero)
+      secrets = { { level = 'esclusas_estelares', from = 'observatorio_estelar', exit = true },
+                  { level = 'gummy_astronauta', from = 'esclusas_estelares', after = { 'esclusas_estelares' } } } },
     -- 9 El Final (el volcán): lava; la lluvia de pinchos (cámara automática) es la erupción, antes del Espejo
     { id = 'final',     levels = { 'carrera01', 'caldera_roja', 'lluvia_pinchos', 'huida_del_espejo' },                                       boss = 'ruta_del_espejo', bonus = 'cantera_real',
       -- (el Groove: vencido el Espejo y con TODAS las astillas; luego el Mega Mashup, el final de verdad, en su isla)

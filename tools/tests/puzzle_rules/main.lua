@@ -23,7 +23,7 @@
 --   los IMANES (Costa Helada): iman_llama, iman_sujeta, iman_apaga, iman_toque, iman_ritmo, iman_empuja, iman_antenas, iman_rincon, iman_palanca, iman_gordo, iman_monta, iman_linea, iman_fila, iman_dos, iman_lanza, iman_reinicia, iman_estorbo (al azar; SEED=n)
 --   astillero_1..5, golpe_astillero (lanzarlo sin pensar, desde donde se deje aparcar, no hace daño), vuelta_astillero (del suelo de la salida de la 5 se vuelve arriba), trampa_iman (lo que se intenta primero no abre ni quita vida), loco_astillero_3, _4, loco_polizon_2, _5 (Activadores al azar; GAMES=n, SEED=n), foso_astillero (la 5: ni con el salto más largo);
 --   polizon_1..5, directo_polizon, momento_polizon (la palanca a destiempo), palancas_polizon (la 2, a turnos); seguido_*, lento_* (20 FPS) y rapido_* (144 FPS) de los dos;
---   iceberg_hueco, vida_tempanos (la salida secreta de 6-2); campanario_ahogado, vida_cavernas (la de 7-1)
+--   iceberg_hueco, vida_tempanos (la salida secreta de 6-2); campanario_ahogado, vida_cavernas (la de 7-1); gran_telescopio, vida_observatorio (la de 8-3)
 --   el ENSAYO de la Campana del Eco (Cuevas): ensayo_vuelve (con todo a medias), ensayo_repite, ensayo_sube (se lleva a quien va encima), ensayo_placa, ensayo_apunta, ensayo_fuera (morir, salir,
 --   reiniciar), ensayo_dos, ensayo_otra_vez, ensayo_premios, ensayo_azar (al azar; SEED=n); ensayo_real (en el juego entero: el marco, el fogonazo, el eco a la vista); salas (SHOT=1 LEVELS=id,id: fotos de sus salas como se ven al entrar)
 --   los niveles de las Cuevas: campanario_1..6, espeleologo_1..5; directo_* (sin la campana no se abren), prisa_espeleologo (la 3, a la carrera), espera_campanario (junto a la salida, el lanzado no hace daño), boton_espeleologo (de donde no se vuelve, un botón), ensayo_borde, azar_* (RUNS, SECS, SEED), seguido_*, lento_*, rapido_*
@@ -31,7 +31,7 @@
 --   glaciar_1..5, directo_glaciar, seguido_glaciar, lento_glaciar, unica_glaciar (sin cambiar la distancia no se abre), grieta_glaciar, atajo_glaciar;
 --   expedicion_1..5, directo_expedicion, prisa_expedicion (la 4, sin las flechas), seguido_expedicion, lento_expedicion; cabina_vieja, vida_teleferico (la salida secreta de 5-2)
 --   los de la Isla Estelar: esclusas_1..6, astronauta_1..6; directo_* (selladas), prueba_* (lo primero que se intenta), momento_* (cuánto dura el bueno), solo_astronauta (todas las combinaciones), azar_*, boton_* (RUNS, SECS, SEED), seguido_*, lento_*, rapido_*
---   techo_entero (un muro agrietado del techo no se atraviesa a saltos), tabla_muro (ni bajando agachado por la tabla de debajo) · fondo (el cielo no salta al salir de la última sala)
+--   techo_entero (un muro agrietado del techo no se atraviesa a saltos), tabla_muro (ni bajando agachado por la tabla de debajo), agachado_debajo (bajo cualquier cosa sólida) · fondo (el cielo no salta al salir de la última sala)
 --   vida_playa (la vida extra de la Playa de los Rebotes no cambia de número)
 --   cabana, repisa (lo mismo que casita, en la Playa de los Rebotes y en Río Revuelto; de la repisa se sale por su plataforma: repisa_sale)
 --   casita (la salida secreta del Bosque de los Interruptores: quien sigue hacia la derecha por las copas, saltando como sea, no la toca)
@@ -4442,6 +4442,98 @@ case('vida_cavernas', function()
     local where = {}; for i, e in ipairs(lv.entities) do if e.type == 'extralife' then where[#where + 1] = ('%d:%d,%d'):format(i, e.col, e.row) end end
     local k = #lv.entities
     check('vida_cavernas', table.concat(where, ' ') == '24:152,26 50:117,11 69:192,30' and lv.entities[k].type == 'hint' and lv.entities[k].props.text == 'tut.drownedbell', 'las vidas extra: ' .. table.concat(where, ' '))
+end)
+
+-- EL GRAN TELESCOPIO (8-3): un tubo hueco que sale de la azotea hacia la izquierda, con la salida secreta al fondo. Se entra desde toda la azotea y desde los últimos
+-- cristales de la torre; de él se sale andando; su costado se abre cuando entras; y a quien sube y sigue hacia la derecha no le estorba
+case('gran_telescopio', function()
+    local function touched(level, pa) local q = pa:getOuterBounds(); return level:triggerInBox(q.x, q.y, q.w, q.h, 'secret_exit') end
+    -- (hacia un lado hasta `done`, saltando si algo le para; con el doble salto cuando empieza a caer)
+    local function go(level, es, pa, dir, most, done)
+        local lastX, still = pa.x, 0
+        local ok = step(level, es, most, function()
+            stub.state.right, stub.state.left = dir > 0, dir < 0; stub.state.jump_pressed = false
+            still = math.abs(pa.x - lastX) < 0.5 and still + 1 or 0; lastX = pa.x
+            -- (el hueco de la torre se salta desde su borde)
+            local edge = pa.onGround and (dir < 0 and math.abs(pa.x - cx(72.9)) < 30 or dir > 0 and math.abs(pa.x - cx(69.1)) < 30)
+            local over = not pa.onGround and pa.vy >= 0 and pa.jumpsLeft == 1 and (still > 2 or pa.x > cx(69.4) and pa.x < cx(72.6))
+            if edge or over or pa.onGround and still > 2 then stub.state.jump_pressed = true end
+            stub.state.jump = pa.vy < 0; return done() end)
+        clearInput(); return ok
+    end
+    -- (de los cristales de más arriba a la azotea: el doble salto entero, en el sitio)
+    local function climb(level, es, pa)
+        for _ = 1, 2 do
+            stub.state.jump_pressed, stub.state.jump = true, true; step(level, es, 0.01); stub.state.jump_pressed = false
+            step(level, es, 1, function() return pa.vy >= 0 end)
+        end
+        clearInput()
+    end
+    for _, dt in ipairs(FPS) do slow = dt
+        local good, out, right, why = 0, 0, 0, ''
+        -- (desde los cristales, solo a 60: a 20 FPS sus tres casillas piden el doble salto perfecto, y eso es de la torre de siempre)
+        local from = { { 68.2, 5 }, { 69, 5 }, { 76, 5 }, { 81, 5 }, dt < 0.02 and { 71, 8 } or { 74, 5 } }
+        for _, at in ipairs(from) do
+            local level, es = testLevel('observatorio_estelar'); local pa = player(level, cx(at[1]), at[2] * T); step(level, es, 0.3)
+            if at[2] == 8 then climb(level, es, pa) end
+            go(level, es, pa, -1, 8, function() return touched(level, pa) end)
+            if touched(level, pa) and pa.hp == 3 then good = good + 1 else why = why .. (' %.1f:%.1f,%.1f'):format(at[1], pa.x / T + 0.5, pa.y / T + 1) end
+        end
+        -- (de dentro a la azotea, y adelante)
+        local level, es = testLevel('observatorio_estelar'); local pa = player(level, cx(61), 4 * T); step(level, es, 0.3)
+        local inside = pa.onGround and pa.y < 5 * T
+        go(level, es, pa, 1, 4, function() return pa.x > cx(69) and pa.onGround end)
+        if inside and pa.x > cx(68.8) then out = 1 end
+        -- (y quien sube y sigue hacia la derecha no la toca)
+        level, es = testLevel('observatorio_estelar'); pa = player(level, cx(dt < 0.02 and 71 or 69), (dt < 0.02 and 8 or 5) * T); step(level, es, 0.3); local hit = false
+        if dt < 0.02 then climb(level, es, pa) end
+        go(level, es, pa, 1, 4, function() hit = hit or touched(level, pa); return pa.x > cx(79) end)
+        if not hit and pa.x > cx(78) then right = 1 end
+        check('gran_telescopio', good == 5 and out == 1 and right == 1, ('a %d FPS: entra %d de 5, sale=%d, sigue adelante=%d%s'):format(1 / dt + 0.5, good, out, right, why))
+    end slow = nil
+    -- EL COSTADO: cerrado visto desde la azotea, abierto con el jugador dentro, y otra vez cerrado al salir; sin jugador (editor, espectador), cerrado
+    local level, es = testLevel('observatorio_estelar'); local pa = player(level, cx(69), 5 * T); step(level, es, 0.3)
+    local tele; for _, d in ipairs(level.decorations) do if d.type == 'great_telescope' or d.def.name == 'great_telescope' then tele = d end end
+    local function look(who) for _ = 1, 40 do level:updateFoliage(1 / 60, who) end return tele.open end
+    local function at(c, r) pa.x, pa.y, pa.vx, pa.vy = cx(c), (r - 0.6) * T, 0, 0; step(level, es, 0.2); return look(pa) end
+    local shut = look(pa); shot(level, es, 'telescopio_fuera.png', 52, 26)
+    local seen = {}; for _, c in ipairs({ 57.5, 62, 67 }) do seen[#seen + 1] = at(c, 4) end
+    at(62, 4); shot(level, es, 'telescopio_dentro.png', 52, 26)
+    local again, nobody = at(69, 5), look(nil)
+    check('gran_telescopio', shut == 0 and table.concat(seen, ' ') == '1 1 1' and again == 0 and nobody == 0, ('su costado: fuera=%s, dentro=%s, al salir=%s, sin nadie=%s'):format(shut, table.concat(seen, ' '), again, nobody))
+end)
+-- (las listas del Observatorio, como estaban: lo que se apunta por su posición no cambia de número; el cartel, el último)
+case('vida_observatorio', function()
+    local lv = json.decode(love.filesystem.read('assets/levels/observatorio_estelar.json'))
+    local where = {}; for i, e in ipairs(lv.entities) do if e.type == 'extralife' or e.type == 'checkpoint' then where[#where + 1] = ('%d:%d,%d'):format(i, e.col, e.row) end end
+    local k = #lv.entities
+    check('vida_observatorio', k == 38 and table.concat(where, ' ') == '4:41,28 11:71,29 19:76,5 23:117,21 34:130,23' and lv.entities[k].type == 'hint' and lv.entities[k].props.text == 'tut.telescope', 'los controles: ' .. table.concat(where, ' '))
+end)
+
+-- AGACHADO BAJO ALGO SÓLIDO que no es una casilla (deuda desde 2026-12-25): al soltar agachar, o al pedir un culetazo desde un salto agachado, no se mete dentro.
+-- En una rendija de una casilla, en el rincón y en medio; con cada cosa sólida de los puzles
+case('agachado_debajo', function()
+    local THINGS = { { 'Aplastador', function(c) return crusher(c, 10, 'up', 8) end }, { 'bloque de esquina', function(c) return corner(c, 10, 'ur') end },
+        { 'lanzador', function(c) return launcher(c, 10, 8) end }, { 'imán', function(c) return magnet(c, 10, 'left', false) end },
+        { 'reja', function(c) return grate(c, 10, 1) end }, { 'puerta', function(c) return { type = 'door', col = c, row = 10, props = { id = 8, height = 1 } } end },
+        { 'muro', function(c) return wall(c, 10, 1) end }, { 'bloque sorpresa', function(c) return pop(c, 10) end } }
+    for _, dt in ipairs({ 1 / 20, 1 / 60, 1 / 144 }) do slow = dt; local bad, n = {}, 0
+        for _, th in ipairs(THINGS) do for _, c in ipairs({ 2, 9 }) do for off = -20, 20, 10 do for _, how in ipairs({ 'suelta', 'culetazo' }) do
+            local level, es = room(20, 12, { th[2](c) }, withSwitches({})); step(level, es, 0.1)
+            local pa = player(level, math.max(T + 20, cx(c) + off), 11 * T); pa.crouching, pa.onGround = true, true
+            local b = pa:getOuterBounds(); pa.y = pa.y + 11 * T - (b.y + b.h); stub.state.crouch = true; step(level, es, 0.3)
+            local x0 = pa.x; local up = false
+            local function look() local q = pa:getOuterBounds(); up = up or q.y + q.h < 10 * T end
+            if how == 'suelta' then stub.state.crouch = false; step(level, es, 0.7, look)
+            else
+                stub.state.jump_pressed, stub.state.jump = true, true; step(level, es, dt, look); stub.state.jump_pressed = false
+                stub.state.crouch = false; step(level, es, dt, look); stub.state.crouch, stub.state.crouch_pressed = true, true; step(level, es, dt, look); stub.state.crouch_pressed = false; step(level, es, 0.7, look)
+            end
+            clearInput(); step(level, es, 0.3, look); n = n + 1
+            if pa.hp < 3 or up or math.abs(pa.x - x0) > 48 then bad[#bad + 1] = ('%s %s col %d%+d'):format(th[1], how, c, off) end
+        end end end end
+        check('agachado_debajo', #bad == 0, ('a %d FPS: %d de %d mal %s'):format(1 / dt + 0.5, #bad, n, table.concat(bad, ', ', 1, math.min(6, #bad))))
+    end slow = nil; clearInput()
 end)
 
 -- ── Los dos niveles de la Costa Helada: LOS IMANES EN SALAS (docs/design/puzzle-rooms-frozen-coast.md) ──────────────────────────────────────────

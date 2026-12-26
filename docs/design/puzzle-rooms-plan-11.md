@@ -52,9 +52,9 @@ Activator (so that the zones of today, saved without a number, never obey number
 
 ### Task 4: the telescope, the story, the map and the prize
 
-- [ ] Failing tests: `gran_telescopio` (the way in, from the tower, and out again), `vida_observatorio` (lives keep their place), `showcase_rules` for the sign, `story_flow` `secreto_puzle_8`, `collection` with the new cards; `level_solve` of
+- [x] Failing tests: `gran_telescopio` (the way in, from the tower, and out again), `vida_observatorio` (lives keep their place), `showcase_rules` for the sign, `story_flow` `secreto_puzle_8`, `collection` with the new cards; `level_solve` of
       8-3 to the finish and to the secret exit.
-- [ ] Cells, the telescope (art, front layer, its inside shows when you are in it), sign `tut.telescope`, `secrets` of `estelar`, islet (map diff only there), picture in `make_puzzles.py`, texts → OK; captures; commit.
+- [x] Cells, the telescope (art, front layer, its inside shows when you are in it), sign `tut.telescope`, `secrets` of `estelar`, islet (map diff only there), picture in `make_puzzles.py`, texts → OK; captures; commit.
 
 ### Task 5: docs and release
 

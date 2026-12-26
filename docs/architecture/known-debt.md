@@ -32,13 +32,6 @@ from `FlappyMonster_originals`.
   carry their own retired `main`; extracting the shared helpers into a module was avoided because it could alter
   approved tracks and cannot be verified by ear here.
 
-## Player: standing up under a solid object (found 2026-12-25, not new)
-
-`PlayerAdventure:canStand` looks only at tiles, not at solid entities (Crusher, corner block, launcher, magnet, grate, door). Letting go of crouch in a gap one or two tiles high under one of them,
-in a corner with a wall, puts the head inside it: `crushBy` takes 1 life and lifts the player on top. Found by `puzzle_rules` `iman_estorbo` (random input, once in 90 s of nothing but that at
-20 FPS). No released room asks for it. The same happens starting a ground pound out of a crouched jump right under one; the life is then lost on landing (`updateGroundPound` returns before `crushBy` is
-looked at). Also seen in random rooms (2026-12-26, not looked into): crouched, dropping through a one-way platform with one tile of headroom left the player inside the rock. Way forward: `canStand` also asks `level:bodyAt`; it runs in the online prediction too, so test it with `online_*`.
-
 ## Audit 2026-12-22 (engine and architecture) — found and left
 
 Fixed in 0.5.354: see docs/testing/performance.md § Engine audit. Left, with a way forward:

@@ -4,7 +4,7 @@
 [its plan](puzzle-rooms-plan.md)) and so are step 2 (0.6.62: [its plan](puzzle-rooms-plan-2.md)) and step 3 (0.6.63: [its
 plan](puzzle-rooms-plan-3.md)), played by the user (2026-12-25: "the levels are quite good"). Step 4, the other islands: its ladder is
 approved (§ 8); the first island, the Meadow, is [built, 0.6.67](puzzle-rooms-meadow.md); the second, the Coast, [built, 0.6.69](puzzle-rooms-coast.md), the third, the Jungle,
-[built, 0.6.70](puzzle-rooms-jungle.md), the three played by the user ("all good"); the fourth, the longer Fortress, is [built, 0.6.71-0.6.72](puzzle-rooms-fortress.md), also played ("all good"); the fifth, the Mountains, is [built, 0.6.73](puzzle-rooms-mountains.md); the sixth, the Frozen Coast, is [built, 0.6.74](puzzle-rooms-frozen-coast.md), also played ("all good"); the seventh, the Caves, is [built, 0.6.75](puzzle-rooms-caves.md); the eighth, the Starway, is [approved, being built](puzzle-rooms-starway.md).** Chosen by the user: restoring ONLY the room
+[built, 0.6.70](puzzle-rooms-jungle.md), the three played by the user ("all good"); the fourth, the longer Fortress, is [built, 0.6.71-0.6.72](puzzle-rooms-fortress.md), also played ("all good"); the fifth, the Mountains, is [built, 0.6.73](puzzle-rooms-mountains.md); the sixth, the Frozen Coast, is [built, 0.6.74](puzzle-rooms-frozen-coast.md), also played ("all good"); the seventh, the Caves, is [built, 0.6.75](puzzle-rooms-caves.md); the eighth, the Starway, is [built, 0.6.77](puzzle-rooms-starway.md).** Chosen by the user: restoring ONLY the room
 (approach A, § 3) and a Gummy that WAITS until a button releases it. What the user said is marked "the user"; what is
 marked **(my call)** is a proposal they can change.
 
@@ -235,7 +235,7 @@ squashes that Activator while you stand on the box.
 | 1 — **built, 0.6.61** | Rooms, reset, Crusher, cracked wall in 4 directions | a test level with 3 Crusher rooms |
 | 2 — **built, 0.6.62** | Waiting Gummy, burrows, plate, pop block, arrow, spikes | a test level with 3 Gummy rooms |
 | 3 — **built, 0.6.63** | The two Fortress levels, on the map, with secret exit and prize | playable in the story |
-| 4 — **Meadow built, 0.6.67; Coast, 0.6.69; Jungle, 0.6.70; longer Fortress, 0.6.71; Mountains, 0.6.73; Frozen Coast, 0.6.74; Caves, 0.6.75** | The other 8 islands in order (the ladder of § 8), each with its new object; the Fortress pair extended on its turn | the rest |
+| 4 — **Meadow built, 0.6.67; Coast, 0.6.69; Jungle, 0.6.70; longer Fortress, 0.6.71; Mountains, 0.6.73; Frozen Coast, 0.6.74; Caves, 0.6.75; Starway, 0.6.77** | The other 8 islands in order (the ladder of § 8), each with its new object; the Fortress pair extended on its turn | the rest |
 
 Each step ends with the user playing it. Step 3 was approved on 2026-12-25.
 

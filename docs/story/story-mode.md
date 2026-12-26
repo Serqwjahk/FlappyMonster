@@ -144,7 +144,8 @@ line in `Worlds.lua`, its branch in the map generator and, if it gives something
   `cantera_dinamita`, exit) and `linea_de_montaje` (from the first, after it; 2026-12-24, [puzzle-rooms](../gameplay/puzzle-rooms.md#the-levels-of-the-fortress)), Mountains `glaciar_gemelos` (from
   `el_teleferico`, exit: the old cable car) and `expedicion_gummy` (from the first, after it; 0.6.73, [puzzle-rooms](../gameplay/puzzle-rooms.md#the-levels-of-the-mountains)), Frozen Coast `astillero_helado` (from
   `tempanos_a_la_deriva`, exit: the hollow iceberg) and `gummy_polizon` (from the first, after it; 0.6.74, [puzzle-rooms](../gameplay/puzzle-rooms.md#the-levels-of-the-frozen-coast)), Caves `gruta_lugubre` (from `templo_del_eco`, exit), `campanario_hundido` (from
-  `cavernas_cristal`, exit: the flooded chamber under the tank) and `gummy_espeleologo` (from the first, after it; 0.6.75, [puzzle-rooms](../gameplay/puzzle-rooms.md#the-levels-of-the-caves)), Final `nido_del_escorpion`
+  `cavernas_cristal`, exit: the flooded chamber under the tank) and `gummy_espeleologo` (from the first, after it; 0.6.75, [puzzle-rooms](../gameplay/puzzle-rooms.md#the-levels-of-the-caves)), Starway `esclusas_estelares` (from `observatorio_estelar`, exit: the great telescope) and
+  `gummy_astronauta` (from the first, after it; 0.6.77, [puzzle-rooms](../gameplay/puzzle-rooms.md#the-levels-of-the-starway)), Final `nido_del_escorpion`
   (from `caldera_roja`, exit; 2026-11-03, listed after the Groove and the Mashup so their map stops keep their numbers), Final `isla_del_groove` (from the bonus; after `ruta_del_espejo`,
   every `splinter`, scene `groove`) and `mashup_cangrejos` (from the Groove; after it, scene `regrow`), plus the Final's
   `epilogue = { after = 'mashup_cangrejos', scene = 'disco' }`. The old single `secret` field is gone.
@@ -178,7 +179,7 @@ line in `Worlds.lua`, its branch in the map generator and, if it gives something
     exit. `run.sh level_solve GOAL=secret_exit BREAK=1 -- assets/levels/cantera_dinamita.json`.
 - **Collectibles** — `assets/story/collectibles.json` (ids `astilla_crabby` = the Shell Crown, `astilla_gloomy` = the
   Gloomy Amulet, `astilla_reina` = the Dewdrop Flower, `astilla_escorpion` = the Obsidian Clasp, `astilla_tifon` = the Brass Weather Vane, kind `splinter` — the
-  Groove's gate asks for ALL of them; `bola_disco` = the Disco Ball, kind `trophy`; `pieza_pradera_1` / `_2`, `pieza_costa_1` / `_2`, `pieza_jungla_1` / `_2`, `pieza_fortaleza_1` / `_2`, `pieza_nieve_1` / `_2`, `pieza_costa_helada_1` / `_2` and `pieza_cuevas_1` / `_2`, kind `puzzle`: [the puzzles tab](#the-puzzles-tab)). Save `data.collect[id]`: nil = not
+  Groove's gate asks for ALL of them; `bola_disco` = the Disco Ball, kind `trophy`; `pieza_pradera_1` / `_2`, `pieza_costa_1` / `_2`, `pieza_jungla_1` / `_2`, `pieza_fortaleza_1` / `_2`, `pieza_nieve_1` / `_2`, `pieza_costa_helada_1` / `_2`, `pieza_cuevas_1` / `_2` and `pieza_estelar_1` / `_2`, kind `puzzle`: [the puzzles tab](#the-puzzles-tab)). Save `data.collect[id]`: nil = not
   yet, `true` = owned, any other value is a state (`'stolen'` today); every state counts as EARNED (`Collect.has`,
   `hasAll` — the Groove gate counts owned-or-stolen). A collectible with `source.boss` is DROPPED by that boss like
   a shard (`Shards.drops` `collect` / `onCollect`: the same floating piece, drawn with its icon; only the boss of that
@@ -200,7 +201,7 @@ line in `Worlds.lua`, its branch in the map generator and, if it gives something
 - **Online:** nothing in the shared simulation changed (the tile has no collision and no online mode uses its trigger;
   the drops are single player). `Protocol.VERSION` unchanged by this work; the level files changed, so they travel with
   the next update.
-- **Harness** `story_flow`: `salida_secreta`, `astilla`, `secreto`, `mashup`, `migrar_secretos`, `secreto_puzle`, `piezas_premio` (and both with `_1`: the Meadow's; `_2`: the Coast's; `_3`: the Jungle's; `_5`: the Mountains'; `_6`: the Frozen Coast's; `_7`: the Caves').
+- **Harness** `story_flow`: `salida_secreta`, `astilla`, `secreto`, `mashup`, `migrar_secretos`, `secreto_puzle`, `piezas_premio` (and both with `_1`: the Meadow's; `_2`: the Coast's; `_3`: the Jungle's; `_5`: the Mountains'; `_6`: the Frozen Coast's; `_7`: the Caves'; `_8`: the Starway's).
 
 ## Lives and Game Over
 

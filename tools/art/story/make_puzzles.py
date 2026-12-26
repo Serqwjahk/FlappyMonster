@@ -9,8 +9,9 @@
 #                                                    Gummy, atados a la misma cuerda; la Costa Helada: en el muelle, al
 #                                                    atardecer, el IMÁN de la grúa se lleva al Aplastador con el Gummy dormido
 #                                                    encima; las Cuevas: el Aplastador de BADAJO de una campana enorme, y el
-#                                                    Gummy, con casco de minero, tapándose los oídos, con su eco: cada pieza
-#                                                    enseña a uno o dos)
+#                                                    Gummy, con casco de minero, tapándose los oídos, con su eco; la Isla
+#                                                    Estelar: ante la Luna, el Gummy, con una pecera por escafandra, rebota en un
+#                                                    Aplastador de muy mal humor: cada pieza enseña a uno o dos)
 #   assets/images/story/puzzles/piece_1.png, piece_2.png   la FORMA de cada pieza, en blanco sobre el lienzo del dibujo
 #                                                    (el juego recorta el dibujo con ella y la tiñe de oscuro si falta);
 #                                                    las comparten todas las islas
@@ -272,6 +273,48 @@ def caves():
     return im
 
 
+def starway():
+    im = Image.new('RGBA', (W, H), rgb('#141230'))
+    d = ImageDraw.Draw(im)
+    # la noche: la banda de la nebulosa, a escalones, y las estrellas
+    for k, c in enumerate(('#1c1840', '#2a2054', '#1c1840')):
+        for x in range(0, W, 4): d.rectangle((x, 38 - x // 3 + k * 5, x + 3, 42 - x // 3 + k * 5), fill=rgb(c))
+    for x, y, c in ((3, 4, '#ffffff'), (9, 13, '#8c84c8'), (5, 24, '#c4bcf0'), (13, 2, '#8c84c8'), (58, 3, '#c4bcf0'), (61, 14, '#ffffff'), (51, 2, '#8c84c8'), (60, 27, '#8c84c8'), (2, 35, '#8c84c8')):
+        d.point((x, y), fill=rgb(c))
+    for x, y in ((57, 33), (6, 9)):
+        d.line((x - 1, y, x + 1, y), fill=rgb('#c4bcf0')); d.line((x, y - 1, x, y + 1), fill=rgb('#c4bcf0')); d.point((x, y), fill=rgb('#ffffff'))
+    # la Luna, grande, con su borde en sombra y sus cráteres
+    cx, cy, r = 29.5, 20.5, 17.4
+    for y in range(H):
+        for x in range(W):
+            q = (x - cx) ** 2 + (y - cy) ** 2
+            if q <= r * r:
+                lit = (x - cx + 4) ** 2 + (y - cy + 3) ** 2
+                im.putpixel((x, y), rgb('#f4f0dc' if lit < 11.5 ** 2 else '#dcd6c4' if lit < 17 ** 2 else '#b0a8b0'))
+    for x, y, w, h in ((19, 9, 6, 4), (29, 6, 4, 3), (33, 14, 5, 4), (20, 20, 3, 2), (30, 31, 5, 3), (40, 24, 3, 3)):
+        d.ellipse((x, y, x + w, y + h), fill=rgb('#b8b0b4')); d.line((x + 1, y + h, x + w - 1, y + h), fill=rgb('#fffcf0'))
+    # el Aplastador, flotando en el polvo que sube, de muy mal humor: le están usando de trampolín
+    im.alpha_composite(cell('crusher/crusher-Sheet.png', 2), (10, 27))
+    for x, y in ((8, 45), (13, 46), (20, 45), (27, 44), (29, 38), (7, 38), (24, 47)): d.point((x, y), fill=rgb('#a8dcff'))
+    for x, y in ((11, 24), (18, 22), (25, 24)): d.line((x, y, x + (x > 18) - (x < 18), y - 2), fill=rgb('#fffce0'))      # (el rebote)
+    for x, y in ((29, 24), (31, 20), (34, 17), (37, 15)): d.rectangle((x, y, x + 1, y + 1), fill=rgb('#6c5ca8'))              # (por dónde ha ido)
+    # el Gummy del camino, con una pecera por escafandra
+    im.alpha_composite(cell('trailgummy/trailgummy-Sheet.png', 2), (42, 8))
+    glass = Image.new('RGBA', (W, H), (0, 0, 0, 0)); g = ImageDraw.Draw(glass)
+    rows = [4, 6, 8, 9, 10, 10, 11, 11, 11, 11, 11, 10, 10, 9, 8]
+    for k, h in enumerate(rows):
+        y = 5 + k
+        g.line((50 - h, y, 49 + h, y), fill=(168, 220, 255, 46))
+        prev = rows[k - 1] if k else 0
+        for e in range(min(prev, h), h + 1): g.point((50 - e, y), fill=rgb('#a8dcff')); g.point((49 + e, y), fill=rgb('#6ca4d8'))
+    g.line((47, 4, 52, 4), fill=rgb('#dcf4ff')); g.line((42, 9, 42, 12), fill=rgb('#ffffff')); g.line((43, 7, 43, 8), fill=rgb('#ffffff'))
+    g.rectangle((42, 20, 57, 21), fill=rgb('#565a80')); g.line((42, 20, 57, 20), fill=rgb('#d4d8ec'))
+    for x, y in ((46, 22), (52, 22)):           # (las botas de astronauta: las patas negras no se ven de noche)
+        g.rectangle((x - 1, y, x + 2, y + 3), fill=rgb('#1e1e2a')); g.line((x, y, x, y + 1), fill=rgb('#d4d8ec')); g.line((x, y + 2, x + 1, y + 2), fill=rgb('#f08c48'))
+    im.alpha_composite(glass)
+    return im
+
+
 def shapes():
     out = []
     kx, ky, kr = KNOB
@@ -330,9 +373,13 @@ BRONZE = palette(({'a': rgb('#ffe0a0'), 'A': rgb('#d08c30'), 'd': rgb('#8a5024')
 ECHO = palette(({'a': rgb('#dcf4ff'), 'A': rgb('#8cc8f4'), 'd': rgb('#4c7cb8')}, rgb('#1e2c50')))
 DUSK = palette(({'a': rgb('#ffd0c0'), 'A': rgb('#f08c84'), 'd': rgb('#a8486c')}, rgb('#4a1c40')))
 
+MOON = palette(({'a': rgb('#fffcf0'), 'A': rgb('#dcd6c4'), 'd': rgb('#9c94a0')}, rgb('#38324a')))
+NIGHT = palette(({'a': rgb('#b4a8f4'), 'A': rgb('#6c5cc4'), 'd': rgb('#40348c')}, rgb('#1a1440')))
+
 PICS = {'pradera': (meadow, BLUE, ROSE), 'costa': (coast, ORANGE, TEAL), 'jungla': (jungle, VIOLET, MOSS),
         'fortaleza': (fortress, GOLD, GREEN), 'nieve': (mountains, FROST, WOOL),
-        'costa_helada': (frozen_coast, STEEL, DUSK), 'cuevas': (caves, BRONZE, ECHO)}       # isla → su dibujo y el color de sus dos piezas
+        'costa_helada': (frozen_coast, STEEL, DUSK), 'cuevas': (caves, BRONZE, ECHO),
+        'estelar': (starway, MOON, NIGHT)}       # isla → su dibujo y el color de sus dos piezas
 
 
 def main():

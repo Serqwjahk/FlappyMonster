@@ -655,6 +655,9 @@ SECRETS = [
     # los dos de PUZLE de las Cuevas (2026-12-25): de Cavernas Cristalinas (nodo 1 de 5) a un islote de roca al este, camino del volcán; el segundo, en su otra punta
     ('campanario_hundido', 'cuevas', (1, 5), [(30.8, 10.1)], (32.6, 8.7), (33.8, 9.0, 2.7, 1.5), 'c'),
     ('gummy_espeleologo', 'cuevas', 'campanario_hundido', [(33.9, 9.5)], (35.3, 8.8), None, 'c'),
+    # los dos de PUZLE de la Isla Estelar (2026-12-26): del Observatorio (nodo 3 de 5) a una punta de cristal al sureste, sobre las nubes; el segundo, en su otra punta
+    ('esclusas_estelares', 'estelar', (3, 5), [(21.2, 60.3)], (23.2, 60.9), (24.8, 60.8, 3.0, 1.3), 'v'),
+    ('gummy_astronauta', 'estelar', 'esclusas_estelares', [(24.9, 61.4)], (26.5, 60.6), None, 'v'),
     # el GROOVE: del bonus del Final a su islote de arena al noreste del volcán (el de siempre)
     ('isla_del_groove', 'final', 'bonus', [(48.3, 11.4)], (48.6, 8.9), (48.8, 8.1, 3.0, 2.4), 's'),
     # el MEGA MASHUP (el final de verdad): del Groove, por su islote, un poco más al este

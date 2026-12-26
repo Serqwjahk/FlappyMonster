@@ -210,6 +210,21 @@ def inside():
             if rib in (6, 28) and y in (Y0 + 20, Y1 - 20): c = BRASS_D[3]
             if x > X1 - 28 and rib > 2 and (x + y) % (2 if x > X1 - 14 else 4) == 0: c = BRASS_D[2]
             im.putpixel((x, y), rgba(c))
+    # LA PUERTA a la que apunta (el cartel lo dice): una escotilla redonda por arriba, con las estrellas al otro lado. Está donde la salida (la 3.ª casilla del tubo)
+    x0, x1, y0, y1 = 38, 57, Y0 + 17, Y1 - 16
+    top = [6, 4, 3, 2, 1, 1]                                                          # (la curva de arriba, a escalones)
+    for y in range(y0, y1 + 1):
+        cut = top[y - y0] if y - y0 < len(top) else 0
+        for x in range(x0 + cut, x1 - cut + 1):
+            e = min(x - x0 - cut, x1 - cut - x, y - y0)
+            deep = (y - y0) / (y1 - y0)
+            c = BRASS[0] if e == 0 else (rgb('fce8a8') if x < x0 + 8 or y < y0 + 4 else BRASS[3]) if e == 1 else BRASS[1] if e == 2 else rgb('16163c') if deep < .4 else rgb('2a2468') if deep < .7 else rgb('4a3a94')
+            im.putpixel((x, y), rgba(c))
+    for x, y, c in ((44, 8, 'ffffff'), (51, 11, 'c4bcf0'), (47, 15, 'c4bcf0'), (43, 20, 'ffffff'), (52, 21, 'ffffff'), (49, 26, 'c4bcf0')): im.putpixel((x, y0 + y), rgba(rgb(c)))
+    for x, y in ((48, 9), (47, 10), (48, 10), (49, 10), (48, 11)): im.putpixel((x, y0 + y - 2), rgba(CYAN[3] if (x, y) == (48, 10) else CYAN[2]))
+    for y in range(y0 + 7, y1 + 1):                                                   # (su luz en la chapa de al lado)
+        for x in (x0 - 2, x1 + 2, x1 + 4):
+            if (x + y) % 2 == 0 and im.getpixel((x, y))[3]: im.putpixel((x, y), rgba(BRASS_D[3]))
     return im
 
 

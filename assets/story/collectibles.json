@@ -79,6 +79,14 @@
     { "id": "pieza_cuevas_2", "icon": "assets/images/story/collectibles/pieza_cuevas_2.png",
       "source": { "level": "gummy_espeleologo", "from": "campanario_hundido" },
       "puzzle": { "world": "cuevas", "index": 2 },
-      "keys": "story.collect.pieza_cuevas_2", "kind": "puzzle" }
+      "keys": "story.collect.pieza_cuevas_2", "kind": "puzzle" },
+    { "id": "pieza_estelar_1", "icon": "assets/images/story/collectibles/pieza_estelar_1.png",
+      "source": { "level": "esclusas_estelares", "from": "observatorio_estelar" },
+      "puzzle": { "world": "estelar", "index": 1 },
+      "keys": "story.collect.pieza_estelar_1", "kind": "puzzle" },
+    { "id": "pieza_estelar_2", "icon": "assets/images/story/collectibles/pieza_estelar_2.png",
+      "source": { "level": "gummy_astronauta", "from": "esclusas_estelares" },
+      "puzzle": { "world": "estelar", "index": 2 },
+      "keys": "story.collect.pieza_estelar_2", "kind": "puzzle" }
   ]
 }

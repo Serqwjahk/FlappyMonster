@@ -92,7 +92,7 @@ a bell that rings; and cut_rope (hangs from the ceiling and sways, 2.5 tiles).
 hanging_gauge (its needle trembles), lock_wheel, moored_buoy (sways), launch_pad (a small rocket, 5.5 tiles) and moon_flag, always on the background plane so that nobody takes them for a platform or a switch.
 
 **Something you can go inside: `DecoFx.opened`.** `great_telescope` (front) and `great_telescope_in` (back), both in the same cell of the Observatory (8-3), are a brass tube of 12 × 4 tiles; the bricks one walks on are the level's,
-right under the drawing. Its side fades in 0.2 s when the player of this device is inside and comes back when they leave: `update(d, dt, viewer)` gets that player (`Level:updateFoliage(dt, viewer)`; nil in the editor and for a
+right under the drawing. At its far end, inside, a hatch with the stars behind it marks the secret exit. Its side fades in 0.2 s when the player of this device is inside and comes back when they leave: `update(d, dt, viewer)` gets that player (`Level:updateFoliage(dt, viewer)`; nil in the editor and for a
 spectator) and `DecoFx.opened(d, dt, viewer, x0, y0, x1, y1)` keeps `d.open` (0 to 1) for a box given from its anchor. Drawing only: the simulation never sees it.
 
 ## Starway set (2026-11-14)
