@@ -55,6 +55,7 @@ function Pop:stuck() self.stuckT = STUCK_T; Sound.play('crusherStuck') end
 
 function Pop:onHeadBump(pa, level)
     if not level or level.canBreak == false then return end
+    if pa and level.echoHear then level.echoHear('bump', self) end
     local m = self:outNow(level)
     if not m then
         m = self:freeMinion(level, itemOf(self.props))

@@ -1,6 +1,7 @@
 -- LO QUE SE COLOCA CASILLA A CASILLA (el Aplastador — crusher.lua — y el Bloque esquina — corner.lua —; docs/gameplay/puzzle-rooms.md): un cubo
 -- de una casilla, SIN FÍSICA (ni gravedad, ni viento, ni cintas), que el jugador mueve de una en una:
---   * un cabezazo desde abajo lo sube una casilla (`onHeadBump`, PlayerCollision);
+--   * un cabezazo desde abajo lo sube una casilla (`onHeadBump`, PlayerCollision), y con él a quien esté de pie encima, si le cabe la cabeza
+--     (`riderUp`; el eco de la Campana te sube así: docs/design/puzzle-rooms-caves.md);
 --   * un ground pound encima lo baja una, con el jugador montado (`onPound`, Interactions);
 --   * andar contra su costado PUSH_T s, con los pies en algo A SU ALTURA, lo mueve una de lado (`pushBy`, PlayerCollision):
 --     una casilla más alto que el suelo del jugador es una pared (el usuario, 2026-12-24).
@@ -33,6 +34,7 @@ local PULL_T   = 0.5                 -- s de aviso antes de irse hacia un imán
 local PULL_V   = 320                 -- px/s hacia él
 local FLOOR    = 4                   -- px: su base y los pies de quien lo empuja, a la misma altura
 local INSET    = 4                   -- px: las muestras de una casilla no tocan las de al lado
+local NUDGE    = { 0, 8, -8, 16, -16, 24, -24, 32, -32, 40, -40 }      -- px que se corre a quien va encima para que quepa por un hueco de una casilla
 CellBlock.PUSH_T, CellBlock.SLIDE_T, CellBlock.INSET, CellBlock.PULL_T, CellBlock.PULL_V = PUSH_T, SLIDE_T, INSET, PULL_T, PULL_V
 
 function CellBlock.sizePx() return T, T end
@@ -65,7 +67,8 @@ local EB, PB = {}, {}
 -- ── Dónde cabe ──────────────────────────────────────────────────────────────────
 -- ¿Hay algo sólido en la casilla? Tiles (los de un solo sentido no), cuerpos sólidos, otro Aplastador que esté o vaya
 -- a ella, el borde de su sala y, colocándolo (no embistiendo), jugadores y enemigos: no se mete encima de nadie
--- (`swept` = embistiendo: lo que ya ha despedido no lo para; `gone` = quien se está yendo de ella). Si lo tapa una entidad, la 2.ª respuesta es cuál
+-- (`swept` = embistiendo: lo que ya ha despedido no lo para; `gone` = quien se está yendo de ella: su hermano, o el jugador que sube con él).
+-- Si lo tapa una entidad, la 2.ª respuesta es cuál
 function CellBlock:cellFree(level, c, r, swept, gone)
     if c < 1 or r < 1 or c > level.tileW or r > level.tileH then return false end
     local rm = Rooms.of(level, self)                          -- (nunca sale de su sala)
@@ -111,15 +114,39 @@ function CellBlock:slideBy(dc, dr)
     self.state, self.deadTimer, self.stuckT = 'slide', 0, 0
 end
 
+-- Subiendo: el jugador que está de pie encima y los px que hay que correrlo para que quepa una casilla más arriba. nil = nadie; false = no cabe
+function CellBlock:riderUp(level)
+    for _, pa in ipairs(level.players or {}) do
+        if not pa.dying and pa.alive ~= false and pa.onGround and pa.standBody == self then
+            local b = pa:getOuterBounds(PB)
+            for _, off in ipairs(NUDGE) do
+                local ok = true
+                for i = 0, 2 do
+                    local x = b.x + off + 1 + i * (b.w - 2) / 2
+                    -- (la cabeza, donde acabará; y el cuerpo, por donde se le corre)
+                    if level:collisionAt(x, b.y - T + 2) or level:bodyAt(x, b.y - T + 2, self) or level:collisionAt(x, b.y - 2)
+                       or level:bodyAt(x, b.y - 2, self) or level:collisionAt(x, b.y + b.h / 2) or level:bodyAt(x, b.y + b.h / 2, self) then ok = false; break end
+                end
+                if ok then return pa, off end
+            end
+            return false
+        end
+    end
+    return nil
+end
+
 -- Una casilla hacia (dc, dr), y su hermano la suya en espejo. false = no cabe (tiembla); nil = su hermano está a medias: aún no
 function CellBlock:tryMove(level, dc, dr)
     if self.state ~= 'rest' or not level or level.canBreak == false then return false end
     local bro = self:brother(level)
     if bro and bro.state ~= 'rest' then return nil end
-    if not self:canMove(level) or not self:cellFree(level, self.cc + dc, self.cr + dr) then
+    local rider, off
+    if dr < 0 then rider, off = self:riderUp(level) end
+    if rider == false or not self:canMove(level) or not self:cellFree(level, self.cc + dc, self.cr + dr, nil, rider) then
         self:shiver('crusherStuck')
         return false
     end
+    if rider then rider.x = rider.x + off end
     self:slideBy(dc, dr)
     Sound.play('crusherPush')
     if bro then
@@ -130,7 +157,12 @@ function CellBlock:tryMove(level, dc, dr)
 end
 
 -- ── Lo que le hace el jugador ───────────────────────────────────────────────────
-function CellBlock:onHeadBump(pa, level) self:tryMove(level, 0, -1) end
+-- (`echoHear`: la Campana del Eco escucha; su eco hará lo mismo con el que haya en esa casilla — types/mechanisms/echobell)
+local function heard(self, level, how) if level and level.echoHear then level.echoHear(how, self) end end
+function CellBlock:onHeadBump(pa, level)
+    if pa then heard(self, level, 'bump') end
+    self:tryMove(level, 0, -1)
+end
 
 -- Dos juntos: solo el que está bajo el centro del jugador; con el centro en el aire, el que lo sostiene
 function CellBlock:onPound(pa)
@@ -142,6 +174,7 @@ function CellBlock:onPound(pa)
         local under = level and level:bodyAt(pa.x, b.y + 8, self)
         if under and under.onPound then return true end
     end
+    heard(self, level, 'pound')
     self:tryMove(level, 0, 1)
     return true
 end
@@ -164,6 +197,7 @@ function CellBlock:stepPush(dt, level)
     self.pushT = self.pushT + dt
     if self.pushT >= PUSH_T - 1e-6 then
         self.pushT = 0
+        heard(self, level, dir > 0 and 'right' or 'left')
         if self:tryMove(level, dir, 0) == false then self.pushDone = true end      -- (un golpe sordo por empujón)
     end
 end

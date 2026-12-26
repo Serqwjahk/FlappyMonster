@@ -130,6 +130,7 @@ end
 --   9  h.bosses()                    las zonas de jefe (llegadas, inicio y fin de cada pelea)
 --  10  h.autoScroll()                la cámara automática
 --  11  h.interactions()              2ª PASADA de choques: una entidad que se movió alcanza a un jugador quieto
+--  12  Rooms.finish                  lo que cambia la lista de objetos y espera al final (el ensayo de la Campana del Eco)
 -- Devuelve false si h.players cortó el paso.
 function Sim.step(level, entities, dt, h)
     if h.floods then h.floods() end
@@ -161,6 +162,7 @@ function Sim.step(level, entities, dt, h)
     Prof.start('choques')
     if h.interactions then h.interactions() end
     Prof.stop('choques')
+    Rooms.finish(level, entities)
     return true
 end
 

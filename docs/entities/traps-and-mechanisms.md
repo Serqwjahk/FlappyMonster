@@ -211,6 +211,8 @@ time-trial ghost) does everything again from there while the player plays on.
 - The door's prop **`soloClose`** (s): in single player only, the door does not stay open and closes after that many
   seconds; online it behaves as set above. Made for the bell: the echo opens it while you wait.
 - Used in the Templo del Eco ([progression-ideas § 7](../design/progression-ideas.md)). Harness `mechanics`: `eco`.
+- **Inside a puzzle room it is a REHEARSAL (0.6.75):** when it rings, the room goes back to how it was at the touch, and the echo also stands on
+  plates and lifts, pounds and pushes Crushers: [puzzle rooms § The rehearsal](../gameplay/puzzle-rooms.md#the-rehearsal-0675). Outside a room nothing changes.
 
 ## Cracked wall in Adventure (`crackwall`, `breakBy = ram`, 0.5.323)
 

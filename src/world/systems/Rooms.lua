@@ -11,6 +11,7 @@
 --   * Una CAJA no sale de su sala (el usuario, 2026-12-24: con la de una se sujetaban las placas de las siguientes): al pasar
 --     el borde, en las manos, lanzada o empujada, se rompe y vuelve a su sitio, como fuera del nivel (gancho `onLeaveRoom`).
 --   * Lo que un objeto dejó puesto en el NIVEL (el eco de la Campana) lo quita él antes de que lo cambien: `onRoomReset`.
+--   * Y puede volver a como estaba en OTRO momento (`photo`, `rewind`): el ensayo de la Campana del Eco (types/mechanisms/echobell).
 --   * Los jefes no se tocan: son de su zona (BossZones), y con la pelea en marcha no se reinicia nada (Rooms.locked).
 -- Datos y reglas, sin dibujo ni sonido. El reinicio solo lo pide un jugador (AdventureState): estos niveles no van online.
 -- En el JSON del nivel:  "rooms": [ { "id":1, "col":2, "row":2, "w":20, "h":11, "entry":[3,11] } ]
@@ -277,13 +278,23 @@ local function restoreObjects(level, rm, entities, prepare)
     end
 end
 
-local function restorePlayer(pa, rm)
-    pa.spawnX, pa.spawnY = Rooms.entryPx(rm)
-    pa.x, pa.y, pa.vx, pa.vy = pa.spawnX, pa.spawnY, 0, 0
+-- El jugador, quieto en (x, y), sin nada de lo que estaba haciendo
+function Rooms.still(pa, x, y)
+    pa.x, pa.y, pa.vx, pa.vy = x, y, 0, 0
     pa.onGround, pa.jumpsLeft, pa.crouching, pa.dropping = false, 2, false, false
     pa.standBody, pa.rideBody, pa.bodyHit, pa.crushBy, pa.sepDir, pa.trampOwed = nil, nil, nil, nil, nil, nil
     pa.gpPhase, pa.gpT, pa.gpLanded, pa.ctrlLockT, pa.stunT, pa.jumpBufT = nil, 0, false, 0, 0, 0
     pa.iceT, pa.frostT, pa.squashT, pa.gulped, pa.gulpBy, pa.gulpMash = 0, 0, 0, false, nil, 0     -- (lo que lo tenía atrapado ya no está)
+end
+local function restorePlayer(pa, rm)
+    pa.spawnX, pa.spawnY = Rooms.entryPx(rm)
+    Rooms.still(pa, pa.spawnX, pa.spawnY)
+end
+
+-- (las listas guardadas del nivel hablaban de los de antes)
+local function relist(level, entities)
+    level._having = nil
+    require('src/world/entities/base/Entity').newStep(entities)
 end
 
 -- Deja la sala como al empezar el nivel. `opts.prepare(e, placeIdx)`: las marcas de quien lleva la partida
@@ -295,12 +306,106 @@ function Rooms.reset(level, rm, entities, players, opts)
     end
     restoreTiles(level, rm)
     restoreObjects(level, rm, entities, opts and opts.prepare)
-    -- (las listas guardadas del nivel hablaban de los de antes)
-    level._having = nil
-    require('src/world/entities/base/Entity').newStep(entities)
+    relist(level, entities)
     for _, pa in ipairs(players or {}) do if pa.room == rm then restorePlayer(pa, rm) end end
     require('src/world/systems/Sim').bodies(level, entities)
     return true
+end
+
+-- ── LA FOTO ─────────────────────────────────────────────────────────────────────
+-- La sala tal como está AHORA, con todo a medias (docs/design/puzzle-rooms-caves.md), y volver a ella: los mismos objetos, con lo que
+-- valía cada uno de sus campos. Las dos cambian o miran la lista de objetos: solo al acabar el paso (`later`)
+function Rooms.later(level, fn) level.stepEnd = level.stepEnd or {}; table.insert(level.stepEnd, fn) end
+function Rooms.finish(level, entities)                       -- (Sim.step, lo último)
+    local list = level.stepEnd
+    if not list then return end
+    level.stepEnd = nil
+    for _, fn in ipairs(list) do fn(entities) end
+end
+
+local STATIC = { def = true, props = true, room = true, levelRef = true, level = true }
+local KEPT   = { 'counted', 'taken', 'freed', 'rescuedNow' }       -- (lo conseguido en el ensayo no se consigue otra vez)
+local function copy(t) local o = {}; for k, v in pairs(t) do o[k] = v end return o end
+local function put(t, was)
+    for k in pairs(t) do if was[k] == nil then t[k] = nil end end
+    for k, v in pairs(was) do t[k] = v end
+end
+
+-- `except`: quien la hace (la campana), que no vuelve
+function Rooms.photo(level, rm, entities, except)
+    local ph = { tiles = {}, ice = {}, sources = {}, objects = {}, players = {} }
+    local star = {}                                          -- (el Botón temporizador acabará al volver: sus estrellas, como los bloques que son)
+    for _, c in ipairs(level.timerSw and level.timerSw.cells or {}) do
+        if level:getDef(c[1], c[2]).timerStar then star[c[2] * 65536 + c[1]] = c[3] end
+    end
+    for _, t in ipairs(rm.tiles) do
+        local k = t[2] * 65536 + t[1]
+        ph.tiles[#ph.tiles + 1] = { t[1], t[2], star[k] or level:getRaw(t[1], t[2]) }
+        for _, name in ipairs(ICE) do
+            local v = level[name] and level[name][k]
+            if v ~= nil then ph.ice[name] = ph.ice[name] or {}; ph.ice[name][k] = v end
+        end
+        if level.sources then ph.sources[k] = level.sources[k] end
+    end
+    for i, e in ipairs(entities) do
+        local mine = e.room == rm or not e.room and Rooms.at(level, e.x or 0, e.y or 0) == rm
+        if mine and e ~= except and not (e.def and (e.def.boss or e.def.checkpoint)) then
+            -- (también lo que guarda en tablas suyas — a quién ha dado ya, por qué esquinas ha pasado —; otro objeto lleva metatabla)
+            local own = {}
+            for k, v in pairs(e) do if type(v) == 'table' and not STATIC[k] and not getmetatable(v) then own[v] = copy(v) end end
+            ph.objects[#ph.objects + 1] = { e = e, i = i, was = copy(e), own = own }
+        end
+    end
+    for _, pa in ipairs(level.players or {}) do
+        ph.players[pa] = { hp = pa.hp, held = pa.carrying and pa.carrying.room == rm and pa.carrying or nil }
+    end
+    return ph
+end
+
+function Rooms.rewind(level, rm, entities, ph)
+    require('src/world/systems/TimerSwitch').update(level, math.huge)
+    for _, t in ipairs(ph.tiles) do
+        local k = t[2] * 65536 + t[1]
+        if level:getRaw(t[1], t[2]) ~= t[3] then level:setTileRaw(t[1], t[2], t[3]) end
+        for _, name in ipairs(ICE) do
+            local v = ph.ice[name] and ph.ice[name][k]
+            if level[name] or v ~= nil then level[name] = level[name] or {}; level[name][k] = v end
+        end
+        if level.sources then level.sources[k] = ph.sources[k] end
+    end
+    local known, here = {}, {}
+    for _, o in ipairs(ph.objects) do known[o.e] = true end
+    for i = #entities, 1, -1 do                              -- (lo nacido desde entonces, fuera)
+        local e = entities[i]
+        if not known[e] and not e.placeIdx and Rooms.at(level, e.x or 0, e.y or 0) == rm then table.remove(entities, i) else here[e] = true end
+    end
+    for _, o in ipairs(ph.objects) do
+        local e, def = o.e, o.e.def or {}
+        local gone = not here[e] or not e.alive or DEAD[e.state] == true
+        if not (def.pickup and gone) then
+            if gone and def.category == 'Enemigos' and o.was.alive then e.counted = true; if e.placeIdx then rm.beaten[e.placeIdx] = true end end
+            local kept = {}
+            for _, k in ipairs(KEPT) do kept[k] = e[k] end
+            put(e, o.was)
+            for t, was in pairs(o.own) do put(t, was) end
+            for k, v in pairs(kept) do e[k] = v end
+            if not here[e] then table.insert(entities, math.min(o.i, #entities + 1), e) end
+        end
+    end
+    for _, pa in ipairs(level.players or {}) do
+        local was = ph.players[pa]
+        if was then
+            if pa.carrying and (pa.carrying.room == rm or not here[pa.carrying]) then pa.carrying = nil end
+            if was.held then
+                pa.carrying = was.held
+                if pa.dying or pa.alive == false then require('src/world/systems/Carry').drop(was.held) end
+            end
+            if not pa.dying and pa.alive ~= false then pa.hp = math.max(pa.hp or 0, was.hp or 0) end
+        end
+    end
+    level:updateSwitchBlocks(true)
+    relist(level, entities)
+    require('src/world/systems/Sim').bodies(level, entities)
 end
 
 return Rooms

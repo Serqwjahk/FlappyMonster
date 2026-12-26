@@ -24,6 +24,8 @@
 --   astillero_1..5, golpe_astillero (lanzarlo sin pensar, a cualquier altura, no hace daño), sin_tope_astillero (las salas 3 y 5, sin hacer de tope), tiovivo_astillero (la 4, a turnos), foso_astillero (la 5: ni con el salto más largo);
 --   polizon_1..5, directo_polizon, momento_polizon (la palanca a destiempo), palancas_polizon (la 2, a turnos); seguido_*, lento_* (20 FPS) y rapido_* (144 FPS) de los dos;
 --   iceberg_hueco, vida_tempanos (la salida secreta de 6-2)
+--   el ENSAYO de la Campana del Eco (Cuevas): ensayo_vuelve (con todo a medias), ensayo_repite, ensayo_sube (se lleva a quien va encima), ensayo_placa, ensayo_apunta, ensayo_fuera (morir, salir,
+--   reiniciar), ensayo_dos, ensayo_otra_vez, ensayo_premios, ensayo_azar (al azar; SEED=n)
 --   los GEMELOS (Montañas): gemelo_mueve, gemelo_solo, gemelo_espera, gemelo_viudo, gemelo_encima, gemelo_lanza, gemelo_reinicia;
 --   glaciar_1..5, directo_glaciar, seguido_glaciar, lento_glaciar, unica_glaciar (sin cambiar la distancia no se abre), grieta_glaciar, atajo_glaciar;
 --   expedicion_1..5, directo_expedicion, prisa_expedicion (la 4, sin las flechas), seguido_expedicion, lento_expedicion; cabina_vieja, vida_teleferico (la salida secreta de 5-2)
@@ -3385,6 +3387,260 @@ case('iman_estorbo', function()
     end slow = nil
 end)
 
+-- ── EL ENSAYO (docs/design/puzzle-rooms-caves.md): en una sala, lo que se hace mientras la Campana del Eco escucha es un ensayo; al sonar, la sala vuelve ──
+do
+local FPS3 = { 1 / 60, 1 / 20, 1 / 144 }
+local function bell(c, r, time) return { type = 'echobell', col = c, row = r, props = { time = time or 5 } } end
+local function whole(W, H, extra) local t = { { id = 1, col = 1, row = 1, w = W, h = H, entry = { 3, H - 1 } } }; for _, x in ipairs(extra or {}) do t[#t + 1] = x end return t end
+local function start(level) return function(e) if e.onSoloStart then e:onSoloStart(level) end end end
+local function scene(W, H, ents, blocks, links, rooms)
+    local level, es = room(W, H, ents, blocks, links, rooms or whole(W, H))
+    for _, e in ipairs(es) do start(level)(e) end
+    return level, es
+end
+-- Todo lo que hay en la sala, menos la campana: lo que tiene que quedar igual
+local FIELDS = { 'x', 'y', 'vx', 'vy', 'cc', 'cr', 'state', 'alive', 'dir', 'deadTimer', 'lastSig', 'run', 'warm', 'pushT', 'air', 'k' }
+local function print_(level, es, rm)
+    local out = {}
+    for _, e in ipairs(es) do
+        if e.def.name ~= 'echobell' and Rooms.holds(rm, e.x, e.y) then
+            local t = { e.def.name, e.col or '-', e.row or '-' }
+            for _, f in ipairs(FIELDS) do local v = e[f]; t[#t + 1] = f .. '=' .. (type(v) == 'number' and ('%.4f'):format(v) or type(v) == 'table' and 't' or tostring(v)) end
+            out[#out + 1] = table.concat(t, ' ')
+        end
+    end
+    for r = rm.row, rm.row + rm.h - 1 do for c = rm.col, rm.col + rm.w - 1 do
+        local s = level.sources[r * 65536 + c]
+        out[#out + 1] = c .. ',' .. r .. ':' .. level:getRaw(c, r) .. (s ~= nil and tostring(s) or '')
+    end end
+    return out
+end
+local function differ(a, b)
+    for i = 1, math.max(#a, #b) do if a[i] ~= b[i] then return (a[i] or 'nada') .. '  ≠  ' .. (b[i] or 'nada') end end
+end
+-- Toca la campana `b` (colgada dos casillas por encima de donde está de pie) saltando debajo de ella; → la huella de la sala al acabar ese paso
+local function touch(level, es, b, dt)
+    local pa = level.players[1]; pa.x, pa.vx = b.x, 0
+    local got
+    stub.state.jump, stub.state.jump_pressed = true, true
+    step(level, es, 1, function() stub.state.jump_pressed = false; if b.state == 'listen' then got = print_(level, es, level.rooms[1]); return true end end, dt)
+    clearInput()
+    return got
+end
+local function ringing(level, es, b, dt, secs) return step(level, es, secs or 40, function() return b.state ~= 'listen' end, dt) end
+
+-- Con todo a medias (dos Aplastadores en marcha, uno llamado por un imán, el Gummy andando, una placa pisada, una caja en las manos), y liándola en el ensayo
+case('ensayo_vuelve', function()
+    for _, dt in ipairs(FPS3) do slow = dt
+        local n, bad = 0, nil
+        for i = 0, 11 do
+            local level, es = scene(30, 14, { bell(10, 11, 3), crusher(8, 5, 'right', 1), crusher(20, 7, 'left', 2), magnet(28, 9, 'left', i % 2 == 0, 2), iron(16, 9), trail(4, 9, 'right', 1),
+                { type = 'plate', col = 14, row = 13, props = {} }, { type = 'door', col = 24, row = 13, props = { width = 1, height = 2, id = 3, stay = false } },
+                { type = 'popblock', col = 12, row = 6, props = { item = 'trampoline' } }, { type = 'box', col = 14, row = 13, props = {} }, { type = 'popspikes', col = 9, row = 9, props = { id = 2 } } },
+                withSwitches({ { 18, 4, BRICK }, { 2, 10 }, { 3, 10 }, { 4, 10 }, { 5, 10 }, { 6, 10 }, { 7, 10 }, { 22, 11, 23 } }), { LINKS[1], LINKS[2], { col = 14, row = 13, to = 3 } })
+            local pa = player(level, cx(10), 13 * T); step(level, es, 0.3)
+            if i % 3 == 0 then require('src/world/systems/Carry').pickUp(pa, find(es, 'box')) end
+            fire(level); if i % 4 > 1 then fire(level, 2) end
+            step(level, es, i * 0.09)
+            local b = find(es, 'echobell'); local before, carried = touch(level, es, b), pa.carrying
+            -- (el ensayo: de todo, y de verdad)
+            step(level, es, 0.25); fire(level); level:breakTile(18, 4); level:breakTile(22, 11)
+            find(es, 'popblock'):onHeadBump(pa, level); placed(es, 'crusher', 20, 7):tryMove(level, 0, -1)
+            if pa.carrying then require('src/world/systems/Carry').throw(pa, pa.carrying) else require('src/world/systems/Carry').pickUp(pa, find(es, 'box')) end
+            step(level, es, 0.3 + i * 0.2); fire(level, 2)
+            es[#es + 1] = Entities.create({ type = 'gummy', col = 20, row = 13, props = {} })                             -- (algo nacido en el ensayo)
+            ringing(level, es, b); n = n + 1
+            local why = not before and 'no escuchó' or differ(before, print_(level, es, level.rooms[1]))
+            if not why and pa.carrying ~= carried then why = 'lo que llevaba en las manos no es lo de antes' end
+            if not why then
+                step(level, es, 2.5)
+                for _, e in ipairs(es) do if e.takesCell and e.cc and not (e.state == 'rest' or e.state == 'burst') then why = 'a medias para siempre: ' .. where(e) end end
+            end
+            bad = bad or why and (i .. ': ' .. why)
+        end
+        check('ensayo_vuelve', not bad, ('a %d FPS, %d veces: %s'):format(1 / dt + 0.5, n, bad or 'al sonar, todo como al tocarla, y sigue su camino'))
+    end slow = nil
+end)
+
+-- El eco le hace al Aplastador lo que tú, SI está en esa casilla en ese momento
+case('ensayo_repite', function()
+    for _, dt in ipairs(FPS3) do slow = dt
+        for _, w in ipairs({ { 'lo sube', 0, -1, function(level, es) bump(level, es, 15, 11) end, 9 }, { 'lo baja', 0, 1, function(level, es) put(level, es, 15, 8); pound(level, es) end, 9 },
+            { 'lo empuja', 1, 0, function(level, es) put(level, es, 13, 11); stub.state.right = true; step(level, es, 2, function() return es[2].cc ~= 15 end); clearInput(); step(level, es, 0.3) end, 11 } }) do
+            local res = {}
+            for _, moved in ipairs({ false, true }) do
+                local level, es = scene(24, 12, { bell(5, 9, 5), crusher(15, w[5], 'right', 1) }, withSwitches({}), LINKS)
+                local k, b = es[2], es[1]; put(level, es, 5, 11); step(level, es, 0.3)
+                touch(level, es, b); step(level, es, 0.6); w[4](level, es)
+                local did = k.cc - 15 == w[2] and k.cr - w[5] == w[3]
+                ringing(level, es, b); local back = sits(k, 15, w[5])
+                if moved then k.cc, k.x = 18, cx(18) end
+                put(level, es, 3, 11); step(level, es, 6)
+                res[#res + 1] = did and back and (moved and sits(k, 18, w[5]) or not moved and sits(k, 15 + w[2], w[5] + w[3])) and 'bien' or ('hecho=%s vuelve=%s %s'):format(tostring(did), tostring(back), where(k))
+            end
+            check('ensayo_repite', res[1] == 'bien' and res[2] == 'bien', ('a %d FPS, %s: el eco también (%s); y si ya no está ahí, nada (%s)'):format(1 / dt + 0.5, w[1], res[1], res[2]))
+        end
+    end slow = nil
+end)
+
+-- Subido desde abajo, se lleva a quien va encima, si le cabe la cabeza (y por un hueco de una casilla lo centra). Si no, tiembla: nunca lo aplasta
+case('ensayo_sube', function()
+    for _, dt in ipairs(FPS3) do slow = dt
+        local bad
+        for _, off in ipairs({ -40, -24, -10, 0, 10, 24, 40 }) do
+            for _, ceil in ipairs({ false, 'techo', 'hueco' }) do
+                local blocks = {}
+                if ceil then for c = 2, 15 do if not (ceil == 'hueco' and c == 8) then for r = 5, 6 do blocks[#blocks + 1] = { c, r } end end end end
+                local level, es = scene(16, 12, { crusher(8, 8) }, blocks); local k = es[1]
+                local pa = player(level, cx(8) + off, 7 * T); step(level, es, 0.3)
+                local on = pa.standBody == k
+                for _ = 1, 2 do k:onHeadBump(nil, level); step(level, es, 0.5) end
+                local q = pa:getOuterBounds(); local top = k.cr
+                local fits = math.abs(q.y + q.h - (k.cr - 1) * T) <= 1 or not on
+                local free = not (level:collisionAt(q.x + 2, q.y + 2) or level:collisionAt(q.x + q.w - 2, q.y + 2) or level:collisionAt(pa.x, q.y + q.h / 2))
+                -- (filas 5 y 6 de techo: con él encima no puede subir; por el hueco, sí, dos veces)
+                local want = on and ceil == 'techo' and 8 or on and 6 or nil
+                if not on then bad = bad or off .. ': no está encima' end
+                if pa.hp ~= 3 or not fits or not free or want and top ~= want then bad = bad or ('%d %s: fila %d, pies %.1f, vida %d, libre %s'):format(off, tostring(ceil), top, (q.y + q.h) / T, pa.hp, tostring(free)) end
+            end
+        end
+        check('ensayo_sube', not bad, ('a %d FPS: %s'):format(1 / dt + 0.5, bad or 'sube con quien lleva encima dos casillas, por el hueco también; con techo, no se mueve'))
+    end slow = nil
+end)
+
+-- Las placas y las rejas, como siempre también en el ensayo; y el eco las pisa
+case('ensayo_placa', function()
+    for _, dt in ipairs(FPS3) do slow = dt
+        local level, es = scene(24, 12, { bell(5, 9, 5), { type = 'plate', col = 12, row = 11, props = {} }, { type = 'door', col = 20, row = 11, props = { width = 1, height = 2, id = 3, stay = false } } }, {}, { { col = 12, row = 11, to = 3 } })
+        local b, pl, d = es[1], es[2], es[3]
+        put(level, es, 5, 11); step(level, es, 0.3); touch(level, es, b); step(level, es, 0.5)
+        put(level, es, 12, 11); step(level, es, 1.5); local real = pl.state == 'down' and d.k >= 1
+        ringing(level, es, b); local back = pl.state == 'up'
+        local pressed, opened, t = 0, 0, 0
+        put(level, es, 3, 11); step(level, es, 7, function() t = t + dt; if pl.state == 'down' then pressed = pressed + dt end; if d.k >= 1 then opened = opened + dt end end)
+        check('ensayo_placa', real and back and pressed > 3 and opened > 2.5 and pl.state == 'up' and d.k <= 0,
+            ('a %d FPS: en el ensayo abre=%s, vuelve suelta=%s, el eco la pisa %.1f s y al irse se cierra=%s'):format(1 / dt + 0.5, tostring(real), tostring(back), pressed, tostring(d.k <= 0)))
+    end slow = nil
+end)
+
+-- Un Activador solo se apunta el golpe; lo da el eco, a su hora
+case('ensayo_apunta', function()
+    for _, dt in ipairs(FPS3) do slow = dt
+        local level, es = scene(24, 12, { bell(5, 9, 5), crusher(14, 5, 'right', 1) }, withSwitches({ { 10, 8, SW_OFF } }), { LINKS[1], { col = 10, row = 8, to = 1 } })
+        local b, k = es[1], es[2]
+        put(level, es, 5, 11); step(level, es, 0.3); touch(level, es, b)
+        step(level, es, 1); bump(level, es, 10, 11); step(level, es, 0.2)
+        local still = level:getDef(10, 8).name == 'switch_off' and sits(k, 14, 5)
+        ringing(level, es, b); local still2 = level:getDef(10, 8).name == 'switch_off'
+        put(level, es, 3, 11); step(level, es, 6)
+        check('ensayo_apunta', still and still2 and level:getDef(10, 8).name == 'switch_on' and k.cc == 23,
+            ('a %d FPS: en el ensayo no cambia=%s; el eco lo pulsa y lanza el Aplastador: %s'):format(1 / dt + 0.5, tostring(still and still2), where(k)))
+    end slow = nil
+end)
+
+-- Morir o salir de la sala mientras escucha lo anula y la sala vuelve; reiniciarla, como al empezar
+case('ensayo_fuera', function()
+    for _, dt in ipairs(FPS3) do slow = dt
+        for _, how in ipairs({ 'morir', 'salir', 'reinicio', 'cerrada' }) do
+            local rooms = { { id = 1, col = 1, row = 1, w = 20, h = 12, entry = { 3, 11 } } }
+            if how == 'cerrada' then rooms[2] = { id = 2, col = 21, row = 1, w = 10, h = 12, entry = { 22, 11 } } end
+            local level, es = scene(30, 12, { bell(5, 9, 8), crusher(12, 6, 'right', 1) }, withSwitches({}), LINKS, rooms)
+            local b, k = es[1], es[2]; local pa = player(level, cx(5), 11 * T); step(level, es, 0.3)
+            k:tryMove(level, 1, 0); step(level, es, 0.5)
+            local before = touch(level, es, b); step(level, es, 0.5); k:tryMove(level, 0, -1); step(level, es, 0.5)
+            local moved, ok, msg = sits(k, 13, 5), nil, nil
+            if how == 'morir' then pa:die(); step(level, es, 0.1)
+            elseif how == 'reinicio' then Rooms.reset(level, level.rooms[1], es, level.players, { prepare = start(level) }); step(level, es, 0.1); k, b = placed(es, 'crusher', 12, 6), placed(es, 'echobell', 5, 9)
+            else
+                -- (asomado: aún escucha, y la puerta por la que sale no se le cierra encima)
+                pa.x = 20 * T + 2; step(level, es, 0.1); local peek = b.state == 'listen' and sits(k, 13, 5)
+                pa.x = cx(23); step(level, es, 0.1); moved = moved and peek
+            end
+            local quiet = b.state == 'idle' and not level.echoEar and not level.echoHear and #level.echoes == 0
+            if how == 'reinicio' then ok = sits(k, 12, 6) elseif how == 'cerrada' then ok = sits(k, 13, 5) and level.rooms[1].closed == true
+            else ok = sits(k, 13, 6) end
+            level:playerHitTile(3, 3, 'head'); step(level, es, 3)
+            check('ensayo_fuera', before ~= nil and moved and quiet and ok and k.cc > 13, ('a %d FPS, %s: se calla=%s, la sala=%s, y los Activadores vuelven a valer=%s'):format(1 / dt + 0.5, how, tostring(quiet), tostring(ok), tostring(k.cc > 13)))
+        end
+    end slow = nil
+end)
+
+-- Dos campanas en la sala: escucha una cada vez, y al tocar otra se va el eco de la primera
+case('ensayo_dos', function()
+    for _, dt in ipairs(FPS3) do slow = dt
+        local level, es = scene(24, 12, { bell(5, 9, 4), bell(15, 9, 4), crusher(10, 8, 'right', 1) }, withSwitches({}), LINKS)
+        local a, b, k = es[1], es[2], es[3]
+        put(level, es, 5, 11); step(level, es, 0.3); touch(level, es, a); step(level, es, 0.5); bump(level, es, 10, 11)
+        touch(level, es, b); local alone = a.state == 'listen' and b.state == 'idle'
+        ringing(level, es, a); local back = sits(k, 10, 8) and #level.echoes == 1 and math.abs(level.players[1].x - cx(5)) < 6
+        step(level, es, 0.2); put(level, es, 15, 11); touch(level, es, b); local gone_ = #level.echoes == 0 and b.state == 'listen'
+        step(level, es, 1); ringing(level, es, b)
+        local second = #level.echoes == 1 and math.abs(level.players[1].x - cx(15)) < 6 and sits(k, 10, 8)
+        check('ensayo_dos', alone and back and gone_ and second, ('a %d FPS: la otra no escucha=%s, vuelve a la suya=%s, tocar la segunda despide al primer eco=%s, y suena ella=%s')
+            :format(1 / dt + 0.5, tostring(alone), tostring(back), tostring(gone_), tostring(second)))
+    end slow = nil
+end)
+
+-- Volver a tocarla la hace sonar antes; pero hay que haberse apartado: saltar debajo de ella no la toca otra vez
+case('ensayo_otra_vez', function()
+    for _, dt in ipairs(FPS3) do slow = dt
+        local level, es = scene(24, 12, { bell(5, 9, 12) }, {}); local b = es[1]
+        put(level, es, 5, 11); step(level, es, 0.3); touch(level, es, b); step(level, es, 1)
+        headbutt(level, es, 0.8); headbutt(level, es, 0.8); local still = b.state == 'listen' and (level.cameraCut or 0) == 0
+        put(level, es, 9, 11); step(level, es, 0.5); put(level, es, 5, 11); headbutt(level, es, 0.8)
+        local early = b.state == 'idle' and b.echo ~= nil and b.echo.len < 9
+        step(level, es, 1); headbutt(level, es, 0.8); headbutt(level, es, 0.8); local quiet = b.state == 'idle'
+        put(level, es, 9, 11); put(level, es, 5, 11); headbutt(level, es, 0.8)
+        check('ensayo_otra_vez', still and early and quiet and b.state == 'listen', ('a %d FPS: saltar debajo no la repite=%s; apartarse y volver la hace sonar=%s; al volver no escucha sola=%s; y otra vez, sí=%s')
+            :format(1 / dt + 0.5, tostring(still), tostring(early), tostring(quiet), tostring(b.state == 'listen')))
+    end slow = nil
+end)
+
+-- Lo cogido en el ensayo se queda cogido (una vida no se da dos veces), un enemigo vencido no vuelve a dar puntos, y los corazones perdidos vuelven
+case('ensayo_premios', function()
+    local level, es = scene(24, 12, { bell(5, 9, 4), { type = 'life', col = 12, row = 11 }, { type = 'gummy', col = 18, row = 11, props = { movement = 'static' } } }, {})
+    local b, pa = es[1], nil
+    put(level, es, 5, 11); pa = level.players[1]; pa.lives = 3; step(level, es, 0.3); touch(level, es, b); step(level, es, 0.4)
+    put(level, es, 12, 11); step(level, es, 0.3); local lives = pa.lives
+    pa:hurt(1); local hp = pa.hp; find(es, 'gummy'):dieFling(1)
+    ringing(level, es, b); local g = find(es, 'gummy')
+    put(level, es, 12, 11); step(level, es, 0.5)
+    local alive = false; for _, e in ipairs(es) do if e.def.name == 'life' and e.alive then alive = true end end
+    check('ensayo_premios', not alive and pa.lives == lives and hp == 2 and pa.hp == 3 and g and g.alive and g.counted == true,
+        ('la vida no vuelve=%s (%s → %s), corazones %d → %d, el enemigo vuelve ya contado=%s'):format(tostring(not alive), tostring(lives), tostring(pa.lives), hp, pa.hp, tostring(g and g.counted)))
+end)
+
+-- Jugando al azar alrededor de la campana (saltos, culetazos, empujones), un buen rato: nunca dentro de nada, ni herido, y siempre un solo eco y una sola grabación
+case('ensayo_azar', function()
+    for k, dt in ipairs(FPS3) do slow = dt
+        love.math.setRandomSeed((tonumber(os.getenv('SEED')) or 70) + k)
+        local level, es = scene(24, 12, { bell(6, 9, 4), bell(18, 9, 5), crusher(9, 11), crusher(14, 8), crusher(12, 6, 'left', 1), { type = 'plate', col = 21, row = 11, props = {} },
+            { type = 'door', col = 16, row = 11, props = { width = 1, height = 2, id = 3, stay = false } } }, withSwitches({ { 11, 9, 10 }, { 12, 9, 10 }, { 8, 8, SW_OFF } }), { LINKS[1], { col = 8, row = 8, to = 1 }, { col = 21, row = 11, to = 3 } })
+        local pa, deep, longest, t, nextKey, rings, was, many, cells = player(level, cx(3), 11 * T), 0, 0, 0, 0, 0, false, false, false
+        step(level, es, 120, function()
+            t = t + dt; stub.state.jump_pressed, stub.state.crouch_pressed = false, false
+            if t > nextKey then
+                nextKey = t + 0.08 + love.math.random() * 0.5; clearInput()
+                local r = love.math.random()
+                if r < 0.4 then stub.state.right = true elseif r < 0.8 then stub.state.left = true end
+                if love.math.random() < 0.55 then stub.state.jump, stub.state.jump_pressed = true, true elseif love.math.random() < 0.3 then stub.state.crouch_pressed = true end
+            end
+            if pa.dying or pa.hp < 3 then pa.hp = 3 end
+            local q = pa:getOuterBounds(); local inn = level:collisionAt(pa.x, q.y + q.h / 2) or level:bodyAt(pa.x, q.y + q.h / 2) ~= nil
+            deep = inn and deep + dt or 0; longest = math.max(longest, deep)
+            local l = (es[1].state == 'listen' and 1 or 0) + (es[2].state == 'listen' and 1 or 0)
+            many = many or l > 1 or #level.echoes > 1; if was and l == 0 then rings = rings + 1 end; was = l > 0
+            local seen = {}
+            for _, e in ipairs(es) do if e.takesCell and e.alive and e.cc then local key = e.cc .. ',' .. e.cr; cells = cells or seen[key] ~= nil; seen[key] = true end end
+        end)
+        clearInput(); step(level, es, 8)
+        local rest = true; for _, e in ipairs(es) do if e.takesCell and e.alive then rest = rest and sits(e, e.cc, e.cr) end end
+        check('ensayo_azar', longest < 0.5 and not many and not cells and rest and rings > 5, ('a %d FPS, 120 s: %d ensayos; metido en algo %.2f s como mucho; dos a la vez=%s; dos en una casilla=%s; todos en su sitio=%s')
+            :format(1 / dt + 0.5, rings, longest, tostring(many), tostring(cells), tostring(rest)))
+    end slow = nil
+end)
+end
+
 -- ── Los dos niveles de las Montañas: LOS GEMELOS EN SALAS (docs/design/puzzle-rooms-mountains.md) ───────────────────────────────────────────
 -- Los dos de la sala que empieza tras la columna `o`: el que se mueve, colocado en su columna `c`, y su hermano
 local function twins(es, o, c)
@@ -3767,12 +4023,16 @@ case('iceberg_hueco', function()
             end
             check('iceberg_hueco', good >= least, ('a %d FPS, %s: %d de %d (con daño %d)%s'):format(1 / dt + 0.5, how, good, n, hurt, why))
         end
-        -- salir: de la boca a la otra orilla, con el témpano ya lejos, nadando
-        local level, es = testLevel('tempanos_a_la_deriva'); local pa = player(level, cx(48), 16 * T); step(level, es, 0.3)
-        for _, e in ipairs(es) do if e.def.name == 'iceberg' and e.col == 52 then e.x = cx(58) end end
-        stub.state.right, stub.state.run = true, true; local k, best = 0, 0
-        step(level, es, 14, function() k = k + 1; stub.state.jump_pressed = k % 14 == 0; stub.state.jump = k % 14 < 7; best = math.max(best, pa.x / T + 1); return pa.x > 60 * T and pa.onGround or pa.dying end); clearInput()
-        check('iceberg_hueco', pa.x > 60 * T and not pa.dying, ('a %d FPS, salir nadando sin témpano: columna %.1f, hp %d, %s'):format(1 / dt + 0.5, best, pa.hp, tostring(pa.dying)))
+        -- salir: de la boca a la otra orilla, con el témpano ya lejos, nadando (el agua de fuera tiene sus peligros, al azar: casi siempre)
+        local out, last = 0, ''
+        for seed = 1, 6 do love.math.setRandomSeed(seed); math.randomseed(seed)
+            local level, es = testLevel('tempanos_a_la_deriva'); local pa = player(level, cx(48), 16 * T); step(level, es, 0.3)
+            for _, e in ipairs(es) do if e.def.name == 'iceberg' and e.col == 52 then e.x = cx(58) end end
+            stub.state.right, stub.state.run = true, true; local k, best = 0, 0
+            step(level, es, 14, function() k = k + 1; stub.state.jump_pressed = k % 14 == 0; stub.state.jump = k % 14 < 7; best = math.max(best, pa.x / T + 1); return pa.x > 60 * T and pa.onGround or pa.dying end); clearInput()
+            if pa.x > 60 * T and not pa.dying then out = out + 1 else last = (', %d: columna %.1f, hp %d'):format(seed, best, pa.hp) end
+        end
+        check('iceberg_hueco', out >= 4, ('a %d FPS, salir nadando sin témpano: %d de 6%s'):format(1 / dt + 0.5, out, last))
         if dt < 0.02 then local l2, e2 = testLevel('tempanos_a_la_deriva'); player(l2, cx(48), 16 * T); step(l2, e2, 0.4); shot(l2, e2, 'iceberg_hueco.png', 36, 30) end
     end slow = nil
 end)

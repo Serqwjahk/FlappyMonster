@@ -2,8 +2,8 @@
 -- casilla está encendida o apagada, como un Activador ON/OFF, y enciende lo mismo que él (herramienta Conectar: puertas,
 -- Aplastadores, congeladores, Bloques ON/OFF…). Se coloca en la casilla VACÍA de encima del suelo y no es sólida.
 --   * La pisa lo que tenga los pies en ella (FOOT px de abajo, MID px del centro): un jugador, un enemigo que ande, una caja,
---     una bomba, el Gummy del camino (`presses`) y un Aplastador PARADO en su casilla. No lo que vuela, ni los jefes, ni lo
---     que se lleva en las manos.
+--     una bomba, el Gummy del camino (`presses`), un Aplastador PARADO en su casilla y el ECO de la Campana. No lo que vuela, ni los
+--     jefes, ni lo que se lleva en las manos.
 --   * `hold` (por defecto): encendida mientras la pisen; se suelta HOLD_OFF s después de irse el último (un saltito no
 --     parpadea). `latch`: pisada una vez, se queda hasta que se reinicie su sala.
 -- Solo decide donde se decide la partida (`level.canBreak`).
@@ -30,16 +30,19 @@ function Plate:netAtRest() return true end
 function Plate:netRest() end
 
 local B = {}
-local function feetOn(self, o)
-    local b = o:getOuterBounds(B)
+local function feetIn(self, b)
     local feet, floor = b.y + b.h, self.row * T
     return feet >= floor - FOOT and feet <= floor + 4 and b.x < self.x + MID / 2 and b.x + b.w > self.x - MID / 2
 end
+local function feetOn(self, o) return feetIn(self, o:getOuterBounds(B)) end
 
 -- ¿Quién la pisa? → un jugador (el primero), true (otra cosa) o nil
 function Plate:presser(level)
     for _, pa in ipairs(level.players or {}) do
         if not pa.dying and pa.alive ~= false and feetOn(self, pa) then return pa end
+    end
+    for _, ec in ipairs(level.echoes or {}) do
+        if ec.x and not ec.gone and feetIn(self, require('src/player/PlayerAdventure').outerBoxAt(ec.x, ec.y)) then return true end
     end
     for _, e in ipairs(level.liveEntities or {}) do
         if e ~= self and e.alive and e.def then

@@ -400,7 +400,7 @@ local TAKEN_B = {}
 function Level:boxTaken(x, y, w, h, except, except2)
     local b = TAKEN_B
     for _, pa in ipairs(self.players or {}) do
-        if pa ~= except and not pa.dying and pa.alive ~= false and pa.getOuterBounds then
+        if pa ~= except and pa ~= except2 and not pa.dying and pa.alive ~= false and pa.getOuterBounds then
             pa:getOuterBounds(b)
             if b.x < x + w and b.x + b.w > x and b.y < y + h and b.y + b.h > y then return true end
         end

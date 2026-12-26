@@ -13,9 +13,18 @@
 --   * Reproduce POSICIONES (cada 1/20 s, como el fantasma del contrarreloj, src/story/Ghost.lua), no física: nunca se
 --     separa de lo que hizo él. De pie sobre algo que se mueve (un platillo de la Balanza), va con ello (la altura se
 --     guarda relativa a su cara de arriba).
+-- EN UNA SALA DE PUZLES (systems/Rooms; docs/design/puzzle-rooms-caves.md; el usuario lo aprobó el 2026-12-25) es un ENSAYO:
+--   * Al sonar, además, LA SALA VUELVE a como estaba al tocarla (Rooms.photo / rewind), con todo a medias: el Gummy que andaba, también.
+--   * Las placas y las rejas funcionan como siempre mientras escucha; solo los Activadores se apuntan. El eco pisa las placas (plate.lua) y le hace
+--     a un Aplastador lo que tú (`level.echoHear`: subirlo, bajarlo, empujarlo), si hay uno en ESA casilla en ESE momento.
+--   * El eco repite el sitio, no la cosa: si el Aplastador que le sirvió de peldaño ya no está, sube igual.
+--   * Escucha una cada vez, y tocarla se lleva el eco que hubiera. Para tocarla otra vez hay que apartarse antes: se cuelga dos casillas por
+--     encima del suelo, y saltar debajo no cuenta.
+--   * Morir o salir de la sala mientras escucha lo anula, y la sala vuelve. Un marco azul dice que nada cuenta aún.
 -- Arte: assets/images/mechanisms/echobell/bell-Sheet.png (3 cuadros 16x20: quieta, a la izquierda, a la derecha;
 -- tools/art/world/make_echo_bell.py). Sonidos echoListen y echoRing (tools/sounds/props.py).
 local Entity = require 'src/world/entities/base/Entity'
+local Rooms = require 'src/world/systems/Rooms'
 
 local Bell = Entity.extend(Entity, { debugColor = { 0.9, 0.7, 0.3 },
     hitbox = { outerW = 1, outerH = 1, innerW = 0.01, innerH = 0.01 } })
@@ -26,6 +35,8 @@ local STEP = 1 / 20                  -- s entre muestras
 local FADE = 0.45                    -- s del fundido al volver a la campana
 local GONE = 0.5                     -- s que tarda el eco en desvanecerse al terminar
 local ECHO_COLOR = { 0.55, 0.85, 1 }
+local AWAY_X, AWAY_Y = 1.5 * T, 2.5 * T   -- px que hay que apartarse para poder tocarla otra vez (en una sala)
+local FRAME = 4                      -- px del marco del ensayo
 Bell.STEP = STEP
 
 function Bell.sizePx() return ART_W * S, ART_H * S end
@@ -71,20 +82,52 @@ function Bell:startListening(pa, level)
     local rec = self.rec
     -- (los golpes del jugador a los bloques: Level:playerHitTile avisa a `level.echoEar`)
     level.echoEar = function(c, r, from) rec.ev[#rec.ev + 1] = { self.t, c, r, from } end
+    local rm = self:puzzleRoom(level)
+    if rm then
+        rec.room, level.listening = rm, self
+        for _, e in ipairs(level.liveEntities or {}) do if e.dropEcho then e:dropEcho(level) end end
+        Rooms.later(level, function(entities) if self.rec == rec then rec.photo = Rooms.photo(level, rm, entities, self) end end)
+        level.echoHear = function(how, e) rec.ev[#rec.ev + 1] = { self.t, e.cc or e.col, e.cr or e.row, how, body = true } end
+    end
     Sound.play('echoListen')
     Entity.emitFx('collect', self.x, self.footY - ART_H * S + 24)
 end
 
+-- Su sala de puzles (con una pelea de jefe en marcha no se vuelve atrás: suena como fuera de una sala)
+function Bell:puzzleRoom(level)
+    local rm = Rooms.of(level, self)
+    return rm and rm.tiles and not Rooms.locked(level) and rm or nil
+end
+
 local function sample(rec, pa)
     local body, dy = pa.onGround and pa.standBody or nil, nil
+    if rec.room and body and body.takesCell then body = nil end
     if body and body.getOuterBounds then dy = pa.y - body:getOuterBounds().y else body = nil end
     local d = rec.d
     d[#d + 1] = { x = pa.x, y = pa.y, frame = pa.frame or 3, facing = pa.facing or 1, body = body, dy = dy }
 end
 
 function Bell:stopListening(level)
-    level.echoEar = nil
+    level.echoEar, level.echoHear = nil, nil
+    if level.listening == self then level.listening = nil end
     self.state, self.t = 'idle', 0
+end
+
+-- Se anula (ha muerto o ha salido de la sala): la sala vuelve, salvo que ya se haya cerrado para siempre
+function Bell:cancel(level)
+    local rec = self.rec
+    self:stopListening(level)
+    self.rec = nil
+    if rec and rec.photo and not rec.room.closed then
+        Rooms.later(level, function(entities) if not rec.room.closed then Rooms.rewind(level, rec.room, entities, rec.photo) end end)
+    end
+end
+
+-- ¿Ha salido del todo de la sala del ensayo? (asomado a la puerta, aún no: se le cerraría encima)
+local function leftRoom(rec, pa)
+    if not rec.room or pa.room == rec.room then return false end
+    local b, rm = pa:getOuterBounds(), rec.room
+    return b.x >= (rm.col - 1 + rm.w) * T or b.x + b.w <= (rm.col - 1) * T or b.y >= (rm.row - 1 + rm.h) * T or b.y + b.h <= (rm.row - 1) * T
 end
 
 -- La sala de puzle en la que está se reinicia (systems/Rooms): ni escucha ni suena
@@ -104,6 +147,12 @@ function Bell:ring(pa, level)
                   op = nil }
     level.echoes[#level.echoes + 1] = self.echo
     -- (de vuelta a la campana: donde la tocó, quieto)
+    if rec.photo then
+        Rooms.later(level, function(entities)
+            Rooms.still(pa, rec.ex, rec.ey)
+            Rooms.rewind(level, rec.room, entities, rec.photo)
+        end)
+    end
     pa.x, pa.y, pa.vx, pa.vy = rec.ex, rec.ey, 0, 0
     pa.facing = rec.efacing or pa.facing
     pa.standBody, pa.rideBody = nil, nil
@@ -133,6 +182,18 @@ local function posAt(echo, t)
 end
 Bell.posAt = posAt
 
+-- Lo que él le hizo a un cuerpo (un Aplastador, un Bloque sorpresa), a lo que haya ahora en esa casilla
+local PUSH = { left = -1, right = 1 }
+local function hitBody(level, c, r, how)
+    for _, b in ipairs(level.liveEntities or {}) do
+        if b.alive and b.onHeadBump and (b.cc or b.col) == c and (b.cr or b.row) == r then
+            if how == 'bump' then b:onHeadBump(nil, level)
+            elseif b.tryMove then b:tryMove(level, PUSH[how] or 0, how == 'pound' and 1 or 0) end
+            return
+        end
+    end
+end
+
 function Bell:stepEcho(dt, level)
     local echo = self.echo
     if echo.gone then
@@ -148,7 +209,8 @@ function Bell:stepEcho(dt, level)
     while echo.ev[echo.i] and echo.ev[echo.i][1] <= echo.t do
         local e = echo.ev[echo.i]
         echo.i = echo.i + 1
-        local how = level:hitTile(e[2], e[3], e[4])
+        local how
+        if e.body then hitBody(level, e[2], e[3], e[4]) else how = level:hitTile(e[2], e[3], e[4]) end
         if how == 'toggle' then
             Entity.emitFx('switch_hit', (e[2] - 1) * T, (e[3] - 1) * T)
             Sound.playAt(level:getDef(e[2], e[3]).name == 'switch_on' and 'switchOn' or 'switchOff', (e[2] - 0.5) * T, (e[3] - 0.5) * T)
@@ -167,12 +229,13 @@ function Bell:update(dt, level)
     local pa = level.players and level.players[1]
     local touch = self:touching(pa)
     local fresh = touch and not self.inside
-    self.inside = touch
+    if touch or not self:puzzleRoom(level) then self.inside = touch
+    elseif pa and (math.abs(pa.x - self.x) > AWAY_X or math.abs(pa.y - (self.footY - ART_H * S / 2)) > AWAY_Y) then self.inside = false end
     if self.state == 'idle' then
-        if fresh then self:startListening(pa, level) end
+        if fresh and not level.listening then self:startListening(pa, level) end
     elseif self.state == 'listen' then
-        if not pa or pa.dying or pa.alive == false then
-            self:stopListening(level); self.rec = nil                   -- (morir mientras escucha la anula)
+        if not pa or pa.dying or pa.alive == false or leftRoom(self.rec, pa) then
+            self:cancel(level)                                          -- (morir mientras escucha la anula)
         else
             self.t = self.t + dt
             self.acc = self.acc + dt
@@ -232,8 +295,25 @@ function Bell:render(camX, camY)
     end
 end
 
+-- El marco del ensayo: el borde de la sala o, si no cabe entera, el de la pantalla
+local function renderFrame(rm, camX, camY)
+    local x0, y0 = math.max(0, math.floor((rm.col - 1) * T - camX)), math.max(0, math.floor((rm.row - 1) * T - camY))
+    local x1, y1 = math.min(WINDOW_W, math.floor((rm.col - 1 + rm.w) * T - camX)), math.min(WINDOW_H, math.floor((rm.row - 1 + rm.h) * T - camY))
+    for i, a in ipairs({ 0.85, 0.35 }) do                                  -- (una línea clara y, por dentro, otra más suave)
+        local d = (i - 1) * FRAME
+        local w, h = x1 - x0 - 2 * d, y1 - y0 - 2 * d
+        if w <= 2 * FRAME or h <= 2 * FRAME then return end
+        love.graphics.setColor(ECHO_COLOR[1], ECHO_COLOR[2], ECHO_COLOR[3], a)
+        love.graphics.rectangle('fill', x0 + d, y0 + d, w, FRAME)
+        love.graphics.rectangle('fill', x0 + d, y1 - d - FRAME, w, FRAME)
+        love.graphics.rectangle('fill', x0 + d, y0 + d + FRAME, FRAME, h - 2 * FRAME)
+        love.graphics.rectangle('fill', x1 - d - FRAME, y0 + d + FRAME, FRAME, h - 2 * FRAME)
+    end
+end
+
 -- Por encima de todo: el fundido al volver y la cuenta atrás sobre el jugador (rectángulos duros)
 function Bell:renderOverlay(camX, camY, viewer)
+    if self.state == 'listen' and self.rec and self.rec.room then renderFrame(self.rec.room, camX, camY) end
     local left = self:left()
     if left and viewer and not viewer.dying then
         local w = 56
@@ -255,7 +335,9 @@ return {
     name = 'echobell', label = 'Campana del Eco', category = 'Mecanismos', class = Bell, awake = true,
     description = 'Solo en un jugador. Al tocarla escucha unos segundos; al sonar, el jugador vuelve a ella y su ECO repite '
                .. 'lo que hizo: pesa en las balanzas, golpea los Activadores y bloques que él golpeó y hace su ruido. '
-               .. 'Volver a tocarla mientras escucha la hace sonar antes. Online no sale.',
+               .. 'Volver a tocarla mientras escucha la hace sonar antes. En una sala de puzles es un ensayo: al sonar, la sala '
+               .. 'vuelve a como estaba al tocarla, y el eco también pisa placas y mueve Aplastadores (cuélgala dos casillas por '
+               .. 'encima del suelo). Online no sale.',
     defaults = { movement = 'static' }, hide = 'all',
     props = {
         { key = 'time', kind = 'number', label = 'Escucha (s)', group = 'Campana', default = 20, min = 3, max = 60, step = 0.5,

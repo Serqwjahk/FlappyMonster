@@ -31,14 +31,14 @@ a Crusher is noted by the base that moves it (`base/CellBlock.lua`), as Activato
 
 **Files:** `src/world/systems/Rooms.lua`, `Sim.lua`; `types/mechanisms/echobell.lua`, `plate.lua`; `base/CellBlock.lua`, `src/player/PlayerCollision.lua`, `src/world/level/LevelTiles.lua` (`boxTaken`).
 
-**Produces:** `Rooms.photo(level, rm, entities, except)` → `ph`; `Rooms.rewind(level, rm, entities, ph)`; `Rooms.still(pa, x, y)`; `level.atStepEnd` (a function run once when the step ends);
+**Produces:** `Rooms.photo(level, rm, entities, except)` → `ph`; `Rooms.rewind(level, rm, entities, ph)`; `Rooms.still(pa, x, y)`; `Rooms.later(level, fn)` (runs once when the step ends: `Rooms.finish`);
 `level.echoHear(how, e)` (`bump`, `pound`, `left`, `right`), only while a bell listens; `CellBlock:riderUp(level)` → player and px to centre them, false (no head room) or nil (nobody).
 
-- [ ] Failing tests in `puzzle_rules`: `ensayo_vuelve` (Review Focus 1, everything half done, 60/20/144 FPS), `ensayo_repite` (the echo lifts, pounds and pushes what is in that tile, and nothing if it
+- [x] Failing tests in `puzzle_rules`: `ensayo_vuelve` (Review Focus 1, everything half done, 60/20/144 FPS), `ensayo_repite` (the echo lifts, pounds and pushes what is in that tile, and nothing if it
       is not there), `ensayo_sube` (Review Focus 3), `ensayo_placa` (plates and gates as always; the echo presses them), `ensayo_apunta` (an Activator only takes note), `ensayo_fuera` (dying, leaving, the
       reset), `ensayo_dos` (Review Focus 2), `ensayo_otra_vez` (ringing early, touching again only after stepping away), `ensayo_premios` (nothing given twice; hearts lost come back), `ensayo_azar`
       (random play around the bell). `mechanics` `eco` stays as it is.
-- [ ] Code, the blue frame, the editor's description → OK, and every case of every level already built → OK. Commit.
+- [x] Code, the blue frame, the editor's description → OK, and every case of every level already built → OK. Commit.
 
 ### Task 2: "El Campanario Hundido" (`campanario_hundido`; widths 24, 24, 24, 24, 26, 24)
 

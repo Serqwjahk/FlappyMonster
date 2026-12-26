@@ -19,6 +19,7 @@ In the story, two secret levels per island: [the Meadow](#the-levels-of-the-mead
 | `src/world/entities/types/mechanisms/crusher.lua` · `corner.lua` | the Crusher (`crusher`, "Aplastador") · the corner block that turns it (`corner`, "Bloque esquina", 0.6.71) |
 | `src/world/entities/types/mechanisms/trailgummy.lua` · `burrow.lua` | the trail Gummy (`trailgummy`, "Gummy del camino") and the burrow it must reach (`burrow`, "Madriguera final") |
 | `src/world/entities/types/mechanisms/plate.lua` · `popblock.lua` · `turnarrow.lua` · `types/traps/popspikes.lua` | the pressure plate, the pop block, the arrow, the retractable spikes |
+| `src/world/entities/types/mechanisms/echobell.lua` | the Echo Bell: when a rehearsal starts, rings or is cancelled, and the echo (0.6.75); what goes back is `Rooms.photo` / `Rooms.rewind` |
 | `src/world/entities/types/mechanisms/magnet.lua` | the magnet (`magnet`, "Imán", 0.6.74): where it looks, whether it is on, the line of points it draws |
 | `src/world/entities/types/mechanisms/launcher.lua` · `grate.lua` | the launcher block and the grate (0.6.70) |
 | `src/world/level/LevelTiles.lua` | the SOURCES: `Level:setSource`, `sourceOn`, `isSource` |
@@ -71,6 +72,7 @@ A one-tile cube with no physics (no gravity, wind or belts). Always exactly on a
 |---|---|
 | Head bump from below | up one tile |
 | Ground pound on top | down one tile, with the player riding it |
+| Lifted from below with somebody STANDING on it (the echo does it, 0.6.75) | both go up, if the head fits (`riderUp`; under a gap of one tile the rider is moved up to 40 px to fit); if not, it shakes |
 | Walking against its side for 0.2 s, on the ground AT ITS LEVEL | one tile sideways; keep pushing for one more every time. One tile higher than the player's floor it is a wall |
 | Its Activator changes (ON or OFF) | angry 0.4 s, then charges at 900 px/s towards its arrow |
 
@@ -127,6 +129,32 @@ whether it is on (`Magnet:pulls`); going to it is in the base (`CellBlock:stepMa
 **Looks:** asleep (grey, eyes shut) or awake (red, eyes open), and a line of points runs over everything it calls, up to the first wall (`reachNow`, drawing only); faster while it is calling
 somebody, when it also hums (`magnetLoop`). A Crusher that no Activator launches, in a room with magnets, shows a nut (`iron.png`) where the arrow would be, and the editor does not ask for its
 Activator. Rooms are single player: the type list is shared (protocol 209) and the state of the magnet travels, but not the Crusher's warning shiver (`called`). To use magnets online, pack it.
+
+## The rehearsal (0.6.75)
+
+Design: [the Caves](../design/puzzle-rooms-caves.md) (approved by the user, 2026-12-25). The Echo Bell of the Echo Temple ([traps and mechanisms](../entities/traps-and-mechanisms.md)), placed in a
+puzzle room. **What you do while it listens is a rehearsal; when it rings, the room goes back to the touch and your echo does it for real.** Outside rooms the bell is as it was.
+
+| What | Rule |
+|---|---|
+| It rings | the room is exactly as when you touched it, with everything half done (a Crusher on its way, the Gummy walking); you are back at the bell, still |
+| Plates, gates, magnets, breakable blocks | work as always during the rehearsal, and go back |
+| Activators | only take note: the echo is the one who hits them (the user's rule of 0.5.325) |
+| The echo and a Crusher | it does what you did (lift, pound, push) to whatever Crusher is in THAT tile at THAT moment; nothing if there is none |
+| The echo and a plate | presses it like a player |
+| The echo's place | it repeats positions, not things: the Crusher it climbed may be gone and it still climbs |
+| Touching the bell again | rings early, but only after stepping away (1.5 tiles sideways or 2.5 up or down): hopping under it does not count |
+| Two bells in a room | one listens at a time (the other does nothing meanwhile); touching either sends away the echo that was at work |
+| Dying, or leaving with the whole body, while it listens | cancels it and the room goes back (not if the room has already closed behind you) |
+| The room's reset | cancels it too; everything as at the start |
+| Taken or beaten in the rehearsal | lives and stars stay taken and are not given again, a beaten enemy comes back `counted`; hearts you lost come back |
+
+- **The photo** (`Rooms.photo`): the room's cells, its sources, the state of its thin ice, and every field of every object of the room (also what they keep in tables of their own). `Rooms.rewind` puts
+  it all back in the SAME objects, takes out what was born since, and returns what you had in your hands. A running Timer button ends. Bosses are left out, and with a fight on the bell acts as outside a room.
+- Both happen when the step is over (`Rooms.later`, run by `Sim.step`): the bell rings in the middle of the list of objects.
+- **Hang the bell** two tiles above the floor. On the floor it rang by accident; on a ledge it was a step.
+- On screen: a thin blue frame around the room while nothing counts yet, the countdown over the player, and the flash when it rings.
+- Rooms are single player, and so is the bell: nothing travels.
 
 ## The corner block (0.6.71, the user's idea)
 
@@ -446,6 +474,9 @@ level, as a person plays them; `enlaces`: nothing obeys a source of another room
 
 ## Decisions and history
 
+- **The rehearsal (2026-12-25).** With the bell as it is in the Echo Temple, what you pushed stayed pushed and the bell was a free trip home, so in a room everything goes back. A first version froze
+  the plates while it listened; one room could then be left entirely to the echo, so plates work as always. The photo keeps the same objects instead of creating them again, as the reset does: a reset
+  forgets where the Gummy was walking.
 - **The Gummy waits until it is released** (the user: "let the Gummy wait, and with a button or something you let it through
   after preparing its path"). It is a type of its own: the normal Gummy pauses and turns round at walls.
 - The review before 0.6.62 (2026-12-24) found: a new camera canvas per entry piled up in video memory (~29 MB each); a broken
