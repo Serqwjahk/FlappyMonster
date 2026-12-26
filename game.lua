@@ -65,6 +65,7 @@ local FilmTestState               = require 'src/states/menu/FilmTestState'
 local UpdateState                 = require 'src/states/menu/UpdateState'
 local StartupState                = require 'src/states/menu/StartupState'
 local Settings                    = require 'src/core/Settings'
+local Achievements                = require 'src/achievements/Achievements'
 local RhythmInput                 = require 'src/ui/RhythmInput'         -- (las pulsaciones del duelo de ritmo, evento a evento)
 local CornerButtons               = require 'src/ui/CornerButtons'
 local TouchControls               = require 'src/ui/TouchControls'
@@ -89,6 +90,7 @@ function love.load()
     love.graphics.setFont(FONT_MED)
 
     Settings.load()                 -- idioma guardado (src/core/Lang.lua)
+    Achievements.load()             -- los logros ganados (src/achievements/)
     Input.load()
     Input.lastDevice = Input.isMobile and 'touch' or (Input.isSwitch and 'gamepad' or 'keyboard')
     require('src/core/Lang').autoArgs = Input.hints       -- (teclas de las ayudas según el aparato)
@@ -355,7 +357,7 @@ function love.wheelmoved(dx, dy)
     if state and state.wheelmoved then state:wheelmoved(dx, dy) end
 end
 
-function love.quit() end
+function love.quit() Achievements.save() end      -- (las cuentas que falten por escribir)
 
 -- ── Herramientas de edición ──────────────────────────────────────────────────
 -- love . --editor [assets/levels/x.json]   editor de NIVELES

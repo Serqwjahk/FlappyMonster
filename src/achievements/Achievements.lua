@@ -1,0 +1,102 @@
+-- src/achievements/Achievements.lua
+-- EL ALMACÉN DE LOGROS: qué se ha ganado y cuándo, las cuentas y lo que falta por ver (docs/gameplay/achievements.md).
+-- Uno para todo el juego, no uno por partida: borrar una partida o un Game Over no quita nada.
+-- `achievements.dat` por SaveFile (con su copia `.bak`):
+--   { version, got = { [id] = { t = fecha, new = true si no se ha visto } }, count = { [clave] = n },
+--     set = { [grupo] = { [valor] = true } }, credited = { [id] = true } }   (credited: src/achievements/Credit.lua)
+-- Lo que no conoce (de una versión más nueva) se conserva tal cual.
+-- Solo el juego de cada uno: la simulación compartida no lo toca (el servidor no lo carga).
+local Catalog  = require 'src/achievements/Catalog'
+local Platform = require 'src/achievements/Platform'
+local SaveFile = require 'src/core/SaveFile'
+
+local A = { FILE = 'achievements.dat', onUnlock = nil }    -- (onUnlock(row): el aviso, src/ui/AchievementBanner.lua)
+local data, dirty = nil, false
+
+local function tab(v) return type(v) == 'table' and v or {} end
+
+function A.load()
+    data = tab(SaveFile.read(A.FILE))
+    data.version = type(data.version) == 'number' and data.version or 1
+    data.got, data.count, data.set, data.credited = tab(data.got), tab(data.count), tab(data.set), tab(data.credited)
+    dirty = false
+end
+local function D() if not data then A.load() end; return data end
+
+-- Escribe si hay algo por escribir (al ganar uno, en el acto; las cuentas: al terminar o dejar un nivel y al cerrar)
+function A.save()
+    if data and dirty and SaveFile.write(A.FILE, data) then dirty = false end
+end
+
+local function entry(id) local e = Catalog.get(id) and D().got[id]; return type(e) == 'table' and e or nil end
+function A.has(id) return entry(id) ~= nil end
+function A.date(id) local e = entry(id); return e and tonumber(e.t) or nil end
+
+-- true si es nuevo. `quiet`: sin aviso (lo ya hecho en las partidas guardadas: Credit)
+function A.unlock(id, quiet)
+    local row = Catalog.get(id)
+    if not row or A.has(id) then return false end
+    D().got[id] = { t = os.time(), new = true }
+    dirty = true; A.save()
+    Platform.unlock(row)
+    if A.onUnlock and not quiet then A.onUnlock(row) end
+    return true
+end
+
+local function size(t) local n = 0; for _ in pairs(tab(t)) do n = n + 1 end; return n end
+local function have(row)
+    if row.key then return tonumber(D().count[row.key]) or 0 end
+    return size(D().set[row.set])
+end
+local function reach(field, name)
+    for _, r in ipairs(Catalog.LIST) do
+        if r[field] == name and have(r) >= r.goal then A.unlock(r.id) end
+    end
+end
+
+function A.count(key, n)
+    local c = D().count
+    c[key] = (tonumber(c[key]) or 0) + (n or 1)
+    dirty = true
+    reach('key', key)
+end
+function A.mark(set, value)
+    local s = D().set
+    s[set] = tab(s[set])
+    if s[set][value] then return end
+    s[set][value] = true
+    dirty = true
+    reach('set', set)
+end
+
+-- lo que lleva y su meta (nil si no es de contar)
+function A.progress(id)
+    local row = Catalog.get(id)
+    if not row or not row.goal then return nil end
+    return A.has(id) and row.goal or math.min(have(row), row.goal), row.goal
+end
+
+-- ganados y puntos: de una lista de filas (o de todas)
+function A.sum(rows)
+    local n, pts = 0, 0
+    for _, r in ipairs(rows or Catalog.LIST) do if A.has(r.id) then n, pts = n + 1, pts + r.points end end
+    return n, pts
+end
+
+-- LOS QUE NO SE HAN VISTO en la pantalla (el punto del trofeo y el de cada ficha)
+function A.isNew(id) local e = entry(id); return e ~= nil and e.new == true end
+function A.anyNew()
+    for _, r in ipairs(Catalog.LIST) do if A.isNew(r.id) then return true end end
+    return false
+end
+function A.seen()
+    for _, r in ipairs(Catalog.LIST) do
+        if A.isNew(r.id) then D().got[r.id].new = nil; dirty = true end
+    end
+    A.save()
+end
+
+function A.isCredited(id) return D().credited[id] == true end
+function A.credited(id) if not A.isCredited(id) then D().credited[id] = true; dirty = true end end
+
+return A

@@ -1575,3 +1575,289 @@ tut.kinglair,"¡Territorio del Rey! Sus cangrejos andan por las paredes y por el
 tut.kingdoor,"La puerta del Rey está cerrada. Baja al salón: su suelo tiene grietas. ¡Rómpelo con un ground pound y busca el interruptor!","The King's door is shut. Go down to the hall: its floor is cracked. Break it with a ground pound and find the switch!",Guarida del Cangrejo Rey: el cartel importante de la puerta (la cámara enseña el suelo agrietado)
 tut.gloomylair,"Aquí nadie te ve, pero todos te oyen. Donde suena algo, sale un «!»… y allí atacan. ¡Haz ruido y vete!","Nobody can see you here, but they all hear you. A noise makes a '!' pop up… and that is where they attack. Make some noise and run!",Gruta Lúgubre (jefe secreto): el cartel de la entrada
 tut.gloomywall,"¡Esta pared tiene grietas! Hay una bomba en la despensa, justo debajo. Ojo: cuando explote, la oirán todos.","This wall is cracked! There is a bomb in the pantry, right below. Careful: everyone will hear it blow up.",Gruta Lúgubre: el cartel importante de la pared (la cámara enseña la bomba)
+menu.desc_achievements,Tus logros: los que tienes y los que te faltan,Your achievements: the ones you have and the ones you are missing,
+ach.title,LOGROS,ACHIEVEMENTS,La pantalla de logros (src/states/menu/AchievementsState.lua)
+ach.points,{n} puntos,{n} points,
+ach.mode,MODO,MODE,El filtro por modo de juego
+ach.show,VER,SHOW,El filtro: todos / conseguidos / pendientes
+ach.all,Todos,All,Vale para los dos filtros
+ach.unlocked,Conseguidos,Unlocked,
+ach.missing,Pendientes,Missing,
+ach.hidden,Logro secreto,Secret achievement,En la ficha de uno secreto sin conseguir; su nombre es ???
+ach.empty,No hay ninguno con estos filtros,None with these filters,
+ach.credited,{n} logros que ya tenías,{n} achievements you already had,El aviso al abrir el juego: los que demuestran las partidas guardadas
+ach.section.all,TODOS,ALL,Pestañas
+ach.section.story,HISTORIA,STORY,
+ach.section.bosses,JEFES,BOSSES,
+ach.section.secrets,SECRETOS,SECRETS,
+ach.section.flappy,FLAPPY,FLAPPY,
+ach.section.online,EN LÍNEA,ONLINE,
+ach.section.combat,COMBATE,COMBAT,
+ach.section.jokes,BROMAS,JOKES,
+ach.mode.adventure,Aventura,Adventure,
+ach.mode.flappy,Flappy,Flappy,
+ach.mode.online,En línea,Online,
+ach.tutorial.name,Con manual de instrucciones,Read the Manual,"Logro (Story): su nombre, 30 letras como mucho"
+ach.tutorial.desc,Termina el tutorial.,Finish the tutorial.,
+ach.isla_pradera.name,Domingo en el campo,Picnic's Over,"Logro (Story): su nombre, 30 letras como mucho"
+ach.isla_pradera.desc,"Termina la Pradera: sus niveles, su jefe y el duelo contra el bot.","Finish the Meadow: its levels, its boss and the match against the bot.",
+ach.isla_costa.name,Arena hasta en las antenas,Sand in My Antennae,"Logro (Story): su nombre, 30 letras como mucho"
+ach.isla_costa.desc,"Termina la Costa: sus niveles, su jefe y el duelo contra el bot.","Finish the Coast: its levels, its boss and the match against the bot.",
+ach.isla_jungla.name,La ley de la jungla,Law of the Jungle,"Logro (Story): su nombre, 30 letras como mucho"
+ach.isla_jungla.desc,"Termina la Jungla: sus niveles, su jefe y el duelo contra el bot.","Finish the Jungle: its levels, its boss and the match against the bot.",
+ach.isla_fortaleza.name,Allanamiento de morada,Breaking and Entering,"Logro (Story): su nombre, 30 letras como mucho"
+ach.isla_fortaleza.desc,"Termina la Fortaleza: sus niveles, su jefe y el duelo contra el bot.","Finish the Fortress: its levels, its boss and the match against the bot.",
+ach.isla_nieve.name,Sin abrigo y sin miedo,"No Coat, No Problem","Logro (Story): su nombre, 30 letras como mucho"
+ach.isla_nieve.desc,"Termina las Montañas Heladas: sus niveles, su jefe y el duelo contra el bot.","Finish the Frozen Mountains: their levels, their boss and the match against the bot.",
+ach.isla_costa_helada.name,Rompiendo el hielo,Breaking the Ice,"Logro (Story): su nombre, 30 letras como mucho"
+ach.isla_costa_helada.desc,"Termina la Costa Helada: sus niveles, su jefe y el duelo contra el bot.","Finish the Frozen Coast: its levels, its boss and the match against the bot.",
+ach.isla_cuevas.name,¿Quién apagó la luz?,Who Turned Off the Lights?,"Logro (Story): su nombre, 30 letras como mucho"
+ach.isla_cuevas.desc,"Termina las Cuevas: sus niveles, su jefe y el duelo contra el bot.","Finish the Caves: their levels, their boss and the match against the bot.",
+ach.isla_estelar.name,Polvo de estrellas,Stardust,"Logro (Story): su nombre, 30 letras como mucho"
+ach.isla_estelar.desc,"Termina la Isla Estelar: sus niveles, su jefe y el duelo contra el bot.","Finish the Star Island: its levels, its boss and the match against the bot.",
+ach.isla_final.name,Por fin entré en calor,Finally Warmed Up,"Logro (Story): su nombre, 30 letras como mucho"
+ach.isla_final.desc,"Termina el Volcán: sus niveles, su jefe y el duelo contra el bot.","Finish the Volcano: its levels, its boss and the match against the bot.",
+ach.fin_easy.name,Paseo tranquilo,A Nice Stroll,"Logro (Story): su nombre, 30 letras como mucho"
+ach.fin_easy.desc,Termina la historia en Fácil o más.,Beat the story on Easy or harder.,
+ach.fin_normal.name,Tal como estaba previsto,Just as Planned,"Logro (Story): su nombre, 30 letras como mucho"
+ach.fin_normal.desc,Termina la historia en Normal o más.,Beat the story on Normal or harder.,
+ach.fin_hard.name,¿Eso era todo?,Is That All?,"Logro (Story): su nombre, 30 letras como mucho"
+ach.fin_hard.desc,Termina la historia en Difícil o más.,Beat the story on Hard or harder.,
+ach.fin_extreme.name,Terreno peligroso,Dangerous Territory,"Logro (Story): su nombre, 30 letras como mucho"
+ach.fin_extreme.desc,Termina la historia en Extremo o más.,Beat the story on Extreme or harder.,
+ach.fin_xtra.name,La suerte no tuvo nada que ver,Luck Had Nothing to Do with It,"Logro (Story): su nombre, 30 letras como mucho"
+ach.fin_xtra.desc,Termina la historia en Xtra Extremo.,Beat the story on Xtra Extreme.,
+ach.diez_s.name,Empollón,Teacher's Pet,"Logro (Story): su nombre, 30 letras como mucho"
+ach.diez_s.desc,Consigue una S en 10 niveles de la misma partida.,Get an S in 10 levels of the same save.,
+ach.isla_nota.name,Cuadro de honor,Honor Roll,"Logro (Story): su nombre, 30 letras como mucho"
+ach.isla_nota.desc,Termina una isla entera con una nota media de A o mejor.,Finish a whole island with an average grade of A or better.,
+ach.sin_rasguno.name,Ni un rasguño,Not a Scratch,"Logro (Story): su nombre, 30 letras como mucho"
+ach.sin_rasguno.desc,Termina un nivel sin jefe sin que te golpeen ni una vez.,Finish a level without a boss and without getting hit once.,
+ach.todas_estrellas.name,Cazaestrellas,Stargazer,"Logro (Story): su nombre, 30 letras como mucho"
+ach.todas_estrellas.desc,Consigue todas las estrellas de un nivel y termínalo.,Collect every star in a level and finish it.,
+ach.por_los_pelos.name,Por los pelos,By a Thread,"Logro (Story): su nombre, 30 letras como mucho"
+ach.por_los_pelos.desc,Termina un nivel con tu última vida y un solo corazón.,Finish a level on your last life with one heart left.,
+ach.a_ciegas.name,A ciegas,Flying Blind,"Logro (Story): su nombre, 30 letras como mucho"
+ach.a_ciegas.desc,Termina un nivel oscuro sin encender la linterna.,Finish a dark level without turning on the flashlight.,
+ach.sin_rival.name,Sin rival,No Contest,"Logro (Story): su nombre, 30 letras como mucho"
+ach.sin_rival.desc,Gana el duelo de una isla con el doble de puntos que el bot.,Win an island's match with twice the bot's points.,
+ach.jefe_megagummy.name,Jaque al rey,Checkmate,"Logro (Bosses): su nombre, 30 letras como mucho"
+ach.jefe_megagummy.desc,Vence al Rey Gummy.,Beat the Gummy King.,
+ach.jefe_giantpuffer.name,Se le bajaron los humos,Deflated Ego,"Logro (Bosses): su nombre, 30 letras como mucho"
+ach.jefe_giantpuffer.desc,Vence al Pez Globo Gigante.,Beat the Giant Pufferfish.,
+ach.jefe_giantbeetle.name,Patas arriba,Belly Up,"Logro (Bosses): su nombre, 30 letras como mucho"
+ach.jefe_giantbeetle.desc,Vence al Escarabajo Rinoceronte Gigante.,Beat the Giant Rhino Beetle.,
+ach.jefe_miniboss1.name,Se te cayó la nave,You Dropped Your Ship,"Logro (Bosses): su nombre, 30 letras como mucho"
+ach.jefe_miniboss1.desc,Vence al Monstruo Malvado en su fortaleza.,Beat the Evil Monster in his fortress.,
+ach.jefe_snowboss.name,Guerra de nieve,Snowball Fight,"Logro (Bosses): su nombre, 30 letras como mucho"
+ach.jefe_snowboss.desc,Vence a la Gran Bola de Nieve.,Beat the Big Snowball.,
+ach.jefe_megacrabby_ice.name,Marisco congelado,Frozen Seafood,"Logro (Bosses): su nombre, 30 letras como mucho"
+ach.jefe_megacrabby_ice.desc,Vence al Mega Crabby Helado.,Beat the Icy Mega Crabby.,
+ach.jefe_gianthopper.name,Se le acabó el resorte,Out of Bounce,"Logro (Bosses): su nombre, 30 letras como mucho"
+ach.jefe_gianthopper.desc,Vence al Saltarín Gigante.,Beat the Giant Hopper.,
+ach.jefe_orrery.name,Alineación planetaria,Planetary Alignment,"Logro (Bosses): su nombre, 30 letras como mucho"
+ach.jefe_orrery.desc,Vence al Planetario.,Beat the Orrery.,
+ach.jefe_mirror.name,Siete años de mala suerte,Seven Years of Bad Luck,"Logro (Bosses): su nombre, 30 letras como mucho"
+ach.jefe_mirror.desc,Vence al Espejo.,Beat the Mirror.,
+ach.jefe_megacrabby.name,Con mantequilla y limón,Butter and Lemon,"Logro (Bosses): su nombre, 30 letras como mucho"
+ach.jefe_megacrabby.desc,Vence al Mega Crabby en su guarida.,Beat the Mega Crabby in its lair.,
+ach.jefe_carnqueen.name,Poda de temporada,Seasonal Pruning,"Logro (Bosses): su nombre, 30 letras como mucho"
+ach.jefe_carnqueen.desc,Vence a la Reina Carnívora.,Beat the Carnivorous Queen.,
+ach.jefe_tifon.name,Aviso de tormenta,Storm Warning,"Logro (Bosses): su nombre, 30 letras como mucho"
+ach.jefe_tifon.desc,Vence a Tifón.,Beat Typhoon.,
+ach.jefe_megagloomy.name,Más miedo te doy yo,You're Afraid of Me Now,"Logro (Bosses): su nombre, 30 letras como mucho"
+ach.jefe_megagloomy.desc,Vence al Mega Crabby Lúgubre.,Beat the Mega Gloomy Crabby.,
+ach.jefe_giantscorpion.name,"Tres aguijones, cero aciertos","Three Stings, No Luck","Logro (Bosses): su nombre, 30 letras como mucho"
+ach.jefe_giantscorpion.desc,Vence al Escorpión Triple Aguijón.,Beat the Triple Strike Scorpion.,
+ach.jefe_groovecrab.name,Se acabó la fiesta,Party's Over,"Logro (Bosses): su nombre, 30 letras como mucho"
+ach.jefe_groovecrab.desc,Vence al Cangrejo Groove.,Beat the Groove Crab.,
+ach.jefe_crabmashup.name,Bufé libre de cangrejo,All-You-Can-Eat Crab,"Logro (Bosses): su nombre, 30 letras como mucho"
+ach.jefe_crabmashup.desc,Vence al Mega Mashup.,Beat the Mega Mashup.,
+ach.jefe_mirror_hero.name,El malo de la película,The Bad Guy,"Logro (Bosses): su nombre, 30 letras como mucho"
+ach.jefe_mirror_hero.desc,Gana la pelea dentro de la mente del Espejo.,Win the fight inside the Mirror's mind.,
+ach.jefe_netcopter.name,Sin licencia de vuelo,License Revoked,"Logro (Bosses): su nombre, 30 letras como mucho"
+ach.jefe_netcopter.desc,Vence al Redcóptero.,Beat the Net-Copter.,
+ach.jefe_swampsucker.name,Se atragantó,Choked Up,"Logro (Bosses): su nombre, 30 letras como mucho"
+ach.jefe_swampsucker.desc,Vence al Chupaciénagas.,Beat the Swamp-Sucker.,
+ach.jefe_sandblaster.name,Filtro obstruido,Clogged Filter,"Logro (Bosses): su nombre, 30 letras como mucho"
+ach.jefe_sandblaster.desc,Vence al Sopladunas.,Beat the Sand-Blaster.,
+ach.jefe_pinechopper.name,¡Árbol va!,Timber!,"Logro (Bosses): su nombre, 30 letras como mucho"
+ach.jefe_pinechopper.desc,Vence al Talapinos.,Beat the Pine-Chopper.,
+ach.jefe_icebreaker.name,"Quien rompe, paga","You Break It, You Buy It","Logro (Bosses): su nombre, 30 letras como mucho"
+ach.jefe_icebreaker.desc,Vence al Rompehielos.,Beat the Ice-Breaker.,
+ach.jefe_armatoste.name,Chatarra de ocasión,Scrap Metal,"Logro (Bosses): su nombre, 30 letras como mucho"
+ach.jefe_armatoste.desc,Vence al Armatoste.,Beat the Contraption.,
+ach.jefe_intocable.name,Intocable,Untouchable,"Logro (Bosses): su nombre, 30 letras como mucho"
+ach.jefe_intocable.desc,Termina un nivel con jefe sin que te golpeen ni una vez.,Finish a boss level without getting hit once.,
+ach.jefe_furia.name,Con furia y todo,Fury and All,"Logro (Bosses): su nombre, 30 letras como mucho"
+ach.jefe_furia.desc,Vence a cualquier jefe de la historia en Xtra Extremo.,Beat any story boss on Xtra Extreme.,
+ach.duelo_ritmo.name,Ritmo en las antenas,Rhythm in My Antennae,"Logro (Bosses): su nombre, 30 letras como mucho"
+ach.duelo_ritmo.desc,Consigue un 95 % o más en un duelo con el Cangrejo Groove.,Score 95% or more in a duel with the Groove Crab.,
+ach.salida_1.name,Esto no salía en el mapa,Not on the Map,"Logro (Secrets): su nombre, 30 letras como mucho"
+ach.salida_1.desc,Sal de un nivel por una salida secreta.,Leave a level through a secret exit.,
+ach.salida_todas.name,Cerrajero mayor,Master Locksmith,"Logro (Secrets): su nombre, 30 letras como mucho"
+ach.salida_todas.desc,Encuentra las 13 salidas secretas.,Find all 13 secret exits.,
+ach.puzle_pradera.name,Paseo con mascota,Walk the Gummy,"Logro (Secrets): su nombre, 30 letras como mucho"
+ach.puzle_pradera.desc,Completa el dibujo de la Pradera: dos niveles de puzle secretos.,Complete the Meadow picture: two secret puzzle levels.,
+ach.puzle_costa.name,Presión en el muelle,Pier Pressure,"Logro (Secrets): su nombre, 30 letras como mucho"
+ach.puzle_costa.desc,Completa el dibujo de la Costa: dos niveles de puzle secretos.,Complete the Coast picture: two secret puzzle levels.,
+ach.puzle_jungla.name,Safari sin bajas,No Gummy Left Behind,"Logro (Secrets): su nombre, 30 letras como mucho"
+ach.puzle_jungla.desc,Completa el dibujo de la Jungla: dos niveles de puzle secretos.,Complete the Jungle picture: two secret puzzle levels.,
+ach.puzle_fortaleza.name,Empleado del mes,Employee of the Month,"Logro (Secrets): su nombre, 30 letras como mucho"
+ach.puzle_fortaleza.desc,Completa el dibujo de la Fortaleza: dos niveles de puzle secretos.,Complete the Fortress picture: two secret puzzle levels.,
+ach.puzle_nieve.name,Doble o nada,Double Trouble,"Logro (Secrets): su nombre, 30 letras como mucho"
+ach.puzle_nieve.desc,Completa el dibujo de las Montañas Heladas: dos niveles de puzle secretos.,Complete the Frozen Mountains picture: two secret puzzle levels.,
+ach.puzle_costa_helada.name,Atracción fatal,Fatal Attraction,"Logro (Secrets): su nombre, 30 letras como mucho"
+ach.puzle_costa_helada.desc,Completa el dibujo de la Costa Helada: dos niveles de puzle secretos.,Complete the Frozen Coast picture: two secret puzzle levels.,
+ach.puzle_cuevas.name,Ensayo general,Dress Rehearsal,"Logro (Secrets): su nombre, 30 letras como mucho"
+ach.puzle_cuevas.desc,Completa el dibujo de las Cuevas: dos niveles de puzle secretos.,Complete the Caves picture: two secret puzzle levels.,
+ach.puzle_estelar.name,Un pequeño paso para un Gummy,One Small Step for a Gummy,"Logro (Secrets): su nombre, 30 letras como mucho"
+ach.puzle_estelar.desc,Completa el dibujo de la Isla Estelar: dos niveles de puzle secretos.,Complete the Star Island picture: two secret puzzle levels.,
+ach.puzle_a_la_primera.name,A la primera,First Try,"Logro (Secrets): su nombre, 30 letras como mucho"
+ach.puzle_a_la_primera.desc,Termina un nivel de puzle sin reiniciar ninguna sala ni morir.,Finish a puzzle level without resetting a room or dying.,
+ach.coleccion.name,Museo del monstruo,Monster Museum,"Logro (Secrets): su nombre, 30 letras como mucho"
+ach.coleccion.desc,Completa las cuatro pestañas de la Colección en una partida.,Complete all four tabs of the Collection in one save.,
+ach.vuelo_easy.name,Despegue,Liftoff,"Logro (Flappy): su nombre, 30 letras como mucho"
+ach.vuelo_easy.desc,Termina la campaña de Flappy en Fácil o más.,Finish the Flappy campaign on Easy or harder.,
+ach.vuelo_normal.name,Altura de crucero,Cruising Altitude,"Logro (Flappy): su nombre, 30 letras como mucho"
+ach.vuelo_normal.desc,Termina la campaña de Flappy en Normal o más.,Finish the Flappy campaign on Normal or harder.,
+ach.vuelo_hard.name,Turbulencias,Turbulence,"Logro (Flappy): su nombre, 30 letras como mucho"
+ach.vuelo_hard.desc,Termina la campaña de Flappy en Difícil.,Finish the Flappy campaign on Hard.,
+ach.zona_valle.name,Vecinos agradecidos,Grateful Neighbors,"Logro (Flappy): su nombre, 30 letras como mucho"
+ach.zona_valle.desc,Termina el Valle de los Pilares y libera a todos sus enjaulados.,Finish the Valley of the Pillars and free everyone caged there.,
+ach.zona_pantano.name,Con el lodo al cuello,Up to My Neck in Mud,"Logro (Flappy): su nombre, 30 letras como mucho"
+ach.zona_pantano.desc,Termina el Pantano y libera a todos sus enjaulados.,Finish the Swamp and free everyone caged there.,
+ach.zona_desierto.name,No era un espejismo,Not a Mirage,"Logro (Flappy): su nombre, 30 letras como mucho"
+ach.zona_desierto.desc,Termina el Desierto y libera a todos sus enjaulados.,Finish the Desert and free everyone caged there.,
+ach.zona_taiga.name,Madera de héroe,Hero Wood,"Logro (Flappy): su nombre, 30 letras como mucho"
+ach.zona_taiga.desc,Termina la Taiga y libera a todos sus enjaulados.,Finish the Taiga and free everyone caged there.,
+ach.zona_tundra.name,Rescate en frío,Cold Case Closed,"Logro (Flappy): su nombre, 30 letras como mucho"
+ach.zona_tundra.desc,Termina la Tundra y libera a todos sus enjaulados.,Finish the Tundra and free everyone caged there.,
+ach.zona_oceano.name,Todos a bordo,All Aboard,"Logro (Flappy): su nombre, 30 letras como mucho"
+ach.zona_oceano.desc,Termina el Océano y libera a todos sus enjaulados.,Finish the Ocean and free everyone caged there.,
+ach.primera_jaula.name,Fuga de la cárcel,Jailbreak,"Logro (Flappy): su nombre, 30 letras como mucho"
+ach.primera_jaula.desc,Abre una jaula y termina la etapa.,Open a cage and finish the stage.,
+ach.vuelo_limpio.name,Vuelo limpio,Clean Flight,"Logro (Flappy): su nombre, 30 letras como mucho"
+ach.vuelo_limpio.desc,Termina una etapa sin que te golpeen ni una vez.,Finish a stage without getting hit once.,
+ach.todas_motas.name,Aspiradora mágica,Magic Vacuum,"Logro (Flappy): su nombre, 30 letras como mucho"
+ach.todas_motas.desc,Consigue todas las motas de magia de una etapa y termínala.,Collect every magic mote in a stage and finish it.,
+ach.zona_nota.name,Primera clase,First Class,"Logro (Flappy): su nombre, 30 letras como mucho"
+ach.zona_nota.desc,Termina una zona entera con una nota media de A o mejor.,Finish a whole zone with an average grade of A or better.,
+ach.carga_plena.name,A plena carga,Fully Loaded,"Logro (Flappy): su nombre, 30 letras como mucho"
+ach.carga_plena.desc,Lanza el ataque especial con 5 cargas.,Fire the special attack with 5 charges.,
+ach.raqueta.name,Devuélvase al remitente,Return to Sender,"Logro (Flappy): su nombre, 30 letras como mucho"
+ach.raqueta.desc,"Destruye una máquina con su propio disparo, usando la raqueta.","Destroy a machine with its own shot, using the racket.",
+ach.catalogo.name,Catálogo completo,The Full Catalog,"Logro (Flappy): su nombre, 30 letras como mucho"
+ach.catalogo.desc,Usa los 16 power-ups de Flappy.,Use all 16 Flappy power-ups.,
+ach.segundo_cliente.name,El segundo cliente,The Second Customer,"Logro (Flappy): su nombre, 30 letras como mucho"
+ach.segundo_cliente.desc,Compra algo en la tienda.,Buy something in the shop.,
+ach.solo_aqui.name,Solo aquí,Only Here,"Logro (Flappy): su nombre, 30 letras como mucho"
+ach.solo_aqui.desc,Compra el especial de cada una de las 6 tiendas.,Buy the special of each of the 6 shops.,
+ach.historia_mercader.name,Toda una vida,His Life Story,"Logro (Flappy): su nombre, 30 letras como mucho"
+ach.historia_mercader.desc,Escucha los 10 capítulos de la historia del mercader.,Hear all 10 chapters of the merchant's story.,
+ach.online_1.name,"Hola, mundo","Hello, World","Logro (Online): su nombre, 30 letras como mucho"
+ach.online_1.desc,Termina una ronda en línea con alguien más.,Finish an online round with someone else.,
+ach.gana_hunt.name,Temporada de caza,Hunting Season,"Logro (Online): su nombre, 30 letras como mucho"
+ach.gana_hunt.desc,Gana una ronda de Cazamonstruos.,Win a round of Monster Hunt.,
+ach.gana_race.name,Primero en la fila,First in Line,"Logro (Online): su nombre, 30 letras como mucho"
+ach.gana_race.desc,Llega primero en una Carrera Relámpago.,Come first in a Lightning Race.,
+ach.gana_koth.name,De aquí no me mueve nadie,I Live Here Now,"Logro (Online): su nombre, 30 letras como mucho"
+ach.gana_koth.desc,Gana una ronda de Rey de la Colina.,Win a round of King of the Hill.,
+ach.gana_flight.name,Impecable,Spotless,"Logro (Online): su nombre, 30 letras como mucho"
+ach.gana_flight.desc,Gana una ronda de Vuelo limpio.,Win a round of Clean Flight.,
+ach.gana_last.name,El último apaga la luz,"Last One Out, Lights Off","Logro (Online): su nombre, 30 letras como mucho"
+ach.gana_last.desc,Gana una ronda de El último en volar.,Win a round of Last One Flying.,
+ach.gana_crown.name,"Pesa, pero me queda bien","Heavy, but It Suits Me","Logro (Online): su nombre, 30 letras como mucho"
+ach.gana_crown.desc,Gana una ronda de La corona.,Win a round of The Crown.,
+ach.todos_modos.name,Todoterreno,All-Rounder,"Logro (Online): su nombre, 30 letras como mucho"
+ach.todos_modos.desc,Gana al menos una ronda en cada uno de los 6 modos en línea.,Win at least one round in each of the 6 online modes.,
+ach.coop_jefe.name,Trabajo en equipo,Teamwork,"Logro (Online): su nombre, 30 letras como mucho"
+ach.coop_jefe.desc,Vence a un jefe en línea con alguien más.,Beat a boss online with someone else.,
+ach.diario_1.name,Rutina diaria,Daily Routine,"Logro (Online): su nombre, 30 letras como mucho"
+ach.diario_1.desc,Termina un desafío del día.,Finish a daily challenge.,
+ach.diario_7.name,Semana completa,Full Week,"Logro (Online): su nombre, 30 letras como mucho"
+ach.diario_7.desc,Termina el desafío del día en 7 días distintos.,Finish the daily challenge on 7 different days.,
+ach.roba_corona.name,Mano larga,Sticky Fingers,"Logro (Online): su nombre, 30 letras como mucho"
+ach.roba_corona.desc,Roba la corona 10 veces.,Steal the crown 10 times.,
+ach.empujon.name,Fue sin querer,"Oops, Sorry","Logro (Online): su nombre, 30 letras como mucho"
+ach.empujon.desc,Empuja a otro jugador con un golpe contra el suelo.,Shove another player with a ground pound.,
+ach.pisotones_100.name,Control de plagas,Pest Control,"Logro (Combat): su nombre, 30 letras como mucho"
+ach.pisotones_100.desc,Pisa a 100 enemigos.,Stomp 100 enemies.,
+ach.vencidos_1000.name,Extinción masiva,Mass Extinction,"Logro (Combat): su nombre, 30 letras como mucho"
+ach.vencidos_1000.desc,"Vence a 1000 enemigos, de la forma que sea.","Defeat 1,000 enemies, any way you like.",
+ach.bomba.name,¡Kabum!,Kaboom!,"Logro (Combat): su nombre, 30 letras como mucho"
+ach.bomba.desc,Haz explotar a un enemigo.,Blow up an enemy.,
+ach.bomba_doble.name,Dos pájaros de un tiro,"Two Birds, One Bomb","Logro (Combat): su nombre, 30 letras como mucho"
+ach.bomba_doble.desc,Haz explotar a dos enemigos con una sola explosión.,Blow up two enemies with a single explosion.,
+ach.caja_trueno.name,Entrega exprés,Express Delivery,"Logro (Combat): su nombre, 30 letras como mucho"
+ach.caja_trueno.desc,Vence a un enemigo con un Bloque Trueno.,Defeat an enemy with a Thunder Crate.,
+ach.planta_come.name,Buen provecho,Bon Appétit,"Logro (Combat): su nombre, 30 letras como mucho"
+ach.planta_come.desc,Empuja o lanza a un enemigo a la boca de una Planta carnívora.,Push or throw an enemy into the mouth of a Carnivorous Plant.,
+ach.planta_bomba.name,Comida picante,Spicy Food,"Logro (Combat): su nombre, 30 letras como mucho"
+ach.planta_bomba.desc,Haz que una Planta carnívora se trague una bomba.,Make a Carnivorous Plant swallow a bomb.,
+ach.planta_escape.name,No soy un aperitivo,I'm Not a Snack,"Logro (Combat): su nombre, 30 letras como mucho"
+ach.planta_escape.desc,Sal con vida de una Planta carnívora.,Get out of a Carnivorous Plant alive.,
+ach.rodillo_strike.name,¡Strike!,Strike!,"Logro (Combat): su nombre, 30 letras como mucho"
+ach.rodillo_strike.desc,Derriba a dos enemigos con una sola patada a un Rodillo.,Knock down two enemies with one kick of a Roly-poly.,
+ach.escarabajo_lanzado.name,Escarabajo exprés,Beetle Mail,"Logro (Combat): su nombre, 30 letras como mucho"
+ach.escarabajo_lanzado.desc,Golpea a un enemigo con un Escarabajo lanzado.,Hit an enemy with a thrown Beetle.,
+ach.bola_nieve.name,En toda la cara,Right in the Face,"Logro (Combat): su nombre, 30 letras como mucho"
+ach.bola_nieve.desc,Golpea a un enemigo con una bola de nieve.,Hit an enemy with a snowball.,
+ach.racha.name,El suelo es lava,The Floor Is Lava,"Logro (Combat): su nombre, 30 letras como mucho"
+ach.racha.desc,Pisa a 4 enemigos sin tocar el suelo.,Stomp 4 enemies without touching the ground.,
+ach.a_la_lava.name,Baño caliente,Hot Tub,"Logro (Combat): su nombre, 30 letras como mucho"
+ach.a_la_lava.desc,Empuja o lanza a un enemigo a la lava.,Push or throw an enemy into lava.,
+ach.a_los_pinchos.name,Acupuntura,Acupuncture,"Logro (Combat): su nombre, 30 letras como mucho"
+ach.a_los_pinchos.desc,Empuja o lanza a un enemigo contra los pinchos.,Push or throw an enemy onto spikes.,
+ach.sin_suelo.name,Le movieron el piso,Rug Pull,"Logro (Combat): su nombre, 30 letras como mucho"
+ach.sin_suelo.desc,Rompe el bloque que pisa un enemigo.,Break the block an enemy is standing on.,
+ach.ladron.name,¡Al ladrón!,"Stop, Thief!","Logro (Combat): su nombre, 30 letras como mucho"
+ach.ladron.desc,"Atrapa al Crabby ladrón que se llevó la meta, sin morir en el camino.","Catch the Thief Crabby that took the goal, without dying on the way.",
+ach.traca.name,Traca final,Grand Finale,"Logro (Combat): su nombre, 30 letras como mucho"
+ach.traca.desc,Llega a la meta con 4 enemigos a la vista.,Reach the goal with 4 enemies in view.,
+ach.todos_gummies.name,Surtido de gomitas,Assorted Gummies,"Logro (Combat): su nombre, 30 letras como mucho"
+ach.todos_gummies.desc,Vence a los 7 tipos de Gummy.,Defeat all 7 kinds of Gummy.,
+ach.todos_crabbies.name,Mariscada,Seafood Platter,"Logro (Combat): su nombre, 30 letras como mucho"
+ach.todos_crabbies.desc,Vence a los 8 tipos de Crabby.,Defeat all 8 kinds of Crabby.,
+ach.causas.name,Curiosidad científica,For Science,"Logro (Jokes): su nombre, 30 letras como mucho"
+ach.causas.desc,Muere de 6 formas distintas.,Die in 6 different ways.,
+ach.muertes_100.name,Cliente frecuente,Frequent Dier,"Logro (Jokes): su nombre, 30 letras como mucho"
+ach.muertes_100.desc,Muere 100 veces.,Die 100 times.,
+ach.techo.name,Techo bajo,Low Ceiling,"Logro (Jokes): su nombre, 30 letras como mucho"
+ach.techo.desc,Sal disparado contra un techo.,Get catapulted into a ceiling.,
+ach.pinguino.name,Trineo con pico,Sled with a Beak,"Logro (Jokes): su nombre, 30 letras como mucho"
+ach.pinguino.desc,Móntate en un Pingüino hasta que te tire.,Ride a Penguin until it throws you off.,
+ach.aire.name,La última bocanada,Last Gasp,"Logro (Jokes): su nombre, 30 letras como mucho"
+ach.aire.desc,Vuelve a respirar cuando te queda menos de 1 segundo de aire.,Breathe again with less than 1 second of air left.,
+ach.sombrero.name,Quítate el sombrero,Hats Off,"Logro (Jokes): su nombre, 30 letras como mucho"
+ach.sombrero.desc,Págale a la boca de piedra con el casco que llevas puesto.,Pay the stone mouth with the helmet you are wearing.,
+ach.terco.name,A la undécima va la vencida,Eleventh Time's the Charm,"Logro (Jokes): su nombre, 30 letras como mucho"
+ach.terco.desc,Termina un nivel en el que ya habías muerto 10 veces.,Finish a level where you had already died 10 times.,
+ach.perdon_gummy.name,"Perdóname, Gummy","I'm Sorry, Gummy","Logro (Jokes): su nombre, 30 letras como mucho"
+ach.perdon_gummy.desc,Pierde al Gummy del camino 25 veces.,Lose the trail Gummy 25 times.,
+ach.creditos.name,Nadie lee esto,Nobody Reads These,"Logro (Jokes): su nombre, 30 letras como mucho"
+ach.creditos.desc,"Mira los créditos enteros, sin saltarlos.","Watch the credits all the way through, without skipping.",
+ach.claudio.name,"Hola, Claudio","Hi, Claudio","Logro (Jokes): su nombre, 30 letras como mucho"
+ach.claudio.desc,Hazle compañía a Claudio durante 5 segundos.,Keep Claudio company for 5 seconds.,
+ach.checkpoint.name,Buen punto de guardado,Good Save,"Logro (Jokes): su nombre, 30 letras como mucho"
+ach.checkpoint.desc,Muere menos de 3 segundos después de tocar un punto de control.,Die less than 3 seconds after touching a checkpoint.,
+ach.tan_cerca.name,Tan cerca…,So Close…,"Logro (Jokes): su nombre, 30 letras como mucho"
+ach.tan_cerca.desc,Muere a menos de 5 casillas de la meta.,Die less than 5 tiles from the goal.,
+ach.drama.name,Un poco de drama,Drama Queen,"Logro (Jokes): su nombre, 30 letras como mucho"
+ach.drama.desc,Termina un nivel con menos de 25 puntos de nota.,Finish a level with a rating below 25 points.,
+ach.fuego_amigo.name,Fuego amigo,Friendly Fire,"Logro (Jokes): su nombre, 30 letras como mucho"
+ach.fuego_amigo.desc,Muere con tu propia bomba.,Die to your own bomb.,
+ach.boing.name,"Boing, boing, boing","Boing, Boing, Boing","Logro (Jokes): su nombre, 30 letras como mucho"
+ach.boing.desc,Rebota 10 veces seguidas en trampolines.,Bounce on trampolines 10 times in a row.,
+ach.quieto.name,¿Hola? ¿Hay alguien?,Hello? Anyone There?,"Logro (Jokes): su nombre, 30 letras como mucho"
+ach.quieto.desc,Quédate quieto 2 minutos en un nivel.,Stand still for 2 minutes in a level.,
+ach.director_tecnico.name,Director técnico,Backseat Gamer,"Logro (Jokes): su nombre, 30 letras como mucho"
+ach.director_tecnico.desc,Mira al monstruo del menú hasta que llegue a la meta.,Watch the menu's monster until it reaches the goal.,
+ach.tostadora.name,Me ganó una tostadora,Beaten by a Toaster,"Logro (Jokes): su nombre, 30 letras como mucho"
+ach.tostadora.desc,Pierde un duelo contra el bot.,Lose a match against the bot.,
+ach.madrugada.name,Un nivel más y a dormir,"One More Level, Then Bed","Logro (Jokes): su nombre, 30 letras como mucho"
+ach.madrugada.desc,Termina un nivel entre las 2 y las 5 de la madrugada.,Finish a level between 2 and 5 in the morning.,
+ach.no_cuenta.name,Este no cuenta,This One Doesn't Count,"Logro (Jokes): su nombre, 30 letras como mucho"
+ach.no_cuenta.desc,Abre la pantalla de logros 10 veces.,Open the achievements screen 10 times.,
+ach.platino.name,¿Y ahora qué?,Now What?,"Logro (Jokes): su nombre, 30 letras como mucho"
+ach.platino.desc,Consigue todos los demás logros.,Unlock every other achievement.,

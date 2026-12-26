@@ -203,6 +203,7 @@ editor_open PLANE=1 LEVEL=tools/levelgen/arenas/fondo.json
 free_play META=tools/tests/online_menus/meta.json
 story_flow
 collection
+achievements
 story_film NOSHOTS=1
 difficulty_rules
 bot_nav

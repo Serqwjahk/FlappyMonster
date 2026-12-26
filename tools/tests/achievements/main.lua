@@ -1,0 +1,98 @@
+-- tools/tests/achievements — LOS LOGROS (src/achievements/, src/ui/AchievementBanner.lua, src/states/menu/AchievementsState.lua)
+-- con el juego real. Cada CASO es un archivo de cases/ que devuelve una función (corrutina) y recibe T:
+--   T.check(nombre, ok, texto)   una comprobación            T.wait(s) / T.frames(n)   deja correr el juego
+--   T.press(acción)              una pulsación (un fotograma) T.hold(acción, bool)      mantenerla
+--   T.shot(nombre)               captura <save>/achievements_<nombre>.png (y a ~/FlappyMonster_pruebas/logros/ si existe)
+--   T.resize(w, h)  T.top()  T.reset() (sin logros guardados)  T.untilTrue(f, s)
+--   tools/tests/run.sh achievements [CASE=catalogo,almacen]
+io.stdout:setvbuf('no')
+love.filesystem.setSymlinksEnabled(true)
+love.filesystem.load('game_main.lua')()
+local gameLoad, gameUpdate, gameDraw = love.load, love.update, love.draw
+
+local CASES = { 'catalogo', 'almacen', 'roto' }
+local press, held, realInput = {}, {}, nil
+local fails, shotQ, co, current, waitT = 0, {}, nil, nil, 0
+local PREV = os.getenv('HOME') .. '/FlappyMonster_pruebas/logros/'
+local only
+if os.getenv('CASE') then only = {}; for c in os.getenv('CASE'):gmatch('[%w_]+') do only[c] = true end end
+
+local T = {}
+function T.check(name, ok, msg)
+    print(('%-13s %s  %s'):format(name, ok and 'OK   ' or 'FALLA', msg or ''))
+    if not ok then fails = fails + 1 end
+    return ok
+end
+function T.wait(s) waitT = s; coroutine.yield() end
+function T.frames(n) for _ = 1, n or 1 do waitT = 0; coroutine.yield() end end
+function T.untilTrue(f, s)
+    local t0 = love.timer.getTime()
+    while not f() do if love.timer.getTime() - t0 > (s or 5) then return false end; T.frames(1) end
+    return true
+end
+function T.press(a) press[a] = true; T.frames(2) end
+function T.hold(a, on) held[a] = on or nil end
+function T.shot(name) shotQ[#shotQ + 1] = name; T.frames(3) end
+function T.resize(w, h) love.window.setMode(w, h, { resizable = true }); love.resize(w, h); T.frames(3) end
+function T.top() return gStateMachine:_top() end
+function T.device(d) realInput.lastDevice = d end
+T.input = function() return realInput end
+T.FILE = 'achievements.dat'
+function T.reset()
+    for _, s in ipairs({ '', '.bak', '.damaged' }) do love.filesystem.remove(T.FILE .. s) end
+    require('src/achievements/Achievements').load()
+end
+
+function love.load(a)
+    gameLoad(a)
+    love.audio.setVolume(0)
+    realInput = Input
+    T.gameUpdate = gameUpdate
+end
+
+local function nextCase()
+    while #CASES > 0 do
+        local c = table.remove(CASES, 1)
+        if not only or only[c] then
+            current = c
+            print('— ' .. c)
+            local ok, f = pcall(require, 'cases/' .. c)
+            if ok then co = coroutine.create(function() f(T) end); return end
+            T.check(c, false, tostring(f):match('^[^\n]*'))
+        end
+    end
+    print(fails == 0 and 'RESULTADO: OK' or ('RESULTADO: %d FALLOS'):format(fails))
+    love.event.quit(fails == 0 and 0 or 1)
+    co = false
+end
+
+function love.update(dt)
+    dt = 1 / 60
+    -- (la entrada de la prueba, encima de la real: solo lo que el caso pulsa)
+    local now = press; press = {}
+    Input = setmetatable({
+        pressed = function(a) return now[a] or false end,
+        down = function(a) return now[a] or held[a] or false end,
+        update = function() end,
+    }, { __index = realInput, __newindex = realInput })
+    gameUpdate(dt)
+    Input = realInput
+    if co == false then return end
+    waitT = waitT - dt
+    if waitT > 0 then return end
+    if not co or coroutine.status(co) == 'dead' then nextCase(); return end
+    local ok, err = coroutine.resume(co)
+    if not ok then T.check(current, false, tostring(err)); print(debug.traceback(co)) end
+end
+
+function love.draw()
+    gameDraw()
+    if #shotQ > 0 then
+        local name = table.remove(shotQ, 1)
+        love.graphics.captureScreenshot(function(img)
+            local data = img:encode('png', ('achievements_%s.png'):format(name))
+            local f = io.open(PREV .. ('juego_%s.png'):format(name), 'wb')
+            if f then f:write(data:getString()); f:close() end
+        end)
+    end
+end
