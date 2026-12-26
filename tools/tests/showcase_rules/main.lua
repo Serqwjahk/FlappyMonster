@@ -121,7 +121,7 @@ function love.load(a)
     --        ARRIBA y la cámara llega a cada uno de sus puntos; captura showcase_<nivel>.png en el primero ───────────
     for _, c in ipairs({ { 'arrecife_globo', 102, 10 }, { 'playa_rebotes', 126, 17 }, { 'cumbres_escarcha', 132, 11 },
                          { 'bosque_interruptores', 115, 21 }, { 'playa_rebotes', 85, 14, '_cabana' }, { 'rio_revuelto', 143, 13 },
-                         { 'el_teleferico', 70, 7 } }) do   -- (los tres últimos: salidas secretas)
+                         { 'el_teleferico', 70, 7 }, { 'tempanos_a_la_deriva', 43, 15 } }) do   -- (los cuatro últimos: salidas secretas)
         local st = scene(c[1])
         place(st, c[2], c[3])
         local sign

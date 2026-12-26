@@ -6,7 +6,9 @@
 #                                                    camino, lado a lado en una cinta; la Pradera: los dos, a la sombra de un
 #                                                    roble; la Costa: en la orilla, bajo una palmera; la Jungla: ante un arco en
 #                                                    ruinas, al atardecer; las Montañas: en una cumbre, los dos GEMELOS y el
-#                                                    Gummy, atados a la misma cuerda: cada pieza enseña a uno o dos)
+#                                                    Gummy, atados a la misma cuerda; la Costa Helada: en el muelle, al
+#                                                    atardecer, el IMÁN de la grúa se lleva al Aplastador con el Gummy dormido
+#                                                    encima: cada pieza enseña a uno o dos)
 #   assets/images/story/puzzles/piece_1.png, piece_2.png   la FORMA de cada pieza, en blanco sobre el lienzo del dibujo
 #                                                    (el juego recorta el dibujo con ella y la tiñe de oscuro si falta);
 #                                                    las comparten todas las islas
@@ -160,6 +162,41 @@ def mountains():
     return im
 
 
+def frozen_coast():
+    im = Image.new('RGBA', (W, H), rgb('#4a3e78'))
+    d = ImageDraw.Draw(im)
+    # el atardecer, el mar y dos icebergs, a facetas
+    d.rectangle((0, 12, W, 21), fill=rgb('#7c5490')); d.rectangle((0, 22, W, 30), fill=rgb('#c0688c')); d.rectangle((0, 27, W, 32), fill=rgb('#f09c84'))
+    d.rectangle((0, 33, W, 47), fill=rgb('#3a6494')); d.rectangle((0, 33, W, 33), fill=rgb('#7ca8c8'))
+    for pts, lit, shade in (([(36, 33), (39, 27), (43, 29), (46, 33)], '#f4dce4', '#a898c4'), ([(53, 33), (56, 23), (60, 20), (63, 24), (63, 33)], '#ffe8e4', '#b09cc8')):
+        d.polygon(pts, fill=rgb(shade)); d.polygon([pts[0], pts[1], pts[2], (pts[2][0] - 1, 33)], fill=rgb(lit))
+    for x, y, n in ((30, 37, 6), (48, 36, 9), (40, 41, 7), (55, 43, 6), (27, 45, 5)): d.line((x, y, x + n, y), fill=rgb('#5c8cb8'))
+    d.rectangle((44, 45, 52, 46), fill=rgb('#e4f0fc')); d.line((44, 46, 52, 46), fill=rgb('#a8c4e4'))
+    # el muelle, con su nieve
+    d.rectangle((0, 40, 21, 47), fill=rgb('#4c3440')); d.rectangle((0, 40, 21, 41), fill=rgb('#f4faff')); d.line((0, 42, 21, 42), fill=rgb('#b4c8e4'))
+    for x in (4, 11, 18): d.line((x, 43, x, 47), fill=rgb('#2c1c2c'))
+    # la grúa: el mástil y el brazo, en celosía; el cable
+    ink, iron, lite = rgb('#241c34'), rgb('#5c5878'), rgb('#9c98b8')
+    for x0, y0, x1, y1 in ((5, 2, 11, 39), (2, 2, 33, 7)): d.rectangle((x0, y0, x1, y1), fill=ink)
+    d.rectangle((6, 8, 10, 39), fill=rgb('#6c4c80')); d.rectangle((3, 3, 32, 6), fill=rgb('#5c447c'))
+    d.line((6, 3, 6, 39), fill=lite); d.line((10, 3, 10, 39), fill=iron); d.line((3, 3, 32, 3), fill=lite); d.line((3, 6, 32, 6), fill=iron)
+    for y in range(9, 38, 6): d.line((7, y, 9, y + 2), fill=iron); d.line((9, y + 3, 7, y + 5), fill=iron)
+    for x in range(13, 31, 6): d.line((x, 5, x + 1, 4), fill=iron); d.line((x + 3, 4, x + 4, 5), fill=iron)
+    d.rectangle((1, 3, 4, 12), fill=ink); d.rectangle((2, 4, 3, 11), fill=iron)
+    d.line((30, 8, 30, 19), fill=ink); d.line((31, 8, 31, 19), fill=lite)
+    # el imán, el Aplastador que se lleva y el Gummy, dormido encima (los ojos, cerrados)
+    im.alpha_composite(cell('magnet/magnet-Sheet.png', 2), (23, 20)); im.alpha_composite(cell('crusher/crusher-Sheet.png', 0), (39, 20))
+    g = cell('trailgummy/trailgummy-Sheet.png', 1); px = g.load(); face = px[8, 7]
+    for x in (4, 5, 6, 7, 8, 9, 10):
+        for y in (5, 6, 7):
+            if px[x, y][3] and sum(px[x, y][:3]) < 200: px[x, y] = face
+    for x in (4, 5, 8, 9): px[x, 7] = rgb('#241c34')
+    im.alpha_composite(g, (39, 4))
+    for x, y, n in ((56, 8, 2), (59, 3, 3)):                                      # (zz)
+        d.line((x, y, x + n, y), fill=rgb('#f4faff')); d.line((x + n, y, x, y + n), fill=rgb('#f4faff')); d.line((x, y + n, x + n, y + n), fill=rgb('#f4faff'))
+    return im
+
+
 def shapes():
     out = []
     kx, ky, kr = KNOB
@@ -213,9 +250,12 @@ VIOLET = palette(({'a': rgb('#dcc8ff'), 'A': rgb('#a078e4'), 'd': rgb('#6444a4')
 MOSS = palette(({'a': rgb('#e4ec94'), 'A': rgb('#a8b844'), 'd': rgb('#6c7c28')}, rgb('#363e12')))
 FROST = palette(({'a': rgb('#ffffff'), 'A': rgb('#c4dcf4'), 'd': rgb('#7c9cc8')}, rgb('#2c3c64')))
 WOOL = palette(({'a': rgb('#ffa49c'), 'A': rgb('#d8444c'), 'd': rgb('#8c2038')}, rgb('#44101f')))
+STEEL = palette(({'a': rgb('#d4d8ec'), 'A': rgb('#8c90b4'), 'd': rgb('#565a80')}, rgb('#24263e')))
+DUSK = palette(({'a': rgb('#ffd0c0'), 'A': rgb('#f08c84'), 'd': rgb('#a8486c')}, rgb('#4a1c40')))
 
 PICS = {'pradera': (meadow, BLUE, ROSE), 'costa': (coast, ORANGE, TEAL), 'jungla': (jungle, VIOLET, MOSS),
-        'fortaleza': (fortress, GOLD, GREEN), 'nieve': (mountains, FROST, WOOL)}       # isla → su dibujo y el color de sus dos piezas
+        'fortaleza': (fortress, GOLD, GREEN), 'nieve': (mountains, FROST, WOOL),
+        'costa_helada': (frozen_coast, STEEL, DUSK)}       # isla → su dibujo y el color de sus dos piezas
 
 
 def main():

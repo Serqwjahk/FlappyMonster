@@ -51,9 +51,9 @@ and this one share goes to `puzles_lib.Drawn`.
 
 ### Task 4: the hollow iceberg, the story, the map and the prize
 
-- [ ] Failing tests: `iceberg_hueco` (from the floe, from the top, from the water, out again), `vida_tempanos` (lives keep their place), `showcase_rules` for the sign, `story_flow` `secreto_puzle_6`,
+- [x] Failing tests: `iceberg_hueco` (from the floe, from the top, from the water, out again), `vida_tempanos` (lives keep their place), `showcase_rules` for the sign, `story_flow` `secreto_puzle_6`,
       `collection` with the new cards; `level_solve` and the race bots of 6-2.
-- [ ] Cells, sign `tut.gustguard`, `secrets` of `costa_helada`, islet (map diff only there), picture in `make_puzzles.py`, texts → OK; captures; commit.
+- [x] Cells, sign `tut.gustguard`, `secrets` of `costa_helada`, islet (map diff only there), picture in `make_puzzles.py`, texts → OK; captures; commit.
 
 ### Task 5: docs and release
 

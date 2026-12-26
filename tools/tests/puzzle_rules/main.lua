@@ -22,7 +22,8 @@
 --   safari_1..4, directo_safari, alreves_safari (la 3, empezando por el final), seguido_safari, lento_jungla
 --   los IMANES (Costa Helada): iman_llama, iman_sujeta, iman_sigue, iman_tope, iman_monta, iman_linea, iman_dos, iman_lanza, iman_reinicia, iman_tarde, iman_estorbo (al azar; SEED=n)
 --   astillero_1..5, sin_tope_astillero (las salas 3 y 5, sin hacer de tope), tiovivo_astillero (la 4, a turnos), foso_astillero (la 5: ni con el salto más largo);
---   polizon_1..5, directo_polizon, momento_polizon (la palanca a destiempo), palancas_polizon (la 2, a turnos); seguido_*, lento_* (20 FPS) y rapido_* (144 FPS) de los dos
+--   polizon_1..5, directo_polizon, momento_polizon (la palanca a destiempo), palancas_polizon (la 2, a turnos); seguido_*, lento_* (20 FPS) y rapido_* (144 FPS) de los dos;
+--   iceberg_hueco, vida_tempanos (la salida secreta de 6-2)
 --   los GEMELOS (Montañas): gemelo_mueve, gemelo_solo, gemelo_espera, gemelo_viudo, gemelo_encima, gemelo_lanza, gemelo_reinicia;
 --   glaciar_1..5, directo_glaciar, seguido_glaciar, lento_glaciar, unica_glaciar (sin cambiar la distancia no se abre), grieta_glaciar, atajo_glaciar;
 --   expedicion_1..5, directo_expedicion, prisa_expedicion (la 4, sin las flechas), seguido_expedicion, lento_expedicion; cabina_vieja, vida_teleferico (la salida secreta de 5-2)
@@ -3713,6 +3714,55 @@ case('vida_teleferico', function()
     local n; for i, e in ipairs(lv.entities) do if e.type == 'extralife' then n = i end end
     local k = #lv.entities
     check('vida_teleferico', n == 10 and lv.entities[n].col == 71 and lv.entities[n].row == 17 and lv.entities[k - 1].type == 'cablecar' and lv.entities[k].type == 'hint', ('la vida extra sigue siendo la %s'):format(tostring(n)))
+end)
+
+-- EL ICEBERG HUECO (6-2): la boca que guarda el Soplón del segundo témpano. Se entra hacia la izquierda, saltando desde el témpano (o dejándose caer pegado al
+-- hielo, o nadando); dentro, la salida secreta; y de vuelta, nadando
+case('iceberg_hueco', function()
+    local function touched(level, pa) local q = pa:getOuterBounds(); return level:triggerInBox(q.x, q.y, q.w, q.h, 'secret_exit') end
+    for _, dt in ipairs(FPS) do slow = dt
+        -- (desde el témpano, que es el camino, casi siempre; de las otras dos maneras basta con que se pueda)
+        for _, way in ipairs({ { 'desde el témpano', 9 }, { 'dejándose caer desde lo alto', 2 }, { 'desde el agua, nadando', 1 } }) do local how, least = way[1], way[2]
+            local good, n, hurt, why = 0, 0, 0, ''
+            for i = 0, 9 do
+                local level, es = testLevel('tempanos_a_la_deriva'); local pa
+                if how:find('caer') then
+                    pa = player(level, cx(49), 11 * T); step(level, es, 0.2 + i * 0.13); stub.state.right, stub.state.run = true, i % 2 == 0
+                    step(level, es, 1.5, function() return not pa.onGround end); step(level, es, 0.03 * i)
+                elseif how:find('témpano') then
+                    pa = player(level, cx(52) + i * 6, 15 * T); step(level, es, 0.6 + 0.35 * i)
+                else pa = player(level, cx(51) + (i % 5) * 8, 18 * T) end
+                clearInput(); stub.state.left = true
+                local t = 0
+                local ok = step(level, es, 12, function() t = t + dt
+                    -- (salta cuando pisa algo fuera de la cueva; el segundo, arriba)
+                    if how:find('témpano') and pa.x > 50.2 * T then
+                        local want = pa.onGround or (pa.vy > -60 and pa.vy < 60 and t > 0.1)
+                        stub.state.jump_pressed = want and not stub.state.jump_pressed or false; stub.state.jump = true
+                    elseif how:find('agua') then local k = t % (0.3 + 0.05 * (i % 5)); stub.state.jump_pressed = k < dt; stub.state.jump = k < 0.25
+                    else stub.state.jump, stub.state.jump_pressed = false, false end
+                    return touched(level, pa) or pa.dying end)
+                clearInput(); n = n + 1
+                if ok and touched(level, pa) and not pa.dying then good = good + 1 else why = (' %d: %.1f,%.1f hp %d'):format(i, pa.x / T + 1, pa.y / T + 1, pa.hp) end
+                if pa.hp < 3 then hurt = hurt + 1 end
+            end
+            check('iceberg_hueco', good >= least, ('a %d FPS, %s: %d de %d (con daño %d)%s'):format(1 / dt + 0.5, how, good, n, hurt, why))
+        end
+        -- salir: de la boca a la otra orilla, con el témpano ya lejos, nadando
+        local level, es = testLevel('tempanos_a_la_deriva'); local pa = player(level, cx(48), 16 * T); step(level, es, 0.3)
+        for _, e in ipairs(es) do if e.def.name == 'iceberg' and e.col == 52 then e.x = cx(58) end end
+        stub.state.right, stub.state.run = true, true; local k, best = 0, 0
+        step(level, es, 14, function() k = k + 1; stub.state.jump_pressed = k % 14 == 0; stub.state.jump = k % 14 < 7; best = math.max(best, pa.x / T + 1); return pa.x > 60 * T and pa.onGround or pa.dying end); clearInput()
+        check('iceberg_hueco', pa.x > 60 * T and not pa.dying, ('a %d FPS, salir nadando sin témpano: columna %.1f, hp %d, %s'):format(1 / dt + 0.5, best, pa.hp, tostring(pa.dying)))
+        if dt < 0.02 then local l2, e2 = testLevel('tempanos_a_la_deriva'); player(l2, cx(48), 16 * T); step(l2, e2, 0.4); shot(l2, e2, 'iceberg_hueco.png', 36, 30) end
+    end slow = nil
+end)
+-- (lo de siempre sigue en su sitio: la partida recuerda las vidas por su posición en la lista, y lo nuevo va al final)
+case('vida_tempanos', function()
+    local lv = json.decode(love.filesystem.read('assets/levels/tempanos_a_la_deriva.json'))
+    local where = {}; for i, e in ipairs(lv.entities) do if e.type == 'extralife' then where[#where + 1] = ('%d:%d,%d'):format(i, e.col, e.row) end end
+    local k = #lv.entities
+    check('vida_tempanos', table.concat(where, ' ') == '12:78,16' and lv.entities[k].type == 'hint' and lv.entities[k].props.text == 'tut.gustguard', 'las vidas extra: ' .. table.concat(where, ' '))
 end)
 
 -- ── Los dos niveles de la Costa Helada: LOS IMANES EN SALAS (docs/design/puzzle-rooms-frozen-coast.md) ──────────────────────────────────────────

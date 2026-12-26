@@ -381,8 +381,10 @@ function StoryCollectionState:_drawPicture(i, r, oy, a)
     MenuKit.text(FONT_MED, TextUtil.fit(FONT_MED, have > 0 and L('story.collect.puzzle.' .. c.picture) or L('story.collect.unknown'), tw), tx, ty, tw, 'left',
                  have > 0 and { 1, 0.9, 0.45 } or { 0.7, 0.72, 0.85 }, a)
     ty = ty + FONT_MED:getHeight() + 10
-    MenuKit.text(FONT_SMALL, L('story.world.' .. c.picture) .. '  ·  ' .. L('story.collect.pieces', { n = have, total = #c.pieces }), tx, ty, tw, 'left',
-                 { 0.6, 0.8, 1 }, a)
+    local where = L('story.world.' .. c.picture) .. '  ·  '
+    local line = where .. L('story.collect.pieces', { n = have, total = #c.pieces })
+    if FONT_SMALL:getWidth(line) > tw then line = where .. have .. '/' .. #c.pieces end                 -- (en una línea: Las Montañas Heladas no caben con "piezas")
+    MenuKit.text(FONT_SMALL, line, tx, ty, tw, 'left', { 0.6, 0.8, 1 }, a)
     ty = ty + FONT_SMALL:getHeight() + 12
     if owned then wrapped(FONT_SMALL, L('story.collect.puzzle.' .. c.picture .. '.desc'), tx, ty, tw, 4, { 0.65, 1, 0.65 }, a)
     else

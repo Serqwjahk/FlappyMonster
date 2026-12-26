@@ -63,6 +63,14 @@
     { "id": "pieza_nieve_2", "icon": "assets/images/story/collectibles/pieza_nieve_2.png",
       "source": { "level": "expedicion_gummy", "from": "glaciar_gemelos" },
       "puzzle": { "world": "nieve", "index": 2 },
-      "keys": "story.collect.pieza_nieve_2", "kind": "puzzle" }
+      "keys": "story.collect.pieza_nieve_2", "kind": "puzzle" },
+    { "id": "pieza_costa_helada_1", "icon": "assets/images/story/collectibles/pieza_costa_helada_1.png",
+      "source": { "level": "astillero_helado", "from": "tempanos_a_la_deriva" },
+      "puzzle": { "world": "costa_helada", "index": 1 },
+      "keys": "story.collect.pieza_costa_helada_1", "kind": "puzzle" },
+    { "id": "pieza_costa_helada_2", "icon": "assets/images/story/collectibles/pieza_costa_helada_2.png",
+      "source": { "level": "gummy_polizon", "from": "astillero_helado" },
+      "puzzle": { "world": "costa_helada", "index": 2 },
+      "keys": "story.collect.pieza_costa_helada_2", "kind": "puzzle" }
   ]
 }

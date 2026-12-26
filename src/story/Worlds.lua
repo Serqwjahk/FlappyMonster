@@ -65,7 +65,10 @@ Worlds.LIST = {
                   { level = 'expedicion_gummy', from = 'glaciar_gemelos', after = { 'glaciar_gemelos' } } } },
     -- 6 La Costa Helada: la fábrica que congela el mar, los témpanos, la bahía de las mareas y bajo el hielo hasta el
     -- glaciar del Mega Crabby helado
-    { id = 'costa_helada', levels = { 'fabrica_criogenica', 'tempanos_a_la_deriva', 'bahia_de_las_mareas', 'bajo_el_hielo' }, boss = 'glaciar_cangrejo', bonus = 'lago_de_cristal' },
+    { id = 'costa_helada', levels = { 'fabrica_criogenica', 'tempanos_a_la_deriva', 'bahia_de_las_mareas', 'bajo_el_hielo' }, boss = 'glaciar_cangrejo', bonus = 'lago_de_cristal',
+      -- (los dos de PUZLE: por el iceberg hueco de Témpanos a la Deriva; el segundo, al terminar el primero)
+      secrets = { { level = 'astillero_helado', from = 'tempanos_a_la_deriva', exit = true },
+                  { level = 'gummy_polizon', from = 'astillero_helado', after = { 'astillero_helado' } } } },
     -- 7 Las Cuevas: cristal, los dos laberintos de agua y el templo a oscuras justo antes del jefe a oscuras
     { id = 'cuevas',    levels = { 'cavernas_cristal', 'nivel01', 'laberinto_submarino', 'templo_del_eco' },             boss = 'gruta_del_farol', bonus = 'cripta_del_silencio',   -- (Saltarín Gigante)
       secrets = { { level = 'gruta_lugubre', from = 'templo_del_eco', exit = true } } },       -- (el Mega Crabby lúgubre: por la salida secreta del templo)
