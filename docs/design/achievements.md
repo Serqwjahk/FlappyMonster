@@ -410,8 +410,9 @@ Roly-poly (`rodillo_strike`), 4 enemies at the goal (`traca`), 10 bounces (`boin
 (`sin_rival`), a dark level without the flashlight (`a_ciegas`), 95 % in the duel (`duelo_ritmo`), and the grades: an S
 in 10 levels (`diez_s`), an average of 85 in a whole island or zone (`isla_nota`, `zona_nota`).
 
-**Checked (2026-12-26, harness `achievements`, case `posible`):** `sin_rival` and `a_ciegas` can be done as written. The
-user's own saves already have `isla_nota` and `zona_nota`. `diez_s` is not proven (their best slot has 2 S). The others
+**Checked (2026-12-26, harness `achievements`, case `posible`):** `sin_rival` and `a_ciegas` can be done as written. One
+of the user's own slots already has `isla_nota`. Not proven: `diez_s` (their best slot has 2 S) and `zona_nota` (82 is
+their best zone under today's Flappy rules). The others
 belong to release 2.
 
 "An S in every level" and an S for a whole island were left out: nothing shows they can be done.

@@ -38,7 +38,8 @@ every read and write through two functions each.
 ## Story slots
 
 - `fails[level]` (story and Flappy slots, 0.6.79; missing = 0): deaths in visits that did not finish that level, for the
-  achievement `terco`. Cleared when the level is finished. It is something LOST, so it is saved at once.
+  achievement `terco`. Cleared when the level is finished. It is something LOST, so it is saved without finishing: on
+  leaving the level (an app killed in the middle of one loses that visit's).
 
 - `src/story/Save.lua`: 3 slots `story1..3.sav` + global `story.sav` (unlocks) in the save dir — Lua tables loaded
   without an environment; never a `.lua` name. `src/story/Run.lua`: the open slot; `state(w, k)` = done / open /

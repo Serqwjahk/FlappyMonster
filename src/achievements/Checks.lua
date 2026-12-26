@@ -110,8 +110,10 @@ function F.clean(ctx, kind)
     return (r.allHits or r.hits or 0) == 0 and (r.allDeaths or r.deaths or 0) == 0
 end
 function F.all(ctx, what)
-    local total = ctx.result[what .. 'Total'] or 0
-    return not ctx.bonus and total > 0 and (ctx.result[what] or 0) >= total
+    -- (las estrellas, las de los dos tramos: AdventureState `carried`)
+    local r, stars = ctx.result, what == 'stars'
+    local total = stars and r.allStarsTotal or r[what .. 'Total'] or 0
+    return not ctx.bonus and total > 0 and (stars and r.allStars or r[what] or 0) >= total
 end
 function F.thread(ctx) return not ctx.bonus and ctx.result.lives == 1 and ctx.result.hp == 1 end
 function F.blind(ctx) return not ctx.bonus and ctx.result.dark == true and not ctx.result.lit end

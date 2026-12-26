@@ -120,8 +120,8 @@ function AdventureState:enter(args)
     self.startLives = args.lives
     self.onLeave, self.onGameOver, self.gameOverNote = args.onLeave, args.onGameOver, args.gameOverNote
     self.onFail = args.onFail
-    -- (`carried` = { hits, deaths }: los del tramo anterior, si este nivel es la continuación de otro — `nextLevel` —)
-    self.carried = args.carried or { hits = 0, deaths = 0 }
+    -- (`carried` = { hits, deaths, stars, starsTotal }: los del tramo anterior, si este nivel es la continuación de otro — `nextLevel` —)
+    self.carried = args.carried or { hits = 0, deaths = 0, stars = 0, starsTotal = 0 }
     self.lit, self.resets = false, 0                -- (¿ha encendido la linterna? · salas reiniciadas: los logros)
     -- POWER-UPS (docs/design/powerups.md): `args.powerups` = el inventario de la partida { items(), spend(id) } (la
     -- campaña Flappy: FlappyMapState); con él, la RUEDA RÁPIDA (WheelState) y los atajos 1–6
@@ -712,6 +712,7 @@ function AdventureState:result()
              deaths = st.deaths, hits = st.hits, secretExit = self.secretExit or nil,
              -- (para los logros: src/achievements/Checks.lua; `all…`: con los del tramo anterior, que NO cuentan en la nota)
              allDeaths = st.deaths + self.carried.deaths, allHits = st.hits + self.carried.hits, hp = self.player.hp,
+             allStars = st.stars + self.carried.stars, allStarsTotal = st.starsTotal + self.carried.starsTotal,
              dark = self.level.dark == true, lit = self.lit, resets = self.resets, motes = st.motes, motesTotal = st.motesTotal,
              boss = #(self.level.bossZones or {}) > 0, rooms = #(self.level.rooms or {}) > 0 }
 end
@@ -910,7 +911,8 @@ function AdventureState:update(dt)
                 a.level, a.difficulty = 'assets/levels/' .. nx .. '.json', self.level.difficulty or a.difficulty
                 if a.lives ~= nil then a.lives = self.player.lives end
                 a.ghost = nil
-                a.carried = { hits = self.stats.hits + self.carried.hits, deaths = self.stats.deaths + self.carried.deaths }
+                a.carried = {}
+                for k, v in pairs(self.carried) do a.carried[k] = v + self.stats[k] end
                 self:_fail()                              -- (sus muertes ya no vuelven a salir: este tramo no cierra el nivel)
                 gStateMachine:change('adventure', a)
                 return

@@ -76,5 +76,25 @@ return function(T)
     Save.write(1, d)
     local ok, n5 = pcall(Credit.run)
     T.check('datos_raros', ok and A.has('jefe_megagummy') and A.has('salida_1'), ok and ('%d: %s'):format(n5, got()) or tostring(n5))
+    -- con esos mismos datos, terminar un nivel no da un error en vez de los resultados, y lo demás se da
+    T.reset()
+    local ok2, err = pcall(A.finished, { campaign = 'story', data = d, level = 'valle_soleado', summary = {},
+        result = { hits = 0, deaths = 0, lives = 3, hp = 3, stars = 0, starsTotal = 0 } })
+    T.check('datos_raros_fin', ok2 and A.has('jefe_megagummy') and A.has('sin_rasguno'), ok2 and got() or tostring(err))
+
+    -- un solo guardado, sean los que sean (en la tarjeta de una Switch cada escritura se nota)
+    clean()
+    d = Save.new('normal')
+    for _, id in ipairs({ 'valle_soleado', 'reino_gummy', 'cala_resaca' }) do d.done[id] = true end
+    d.found = { corral_aplastador = true }
+    Save.write(1, d)
+    local SaveFile = require 'src/core/SaveFile'
+    local write, writes = SaveFile.write, 0
+    SaveFile.write = function(name, ...) if name == A.FILE then writes = writes + 1 end; return write(name, ...) end
+    local n6 = Credit.run()
+    SaveFile.write = write
+    local before = got()
+    A.load()
+    T.check('un_guardado', n6 >= 2 and writes == 1 and got() == before, ('%d logros, %d escrituras; al volver a abrir: %s'):format(n6, writes, got()))
     clean()
 end

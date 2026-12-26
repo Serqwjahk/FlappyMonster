@@ -90,6 +90,23 @@ return function(T)
     T.check('dos_tramos', sec and h == 0 and ah == 1 and g1 == 'jefe_mirror_hero' and got() == 'jefe_mirror_hero jefe_intocable',
         ('golpes del segundo %s, en total %s; con un golpe antes: %s; sin ninguno: %s'):format(tostring(h), tostring(ah), g1, got()))
 
+    -- las estrellas de los dos tramos: todas las del primero (el segundo no tiene) dan el logro; con una menos, no. La nota no cambia
+    local function stars(missing)
+        T.reset()
+        local s1 = map(mw, mk)
+        local total = s1.stats.starsTotal
+        s1.stats.stars, s1.stats.hits = total - missing, 1
+        s1:win('finish'); T.untilTrue(function() return T.top() ~= s1 end, 20)
+        local s2 = T.level()
+        local r = s2:result()
+        win(s2)
+        return A.has('todas_estrellas'), total, r.stars, r.starsTotal
+    end
+    local all, total, rs, rt = stars(0)
+    local less = stars(1)
+    T.check('dos_tramos_estrellas', total > 0 and all and not less and rs == 0 and rt == 0,
+        ('%d en el primero: con todas %s, con una menos %s; para la nota siguen siendo %d de %d'):format(total, tostring(all), tostring(less), rs, rt))
+
     -- ── Flappy ──
     clean()
     local f = FlappyRun.open(1, 'normal')

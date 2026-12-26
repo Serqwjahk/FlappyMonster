@@ -34,7 +34,7 @@ Google Play (4) are in the [plan](../design/achievements-plan.md).
 1. A level is FINISHED (golden rule 7). The map that launched it calls `Achievements.finished(ctx)` after saving the
    result: `StoryMapState`, `FlappyMapState`, and the tutorial's way out.
 2. `Checks.met(row, ctx)` for every progress row not earned yet. `Checks.SAVE` conditions only need the slot (an island
-   finished, ten S grades); `Checks.FINISH` ones look at the level just finished (`AdventureState:result()`: hits and deaths of
+   finished, ten S grades); `Checks.FINISH` ones look at the level just finished (`AdventureState:result()`: hits, deaths and stars of
    both halves, `dark`, `lit`, `resets`, `motes`, `hp`…). None of those fields changes the grade.
 3. `Achievements.unlock(id)` saves at once and calls `onUnlock`, which `game.lua` points at the banner.
 
@@ -80,7 +80,8 @@ The online ones (release 3) will need a message to the player who caused them.
 |---|---|
 | `sin_rival` (twice the rival's points) | case `posible`: `la_cima` on Normal, the player driven by the bot; 29-9 to 67-11 |
 | `a_ciegas` (a dark level, no flashlight) | case `posible`: `templo_del_eco` whole, echo puzzle included |
-| `zona_nota`, `isla_nota` (an average of 85) | the user's own saves of 2026-12-26 already have one of each |
+| `isla_nota` (an average of 85 in an island) | one of the user's story slots has it (the Coast, on hard) |
+| `zona_nota` (the same in a Flappy zone) | NOT proven under today's rules: the user has it in the Valley and the Swamp, but with grades from the rules before 0.6.19, which were nearly all S; their best zone with today's is 82, on hard. Those old grades do count, as the map still shows them |
 | `diez_s` (an S in 10 levels of one slot) | NOT proven: the user's best story slot has 2. Lower it if nobody gets there |
 
 ## History and decisions

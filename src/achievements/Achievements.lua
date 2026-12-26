@@ -37,7 +37,8 @@ function A.unlock(id, quiet)
     local row = Catalog.get(id)
     if not row or A.has(id) then return false end
     D().got[id] = { t = os.time(), new = true }
-    dirty = true; A.save()
+    dirty = true
+    if not quiet then A.save() end                       -- (los de Credit: los guarda él, todos de una vez)
     Platform.unlock(row)
     if A.onUnlock and not quiet then A.onUnlock(row) end
     return true
@@ -73,7 +74,11 @@ end
 function A.finished(ctx)
     local Checks = require 'src/achievements/Checks'
     for _, r in ipairs(Catalog.LIST) do
-        if r.kind == 'P' and not A.has(r.id) and Checks.met(r, ctx) then A.unlock(r.id) end
+        if r.kind == 'P' and not A.has(r.id) then
+            -- (con pcall: una partida con datos imposibles no puede dejar al jugador sin sus resultados)
+            local ok, met = pcall(Checks.met, r, ctx)
+            if ok and met then A.unlock(r.id) end
+        end
     end
     A.save()
 end
