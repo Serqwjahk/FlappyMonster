@@ -68,6 +68,7 @@
     {"id": "point", "file": "assets/sounds/flappy/point.ogg"},
     {"id": "decimal", "file": "assets/sounds/flappy/decimal.ogg"},
     {"id": "select", "file": "assets/sounds/ui/select.ogg"},
+    {"id": "achievement", "file": "assets/sounds/ui/achievement.wav", "note": "ganar un logro: el aviso de arriba (src/ui/AchievementBanner.lua) · no escuchado aún"},
     {"id": "levelEnter", "file": "assets/sounds/ui/level_enter.wav"},
     {"id": "merchantTalk", "file": "assets/sounds/ui/merchant_talk.wav", "note": "el mercader de la tienda Flappy: una sílaba · no escuchado aún"},
     {"id": "shopBell", "file": "assets/sounds/ui/shop_bell.wav", "note": "la campanilla de la tienda Flappy al entrar · no escuchado aún"},

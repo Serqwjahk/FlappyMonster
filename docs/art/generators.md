@@ -148,6 +148,7 @@ the diff before committing anything they write.
   three PNGs. Variants are appended at the END of `VARIANTS` (the order is the variant number). Not hand-edited: safe to re-run.
 - `tools/art/items/make_hint_sign.py` (0.5.190): the help SIGN `assets/images/items/hint/sign-Sheet.png` (12x16 ×2: lit «?», read «?»; wood of the boxes, the game's navy outline; plain Python, safe to re-run).
 - `tools/art/ui/make_settings_ui.py` (0.5.197): the settings screen art in `assets/images/ui/settings/` (checker background tile, the main menu's gear, the switch, the volume bar block). Not hand-edited.
+- `tools/art/ui/make_achievements.py` (2026-12-26): one 16×16 icon per achievement, the hidden one, the 8 tabs and the main menu's trophy in `assets/images/ui/achievements/`, composed from the game's own sprites (cropped, never rescaled; `tools/art/lib/png.py` reads and writes them) or drawn in the script. `--play DIR` writes the 512×512 ones for Google Play. Sheet for looking at them all: `~/FlappyMonster_pruebas/logros/iconos.png`. Not hand-edited.
 - `tools/art/ui/make_loading.py` (0.5.201): the loading screen's white running monster, `assets/images/ui/loading/run-Sheet.png`. Not hand-edited.
 - `tools/art/ui/make_intro_card.py` (0.5.202): the level intro card art in `assets/images/ui/intro/` (the grey band piece and its stepped cap, tinted per island at draw time; the number plate). Not hand-edited.
 - `tools/art/ui/make_cb_symbols.py` (0.5.208): the colour-blind symbols (`assets/images/world/tiles/cb_on.png` ring, `cb_off.png` X). Not hand-edited.
