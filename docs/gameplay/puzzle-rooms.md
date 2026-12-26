@@ -517,5 +517,5 @@ level, as a person plays them; `enlaces`: nothing obeys a source of another room
 - **Found by the independent review, before the release:** in Shipyard 1 the most natural first try (call it, launch it) cost 1 of the 3 health, and so did lowering it too far in Shipyard 5: the launching
   Activator and the ledges moved (above). Two Crushers called in a row: the one behind stopped and set off again at every tile at 20, 30, 90 and 120 FPS. It found no way to skip a room's idea.
 - Not fixed, and older: standing up under a solid object in a corner costs a life ([known-debt](../architecture/known-debt.md)).
-- **To be judged by the user (0.6.74):** whether it is clear which magnets are on and what each one calls, whether the merry-go-round (Shipyard 4) is a good challenge or too much, whether the ferry is fun
+- **The Frozen Coast played by the user (2026-12-25): "all good".** What had been left for them to judge (0.6.74): whether it is clear which magnets are on and what each one calls, whether the merry-go-round (Shipyard 4) is a good challenge or too much, whether the ferry is fun
   to ride, whether the hollow iceberg is too hidden, the looks, and the four sounds (not listened to).
