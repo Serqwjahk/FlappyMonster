@@ -21,6 +21,8 @@
 --   lo de la Jungla: golpea (el Aplastador lanzado golpea Activadores), lanzador, reja; ruinas_1..4, directo_ruinas, seguido_ruinas;
 --   safari_1..4, directo_safari, alreves_safari (la 3, empezando por el final), seguido_safari, lento_jungla
 --   los IMANES (Costa Helada): iman_llama, iman_sujeta, iman_sigue, iman_tope, iman_monta, iman_linea, iman_dos, iman_lanza, iman_reinicia, iman_tarde, iman_estorbo (al azar; SEED=n)
+--   astillero_1..5, sin_tope_astillero (las salas 3 y 5, sin hacer de tope), tiovivo_astillero (la 4, a turnos), foso_astillero (la 5: ni con el salto más largo);
+--   polizon_1..5, directo_polizon, momento_polizon (la palanca a destiempo), palancas_polizon (la 2, a turnos); seguido_*, lento_* (20 FPS) y rapido_* (144 FPS) de los dos
 --   los GEMELOS (Montañas): gemelo_mueve, gemelo_solo, gemelo_espera, gemelo_viudo, gemelo_encima, gemelo_lanza, gemelo_reinicia;
 --   glaciar_1..5, directo_glaciar, seguido_glaciar, lento_glaciar, unica_glaciar (sin cambiar la distancia no se abre), grieta_glaciar, atajo_glaciar;
 --   expedicion_1..5, directo_expedicion, prisa_expedicion (la 4, sin las flechas), seguido_expedicion, lento_expedicion; cabina_vieja, vida_teleferico (la salida secreta de 5-2)
@@ -3711,6 +3713,245 @@ case('vida_teleferico', function()
     local n; for i, e in ipairs(lv.entities) do if e.type == 'extralife' then n = i end end
     local k = #lv.entities
     check('vida_teleferico', n == 10 and lv.entities[n].col == 71 and lv.entities[n].row == 17 and lv.entities[k - 1].type == 'cablecar' and lv.entities[k].type == 'hint', ('la vida extra sigue siendo la %s'):format(tostring(n)))
+end)
+
+-- ── Los dos niveles de la Costa Helada: LOS IMANES EN SALAS (docs/design/puzzle-rooms-frozen-coast.md) ──────────────────────────────────────────
+local function K(es, o, c, r) return placed(es, 'crusher', o + c, r) end
+-- (hasta que ningún Aplastador se mueva)
+local function calm(level, es)
+    step(level, es, 0.6)
+    return step(level, es, 8, function() for _, e in ipairs(es) do if e.magnetic and e.alive and e.state ~= 'rest' then return false end end return true end)
+end
+local function lever(level, es, c, r) local ok = bump(level, es, c, r); calm(level, es); step(level, es, 0.6); return ok end
+-- (`o` = la columna tras la que empieza la sala)
+local ASTILLERO = {
+    { o = 0, w = 24, solve = function(level, es, o, S)
+        local k = K(es, o, 20, 7)
+        S.must(lever(level, es, o + 7, 11), 'A'); S.must(is(k, o, 2, 7), 'viene ' .. at2(k, o)); S.must(lever(level, es, o + 7, 11), 'A')
+        S.route(level, es, o, { { 6, 11 }, { 6, 9 }, { 4, 8 }, { 2, 6 } }, 'subir')
+        S.must(poundTo(level, es, k, 10), 'bajar tres'); S.must(lever(level, es, o + 4, 8), 'B')
+    end },
+    { o = 24, w = 28, solve = function(level, es, o, S)
+        local k = K(es, o, 4, 8)
+        S.must(lever(level, es, o + 8, 11), 'A')
+        S.route(level, es, o, { { 3, 11 }, { 3, 9 }, { 4, 7 } }, 'subir')
+        S.must(poundTo(level, es, k, 10), 'bajar dos'); put(level, es, o + 4, 9); pound(level, es); S.must(k.cr == 11, 'bajar otra')
+        S.must(step(level, es, 9, function() return k.state == 'rest' and k.cc == o + 23 end), 'la barca llega ' .. at2(k, o)); step(level, es, 0.3)
+        S.must(level.players[1].x > (o + 21) * T, 'conmigo: ' .. (level.players[1].x / T + 1 - o))
+    end },
+    { o = 52, w = 24, solve = function(level, es, o, S)
+        local k = K(es, o, 19, 6)
+        S.route(level, es, o, { { 3, 11 }, { 4, 9 }, { 2, 7 }, { 3, 6 } }, 'subir')
+        S.must(bump(level, es, o + 8, 6), 'A'); calm(level, es); S.must(is(k, o, 9, 6), 'me choca ' .. at2(k, o))
+        S.must(bump(level, es, o + 8, 6), 'A'); calm(level, es); S.must(is(k, o, 9, 6), 'se queda ' .. at2(k, o))
+        S.must(lever(level, es, o + 17, 11), 'B'); S.must(is(k, o, 9, 12), 'cae ' .. at2(k, o))
+    end },
+    { o = 76, w = 24, solve = function(level, es, o, S)
+        local k, u = K(es, o, 5, 3), K(es, o, 4, 3)
+        for _, ch in ipairs({ 'C', 'A', 'C', 'C', 'A', 'A', 'C' }) do S.must(lever(level, es, o + (ch == 'A' and 5 or 13), 11), ch) end
+        S.must(is(k, o, 21, 4) and is(u, o, 21, 3), at2(k, o) .. at2(u, o)); S.must(lever(level, es, o + 20, 11), 'B')
+    end },
+    { o = 100, w = 35, solve = function(level, es, o, S)
+        local k = K(es, o, 32, 2)
+        S.must(lever(level, es, o + 5, 11), 'C'); S.must(lever(level, es, o + 5, 11), 'C'); S.must(is(k, o, 32, 5), 'abajo ' .. at2(k, o))
+        S.route(level, es, o, { { 9, 11 }, { 10, 9 }, { 9, 7 }, { 7, 5 } }, 'al poste')
+        S.must(bump(level, es, o + 7, 5), 'A'); calm(level, es); S.must(is(k, o, 8, 5), 'me choca ' .. at2(k, o)); S.must(bump(level, es, o + 7, 5), 'A'); calm(level, es)
+        S.must(poundTo(level, es, k, 6), 'bajar una'); put(level, es, o + 8, 5); pound(level, es); S.must(k.cr == 7, 'bajar otra')
+        S.must(step(level, es, 9, function() return k.state == 'rest' and k.cc == o + 28 end), 'la barca ' .. at2(k, o)); step(level, es, 0.3)
+        S.must(level.players[1].x > (o + 26) * T, 'conmigo: ' .. (level.players[1].x / T + 1 - o))
+        S.must(bump(level, es, o + 25, 7), 'E'); step(level, es, 0.5)
+        S.must(poundTo(level, es, k, 9), 'bajar dos'); put(level, es, o + 30, 11); S.must(bump(level, es, o + 31, 11), 'B'); step(level, es, 2)
+    end },
+}
+-- (`g` = dónde espera el Gummy)
+local POLIZON = {
+    { o = 0, w = 24, g = { 3, 5 }, solve = function(level, es, o, S, g)
+        local k = K(es, o, 19, 3)
+        S.must(lever(level, es, o + 5, 13), 'A'); S.must(is(k, o, 12, 3), at2(k, o)); S.must(lever(level, es, o + 5, 13), 'A'); S.must(is(k, o, 12, 6), at2(k, o))
+        letGo(level, es, o, S, g, 15, 13)
+    end },
+    { o = 24, w = 24, g = { 3, 5 }, solve = function(level, es, o, S, g)
+        local k, u = K(es, o, 7, 3), K(es, o, 8, 3)
+        for _, ch in ipairs({ 'A', 'C', 'A', 'C', 'C' }) do S.must(lever(level, es, o + (ch == 'A' and 5 or 12), 13), ch) end
+        S.must(is(k, o, 16, 6) and is(u, o, 7, 6), at2(k, o) .. at2(u, o)); letGo(level, es, o, S, g, 20, 13)
+    end },
+    { o = 48, w = 26, g = { 3, 3 }, solve = function(level, es, o, S, g)
+        letGo(level, es, o, S, g, 6, 13)
+        S.must(step(level, es, 12, function() return g.x > cx(o + 16) end), 'pasa por encima'); S.must(bump(level, es, o + 20, 13), 'A')
+    end },
+    { o = 74, w = 34, g = { 3, 5 }, solve = function(level, es, o, S, g)
+        letGo(level, es, o, S, g, 10, 13); S.must(step(level, es, 12, function() return g.x > cx(o + 11) end), 'pasa el primero')
+        S.must(bump(level, es, o + 7, 12), 'A'); local k = K(es, o, 7, 13)
+        S.must(step(level, es, 9, function() return k.state == 'rest' and k.cc == o + 21 end), 'la barca ' .. at2(k, o)); step(level, es, 0.3)
+        S.must(level.players[1].x > (o + 20) * T, 'conmigo: ' .. (level.players[1].x / T + 1 - o))
+        S.must(g.state == 'walk', 'el Gummy sigue ' .. at(g)); S.must(bump(level, es, o + 27, 13), 'E')
+    end },
+    { o = 108, w = 34, g = { 3, 3 }, solve = function(level, es, o, S, g)
+        local k, u = K(es, o, 10, 4), K(es, o, 31, 10)
+        S.route(level, es, o, { { 10, 13 }, { 11, 11 }, { 13, 10 } }, 'subir')
+        S.must(bump(level, es, o + 16, 10), 'C'); calm(level, es); S.must(is(u, o, 17, 10), 'en la placa ' .. at2(u, o)); S.must(bump(level, es, o + 16, 10), 'C'); calm(level, es); S.must(is(u, o, 17, 10), 'se queda ' .. at2(u, o))
+        letGo(level, es, o, S, g, 6, 13); S.must(step(level, es, 12, function() return g.x > cx(o + 12) end), 'pasa la tapa'); S.must(bump(level, es, o + 8, 13), 'A')
+    end },
+}
+local COAST = { astillero_helado = { ASTILLERO, 11, 'astillero_' }, gummy_polizon = { POLIZON, 13, 'polizon_' } }
+local function exitOpen(level, es, room, floor) local c = room.o + room.w; return openAt(level, es, c, floor) and openAt(level, es, c, floor - 1) end
+-- (la 2 del Astillero no tiene puerta: la cierra el foso)
+local function shutCoast(level, es, id, i) local L = COAST[id]; return id == 'astillero_helado' and i == 2 or not exitOpen(level, es, L[1][i], L[2]) end
+local function solveCoast(level, es, id, i)
+    local L, S = COAST[id], steps(); local room, floor = L[1][i], L[2]
+    put(level, es, room.o + 3, floor)
+    local g = room.g and placed(es, 'trailgummy', room.o + room.g[1], room.g[2])
+    room.solve(level, es, room.o, S, g)
+    if g then gone(level, es, g, 40); S.must(g.state == 'home', 'el Gummy, ' .. at(g)) end
+    step(level, es, 1.2); S.must(exitOpen(level, es, room, floor), 'abierto')
+    if id == 'astillero_helado' and i == 2 then S.route(level, es, room.o, { { 23, 10 }, { 24, 8 } }, 'pasar los imanes') end
+    if S.ok then S.must(leave(level, es, room.o + room.w + 1, 8, 0.8), ('salir andando: se queda en %.1f,%.1f'):format(level.players[1].x / T + 1 - room.o, level.players[1].y / T + 1)) end
+    S.must(level.players[1].hp == 3, 'sin un rasguño')
+    return S.ok, 'falla: ' .. tostring(S.why or 'nada')
+end
+for _, id in ipairs({ 'astillero_helado', 'gummy_polizon' }) do
+    local L = COAST[id]; local short = L[3]:sub(1, -2)
+    for i, room in ipairs(L[1]) do
+        case(L[3] .. i, function()
+            local level, es = testLevel(id); put(level, es, room.o + 3, L[2])
+            shot(level, es, L[3] .. i .. '.png', room.o, room.w)
+            local shut = shutCoast(level, es, id, i)
+            local ok, what = solveCoast(level, es, id, i)
+            shot(level, es, L[3] .. i .. '_fin.png', room.o, room.w)
+            check(L[3] .. i, shut and ok, what)
+        end)
+    end
+    -- (las cinco en orden en el MISMO nivel, cada una tras tocarlo todo sin pensar y reiniciarla)
+    case('seguido_' .. short, function()
+        local level, es = testLevel(id)
+        for i, room in ipairs(L[1]) do
+            put(level, es, room.o + 3, L[2]); step(level, es, 0.3)
+            local doors = {}; for _, e in ipairs(es) do if e.def.name == 'door' and e.props.id then doors[e.props.id] = true end end        -- (los que abren la salida no están a mano)
+            for _, l in ipairs(level.links) do
+                if l.col > room.o and l.col <= room.o + room.w and level:getDef(l.col, l.row).toggle and not doors[l.to] then level:hitTile(l.col, l.row, 'head'); step(level, es, 0.7) end
+            end
+            step(level, es, 3); local shut = shutCoast(level, es, id, i)
+            Rooms.reset(level, level.rooms[i], es, level.players); step(level, es, 0.5)
+            local ok, what = solveCoast(level, es, id, i)
+            check('seguido_' .. short, shut and ok, ('sala %d: tocarlo todo no la abre=%s; reiniciada, %s'):format(i, tostring(shut), what))
+        end
+    end)
+    for _, fps in ipairs({ 20, 144 }) do
+        case((fps == 20 and 'lento_' or 'rapido_') .. short, function()
+            slow = 1 / fps
+            local ok, err = pcall(function() for i = 1, 5 do cases[L[3] .. i]() end end)
+            slow = nil
+            check((fps == 20 and 'lento_' or 'rapido_') .. short, ok, ('las cinco, a %d FPS%s'):format(fps, ok and '' or ': ' .. tostring(err)))
+        end)
+    end
+end
+-- (sin que el jugador ande: los Activadores se pulsan a mano; él solo hace que la sala esté viva)
+local function freshCoast(id, i) local room = COAST[id][1][i]; local level, es = testLevel(id); put(level, es, room.o + 3, COAST[id][2]); step(level, es, 0.2); return level, es, room.o end
+
+-- La 3 y la 5 SIN PONERSE DE TOPE: el imán se lo lleva hasta el final, y ni lanzado desde ahí ni desde ninguna altura de esa columna abre
+case('sin_tope_astillero', function()
+    for _, q in ipairs({ { 3, 6, { 8, 4 }, { 17, 9 }, 19, 6 }, { 5, 5, { 7, 3 }, { 31, 8 }, 32, 2 } }) do
+        local level, es, o = freshCoast('astillero_helado', q[1]); local tried, open, why = 0, 0, ''
+        for r = 2, 11 do
+            Rooms.reset(level, level.rooms[q[1]], es, level.players); step(level, es, 0.2)
+            local k = K(es, o, q[5], q[6])
+            if q[1] == 5 then for _ = 1, 2 do level:hitTile(o + 5, 10, 'head'); calm(level, es) end end
+            level:hitTile(o + q[3][1], q[3][2], 'head'); step(level, es, 9); local far = is(k, o, 2, q[2])
+            level:hitTile(o + q[3][1], q[3][2], 'head'); step(level, es, 0.3)
+            if level:getDef(o + 2, r).collision ~= 'solid' then
+                k.cr, k.y = r, cx(r); step(level, es, 0.1); level:hitTile(o + q[4][1], q[4][2], 'head'); step(level, es, 4); tried = tried + 1
+                if not far or not shutCoast(level, es, 'astillero_helado', q[1]) then open = open + 1; why = ('%d: %s %s'):format(r, tostring(far), where(k)) end
+            end
+        end
+        check('sin_tope_astillero', tried > 6 and open == 0, ('sala %d: %d alturas junto al imán, lanzado; abren %d %s'):format(q[1], tried, open, why))
+    end
+end)
+-- Las palancas, por turnos y sin pensar (con cualquiera de las dos primero, lanzando o soltando en cada momento): la 4 del Astillero y la 2 del Polizón no se abren
+local function byTurns(name, id, i, A, C, done)
+    for _, first in ipairs({ A, C }) do
+        local level, es, o = freshCoast(id, i); local won
+        for n = 1, 16 do
+            local k = (n % 2 == 1) == (first == A) and A or C
+            level:hitTile(o + k[1], k[2], 'head'); calm(level, es); step(level, es, 0.6)
+            if done(level, es, o) then won = n; break end
+        end
+        check(name, not won, ('sala %d, empezando por %s: dieciséis turnos; %s'):format(i, first == A and 'A' or 'C', won and ('se abre en el ' .. won) or 'nunca'))
+    end
+end
+case('tiovivo_astillero', function()
+    -- (a punto: el que se lanza, en la fila de E sin nadie en medio)
+    byTurns('tiovivo_astillero', 'astillero_helado', 4, { 5, 9 }, { 13, 9 }, function(_, es, o) return K(es, o, 5, 3).cr == 4 end)
+end)
+case('palancas_polizon', function()
+    byTurns('palancas_polizon', 'gummy_polizon', 2, { 5, 11 }, { 12, 11 }, function(_, es, o)
+        local k, u = K(es, o, 7, 3), K(es, o, 8, 3)
+        return (is(k, o, 7, 6) and is(u, o, 16, 6)) or (is(u, o, 7, 6) and is(k, o, 16, 6))
+    end)
+end)
+-- Los fosos (2 y 5 del Astillero, 4 del Polizón): ni con un doble salto TARDÍO se cruzan, desde el suelo o desde encima del Aplastador; quien se cae sale por la izquierda, nunca por la derecha
+case('foso_astillero', function()
+    for _, p in ipairs({ { 'astillero_helado', 2, 10, 20, 11, { 11, 14 } }, { 'astillero_helado', 5, 12, 21, 11, { 13, 14 } }, { 'gummy_polizon', 4, 11, 20, 13, { 12, 16 } } }) do
+        local id, i, from, to, row, ledge = unpack(p)
+        for _, fps in ipairs({ 60, 20, 144 }) do
+            local dt, far, n = 1 / fps, 0, 0; slow = dt
+            for off = 40, 88, 12 do for t2 = 0.5, 0.7, 0.05 do for _, high in ipairs({ 0, 1 }) do
+                local level, es, o = freshCoast(id, i)
+                -- (el Aplastador de la sala, de peldaño junto al borde)
+                if high == 1 then local k; for _, e in ipairs(es) do if e.magnetic and e.col > o and e.row >= row - 9 and not k then k = e end end
+                    for _, e in ipairs(es) do if e.pulls and e.col > o and e.col <= o + 35 then e.alive = false end end
+                    k.cc, k.cr, k.x, k.y = o + from, row, cx(o + from), cx(row) end
+                put(level, es, o + from - (high == 1 and 0 or 5), row - high)
+                local pa, edge = level.players[1], (o + from) * T; pa.invT = 0
+                stub.state.right, stub.state.run = true, true
+                step(level, es, 3, function() return pa.x - 19.44 > edge + off - 266 * dt end)
+                stub.state.jump, stub.state.jump_pressed = true, true; step(level, es, dt); stub.state.jump_pressed = false
+                step(level, es, t2, function() return pa.onGround end); stub.state.jump = false; step(level, es, dt)
+                stub.state.jump, stub.state.jump_pressed = true, true; step(level, es, dt); stub.state.jump_pressed = false
+                step(level, es, 1.5, function() local q = pa:getOuterBounds(); if q.y + q.h <= row * T + 1 then far = math.max(far, q.x + q.w - edge) end return pa.onGround end); clearInput(); n = n + 1
+            end end end
+            check('foso_astillero', far > 4 * T and far < (to - from - 0.3) * T, ('%s %d, a %d FPS: %d saltos tardíos; el que más, %.2f casillas de las %d'):format(id, i, fps, n, far / T, to - from))
+        end slow = nil
+        local level, es, o = freshCoast(id, i); local bottom = row + 4
+        local ok, leg = route(level, es, o, { { ledge[1] + 2, bottom }, { ledge[1], ledge[2] - 1 }, { from, row } })
+        local out = false
+        for _, a in ipairs({ { to, bottom }, { to - 1, bottom }, ledge }) do out = out or hop(level, es, { o + a[1], a[2] - (a == ledge and 1 or 0) }, { o + to + 1, row }) end
+        check('foso_astillero', ok and not out, ('%s %d: del fondo se sale por la izquierda=%s, por la derecha=%s'):format(id, i, tostring(leg or 'sí'), tostring(out)))
+    end
+end)
+
+-- Soltar al Gummy sin preparar nada: explota (1, 2 y 5) o se queda marcando el paso (3 y 4); no se pierde nada, y la salida sigue cerrada
+case('directo_polizon', function()
+    for i, room in ipairs(POLIZON) do
+        local level, es, o = freshCoast('gummy_polizon', i); local g = placed(es, 'trailgummy', o + room.g[1], room.g[2])
+        for _, l in ipairs(level.links) do if l.to == g.props.id then level:hitTile(l.col, l.row, 'head') end end
+        gone(level, es, g, 25); local lost, shut = g.state, shutCoast(level, es, 'gummy_polizon', i); step(level, es, 1.5)
+        local walks = i == 3 or i == 4
+        if walks then Rooms.reset(level, level.rooms[i], es, level.players); step(level, es, 0.5) end
+        local ok, what = solveCoast(level, es, 'gummy_polizon', i)
+        check('directo_polizon', lost == (walks and 'walk' or 'boom') and shut and ok, ('sala %d: sin preparar, %s; luego%s, %s'):format(i, lost, walks and ', reiniciada' or '', what))
+    end
+end)
+-- CUÁNDO: la trampilla de la 3 y la tapa de la 5 solo valen en su momento; en la 4, basta con no salir antes de que cruce
+case('momento_polizon', function()
+    local function try(i, secs, before, after)
+        local level, es, o = freshCoast('gummy_polizon', i); local room = POLIZON[i]; local g = placed(es, 'trailgummy', o + room.g[1], room.g[2])
+        if before then before(level, es, o) end
+        for _, l in ipairs(level.links) do if l.to == g.props.id then level:hitTile(l.col, l.row, 'head') end end
+        local A = ({ [3] = { 20, 11 }, [4] = { 7, 10 }, [5] = { 8, 11 } })[i]
+        step(level, es, secs); level:hitTile(o + A[1], A[2], 'head')
+        if after then after(level, es, o) end
+        gone(level, es, g, 40); return g.state
+    end
+    local function all(i, list, before, after)
+        local got, ok = {}, true
+        for _, q in ipairs(list) do local st = try(i, q[1], before, after); got[#got + 1] = q[1] .. ' s: ' .. st; ok = ok and (st == 'home') == q[2] end
+        check('momento_polizon', ok, ('sala %d, A a los %s'):format(i, table.concat(got, ' · ')))
+    end
+    all(3, { { 1, false }, { 3.5, false }, { 7, true }, { 12, false }, { 19, true } })
+    all(4, { { 0.3, false }, { 3, true }, { 9, true } }, nil, function(level, es, o) step(level, es, 6); level:hitTile(o + 27, 11, 'head') end)
+    local function plug(level, es, o) local u = K(es, o, 31, 10); u.cc, u.x = o + 17, cx(o + 17); step(level, es, 0.3) end
+    all(5, { { 0.5, false }, { 5, true }, { 15, true } }, plug)
+    all(5, { { 5, false }, { 12, false } })
 end)
 
 -- La sala 7 de la Prensa sin la grieta ni el Aplastador de abajo (revisión de la 0.6.71: las dos esquinas a la columna 11, por la izquierda del

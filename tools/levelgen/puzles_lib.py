@@ -1,12 +1,12 @@
 """Lo COMÚN de los niveles de PUZLES de cada isla (docs/gameplay/puzzle-rooms.md): un nivel de salas en fila, con su botón de reinicio, su
-cartel y su salida. Cada isla pone su `Theme` y sus salas: puzles_pradera.py, puzles_costa.py, puzles_jungla.py.
+cartel y su salida. Cada isla pone su `Theme` y sus salas: puzles_pradera.py, puzles_costa.py, puzles_jungla.py, puzles_montana.py, puzles_costa_helada.py.
 Las salas de siempre comparten suelo (la fila 12). Con `solid=True` el nivel nace MACIZO y cada sala se excava (`dig`) a su altura (`dy`, `floor`)."""
 import os
 import sys
 from collections import namedtuple
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-from lib import DOWN, Level
+from lib import DOWN, FINISH, Level
 
 LEVELS = os.path.join(HERE, '..', '..', 'assets', 'levels')
 SW_OFF = 14
@@ -73,6 +73,69 @@ class Puzzle:
         if switch: return self.driven(self.switch(switch, 9), 'turnarrow', c, 7, dir=way)
         self.ident += 1; self.ent('turnarrow', c, 7, dir=way, id=self.ident)
     def plate(self, c, r, mode='hold'): self.ent('plate', c, r, mode=mode); return (c, r)
+
+
+class Drawn(Puzzle):
+    """Un nivel macizo en el que cada sala ES su dibujo, casilla a casilla (las Montañas y la Costa Helada). Todas comparten la fila del suelo (`top`, la última
+    libre): lo que una tiene de más, va hacia arriba. `theme.wall` es la roca y `theme.floor` lo que la cubre donde le da el aire.
+    Dibujo: # roca · = plataforma · A B C E Activadores · X muro agrietado · D la puerta de salida · P placa de una vez · p q placas de pisar · M pinchos fuera ·
+    G reja · } { flechas · g Gummy · o madriguera; y las letras de `cubes` (Aplastadores) y `magnets` (imanes)"""
+    PLAT, ACTS = tid(57), 'ABCE'
+
+    def __init__(self, theme, name, name_en, rooms, sign, top, h, par, extra):
+        super().__init__(theme, name, name_en, [len(r.split('\n')[0]) for r in rooms], 6, sign, False, h, par, solid=True, start=(3, top))
+        self.top, self.maps = top, [r.split('\n') for r in rooms]
+        self.L.extra.update(extra)
+        self.L.g = [[theme.wall] * self.w for _ in range(h)]
+
+    def drawn(self, floor, look, sign, wires=None, cubes=None, magnets=None, back=(), bars=()):
+        """`floor` = la última fila libre del dibujo; `wires` = qué mueve cada fuente: {'A': 'Tt', 'B': 'D'}; `cubes` = {'T': props}; `magnets` = {'1': (hacia, encendido)};
+        `back` = trozos de pared al fondo: ((c0, r0, c1, r1), tile); `bars` = casillas de reja que en el dibujo son otra cosa (una placa)"""
+        rows, wall = self.maps[len(self.rooms)], self.t.wall
+        self.room(look, sign, dy=self.top - floor, floor=floor + 1)
+        self.rooms[-1]['h'] = len(rows)
+        n, at = len(self.rooms), {}
+        tiles = dict({'#': wall, '=': self.PLAT}, **{a: SW_OFF for a in self.ACTS})
+        for r, line in enumerate(rows, 1):
+            for c, ch in enumerate(line, 1):
+                at.setdefault(ch, []).append((c, r))
+                self.rect(c, r, c, r, tiles.get(ch, 0))
+        if n > 1:                                                           # (se entra a la altura a la que se sale)
+            for r, line in enumerate(rows, 1):
+                if line[-1] in 'DX.': self.rect(1, r, 1, r, 0)
+        for (c0, r0, c1, r1), tile in back:
+            for r in range(r0, r1 + 1):
+                for c in range(c0, c1 + 1): self.L.set_bg(self.off + c, self.dy + r, tile)
+        source = {k: src for src, moved in (wires or {}).items() for k in moved}
+        def put(ch, typ, c, r, **props):
+            if ch in source: self.driven(at[source[ch]][0], typ, c, r, **props)
+            else: self.ident += 1; self.ent(typ, c, r, id=self.ident, **props)
+        for ch, (way, on) in (magnets or {}).items(): put(ch, 'magnet', *at[ch][0], dir=way, on=on)
+        for ch, props in (cubes or {}).items(): put(ch, 'crusher', *at[ch][0], **props)
+        for ch in 'pqP':
+            for c, r in at.get(ch, []): self.plate(c, r, 'latch' if ch == 'P' else 'hold')
+        for ch, typ, props in (('g', 'trailgummy', {'dir': 'right'}), ('}', 'turnarrow', {'dir': 'right'}), ('{', 'turnarrow', {'dir': 'left'})):
+            for c, r in at.get(ch, []): put(ch, typ, c, r, **props)
+        for i, (c, r) in enumerate(at.get('M', [])): self.driven(at['pq'[i]][0], 'popspikes', c, r)
+        for c, r in at.get('o', []): self.ent('burrow', c, r)
+        at.setdefault('G', []).extend(bars)
+        for c, r in at['G']:                                        # (la reja se pone en su casilla de abajo)
+            if (c, r + 1) in at['G']: continue
+            rows_ = 1
+            while (c, r - rows_) in at['G']: rows_ += 1
+            self.ent('grate', c, r, height=rows_)
+        if 'X' in at: self.crack(*at['X'][-1], len(at['X']), 1)
+        if 'D' in at: self.driven(at[source['D']][0], 'door', *at['D'][-1], width=1, height=len(at['D']), stay=True)
+
+    def snowed(self):
+        """La meta, y nieve sobre la roca que tiene aire encima"""
+        L, W, top = self.L, self.w, self.top
+        L.rect(W - 5, top - 2, W - 1, top, 0)
+        for r in range(top - 2, top + 1): L.set(W - 2, r, FINISH)
+        for r in range(1, self.h):
+            for c in range(1, W + 1):
+                if L.g[r][c - 1] == self.t.wall and L.g[r - 1][c - 1] in (0, FINISH, self.PLAT): L.g[r][c - 1] = self.t.floor
+        return L
 
 
 def main(makers):

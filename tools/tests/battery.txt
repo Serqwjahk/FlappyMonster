@@ -131,6 +131,18 @@ level_solve EXPECT=no MAXN=8000 START=51,13 GOALCOL=77 -- assets/levels/expedici
 level_solve EXPECT=no MAXN=8000 START=77,13 GOALCOL=107 -- assets/levels/expedicion_gummy.json
 level_solve EXPECT=no MAXN=8000 START=107,13 GOALCOL=138 -- assets/levels/expedicion_gummy.json
 level_solve DOORS=all CRUSHERS=no -- assets/levels/expedicion_gummy.json
+level_solve EXPECT=no MAXN=8000 GOALCOL=25 -- assets/levels/astillero_helado.json
+level_solve EXPECT=no MAXN=20000 START=27,11 GOALCOL=46 -- assets/levels/astillero_helado.json
+level_solve EXPECT=no MAXN=8000 START=55,11 GOALCOL=77 -- assets/levels/astillero_helado.json
+level_solve EXPECT=no MAXN=8000 START=79,11 GOALCOL=101 -- assets/levels/astillero_helado.json
+level_solve EXPECT=no MAXN=20000 START=103,11 GOALCOL=123 -- assets/levels/astillero_helado.json
+level_solve RAM=1 DOORS=all CRUSHERS=22,7;39,11;75,6;81,3;80,3;117,8 -- assets/levels/astillero_helado.json
+level_solve EXPECT=no MAXN=8000 GOALCOL=25 -- assets/levels/gummy_polizon.json
+level_solve EXPECT=no MAXN=8000 START=27,13 GOALCOL=49 -- assets/levels/gummy_polizon.json
+level_solve EXPECT=no MAXN=8000 START=51,13 GOALCOL=75 -- assets/levels/gummy_polizon.json
+level_solve EXPECT=no MAXN=20000 START=77,13 GOALCOL=109 -- assets/levels/gummy_polizon.json
+level_solve EXPECT=no MAXN=8000 START=111,13 GOALCOL=143 -- assets/levels/gummy_polizon.json
+level_solve DOORS=all CRUSHERS=19,3;31,3;32,3;61,4;62,4;90,13;83,6;99,2;118,4;139,10 -- assets/levels/gummy_polizon.json
 level_solve GOAL=secret_exit BREAK=1 -- assets/levels/cantera_dinamita.json
 level_solve GOAL=secret_exit START=66,9 -- assets/levels/bosque_interruptores.json
 level_solve GOAL=secret_exit START=84,17 -- assets/levels/playa_rebotes.json

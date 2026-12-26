@@ -134,6 +134,7 @@ Registered in `src/world/decorations/Decorations.lua` (level JSON key `foliage`)
 | `kelp_rock` | Roca con algas | Costa helada | cell |  |
 | `net_hang` | Red colgante | Costa helada | cell |  |
 | `rowboat` | Bote volcado | Costa helada | cell |  |
+| `ship_hull` | Barco a medio hacer | Costa helada | cell |  |
 | `starfish_ice` | Estrella de mar en hielo | Costa helada | sub |  |
 | `mirror_tear_big` | Rotura de estática grande | Espejo | cell |  |
 | `mirror_tear_small` | Rotura de estática | Espejo | sub |  |

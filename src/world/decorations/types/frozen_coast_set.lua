@@ -5,6 +5,7 @@
 --   celda:    Iceberg, Ancla, Boya con luz (parpadea, luz ámbar), Nasa, Roca con algas, Bote volcado (gotea),
 --             Témpano flotante (se mece arriba y abajo: va en la casilla justo encima del agua), Red colgante (cuelga y se mece)
 --   subcelda: Trozos de hielo, Bolardo, Estrella de mar en hielo
+--   al fondo: Barco a medio hacer (7,5 casillas; tools/art/world/make_shipyard.py: el Astillero Helado)
 local DecoFx = require 'src/world/decorations/DecoFx'
 
 -- (sus animaciones, por nombre: assets/anim/world/decorations/frozen_coast.json)
@@ -68,6 +69,11 @@ return {
         draw = function(d, sx, sy) DecoFx.wave(d, sx, sy, A('net_hang'), nil, 0.5, 0.8, { hang = true }) end,
     },
     static('starfish_ice', 'Estrella de mar en hielo', 'sub', 1.4),
+    base {
+        name = 'ship_hull', plane = 'bg', label = 'Barco a medio hacer', placement = 'cell', layer = 'back', cullMargin = 5,
+        editor = { previewScale = 0.13 },
+        draw = function(d, sx, sy) DecoFx.sheet(d, sx, sy, A('ship_hull')) end,
+    },
     base {
         -- (se mece en el agua: sube y baja 1 px de arte; anclado 2 px de arte bajo la superficie)
         name = 'floe', label = 'Témpano flotante', placement = 'cell', layer = 'back',

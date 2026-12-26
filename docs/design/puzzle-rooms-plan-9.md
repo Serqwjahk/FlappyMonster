@@ -39,15 +39,15 @@ and this one share goes to `puzles_lib.Drawn`.
 
 ### Task 2: "El Astillero Helado" (`astillero_helado`; widths 24, 28, 24, 24, 35)
 
-- [ ] Failing tests: `astillero_1..5` (real input), `directo_astillero`, `seguido_astillero`, `lento_astillero`, `sin_tope_astillero` (rooms 3 and 5 without being the stop), `tiovivo_astillero` (room 4:
+- [x] Failing tests: `astillero_1..5` (real input), `directo_astillero`, `seguido_astillero`, `lento_astillero`, `sin_tope_astillero` (rooms 3 and 5 without being the stop), `tiovivo_astillero` (room 4:
       levers in turns), `foso_astillero` (late double jumps over the pits, and out of them); `level_solve` lines.
-- [ ] `puzles_lib.Drawn` (the Mountains' levels come out identical), `puzles_costa_helada.py`, level, texts → OK; captures looked at; commit.
+- [x] `puzles_lib.Drawn` (the Mountains' levels come out identical), `puzles_costa_helada.py`, level, texts → OK; captures looked at; commit.
 
 ### Task 3: "El Gummy Polizón" (`gummy_polizon`; widths 24, 24, 26, 34, 34)
 
-- [ ] Failing tests: `polizon_1..5`, `directo_polizon` (released unprepared: it explodes and nothing is lost), `momento_polizon` (rooms 3, 4 and 5: when `A` works), `palancas_polizon` (room 2: levers in
+- [x] Failing tests: `polizon_1..5`, `directo_polizon` (released unprepared: it explodes and nothing is lost), `momento_polizon` (rooms 3, 4 and 5: when `A` works), `palancas_polizon` (room 2: levers in
       turns), `seguido_polizon`, `lento_polizon`; `level_solve` lines.
-- [ ] Level, texts → OK; captures; commit.
+- [x] Level, texts → OK; captures; commit.
 
 ### Task 4: the hollow iceberg, the story, the map and the prize
 
