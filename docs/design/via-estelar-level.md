@@ -71,6 +71,10 @@ edit the level by hand):
 - Not run: low road → maze (the test started on a clap plate), Activators → exit, the finale.
 - `level_check`: OK (420 × 48, 124 entities, race).
 
+0.6.78, on the level as it is now (520 wide, edited by the user), because the start had been at column 191 since 2026-11-15 and nobody had played what comes before it: the start → column 191 is OK, piece by piece
+(4 → 61 → 83 → the spring wall → 94 → 104 → 112 → 120 → 127 → 138 → each crystal gate of the high corridor → 185 → 191). The gates open in one half of the 8-s cycle each, with solid ground to wait on. The spring wall (85-88), with the
+real entities and a player that jumps on the spring: 48 of 48 at 20, 60 and 144 FPS. In one go the solver runs out of time: it multiplies by the beat. From column 191 on, not run again.
+
 ## Needs a person
 
 The fun, the difficulty curve, the timing windows, whether the maze is fair or confusing, and the length (the solver's

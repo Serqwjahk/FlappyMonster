@@ -53,7 +53,8 @@ Harness `story_flow` `copiar`.
   7 `cuevas`, **8 `estelar` = the STAR ISLAND** (2026-12-18: `nubes_de_cristal`, `pulsar`, `observatorio_estelar`,
   `via_estelar`, boss `santuario_del_compas` — the Orrery (the Metronome Golem until 0.5.305) —, bonus `escenario_estelar`; NO shard and no
   splinter: an island in the sky the monster reaches because the Caves' cannon fires too high, and its boss is the
-  island's guardian; [story](story.md)), 9 `final`. The split (the user, 2026-10-29): "there are 8 bosses and 7 islands" — the Snowball and the
+  island's guardian; [story](story.md). Between 2026-11-15 and 0.6.77 `via_estelar` was published starting at column 191, a leftover of an edit; since
+  0.6.78 it starts at column 4 again, so a best time or ghost from those versions is of a shorter run), 9 `final`. The split (the user, 2026-10-29): "there are 8 bosses and 7 islands" — the Snowball and the
   Icy Mega Crabby shared the ice island; now every island has one boss and one shard, with no new shard. Music: the
   old ice set (`nieve_*`, `map_nieve` → `map_costa_helada`) goes to the Coast; the Mountains get a new set (pending).
 
