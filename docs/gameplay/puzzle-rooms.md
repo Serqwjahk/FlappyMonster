@@ -620,3 +620,4 @@ level, as a person plays them; `enlaces`: nothing obeys a source of another room
   the ceiling (`iman_rincon`, `iman_palanca`). About 9,200 random rooms: no Crusher off its cell, no two in one. It found no way past a room's idea.
 - **To be judged by the user (0.6.76):** whether the crane feels good (the gentle start, the speed), whether Shipyard 4 is a good challenge or fiddly, whether the pit magnet of Shipyard 5 is noticed in
   time, the straining face, and its sound (`crusherStrain`, not listened to).
+- **The magnets rework played by the user (2026-12-26): "all good".**
