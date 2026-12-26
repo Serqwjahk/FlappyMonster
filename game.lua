@@ -94,6 +94,7 @@ function love.load()
     Settings.load()                 -- idioma guardado (src/core/Lang.lua)
     Achievements.load()             -- los logros ganados (src/achievements/)
     Achievements.onUnlock = AchievementBanner.push
+    require('src/achievements/Credit').run()     -- (los que ya demuestran las partidas guardadas, una vez)
     Input.load()
     Input.lastDevice = Input.isMobile and 'touch' or (Input.isSwitch and 'gamepad' or 'keyboard')
     require('src/core/Lang').autoArgs = Input.hints       -- (teclas de las ayudas según el aparato)
