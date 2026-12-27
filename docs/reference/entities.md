@@ -13,7 +13,7 @@ and the network use; **Label** is the (Spanish) name in the editor. Own props = 
 | `beetle` | Escarabajo Rinoceronte | `types/enemies/beetle.lua` |  | `wings`: bool = false |
 | `bomb` | Bomba | `types/enemies/bomb.lua` |  | `fuseTime`: number = 2 · `killRadius`: number = 1.2 · `hurtRadius`: number = 2.3 · `pushRadius`: number = 3.6 |
 | `carnivoreplant` | Planta carnívora | `types/enemies/carnivoreplant.lua` | wantsLevel | `mount`: enum = floor · `chewTime`: number = 2.4 · `sleepTime`: number = 6 |
-| `claudio` | Claudio | `?` | renderFront |  |
+| `claudio` | Claudio | `assets/enemies/claudio.json` | renderFront |  |
 | `crabby` | Crabby | `types/enemies/crabby.lua` |  | `canHide`: bool = true · `hideChance`: number = 0.75 · `wallWalk`: bool = false |
 | `crabby_cave` | Crabby de cueva (pincho) | `types/enemies/crabby_cave.lua` | variant of `crabby_cave` | `canHide`: bool = true · `hideChance`: number = 0.75 · `wallWalk`: bool = false |
 | `crabby_fortress` | Crabby de la fortaleza (pincho) | `types/enemies/crabby_fortress.lua` | variant of `crabby_fortress` | `canHide`: bool = true · `hideChance`: number = 0.75 · `wallWalk`: bool = false |
@@ -49,7 +49,7 @@ and the network use; **Label** is the (Spanish) name in the editor. Own props = 
 | `pufferfish` | Pez globo | `types/enemies/pufferfish.lua` |  | `area`: points = … · `range`: number = 2.5 · `warnTime`: number = 0.6 · `inflateTime`: number = 2.5 · `cooldown`: number = 1.5 · `swimBob`: number = 6 · `dryTime`: number = 5 |
 | `rollbug` | Rodillo | `types/enemies/rollbug.lua` | wantsLevel | `skin`: enum = auto |
 | `scorpion` | Escorpión | `types/enemies/scorpion.lua` | no scale |  |
-| `snowball` | Bola de Nieve | `?` |  | `leaves`: enum = random |
+| `snowball` | Bola de Nieve | `assets/enemies/snowball.json` |  | `leaves`: enum = random |
 
 ## Jefes
 

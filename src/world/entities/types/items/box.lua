@@ -17,6 +17,7 @@
 -- así no se frena contra la posición vieja de la instantánea.
 local Entity       = require 'src/world/entities/base/Entity'
 local Isles        = require 'src/world/level/Isles'
+local Blame        = require 'src/world/systems/Blame'
 
 local Box = Entity.extend(Entity, { debugColor = { 0.8, 0.6, 0.3 },
     hitbox = { outerW = 1, outerH = 1, innerW = 1, innerH = 1 } })
@@ -117,6 +118,7 @@ function Box:pushBy(pa, dx)
     for _, b in ipairs(chain) do w = w + Weight.total(b, level, false) end
     self.pushK = PUSH_BASE / math.max(0.5, w)                     -- (viaja en el netPack: el cliente predice con él)
     want = dx * self.pushK
+    for _, b in ipairs(chain) do Blame.mark(b, pa) end            -- (la que cae por el borde — un Bloque Trueno — es de quien empuja)
     -- de la del final hacia la que se empuja: cada una avanza como mucho lo que avanzó la de delante
     local lead = want
     for i = #chain, 1, -1 do

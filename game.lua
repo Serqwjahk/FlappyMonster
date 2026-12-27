@@ -243,6 +243,7 @@ function love.touchpressed(id, x, y, dx, dy, pressure)
 end
 
 function love.focus(f)
+    if not f then require('src/achievements/Achievements').save() end      -- (el móvil puede cerrar la app en segundo plano: las cuentas, a salvo)
     -- (los arneses de tools/tests corren con FM_TEST=1: perder el foco no pausa ni silencia, así la
     -- prueba sigue aunque se use otra ventana)
     if os.getenv('FM_TEST') then return end

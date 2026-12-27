@@ -67,7 +67,17 @@ return function(T)
     same('en la prueba de películas', A.has('creditos'), false)
     same('enteros', film('credits', { onDone = back }), true)
 
-    -- ── El monstruo del menú: se rinde, no; llega a la meta, sí ──
+    -- ── El monstruo del menú: se rinde, no; llega a la meta, sí; donde lo tapan los ladrillos o el panel, no ──
+    T.reset()
+    for _, name in ipairs({ 'free_play', 'story_slots', 'sound_test', 'debug_menu', 'online_login' }) do
+        gStateMachine:change(name, {}); T.wait(0.3)
+        MenuScene.reset(1)
+        local sc = MenuScene.current()
+        sc.st:win('finish')
+        T.untilTrue(function() return sc.reason ~= nil end, 10)
+        T.frames(3)
+        same('llega sin que se vea, en ' .. name, sc.reason == 'meta' and not A.has('director_tecnico'), true)
+    end
     T.reset()
     gStateMachine:change('main_menu'); T.wait(0.3)
     MenuScene.reset(1)

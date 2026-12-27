@@ -1,7 +1,7 @@
 # Achievements (2026-12-26)
 
-**Status:** approved by the user (2026-12-26). Release 1 built (0.6.79): how it works now is in
-[gameplay/achievements](../gameplay/achievements.md); releases 2 and 3 are in the [plan](achievements-plan.md). Preview (a drawing, not the
+**Status:** approved by the user (2026-12-26). Releases 1 (0.6.79) and 2 (0.6.80) built: how it works
+now is in [gameplay/achievements](../gameplay/achievements.md); release 3 (online) is in the [plan](achievements-plan.md) and waits for the user. Preview (a drawing, not the
 game): `~/FlappyMonster_pruebas/logros/vista_previa.png`.
 
 ## Why

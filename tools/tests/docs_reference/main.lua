@@ -63,6 +63,8 @@ function love.load()
     end
     for name in pairs(ET.byName) do            -- (el archivo con su mismo nombre manda aunque otro lo mencione antes)
         for _, f in ipairs(typeFiles) do if f:match('([^/]+)%.lua$') == name then srcOf[name] = f end end
+        local data = 'assets/enemies/' .. name .. '.json'                     -- (los del editor de enemigos)
+        if love.filesystem.getInfo(data) then srcOf[name] = data end
     end
     local cats, byCat = {}, {}
     for name, d in pairs(ET.byName) do

@@ -3,15 +3,15 @@
 -- Unas por nivel jugado: AdventureState las hace al entrar en uno que cuenta (`args.counts`) y las tira al salir, así que lo
 -- que se recuerda aquí ("sin morir", "la misma explosión") es de ese intento.
 --   local r = Rules.new(pa, out)      `out` = { deed(id), count(clave, n), mark(grupo, valor) }: Achievements.out(modo)
---   r:fact(name, by, data)            solo los de SU jugador (los del rival del bonus o los de nadie, no); `gummy_lost` no es
---                                     de nadie y cuenta (las salas de puzle son de un jugador)
+--   r:fact(name, by, data)            solo los de SU jugador (los del rival del bonus o los de nadie, no); `gummy_lost` y
+--                                     `stolen` no son de nadie y cuentan (esos niveles son de un jugador)
 --   r:step(dt, level)                 cada paso jugado: ni en pausa ni en una escena
 --   Rules.toGoal(level, pa)           casillas hasta la meta más cercana (nil si no hay a menos de NEAR_GOAL)
 local Rules = {}
 Rules.__index = Rules
 
 -- vencido de esta manera → su logro
-local BY_CAUSE = { thunder = 'caja_trueno', beetle = 'escarabajo_lanzado', snowball = 'bola_nieve', plant = 'planta_come',
+local BY_CAUSE = { thunder = 'caja_trueno', beetle = 'escarabajo_lanzado', plant = 'planta_come',
                    lava = 'a_la_lava', spikes = 'a_los_pinchos', block = 'sin_suelo' }
 -- las que son una explosión, y pisar (también lo congelado, que se hace añicos)
 local BLAST = { blast = true, thunder = true }
@@ -57,7 +57,11 @@ function ON.chain(self, d) if d.n >= Rules.CHAIN then self.out.deed('racha') end
 function ON.celebrate(self, d) if d.n >= Rules.CROWD then self.out.deed('traca') end end
 function ON.plant_bomb(self) self.out.deed('planta_bomba') end
 function ON.plant_escape(self) self.out.deed('planta_escape') end
+-- («sin morir en el camino»: desde que se lleva la bandera)
+function ON.stolen(self) self.deaths = 0 end
 function ON.thief(self) if self.deaths == 0 then self.out.deed('ladron') end end
+-- (darle basta: hay quien aguanta la bola)
+function ON.snowball(self) self.out.deed('bola_nieve') end
 function ON.died(self, d)
     local out = self.out
     self.deaths, self.tramps, self.still, self.near = self.deaths + 1, 0, 0, 0
@@ -83,8 +87,9 @@ function ON.special(self, d) if d.power >= Rules.CHARGE then self.out.deed('carg
 function ON.racket(self) self.out.deed('raqueta') end
 function ON.powerup(self, d) self.out.mark('powerups', d.id) end
 
+local NOBODYS = { gummy_lost = true, stolen = true }
 function Rules:fact(name, by, data)
-    if (by ~= self.pa and name ~= 'gummy_lost') or not ON[name] then return end
+    if (by ~= self.pa and not NOBODYS[name]) or not ON[name] then return end
     ON[name](self, data or {})
 end
 

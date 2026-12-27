@@ -244,19 +244,23 @@ function MenuScene.update(dt)
         return
     end
     local over = updateScene(cur, dt)
+    cur.unseen = (cur.unseen or 1) + dt                    -- (s desde la última vez que se dibujó a la vista)
     if phase then
         phaseT = phaseT + dt
         if phase == 'in' and phaseT >= MenuScene.IRIS_IN then phase = nil
         elseif phase == 'out' and phaseT >= MenuScene.IRIS_OUT then phase, phaseT = 'hold', 0 end
     elseif over then
         phase, phaseT = 'out', 0
-        if cur.reason == 'meta' then require('src/achievements/Achievements').unlock('director_tecnico') end
+        -- (solo si se le ha visto llegar: hay pantallas que lo mueven y lo tapan con ladrillos o con su panel)
+        if cur.reason == 'meta' and (cur.unseen or 1) < 0.25 then require('src/achievements/Achievements').unlock('director_tecnico') end
         stats.last = { level = cur.def.level, reason = cur.reason, t = cur.t, deaths = cur.st.stats.deaths }
     end
 end
 
-function MenuScene.draw()
+-- (`covered`: con algo encima que lo tapa casi entero)
+function MenuScene.draw(covered)
     if not cur then MenuScene.reset() end
+    if not covered then cur.unseen = 0 end
     if phase == 'hold' then Transition.drawIris(0); return end
     muted(function() cur.st:render() end)
     local x, y = playerOnScreen(cur)
@@ -302,7 +306,7 @@ end
 MenuScene.MARGIN = 24        -- px de fondo que deja ver el panel de MenuScene.backdrop
 -- (which = color de los ladrillos; sin él, el fondo vivo)
 function MenuScene.backdrop(which)
-    if which then MenuScene.bricks(which) else MenuScene.draw() end
+    if which then MenuScene.bricks(which) else MenuScene.draw(true) end
     local m = MenuScene.MARGIN
     require('src/ui/menu/MenuButton').panel(m, m, WINDOW_W - 2 * m, WINDOW_H - 2 * m)
 end

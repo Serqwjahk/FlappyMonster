@@ -69,6 +69,23 @@ return function(T)
         walk(pa, ball.x / PX + 0.5 - 0.6); face(pa, 1)
         return not throw(pa) and 'no la coge'
     end)
+    deed('bola_nieve', function(n)                                        -- (al que aguanta el golpe — el Pingüino: solo se tumba — también se le ha dado)
+        local st, pa, es = arena(20, { 4, 6 }, { { type = 'snowball', col = 4, row = 11, props = { movement = 'static', leaves = 'always' } },
+            { type = 'penguin', col = 7, row = 11, props = { speed = 0, movement = 'static' } } }, nil, n)
+        local ball
+        T.untilTrue(function() for _, e in ipairs(st.enemies) do if e.typeName == 'snowball_ball' and e.alive then ball = e end end return ball and pa.onGround end, 4)
+        if not ball then return 'no deja bola' end
+        walk(pa, ball.x / PX + 0.5 - 0.6); face(pa, 1)
+        return not throw(pa) and 'no la coge'
+    end)
+    -- el Bloque Trueno, empujado desde arriba
+    deed('caja_trueno', function(n)
+        local put = {}
+        for c = 2, 7 do put[#put + 1] = { c, 5, 1 } end
+        local st, pa, es = arena(20, { 3, 4 }, { { type = 'thunder_crate', col = 6, row = 4 }, gummy(9) }, put, n)
+        T.hold('move_right', true); T.untilTrue(function() return es[1].y > 6 * PX end, 6); release()
+        return es[1].y < 6 * PX and 'no cae'
+    end)
     local function beetleTo(ents, put) return function(n)
         local list = { { type = 'beetle', col = 4, row = 11, props = { movement = 'static' } } }
         for _, e in ipairs(ents) do list[#list + 1] = e end
@@ -122,13 +139,14 @@ return function(T)
         T.hold('move_right', nil)
     end)
     -- el ladrón, en su nivel de verdad: los tres pisotones, uno por etapa (hasta él se le lleva)
-    local function thief(die) return function(n)
+    local function thief(die, before) return function(n)
         gStateMachine:change('adventure', { level = 'assets/levels/canon_trampolines.json', returnTo = 'title', noCard = true, counts = n })
         local st = T.level()
         local pa, th = st.player
         for _, e in ipairs(st.enemies) do if e.typeName == 'flagthief' then th = e end end
         if not th then return 'no hay ladrón' end
         T.frames(5)
+        if before then pa.invT = 0; pa:die(nil, true); T.untilTrue(function() return not pa.dying and not st.respawning end, 8) end
         pa.x, pa.y = th.x - 4 * PX, th.y; pa.vx, pa.vy = 0, 0         -- (delante de la meta: se la lleva)
         T.untilTrue(function() return th.state ~= 'guard' end, 4)
         if die then pa.invT = 0; pa:die(nil, true); T.untilTrue(function() return not pa.dying and not st.respawning end, 8) end
@@ -141,6 +159,7 @@ return function(T)
         return not (th.state == 'drop' or th.leaving) and ('va por ' .. tostring(th.caught) .. ', ' .. tostring(th.state))
     end end
     deed('ladron', thief(false))
+    deed('ladron', thief(false, true))                 -- (muerto antes de encontrarlo)
     if not os.getenv('ONLY_DEED') or os.getenv('ONLY_DEED') == 'ladron' then
         T.reset(); thief(true)('story'); T.wait(1)
         if A.has('ladron') then bad[#bad + 1] = 'ladron sale habiendo muerto' end
@@ -149,18 +168,19 @@ return function(T)
     -- dos bombas, dos enemigos: `bomba`, pero no la doble
     if not os.getenv('ONLY_DEED') then
         T.reset()
-        local B = { fuseTime = 1.2, killRadius = 1, hurtRadius = 1.2, pushRadius = 1.2 }
-        local st, pa = arena(30, { 3, 11 }, { { type = 'bombobject', col = 5, row = 11, props = B }, gummy(12), { type = 'bombobject', col = 20, row = 11, props = B }, gummy(27) }, nil, 'story')
+        local B = { fuseTime = 1.2, killRadius = 1.6, hurtRadius = 1.6, pushRadius = 1.6 }
+        local st, pa = arena(30, { 3, 11 }, { { type = 'bombobject', col = 5, row = 11, props = B }, gummy(9), { type = 'bombobject', col = 20, row = 11, props = B }, gummy(24) }, nil, 'story')
         walk(pa, 4); face(pa, 1); throw(pa); T.wait(2.5)
         st.player.x = 19 * PX - 40; T.frames(20); face(pa, 1); throw(pa); T.wait(2.5)
-        local k = 0
-        for _, e in ipairs(st.enemies) do if e.typeName == 'gummy' then k = k + 1 end end
-        if A.has('bomba_doble') or (k == 0 and not A.has('bomba')) then bad[#bad + 1] = 'dos bombas dan la doble' end
-        -- las cuentas: se guardan al dejar el nivel, también sin terminarlo
+        if A.has('bomba_doble') or not A.has('bomba') then bad[#bad + 1] = 'dos bombas dan la doble (o ninguna)' end
+        -- las cuentas: se guardan al dejar el nivel, también sin terminarlo, y al irse a otra aplicación (el móvil puede cerrarla)
         local before = A.progress('vencidos_1000')
+        love.focus(false)
+        A.load()
+        if A.progress('vencidos_1000') ~= before then bad[#bad + 1] = ('sin el foco: %d, %d guardados'):format(before, A.progress('vencidos_1000') or -1) end
         gStateMachine:change('title'); T.frames(3)
         A.load()
-        if A.progress('vencidos_1000') ~= before or (2 - k) ~= before then bad[#bad + 1] = ('vencidos: %d al salir, %d guardados, %d muertos'):format(before, A.progress('vencidos_1000') or -1, 2 - k) end
+        if before ~= 2 or A.progress('vencidos_1000') ~= 2 then bad[#bad + 1] = ('vencidos: %d al salir, %d guardados, y eran 2'):format(before, A.progress('vencidos_1000') or -1) end
     end
     love.filesystem.remove('arena_logros.json')
     T.check('real', #bad == 0 and (#done >= 13 or os.getenv('ONLY_DEED') ~= nil), #bad == 0 and (#done .. ' jugadas con botones: ' .. table.concat(done, ', ')) or table.concat(bad, ' · '))

@@ -257,6 +257,7 @@ function Thief:update(dt, level)
     if st == 'guard' then
         if pa and math.abs(pa.x - self.x) < Thief.NEAR * TILE_PX and math.abs(pa.y - self.y) < 2.5 * TILE_PX then
             self.state, self.t = 'steal', 0
+            Facts.tell('stolen', nil)
             self.facing = pa.x > self.x and 1 or -1
             self:laugh()
         end

@@ -11,6 +11,7 @@
 local Entity   = require 'src/world/entities/base/Entity'
 local SmallBox = require('src/world/entities/types/items/box')[2].class
 local Blame    = require 'src/world/systems/Blame'
+local Facts    = require 'src/core/Facts'
 
 local Ball = Entity.extend(SmallBox, { debugColor = { 0.85, 0.92, 1 },
     hitbox = { outerW = 1, outerH = 1, innerW = 1, innerH = 1 } })
@@ -75,6 +76,7 @@ function Ball:updateCustom(dt, level)
         local e = hitEnemy(self, level)
         if e then
             local by = Blame.of(self)
+            Facts.tell('snowball', by)
             Blame.kill(e, { cause = 'snowball', by = by }, 'stomp')
             Blame.mark(e, by)
             self:poof()
