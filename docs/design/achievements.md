@@ -412,8 +412,12 @@ in 10 levels (`diez_s`), an average of 85 in a whole island or zone (`isla_nota`
 
 **Checked (2026-12-26, harness `achievements`, case `posible`):** `sin_rival` and `a_ciegas` can be done as written. One
 of the user's own slots already has `isla_nota`. Not proven: `diez_s` (their best slot has 2 S) and `zona_nota` (82 is
-their best zone under today's Flappy rules). The others
-belong to release 2.
+their best zone under today's Flappy rules).
+
+**Checked for release 2 (same day, cases `historia` and `sitios`, plus `rhythm_duel` and `giantbeetle_rules`):** all the
+other numbers can be done as written, each in a level of the story with buttons only. One rule changed: Claudio's company
+counts from 4.5 tiles instead of 2, because he cannot be reached. Where each one was done:
+[the system page](../gameplay/achievements.md#can-they-be-done).
 
 "An S in every level" and an S for a whole island were left out: nothing shows they can be done.
 

@@ -20,7 +20,7 @@ local STOMP = { stomp = true, pound = true, shatter = true }
 local PAIR = { blast = 'bomba_doble', roll = 'rodillo_strike' }
 
 Rules.TRAMPS = 10                           -- (`boing`: rebotes en trampolines sin tocar el suelo)
-Rules.STILL, Rules.COMPANY, Rules.COMPANY_D = 120, 5, 2         -- (`quieto`: s sin tocar nada · `claudio`: s a esas casillas de él)
+Rules.STILL, Rules.COMPANY, Rules.COMPANY_D = 120, 5, 4.5       -- (`quieto`: s sin tocar nada · `claudio`: s a esas casillas de él; está a 4 del suelo y no se puede subir)
 Rules.CHECKPOINT, Rules.NEAR_GOAL = 3, 5    -- (morir: s después de tocar un punto de control · a menos casillas de la meta)
 Rules.LAST_BREATH, Rules.DUEL, Rules.CHARGE = 1, 0.95, 5        -- (s de aire que quedaban · precisión del duelo · cargas)
 Rules.CHAIN, Rules.CROWD = 4, 4             -- (`racha`: pisotones sin tocar el suelo · `traca`: enemigos a la vista en la meta)
@@ -31,6 +31,7 @@ local FAMILY = {}
 for _, t in ipairs(GUMMIES) do FAMILY[t] = { 'gummies', t } end
 for _, t in ipairs(CRABBIES) do FAMILY[t] = { 'crabbies', t } end
 FAMILY.crabby_ice_icicle, FAMILY.crabby_ice_snow = FAMILY.crabby_ice, FAMILY.crabby_ice
+Rules.GUMMIES, Rules.CRABBIES = GUMMIES, CRABBIES
 
 function Rules.new(pa, out)
     return setmetatable({ pa = pa, out = out, deaths = 0, tramps = 0, still = 0, near = 0, groups = setmetatable({}, { __mode = 'k' }) }, Rules)

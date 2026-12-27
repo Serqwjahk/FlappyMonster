@@ -351,7 +351,11 @@ function cases.doble_filo()
     boss:enter('leap')
     local maxUp = 0
     local y0 = pa.y
+    local Facts, told = require 'src/core/Facts', 0                       -- (el logro «Techo bajo»: el golpe se cuenta, una vez y a su nombre)
+    Facts.sink = function(name, by) if name == 'ceiling' and by == pa then told = told + 1 end end
     stepAll(level, es, { pa }, 2, function() maxUp = math.max(maxUp, (y0 - pa.y) / T); boss.restLen = 99 end)
+    Facts.sink = nil
+    check('doble_filo', told == 1, ('se cuenta el golpe contra el techo: %d (1)'):format(told))
     check('doble_filo', onPan and maxUp > 3 and pa.hp == hp0 - 1,
         ('jugador en el otro platillo=%s · sale disparado %.1f casillas · vida %d → %d (contra el techo)'):format(
             tostring(onPan), maxUp, hp0, pa.hp))

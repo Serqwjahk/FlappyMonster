@@ -25,6 +25,7 @@ local Entity = require 'src/world/entities/base/Entity'
 local Boss   = require 'src/world/entities/base/Boss'
 local Snow   = require('src/world/entities/types/bosses/snowboss').class
 local BossFx = require 'src/fx/BossFx'
+local Facts  = require 'src/core/Facts'
 local BossWaves = require 'src/world/entities/base/BossWaves'
 
 local GB = Entity.extend(Boss, {
@@ -211,6 +212,7 @@ function GB:updateShot(level, dt)
         elseif s.vy < -250 and vy >= -20 and s.t > 0.05 then                       -- (frenazo en seco subiendo: el techo)
             local pb = pa:getOuterBounds()
             if level:collisionAt(pa.x, pb.y - 6) or level:bodyAt(pa.x, pb.y - 6) then
+                Facts.tell('ceiling', pa)
                 strike(pa, HIT_CEIL, 0, require('src/player/DamageSource').of(self, 'slam'))
                 Sound.play('headBump')
                 Entity.emitFx('shake_small', pa.x, pb.y)

@@ -72,9 +72,9 @@ return function(T)
         local c = { typeName = 'claudio', alive = true, x = 1.9 * PX, y = 0 }
         local lv = { entities = { { type = 'claudio' } }, liveEntities = { c } }
         local function near(s, d) c.x = d * PX; for _ = 1, s * 60 do r:step(1 / 60, lv) end end
-        near(4.8, 1.9); near(0.1, 2.2); near(4.8, 1.9)
+        near(4.8, 4.4); near(0.1, 4.6); near(4.8, 4.4)
         same('Claudio, 4,8 s dos veces', g.deed.claudio, nil)
-        near(1, 1.9); same('Claudio, 5 s', g.deed.claudio, true)
+        near(1, 4.4); same('Claudio, 5 s', g.deed.claudio, true)
     end
 
     -- ── De verdad ──
@@ -242,7 +242,7 @@ return function(T)
         local c
         for _, e in ipairs(st.enemies) do if e.typeName == 'claudio' then c = e end end
         if not c then return 'no está' end
-        st.player.x, st.player.y = 155 * PX, 9 * PX - 40; st.player:settle(st.level); st:updateCamera(0)      -- (subido a su plataforma)
+        st.player.x, st.player.y = 155 * PX, 13 * PX - 40; st.player:settle(st.level); st:updateCamera(0)     -- (debajo de sus bloques)
         T.wait(4)
         if A.has('claudio') then return 'sale antes' end
     end)

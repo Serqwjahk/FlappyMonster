@@ -86,7 +86,7 @@ enemy beaten while flying is not one of Adventure's). Deeds are saved at once; c
 | `thief` | `flagthief.lua`, its last stomp | `ladron` (no `died` before it) |
 | `celebrate { n }` | `WinCelebration.new` | `traca` |
 | `died { kind, author, sinceCheckpoint, toGoal }` | `AdventureState` (`kind`: `DeathCause`; `author`: whose explosion, `Explosions`) | `ladron`, `causas`, `muertes_100`, `checkpoint`, `tan_cerca`, `fuego_amigo` |
-| `ceiling` · `penguin` · `toll_helmet` | `HardLaunch.player` · the penguin throwing its rider off · `payHelmet` | `techo` · `pinguino` · `sombrero` |
+| `ceiling` · `penguin` · `toll_helmet` | `HardLaunch.player` and the Giant Beetle's own version of that hit (`updateShot`) · the penguin throwing its rider off · `payHelmet` | `techo` · `pinguino` · `sombrero` |
 | `gasp { left }` | breathing again while already drowning: out of the water (`PlayerAir`) or an air bubble (`AdventureState`) | `aire` |
 | `tramp` | `Interactions`, for anything with `trampoline = true` (trampolines, Trampoline Crabbies) | `boing` |
 | `gummy_lost` | the trail Gummy blowing up on its way; nobody's, and it counts | `perdon_gummy` |
@@ -137,6 +137,17 @@ The online ones (release 3) will need a message to the player who caused them.
 |---|---|
 | `sin_rival` (twice the rival's points) | case `posible`: `la_cima` on Normal, the player driven by the bot; 29-9 to 67-11 |
 | `a_ciegas` (a dark level, no flashlight) | case `posible`: `templo_del_eco` whole, echo puzzle included |
+| `rodillo_strike` · `boing` | case `historia`: `cavernas_cristal` (Roly-poly at column 19, trampoline at 149) |
+| `racha` (4 stomps without landing) | `historia`: `la_estampida`, columns 96–107; a flipped beetle counts twice. The clumsy test player needs several tries |
+| `a_los_pinchos` · `planta_come` | `historia`: `la_estampida`, a beetle thrown into the spikes (columns 79–81) and into the plant (112) |
+| `planta_bomba` · `caja_trueno` | `historia`: `templo_de_los_pesos` · `cantera_dinamita` |
+| `bomba_doble` | `historia`: `reino_gummy`; the first bomb opens the wall, the one that comes back is thrown where two Gummies will be in 2 s |
+| `a_la_lava` | `historia`: `carrera01`, a ground pound next to the hopper. An enemy with a patrol route does not work: the end of its route stops it like a wall |
+| `traca` (4 enemies in view at the goal) | `historia`: `taller_trampas`, the only level with 4 of them placed there. **Take one away and it cannot be done** |
+| `pinguino` · `sombrero` · `claudio` | `historia`: `fabrica_criogenica` · `caldera_roja` · `tutorial` |
+| `techo` | harness `giantbeetle_rules`, case `doble_filo`: the boss falls on the other pan and throws the player up |
+| `duelo_ritmo` (95 %) | harness `rhythm_duel`, case `logro`: a player off by up to ±45 ms gets 100 % on every difficulty; one who misses one note in ten, 91 % |
+| the ones tied to a place | case `sitios`: Claudio, the flag thief, the Toll Mouth, a helmet, a penguin, the scale and its boss, a plant, a trampoline and the 15 kinds of Gummy and Crabby are each in some level |
 | `isla_nota` (an average of 85 in an island) | one of the user's story slots has it (the Coast, on hard) |
 | `zona_nota` (the same in a Flappy zone) | NOT proven under today's rules: the user has it in the Valley and the Swamp, but with grades from the rules before 0.6.19, which were nearly all S; their best zone with today's is 82, on hard. Those old grades do count, as the map still shows them |
 | `diez_s` (an S in 10 levels of one slot) | NOT proven: the user's best story slot has 2. Lower it if nobody gets there |
@@ -150,3 +161,7 @@ The online ones (release 3) will need a message to the player who caused them.
   only reading the saves.
 - "An S in every level" was left out: nothing shows that it can be done.
 - The version number moved to the top right to leave its corner to the trophy.
+- **Claudio, from 2 tiles to 4.5** (2026-12-26): he walks on two blocks 4 tiles above the floor. A double jump reaches 3, and
+  breaking the blocks kills him, so nobody could stand next to him. Now it counts from below.
+- **The Giant Beetle's catapult gives `techo`** (2026-12-26): its hit against the ceiling is the boss's own code and told
+  nothing, although it is the way a single player meets it.

@@ -21,6 +21,7 @@
 --   notas      las cuatro valoraciones (perfecto, bien, mal, fatal) y sus bordes (src/ui/RhythmJudge.lua)
 --   entrada    la cola de pulsaciones (src/ui/RhythmInput.lua): cada tecla, botón y dedo cuenta; WASD; la palanca que tiembla
 --   calibrar   el retardo medido con toques: constante, con despistes, adelantado, al azar (no vale), pocos (no vale)
+--   logro      el logro duelo_ritmo (Rules.DUEL de precisión): se llega con ±45 ms de error, y no dejando pasar una de cada diez
 --   jugadores  (informa) jugadores simulados con distinto error de tiempo: % que falla y % que noquea por dificultad
 --   tools/tests/run.sh rhythm_duel   (CASE=nombre)
 io.stdout:setvbuf('no')
@@ -438,6 +439,21 @@ function CASES.jugadores()
         print(('  %-8s %s'):format(d, table.concat(row, '   ')))
     end
 end
+-- El logro «Ritmo en las antenas» (duelo_ritmo): quien falla el tiempo en ±45 ms llega a su nota en todas las dificultades;
+-- quien deja pasar una de cada diez, no
+function CASES.logro()
+    local need = require('src/achievements/Rules').DUEL
+    math.randomseed(45)
+    for _, d in ipairs({ 'easy', 'normal', 'hard', 'extreme', 'xtra' }) do
+        local low, high = 1, 0
+        for _, bar in ipairs({ 8, 24, 40, 48, 56, 72 }) do
+            low = math.min(low, (play(d, function(n) return n.t + (math.random() * 2 - 1) * 0.045 end, bar) or { acc = 0 }).acc)
+            local i = 0
+            high = math.max(high, (play(d, function(n) i = i + 1; if i % 10 ~= 5 then return n.t end end, bar) or { acc = 1 }).acc)
+        end
+        check('logro', low >= need and high < need, ('%s: a ±45 ms, %.3f la peor de seis; con una de cada diez perdida, %.3f la mejor (hace falta %.2f)'):format(d, low, high, need))
+    end
+end
 -- SHOT=1: el duelo dibujado de verdad, en una imagen
 function CASES.shot()
     FONT_MED = love.graphics.newFont('assets/fonts/PressStart2P.ttf', 16)
@@ -467,7 +483,7 @@ end
 function love.load()
     if os.getenv('SHOT') then CASES.shot(); love.event.quit(0); return end
     local only = os.getenv('CASE')
-    for _, name in ipairs({ 'chart', 'facil', 'perfecto', 'nada', 'margen', 'valor', 'vacio', 'rebote', 'aporrear', 'aviso', 'compas', 'carriles', 'medio', 'pausa', 'ultima', 'revive', 'sinchart', 'poses', 'notas', 'entrada', 'calibrar', 'jugadores' }) do
+    for _, name in ipairs({ 'chart', 'facil', 'perfecto', 'nada', 'margen', 'valor', 'vacio', 'rebote', 'aporrear', 'aviso', 'compas', 'carriles', 'medio', 'pausa', 'ultima', 'revive', 'sinchart', 'poses', 'notas', 'entrada', 'calibrar', 'logro', 'jugadores' }) do
         if not only or only == name then CASES[name]() end
     end
     print(fails == 0 and 'RESULTADO: OK' or ('RESULTADO: ' .. fails .. ' FALLOS'))
