@@ -69,6 +69,7 @@ Registered in `src/world/decorations/Decorations.lua` (level JSON key `foliage`)
 | `driftwood` | Madera de deriva | Tropical | cell |  |
 | `fern` | Helecho | Tropical | cell |  |
 | `hibiscus` | Hibisco | Tropical | sub |  |
+| `lifeguard_hut` | Cabaña del socorrista | Tropical | cell |  |
 | `palmtree` | Palmera | Tropical | cell |  |
 | `pineapple` | Piña | Tropical | sub |  |
 | `tiki_torch` | Antorcha tiki | Tropical | cell |  |

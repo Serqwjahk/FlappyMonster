@@ -43,7 +43,6 @@
     {"col":29,"props":{"breakBy":"ram","cols":3,"rows":1},"row":6,"type":"crackwall"},
     {"col":25,"props":{"dir":"up","id":2},"row":11,"type":"crusher"},
     {"col":40,"row":11,"type":"roomreset"},
-    {"col":43,"props":{"important":true,"look":[{"col":60,"row":7}],"lookTime":1.6,"radius":1,"text":"puzzle.pen_3"},"row":11,"type":"hint"},
     {"col":60,"props":{"breakBy":"ram","cols":1,"rows":2},"row":7,"type":"crackwall"},
     {"col":45,"props":{"dir":"right","id":3},"row":9,"type":"crusher"}
   ],

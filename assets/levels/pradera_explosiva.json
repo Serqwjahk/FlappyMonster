@@ -74,7 +74,7 @@
     {"col":28,"row":23,"type":"star"},
     {"col":30,"row":23,"type":"star"},
     {"col":32,"row":23,"type":"apple"},
-    {"col":37,"props":{"text":"tut.pound"},"row":18,"type":"hint"},
+    {"col":37,"props":{"text":"tut.pound_tip"},"row":18,"type":"hint"},
     {"col":48,"props":{"respawn":6},"row":12,"type":"bombobject"},
     {"col":53,"props":{"respawn":6},"row":12,"type":"bombobject"},
     {"col":50,"row":10,"type":"star"},

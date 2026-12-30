@@ -75,7 +75,7 @@
     [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
   ],
   "entities": [
-    {"col":7,"props":{"text":"tut.kinglair"},"row":13,"type":"hint"},
+    {"col":85,"row":12,"type":"apple"},
     {"col":12,"row":13,"type":"crabby"},
     {"col":16,"row":10,"type":"star"},
     {"col":18,"props":{"patrol":false,"speed":60,"wallWalk":true},"row":13,"type":"crabby"},
@@ -113,8 +113,7 @@
     {"col":88,"props":{"corner":{"col":111,"row":2},"material":"sand"},"row":2,"type":"bosswall"},
     {"col":92,"props":{"area":[{"col":90,"row":12},{"col":108,"row":12},{"col":108,"row":13},{"col":90,"row":13}]},"row":13,"type":"pufferfish"},
     {"col":101,"props":{"area":[{"col":90,"row":12},{"col":108,"row":12},{"col":108,"row":13},{"col":90,"row":13}]},"row":13,"type":"pufferfish"},
-    {"col":107,"props":{"area":[{"col":90,"row":12},{"col":108,"row":12},{"col":108,"row":13},{"col":90,"row":13}]},"row":12,"type":"pufferfish"},
-    {"col":85,"row":12,"type":"apple"}
+    {"col":107,"props":{"area":[{"col":90,"row":12},{"col":108,"row":12},{"col":108,"row":13},{"col":90,"row":13}]},"row":12,"type":"pufferfish"}
   ],
   "foliage": [
     {"col":40,"props":{"flip":true},"row":5,"type":"young_palm"},

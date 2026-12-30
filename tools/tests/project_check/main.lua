@@ -5,6 +5,7 @@
 --   cargas      nada de lo que se carga de verdad (imágenes, sonidos, música del catálogo) falta en disco
 --   idiomas     la hoja assets/lang/translations.csv: cada clave con texto en todos los idiomas, sin repetidas
 --   secretos    cada nivel secreto existe, tiene camino en el mapa y su salida secreta; cada astilla, en su nivel con su jefe
+--   carteles    todo cartel (`hint`) tiene un texto que existe, ninguno señala una salida secreta (docs/gameplay/showcase.md), y no sobra ningún texto de cartel
 --   jefes       en los niveles con zona de jefe no hay nada más allá de la última zona (salvo sus bloques de jefe)
 --   docs        toda ruta del repo escrita entre `comillas` en docs/, CLAUDE.md, README.md y tools/README.md existe,
 --               y todo enlace entre páginas de docs/ lleva a una página que existe
@@ -177,6 +178,39 @@ function love.load()
     end
     for _, l in ipairs(Lang.LANGUAGES) do if not next(Lang.keys(l.id)) then diff[#diff + 1] = 'sin columna:' .. l.id end end
     check('idiomas', #diff == 0, ('%d claves; faltan: %s'):format(n, #diff > 0 and list(diff, 10) or 'ninguna'))
+
+    -- CARTELES: con texto; ninguno enseña ni acompaña una salida secreta; y ningún texto de cartel sin nivel que lo use
+    do
+        local Level = require 'src/world/level/Level'
+        local bad, used, nS = {}, {}, 0
+        for _, f in ipairs(love.filesystem.getDirectoryItems('assets/levels/.')) do
+            if f:match('%.json$') then
+                local lv, exits = Level.new('assets/levels/' .. f), {}
+                for r = 1, lv.tileH do for c = 1, lv.tileW do
+                    if lv:getTile(c, r) == TILE_SECRET_EXIT then exits[#exits + 1] = { c, r } end
+                end end
+                for _, e in ipairs(lv.entities or {}) do if e.type == 'hint' then
+                    nS = nS + 1
+                    local p = e.props or {}
+                    local k = p.text
+                    if not k or k == 'tut.missing' or not Lang.has(k) then bad[#bad + 1] = ('%s (%d,%d): sin texto'):format(f, e.col, e.row) else used[k] = true end
+                    for _, x in ipairs(exits) do
+                        local function near(q, w, h) return math.abs(q.col - x[1]) <= w and math.abs(q.row - x[2]) <= h end
+                        local shows = near(e, 4, 4)
+                        if p.important then for _, q in ipairs(p.look or {}) do shows = shows or near(q, 10, 6) end end
+                        if shows then bad[#bad + 1] = ('%s (%d,%d): enseña la salida secreta'):format(f, e.col, e.row); break end
+                    end
+                end end
+            end
+        end
+        for line in love.filesystem.lines('assets/lang/translations.csv') do
+            local k = line:match('^([%a_]+%.[%w_]+),')
+            local group = k and k:match('^(%a+)%.')
+            if (group == 'tut' or group == 'puzzle' or group == 'via' or group == 'nubes' or group == 'obs' or group == 'pulsar') and k ~= 'tut.missing' and not used[k] then
+                bad[#bad + 1] = k .. ': ningún nivel lo usa' end
+        end
+        check('carteles', #bad == 0 and nS > 30, ('%d carteles; problemas: %s'):format(nS, #bad > 0 and list(bad, 14) or 'ninguno'))
+    end
 
     -- jefes: en un nivel con zona de jefe no hay nada (objetos, enemigos, mecanismos) más allá de la última zona —
     -- el nivel acaba al vencer al jefe —, salvo sus propios bloques de jefe (el usuario, 0.5.27)

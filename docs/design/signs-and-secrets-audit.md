@@ -1,6 +1,6 @@
 # Signs and secret exits: the audit (2026-12-30)
 
-**Status: DRAFT, waiting for the user. Nothing changed in the game yet.** Asked by the user (2026-12-30): in every level some signs give
+**Status: approach B APPROVED by the user (2026-12-30), with the 75 signs of the puzzle rooms removed; BUILT 0.6.81 ([plan](signs-and-secrets-plan.md)).** 63 signs are left. Asked by the user (2026-12-30): in every level some signs give
 too much away (where a secret exit is and how to reach it, the whole mechanic when it can be worked out, e.g. world 8) or are filler;
 and the secret exits, above all those to the puzzle levels, are nearly all in plain sight with an easy way to them. "The player is
 supposed to explore to discover these things."

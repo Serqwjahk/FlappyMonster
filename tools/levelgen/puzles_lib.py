@@ -16,6 +16,8 @@ Theme = namedtuple('Theme', 'top floor soil wall background music')          # (
 def tid(i): return i % 16 + (i // 16) * 2 ** 17          # (src/world/tiles/TileCodec.lua)
 
 
+SIGNS = ('pen_1', 'pen_2', 'stroll_1', 'belfry_1')
+
 class Puzzle:
     """Un nivel de salas en fila. Las columnas de todo (y las filas, si baja) son las de la sala en curso"""
     def __init__(self, theme, name, name_en, widths, tail, sign, upper, h=13, par=150, solid=False, start=(3, 11)):
@@ -59,8 +61,8 @@ class Puzzle:
         self.rooms.append({'id': n, 'col': self.off + 1, 'row': 1 + dy, 'w': w, 'h': floor + 1 if self.solid else self.h, 'entry': [self.off + 3, dy + foot]})
         if not self.solid: self.rect(w, 2, w, 8, self.t.wall)
         self.ent('roomreset', 2, foot)
-        # (el cartel enseña adónde hay que llegar, no cómo)
-        self.ent('hint', sign, foot, important=True, text='puzzle.%s_%d' % (self.sign, n), radius=1, lookTime=1.6,
+        # (cartel, solo en las salas de SIGNS: lo que no se ve jugando — el usuario, 2026-12-30; docs/design/signs-and-secrets-audit.md —)
+        if '%s_%d' % (self.sign, n) in SIGNS: self.ent('hint', sign, foot, important=True, text='puzzle.%s_%d' % (self.sign, n), radius=1, lookTime=1.6,
                  look=[{'col': self.off + look[0], 'row': dy + look[1]}])
         return w
 

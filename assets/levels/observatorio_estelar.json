@@ -96,7 +96,6 @@
     [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
   ],
   "entities": [
-    {"col":8,"props":{"text":"obs.intro"},"row":29,"type":"hint"},
     {"col":37,"row":29,"type":"clapspikes"},
     {"col":38,"row":29,"type":"clapspikes"},
     {"col":41,"row":28,"type":"checkpoint"},
@@ -107,7 +106,6 @@
     {"col":64,"row":29,"type":"apple"},
     {"col":66,"props":{"points":6},"row":22,"type":"gust"},
     {"col":71,"row":29,"type":"checkpoint"},
-    {"col":73,"props":{"text":"obs.tower"},"row":29,"type":"hint"},
     {"col":79,"props":{"dir":"up","steps":4},"row":29,"type":"metronome"},
     {"col":79,"props":{"dir":"up","steps":4},"row":15,"type":"metronome"},
     {"col":82,"props":{"dir":"left"},"row":20,"type":"clapspikes"},
@@ -132,8 +130,7 @@
     {"col":130,"row":23,"type":"checkpoint"},
     {"col":170,"row":23,"type":"apple"},
     {"col":173,"props":{"dir":"right","steps":4},"row":24,"type":"metronome"},
-    {"col":185,"props":{"dir":"left","steps":4},"row":24,"type":"metronome"},
-    {"col":64,"props":{"important":true,"look":[{"col":58,"row":4}],"lookTime":1.6,"solo":true,"text":"tut.telescope"},"row":4,"type":"hint"}
+    {"col":185,"props":{"dir":"left","steps":4},"row":24,"type":"metronome"}
   ],
   "foliage": [{"col":62,"row":8,"type":"great_telescope_in"},{"col":62,"row":8,"type":"great_telescope"},{"col":80,"row":5,"type":"telescope"},{"col":3,"row":29,"sub":3,"type":"crystal_shard"},{"col":4,"row":29,"sub":4,"type":"moon_flower"},{"col":11,"row":29,"sub":3,"type":"crystal_shard"},{"col":42,"row":28,"sub":4,"type":"moon_flower"},{"col":44,"row":28,"sub":3,"type":"crystal_shard"},{"col":66,"row":29,"type":"star_banner"},{"col":97,"row":5,"sub":4,"type":"moon_flower"},{"col":101,"row":5,"sub":4,"type":"moon_flower"},{"col":103,"row":5,"sub":4,"type":"moon_flower"},{"col":121,"row":21,"type":"crystal_cluster"},{"col":125,"row":21,"type":"crystal_cluster"},{"col":129,"row":23,"sub":3,"type":"crystal_shard"},{"col":135,"row":23,"sub":4,"type":"moon_flower"},{"col":142,"row":23,"sub":4,"type":"moon_flower"},{"col":143,"row":23,"type":"crystal_cluster"},{"col":166,"row":23,"sub":4,"type":"moon_flower"},{"col":171,"row":23,"type":"crystal_cluster"},{"col":187,"row":21,"type":"crystal_cluster"},{"col":192,"row":21,"sub":3,"type":"crystal_shard"},{"col":6,"row":8,"type":"floating_star"},{"col":13,"row":15,"type":"floating_star"},{"col":20,"row":13,"type":"floating_star"},{"col":27,"row":14,"type":"floating_star"},{"col":34,"row":15,"type":"floating_star"},{"col":41,"row":9,"type":"floating_star"},{"col":48,"row":16,"type":"floating_star"},{"col":55,"row":24,"type":"floating_star"},{"col":62,"row":21,"type":"floating_star"},{"col":90,"row":19,"type":"floating_star"},{"col":97,"row":16,"type":"floating_star"},{"col":118,"row":5,"type":"floating_star"},{"col":146,"row":5,"type":"floating_star"},{"col":153,"row":11,"type":"floating_star"},{"col":167,"row":19,"type":"floating_star"},{"col":174,"row":4,"type":"floating_star"},{"col":195,"row":5,"type":"floating_star"}],
   "vents": [],

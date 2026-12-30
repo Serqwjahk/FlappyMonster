@@ -94,6 +94,7 @@ hanging_gauge (its needle trembles), lock_wheel, moored_buoy (sways), launch_pad
 **Something you can go inside: `DecoFx.opened`.** `great_telescope` (front) and `great_telescope_in` (back), both in the same cell of the Observatory (8-3), are a brass tube of 12 × 4 tiles; the bricks one walks on are the level's,
 right under the drawing. At its far end, inside, a hatch with the stars behind it marks the secret exit. Its side fades in 0.2 s when the player of this device is inside and comes back when they leave: `update(d, dt, viewer)` gets that player (`Level:updateFoliage(dt, viewer)`; nil in the editor and for a
 spectator) and `DecoFx.opened(d, dt, viewer, x0, y0, x1, y1)` keeps `d.open` (0 to 1) for a box given from its anchor. Drawing only: the simulation never sees it.
+The same way, `lifeguard_hut` (Tropical, front, 0.6.81; `tools/art/world/make_lifeguard_hut.py --apply`): the hut on stilts of 2-1 with its shutters down, which hides a secret exit until you are inside. One piece: the room behind it is the level's own back wall.
 
 ## Starway set (2026-11-14)
 

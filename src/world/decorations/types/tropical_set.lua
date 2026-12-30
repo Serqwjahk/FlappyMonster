@@ -8,6 +8,8 @@
 --   de tools/art/world/make_big_trees.py: Cocotero y Palmeras gemelas (7 casillas), Palmera joven: tres capas
 --             del mismo tamaño (tronco, cocos, hojas; conjunto world/decorations/tropical/<nombre>) que se mecen
 --             juntas, las hojas algo más; Hierba de playa (se mece), Madera de deriva, Rocas de playa
+--   de tools/art/world/make_lifeguard_hut.py: Cabaña del socorrista (5 x 4 casillas, por delante; se entra por su derecha y
+--             la fachada se abre con el jugador dentro). Su ancla: la casilla de debajo de su centro. Los troncos los pone el nivel
 local DecoFx = require 'src/world/decorations/DecoFx'
 
 local DIR = 'assets/images/world/decorations/tropical/'
@@ -40,6 +42,17 @@ local function palm(name, label, preview, cull, amp, baseDx, layers)
 end
 
 return {
+    base { name = 'lifeguard_hut', label = 'Cabaña del socorrista', placement = 'cell', layer = 'front', floats = true, cullMargin = 5,
+        description = 'Una cabaña de 5 x 4 casillas por la que se anda: la fachada se abre cuando entras. El suelo, el techo y la pared los pone el nivel.',
+        editor = { previewScale = 0.16 },
+        -- (el hueco, en px desde el ancla: sus cuatro columnas de la derecha y sus dos filas)
+        update = function(d, dt, viewer) DecoFx.opened(d, dt, viewer, -1.5 * TILE_PX, -4 * TILE_PX, 2.5 * TILE_PX, -2 * TILE_PX) end,
+        draw = function(d, sx, sy)
+            DecoFx.sheet(d, sx, sy, A('lifeguard_hut'))
+            local shut = 1 - (d.open or 0)
+            if shut > 0 then DecoFx.sheet(d, sx, sy, A('lifeguard_hut_front'), nil, { alpha = shut }) end
+        end,
+    },
     palm('coconut_palm', 'Cocotero', 0.12, 9, 1.2, 8),
     palm('twin_palm', 'Palmeras gemelas', 0.12, 9, 1.2, 2),
     palm('young_palm', 'Palmera joven', 0.31, 4, 0.9, 0, { 'trunk', 'fronds' }),      -- (sin cocos)

@@ -89,7 +89,6 @@
     [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
   ],
   "entities": [
-    {"col":12,"props":{"text":"pulsar.intro"},"row":25,"type":"hint"},
     {"col":30,"row":20,"type":"apple"},
     {"col":46,"row":13,"type":"checkpoint"},
     {"col":50,"props":{"patrol":{"left":48,"right":52}},"row":13,"type":"gummy_star"},
@@ -99,7 +98,6 @@
     {"col":65,"row":14,"type":"clapspikes"},
     {"col":61,"props":{"dir":"down"},"row":10,"type":"clapspikes"},
     {"col":62,"props":{"dir":"down"},"row":10,"type":"clapspikes"},
-    {"col":55,"props":{"text":"pulsar.claps"},"row":13,"type":"hint"},
     {"col":67,"row":13,"type":"checkpoint"},
     {"col":89,"props":{"dir":"left"},"row":9,"type":"clapspikes"},
     {"col":84,"props":{"dir":"right","offset":1},"row":7,"type":"clapspikes"},
@@ -108,7 +106,6 @@
     {"col":91,"row":5,"type":"checkpoint"},
     {"col":87,"row":13,"type":"apple"},
     {"col":98,"props":{"count":1},"row":6,"type":"orbitstars"},
-    {"col":89,"props":{"text":"pulsar.orbit"},"row":5,"type":"hint"},
     {"col":103,"props":{"patrol":{"left":101,"right":105}},"row":9,"type":"gummy_star"},
     {"col":106,"row":10,"type":"metronome"},
     {"col":118,"props":{"dir":"left"},"row":10,"type":"metronome"},
@@ -120,7 +117,6 @@
     {"col":134,"row":9,"type":"star"},
     {"col":140,"row":14,"type":"checkpoint"},
     {"col":142,"row":14,"type":"apple"},
-    {"col":145,"props":{"text":"pulsar.drop"},"row":15,"type":"hint"},
     {"col":148,"props":{"dir":"right"},"row":19,"type":"clapspikes"},
     {"col":157,"props":{"dir":"left","offset":1},"row":23,"type":"clapspikes"},
     {"col":148,"props":{"dir":"right"},"row":27,"type":"clapspikes"},

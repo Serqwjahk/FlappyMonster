@@ -89,7 +89,7 @@
     {"col":55,"row":21,"type":"gummy_ice"},
     {"col":67,"row":21,"type":"crabbytramp_ice"},
     {"col":67,"props":{"attach":"ceiling","dropOnSight":true,"patrol":{"left":65,"right":69}},"row":8,"type":"crabby_ice_icicle"},
-    {"col":73,"props":{"text":"tut.icegate"},"row":12,"type":"hint"},
+    {"col":100,"row":13,"type":"gummy_ice"},
     {"col":75,"props":{"id":1,"reveal":true},"row":12,"type":"door"},
     {"col":34,"props":{"attach":"ceiling","patrol":false,"speed":60,"wallWalk":true},"row":26,"type":"crabby_ice"},
     {"col":38,"row":28,"type":"hopper"},
@@ -100,8 +100,7 @@
     {"col":86,"props":{"corner":{"col":88,"row":12},"material":"snow","zone":1},"row":3,"type":"bosswall"},
     {"col":107,"props":{"corner":{"col":109,"row":12},"material":"snow","zone":1},"row":3,"type":"bosswall"},
     {"col":86,"props":{"corner":{"col":109,"row":2},"material":"snow"},"row":2,"type":"bosswall"},
-    {"col":92,"row":13,"type":"gummy_ice"},
-    {"col":100,"row":13,"type":"gummy_ice"}
+    {"col":92,"row":13,"type":"gummy_ice"}
   ],
   "foliage": [
     {"col":15,"plane":"bg","row":11,"type":"iceberg"},

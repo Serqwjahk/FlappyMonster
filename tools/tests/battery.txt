@@ -165,7 +165,8 @@ level_solve DOORS=all START=119,6 -- assets/levels/gummy_espeleologo.json
 level_solve GOAL=secret_exit BREAK=1 -- assets/levels/cantera_dinamita.json
 level_solve GOAL=secret_exit START=66,9 -- assets/levels/bosque_interruptores.json
 level_solve GOAL=secret_exit START=84,17 -- assets/levels/playa_rebotes.json
-level_solve GOAL=secret_exit START=141,13 -- assets/levels/rio_revuelto.json
+level_solve GOAL=secret_exit BREAK=1 START=141,13 -- assets/levels/rio_revuelto.json
+level_solve GOAL=secret_exit EXPECT=no MAXN=30000 START=146,11 -- assets/levels/rio_revuelto.json
 step_rules
 megagloomy_rules
 giantpuffer_rules

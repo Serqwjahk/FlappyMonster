@@ -90,8 +90,7 @@
     {"col":101,"props":{"patrol":{"left":100,"right":105}},"row":9,"type":"gummy_ice"},
     {"col":133,"props":{"patrol":{"left":129,"right":135}},"row":13,"type":"gummy_ice"},
     {"col":165,"props":{"patrol":{"left":164,"right":168}},"row":7,"type":"gummy_ice"},
-    {"col":67,"props":{"path":[{"col":63,"row":22}],"speed":2.5,"stops":1.5},"row":16,"type":"cablecar"},
-    {"col":70,"props":{"important":true,"look":[{"col":69,"row":17}],"lookTime":1.6,"solo":true,"text":"tut.oldcabin"},"row":7,"type":"hint"}
+    {"col":67,"props":{"path":[{"col":63,"row":22}],"speed":2.5,"stops":1.5},"row":16,"type":"cablecar"}
   ],
   "foliage": [
     {"col":125,"props":{"flip":true},"row":12,"type":"snowy_fir"},

@@ -32,7 +32,7 @@ local MenuScene = {}
 -- Una etapa FLAPPY: `flappy = true` y `from` = la columna donde empieza (enteras duran de 75 a 140 s: así, unos 45, y se ve
 -- la llegada a la meta); FINDSEED vale igual.
 MenuScene.SCENES = {
-    { level = 'valle_soleado',    seed = 3 },      -- la Pradera (40 s, 0 muertes; 2026-12-19: el cartel del viento cambió la suerte)
+    { level = 'valle_soleado',    seed = 21 },     -- la Pradera (41 s, 0 muertes; quitar o poner cualquier entidad cambia la suerte: 2026-12-30, el cartel del viento)
     { level = 'valle_pilares_1',  seed = 1, flappy = true, from = 120 },   -- Flappy: una de cada zona, dos entre carrera y carrera
     { level = 'taiga_1',          seed = 1, flappy = true, from = 205 },   -- (todas: 38-47 s, 0 muertes)
     { level = 'menu_jungla',      seed = 1, dir = 'assets/story/sets' },   -- la Jungla: la Senda del Dosel de ANTES de la semilla única (58 s, 0 muertes; la de ahora necesita plantar la semilla y el bot no sabe; 2026-12-16: el Arrecife rehecho tiene una puerta que el bot no abre)

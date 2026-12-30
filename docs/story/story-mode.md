@@ -170,7 +170,7 @@ line in `Worlds.lua`, its branch in the map generator and, if it gives something
   - `templo_de_los_pesos` (49-51, 17), the user's route since 0.5.335: the wall beside the high Activator (45, 6) is FAKE (47-60,
     6-17); behind it a shaft drops to row 17 and the exit is on the left. The old way (the hall's scale as a catapult through a
     fake ceiling) is solid rock now. Harness `mechanics secreto_reina`.
-  - `caldera_roja` (124, 12), rebuilt 2026-12-19: a curtain of FAKE lava (col 118, rows 10-12) on the side of the big
+  - `caldera_roja` (134, 12), rebuilt 2026-12-19: a curtain of FAKE lava (col 118, rows 10-12) on the side of the big
     rock that hangs over the way out; behind it, a chamber with the exit. Reached by two ledges (cols 112-116) from the
     mortar's rock. `run.sh level_solve GOAL=secret_exit START=100,19 -- assets/levels/caldera_roja.json`.
   - `taller_trampas` (2, 3-4), 2026-11-04: a stone chimney against the left wall beside the start — a real base, a FAKE
@@ -178,6 +178,8 @@ line in `Worlds.lua`, its branch in the map generator and, if it gives something
     the base does nothing. Harness `mechanics secreto_tifon` ([tifon](../bosses/tifon.md#the-secret-exit-in-taller_trampas)).
   - `cantera_dinamita` (35, 23-25), 2026-12-24: at the far end of the miners' tunnel, two columns of FAKE dirt (38-39) hide the
     exit. `run.sh level_solve GOAL=secret_exit BREAK=1 -- assets/levels/cantera_dinamita.json`.
+  - The seven to the puzzle levels (1-3, 2-1, 3-2, 5-2, 6-2, 7-1, 8-3): "Way in" of each island in [puzzle-rooms](../gameplay/puzzle-rooms.md). Rule since 0.6.81: either the place or the way is
+    hidden, each exit in its own manner, and no sign or Collection clue gives it away.
 - **Collectibles** — `assets/story/collectibles.json` (ids `astilla_crabby` = the Shell Crown, `astilla_gloomy` = the
   Gloomy Amulet, `astilla_reina` = the Dewdrop Flower, `astilla_escorpion` = the Obsidian Clasp, `astilla_tifon` = the Brass Weather Vane, kind `splinter` — the
   Groove's gate asks for ALL of them; `bola_disco` = the Disco Ball, kind `trophy`; `pieza_pradera_1` / `_2`, `pieza_costa_1` / `_2`, `pieza_jungla_1` / `_2`, `pieza_fortaleza_1` / `_2`, `pieza_nieve_1` / `_2`, `pieza_costa_helada_1` / `_2`, `pieza_cuevas_1` / `_2` and `pieza_estelar_1` / `_2`, kind `puzzle`: [the puzzles tab](#the-puzzles-tab)). Save `data.collect[id]`: nil = not

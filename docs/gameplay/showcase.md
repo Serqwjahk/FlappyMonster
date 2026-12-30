@@ -52,6 +52,9 @@ players lost ("the player does not even know what just happened"). Design and th
 
 ## How to extend
 
+- **What a sign may say** (the user, 2026-12-30: signs gave too much away). One of three things: a BUTTON (which key does it), a rule that CANNOT BE SEEN, or a
+  PROBLEM without its answer ("Three locks and no key"). Never the solution, never a whole mechanic that is learned by trying, never what is already on screen.
+- **No text shows a secret exit or the way to it**: no sign near one looks at it (`project_check`, case `carteles`), and the Collection's clue names only the island.
 - A sign that needs to show something: `important = true` and drag its `look` points in the editor onto what the
   player must SEE — the obstacle, not the solution (the closed door, not where the bomb is).
 - Something a switch moves far away: tick «Mostrar al activarse» on it.
@@ -60,12 +63,14 @@ players lost ("the player does not even know what just happened"). Design and th
 
 ## Tests
 
-`run.sh showcase_rules` (the real game on 6-1: the sign scene with the world paused, the switch reveal with the world
+`run.sh showcase_rules` (the real game: the sign scene of 5-1 with the world paused, the switch reveal of 6-1 with the world
 running), `mechanics minicinematica` (camera path, skip, `Hint.readable`, `revealPoints`), `mechanics cryo_power`,
 `online_smoke LEVEL=assets/levels/fabrica_criogenica.json WANTREAD=1` (online: reading, safe, no corrections).
 
 ## Decisions and history
 
+- 2026-12-30 (0.6.81): the audit of all 170 signs, one by one: 107 removed (7 beside secret exits, 75 in puzzle rooms, 23 fillers, 2 without text), 28 trimmed, 63 left. It changes part of the review of 2026-12-18.
+  See [signs-and-secrets-audit](../design/signs-and-secrets-audit.md).
 - 2026-12-18: the review of every sign and switch applied (the user: "apply everything"): see
   [signs-and-switch-order](../design/signs-and-switch-order.md) § 5.
 - 2026-12-18: the user's choices — signs as proposed, UP as the interact button, online local scenes with the player

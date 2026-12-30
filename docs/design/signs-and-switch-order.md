@@ -2,7 +2,7 @@
 
 **Status: the user chose (2026-12-18): A + B for 6-1 and for every level where it applies; interactive signs as in § 3
 (online as proposed); interact = UP; review every sign and switch first (§ 5). BUILT 0.5.291: the system (§ 3, see
-[showcase](../gameplay/showcase.md)) and 6-1. The review (§ 5) waits for the user's picks.** Asked by the user after playing 6-1
+[showcase](../gameplay/showcase.md)) and 6-1. The review (§ 5) waits for the user's picks.** **The texts and which signs exist were reviewed again on 2026-12-30: [signs-and-secrets-audit](signs-and-secrets-audit.md) replaces § 5 where they differ.** Asked by the user after playing 6-1
 `fabrica_criogenica` (points 4 and 8 of their notes; the bugs of that round are in
 [level-rework-2026-12](level-rework-2026-12.md) § 17).
 

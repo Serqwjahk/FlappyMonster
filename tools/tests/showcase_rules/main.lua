@@ -1,11 +1,11 @@
 -- tools/tests/showcase_rules — LAS MINICINEMÁTICAS en el juego real (2026-12-18, el usuario; src/ui/Showcase.lua,
 -- docs/design/signs-and-switch-order.md), con la Fábrica Criogénica:
---   cartel       el cartel IMPORTANTE del muelle: cerca, ARRIBA la abre; el MUNDO SE PARA (un enemigo no se mueve); la
---                cámara va a la caseta del tejado, se queda y vuelve al jugador; captura showcase_cartel.png
+--   cartel       un cartel IMPORTANTE (la llave de Cumbres de Escarcha): cerca, ARRIBA la abre; el MUNDO SE PARA (un enemigo no
+--                se mueve); la cámara va a la gruta, se queda y vuelve al jugador; captura showcase_cartel.png
 --   interruptor  el Activador de la caseta enciende el cañón del muelle (Congelador `power`, `reveal`): la cámara va a
 --                enseñarlo con el MUNDO EN MARCHA (se le ve disparar), el jugador quieto e intocable (`reading`) y, al
 --                acabar, otra vez normal; el mar se hiela; captura showcase_interruptor.png
---   arrecife_globo, playa_rebotes, cumbres_escarcha, bosque_interruptores  los carteles importantes de la revisión: se
+--   arrecife_globo, playa_rebotes, cumbres_escarcha, cavernas_cristal…  los carteles importantes de la revisión: se
 --                abren y la cámara pasa por todos sus puntos (captura showcase_<nivel>.png)
 --   cerrojo      un Activador de los cerrojos de 1-3 enseña sus bloques del portón (revealBlocks)
 --   coger_tactil ARRIBA pulsado con el dedo (Input.VirtualPad: la pulsación se gasta al leerla) coge lo que hay al lado,
@@ -61,16 +61,16 @@ function love.load(a)
                           'touchmoved', 'touchreleased', 'focus' }) do love[cb] = function() end end
     love.audio.setVolume(0)
 
-    -- ── 1 · el cartel importante del muelle ─────────────────────────────────────────────────────────────────────
+    -- ── 1 · el cartel importante de la llave ─────────────────────────────────────────────────────────────────────
     do
-        local st = scene()
-        place(st, 126, 25)
+        local st = scene('cumbres_escarcha')
+        place(st, 132, 11)
         shot(st, 'showcase_prompt.png')                                  -- (al lado: solo el botón y el «!»)
-        local g = find(st, 'gummy_ice', 147)
+        local g = find(st, 'gummy_ice', 139)
         local gx = g and g.x
         pressUp(st)
         local opened = st.showcase ~= nil and not st.showcase.live
-        local hutX = 99 * T - WINDOW_W / 2 - T / 2
+        local hutX = 116 * T - WINDOW_W / 2 - T / 2
         local nearHut, still, t, shotDone = math.huge, true, 0, false
         while st.showcase and t < 12 do
             st:update(1 / 60); t = t + 1 / 60
@@ -81,7 +81,7 @@ function love.load(a)
         for _ = 1, 30 do st:update(1 / 60) end
         local back = math.abs(st.camX - math.max(0, math.min(st.level.widthPx - WINDOW_W, st.player.x - WINDOW_W / 2))) < 2 * T
         check('cartel', opened and nearHut < T and still and t < 12 and back,
-            ('ARRIBA la abre=%s (mundo parado) · la cámara llega a la caseta (a %.0f px) · el Gummy quieto=%s · dura %.1f s · vuelve al jugador=%s · capturas showcase_prompt.png, showcase_cartel.png'):format(
+            ('ARRIBA la abre=%s (mundo parado) · la cámara llega a la gruta (a %.0f px) · el Gummy quieto=%s · dura %.1f s · vuelve al jugador=%s · capturas showcase_prompt.png, showcase_cartel.png'):format(
                 tostring(opened), nearHut, tostring(still), t, tostring(back)))
     end
 
@@ -120,8 +120,7 @@ function love.load(a)
     -- ── 3 · los carteles importantes de la revisión (docs/design/signs-and-switch-order.md § 5): cada uno se abre con
     --        ARRIBA y la cámara llega a cada uno de sus puntos; captura showcase_<nivel>.png en el primero ───────────
     for _, c in ipairs({ { 'arrecife_globo', 102, 10 }, { 'playa_rebotes', 126, 17 }, { 'cumbres_escarcha', 132, 11 },
-                         { 'bosque_interruptores', 115, 21 }, { 'playa_rebotes', 85, 14, '_cabana' }, { 'rio_revuelto', 143, 13 },
-                         { 'el_teleferico', 70, 7 }, { 'tempanos_a_la_deriva', 43, 15 }, { 'cavernas_cristal', 161, 33 }, { 'observatorio_estelar', 64, 4 } }) do   -- (los seis últimos: salidas secretas)
+                         { 'cavernas_cristal', 95, 28 }, { 'gruta_del_farol', 67, 12 }, { 'carrera01', 55, 24 } }) do   -- (los de las salidas secretas ya no existen: 0.6.81)
         local st = scene(c[1])
         place(st, c[2], c[3])
         local sign

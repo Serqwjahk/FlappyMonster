@@ -34,6 +34,7 @@
 --   techo_entero (un muro agrietado del techo no se atraviesa a saltos), tabla_muro (ni bajando agachado por la tabla de debajo), agachado_debajo (bajo cualquier cosa sólida) · fondo (el cielo no salta al salir de la última sala)
 --   vida_playa (la vida extra de la Playa de los Rebotes no cambia de número)
 --   cabana, repisa (lo mismo que casita, en la Playa de los Rebotes y en Río Revuelto; de la repisa se sale por su plataforma: repisa_sale)
+--   casita_tronco (cómo se entra en la casita: por el tronco falso), cabana_fachada (solo se abre con el jugador dentro), vidas_carteles (quitar carteles no movió ninguna vida extra)
 --   casita (la salida secreta del Bosque de los Interruptores: quien sigue hacia la derecha por las copas, saltando como sea, no la toca)
 --   tools/tests/run.sh puzzle_rules     (CASE=nombre[,otro]: solo esos; PART=2/5: la 2.ª de 5 partes, para correrlas a la vez con `batch`;
 --                                        SHOT=1 guarda capturas en <save>/)
@@ -2250,6 +2251,18 @@ case('vida_playa', function()
     local e = lv.entities[28] or {}
     check('vida_playa', e.type == 'extralife' and e.col == 106 and e.row == 19, ('la vida extra de la Playa de los Rebotes sigue siendo la 28: %s'):format(tostring(e.type)))
 end)
+-- … también donde se quitó un cartel que iba ANTES en la lista (0.6.81): su sitio lo ocupa el último
+case('vidas_carteles', function()
+    for _, V in ipairs({ { 'playa_rebotes', '28:106,19' },
+                         { 'fabrica_criogenica', '21:51,16' },
+                         { 'glaciar_cangrejo', '18:30,28' },
+                         { 'guarida_cangrejo_rey', '29:5,26' },
+                         { 'via_estelar', '39:262,10 72:334,19' } }) do
+        local lv, where = require('libs/json').decode(love.filesystem.read('assets/levels/' .. V[1] .. '.json')), {}
+        for i, e in ipairs(lv.entities) do if e.type == 'extralife' then where[#where + 1] = ('%d:%d,%d'):format(i, e.col, e.row) end end
+        check('vidas_carteles', table.concat(where, ' ') == V[2], V[1] .. ': ' .. table.concat(where, ' '))
+    end
+end)
 -- LA CASITA DEL ÁRBOL (bosque_interruptores): la revisión de la 0.6.67 vio que, abierta por la izquierda, un doble salto desde la rama
 -- de la estrella hacia delante acababa el nivel sin querer (149 de 192). Que SÍ se llega a propósito: level_solve GOAL=secret_exit
 -- … y LA CABAÑA DEL SOCORRISTA (playa_rebotes), igual: desde la arena, el mástil, la pasarela y su escalón
@@ -2291,17 +2304,75 @@ case(H[1], function()
     check(H[1], ec and hits == 0, ('%d de %d saltos hacia la derecha tocan la salida secreta%s'):format(hits, tries, first and (' (' .. first .. ')') or ''))
 end)
 end
--- Quien cae por la grieta del camino sin querer no se queda encerrado: la punta de la repisa es traspasable
+-- LA REPISA TAPIADA (rio_revuelto): se entra rompiendo los ladrillos del camino de un culetazo; dentro, la salida; y quien no la quiera, baja por la plataforma
 case('repisa_sale', function()
-    local level, es = testLevel('rio_revuelto')
-    put(level, es, 145, 13); local pa = level.players[1]
-    step(level, es, 1.5, function() return pa.onGround end)
-    local b = pa:getOuterBounds(); local lands = pa.onGround and math.abs(b.y + b.h - 17 * T) < 2
-    stub.state.crouch = true
-    step(level, es, 1.5, function() return pa:getOuterBounds().y > 18 * T end)
-    clearInput(); step(level, es, 1.5, function() return pa.onGround end)
-    b = pa:getOuterBounds()
-    check('repisa_sale', lands and pa.onGround and math.abs(b.y + b.h - 22 * T) < 2, ('cae en la repisa=%s; agachado la atraviesa: los pies en la fila %.2f'):format(tostring(lands), (b.y + b.h) / T))
+    local function touched(level, pa) local q = pa:getOuterBounds(); return level:triggerInBox(q.x, q.y, q.w, q.h, 'secret_exit') end
+    for _, dt in ipairs({ 1 / 60, 1 / 20 }) do slow = dt
+        for _, out in ipairs({ false, true }) do
+            local level, es = testLevel('rio_revuelto'); put(level, es, 142, 13); local pa = level.players[1]; pa.x = pa.x + T / 2
+            for _ = 1, 3 do if pa.y < 14 * T then                                            -- (culetazos hasta caer dentro)
+                stub.state.jump, stub.state.jump_pressed = true, true; step(level, es, DT); stub.state.jump_pressed = false; step(level, es, 0.25); stub.state.jump = false
+                stub.state.crouch, stub.state.crouch_pressed = true, true; step(level, es, DT); stub.state.crouch_pressed = false; stub.state.crouch = false
+                step(level, es, 1.5, function() return pa.onGround end); step(level, es, 0.4)
+            end end
+            local b = pa:getOuterBounds(); local lands = pa.onGround and math.abs(b.y + b.h - 17 * T) < 2 and not touched(level, pa)
+            if not out and dt < 0.02 then shot(level, es, 'repisa.png', 130, 26) end
+            if out then
+                put(level, es, 143, 17); stub.state.crouch = true; step(level, es, 1.5, function() return pa:getOuterBounds().y > 18 * T end); clearInput()
+                step(level, es, 1.5, function() return pa.onGround end); b = pa:getOuterBounds()
+                check('repisa_sale', lands and pa.onGround and math.abs(b.y + b.h - 22 * T) < 2, ('a %d FPS: cae dentro=%s; agachado baja al camino: los pies en la fila %.2f'):format(1 / dt + 0.5, tostring(lands), (b.y + b.h) / T))
+            else
+                stub.state.left = true; step(level, es, 2, function() return touched(level, pa) end); clearInput()
+                check('repisa_sale', lands and touched(level, pa), ('a %d FPS: cae dentro=%s; hacia la izquierda, la salida=%s'):format(1 / dt + 0.5, tostring(lands), tostring(touched(level, pa))))
+            end
+        end
+        -- (desde fuera, tapiada: contra la pared de la grieta no se entra)
+        local level, es = testLevel('rio_revuelto'); put(level, es, 146, 11); local pa = level.players[1]; pa.x = cx(145); pa.y = 13 * T
+        stub.state.left = true; local hit = false; step(level, es, 1.5, function() hit = hit or touched(level, pa); return pa.onGround end); clearInput()
+        check('repisa_sale', not hit and pa.y > 20 * T, ('a %d FPS: por la grieta se cae al camino de abajo, sin entrar (fila %.1f)'):format(1 / dt + 0.5, pa.y / T + 1))
+    end slow = nil
+end)
+-- EL TRONCO HUECO (la casita de bosque_interruptores): por fuera, cerrada; se entra desde la rama de la derecha, metiéndose en el tronco falso que cuelga y
+-- subiendo por su suelo de hojas; dentro, la salida; y agachado en las hojas se vuelve a salir
+case('casita_tronco', function()
+    local function touched(level, pa) local q = pa:getOuterBounds(); return level:triggerInBox(q.x, q.y, q.w, q.h, 'secret_exit') end
+    for _, dt in ipairs({ 1 / 60, 1 / 20 }) do slow = dt
+        local good, n, first, last = 0, 0, nil, ''
+        for _, from in ipairs({ 89, 89.6, 90.4 }) do for _, hold in ipairs({ 0.1, 0.2, 0.35 }) do for _, gap in ipairs({ 0.1, 0.25, 0.4 }) do
+            local level, es = testLevel('bosque_interruptores'); put(level, es, 90, 6); local pa = level.players[1]; pa.x = cx(from); n = n + 1
+            -- (de la rama al pie del tronco, dentro de la corteza; y de ahí, recto hacia arriba con los dos saltos)
+            stub.state.left = true
+            step(level, es, 1.5, function() return pa.x < cx(88.7) end)
+            local function hop(h) stub.state.jump, stub.state.jump_pressed = true, true; step(level, es, DT); stub.state.jump_pressed = false; step(level, es, h); stub.state.jump = false end
+            hop(hold); step(level, es, 1, function() return pa.x < cx(85.4 + gap) end); stub.state.left = false; step(level, es, 0.8)
+            -- (a quien se le escapa el pie del tronco cae a la rama de debajo: de ahí se sube a él con otros dos saltos, y con otros dos, a la casita)
+            for _ = 1, 3 do
+                hop(0.3); hop(0.3); step(level, es, 1.2, function() return pa.onGround end)
+                local q = pa:getOuterBounds(); if q.y + q.h < 4.1 * T then break end
+            end
+            local b = pa:getOuterBounds()
+            if pa.onGround and math.abs(b.y + b.h - 4 * T) < 2 and pa.x < 86.6 * T and pa.x > 82 * T then good = good + 1; first = first or { level, es, pa } else last = ('%.1f,%.1f'):format(pa.x / T + 1, (b.y + b.h) / T) end
+            clearInput()
+        end end end
+        local hit, back = false, false
+        if first then
+            local level, es, pa = first[1], first[2], first[3]
+            if dt < 0.02 then shot(level, es, 'casita.png', 72, 24) end
+            stub.state.left = true; hit = step(level, es, 2, function() return touched(level, pa) end); clearInput()
+            put(level, es, 85, 4); stub.state.crouch = true; step(level, es, 1, function() return pa:getOuterBounds().y > 5 * T end); clearInput(); back = pa.y > 5 * T
+        end
+        check('casita_tronco', good >= 2 and hit and back, ('a %d FPS: %d de %d intentos suben por el tronco; la salida=%s; se vuelve a salir=%s (el último que no: %s)'):format(1 / dt + 0.5, good, n, tostring(hit), tostring(back), last))
+    end slow = nil
+end)
+-- LA CABAÑA CERRADA (playa_rebotes): la fachada tapa la salida desde fuera y se abre con el jugador dentro; sin jugador (editor, espectador), cerrada
+case('cabana_fachada', function()
+    local level, es = testLevel('playa_rebotes'); put(level, es, 93, 6); local pa = level.players[1]
+    local hut; for _, d in ipairs(level.decorations) do if d.type == 'lifeguard_hut' or d.def.name == 'lifeguard_hut' then hut = d end end
+    local function look(who) for _ = 1, 40 do level:updateFoliage(1 / 60, who) end return hut.open end
+    local outside, deck = look(pa), nil; put(level, es, 92, 9); deck = look(pa); shot(level, es, 'cabana_fuera.png', 78, 24)
+    put(level, es, 89, 4); local inside = look(pa); shot(level, es, 'cabana_dentro.png', 78, 24)
+    put(level, es, 93, 6); local again, nobody = look(pa), look(nil)
+    check('cabana_fachada', outside == 0 and deck == 0 and inside == 1 and again == 0 and nobody == 0, ('desde el escalón=%s, desde la pasarela=%s, dentro=%s, al salir=%s, sin nadie=%s'):format(outside, deck, inside, again, nobody))
 end)
 -- EL PASEO DEL GUMMY: `bad` = lo que hay que quitar después de `lazy` (el Bloque sorpresa que sobra)
 local PASEO = {
@@ -4369,7 +4440,7 @@ case('vida_teleferico', function()
     local lv = json.decode(love.filesystem.read('assets/levels/el_teleferico.json'))
     local n; for i, e in ipairs(lv.entities) do if e.type == 'extralife' then n = i end end
     local k = #lv.entities
-    check('vida_teleferico', n == 10 and lv.entities[n].col == 71 and lv.entities[n].row == 17 and lv.entities[k - 1].type == 'cablecar' and lv.entities[k].type == 'hint', ('la vida extra sigue siendo la %s'):format(tostring(n)))
+    check('vida_teleferico', n == 10 and lv.entities[n].col == 71 and lv.entities[n].row == 17 and lv.entities[k].type == 'cablecar', ('la vida extra sigue siendo la %s'):format(tostring(n)))
 end)
 
 -- EL ICEBERG HUECO (6-2): la boca que guarda el Soplón del segundo témpano. Se entra hacia la izquierda, saltando desde el témpano (o dejándose caer pegado al
@@ -4421,8 +4492,7 @@ end)
 case('vida_tempanos', function()
     local lv = json.decode(love.filesystem.read('assets/levels/tempanos_a_la_deriva.json'))
     local where = {}; for i, e in ipairs(lv.entities) do if e.type == 'extralife' then where[#where + 1] = ('%d:%d,%d'):format(i, e.col, e.row) end end
-    local k = #lv.entities
-    check('vida_tempanos', table.concat(where, ' ') == '12:78,16' and lv.entities[k].type == 'hint' and lv.entities[k].props.text == 'tut.gustguard', 'las vidas extra: ' .. table.concat(where, ' '))
+    check('vida_tempanos', table.concat(where, ' ') == '12:78,16', 'las vidas extra: ' .. table.concat(where, ' '))
 end)
 
 -- LA CÁMARA INUNDADA (7-1): los escalones bajo la repisa del Soplón, al fondo del estanque. Se entra desde cualquier sitio del estanque; dentro, la salida
@@ -4466,8 +4536,7 @@ end)
 case('vida_cavernas', function()
     local lv = json.decode(love.filesystem.read('assets/levels/cavernas_cristal.json'))
     local where = {}; for i, e in ipairs(lv.entities) do if e.type == 'extralife' then where[#where + 1] = ('%d:%d,%d'):format(i, e.col, e.row) end end
-    local k = #lv.entities
-    check('vida_cavernas', table.concat(where, ' ') == '24:152,26 50:117,11 69:192,30' and lv.entities[k].type == 'hint' and lv.entities[k].props.text == 'tut.drownedbell', 'las vidas extra: ' .. table.concat(where, ' '))
+    check('vida_cavernas', table.concat(where, ' ') == '24:152,26 50:117,11 69:192,30', 'las vidas extra: ' .. table.concat(where, ' '))
 end)
 
 -- EL GRAN TELESCOPIO (8-3): un tubo hueco que sale de la azotea hacia la izquierda, con la salida secreta al fondo. Se entra desde toda la azotea y desde los últimos
@@ -4532,8 +4601,7 @@ end)
 case('vida_observatorio', function()
     local lv = json.decode(love.filesystem.read('assets/levels/observatorio_estelar.json'))
     local where = {}; for i, e in ipairs(lv.entities) do if e.type == 'extralife' or e.type == 'checkpoint' then where[#where + 1] = ('%d:%d,%d'):format(i, e.col, e.row) end end
-    local k = #lv.entities
-    check('vida_observatorio', k == 38 and table.concat(where, ' ') == '4:41,28 11:71,29 19:76,5 23:117,21 34:130,23' and lv.entities[k].type == 'hint' and lv.entities[k].props.text == 'tut.telescope', 'los controles: ' .. table.concat(where, ' '))
+    check('vida_observatorio', table.concat(where, ' ') == '3:41,28 10:71,29 17:76,5 21:117,21 32:130,23', 'los controles: ' .. table.concat(where, ' '))
 end)
 
 -- AGACHADO BAJO ALGO SÓLIDO que no es una casilla (deuda desde 2026-12-25): al soltar agachar, o al pedir un culetazo desde un salto agachado, no se mete dentro.

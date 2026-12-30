@@ -266,11 +266,10 @@ the script. Design and drawings of the rooms: [puzzle-rooms-meadow](../design/pu
 | 2 | give it a jump | bump the pop block out, release it |
 | 3 | which ones? | the first and third pop blocks out, the middle one IN (it throws it into the ceiling spikes), the gate open, release it |
 
-**Way in:** the tree house in the canopy of `bosque_interruptores` (1-3), right of the perch with the star, shown by the important
-sign `tut.treehouse` in the hollow tree. It has a wall on the left and opens on the RIGHT: whoever goes on through the canopy,
-jumping in any way, does not touch the exit (`casita`); you come back to it from the leaf step on its right, or up through its leaf floor.
-The sign is `solo`: online the exit does not exist. That level is edited by hand by the
-user: only empty cells were used. Exact pushes and hits: the tables `CORRAL` and `PASEO` of `tools/tests/puzzle_rules`.
+**Way in** (0.6.81): the tree house in the canopy of `bosque_interruptores` (1-3), SHUT on every side: from the canopy you see the exit and no
+door. Under it hangs a stump of FAKE bark (85-86, row 6) on a leaf ledge (row 7): two jumps straight up from that ledge go through the stump and the leaf floor of
+the house (`casita_tronco`; crouch on the leaves to leave). Whoever goes on through the canopy, jumping in any way, does not touch the exit (`casita`).
+Online the exit does not exist. That level is edited by hand by the user: only the cells around the house were touched. Exact pushes and hits: the tables `CORRAL` and `PASEO` of `tools/tests/puzzle_rules`.
 
 ## The levels of the Fortress
 
@@ -372,13 +371,13 @@ the script. What the generators share is `tools/levelgen/puzles_lib.py` (class `
 - A door that asks for a WEIGHT needs `stay = false`. By default a door stays open, and one step on the plate opened it for good: no box needed.
 - The way from the plate to its door has to be longer than the door takes to close (5 columns are enough; from 3, with crouched jumps, 1 to 7 tries of 700 got under it: `agachado_muelle`), or the player is the weight.
 - A Crusher at rest also presses plates: where it must not be the weight, put it on a post, or the plate in a pit under a roof one row high.
-- A sign never goes under an Activator: a jump there launches the Crusher.
+- A sign never goes under an Activator: a jump there launches the Crusher. (Since 0.6.81 only four rooms have a sign.)
 - Water deeper than one tile needs a step at each side. Two strokes from the bottom, badly timed, stop 5 px short of the bank.
 
-**Way in:** the lifeguard hut over the big pool of `playa_rebotes` (2-1), shown by the important sign `tut.hut` by the checkpoint (`solo`).
-Its wall is on the left and it opens on the RIGHT, as in the Meadow (`cabana`): you come back to it from the walkway, by the step over it. That
-level is edited by hand by the user: the hut was put only in empty cells, and its sign goes LAST in `entities`, because saves remember the extra lives
-already taken by their position in that list (`vida_playa`). The second level opens by finishing the first.
+**Way in** (0.6.81): the lifeguard hut over the big pool of `playa_rebotes` (2-1), a hut on stilts with its shutters down: nothing says there is an exit in it. Its front
+(decoration `lifeguard_hut`, [decorations](../art/decorations.md)) fades only when you are inside (`cabana_fachada`). Its wall is on the left and you get in from the RIGHT, from
+the walkway, by the step over it; going forward nobody touches it (`cabana`). That level is edited by hand by the user, and saves remember the extra lives
+already taken by their position in `entities` (`vida_playa`). The second level opens by finishing the first.
 
 ## The levels of the Jungle
 
@@ -409,9 +408,9 @@ out of them on the launcher.
 - The camera shows 40 columns at most in 16:9, the shut gate of the entrance included: 39 is the widest room seen whole.
 - `depth` (the darkness of the underground) hides the switches: an indoor room gets a back wall with windows instead.
 
-**Way in:** a ledge UNDER the upper path of `rio_revuelto` (3-2), reached through the crack at its end and shown by the important sign `tut.ledge` (`solo`). Going
-forward nobody touches it (`repisa`), and the end of the ledge is a drop-through platform, so whoever falls in by accident can leave (`repisa_sale`). That level is edited
-by hand by the user: only empty cells were used, and the sign goes LAST in `entities`. The second level opens by finishing the first.
+**Way in** (0.6.81): a ledge UNDER the upper path of `rio_revuelto` (3-2), walled in: you see the exit and no way to it, and the crack beside it only drops to the lower path. The way in is a stretch of
+breakable bricks in the path above (142-143, rows 14-15): ground pound. `level_solve GOAL=secret_exit` needs `BREAK=1`. Going forward nobody touches it (`repisa`), and the end of the ledge is a
+drop-through platform, so whoever falls in can leave (`repisa_sale`). That level is edited by hand by the user: only the cells around the ledge were touched. The second level opens by finishing the first.
 
 ## The levels of the Mountains
 
@@ -448,8 +447,8 @@ level. In that script each room IS its drawing, letter by letter, the ones the u
 - Ice has almost no friction: floors and platforms where blocks are pushed are snow and planks.
 
 **Way in:** the OLD CABLE CAR inside the cave of the extra life of `el_teleferico` (5-2): you get to the cave from the other cabin, when it is at the bottom, or by dropping close to
-the cliff; the cabin goes down to the secret exit and never stops, so nobody is trapped (`cabina_vieja`). The important sign `tut.oldcabin` (`solo`), on top of the cliff, shows it. Only solid
-rock was emptied and one block added (73,18); the cabin and the sign are LAST in `entities` (`vida_teleferico`). `level_solve` cannot ride cable cars. The second level opens by finishing the first.
+the cliff; the cabin goes down to the secret exit and never stops, so nobody is trapped (`cabina_vieja`). No sign shows it since 0.6.81. Only solid
+rock was emptied and one block added (73,18); the cabin is LAST in `entities` (`vida_teleferico`). `level_solve` cannot ride cable cars. The second level opens by finishing the first.
 
 ## The levels of the Frozen Coast
 
@@ -490,8 +489,8 @@ ones the user approved: [magnets-rework](../design/magnets-rework.md) for Shipya
   four moving Crushers).
 
 **Way in:** a HOLLOW ICEBERG behind the Gust that never moves, in `tempanos_a_la_deriva` (6-2). It is behind you: from the second floe, jump back past the Gust (`iceberg_hueco`); also by dropping
-close to the ice or swimming. Going forward never touches it. The important sign `tut.gustguard` (`solo`), at the foot of the iceberg, shows it. Only solid ice was emptied, with a back wall of
-ice bricks (`bgTiles`), and the sign is LAST in `entities` (`vida_tempanos`). 6-2 has no bots. The second level opens by finishing the first.
+close to the ice or swimming. Going forward never touches it. No sign shows it since 0.6.81. Only solid ice was emptied, with a back wall of
+ice bricks (`bgTiles`; `vida_tempanos`). 6-2 has no bots. The second level opens by finishing the first.
 
 ## The levels of the Caves
 
@@ -527,8 +526,8 @@ ones the user approved: [puzzle-rooms-caves](../design/puzzle-rooms-caves.md). T
 - Random play cannot open any of them (`azar_*`): the echo repeats what you did, so it needs to have been thought.
 
 **Way in:** a FLOODED CHAMBER under the tank of `cavernas_cristal` (7-1). Everybody dives there to hit the switch in its left corner; in the opposite one, under the ledge of the Gust, some steps go down to the
-top of a drowned belfry (`campanario_ahogado`: from anywhere in the tank, and back up). The chamber can be seen from the tank; going on never passes by it. The important sign `tut.drownedbell` (`solo`) is
-inside, by the exit. Only solid rock became water, and the sign is LAST in `entities` (`vida_cavernas`). 7-1 is online only as a race and has no bots. The second level opens by finishing the first.
+top of a drowned belfry (`campanario_ahogado`: from anywhere in the tank, and back up). Since 0.6.81 the steps are plugged with FAKE rock (166-168, row 29; 165-167, row 30): the bell and the exit are seen
+under the floor of the tank, not the way down. All the rock around is waterlogged, because the water tints the fake cells and a dry neighbour gave the plug away. No sign (`vida_cavernas`). 7-1 is online only as a race and has no bots. The second level opens by finishing the first.
 
 ## The levels of the Starway
 
@@ -569,8 +568,8 @@ level with a decoration in the air, in the rock or on something that must be see
 - Launchers one step away from their Crusher cost a heart on the first sensible try (`prueba_*`): keep them apart, or behind it.
 
 **Way in:** the GREAT TELESCOPE on the roof of the Observatory's tower (`observatorio_estelar`, 8-3): a hollow brass tube that sticks out to the left while the way on is to the right. Its mouth is open to the roof; its side fades
-when you go in ([decorations](../art/decorations.md)) and shows the hatch it points at, where the secret exit is. The important sign `tut.telescope` (`solo`) is inside. Only empty sky was used (28 cells: the bricks one walks on, and
-the exit) and the sign is LAST in `entities` (`gran_telescopio`: in from the whole roof and out again; `vida_observatorio`). 8-3 is online only as a race and has no bot graph. The second level opens by finishing the first.
+when you go in ([decorations](../art/decorations.md)) and shows the hatch it points at, where the secret exit is. No sign gives it away since 0.6.81. Only empty sky was used (28 cells: the bricks one walks on, and
+the exit) (`gran_telescopio`: in from the whole roof and out again; `vida_observatorio`). 8-3 is online only as a race and has no bot graph. The second level opens by finishing the first.
 
 ## Tests
 
@@ -582,6 +581,11 @@ level, as a person plays them; `enlaces`: nothing obeys a source of another room
 
 ## Decisions and history
 
+- **The rooms lost their signs (the user, 2026-12-30, 0.6.81).** Every room had an important one; the user: signs "explain a whole mechanic that can be worked out". 75 of the 79 are gone. The four left say what cannot be seen: the first room (`pen_1`), the
+  reset button (`pen_2`), the trail Gummy (`stroll_1`) and the bell's rehearsal (`belfry_1`). `Puzzle.room` in `puzles_lib.py` writes a sign only for the keys in `SIGNS`, so building a level again does not bring them back.
+  **To be judged by the user:** whether any room, above all in the Starway, is not understood without its sign.
+- **The ways in were in plain sight, and signs pointed at them (the user, 2026-12-30).** Liked: the Temple of Weights (you see that there IS an exit, not how to reach it) and the telescope. Chosen: a DIFFERENT disguise for each of the
+  four open exits, over the same fake wall in all of them. The audit: [signs-and-secrets-audit](../design/signs-and-secrets-audit.md).
 - **The independent review of 0.6.77 found:** Astronaut 3 opened by mashing (above); crouched on the Crusher that goes down a shaft of Locks 5, a crystal turning solid pushed the player INTO it and cost a heart (what a block
   pushes out never ends inside a solid body now: `boxFree` in `LevelTiles.lua`, `pozo_esclusas`); dust pressing a Crusher against a player, with a magnet waiting round the corner, made it go to and fro (`polvo_iman`); and three signs
   that said too much or misled (Locks 3 and 6, Astronaut 2). It found no other way through a room, and no place without a button. Left as it is: whoever pushes a launched Crusher behind its Activator and stands in front of its arrow is hit.
