@@ -1,0 +1,1 @@
+function love.conf(t) t.identity = "fm_test_edge_exam_" .. ((os.getenv("PART") or "1"):match("%d+") or "1"); t.window.width = 1280; t.window.height = 720; t.window.resizable = true; require('src/core/TestWindow').conf(t) end

@@ -7,6 +7,11 @@
 --   * NO se mueve solo (el usuario, 2026-10-29: ni deriva ni se agrieta): de lado solo se mueve si lo EMPUJAN (andando o
 --     nadando contra él, o empujando una caja contra él: la regla de la Caja, `pushBy`) o lo SOPLA el aire (systems/Push:
 --     Soplón, Ventisca…), y luego se desliza con el ROCE del agua hasta pararse; choca con paredes y otros icebergs.
+--   * NUNCA SE ATASCA CONTRA UNA PARED (el usuario, 2026-12-30: pegado a ella no había manera de ponerse detrás y el nivel
+--     se quedaba sin salida): entre él y una pared el agua hace de COLCHÓN. Ni el aire ni la inercia lo acercan a menos de
+--     una casilla (cabe un jugador), y si lo pegan empujándolo, al soltarlo vuelve hacia atrás hasta dejarla. Donde no hay
+--     una casilla para cada lado, se queda en medio. Con alguien encima no se aparta (no se le va de los pies); en el sitio
+--     donde lo colocó el nivel, sin que nadie lo haya tocado, tampoco.
 --   * ANCLADO (prop `anchored`; 2026-12-20, la Bahía de las Mareas: el hielo varado que al subir el mar es el camino de
 --     vuelta): sube y baja con el agua pero NUNCA va de lado (ni empujado, ni soplado, ni por otro iceberg): un paso del
 --     que depende un nivel no se puede perder. Se ve su argolla con la cadena (anchor.png).
@@ -41,6 +46,9 @@ local DRAG       = 0.9         -- 1/s: el roce del agua de lado (se desliza y se
 local WIND_K     = 0.45        -- × la velocidad del aire: a lo que lo lleva el viento (sin peso encima)
 local WIND_RATE  = 1.5         -- 1/s: lo que tarda en coger esa velocidad (inercia)
 local GROUND_FRIC = 14         -- 1/s: varado en el fondo, frena en seco
+local CUSHION    = T           -- px de agua que quedan siempre entre él y una pared (un jugador mide 0,61 casillas)
+local CUSH_V     = 80          -- px/s: lo más rápido que se aparta de ella
+local CUSH_K     = 4           -- 1/s: … frenando al llegar
 local PASS_ON    = 0.85        -- lo que le pasa de su velocidad a otro iceberg al chocar con él
 
 Iceberg.denseProbe = true      -- (ancho: choca mirando cada media casilla — Entity:moveAndCollide —)
@@ -144,6 +152,38 @@ function Iceberg:wind(level)
     return sum / #SX
 end
 
+-- El agua libre (px, CUSHION como mucho) entre su cara de ese lado y la PARED: los bloques o un iceberg anclado. Otro iceberg
+-- suelto no es pared: cuenta el agua que haya hasta él más la que tenga él detrás (una fila se aparta entera)
+local GB, GO = {}, {}
+local function wallGap(self, level, dir, max)
+    max = max or CUSHION
+    local b = self:getOuterBounds(GB)
+    local x, y, h = dir > 0 and b.x + b.w or b.x, b.y, b.h
+    local near, nearD
+    for _, o in ipairs(level.solidBodies or {}) do
+        if o ~= self and o.alive and o.def and o.def.name == 'iceberg' then
+            local q = o:getOuterBounds(GO)
+            local d = dir > 0 and q.x - x or x - (q.x + q.w)
+            if d > -8 and d < (nearD or max) and q.y < y + h and q.y + q.h > y then near, nearD = o, math.max(0, d) end
+        end
+    end
+    local n = self.hT * 2
+    for d = 1, nearD or max, 4 do
+        for k = 0, n do
+            if level:isEnemySolidAt(x + dir * d, y + 6 + (h - 12) * k / n) then return d - 1 end
+        end
+    end
+    if not near then return max end
+    return near.anchored and nearD or nearD + wallGap(near, level, dir, max - nearD)
+end
+-- Lo que le falta (px, con signo) para dejar el colchón a los dos lados; 0 = está bien
+local function cushion(self, level)
+    local l, r = wallGap(self, level, -1), wallGap(self, level, 1)
+    if l >= CUSHION and r >= CUSHION then return 0, l, r end
+    if l < CUSHION and r < CUSHION then return (r - l) / 2, l, r end
+    return l < CUSHION and CUSHION - l or r - CUSHION, l, r
+end
+
 -- Lo que va encima (no los jugadores: van solos con standBody) se mueve con él: de lado lo que no se lleva a sí mismo
 -- (`ridesMoving`: la Caja mira el cuerpo de debajo ella sola), de arriba abajo todo (como los platillos de la Balanza)
 local function carry(level, ents, dx, dy)
@@ -225,6 +265,14 @@ function Iceberg:updateCustom(dt, level)
         if wx ~= 0 then
             local want = wx * WIND_K / (1 + 0.3 * w)
             self.vx = self.vx + (want - self.vx) * math.min(1, WIND_RATE * dt)
+        end
+        -- (el colchón: hacia la pared no pasa de él; y si ya está dentro, vuelve)
+        if not self.anchored and (self.vx ~= 0 or self.x ~= self.home.x) then
+            local need, l, r = cushion(self, level)
+            if math.abs(need) > 4 then
+                local back = w > 0 and 0 or math.max(-CUSH_V, math.min(CUSH_V, need * CUSH_K))
+                if self.vx * need <= 0 or (w <= 0 and math.abs(self.vx) <= CUSH_V) then self.vx = back end
+            elseif (self.vx > 0 and r < CUSHION) or (self.vx < 0 and l < CUSHION) then self.vx = 0 end
         end
     elseif self.onGround then                                      -- (en el aire conserva su vx: sale lanzado de una cinta)
         self.vx = self.vx * math.max(0, 1 - GROUND_FRIC * dt)

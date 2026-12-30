@@ -13,7 +13,9 @@
 --   empuje       un jugador en la orilla lo empuja andando: se mueve, se sigue deslizando al soltarlo y se para con el
 --                roce, sin pasar de la pared
 --   nadando      un jugador nadando también lo empuja
---   viento       el aire (systems/Push) lo lleva hasta la pared y se para; sin aire no se mueve
+--   viento       el aire (systems/Push) lo lleva hacia la pared y se para a una casilla de ella; sin aire no se mueve
+--   colchon      NUNCA se queda atascado contra una pared (el usuario, 2026-12-30): lo lleve el aire, un empujón o a la deriva, a cada lado queda sitio para
+--                un jugador, que se mete y lo aparta; en una charca estrecha, centrado; en fila, todos; en su sitio de salida no se mueve; con alguien encima, tampoco
 --   choque       lanzado contra otro iceberg FLOTANDO se para sin meterse y le pasa su velocidad (85 %: el otro sale)
 --   caja_encima  una caja encima va con él al deslizarse y al subir la marea
 --   frio         agua helada (inundación `cold`): congelado a los N s; fuera del agua el contador vuelve a 0; roto el
@@ -290,13 +292,69 @@ function cases.viento()
     local x0 = b.x
     run(level, es, {}, 14, nil, windAll(300))
     local right = b:getOuterBounds().x + b.outerW
-    local atWall = math.abs(right - (W - 1) * T) < 1.5
+    local atWall = math.abs(right - (W - 2) * T) < 6
     run(level, es, {}, 1)
     local x1 = b.x
     run(level, es, {}, 4)
     check('viento', b.x > x0 and atWall and math.abs(b.x - x1) < 0.01 and b.vx == 0,
-        ('con aire a 300 px/s: de x %.0f a la pared (borde %.1f, pared %d: %s); sin aire quieto (%.3f px)'):format(
+        ('con aire a 300 px/s: de x %.0f a una casilla de la pared (borde %.1f, pared %d: %s); sin aire quieto (%.3f px)'):format(
             x0, right, (W - 1) * T, tostring(atWall), math.abs(b.x - x1)))
+end
+
+-- Los huecos (px) entre el iceberg y las dos paredes de la charca (columnas 8-23)
+local function gaps(b) local q = b:getOuterBounds(); return q.x - 7 * T, (W - 1) * T - (q.x + q.w) end
+function cases.colchon()
+    local bad, notes = {}, {}
+    local function want(name, ok, msg) notes[#notes + 1] = name .. ' ' .. msg; if not ok then bad[#bad + 1] = name end end
+    -- un jugador que nada detrás de él hasta la pared y suelta: a los 4 s cabe entre los dos
+    for _, w in ipairs({ 1, 3, 5 }) do for _, dir in ipairs({ -1, 1 }) do
+        local level, es = room({ pool = true, noShore = false, entities = { berg(13, 6, { width = w }) } })
+        local b = find(es, 'iceberg'); run(level, es, {}, 1)
+        local q = b:getOuterBounds()
+        local pa = PlayerAdventure:new(dir > 0 and q.x - 30 or q.x + q.w + 30, SURF + 20)
+        run(level, es, { pa }, 9, nil, nil, function() pa.y, pa.vy = SURF + 20, 0; stub.state[dir > 0 and 'right' or 'left'] = true end)
+        local l0, r0 = gaps(b); local pushed = dir > 0 and r0 or l0
+        pa.x, pa.y, pa.vx, pa.vy = 3 * T, SURF - 60, 0, 0
+        run(level, es, { pa }, 4)
+        local l, r = gaps(b); local g = dir > 0 and r or l
+        -- y desde ese hueco se le aparta
+        q = b:getOuterBounds(); local x0 = b.x
+        local pb = PlayerAdventure:new(dir > 0 and q.x + q.w + g / 2 or q.x - g / 2, SURF + 20)
+        run(level, es, { pb }, 2, nil, nil, function() pb.y, pb.vy = SURF + 20, 0; stub.state[dir > 0 and 'left' or 'right'] = true end)
+        want(('ancho %d %s'):format(w, dir > 0 and 'der' or 'izq'), g > 0.9 * T and (x0 - b.x) * dir > 20, ('%.0f→%.0f, apartado %.0f'):format(pushed, g, (x0 - b.x) * dir))
+    end end
+    -- el aire sin parar; y tres en fila
+    for _, wx in ipairs({ 300, -300 }) do
+        local level, es = room({ pool = true, entities = { berg(10, 6, { width = 2 }), berg(14, 6, { width = 2 }), berg(18, 6, { width = 2 }) } })
+        run(level, es, {}, 16, nil, windAll(wx))
+        local lo, over = math.huge, 0
+        for i = 1, 3 do local l, r = gaps(find(es, 'iceberg', i)); lo = math.min(lo, l, r)
+            for j = i + 1, 3 do local p, q = find(es, 'iceberg', i):getOuterBounds(), find(es, 'iceberg', j):getOuterBounds(); over = math.max(over, math.min(p.x + p.w, q.x + q.w) - math.max(p.x, q.x)) end end
+        want('aire ' .. wx, lo > 0.9 * T and over < 1, ('%.0f'):format(lo))
+    end
+    -- en fila contra la pared, a la deriva: el de la pared también se aparta
+    do
+        local level, es = room({ pool = true, entities = { berg(10, 6, { width = 2 }), berg(14, 6, { width = 2 }), berg(18, 6, { width = 2 }) } }); run(level, es, {}, 1)
+        for i = 1, 3 do local b = find(es, 'iceberg', i); b.x = (W - 1) * T - (4 - i) * 2 * T + T; b.lastX = b.x end
+        run(level, es, {}, 8); local _, r = gaps(find(es, 'iceberg', 3))
+        want('fila', r > 0.9 * T, ('%.0f'):format(r))
+    end
+    -- charca de 16 casillas con uno de 8 y otro de 7: no hay para los dos lados: se reparte
+    do
+        local level, es = room({ pool = true, entities = { berg(8, 6, { width = 8 }), berg(16, 6, { width = 7 }) } }); run(level, es, {}, 1)
+        local a, b = find(es, 'iceberg', 1), find(es, 'iceberg', 2); a.x = a.x + 0.9 * T; b.x = b.x + 0.9 * T; a.lastX, b.lastX = a.x, b.x
+        run(level, es, {}, 10); local x1 = b.x; run(level, es, {}, 3)
+        local l = gaps(a); local _, r = gaps(b)
+        want('estrecha', l > 0.3 * T and r > 0.3 * T and math.abs(b.x - x1) < 1, ('%.0f y %.0f'):format(l, r))
+    end
+    -- colocado pegado a la pared: es su sitio; y con alguien encima no se aparta
+    do
+        local level, es = room({ pool = true, entities = { berg(8, 6) } }); local b = find(es, 'iceberg'); local x0 = b.x
+        run(level, es, {}, 6); want('en su sitio', b.x == x0, ('%.1f'):format(b.x - x0))
+        b.x = b.x + 20; b.lastX = b.x; local pa = playerOn(b); pa.y = pa.y + top(b) - feet(pa); x0 = b.x
+        run(level, es, { pa }, 4); want('montado', math.abs(b.x - x0) < 1, ('%.1f'):format(b.x - x0))
+    end
+    check('colchon', #bad == 0, 'huecos en px (una casilla = 64): ' .. table.concat(notes, ' · ') .. (#bad > 0 and '  FALLAN: ' .. table.concat(bad, ', ') or ''))
 end
 
 function cases.choque()
@@ -641,7 +699,7 @@ end
 
 function love.load()
     local only = os.getenv('CASE')
-    for _, n in ipairs({ 'flota', 'fondo', 'inundacion', 'marea', 'montar', 'peso', 'quieto', 'empuje', 'nadando', 'viento',
+    for _, n in ipairs({ 'flota', 'fondo', 'inundacion', 'marea', 'montar', 'peso', 'quieto', 'empuje', 'nadando', 'viento', 'colchon',
                           'choque', 'caja_encima', 'frio', 'red', 'anclado', 'bahia', 'editor', 'olas' }) do
         if not only or only == n then
             local ok, err = pcall(cases[n])

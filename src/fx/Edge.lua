@@ -6,8 +6,8 @@
 --             contra lo que tiene detrás (con la luz del nivel) y, si es bastante, el filo rodea TODO su sprite, con
 --             fundido (ver «Modo shader»)
 --   'simple'  (aparatos modestos) la silueta de siempre — 8 copias corridas de un color, src/fx/Silhouette.lua — en
---             todo personaje con el rasgo `edge`, clara donde está oscuro, con fundido; se decide por nivel y altura,
---             no por píxel
+--             los personajes con el rasgo `edge`, clara, con fundido; donde lo de detrás es oscuro (una copia muy reducida
+--             de la escena, leída unas veces por segundo): el monstruo, y de los demás los de cuerpo oscuro (`edgeDark`)
 --
 --   Edge.mode()                      'shader' | 'simple' (el ajuste, o el de su aparato; sin shaders, simple)
 --   Edge.level                       el nivel que se está dibujando (lo pone quien dibuja la escena; nil fuera)
@@ -15,7 +15,7 @@
 --                                    corrido esos píxeles de pantalla
 --   Edge.direct(fn, ...)             lo que dibuje fn(...) va SIN borde y DETRÁS de los personajes (sombras, el suelo)
 --   Edge.over(fn, ...)               SIN borde y ENCIMA (estrellas de delante, nombres, focos, marcas, lo que cae)
---   Edge.simpleKind(level, x, y)     'light' | nil: ¿lleva el filo claro del modo simple en ese sitio?
+--   Edge.simpleKind(level, x, y)     'light' | nil: el modo simple donde no hay copia de la escena: por nivel y altura
 local Silhouette = require 'src/fx/Silhouette'
 local Shaders    = require 'src/fx/Shaders'
 local Atlas      = require 'src/fx/Atlas'
@@ -29,8 +29,8 @@ local function top() return stack[depth] end
 local forceKind = nil
 
 Edge.W     = 2                                   -- grosor (px de pantalla) en modo shader
-Edge.T_LO, Edge.T_HI = 0.03, 0.10                -- diferencia de luminancia: filo entero / ninguno (antes 0.08 / 0.22: salía
-                                                 -- demasiado; el usuario, 2026-11-12: "que requiera mucha más oscuridad")
+Edge.T_LO, Edge.T_HI = 2.5, 6.5                  -- diferencia A LA VISTA (CIELAB con FLARE; el tono, al 30 %): no se distingue / se ve bien
+Edge.FLARE = 0.025                               -- la luz del cuarto que refleja la pantalla: cerca del negro todo se parece
 Edge.L_LO, Edge.L_HI = 0.12, 0.3                 -- luz del sitio: sin filo / filo entero (a oscuras no delata nada)
 Edge.LIGHT = { 1, 1, 1 }
 Edge.DARK  = { 0.05, 0.06, 0.10 }
@@ -39,6 +39,12 @@ Edge.FADE  = 0.3                                 -- s del fundido del modo simpl
 Edge.HALO  = 118                                 -- px: a oscuras, lo que alumbra el halo de un jugador (Darkness HALO_ON)
 Edge.clock = love.timer and love.timer.getTime or os.clock
 Edge.level = nil
+
+-- ¿Tiene que leerse ENTERO? El monstruo sí — los jugadores, los de las cinemáticas: lo que no es una entidad —; a los demás basta con verlos
+function Edge.isWhole(owner)
+    if owner.edgeWhole ~= nil then return owner.edgeWhole end
+    return owner.def == nil
+end
 
 local DESKTOP = { Windows = true, ['OS X'] = true, Linux = true }
 function Edge.defaultMode(os) return DESKTOP[os] and 'shader' or 'simple' end
@@ -56,7 +62,111 @@ function Edge.mode()
     return m
 end
 
+-- El AGUA en la que está (su tinte se pone después, encima de todo: Level:renderWaterEffect): el color, y desde qué altura del
+-- mundo; nil = seco. Se pregunta por sus pies
+local function waterOf(owner, x, y)
+    local level = owner.edgeLevel or Edge.level
+    if not (level and level.liquidAt and level.waterSurfaceAt) then return nil end
+    local fy = y + (owner.getOuterBounds and owner.outerH or 60) * 0.4
+    local m = level:liquidAt(x, fy)
+    if not m then return nil end
+    local tint = (level.coldAt and level:coldAt(x, fy) and m.coldTint) or m.tint
+    if not tint then return nil end
+    return tint, level:waterSurfaceAt(x, fy, 6 * TILE_PX) or fy - 6 * TILE_PX
+end
+
 -- ── Modo simple ──────────────────────────────────────────────────────────────
+-- QUÉ HAY DETRÁS (0.6.82; el usuario: que también se porte bien en Android y Switch). Antes se decidía por nivel y altura (de noche y
+-- en cueva, todos con filo; si no, nadie): en el examen le sobraba a uno de cada tres enemigos y al monstruo le faltaba en las
+-- piedras oscuras de día. Ahora se MIRA la escena, sin sombreadores: cada PEEK_T s, justo antes de dibujar a los personajes, se
+-- copia muy reducida (un punto por cada PEEK px) con su luz, y se lee PEEK_WAIT fotogramas después, cuando la gráfica ya la terminó
+-- (leerla en el acto la haría esperar). Con la parte OSCURA de lo que queda detrás de un cuerpo basta para acertar casi
+-- siempre lo que el sombreador: el monstruo es negro; de los demás solo se pierden los de cuerpo oscuro (el rasgo `edgeDark` de su clase).
+-- Sin copia (una cinemática, el primer instante), la regla de antes: Edge.simpleKind
+Edge.PEEK, Edge.PEEK_T, Edge.PEEK_WAIT = 16, 0.25, 3
+-- (un punto de detrás es OSCURO por debajo de esta claridad — 0..100, con FLARE —; con esta parte de puntos oscuros, filo; con menos de esta, sin él)
+Edge.BEHIND_WHOLE = { 23, 0.36, 0.26 }
+Edge.BEHIND_DARK  = { 20, 0.60, 0.45 }           -- (los demás, si son de cuerpo oscuro)
+local peek = { n = 0, at = -math.huge }          -- la copia (canvas), la leída (data, level, camX, camY, n) y la que espera (wait)
+function Edge.peekScene(scene, level, camX, camY, light)
+    local now = Edge.clock()
+    if peek.wait or (level == peek.level and now >= peek.at and now - peek.at < Edge.PEEK_T) then return end
+    local w, h = scene:getDimensions()
+    local k = 1 / Edge.PEEK
+    local cw, ch = math.ceil(w * k), math.ceil(h * k)
+    if not peek.canvas or peek.canvas:getWidth() ~= cw or peek.canvas:getHeight() ~= ch then
+        if peek.canvas then peek.canvas:release() end
+        peek.canvas = love.graphics.newCanvas(cw, ch, { dpiscale = 1 })
+    end
+    local f1, f2 = scene:getFilter()
+    love.graphics.push('all')
+    love.graphics.origin()
+    love.graphics.setScissor()
+    love.graphics.setShader()
+    love.graphics.setCanvas(peek.canvas)
+    love.graphics.setColor(1, 1, 1, 1)
+    love.graphics.setBlendMode('replace', 'premultiplied')
+    scene:setFilter('linear', 'linear')
+    love.graphics.draw(scene, 0, 0, 0, k, k)
+    if light then
+        love.graphics.setBlendMode('multiply', 'premultiplied')
+        love.graphics.draw(light, 0, 0, 0, w * k / light:getWidth(), h * k / light:getHeight())
+    end
+    love.graphics.pop()
+    scene:setFilter(f1, f2)
+    peek.at, peek.wait, peek.nextLevel, peek.nextX, peek.nextY = now, Edge.PEEK_WAIT, level, camX, camY
+end
+-- (al empezar cada fotograma, antes de abrir el lienzo de la escena)
+function Edge.peekRead()
+    if not peek.wait then return end
+    peek.wait = peek.wait - 1
+    if peek.wait > 0 then return end
+    peek.wait = nil
+    if peek.data then peek.data:release() end
+    peek.data = peek.canvas:newImageData()
+    peek.level, peek.camX, peek.camY, peek.n = peek.nextLevel, peek.nextX, peek.nextY, peek.n + 1
+end
+
+local function clarity(r, g, b)                   -- (lo mismo que `eye` del sombreador, solo la claridad)
+    r, g, b = r * (r * (r * 0.305306011 + 0.682171111) + 0.012522878), g * (g * (g * 0.305306011 + 0.682171111) + 0.012522878),
+              b * (b * (b * 0.305306011 + 0.682171111) + 0.012522878)
+    return 116 * ((0.2126 * r + 0.7152 * g + 0.0722 * b + Edge.FLARE) / (1 + Edge.FLARE)) ^ (1 / 3) - 16
+end
+local MOODS
+local behindBuf = {}
+-- Qué parte de lo que hay detrás de `owner` en la última copia es más oscura que `dark`; nil si no se vio (más de media figura fuera)
+function Edge.behind(owner, x, y, dark)
+    local d = peek.data
+    if not d then return nil end
+    local bx, by, bw, bh = x - 30, y - 48, 60, 96
+    if owner.getOuterBounds then local b = owner:getOuterBounds(behindBuf); bx, by, bw, bh = b.x, b.y, b.w, b.h end
+    local P, W, H = Edge.PEEK, d:getWidth(), d:getHeight()
+    local i0, j0 = math.floor((bx - peek.camX) / P + 0.5), math.floor((by - peek.camY) / P + 0.5)
+    local i1, j1 = math.max(i0, math.floor((bx + bw - peek.camX) / P - 0.5)), math.max(j0, math.floor((by + bh - peek.camY) / P - 0.5))
+    local tint, surf = waterOf(owner, x, y)
+    local amb
+    if tint then
+        MOODS = MOODS or require('src/fx/Darkness').MOODS
+        local lv = Edge.level or {}
+        local m = MOODS[lv.light] or lv.depth and Silhouette.on(lv, y) and MOODS.cave      -- (la luz del sitio, a ojo: la copia ya la lleva)
+        amb = m and m.amb
+    end
+    local sum, n = 0, 0
+    for j = math.max(0, j0), math.min(H - 1, j1) do
+        local wet = tint and (j + 0.5) * P + peek.camY >= surf
+        for i = math.max(0, i0), math.min(W - 1, i1) do
+            local r, g, b = d:getPixel(i, j)
+            if wet then
+                local a = tint[4]
+                r, g, b = r * (1 - a) + tint[1] * a * (amb and amb[1] or 1), g * (1 - a) + tint[2] * a * (amb and amb[2] or 1), b * (1 - a) + tint[3] * a * (amb and amb[3] or 1)
+            end
+            if clarity(r, g, b) < dark then sum = sum + 1 end
+            n = n + 1
+        end
+    end
+    if n < 0.5 * (i1 - i0 + 1) * (j1 - j0 + 1) then return nil end
+    return sum / n
+end
 local Lights, Particles
 function Edge.simpleKind(level, x, y)
     if not level then return nil end
@@ -177,15 +287,36 @@ end
 local recOn = os.getenv('EDGE_REC') ~= '0'
 
 local busy = setmetatable({}, { __mode = 'k' })     -- dueños que se están dibujando ahora (Edge.draw dentro de otro)
+-- ¿Lleva el filo ahora? `f` = lo que se recuerda de él (lo decidido dura al menos HOLD; se mira una vez por copia)
+local function simpleWants(owner, level, x, y, f, now)
+    if not (peek.data and level and peek.level == level) then
+        f.seen, f.want = nil, nil
+        if level and peek.nextLevel == level then return nil end      -- (la copia ya está pedida: llega en PEEK_WAIT fotogramas)
+        return Edge.simpleKind(level, x, y)
+    end
+    if f.seen ~= peek.n then
+        f.seen = peek.n
+        local dark = owner.edgeDark
+        if type(dark) == 'function' then dark = dark(owner) end
+        local lim = Edge.isWhole(owner) and Edge.BEHIND_WHOLE or dark and Edge.BEHIND_DARK
+        local c = lim and Edge.behind(owner, x, y, lim[1])
+        local want = f.want
+        if not lim then want = false elseif c then if c >= lim[2] then want = true elseif c < lim[3] then want = false end end
+        if want ~= f.want and (f.want == nil or now - (f.since or -math.huge) >= Edge.HOLD) then f.want, f.since = want, now end
+    end
+    -- (a oscuras: solo lo que se ve; ni el filo delata)
+    return f.want and (not level.dark or Edge.simpleKind(level, x, y)) and 'light' or nil
+end
+
 local function simpleDraw(owner, x, y, fn, ...)
     -- (dentro de las copias de otro, o el mismo dueño otra vez — una subclase que llama al dibujo de su base —: sin copias)
     if passDepth > 0 or busy[owner] then return fn(0, 0, ...) end
     local now = Edge.clock()
-    local kind = forceKind or Edge.simpleKind(owner.edgeLevel or Edge.level, x, y)  -- (edgeLevel: un actor de cinemática)
     local f = fade[owner]
     if not f then f = { a = 0, t = now }; fade[owner] = f end
+    local kind = forceKind or simpleWants(owner, owner.edgeLevel or Edge.level, x, y, f, now)  -- (edgeLevel: un actor de cinemática)
     local dt = math.max(0, math.min(Edge.FADE, now - f.t))
-    f.t = now
+    f.t, f.on = now, kind ~= nil
     local step = dt / Edge.FADE
     if kind then f.kind = kind; f.a = math.min(1, f.a + step) else f.a = math.max(0, f.a - step) end
     local flat = f.a > 0 and f.kind and Shaders.get('silhouette_flat')
@@ -253,8 +384,8 @@ end
 --      personaje y con un píxel SUYO (su número) a `banda` px — y cuántos se PIERDEN: ni ese píxel del borde ni los de
 --      dentro hasta DEPTH px contrastan con el fondo de ese sitio (con la luz del sitio: a oscuras, fuera de la luz, no
 --      cuenta: no delata). Lo de otro personaje no cuenta nunca (ni su contorno ni su cuerpo).
---   3. DECISIÓN (edge_decide): un píxel de la textura de ESTADO por número suma sus trozos. Si se pierde al menos NEED
---      del contorno, su filo va hacia 1; por debajo de NEED_OFF, hacia 0 (en medio, sigue lo que había: no parpadea en
+--   3. DECISIÓN (edge_decide): un píxel de la textura de ESTADO por número suma sus trozos. Si se pierde bastante
+--      contorno y la figura no destaca (WHOLE / OTHER), su filo va hacia 1; si no, hacia 0 (en medio, sigue lo que había: no parpadea en
 --      el umbral), en FADE s. El estado (alfa, ¿filo claro?, lo que quiere) vive en la GPU: nada se lee.
 --   4. La composición pone el filo alrededor de TODO el sprite con el alfa de su personaje.
 -- Las pasadas leen la escena y escriben en su pareja: un shader no puede leer el lienzo en que dibuja.
@@ -265,7 +396,18 @@ end
 -- suyo, y el «cuerpo que destaca» (VIS) contaba la cara blanca del monstruo como cuerpo visible: con el cielo estelar
 -- casi negro se daba por visto, y en el umbral cambiaba con la pose. Ahora: todos los píxeles, solo los suyos, y lo de
 -- dentro cuenta solo pegado al contorno (un borde oscuro fino con cuerpo de color se ve; el monstruo negro no).
-Edge.NEED, Edge.NEED_OFF = 0.3, 0.2              -- parte del contorno que se pierde: filo / sin filo (en medio, sigue)
+--
+-- EL EXAMEN (el usuario, 2026-12-30: «casi siempre lo activa cuando NO es necesario y cuando SÍ, no hay ningún contraste»;
+-- tools/tests/edge_exam: miles de pantallas de todos los niveles, juzgadas a ojo y medidas). Había tres errores: la diferencia era
+-- la de los números RGB y no la que se VE (el cielo azul de noche, donde se lee, salía «perdido»; la tierra y la piedra oscuras,
+-- donde solo se ve la cara, no); la luz de color se contaba como gris y el tinte del agua no contaba; y solo se miraba el
+-- contorno: a un Crabby de cuerpo blanco le salía el filo por sus patas negras. Ahora: color como lo ve el ojo, con su luz y su
+-- agua, y dos preguntas: ¿cuánto contorno se pierde? y ¿cuánto de la FIGURA ENTERA destaca de lo que tiene justo detrás?
+-- Con dos varas de medir: el MONSTRUO (lo que se maneja: `whole`) tiene que leerse entero; a un enemigo basta con verlo.
+--                                     parte del contorno que se pierde: filo / sin filo · parte de la figura que se ve: filo / sin filo
+Edge.WHOLE = { 0.20, 0.14, 0.80, 0.87 }          -- (entre medias sigue lo que había: no parpadea en el umbral)
+Edge.OTHER = { 0.50, 0.38, 0.30, 0.38 }
+Edge.HOLD = 0.6                                  -- s que aguanta lo decidido antes de poder cambiar otra vez (al andar, sin parpadeos)
 Edge.DEPTH = 9                                   -- px hacia dentro que se miran tras el borde (pasa el contorno oscuro
                                                  -- de 1 px de arte de un sprite a ×4..×8 y llega a su cuerpo)
 Edge.SLOTS = 255                                 -- números de personaje (el 0 = ninguno; caben en un canal de 8 bits)
@@ -280,9 +422,8 @@ Shaders.define('edge_id', [[
     }
 ]])
 
--- CONTRASTE DE COLOR (0.5.214; el usuario: «no solo luminosidad: el contraste del color»): la diferencia de
--- luminancia o la de color (YCbCr: un rojo oscuro sobre un azul oscuro de la misma luminancia SÍ contrasta), la mayor
-Edge.CK = 1.0                                    -- peso del color frente a la luminancia en el contraste
+-- CONTRASTE DE COLOR (0.5.214; el usuario: «no solo luminosidad: el contraste del color»; 0.6.82: el que se VE, ΔE de CIELAB).
+-- Lo que sale de cada trozo: r = 128 ± contorno / 2 (+ = fondo oscuro), g = contorno perdido, b = figura, a = figura que se ve (/ 255)
 Shaders.define('edge_measure', [[
     extern Image actors;
     extern Image ids;
@@ -294,15 +435,20 @@ Shaders.define('edge_measure', [[
     extern vec2 tsize;         // px de cada trozo
     extern vec2 origin;        // esquina de sus trozos en el lienzo de medidas (px)
     extern vec4 th;            // T_LO, T_HI, L_LO, L_HI
-    extern vec4 cfg;           // número, paso, banda, CK
+    extern vec4 cfg;           // número, paso, banda, FLARE
+    extern vec4 tint;          // el tinte del agua en la que está (a = 0: seco)
+    extern float waterY;       // … desde esta altura para abajo (px de la escena)
     extern vec3 probe;         // las 3 distancias hacia dentro tras el borde
     float lum(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
-    float contrast(vec3 a, vec3 b) {
-        vec3 d = a - b;
-        float dy = dot(d, vec3(0.299, 0.587, 0.114));
-        float cb = dot(d, vec3(-0.169, -0.331, 0.5));
-        float cr = dot(d, vec3(0.5, -0.419, -0.081));
-        return max(abs(dy), length(vec2(cb, cr)) * cfg.w);
+    // el color como llega al ojo (CIELAB, con la luz del cuarto reflejada)
+    vec3 eye(vec3 c, vec3 L, float y) {
+        if (y >= waterY) c = mix(c, tint.rgb, tint.a);
+        c = clamp(c * L, 0.0, 1.0);
+        c = c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878);       // (sRGB → luz)
+        vec3 t = vec3(dot(c, vec3(0.4339, 0.3762, 0.1899)), dot(c, vec3(0.2126, 0.7152, 0.0722)), dot(c, vec3(0.0177, 0.1095, 0.8728)));
+        t = pow((t + cfg.w) / (1.0 + cfg.w), vec3(1.0 / 3.0));
+        // (el tono pesa el 30 %: negro sobre azul marino son números muy distintos y a la vista casi lo mismo)
+        return vec3(116.0 * t.y - 16.0, 150.0 * (t.x - t.y), 60.0 * (t.y - t.z));
     }
     // ¿es SUYO el píxel (en px de la escena)?
     bool mine(vec2 q) {
@@ -313,7 +459,7 @@ Shaders.define('edge_measure', [[
     vec4 effect(vec4 col, Image t, vec2 uv, vec2 sc) {
         vec2 start = box.xy + floor(sc - origin) * tsize;
         vec2 stop = min(start + tsize, box.zw);
-        float total = 0.0, lost = 0.0, darkBg = 0.0;
+        float total = 0.0, lost = 0.0, darkBg = 0.0, body = 0.0, seen = 0.0;
         float s = cfg.y, band = cfg.z;
         for (int j = 0; j < ]]..MAXI..[[; j++) {
             float y = start.y + float(j) * s + 0.5;
@@ -322,7 +468,15 @@ Shaders.define('edge_measure', [[
                 float x = start.x + float(i) * s + 0.5;
                 if (x >= stop.x) break;
                 vec2 p = vec2(x, y);
-                if (Texel(actors, p / size).a > 0.0) continue;          // (dentro de un personaje: no es contorno)
+                vec4 here = Texel(actors, p / size);
+                if (here.a > 0.0) {                                       // (dentro de un personaje: no es contorno)
+                    if (mine(p)) {
+                        vec3 La = Texel(light, p / size * lightK).rgb;
+                        body += 1.0;
+                        seen += smoothstep(th.x, th.y, distance(eye(here.rgb / here.a, La, y), eye(Texel(scene, p / size).rgb, La, y)));
+                    }
+                    continue;
+                }
                 // el píxel SUYO más opaco a `banda` px, y hacia dónde queda (hacia dentro)
                 vec2 dir = vec2(0.0);
                 float best = 0.0;
@@ -337,22 +491,22 @@ Shaders.define('edge_measure', [[
                 if (best <= 0.0) continue;
                 vec2 qp = p + dir * band;
                 vec4 qc = Texel(actors, qp / size);
-                float L = lum(Texel(light, p / size * lightK).rgb);
-                vec3 bg = Texel(scene, p / size).rgb * L;
-                float vis = smoothstep(th.x, th.y, contrast(qc.rgb / qc.a * L, bg));
+                vec3 L = Texel(light, p / size * lightK).rgb;
+                vec3 back = Texel(scene, p / size).rgb, bg = eye(back, L, y);
+                float vis = smoothstep(th.x, th.y, distance(eye(qc.rgb / qc.a, L, y), bg));
                 // lo de DENTRO, pegado al borde: un contorno oscuro fino con el cuerpo de color se ve igual
                 for (int k = 0; k < 3; k++) {
                     vec2 r = qp + dir * probe[k];
                     if (!mine(r)) continue;
                     vec4 rc = Texel(actors, r / size);
-                    vis = max(vis, smoothstep(th.x, th.y, contrast(rc.rgb / rc.a * L, bg)));
+                    vis = max(vis, smoothstep(th.x, th.y, distance(eye(rc.rgb / rc.a, L, y), bg)));
                 }
                 total += 1.0;
-                lost += (1.0 - vis) * smoothstep(th.z, th.w, L);
-                darkBg += (lum(bg) < 0.5) ? 1.0 : 0.0;
+                lost += (1.0 - vis) * smoothstep(th.z, th.w, lum(L));
+                darkBg += (lum(back * L) < 0.5) ? 1.0 : -1.0;
             }
         }
-        return vec4(total / 255.0, lost / 255.0, darkBg / 255.0, 1.0);
+        return vec4((128.0 + (darkBg >= 0.0 ? 0.5 : -0.5) * total) / 255.0, lost / 255.0, body / 255.0, seen / 255.0);
     }
 ]])
 
@@ -361,13 +515,19 @@ Shaders.define('edge_decide', [[
     extern Image prev;
     extern vec2 measSize;
     extern vec2 origin;        // esquina de sus trozos en el lienzo de medidas (px)
-    extern vec4 step;          // dt / FADE, reiniciar (1/0), NEED, NEED_OFF
+    extern vec3 step;          // dt / FADE, reiniciar (1/0), dt / HOLD
+    extern vec4 need;          // contorno perdido: filo, sin filo · figura que se ve: filo, sin filo
     extern float statsW;       // ancho de la textura de estado (este píxel = sc.x)
     vec4 effect(vec4 col, Image t, vec2 uv, vec2 sc) {
-        vec3 sum = vec3(0.0);
+        float total = 0.0, dark = 0.0;
+        vec3 sum = vec3(0.0);                               // contorno perdido, figura, figura que se ve
         for (int j = 0; j < ]]..K..[[; j++) {
             for (int i = 0; i < ]]..K..[[; i++) {
-                sum += Texel(meas, (origin + vec2(float(i), float(j)) + 0.5) / measSize).rgb;
+                vec4 m = Texel(meas, (origin + vec2(float(i), float(j)) + 0.5) / measSize);
+                float n = (m.r * 255.0 - 128.0) * 2.0;
+                total += abs(n);
+                dark += max(n, 0.0);
+                sum += m.gba * 255.0;
             }
         }
         vec4 was = Texel(prev, vec2(sc.x / statsW, 0.5));
@@ -375,15 +535,18 @@ Shaders.define('edge_decide', [[
         float a = reset ? 0.0 : was.r;
         float want = reset ? 0.0 : was.b;
         float lightEdge = was.g;
-        if (sum.r > 0.0) {
-            float r = sum.g / sum.r;
-            if (r >= step.z) want = 1.0; else if (r < step.w) want = 0.0;    // (en medio: lo que había)
-            float d = sum.b / sum.r;
+        float before = want, hold = reset ? 1.0 : min(1.0, was.a + step.z);    // (1 = ya puede cambiar)
+        if (total > 0.5) {
+            float r = sum.x / total, v = sum.y > 0.5 ? sum.z / sum.y : 0.0;
+            if (r >= need.x && v < need.z) want = 1.0; else if (r < need.y || v > need.w) want = 0.0;    // (en medio: lo que había)
+            float d = dark / total;
             if (reset) lightEdge = (d >= 0.5) ? 1.0 : 0.0;
             else if (d >= 0.6) lightEdge = 1.0; else if (d <= 0.4) lightEdge = 0.0;
         }
+        if (hold < 1.0) want = before;
+        if (abs(want - before) > 0.5) hold = 0.0;
         a = (want > a) ? min(want, a + step.x) : max(want, a - step.x);
-        return vec4(a, lightEdge, want, 1.0);
+        return vec4(a, lightEdge, want, hold);
     }
 ]])
 
@@ -447,6 +610,7 @@ local function slotFor(owner)
     return pick
 end
 Edge._slotFor = slotFor                             -- (para las pruebas)
+Edge._top = top                                     -- (para las pruebas: la escena abierta)
 
 -- La ZONA del personaje en pantalla (su caja de golpe con margen; sin ella, una de tamaño de monstruo): en el mundo
 -- (x, y) y con la cámara de la escena (Edge.camX / camY; 0 donde todo va ya trasladado), por la transformación actual
@@ -479,6 +643,8 @@ shaderBody = function(f, owner, x, y, fn, ...)
     -- (el mismo dueño dos veces en la escena: una zona que abarca las dos; si no, la segunda decisión — con dt 0 —
     -- pisaba a la primera y su fundido no avanzaba)
     local x0, y0, x1, y1 = screenBox(owner, x, y)
+    local tint, wy = waterOf(owner, x, y)
+    if tint then local _; _, wy = love.graphics.transformPoint(0, wy - Edge.camY) end
     local b
     for i = 1, f.nSlots do if f.boxes[i].slot == slot then b = f.boxes[i]; break end end
     if b then
@@ -490,6 +656,8 @@ shaderBody = function(f, owner, x, y, fn, ...)
         f.boxes[n] = b
         b.slot, b[1], b[2], b[3], b[4] = slot, x0, y0, x1, y1
     end
+    b.tint, b.waterY = tint, wy
+    b.whole = Edge.isWhole(owner)
     local cur = love.graphics.getCanvas()
     love.graphics.setCanvas(f.ids)
     local bm, am = love.graphics.getBlendMode()
@@ -536,11 +704,11 @@ function Edge.begin(scene)
     love.graphics.setCanvas(f.actor)
 end
 
--- La textura de ESTADO (por número: alfa del filo, ¿filo claro?, lo que quiere), en dos para ir y volver; y el lienzo
+-- La textura de ESTADO (por número: alfa del filo, ¿filo claro?, lo que quiere, cuánto lleva así), en dos para ir y volver; y el lienzo
 -- de MEDIDAS (por número, K×K trozos: contorno, perdido, fondo oscuro — /255 —)
 local statsA, statsB, meas
 local buf2a, buf2b, buf2c, buf2d, buf3 = { 0, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0, 0 }
-local buf4a, buf4b, buf4c, buf4d = { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }
+local buf4a, buf4b, buf4c = { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }
 local function statsCanvas()
     if not statsA then
         statsA = sized(nil, Edge.SLOTS + 1, 1)
@@ -565,23 +733,32 @@ function Edge.stateOf(owner)                         -- (para las pruebas: alfa 
     local r, g = statsA:newImageData():getPixel(s, 0)
     return r, g
 end
--- (para las pruebas: la última medida de su contorno — píxeles del contorno, parte que se pierde, parte con fondo oscuro)
+function Edge.wantOf(owner)                          -- (para las pruebas: ¿lo quiere ahora?, sin esperar al fundido; en los dos modos)
+    if Edge.mode() == 'simple' then return fade[owner] ~= nil and fade[owner].on == true end
+    local s = slotOf[owner]
+    if not (s and statsA) then return false end
+    local _, _, b = statsA:newImageData():getPixel(s, 0)
+    return b > 0.5
+end
+-- (para las pruebas: la última medida — píxeles del contorno, parte que se pierde, parte con fondo oscuro, parte de la figura que se ve —)
 function Edge.measureOf(owner)
     local s = slotOf[owner]
-    if not (s and meas) then return 0, 0, 0 end
+    if not (s and meas) then return 0, 0, 0, 0 end
     local d = meas:newImageData()
     local cx, cy = cellOf(s)
-    local t, l, k = 0, 0, 0
+    local t, l, k, body, seen = 0, 0, 0, 0, 0
     for j = 0, K - 1 do
         for i = 0, K - 1 do
-            local r, g, b = d:getPixel(cx + i, cy + j)
-            t, l, k = t + r, l + g, k + b
+            local r, g, b, a = d:getPixel(cx + i, cy + j)
+            local n = (r * 255 - 128) * 2
+            t, k, l, body, seen = t + math.abs(n), k + math.max(n, 0), l + g * 255, body + b * 255, seen + a * 255
         end
     end
-    if t <= 0 then return 0, 0, 0 end
-    return math.floor(t * 255 + 0.5), l / t, k / t
+    if t <= 0.5 then return 0, 0, 0, 0 end
+    return math.floor(t + 0.5), l / t, k / t, body > 0 and seen / body or 0
 end
 
+local DRY = { 0, 0, 0, 0 }
 local function whiteTex()
     if not whiteImg then
         local d = love.image.newImageData(1, 1); d:setPixel(0, 0, 1, 1, 1, 1)
@@ -629,8 +806,10 @@ local function decide(f, scene, light, w, h)
         local cx, cy = cellOf(b.slot)
         buf2d[1], buf2d[2] = cx, cy
         mh:send('origin', buf2d)
-        buf4c[1], buf4c[2], buf4c[3], buf4c[4] = b.slot, stride, math.max(Edge.W, stride), Edge.CK
+        buf4c[1], buf4c[2], buf4c[3], buf4c[4] = b.slot, stride, math.max(Edge.W, stride), Edge.FLARE
         mh:send('cfg', buf4c)
+        mh:send('tint', b.tint or DRY)
+        mh:send('waterY', b.tint and b.waterY or 1e6)
         love.graphics.rectangle('fill', cx, cy, K, K)
     end
     -- 2. DECISIÓN: un píxel de estado por personaje
@@ -651,8 +830,9 @@ local function decide(f, scene, light, w, h)
         local cx, cy = cellOf(s)
         buf2d[1], buf2d[2] = cx, cy
         dh:send('origin', buf2d)
-        buf4d[1], buf4d[2], buf4d[3], buf4d[4] = dt / Edge.FADE, fresh[s] and 1 or 0, Edge.NEED, Edge.NEED_OFF
-        dh:send('step', buf4d)
+        buf3[1], buf3[2], buf3[3] = dt / Edge.FADE, fresh[s] and 1 or 0, dt / Edge.HOLD
+        dh:send('step', buf3)
+        dh:send('need', f.boxes[i].whole and Edge.WHOLE or Edge.OTHER)
         fresh[s] = nil
         love.graphics.rectangle('fill', s, 0, 1, 1)
     end

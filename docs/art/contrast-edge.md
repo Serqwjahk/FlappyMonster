@@ -10,8 +10,8 @@ Two modes, chosen in Settings → ASSIST → **EDGE / BORDE** (`Settings.edge`):
 
 | Mode | Default on | How |
 |---|---|---|
-| `shader` | PC (Windows, macOS, Linux) | **Per character, whole sprite** (0.5.213; measurement rebuilt 2026-11-15, see «How the shader mode works»). Characters draw into their own transparent canvas and, once more without side effects, their NUMBER into an ID canvas. A measure pass reads, at full resolution and only for the character's OWN pixels, what share of its OUTLINE is lost (neither the rim pixel nor the sprite's pixels up to `DEPTH` px inside contrast with the background there — luminance AND colour, both × the light map; places too dark to see don't count). Edge if at least `NEED` (30 %) is lost, off below `NEED_OFF` (20 %), unchanged in between; it fades in `FADE` s; that state lives in a tiny GPU texture (nothing is read back). The composite draws a 2 px edge around the WHOLE sprite with that alpha: light on a dark background, dark on a light one. |
-| `simple` | Android, Switch; any device without shaders | The old silhouette: 8 offset copies of the body in one flat colour (`src/fx/Silhouette.lua`). LIGHT edge only, where the level is dark (`Silhouette.on`: dark, night, cave, under the depth surface; in `dark` levels only where a flashlight or a player's halo reaches). 0.3 s fade per character. |
+| `shader` | PC (Windows, macOS, Linux) | **Per character, whole sprite** (0.5.213; measurement rebuilt 2026-11-15, see «How the shader mode works»). Characters draw into their own transparent canvas and, once more without side effects, their NUMBER into an ID canvas. A measure pass (rebuilt in 0.6.82) asks two questions about the character's OWN pixels, in the colours the eye gets: how much of its OUTLINE is lost against what is behind, and how much of its whole FIGURE stands out. The edge goes on when the outline is lost AND the figure doesn't read, with one yardstick for the monster (`WHOLE`) and a laxer one for everybody else (`OTHER`); it fades in `FADE` s; that state lives in a tiny GPU texture (nothing is read back). The composite draws a 2 px edge around the WHOLE sprite with that alpha: light on a dark background, dark on a light one. |
+| `simple` | Android, Switch; any device without shaders | 8 offset copies of the body in one flat colour (`src/fx/Silhouette.lua`), LIGHT only, 0.3 s fade per character. Since 0.6.82 it LOOKS at what is behind, without shaders (see «How the simple mode works»): the monster gets it when enough of what is behind its body is dark; of the rest, only the dark-bodied types (`edgeDark`) can. In `dark` levels, besides, only where a flashlight or a player's halo reaches. |
 
 Nothing is gameplay: no server change, no protocol change.
 
@@ -34,15 +34,18 @@ Nothing is gameplay: no server change, no protocol change.
   `Objetos`); off for `Trampas`, `Mecanismos`, `Directores`, `Flappy`. A type overrides it with `edge = true / false`
   (definition or class). Data enemies: `"edge"` in the JSON (enemy editor: «Borde de contraste»); an old `"darkEdge"`
   reads as `edge = true`.
-- Values (in `Edge.lua`, to tune by eye): `NEED` 0.3 / `NEED_OFF` 0.2 (share of the outline that must be lost to turn
-  the edge on / below which it turns off; in between it keeps what it had), `DEPTH` 9 px (how far inside the rim the
-  measure looks: past a 1-art-pixel dark border at ×4..×8, into the body), `CK` 1.0 (weight of the colour difference —
-  Cb / Cr — against luminance in the contrast), `SLOTS` 255 character numbers (when they run out, the one longest
-  undrawn is reused), `W` 2 px, `T_LO` 0.03 / `T_HI` 0.10 (contrast: fully lost / not lost; 0.08 / 0.22 until
-  0.5.212), `L_LO` 0.12 / `L_HI` 0.3 (light here: doesn't count / counts fully — a `dark` level's ambient is 0.055, so
-  nothing is revealed outside the flashlight), `LIGHT` white, `DARK` navy, `MAX_A` 0.9, `FADE` 0.3 s. Internal: `K` 12
-  (tiles per side of a character's zone), `MAXI` 15 (samples per tile side: zones up to 180 px are read pixel by pixel,
-  bigger ones every 2-3 px with the neighbour test widened to match).
+- Values (in `Edge.lua`; they come from the exam below, don't tune one alone: change it and run `edge_exam`):
+  - `WHOLE` { 0.20, 0.14, 0.80, 0.87 } for whoever must be read WHOLE (players and film monsters: anything that is not an
+    entity, or `owner.edgeWhole`), `OTHER` { 0.50, 0.38, 0.30, 0.38 } for entities: share of the outline lost that turns the
+    edge on / off · share of the figure seen below which it goes on / above which it goes off. In between it keeps what it had.
+  - `T_LO` 2.5 / `T_HI` 6.5: the difference (below) that can't be told apart / that is seen well. `FLARE` 0.025: the room light a
+    screen reflects, added before comparing (near black everything looks alike).
+  - `HOLD` 0.6 s: a decision lasts at least that long. `FADE` 0.3 s, `W` 2 px, `MAX_A` 0.9, `LIGHT` white, `DARK` navy.
+  - `DEPTH` 9 px (how far inside the rim the outline test looks: past a 1-art-pixel dark border, into the body), `L_LO` 0.12 /
+    `L_HI` 0.3 (light here: doesn't count / counts fully — a `dark` level's ambient is 0.055, so nothing is revealed outside the
+    flashlight), `SLOTS` 255 character numbers (when they run out, the one longest undrawn is reused). Internal: `K` 12
+    (tiles per side of a character's zone), `MAXI` 15 (samples per tile side: zones up to 180 px are read pixel by pixel,
+    bigger ones every 2-3 px with the neighbour test widened to match).
 - **Light sources get no edge** (the user, 2026-11-12: the cave Hopper with its lantern IS the light): `Edge.selfLit(e)`
   = the entity's `lights()` gives a light centred on it this frame (inside its box with a margin). Lights it gives far
   away (the Mortar's fireballs) don't count. Generic, for any type with `lights()`.
@@ -58,21 +61,38 @@ Per scene (`SceneLayers.draw`, a film shot `Edge.scene`, a set `Stage.drawSet`),
    as in the character canvas). Its ZONE is its outer bounds (or `edgeW × edgeH`, default 100 × 130, around x, y) plus
    a margin of `max(16, 0.4 × size)`, in scene pixels; the same owner twice in a scene gets one zone covering both.
 2. **Measure** (`edge_measure`, into a 192 × 192 canvas, `rgba16f` when available). Each character gets a cell of
-   K × K = 12 × 12 fragments; each fragment walks its tile of the zone (clipped to the scene). A sample counts as
-   OUTLINE when it is outside every character and one of ITS OWN pixels (its number in the ID canvas) is `band` px
-   away (`band` = `W`, or the stride for huge zones). It is LOST by `1 − max(contrast of that rim pixel, contrast of
-   the owner's pixels 3 / 6 / 9 px further in)` against the background at the sample (`smoothstep(T_LO, T_HI)`, both
-   × the light map), times `smoothstep(L_LO, L_HI, light)`. Other characters never count: not their outline, not
-   their body.
-3. **Decide** (`edge_decide`, one pixel of the 256 × 1 state texture per number, ping-pong): sums its cell; lost /
-   outline ≥ `NEED` → wants the edge, < `NEED_OFF` → doesn't, in between (or no outline seen this frame) → keeps what
-   it wanted; alpha moves towards it by `dt / FADE`; the colour is light when ≥ 60 % of the outline has a dark
-   background, dark at ≤ 40 %, kept in between. State: r = alpha, g = light edge, b = wanted.
+   K × K = 12 × 12 fragments; each fragment walks its tile of the zone (clipped to the scene). Colours are compared as they
+   reach the EYE (`eye()`): water tint of the place (`waterOf`: it is painted later, over everything) × light map per channel
+   → linear light + `FLARE` → CIELAB with the hue axes at 30 %.
+   - OUTLINE: a sample outside every character with one of ITS OWN pixels (its number in the ID canvas) `band` px away.
+     LOST by `1 − max(difference of that rim pixel, of the owner's pixels 3 / 6 / 9 px further in)` against the background at
+     the sample (`smoothstep(T_LO, T_HI)`), times `smoothstep(L_LO, L_HI, light)`.
+   - FIGURE: every one of its own pixels, against the scene pixel right BEHIND it.
+   Other characters never count: not their outline, not their body.
+3. **Decide** (`edge_decide`, one pixel of the 256 × 1 state texture per number, ping-pong): sums its cell; lost ≥ on AND
+   seen < on → wants the edge, lost < off OR seen > off → doesn't, in between (or no outline seen this frame, or changed less
+   than `HOLD` s ago) → keeps what it wanted; alpha moves towards it by `dt / FADE`; the colour is light when ≥ 60 % of the
+   outline has a dark background, dark at ≤ 40 %, kept in between. State: r = alpha, g = light edge, b = wanted, a = how long.
 4. **Composite** (`edge_composite`): every transparent pixel with a character pixel within `W` px takes that pixel's
    number and blends the edge colour with its alpha × `MAX_A`. Then `Edge.over` content goes on top.
 
-Cost (this PC, Vía Estelar, GPU-synced): ~1.0 ms per frame vs 0.95 ms before the 2026-11-15 rebuild, +2 draw calls per
+Cost of 0.6.82 against the version before (Mac, GPU-synced, `edge_exam BENCH=1`): the same within noise (3.5 / 3.6-3.9 ms a whole frame of
+`fortaleza_malvada`, 7.6-7.9 / 7.5-9.4 `laberinto_submarino`; the simple mode, 1.9 / 2.8). Older: Cost (this PC, Vía Estelar, GPU-synced): ~1.0 ms per frame vs 0.95 ms before the 2026-11-15 rebuild, +2 draw calls per
 character. Not yet measured on Switch / Android (they default to the simple mode).
+
+## How the simple mode works
+
+1. Every `PEEK_T` (0.25 s), right before the characters are drawn, `Edge.peekScene` (called by `SceneLayers`) copies the scene very reduced — one
+   point per 16 px (`PEEK`): 80 × 45 — and multiplies it by the light map. One draw, no shader.
+2. `PEEK_WAIT` (3) frames later `Edge.peekRead` reads it into memory. Not at once: reading a canvas the GPU hasn't finished makes the
+   game wait for it.
+3. Per character and copy, `Edge.behind` gives the share of points behind its box that are DARK (lightness under a limit, same `FLARE` as the
+   shader, water tint added). `BEHIND_WHOLE` { 23, 0.36, 0.26 } = the limit, the share that turns the edge on, the share under which it goes
+   off; `BEHIND_DARK` { 20, 0.60, 0.45 } for entities with `edgeDark` (class field, or a function: Magma Gummy, Lava Crabby, the
+   volcano Hopper). Any other entity: never. `HOLD` as in the shader mode.
+4. Where there is no copy (film shots, a level just opened by other means): the old rule, `Edge.simpleKind`.
+
+A new enemy with a DARK BODY: `Class.edgeDark = true`, or it will have no edge on Switch / Android.
 
 ## SP / server / client
 
@@ -99,6 +119,13 @@ real frame.
 
 ## Tests
 
+**`run.sh edge_exam`, the exam** (0.6.82): the monster in 82 real spots judged BY EYE before looking at what the shader said
+(`tools/tests/edge_exam/juicio.txt`: 42 need the edge, 40 don't; many are borderline on purpose) — 9 of 10 must agree — and a
+walk through 8 levels in which no change may be undone within half a second; in both modes (85 % is enough for the simple one). Editing a level can move what is behind a spot: look
+at the spot, then correct its line. `DUMP=1 PART=1/5 SPOTS=36` (the 5 parts at once, 10 s) saves some 4,100 screens and
+7,000 characters of every level for `exam.py`; `EDGED=1` with the edge drawn. `CENSUS=1 PART=1/5` compares
+the two modes on two characters of every type of every level and on random spots of the monster.
+
 `run.sh edge_look` (all cases: modes, simple rules, side effects, the trait, the setting, the composite pixel by pixel,
 scenes, nested sets, the credits background; since 2026-11-15 the real level and the real sprite: `estelar` — Vía
 Estelar, the monster on the night sky with the edge every frame while still and with the camera shifted 0..23 px, a
@@ -106,7 +133,7 @@ Star Gummy pressed against it without one —, `monstruo_estelar` — the monste
 on five backgrounds: starway navy, near black and cave grey edged, mid grey and light not —, `cruce` — two
 characters whose zones overlap, each judged by its own pixels —, `de_dia` — a forest level by day, no edge on the
 monster or the first five edged entities; `SHOT=1` captures five levels in both modes). `Edge.measureOf(owner)`
-returns the last measure (outline pixels, lost share, dark-background share) for tests. `mechanics` `filo_propio`,
+returns the last measure (outline pixels, lost share, dark-background share, share of the figure seen) for tests. `mechanics` `filo_propio`,
 `tapa_base`. `level_shots EDGE=simple`, `perf EDGE=shader|simple`.
 
 ## Decisions and history
@@ -167,3 +194,24 @@ returns the last measure (outline pixels, lost share, dark-background share) for
   "recovers" the outline right around it. Hysteresis `NEED` / `NEED_OFF` and on the light / dark colour. Removed:
   `BORDER`, `VIS`, the 24 × 24 grid. Before / after captures: `FlappyMonster_pruebas/filo_contraste/`. Not judged by
   a person yet: the look in motion and on real devices.
+- **0.6.82, the user (2026-12-30):** "that shader almost NEVER works as it should: it almost always turns the edge on when it is NOT
+  needed, and when it IS needed there is no contrast at all […] often it doesn't put the edge on the monster in front of a very dark
+  wall or background where only its face shows, and it does when it is far more visible". He asked for a rework with "a super exam of
+  thousands of screens". Done like that: thousands of random spots of all 115 levels, cropped without the edge; a sample
+  judged by eye, blind; and the formula fitted to it. What was wrong:
+  1. The difference was between RGB numbers, not what is SEEN. Blue night skies where the monster reads came out as "lost"; dark
+     earth, stone and brick, where only the face shows, did not. In the middle zone it was a coin toss (57, 67, 40, 32 % edged).
+  2. Coloured light counted as grey, and the water tint didn't count.
+  3. Only the outline was looked at: a white-bodied Crabby got an edge for its thin black legs.
+  Of the 82 judged spots the old shader got 68 (11 missing, 3 superfluous), the new one 78 (3 and 1); on the walk, 6 flickers → 0.
+  About 21 % of the monster's spots and 2 % of everybody else's now carry the edge.
+- Rejected on the way (0.6.82): plain CIELAB with the hue at full weight (black on saturated navy brick measures as very
+  different and looks the same; slate grey the opposite) — the hue at 30 % agreed best —; one yardstick for all (the monster needs
+  the edge long before a Crabby does).
+- **0.6.82, the simple mode** (the user, the same day: "check the simple edge of Android and Switch too, to make sure it behaves"). The exam
+  on it: the rule by level and height put an edge on 1 of 3 enemies that didn't need it, and on the monster it was missing on
+  dark stone by day and superfluous in clear nights. Now it looks at the scene: it agrees with the shader on 91 % of the monster's
+  spots (82 before) and 99.5 % of the other characters (68); by eye, 72 of the 82 spots (63). Same time per frame on the Mac. An average of the brightness was a bit worse
+  than the share of dark points (93 / 94 %).
+- Not judged by a person yet: 0.6.82 in motion and on the user's screen (a dim screen hides more than the one it was judged on), and the simple
+  mode's copy and reading on a real Switch and phone (F3 meter: a hitch 4 times a second would be the reading → raise `PEEK_WAIT` or `PEEK_T`).

@@ -92,7 +92,8 @@ The clues of the 8 puzzle pieces that come from a secret exit become like the sp
 
 **The user's edit of 6-2** (not committed: three more Gusts, two floes, the trampoline moved out). With it `iceberg_hueco` fails: from the
 floe 1 or 2 of 10 tries get in and swimming 0 of 10; in the committed level, 10 of 10, and 6 to 8 of 10. If the exit is meant to be
-harder, the test must be told the new way in; if not, one Gust too many.
+harder, the test must be told the new way in; if not, one Gust too many. → 0.6.82: committed as the user left it; the test asks for the way from above, and the pool got a
+trampoline back, on its other wall. The user: "only from above is fine".
 
 ## 5. New texts (the 28 to trim)
 

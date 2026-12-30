@@ -488,8 +488,9 @@ ones the user approved: [magnets-rework](../design/magnets-rework.md) for Shipya
 - What pushes a player does the pushing itself: `yieldsToPlayers` while `pulled`, so that the player's own physics neither pushes back nor counts anybody as crushed (`iman_estorbo`, random play around
   four moving Crushers).
 
-**Way in:** a HOLLOW ICEBERG behind the Gust that never moves, in `tempanos_a_la_deriva` (6-2). It is behind you: from the second floe, jump back past the Gust (`iceberg_hueco`); also by dropping
-close to the ice or swimming. Going forward never touches it. No sign shows it since 0.6.81. Only solid ice was emptied, with a back wall of
+**Way in:** a HOLLOW ICEBERG behind the Gust that never moves, in `tempanos_a_la_deriva` (6-2). It is behind you: since the user's edit of 0.6.82 (three more Gusts, two floes) the way
+in is to DROP from high up, close to the ice (`iceberg_hueco`: 6 to 7 of 10 tries; from the floe 1 to 3, swimming none; the user, 2026-12-30: "only from above is fine"). Going forward never touches it.
+The trampoline of that pool is now on its far wall, (61, 20): without one nobody got out of it (0 of 30). No sign shows it since 0.6.81. Only solid ice was emptied, with a back wall of
 ice bricks (`bgTiles`; `vida_tempanos`). 6-2 has no bots. The second level opens by finishing the first.
 
 ## The levels of the Caves

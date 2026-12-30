@@ -98,6 +98,7 @@ function SceneLayers.draw(level, camX, camY, canvas, ents, actors, noSky, reuse)
     PlayerAdventure = PlayerAdventure or require 'src/player/PlayerAdventure'
     Entities = Entities or require 'src/world/entities/Entities'
     ents = ents or {}
+    Edge.peekRead()                                       -- (modo simple del borde: lo que se copió hace unos fotogramas)
 
     -- ── Aislar transformaciones para el lienzo (evita zoom doble y cortes) ──
     love.graphics.push()
@@ -159,6 +160,7 @@ function SceneLayers.draw(level, camX, camY, canvas, ents, actors, noSky, reuse)
         Particles.render(camX, camY)
         drawEntities(ents, true, camX, camY, false)
     else
+        Edge.peekScene(canvas, level, camX, camY, Darkness.lightCanvas(level))      -- (qué hay detrás de cada uno)
         drawEntities(ents, false, camX, camY)             -- (entre los bloques y los jugadores)
         if actors then actors(camX, camY) end
         Particles.render(camX, camY)

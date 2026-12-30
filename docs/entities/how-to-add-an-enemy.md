@@ -72,6 +72,7 @@ return {
 | `edible = true` (class field) | The Carnivorous Plant eats it when it enters its trigger (thrown, walking…): `Entity:dieEaten()` (gone at once, counts as a kill, respawns with `respawn`). Since 0.5.97 every non-boss ENEMY is eaten anyway (`Entity:canBeEaten`); `edible` adds other categories. Override `canBeEaten()` to refine (only out of water, only above ground…) |
 | `inedible = true` (class field) | The Carnivorous Plant never eats it (the pufferfish, other plants) |
 | `fearless = true` | Ignores the DANGER ZONES (`dangerBox()` of other entities: the plant) that enemies avoid by instinct (spikes are a wall for it too: `Entity:spikesAt`) |
+| `edgeDark = true` (class field, or `function(self)`) | Its BODY is dark (rock, coal): on Switch / Android the contrast edge is only drawn on these ([contrast-edge](../art/contrast-edge.md)); the PC shader sees it by itself |
 | `denseProbe = true` (class field) | A WIDE / TALL body: `Entity:moveAndCollide` probes every half tile along each side instead of 3 points (the Iceberg up to 8 tiles wide) |
 | `pushInWater = true` (class field) | Something pushed (`pushBy`) can also be pushed by a SWIMMING player (`PlayerCollision`, `Box:pushBy`; the Iceberg) |
 | `ownStunLook = true` (class field) | Skips the render wrapper's generic `stunned` look (the whole render ROTATED around its centre + a star ring): for types that draw their own knockout, or whose `render` also draws things far from them (The Groove's dance floor swung with it) |

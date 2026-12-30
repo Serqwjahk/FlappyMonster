@@ -258,8 +258,14 @@ under the surface when sunk, 1).
 - SIDEWAYS only when PUSHED (walking into it on the ground, or SWIMMING into it: class field `pushInWater`, honoured by
   `PlayerCollision` and `Box:pushBy`; or a box / another iceberg pushed into it — the row) or BLOWN (`Push.at` over its
   top, approached with inertia, less with weight; it opts out of `Push.entity` with `canBePushed() = false`). Released,
-  it GLIDES at the speed it was pushed and slows with the water drag (0.9 / s); walls and other icebergs stop it. Never
-  moves by itself (harness `quieto`). Stranded on the bottom it stops at once.
+  it GLIDES at the speed it was pushed and slows with the water drag (0.9 / s); another iceberg stops it. Never
+  moves by itself from its home (harness `quieto`). Stranded on the bottom it stops at once.
+- **The WATER CUSHION** (0.6.82; the user: "if you jam an iceberg against a wall and can't reach it or push it from the other side, the
+  level can't be finished"): between a loose iceberg and a wall (solid blocks or an anchored iceberg) there is always ONE TILE of water in the end, enough for
+  the player to get in and push it back. Wind and inertia stop there (`CUSHION`); pushed against the wall, it backs off when released
+  (`CUSH_V` 80 px/s), a whole row at once (`wallGap` adds up the water behind each floe); where both sides don't fit, it settles in the middle. Not at its
+  home (the level's author put it there) nor with somebody riding it. Server and single player only, no new fields. Tests
+  `iceberg_rules colchon`, `viento`; `puzzle_rules charcas_tempanos_1..5` (falling into every pool of 6-2 with the floes anywhere, you get out).
 - Wide bodies: the class field `denseProbe = true` makes `Entity:moveAndCollide` probe every half tile along a side (3
   points missed a one-tile pillar under an 8-tile floe).
 - Online: x, y and the state travel in the snapshot (always: it bobs; stranded at home it is at rest); the client
@@ -383,7 +389,7 @@ player loses 1 and is dazed; the weakest launch that still reaches the ceiling a
 crouch; crouch + UP puts it down). `cablecar_rules` (riding the Cable car
 through corners and turnarounds, a box and a Gummy on a deck, `onWeight`). `iceberg_rules` (floating on tile water and
 floods, following a tide, riding, sinking under weight and recovering, never drifting, pushed walking and swimming,
-blown, stopping at walls and other icebergs, a box riding it, online parity).
+blown, the cushion of water before a wall, stopping at other icebergs, a box riding it, online parity).
 
 ## History and decisions
 

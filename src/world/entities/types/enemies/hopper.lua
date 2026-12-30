@@ -61,6 +61,9 @@ function Hopper.skinFor(props, level)
     return sheets[id] and id or 'pradera'
 end
 
+-- (el del volcán es de cuerpo oscuro: el borde de contraste del modo simple, src/fx/Edge.lua)
+function Hopper:edgeDark() return Hopper.skinId(self.props, self.levelRef) == 'volcan' end
+
 -- ¿Es la POLILLA? (el de cueva a oscuras)
 function Hopper:isMoth(level)
     level = level or self.levelRef

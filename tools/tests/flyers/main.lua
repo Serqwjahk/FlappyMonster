@@ -9,7 +9,7 @@
 --
 --   tools/tests/run.sh flyers   (BOB=px cambia la oscilación, 40 por defecto; SEED=n otra
 --                               secuencia de azar; WHY=1 dice qué se atascó; TRACE_AT=s
---                               TRACE_LEVEL= TRACE_COL= TRACE_ROW= sigue a una entidad; ONLY=patrón
+--                               TRACE_LEVEL= TRACE_COL= TRACE_ROW= sigue a una entidad; ASIS=1 el nivel tal cual, sin poner a volar a nadie; ONLY=patrón
 --                               solo esos niveles; PROGRESS=1 dice el tiempo simulado y la última
 --                               entidad actualizada cada segundo: si se cuelga, se ve dónde)
 io.stdout:setvbuf('no')
@@ -23,6 +23,7 @@ local Entities = require 'src/world/entities/Entities'
 local EntityTypes = require 'src/world/entities/base/EntityTypes'
 
 local BOB = tonumber(os.getenv('BOB')) or 40
+local ASIS = os.getenv('ASIS') == '1'      -- (el nivel tal cual, sin poner a volar a nadie: ¿pasa también en el juego?)
 
 local function canFly(def)
     if not def or def.boss or def.pickup or def.checkpoint or def.hide == 'all' then return false end
@@ -34,7 +35,9 @@ local function simLevel(path)
     local data = json.decode(love.filesystem.read(path))
     local nfly = 0
     for _, pl in ipairs(data.entities or {}) do
-        if canFly(EntityTypes.get(pl.type)) then
+        -- (velocidad 0 puesta en el nivel = QUIETO a propósito — un Soplón de guardia —: ponerlo a volar en su única casilla, contra los
+        --  de encima, lo hacía girar sin parar, y en el juego no se mueve)
+        if canFly(EntityTypes.get(pl.type)) and not (pl.props and pl.props.speed == 0) and not ASIS then
             pl.props = pl.props or {}
             pl.props.movement, pl.props.bobAmp = 'fly', BOB
             pl.props.speed = pl.props.speed or 70
@@ -71,7 +74,7 @@ local function simLevel(path)
             end
         end
         for i, e in ipairs(ents) do
-            if e.flying and e.props.movement == 'fly' and e.alive and e.state == 'walk' then
+            if (ASIS and e.def.category == 'Enemigos' or e.flying and e.props.movement == 'fly') and e.alive and e.state == 'walk' then
                 local tr = track[i] or { flips = {}, lastX = e.x, stillT = 0, facing = e.facing }
                 track[i] = tr
                 if level:isEnemySolidAt(e.x, e.y) then stats.inside = stats.inside + 1; if os.getenv("WHY") and not tr.told then tr.told = true; print("  dentro:", e.def.name, e.col, e.row, math.floor(e.x), math.floor(e.y), e.home.x, e.home.y, t) end end
@@ -93,7 +96,7 @@ local function simLevel(path)
                 -- Soplón, lento, tarda más de 2 s —; en ruta solo lo horizontal: su vaivén taparía que está atascado)
                 local still = math.abs(e.x - tr.lastX) < 0.01 and not (e.freeFly and math.abs(e.y - (tr.lastY or e.y)) >= 0.01)
                 tr.lastY = e.y
-                if still and not (e.holdsStill and e:holdsStill()) then tr.stillT = tr.stillT + dt else tr.stillT = 0 end
+                if still and e.props.speed ~= 0 and not (e.holdsStill and e:holdsStill()) then tr.stillT = tr.stillT + dt else tr.stillT = 0 end
                 if tr.stillT > 2 and not tr.stuckOnce then
                     tr.stuckOnce = true; stats.stuck = stats.stuck + 1
                     if os.getenv('WHY') then

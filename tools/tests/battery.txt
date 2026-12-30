@@ -213,6 +213,7 @@ flappy_hud
 hud_layout
 showcase_rules
 edge_look
+edge_exam
 update_boot FM_UPDATE=1
 online_menus META=tools/tests/online_menus/meta.json
 online_update

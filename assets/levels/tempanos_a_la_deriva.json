@@ -99,7 +99,8 @@
     {"col":50,"row":14,"type":"gust"},
     {"col":50,"row":13,"type":"gust"},
     {"col":56,"props":{"width":2},"row":16,"type":"iceberg"},
-    {"col":59,"props":{"width":2},"row":16,"type":"iceberg"}
+    {"col":59,"props":{"width":2},"row":16,"type":"iceberg"},
+    {"col":61,"row":20,"type":"trampoline"}
   ],
   "foliage": [
     {"col":142,"row":15,"type":"snowy_fir_small"},

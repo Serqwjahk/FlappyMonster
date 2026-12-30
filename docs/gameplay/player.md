@@ -414,4 +414,5 @@ user: the gravity "is stronger than it should be", and going left "everything fe
   `PlayerAdventure` / `OnlinePlayer` (other players, the KOTH bot) asks `Silhouette.on(level, ITS y)` — it used to be
   one yes/no set from the local player's position, so standing in the dark lit everybody's edge. Nothing to send
   online: it is a pure function of the level and that character's position, which every client already has.
+  Since 0.5.211 the edge is its own system, and since 0.6.82 it looks at what is behind instead of the level's flags: [contrast-edge](../art/contrast-edge.md).
   Render only; drawn before the darkness, so it dims with the scene. Harness `mechanics filo_propio`.

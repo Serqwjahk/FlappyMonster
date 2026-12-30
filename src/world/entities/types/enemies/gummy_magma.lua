@@ -6,6 +6,7 @@ local base   = require 'src/world/entities/types/enemies/gummy'
 local Gummy  = base.class
 
 local GummyMagma = Entity.extend(Gummy, { debugColor = { 1, 0.5, 0.2 } })
+GummyMagma.edgeDark = true                               -- (cuerpo oscuro: el borde de contraste del modo simple, src/fx/Edge.lua)
 GummyMagma.artDir = 'assets/images/enemies/gummy_magma/'
 function GummyMagma.loadAssets() Gummy.loadAssets(); Gummy.loadArt(GummyMagma.artDir) end
 

@@ -23,7 +23,7 @@
 --   los IMANES (Costa Helada): iman_llama, iman_sujeta, iman_apaga, iman_toque, iman_ritmo, iman_empuja, iman_antenas, iman_rincon, iman_palanca, iman_gordo, iman_monta, iman_linea, iman_fila, iman_dos, iman_lanza, iman_reinicia, iman_estorbo (al azar; SEED=n)
 --   astillero_1..5, golpe_astillero (lanzarlo sin pensar, desde donde se deje aparcar, no hace daño), vuelta_astillero (del suelo de la salida de la 5 se vuelve arriba), trampa_iman (lo que se intenta primero no abre ni quita vida), loco_astillero_3, _4, loco_polizon_2, _5 (Activadores al azar; GAMES=n, SEED=n), foso_astillero (la 5: ni con el salto más largo);
 --   polizon_1..5, directo_polizon, momento_polizon (la palanca a destiempo), palancas_polizon (la 2, a turnos); seguido_*, lento_* (20 FPS) y rapido_* (144 FPS) de los dos;
---   iceberg_hueco, vida_tempanos (la salida secreta de 6-2); campanario_ahogado, vida_cavernas (la de 7-1); gran_telescopio, vida_observatorio (la de 8-3)
+--   iceberg_hueco, vida_tempanos (la salida secreta de 6-2), charcas_tempanos_1..5 (de cada una de sus charcas se sale, con los témpanos donde sea); campanario_ahogado, vida_cavernas (la de 7-1); gran_telescopio, vida_observatorio (la de 8-3)
 --   el ENSAYO de la Campana del Eco (Cuevas): ensayo_vuelve (con todo a medias), ensayo_repite, ensayo_sube (se lleva a quien va encima), ensayo_placa, ensayo_apunta, ensayo_fuera (morir, salir,
 --   reiniciar), ensayo_dos, ensayo_otra_vez, ensayo_premios, ensayo_polvo (con el aire dándose la vuelta), ensayo_azar (al azar; SEED=n); ensayo_real (en el juego entero: el marco, el fogonazo, el eco a la vista); salas (SHOT=1 LEVELS=id,id: fotos de sus salas como se ven al entrar)
 --   los niveles de las Cuevas: campanario_1..6, espeleologo_1..5; directo_* (sin la campana no se abren), prisa_espeleologo (la 3, a la carrera), espera_campanario (junto a la salida, el lanzado no hace daño), boton_espeleologo (de donde no se vuelve, un botón), ensayo_borde, azar_* (RUNS, SECS, SEED), seguido_*, lento_*, rapido_*
@@ -4448,8 +4448,9 @@ end)
 case('iceberg_hueco', function()
     local function touched(level, pa) local q = pa:getOuterBounds(); return level:triggerInBox(q.x, q.y, q.w, q.h, 'secret_exit') end
     for _, dt in ipairs(FPS) do slow = dt
-        -- (desde el témpano, que es el camino, casi siempre; de las otras dos maneras basta con que se pueda)
-        for _, way in ipairs({ { 'desde el témpano', 9 }, { 'dejándose caer desde lo alto', 2 }, { 'desde el agua, nadando', 1 } }) do local how, least = way[1], way[2]
+        -- (0.6.82: con los cuatro Soplones del usuario el camino es DEJARSE CAER desde lo alto, pegado al hielo; desde el témpano y nadando, contra el aire, casi
+        --  nunca: ya no se piden, solo se cuentan con WAYS=1)
+        for _, way in ipairs(os.getenv('WAYS') and { { 'desde el témpano', 0 }, { 'dejándose caer desde lo alto', 4 }, { 'desde el agua, nadando', 0 } } or { { 'dejándose caer desde lo alto', 4 } }) do local how, least = way[1], way[2]
             local good, n, hurt, why = 0, 0, 0, ''
             for i = 0, 9 do
                 local level, es = testLevel('tempanos_a_la_deriva'); local pa
@@ -4488,6 +4489,36 @@ case('iceberg_hueco', function()
         if dt < 0.02 then local l2, e2 = testLevel('tempanos_a_la_deriva'); player(l2, cx(48), 16 * T); step(l2, e2, 0.4); shot(l2, e2, 'iceberg_hueco.png', 36, 30) end
     end slow = nil
 end)
+-- LAS CHARCAS DE 6-2: de ninguna se queda uno sin salir, estén donde estén los témpanos (el usuario, 2026-12-30: los Soplones los llevaban contra la orilla y
+-- tapaban la salida). Desde el fondo de cada columna, andando por él hasta el trampolín (o los escalones) y saltando hacia la orilla al salir del agua; quien
+-- no sale a la primera prueba otra vez, a brazadas de otro ritmo. { columnas, hacia dónde se sale }
+for i, pool in ipairs({ { 33, 41, -1 }, { 51, 61, 1 }, { 83, 98, -1 }, { 128, 139, -1 }, { 145, 155, 1 } }) do
+    case('charcas_tempanos_' .. i, function()
+        for _, dt in ipairs({ 1 / 60, 1 / 20 }) do slow = dt
+            local out, n, why, dir = 0, 0, '', pool[3]
+            for col = pool[1], pool[2], 2 do for _, wait in ipairs({ 0.2, 9 }) do
+                local ok = false
+                local level, es = testLevel('tempanos_a_la_deriva'); step(level, es, wait)
+                local r = 21; while level:collisionAt(cx(col), (r - 1.5) * T) do r = r - 1 end
+                local pa = player(level, cx(col), (r - 1) * T)
+                for _, every in ipairs({ false, 0.4, false, 0.55, false }) do if not ok and not pa.dying then
+                    local k = 0
+                    step(level, es, 5, function() k = k + dt; stub.state[dir > 0 and 'right' or 'left'] = true
+                        local b = pa:getOuterBounds(); local feet = b.y + b.h
+                        local stroke = every and k >= every or not every and k > 0.25 and feet < 17.3 * T and (pa.vy or 0) > -150
+                        stub.state.jump_pressed = stroke; if stroke then k = 0 end
+                        stub.state.jump = k < 0.25
+                        ok = pa.onGround and feet <= 16 * T + 2 and (dir > 0 and pa.x > pool[2] * T or dir < 0 and pa.x < (pool[1] - 1) * T); return ok or pa.dying end); clearInput()
+                end end
+                n = n + 1; if ok and not pa.dying then out = out + 1 else why = why .. (' %d/%.0fs: %.1f,%.1f hp%d'):format(col, wait, pa.x / T + 1, pa.y / T + 1, pa.hp) end
+            end end
+            -- (las dos primeras, casi siempre — de 10 a 12 de 12 —; en las otras los peces globo se ponen en medio y muerden, al azar: este nadador es torpe y basta con que
+            --  salga la mitad de las veces — con el código de antes, 9 a 13 de 12 a 16, lo mismo —; sin salida son 0)
+            check('charcas_tempanos_' .. i, out >= n * (i <= 2 and 0.75 or 0.5), ('a %d FPS, columnas %d-%d: salen %d de %d%s'):format(1 / dt + 0.5, pool[1], pool[2], out, n, why))
+            if i == 2 and dt < 0.02 then local l2, e2 = testLevel('tempanos_a_la_deriva'); player(l2, cx(57), 20 * T); step(l2, e2, 14); shot(l2, e2, 'charca_tempanos.png', 40, 30) end
+        end slow = nil
+    end)
+end
 -- (lo de siempre sigue en su sitio: la partida recuerda las vidas por su posición en la lista, y lo nuevo va al final)
 case('vida_tempanos', function()
     local lv = json.decode(love.filesystem.read('assets/levels/tempanos_a_la_deriva.json'))

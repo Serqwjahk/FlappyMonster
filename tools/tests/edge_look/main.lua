@@ -237,7 +237,8 @@ local function composite(bg, sprite, o)
         love.graphics.setCanvas(light); love.graphics.clear(o.light, o.light, o.light, 1); love.graphics.setCanvas()
     end
     local sx, sy, sw = o.sx or 24, o.sy or 24, o.sw or 16
-    local owner = { x = sx + sw / 2, y = sy + 8, edgeW = sw, edgeH = 16 }
+    -- (o.body: un enemigo — la vara de «basta con verlo» —; lo demás, como el monstruo: tiene que leerse entero)
+    local owner = { x = sx + sw / 2, y = sy + 8, edgeW = sw, edgeH = 16, edgeWhole = not o.body }
     local prevMode = Settings.edge
     Settings.edge = 'shader'
     local out
