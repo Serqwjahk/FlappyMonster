@@ -633,10 +633,11 @@ function Entity.liveWith(level, cap)
     if not live then return NONE end
     local c = capLists[live]
     local n = #live
-    if not c then c = { ok = {} }; capLists[live] = c end
+    if not c then c = { ok = {}, ix = {}, ixOk = {} }; capLists[live] = c end
     if c.n ~= n or c.first ~= live[1] or c.last ~= live[n] then
         c.n, c.first, c.last = n, live[1], live[n]
         for k in pairs(c.ok) do c.ok[k] = false end
+        for k in pairs(c.ixOk) do c.ixOk[k] = false end
     end
     local l = c[cap]
     if not c.ok[cap] then
@@ -649,6 +650,38 @@ function Entity.liveWith(level, cap)
     end
     return l
 end
+-- LAS MISMAS, POR FRANJAS (rendimiento, Lluvia de Pinchos: 276 pinchos en el techo, y cada enemigo que anda los miraba todos):
+-- solo para «¿hay alguna en este trozo?», donde el orden da igual. Entity.capCols(level, cap) → columnas de CAP_COL px con las
+-- de caja normal (`plainBox`) que las tocan, con CAP_MARGIN de holgura (lo que se mueve una dentro de su paso: se rehace en
+-- cada uno, con la lista), y el resto (caja propia), que se mira siempre. Con pocas, nil: recorrer la lista es más barato.
+local CAP_COL, CAP_MARGIN, CAP_MIN = 256, 96, 24
+local floor = math.floor
+function Entity.capCols(level, cap)
+    local list = Entity.liveWith(level, cap)
+    if #list < CAP_MIN then return nil, list end
+    local c = capLists[level.liveEntities]
+    local ix = c.ix[cap]
+    if not c.ixOk[cap] then
+        if ix then
+            for _, col in pairs(ix.cols) do for i = #col, 1, -1 do col[i] = nil end end
+            for i = #ix.rest, 1, -1 do ix.rest[i] = nil end
+        else ix = { cols = {}, rest = {} }; c.ix[cap] = ix end
+        local cols, rest = ix.cols, ix.rest
+        for i = 1, #list do
+            local o = list[i]
+            if o.plainBox then
+                local hw = o.outerW / 2 + CAP_MARGIN
+                for k = floor((o.x - hw) / CAP_COL), floor((o.x + hw) / CAP_COL) do
+                    local col = cols[k]
+                    if not col then col = {}; cols[k] = col end
+                    col[#col + 1] = o
+                end
+            else rest[#rest + 1] = o end
+        end
+        c.ixOk[cap] = true
+    end
+    return ix.cols, ix.rest
+end
 -- (al empezar un paso de entidades: las listas se rehacen al pedirlas)
 function Entity.newStep(live)
     local c = live and capLists[live]
@@ -656,20 +689,35 @@ function Entity.newStep(live)
 end
 
 local WALL_B = {}
+-- (de lado, lejos: fuera sin preguntarle nada; `plainBox`, su caja es la normal, centrada en su x)
+local function wallIn(list, x, y, w, h)
+    for i = 1, #list do
+        local o = list[i]
+        if not (o.plainBox and (x >= o.x + o.outerW / 2 or x + w <= o.x - o.outerW / 2))
+           and o:spikeWall() and boxHit(o:getOuterBounds(WALL_B), x, y, w, h) then return true end
+    end
+    return false
+end
 function Entity:spikesAt(level, x, y, w, h)
     if not level or (self.def and self.def.boss) then return false end
     if level.hasSpikeCellInBox and level:hasSpikeCellInBox(x, y, w, h) then return true end
-    for _, o in ipairs(Entity.liveWith(level, 'spikeWall')) do
-        if o:spikeWall() and boxHit(o:getOuterBounds(WALL_B), x, y, w, h) then return true end
+    local cols, rest = Entity.capCols(level, 'spikeWall')
+    if cols then
+        for k = floor(x / CAP_COL), floor((x + w) / CAP_COL) do
+            local col = cols[k]
+            if col and wallIn(col, x, y, w, h) then return true end
+        end
     end
-    return false
+    return wallIn(rest, x, y, w, h)
 end
 function Entity:dangerAt(level, x, y, w, h)
     if not level then return false end
     if self:spikesAt(level, x, y, w, h) then return true end
     if self.fearless then return false end
     for _, o in ipairs(Entity.liveWith(level, 'dangerBox')) do
-        if o ~= self and o.alive then
+        -- (`dangerR`: lo más lejos que llega su zona de su centro, sin contar su cuerpo; más allá, ni se pide la caja)
+        local r = o.dangerR and o.dangerR + o.outerH / 2
+        if o ~= self and o.alive and not (r and (x >= o.x + r or x + w <= o.x - r)) then
             local b = o:dangerBox()
             if b and boxHit(b, x, y, w, h) then return true end
         end
@@ -1087,6 +1135,19 @@ end
 -- ¿Hay algo "sólido" justo delante (pinchos u otra entidad)? Las paredes ya
 -- las resuelve moveAndCollide.
 local AHEAD_B = {}
+local function obstacleIn(list, self, dir, bx, by, probe, bh)
+    local sx = self.x
+    for i = 1, #list do
+        local o = list[i]
+        local ox = o.x
+        if o ~= self and (ox - sx) * dir > 0
+           and not (o.plainBox and (bx >= ox + o.outerW / 2 or bx + probe <= ox - o.outerW / 2)) and o:isObstacle() then
+            local ob = o:getOuterBounds(AHEAD_B)
+            if bx < ob.x + ob.w and bx + probe > ob.x and by < ob.y + ob.h and by + bh > ob.y then return true end
+        end
+    end
+    return false
+end
 function Entity:blockedAhead(level, dir)
     local hw, hh, probe = self.outerW / 2, self.outerH / 2, 4
     local bx = dir > 0 and (self.x + hw) or (self.x - hw - probe)
@@ -1095,17 +1156,14 @@ function Entity:blockedAhead(level, dir)
     if self:dangerAhead(level, dir) then return true end               -- (una zona de peligro: una planta carnívora)
     if not level.liveEntities then return false end
     -- (las que pueden cortar el paso: ni sólidas — las choca moveAndCollide — ni recogibles; Entity.liveWith)
-    for _, o in ipairs(Entity.liveWith(level, 'obstacle')) do
-        local ox = o.x
-        if o ~= self and (ox - self.x) * dir > 0
-           and not (o.plainBox and (bx >= ox + o.outerW / 2 or bx + probe <= ox - o.outerW / 2)) and o:isObstacle() then
-            local ob = o:getOuterBounds(AHEAD_B)
-            if bx < ob.x + ob.w and bx + probe > ob.x and by < ob.y + ob.h and by + bh > ob.y then
-                return true
-            end
+    local cols, rest = Entity.capCols(level, 'obstacle')
+    if cols then
+        for k = floor(bx / CAP_COL), floor((bx + probe) / CAP_COL) do
+            local col = cols[k]
+            if col and obstacleIn(col, self, dir, bx, by, probe, bh) then return true end
         end
     end
-    return false
+    return obstacleIn(rest, self, dir, bx, by, probe, bh)
 end
 
 -- ¿Puede avanzar hacia `dir`? (no está pegado al límite de su ruta ni a

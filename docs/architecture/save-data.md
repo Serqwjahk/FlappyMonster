@@ -17,6 +17,7 @@ the save directory is searched before the game's own files.
 | `achievements.dat` (+ `.bak`, `.damaged`) | `src/achievements/Achievements.lua` (through `src/core/SaveFile.lua`) | one for the player, not per slot: `got[id]` = `{ t = date, new = not seen yet }`, `count[key]`, `set[group][value]`, `credited[id]` (already looked up in the old saves); ids it does not know are kept ([achievements](../gameplay/achievements.md)) |
 | `*.sav.bak`, `*.sav.damaged` | `src/story/Save.lua` | copy written before each save; a file found unreadable (with its copy) is kept here |
 | `update/state.lua`, `update/slots/<version>/`, `update/boot.log` | `main.lua`, `src/update/Updater.lua` | downloaded versions (see [updates-and-release](updates-and-release.md)) |
+| `perf.log` | `src/ui/PerfLog.lua` | only with the performance meter on: one line per level played (at most 64 KB) |
 | `recordings/*.csv` | `src/core/PlayRecorder.lua` | only with `FM_RECORD=1` (development) |
 | `assets/nav/<level>.json` (in the save dir) | `src/ai/BotNav.lua` | bot navigation graphs rebuilt on the device when the shipped one is stale |
 | `editor_playtest.json` | the editor (F5) | the level being play-tested |

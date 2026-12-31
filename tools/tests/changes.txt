@@ -36,6 +36,7 @@ libs/* : *
 src/network/Protocol.lua@version : online_smoke:jardin_gummies+SECS=16 online_menus
 src/network/NameFilter.lua : name_filter
 src/network/NameWords.lua : name_filter
+src/network/secure/* : secure_net @online
 src/network/* : *
 src/player/PlayerFlight.lua : @flappy mechanics
 src/player/PlayerRender.lua : edge_look mechanics hud_layout
@@ -59,6 +60,8 @@ src/world/powerups/* : powerup_wheel flappy_flight online_flappy mechanics
 
 # ── cada sistema ──
 src/core/FramePacer.lua : frame_pacer
+src/ui/PerfLog.lua : frame_pacer
+src/ui/PerfNet.lua : frame_pacer, menu_flow
 src/core/Difficulty.lua : difficulty_rules mechanics boss_test
 src/core/Lang.lua : lang_names @pantallas
 src/core/Settings.lua : @pantallas tool_editors @historia
@@ -84,6 +87,10 @@ src/states/flappy/* : @flappy menu_flow
 src/states/menu/* : menu_flow startup_intro achievements touch_layout
 src/states/online/* : @online
 src/states/story/* : @historia
+server/srv/secure.lua : secure_net @online
+tools/server_key.sh : secure_net
+tools/deploy_server.sh : secure_net
+tools/lib/* : secure_net
 server/updates.lua : update_boot online_update
 server/* : @online
 

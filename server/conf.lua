@@ -6,7 +6,8 @@ function love.conf(t)
     -- Sin --headless se abre la ventana gráfica de monitoreo.
     local headless = false
     for _, a in ipairs(arg or {}) do
-        if a == "--headless" then headless = true; break end
+        -- (--genkey / --pubkey, la llave: server/srv/secure.lua)
+        if a == "--headless" or a == "--genkey" or a == "--pubkey" then headless = true; break end
     end
 
     if headless then

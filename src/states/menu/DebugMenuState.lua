@@ -5,6 +5,8 @@
 --   · AVENTURA sin candado: abre Aventura durante esta sesión aunque no se haya terminado la campaña Flappy
 --   · JUEGO LIBRE (con su pestaña FLAPPY: las etapas de la campaña, también las de la zona en obras; antes había aquí dos etapas de
 --     prueba, quitadas el 2026-12-21 a propuesta del usuario), SOUND TEST y FILM TEST (antes el film test se abría desde el sound test con ◀)
+--   · MONITOR: enseña en un PC de la misma red cómo va el juego en este aparato (src/ui/PerfNet.lua, tools/perf_monitor.py) y
+--     guarda un registro por nivel (src/ui/PerfLog.lua); se queda encendido hasta apagarlo aquí
 -- Como todas las pantallas de menú (docs/architecture/menus.md): fondo vivo, rótulo, botones escalonados.
 local CornerButtons = require 'src/ui/CornerButtons'
 local BaseState     = require 'src/core/BaseState'
@@ -13,10 +15,12 @@ local MenuAnim      = require 'src/ui/menu/MenuAnim'
 local MenuList      = require 'src/ui/menu/MenuList'
 local Transition    = require 'src/ui/menu/Transition'
 local Campaign      = require 'src/flappy/Campaign'
+local Settings      = require 'src/core/Settings'
 local L = require 'src/core/Lang'
 local DebugMenuState = BaseState:new()
 
-local N = 7      -- elementos animados: rótulo + 5 botones + pie
+local N = 8      -- elementos animados: rótulo + 6 botones + pie
+local function monitorText() return Settings.perfMonitor and 'dbg.monitor_on' or 'dbg.monitor_off' end
 
 function DebugMenuState:enter(args)
     self.anim = MenuAnim.new({ n = N })
@@ -32,6 +36,12 @@ function DebugMenuState:enter(args)
           go = function() Campaign.debugOpen = true; self:_iris('free_play') end },
         { id = 'sound',     text = 'dbg.sound',     color = 'blue',   desc = 'dbg.desc_sound',   go = iris('sound_test') },
         { id = 'film',      text = 'dbg.film',      color = 'purple', desc = 'dbg.desc_film',    go = iris('film_test') },
+        { id = 'monitor',   text = monitorText(),   color = 'red',    desc = 'dbg.desc_monitor',
+          go = function(i)
+              Settings.setPerfMonitor(not Settings.perfMonitor)
+              if not Settings.perfMonitor then require('src/ui/PerfNet').stop() end
+              self.list.items[i].text = monitorText()
+          end },
     } })
     for i, it in ipairs(self.list.items) do if args and it.id == args.select then self.list.selected = i end end
     Sound.playMusic('menus')

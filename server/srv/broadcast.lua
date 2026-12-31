@@ -263,7 +263,7 @@ local function broadcastSnapshot(room)
             end
             -- (FM_PERF: el tamaño de la foto; pasada la MTU (~1200 B) ENet la manda en trozos FIABLES)
             if PERF_SNAP then
-                local n = #bitser.dumps({ "s", snap })
+                local n = #bitser.dumps({ "s", snap }) + (c.link and 20 or 0)
                 if n > PERF_SNAP.max then PERF_SNAP.max = n end
                 PERF_SNAP.sum, PERF_SNAP.n = PERF_SNAP.sum + n, PERF_SNAP.n + 1
                 if n > 1200 then PERF_SNAP.big = PERF_SNAP.big + 1 end

@@ -591,13 +591,15 @@ local function bodyIndex(self, bodies)
     self._bodyIx = ix
     return ix
 end
--- (pocos cuerpos: recorrerlos es más barato que el índice)
-local BODY_INDEX_MIN = 12
+-- (pocos cuerpos: recorrerlos es más barato que el índice. Los de un paso del juego — Sim.bodies: cientos de preguntas con el
+--  mismo índice — compensan mucho antes que una lista suelta, como la del grafo del bot, que además mueve sus cuerpos)
+local BODY_INDEX_MIN, BODY_INDEX_STEP = 12, 4
 
 function Level:bodyAt(wx, wy, except)
     local bodies = self.solidBodies
     if not bodies then return nil end
-    if #bodies >= BODY_INDEX_MIN then
+    local n = #bodies
+    if n >= BODY_INDEX_MIN or (n >= BODY_INDEX_STEP and bodies == self._solidBuf) then
         bodies = bodyIndex(self, bodies).cols[math.floor(wx / BODY_COL)]
         if not bodies then return nil end
     end

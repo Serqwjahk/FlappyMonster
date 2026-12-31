@@ -7,7 +7,7 @@
 local Lang = require 'src/core/Lang'
 local Bindings = require 'src/core/Bindings'
 
-local Settings = { language = Lang.DEFAULT, onlineName = '', rhythmOffset = 0, showPerf = false, cpuBoost = true,
+local Settings = { language = Lang.DEFAULT, onlineName = '', rhythmOffset = 0, showPerf = false, perfMonitor = false, cpuBoost = true,
                    musicVol = 10, sfxVol = 10, muted = false, swapAB = false, wheelToggle = false, rumble = true, hitStop = true, deathCause = true, shake = true, flashes = true, signText = 'normal', cbSymbols = false, tutorialOffered = false,
                    blocked = {} }   -- (volúmenes 0..10; swapAB: A / B al revés, mandos de Xbox; (rhythmOffset: ms de retardo del audio, duelo de ritmo; showPerf: src/ui/PerfOverlay.lua)
 local FILE = 'options.cfg'
@@ -24,6 +24,7 @@ function Settings.load()
                 if type(data.onlineName) == 'string' then Settings.onlineName = data.onlineName:sub(1, 32) end
                 if type(data.rhythmOffset) == 'number' then Settings.rhythmOffset = math.max(-300, math.min(300, data.rhythmOffset)) end
                 Settings.showPerf = data.showPerf == true
+                Settings.perfMonitor = data.perfMonitor == true       -- (el monitor en red, del menú de depuración: src/ui/PerfNet.lua)
                 Settings.cpuBoost = data.cpuBoost ~= false            -- (el boost de CPU de la Switch 2: src/core/Switch2.lua)
                 if type(data.musicVol) == 'number' then Settings.musicVol = math.max(0, math.min(10, math.floor(data.musicVol))) end
                 if type(data.sfxVol) == 'number' then Settings.sfxVol = math.max(0, math.min(10, math.floor(data.sfxVol))) end
@@ -97,8 +98,8 @@ end
 function Settings.save()
     local bl = {}
     for _, n in ipairs(Settings.blocked or {}) do bl[#bl + 1] = string.format('%q', n) end
-    local s = string.format('return { language = %q, onlineName = %q, rhythmOffset = %d, showPerf = %s, cpuBoost = %s, musicVol = %d, sfxVol = %d, muted = %s, swapAB = %s, wheelToggle = %s, rumble = %s, hitStop = %s, deathCause = %s, shake = %s, flashes = %s, signText = %q, cbSymbols = %s, edge = %s, tutorialOffered = %s, touchLayout = %s, bindings = %s, blocked = { %s } }\n',
-        Settings.language, Settings.onlineName, Settings.rhythmOffset or 0, tostring(Settings.showPerf == true), tostring(Settings.cpuBoost ~= false),
+    local s = string.format('return { language = %q, onlineName = %q, rhythmOffset = %d, showPerf = %s, perfMonitor = %s, cpuBoost = %s, musicVol = %d, sfxVol = %d, muted = %s, swapAB = %s, wheelToggle = %s, rumble = %s, hitStop = %s, deathCause = %s, shake = %s, flashes = %s, signText = %q, cbSymbols = %s, edge = %s, tutorialOffered = %s, touchLayout = %s, bindings = %s, blocked = { %s } }\n',
+        Settings.language, Settings.onlineName, Settings.rhythmOffset or 0, tostring(Settings.showPerf == true), tostring(Settings.perfMonitor == true), tostring(Settings.cpuBoost ~= false),
         Settings.musicVol, Settings.sfxVol, tostring(Settings.muted == true), tostring(Settings.swapAB == true), tostring(Settings.wheelToggle == true), tostring(Settings.rumble ~= false), tostring(Settings.hitStop ~= false), tostring(Settings.deathCause ~= false), tostring(Settings.shake ~= false), tostring(Settings.flashes ~= false), Settings.signText == 'large' and 'large' or 'normal', tostring(Settings.cbSymbols == true), (Settings.edge == 'shader' or Settings.edge == 'simple') and string.format('%q', Settings.edge) or 'nil', tostring(Settings.tutorialOffered == true), touchString(Settings.touchLayout), Bindings.string(), table.concat(bl, ', '))
     pcall(love.filesystem.write, FILE, s)
 end
@@ -117,6 +118,11 @@ end
 
 function Settings.setShowPerf(on)
     Settings.showPerf = on == true
+    Settings.save()
+end
+
+function Settings.setPerfMonitor(on)
+    Settings.perfMonitor = on == true
     Settings.save()
 end
 

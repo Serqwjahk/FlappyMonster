@@ -17,7 +17,9 @@ Run everything from the repo root. Documentation: `docs/README.md`. Python tools
 | `bosstest/` | `analyze.py`: the report of a boss balance session (`love . --bosstest`) | `docs/testing/boss-balance-test.md` |
 | `story/` | `test_saves.py`: story save slots already advanced to a level (to test something late in the story) | `docs/story/cinematics.md` |
 | `lichii/` | `lichii_nro.sh`: opens a built Switch 1 `.nro` in the Lichii emulator, hidden and isolated: screenshots, keys, log | `docs/architecture/platforms.md` § Checking a Switch build without the console |
+| `perf_monitor.py [IP]` | watch from the PC how the game runs on a console of the same network (debug menu → MONITOR) | `docs/testing/performance.md` |
 | `deploy_server.sh` | update the game server after a push (`--status` = look only) | `docs/architecture/updates-and-release.md` |
+| `server_key.sh` | make the server's key, the spare one and the encrypted copy (once; asks before touching the server) | `docs/architecture/secure-connection.md` |
 
 ## Two machines: Linux and Mac
 

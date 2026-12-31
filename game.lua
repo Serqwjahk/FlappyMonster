@@ -372,7 +372,7 @@ function love.wheelmoved(dx, dy)
     if state and state.wheelmoved then state:wheelmoved(dx, dy) end
 end
 
-function love.quit() Achievements.save() end      -- (las cuentas que falten por escribir)
+function love.quit() Achievements.save(); require('src/ui/PerfLog').flush() end      -- (las cuentas que falten por escribir)
 
 -- ── Herramientas de edición ──────────────────────────────────────────────────
 -- love . --editor [assets/levels/x.json]   editor de NIVELES

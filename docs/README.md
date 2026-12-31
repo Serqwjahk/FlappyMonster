@@ -21,6 +21,7 @@ are never edited by hand.
 | make a level whose goal runs away (the thief Crabby) | [gameplay/flag-thief](gameplay/flag-thief.md) |
 | make something carryable, pushable, blowing, a moving platform, or change by island | [gameplay/carry-and-push](gameplay/carry-and-push.md) |
 | change anything that goes over the network | [architecture/netcode](architecture/netcode.md) |
+| the encrypted connection, the server's key | [architecture/secure-connection](architecture/secure-connection.md) |
 | add a difficulty modifier | [gameplay/difficulty](gameplay/difficulty.md) |
 | make or edit a level | [levels/editor](levels/editor.md), [levels/level-format](levels/level-format.md), [levels/generator-and-solver](levels/generator-and-solver.md), [levels/retheme](levels/retheme.md) |
 | see the level review and the proposals (Gusts, reworks, new levels) | [levels/level-review-2026-10](levels/level-review-2026-10.md) |
@@ -58,7 +59,7 @@ are never edited by hand.
 ## All pages
 
 - **architecture/** — [overview](architecture/overview.md) · [project-structure](architecture/project-structure.md) ·
-  [netcode](architecture/netcode.md) · [updates-and-release](architecture/updates-and-release.md) · [startup-intro](architecture/startup-intro.md) · [menus](architecture/menus.md) ·
+  [netcode](architecture/netcode.md) · [secure-connection](architecture/secure-connection.md) · [updates-and-release](architecture/updates-and-release.md) · [startup-intro](architecture/startup-intro.md) · [menus](architecture/menus.md) ·
   [platforms](architecture/platforms.md) · [switch2](architecture/switch2.md) · [i18n](architecture/i18n.md) · [save-data](architecture/save-data.md) ·
   [known-debt](architecture/known-debt.md)
 - **gameplay/** — [player](gameplay/player.md) · [tiles-and-blocks](gameplay/tiles-and-blocks.md) ·

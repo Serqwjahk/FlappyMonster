@@ -18,6 +18,8 @@ GPU memory is only freed when Lua's collector runs, and OpenAL voices are few.
 | `src/world/level/ViewCells.lua` | the visible cells that match something (lava, dripping ice, hot, liquid), kept until the window or the tiles change |
 | `tools/tests/lib/instr_counter.lua` | CPU INSTRUCTIONS of the game thread (`perf INSTR=1`, Linux): steady on a loaded machine, where ms are not |
 | `src/ui/PerfOverlay.lua` | the on-screen meter for real devices (Settings → Performance, or F3; saved as `showPerf`): real FPS, the longest frame and how many were LATE (> 19.5 ms: a missed 60 Hz refresh, the stutters), update / draw CPU ms (average, worst), Lua and texture memory, draw calls. Low FPS with low CPU ms means the GPU |
+| `src/ui/PerfLog.lua` | with the meter on, one line per level in `perf.log` (save folder), written when the level is LEFT: worst half second and the player's column there, late frames, CPU ms. Closing the game in the middle of a level loses that line; loading and pause do not count |
+| `src/ui/PerfNet.lua`, `tools/perf_monitor.py` | the NETWORK MONITOR: secret debug menu → MONITOR (or `perfMonitor = true` in `options.cfg`). The console listens on UDP 7991; while a PC on the same network says `hola` it answers one JSON every half second. Measurements only: no commands, no port open when it is off, nothing goes through the game server. It also writes `perf.log`, and needs no on-screen panel. `tools/perf_monitor.py [IP] [--csv file]` prints it live, with a summary per level at the end |
 | `server/main.lua` (`FM_PERF=1` / `2`) | the server logs every 10 s: ms per room step and per snapshot, KB created per step, Lua memory; `2` adds garbage by function |
 
 **What the harness reports, per scene:** update / draw CPU ms (avg, p95, max); **garbage** KB per frame (collector
@@ -28,7 +30,7 @@ full collect; a `jit.profile` profile. `fugas`: the same level entered `RELOADS`
 `CALLERS=module:function` (who calls it, how often), `BATCH=1` (draw calls per frame by the line that breaks the
 batch; its own wrapper makes garbage, so ignore the garbage numbers with it), `EDGE=simple` (the outline mode of Switch /
 Android: measure in it for those devices), `LEAKS=1` (census of the tables that grow, also inside closures'
-upvalues), `INSTR=1` / `2` (instructions per frame / by function), `SEED=n` (fixed random and clocks), `DUMP=n` (image fingerprint every n frames: compare two versions), `SHOTS=1` (a screenshot per scene, to compare before / after a change). Fails on > `LIMIT_KB` (64) KB of
+upvalues), `INSTR=1` / `2` (instructions per frame / by function), `GPUT=1` (ms of drawing INCLUDING the GPU: waits for it every frame; only to compare levels on the same machine), `SEED=n` (fixed random and clocks), `DUMP=n` (fingerprint of the image and of every entity's state every n frames: compare two versions), `SHOTS=1` (a screenshot per scene, to compare before / after a change). Fails on > `LIMIT_KB` (64) KB of
 garbage per frame, a call site creating resources 3 or more times in a fixed scene (once or twice = a lazy load), or > `LIMIT_LEAK` (16) KB per reload.
 
 **Reading the numbers:** the test machine renders in SOFTWARE (llvmpipe). Drawing ms are mostly rasterisation, and
@@ -122,6 +124,11 @@ ties, § Atlas).
   skipped, in every level, and fails if a pixel shows. The edge makes no copies for what is off screen (`Edge.OFF`).
 - **Visible cells** (`ViewCells`): lava, dripping ice, heat and water each scanned ~250 cells per frame. A tile writer must
   bump `level.tileVersion`; if one forgets, the list is redone every 30 frames anyway.
+- **Late in a level** (`AWAKE=1`: what wakes up never sleeps again) was up to 6 times a normal level. Before → after, `perf INSTR=1 SEED=7
+  AWAKE=1 N=120`, total: lluvia_pinchos 31.9 → 14.8 M, el_teleferico 19.2 → 9.4, cavernas_cristal 22.9 → 12.3, oceano_1 11.7 → 7.3,
+  caldera_roja 13.7 → 9.0, senda_del_dosel 14.6 → 10.7; via_estelar stays at 17.2 (spread over many small things). `Entity.capCols` (the lists of `liveWith`
+  by columns), the index of `Level:bodyAt` from 4 bodies on, cable cars that remember where each cabin is, `dangerR`, and waves that
+  answer at once outside their area. `DUMP=20` in 12 levels, asleep and awake: the state of every entity is the same to the last decimal.
 - Decorations near the camera are kept in a list; the water surface merges equal columns; baton remembers its parsed sources;
   `Level:bodyAt` and `blockedAhead` reject by x (`e.plainBox`: its box is the normal one); `getDefAt` makes no calls.
 - **Tried and dropped:** flattening the class chain (−1.5 %, not worth it).

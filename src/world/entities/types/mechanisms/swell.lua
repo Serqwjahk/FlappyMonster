@@ -52,6 +52,11 @@ function Swell:edgeK(x)
 end
 -- px que levanta el mar en `x`, dentro de `dt` s (sin él, ahora)
 function Swell:seaLift(x, dt)
+    -- (fuera de su área, nada: casi todas las preguntas — el mar se dibuja por columnas y cada una pregunta a todas las olas)
+    local c = self.corner or self.props.corner
+    local a, b = self.col, c and c.col or self.col + 10
+    if a > b then a, b = b, a end
+    if x <= (a - 1) * TILE_PX or x >= b * TILE_PX then return 0 end
     local e = self:edgeK(x)
     if e <= 0 then return 0 end
     local t, k = self.deadTimer + (dt or 0)

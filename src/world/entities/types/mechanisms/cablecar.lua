@@ -101,7 +101,13 @@ end
 local function deckPart(owner, i)
     local part = { owner = owner, idx = i, solidFull = true, oneway = true, moves = true, alive = true }
     function part:getOuterBounds(into)
-        local x, y = owner:cabinPos(i)
+        -- (dónde está solo cambia si avanza el cable: se guarda, que se pregunta cientos de veces por paso)
+        local u, geo = owner.u, owner.geo
+        if self.atU ~= u or self.atGeo ~= geo or self.atN ~= owner.props.cabins then
+            self.atU, self.atGeo, self.atN = u, geo, owner.props.cabins
+            self.px, self.py = owner:cabinPos(i)
+        end
+        local x, y = self.px, self.py
         local b = into or {}
         b.x, b.y, b.w, b.h = x - CAB_W / 2, y + DECK_Y, CAB_W, DECK_H
         return b

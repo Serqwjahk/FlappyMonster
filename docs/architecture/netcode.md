@@ -54,6 +54,11 @@ once at load (`local MAX_BUDGET = S.MAX_BUDGET`), and mutable state and function
   (`src/network/Resolver.lua`, LuaSocket) — ENet's own DNS lookup blocks the
   main thread (froze the Switch on reconnect). Failed/closed clients destroy
   their ENet host (deferred to the next `NC:update`). Peer timeout 10 s.
+- **Encrypted** (0.6.89, [secure-connection](secure-connection.md)): `client.link` (`src/network/secure/SecureLink.lua`) greets
+  as soon as ENet connects and `hello` goes out on the event `secure`. No answer to the greeting in 5 s → a new connection in
+  the open (`NC.insecureWhy` says why) while `SecureLink.STRICT` is false; a server with another key or a tampered packet
+  never falls back: `connection_lost` with `err.server_key` / `err.insecure`. `NC:isSecure()`; the performance meter shows
+  `SEC <greeting> ms · <cost> ms/s`, or `SEC no`. The server logs `· cifrada` or `· sin cifrar` with each name.
 
 - In-match connection indicator: `src/ui/PingIcon.lua`, sprites `assets/images/ui/ping/ping-Sheet.png`
   (5 frames 20x12: 0 = red X, 1..4 bars; bottom-left, bottom-CENTRE when touch controls show): level from ENet RTT AND the age of the last snapshot (RTT freezes when packets
@@ -346,6 +351,7 @@ v194: new types `pinechopper`, `loglob` (the Taiga's boss) and a netPack for eve
 v195: new types `icespike`, `frostjet`, `iceshot`, `searchlight`, `whiteout`, `lightcrystal`, `snowlob`, `icebreaker` (the Tundra) and the damage cause `cold` (Flappy only) (0.6.41).
 v196: new types `swell`, `quarry`, `leapfish`, `waterspout`, `cannonball`, `gunboat`, `armatoste` (the Ocean) and the power-ups `racket` and `float` (Flappy only) (0.6.44).
 v198: Flappy levels over the network: input bit `IN_SPECIAL_P`, own-state field 52 (the flight), events `burst` / `burst_end`, pickup event `own`, `game_init.got` (0.6.52).
+v214: the encrypted connection (`sec_hello`, `sec_ok`, `sec_no`, then everything sealed: `src/network/secure/SecureLink.lua`). A client that does not greet still gets in, in the open, until `SecureLink.STRICT`
 v212: `armatoste` packs, only in its duel, from number 26 on: the thrust of the chain and its [bullet patterns](../bosses/barrage.md) (the clock, and per pattern 10 numbers and its broken bullets) (0.6.85).
 v211: new type `flakshell`; `armatoste` packs six more numbers, 20-25 ([armatoste](../bosses/armatoste.md)): cannon angle, falling piece, gale and fire clocks, and the state and heat of its six weapons (0.6.84).
 v210: predicted physics changes: crouched under a solid body one stays crouched (`PlayerAdventure:roofOver`), and what a block that turns solid pushes out never ends inside a solid body (`boxFree`) (0.6.77).
