@@ -2,6 +2,7 @@
 --   vectores    ChaCha20-Poly1305 y X25519 dan lo que publican sus RFC (vectors.json)
 --   sellar      lo sellado se abre igual, de 0 B a 64 KB; con otro número, otro contexto o un bit cambiado, no; entradas malas: nil
 --   azar        32 bytes del sistema, siempre distintos; y la mezcla de reserva (sin azar del sistema), también
+--   noise       el saludo Noise NK byte a byte con los vectores de cacophony; con otra clave, otro prólogo o un bit cambiado, no
 --   coste       lo que cuesta SIN compilador (una Switch no lo tiene): va aparte en la batería (`solo:`)
 --   tools/tests/run.sh secure_net     (CASE=nombre[,otro]: solo esos; sin CASE, todos menos `coste`)
 io.stdout:setvbuf('no')
@@ -83,6 +84,48 @@ case('azar', function()
     -- (la semilla guardada cambia cada vez: dos arranques con el mismo reloj no dan lo mismo)
     local a = love.filesystem.read(Random.SEED_FILE); Random.mixed(32)
     check('azar', a and #a == 32 and love.filesystem.read(Random.SEED_FILE) ~= a, 'la semilla guardada se cambia en cada uso')
+end)
+
+case('noise', function()
+    local Noise, X, Random = require 'src/network/secure/Noise', require 'src/network/secure/X25519', require 'src/network/secure/Random'
+    local CP = require 'src/network/secure/ChaChaPoly'
+    local v = V.noise_nk
+    local i = Noise.initiator(hex(v.init_remote_static), nil, hex(v.init_ephemeral), hex(v.init_prologue))
+    local r = Noise.responder(hex(v.resp_static), hex(v.init_remote_static), nil, hex(v.resp_ephemeral), hex(v.resp_prologue))
+    for n, m in ipairs(v.messages) do
+        if n > 2 then break end
+        local from, to = n == 1 and i or r, n == 1 and r or i
+        local out = from:write(hex(m.payload))
+        check('noise', show(out) == m.ciphertext and to:read(out) == hex(m.payload), 'mensaje ' .. n .. ' del saludo')
+    end
+    local a, b = i:split(), r:split()
+    check('noise', show(a.hash) == v.handshake_hash and show(b.hash) == v.handshake_hash, 'el resumen del saludo, igual en los dos lados')
+    local k = { [a] = 0, [b] = 0 }
+    for n = 3, #v.messages do                                     -- (por turnos: el que saluda, el que responde...)
+        local m, from, to = v.messages[n], n % 2 == 1 and a or b, n % 2 == 1 and b or a
+        local out = CP.seal(from.send, k[from], '', hex(m.payload))
+        check('noise', show(out) == m.ciphertext and CP.open(to.recv, k[from], '', out) == hex(m.payload), 'mensaje ' .. n .. ', ya cifrado')
+        k[from] = k[from] + 1
+    end
+    -- con claves nuevas
+    local secret = Random.bytes(32); local public = X.base(secret)
+    local function pair(pub, prologue) return Noise.initiator(pub or public, nil, nil, prologue), Noise.responder(secret, public) end
+    local c, s = pair()
+    local got = s:read(c:write('hola')); local back = c:read(s:write('qué tal'))
+    local cs, ss = c:split(), s:split()
+    check('noise', got == 'hola' and back == 'qué tal' and cs.send == ss.recv and cs.recv == ss.send and cs.send ~= cs.recv and cs.hash == ss.hash, 'con claves nuevas: los dos se entienden')
+    local c2, s2 = pair(); s2:read(c2:write('')); s2:write('')
+    check('noise', s2:split().send ~= ss.send, 'cada conexión, otras claves')
+    c, s = pair(X.base(Random.bytes(32)))
+    check('noise', s:read(c:write('')) == nil, 'con la clave de otro servidor: nil')
+    c, s = pair(nil, 'FM-SEC-2')
+    check('noise', s:read(c:write('')) == nil, 'con otro prólogo: nil')
+    local bad = 0
+    for at = 1, 48 do c, s = pair(); if s:read(flip(c:write(''), at)) then bad = bad + 1 end end
+    for at = 1, 48 do c, s = pair(); s:read(c:write('')); if c:read(flip(s:write(''), at)) then bad = bad + 1 end end
+    check('noise', bad == 0, 'un bit cambiado en cualquier byte de los dos mensajes: nil (se colaron ' .. bad .. ')')
+    c, s = pair()
+    check('noise', s:read('') == nil and s:read(('x'):rep(31)) == nil and s:read(nil) == nil, 'mensajes cortos o nada: nil, sin error')
 end)
 
 case('coste', function()
