@@ -76,7 +76,7 @@ end
 -- carga (systems/Carry): en vuelo, la última dirección que pidió el jugador a los lados (empieza a la derecha; el
 -- usuario, 2026-11-08: "solo va hacia la derecha; que salga hacia donde está yendo o estaba por última vez"). La para un bloque SÓLIDO (los pilares no lo son) o una entidad que
 -- la absorba (`onSpecialHit(potencia, jugador)` → true: base/Entity.lua — los enemigos mueren —, base/Boss.lua — daño
--- = potencia —, la jaula, el muro agrietado). A cada entidad le da una vez. Estado del jugador (`bursts`), simulado
+-- = potencia —, la jaula, el muro agrietado); recibe también la ráfaga (4.º dato: dónde ha dado). A cada entidad le da una vez. Estado del jugador (`bursts`), simulado
 -- igual en todas partes; se dibuja en renderBursts.
 local BURST_SPD, BURST_RANGE, BURST_R = 900, 8, 22
 PlayerAdventure.BURST_SPD, PlayerAdventure.BURST_RANGE = BURST_SPD, BURST_RANGE
@@ -128,7 +128,7 @@ function PlayerAdventure:updateBursts(dt, level)
                     --  máquina y la boquilla —, lo mismo que mira Explosions)
                     if Seen.now(level, e, burstTouches, b) then             -- (en línea, donde lo veía quien la lanzó)
                         b.hit[e] = true
-                        if e:onSpecialHit(e.ownChargeOnly and b.own or b.power, self, dir) then
+                        if e:onSpecialHit(e.ownChargeOnly and b.own or b.power, self, dir, b) then
                             done = true
                             if PlayerAdventure.onBurstEnd then PlayerAdventure.onBurstEnd(self, b) end
                             break

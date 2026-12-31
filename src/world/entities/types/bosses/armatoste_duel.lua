@@ -19,7 +19,7 @@ local T, Entity, Boss, Machine, imgs, clamp, toward = C.T, C.Entity, C.Boss, C.M
 local TP, rad = TILE_PX, math.rad
 local S = 6
 
-local HOLD = { p2_break = true, p2_fall = true, p2_rise = true }
+local HOLD = { turn = true, p2_break = true, p2_fall = true, p2_rise = true }      -- (turn: el giro de media vida, armatoste_rage.lua)
 AR.P2_HOLD = HOLD
 AR.DUEL_MUSIC = 'evil_duel_boss'
 -- (en el cuadro de pack-Sheet, 29x27: el piloto con su esquina en (10, 10); la entidad es el centro del piloto)
@@ -32,6 +32,7 @@ AR.duelRage = rage
 -- ── De la máquina al duelo ────────────────────────────────────────────────────
 function AR:holdsDeath() return not self.duel end
 function AR:onFakeDefeat()
+    self:clearOver()
     self:clearMinions()
     self.duel, self.laneY, self.hp, self.plateT = true, nil, 0, nil
     self.blastN, self.landed = 0, false
@@ -315,20 +316,7 @@ end
 
 -- ── Dibujo ────────────────────────────────────────────────────────────────────
 function AR:drawDash(camX, camY)
-    local p = self.path
-    if self.state ~= 'd_dash_warn' or not p then return end
-    local dx, dy = p[3] - p[1], p[4] - p[2]
-    local L = math.max(1, math.sqrt(dx * dx + dy * dy))
-    local locked = self.deadTimer >= T.DASH_TRACK
-    local run = math.floor(love.timer.getTime() * (locked and 260 or 120)) % 32
-    for d = 50 + run, L, 32 do
-        local x, y = math.floor((p[1] + dx * d / L - camX) / 4) * 4, math.floor((p[2] + dy * d / L - camY) / 4) * 4
-        love.graphics.setColor(0.17, 0.09, 0.07, 1)
-        love.graphics.rectangle('fill', x - 10, y - 10, 20, 20)
-        love.graphics.setColor(1, locked and 0.36 or 0.78, locked and 0.2 or 0.36, 1)
-        love.graphics.rectangle('fill', x - 6, y - 6, 12, 12)
-    end
-    love.graphics.setColor(1, 1, 1, 1)
+    if self.state == 'd_dash_warn' and self.path then self:dots(self.path, self.deadTimer >= T.DASH_TRACK, camX, camY) end
 end
 function AR:drawThrow(camX, camY, now)
     local st = self.state
@@ -388,7 +376,7 @@ function AR:renderDuel(camX, camY, x, y, now)
     if self.state == 'p2_fall' then
         local t = self.deadTimer
         local wy = (self.fleeY0 or 0) - 120 * t + self.PART_G * t * t / 2
-        love.graphics.draw(imgs.hull.image, imgs.hull.quads[3], math.floor((self.fleeX0 or 0) - camX), math.floor(wy - camY),
+        love.graphics.draw(imgs.hull.image, imgs.hull.quads[15], math.floor((self.fleeX0 or 0) - camX), math.floor(wy - camY),
             math.floor(math.min(t * 2, 1)) * math.pi / 2, S, S, C.CX, C.CY)
         self:drawFallingParts(imgs.parts, camX, camY)
         love.graphics.draw(imgs.pilot.image, imgs.pilot.quads[4], x - 27, y - 48, 0, S, S)

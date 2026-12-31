@@ -51,7 +51,14 @@ function Voices.step(list)
             local st, t = e.state, e.deadTimer or 0
             local rec = live[e]
             -- (estado nuevo, o el mismo que vuelve a empezar: otra carga)
-            if not rec or rec.st ~= st or t < rec.t - LATE then rec = { st = st }; live[e] = rec end
+            if not rec or rec.st ~= st or t < rec.t - LATE then
+                local old, all = rec, vs.all
+                rec = { st = st }; live[e] = rec
+                -- (un bucle de `all` no es de un estado: sigue sonando al cambiar, sin volver a empezar)
+                for _, one in ipairs(old and all and (type(all[1]) == 'table' and all or { all }) or {}) do
+                    if one.loop then rec[one] = old[one] end
+                end
+            end
             rec.t = t
             for i = 1, 2 do
               local v = vs[i == 1 and st or 'all']

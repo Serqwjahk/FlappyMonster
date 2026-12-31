@@ -56,6 +56,7 @@ function Machine:contactBoxes()
         if f > 0 then dx = -dx - w end
         b.x, b.y, b.w, b.h = self.x + dx, self.y + (c[2] - A.cy) * A.s, w, c[4] * A.s
     end
+    for i = #out, #self.CABIN + 1, -1 do out[i] = nil end          -- (con menos cajas que antes, la que sobra no se queda en el sitio)
     return out
 end
 

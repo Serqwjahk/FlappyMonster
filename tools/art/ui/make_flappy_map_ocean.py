@@ -126,9 +126,24 @@ PAL = {'o': R_[0], 'r': R_[1], 'm': R_[2], 'l': R_[3], 'K': T_[0], 'g': T_[1], '
        'N': G_[3], 'D': D_[0], 'e': D_[1], 'd': D_[2], 'f': D_[3], 'c': C_[2], 'y': F_[1], 'Y': F_[2], 'x': F_[3], 'k': K_[0], 'h': K_[2]}
 ROTOR = ['vvvvvvvvvoooovvvvvvvvv', 'bbbbbbbbbolmobbbbbbbbb', '.........oooo.........']
 BROKEN = ['.........oooo.........', '.....vvvvolmovvb......', '....vbbbboooobbvb.....', '...vb..........bv.....']
-HULL = ['.......KKKKKKKKK........', '.......g..g..g.g.DDDDDDD', '....ooooooooooooooDfffdD', 'KKKKollllllllllllloDddD.', 'KwswommGGGGGmmKKKKooeeD.', 'KgKgomcGNNnGmKKyyKKmDDo.',
-        'KKKKommGnnnGmKyYxyKmdDo.', '...KKKoGGGGGmKyxYyKmmmo.', '...KwsKbBvBbmKKyyKKmmo..', '...KsgKbBBBbmmKKKKmmro..', '...KKKobbbbbrrrrrrrro...', '..KwK.oooooooooooooo....',
-        '.KwsKsK.................', 'KwsoosgK................', '.KsoogK.................', 'KsKsgKgK................', '...K.K..................']
+HULL = ['.KK....KKKKKKKKK.KsKsKs.',
+        'KsggKKKg..g..g.g.KgKgKg.',
+        'KgKKggKooooooooobbbbbbbb',
+        '.K.KKKolllllllllbBvBvBvb',
+        '..oollKKmmmmGGGGmmmmmmo.',
+        '.oKyYKyYYKmmGNnGmKKKKmo.',
+        '.oKKYKKYxKmmGnnGKyyyyKo.',
+        'KggggggggKmmGGGGKyxxYKo.',
+        'KwKwKwKwKKmmbBBbKyxYyKo.',
+        '.KwKwKwKKsKmbBvbmKyyKmo.',
+        'KKKwKwKwKsKrrrrrrrKKrro.',
+        'KgggggggggKoooooooooooo.',
+        '.KKKKKKKKK...KwKs.......',
+        '............KwsgsK......',
+        '............KsoogK......',
+        '............KgoosK......',
+        '............KsgsKK......',
+        '.............KK.K.......']
 
 
 def machine(beaten=False):

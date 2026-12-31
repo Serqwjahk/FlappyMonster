@@ -86,7 +86,7 @@ local function beat(st)
     local function hurtAll() boss:stall(); boss.inv = 0; boss:damage(boss.hp) end
     st.player:grantInvulnerability(60)
     local ok = untilTrue(function() return z.state == 'fight' and boss.state == 'stand' end, 20)
-    if ok then hurtAll() end
+    if ok then boss:onFakeDefeat() end                                  -- (la máquina: sus dos mitades, en armatoste_rules)
     ok = ok and untilTrue(function() return boss.state == 'd_idle' end, 20)
     st.player.invT = 0
     if ok then hurtAll() end

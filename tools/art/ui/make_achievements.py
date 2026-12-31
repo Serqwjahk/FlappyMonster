@@ -331,7 +331,7 @@ I['jefe_sandblaster'] = art('''
 .OrOvgSvgOrrqO..
 .OqqOOOOOqqqqO..
 .OOOOOOOOOOOOO..''')
-I['jefe_pinechopper'] = put(put(full(), art('.OOOOOOOOOOOOOO.\nOnnnnnnnnnOyyyyO\nOWWWnnWWWWOynnyO\nOWWWWWWWWWOyyyyO\n.OOOOOOOOOOOOOO.'), 0, 11), spr('bosses/armatoste/saw-Sheet', 0, 0, 17, 13), 0, 0)
+I['jefe_pinechopper'] = put(put(full(), art('.OOOOOOOOOOOOOO.\nOnnnnnnnnnOyyyyO\nOWWWnnWWWWOynnyO\nOWWWWWWWWWOyyyyO\n.OOOOOOOOOOOOOO.'), 0, 11), spr('bosses/armatoste/saw-Sheet', 2, 1, 17, 13), 0, 0)
 I['jefe_icebreaker'] = art('''
 ..........OO....
 ..........rr....
@@ -352,20 +352,20 @@ bbbbbbbbbbbbbbbb''')
 I['jefe_armatoste'] = art('''
 ..n...DDDD...n..
 ...nnnnOOnnnn...
-.......OO..OOOO.
-.......OO..OyyO.
-.OOOOOOOOOOOyyOO
-OgOrrrrrrrrrrrrO
-OgOreeerrvvvrrrO
-.OOreeerrvvvrrqO
-.OvvveerrrrrrrqO
-.OvvvrrnnnnrrqO.
-.OvvvrrWWWWrqO..
-..OOOrrrrrrqqO..
-....OOqqqqqOO...
-......OOOOO.....
-.....OsO.OsO....
-.....OOO.OOO....''')
+.......OO.......
+.OOO...OO.OkOkO.
+OggOOOOOOOOOOOO.
+.OOrrrrrrrrrrrO.
+.OyHOyHOrrOOOrrO
+.OOyOOyOrOyyyOrO
+OgggggggOOyHyOrO
+OwOwOwOwOrOyyOrO
+.OwOwOwOOrrOOrrO
+OgOwOwOOgOrrrqO.
+OggggggggOOOOO..
+.OOOOOOOOOvwO...
+........OvrvO...
+.........OOO....''')
 I['jefe_intocable'] = put(mid(paint(spr('bosses/common/shield', 0, 0, 11, 13), lambda a, b, c: (a, b, c) if a + b + c < 150 else (min(255, a + 70), min(255, a + 20), 60)), 0, 2), spr('ui/icons/crown'), 2, 0)
 I['jefe_furia'] = put(put(full(), art('''
 ......o...o.....

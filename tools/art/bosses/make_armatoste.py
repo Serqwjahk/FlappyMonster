@@ -1,14 +1,11 @@
 #!/usr/bin/env python3
-# tools/art/bosses/make_armatoste.py — el ARMATOSTE (jefe final de la campaña Flappy; docs/design/flappy-zone-6-ocean.md): lo que quedó de
-# las cinco máquinas del Monstruo Malvado, atornillado: el rotor del Redcóptero, la boquilla del Chupaciénagas, la tolva del Sopladunas,
-# la sierra del Talapinos y el foco del Rompehielos. Arte a ×6, mirando a la IZQUIERDA (el juego lo pone en espejo).
+# tools/art/bosses/make_armatoste.py — el ARMATOSTE (jefe final de la campaña Flappy; docs/bosses/armatoste.md): lo del DUELO y lo que la máquina
+# conserva de su primera versión (rotor, motor, trozos que caen, la caída del piloto) y las paletas y ayudas de su dibujo. La máquina en sí (casco,
+# armas) es make_armatoste_machine.py. Arte a ×6, mirando a la IZQUIERDA (el juego lo pone en espejo).
 #   ~/.venvs/fm-music/bin/python tools/art/bosses/make_armatoste.py            → ~/FlappyMonster_pruebas/armatoste/vista_previa.png
 #   … --apply                                                                   → assets/images/bosses/armatoste/
-# Anclas (arte, en el cuadro 64x56; su centro (32, 30) = la entidad): el piloto (9x16) con su esquina en (35, 8), DETRÁS de la baranda; el
-# motor (engine-Sheet, 3 cuadros 15x15: encendido ×2, parado) con su centro en (46, 33); la boca del cañón en (1, 26); la de la boquilla en
-# (2, 37), que tapa una plancha hasta la fase 2; el foco (lamp-Sheet, 2 cuadros 11x11) en (33, 49), tapado hasta la 3; la sierra (saw-Sheet,
-# 2 cuadros 17x17) en (17, 47), detrás del casco; rotor-Sheet, 4 cuadros 64x56: parado y tres girando.
-# hull-Sheet: un cuadro por fase. pilot_fall-Sheet: 3 cuadros 28x32 (con el paraguas; con el paraguas del revés ×2; el centro del cuerpo en (14, 22)).
+# engine-Sheet: 3 cuadros 15x15 (encendido ×2, parado), su centro en (46, 33) del casco; rotor-Sheet: 4 cuadros 64x56 (parado y tres girando).
+# pilot_fall-Sheet: 3 cuadros 28x32 (con el paraguas; con el paraguas del revés ×2; el centro del cuerpo en (14, 22)).
 # EL DUELO (su segunda parte, 0.6.45; armatoste_duel.lua): pack-Sheet, 4 cuadros 29x27 (el rotor a la espalda: parado y tres girando; va DETRÁS del
 # piloto, que tiene su esquina en (10, 10)); brolly-Sheet, 7 cuadros 33x33 con la mano en (16, 16): el paraguas en guardia, echado atrás,
 # golpeando, de lanza, abierto de escudo y, abierto de frente, dos girando.
@@ -40,49 +37,6 @@ def plate(im, x0, y0, x1, y1, pal, rivets=True):
     rect(im, x0 + 1, y0 + 1, x1 - 1, y0 + 1, pal[3]); rect(im, x0 + 1, y1 - 1, x1 - 1, y1 - 1, pal[1])
     if rivets:
         for (x, y) in ((x0 + 2, y0 + 2), (x1 - 2, y0 + 2), (x0 + 2, y1 - 2), (x1 - 2, y1 - 2)): px(im, x, y, pal[0])
-
-
-def hull(phase):
-    im = new(FW, FH)
-    rect(im, 31, 5, 34, 24, STEEL[0]); rect(im, 32, 5, 33, 24, STEEL[2]); rect(im, 32, 5, 32, 24, STEEL[3])                         # el eje del rotor
-    for i in range(12): px(im, 30 - i, 11 + i, STEEL[0]); px(im, 35 + i * 2, 11 + i, STEEL[0]); px(im, 36 + i * 2, 11 + i, STEEL[0])     # tirantes
-    # la tolva del Sopladunas y su chimenea, detrás
-    for k in range(9): rect(im, 50 + k // 3, 13 + k, 62 - k // 3, 13 + k, SAND[0]); rect(im, 51 + k // 3, 13 + k, 61 - k // 3, 13 + k, SAND[3] if k == 1 else SAND[2] if k < 6 else SAND[1])
-    rect(im, 49, 12, 63, 13, SAND[0]); rect(im, 50, 12, 62, 12, SAND[3])
-    # el cañón de la flota
-    rect(im, 2, 23, 22, 29, STEEL[0]); rect(im, 3, 24, 21, 28, STEEL[1]); rect(im, 3, 24, 21, 25, STEEL[2]); rect(im, 3, 24, 21, 24, STEEL[3])
-    rect(im, 0, 22, 3, 30, STEEL[0]); rect(im, 1, 23, 2, 29, STEEL[2]); rect(im, 9, 23, 10, 29, STEEL[0]); rect(im, 15, 23, 16, 29, STEEL[0])
-    # el casco: planchas de cada máquina
-    for y in range(22, 45):
-        k = y - 22
-        a = 12 + max(0, k - 14) // 2; b = 59 - max(0, k - 12) * 2 // 3
-        rect(im, a - 1, y, b + 1, y, RED[0]); rect(im, a, y, b, y, RED[3] if k == 1 else RED[1] if k > 18 else RED[2])
-    rect(im, 13, 22, 58, 22, RED[0])
-    plate(im, 22, 24, 33, 33, GREEN); plate(im, 24, 34, 35, 42, WOOD, False)
-    for y in (37, 40): rect(im, 25, y, 34, y, WOOD[1])
-    plate(im, 54, 25, 59, 33, SAND); plate(im, 14, 24, 21, 30, CREAM)
-    for (x, y) in ((36, 25), (36, 41), (40, 42), (52, 41), (38, 24)): px(im, x, y, RED[0])
-    # la baranda del piloto
-    rect(im, 27, 19, 48, 20, STEEL[0]); rect(im, 28, 19, 47, 19, STEEL[2])
-    for x in (28, 33, 41, 46): rect(im, x, 20, x, 23, STEEL[1])
-    # la boquilla, bajo su plancha
-    if phase >= 2:
-        for k in range(12):
-            h = 7 - min(k, 9) * 4 // 9
-            rect(im, 2 + k, 37 - h, 2 + k, 37 + h, GREEN[0]); rect(im, 2 + k, 38 - h, 2 + k, 36 + h, GREEN[3] if k < 2 else GREEN[2]); rect(im, 2 + k, 38, 2 + k, 36 + h, GREEN[1])
-        rect(im, 2, 32, 2, 42, COLD[0]); rect(im, 3, 33, 3, 41, COLD[1]); rect(im, 14, 33, 20, 41, GREEN[0]); rect(im, 14, 34, 19, 40, GREEN[2])
-    else: plate(im, 9, 31, 20, 42, STEEL)
-    # el sitio del foco, bajo la suya
-    if phase >= 3: rect(im, 30, 43, 36, 45, STEEL[0]); rect(im, 31, 43, 35, 44, STEEL[2])
-    else: plate(im, 26, 42, 40, 47, STEEL)
-    if phase >= 2:                                                                                                                  # rasguños
-        for (x, y) in ((37, 28), (38, 29), (38, 30), (39, 31), (17, 26), (18, 27), (18, 28)): px(im, x, y, RED[0])
-    if phase >= 3:
-        for (x, y) in ((56, 27), (55, 28), (56, 29), (57, 30), (27, 36), (28, 37), (28, 38), (29, 39), (51, 24), (52, 25), (51, 26)): px(im, x, y, RED[0])
-        rect(im, 46, 21, 51, 23, WOOD[0]); rect(im, 47, 22, 50, 22, WOOD[3])                                                          # un parche de tablas
-    # patas del soporte de la sierra
-    rect(im, 15, 42, 18, 46, STEEL[0]); rect(im, 16, 42, 17, 46, STEEL[2])
-    return im
 
 
 def engine(kind):
@@ -129,12 +83,6 @@ def saw(f):
             R = 8.3 - 2.3 * tooth
             if r <= R: px(im, x, y, STEEL[0] if r > R - 1.1 else STEEL[3] if (dx - dy) < -3 else STEEL[2] if r > 3 else STEEL[1])
     ellipse(im, 8.5, 8.5, 2.2, 2.2, RED)
-    return im
-
-
-def lamp(on):
-    im = new(11, 11)
-    ellipse(im, 5.5, 5.5, 5.3, 5.3, RED); ellipse(im, 4.6, 5.8, 3.4, 3.4, [FIRE[1], FIRE[2], FIRE[3], FIRE[3]] if on else COLD)
     return im
 
 
@@ -233,19 +181,11 @@ def spinning(f):
 
 
 def build():
-    return {'hull-Sheet.png': sheet([hull(1), hull(2), hull(3)]), 'engine-Sheet.png': sheet([engine(0), engine(1), engine(2)]),
-            'rotor-Sheet.png': sheet([rotor(f) for f in range(4)]), 'saw-Sheet.png': sheet([saw(0), saw(1)]), 'lamp-Sheet.png': sheet([lamp(False), lamp(True)]),
+    return {'engine-Sheet.png': sheet([engine(0), engine(1), engine(2)]),
+            'rotor-Sheet.png': sheet([rotor(f) for f in range(4)]),
             'pack-Sheet.png': sheet([pack(f) for f in range(4)]),
             'brolly-Sheet.png': sheet([closed(-7, -10), closed(8, -10), closed(-12, 1), closed(-1, 0, 16), shield(), spinning(0), spinning(1)]),
             'parts.png': parts(), 'pilot_fall-Sheet.png': sheet([falling(0), falling(1), falling(2)])}
-
-
-def whole(phase=1, stalled=False):
-    im = new(FW, FH)
-    im.alpha_composite(saw(0), (9, 39)); im.alpha_composite(N.pilot('pedal1'), (35, 8)); im.alpha_composite(hull(phase))
-    im.alpha_composite(rotor(0 if stalled else 1)); im.alpha_composite(engine(2 if stalled else 1), (39, 26))
-    if phase == 3: im.alpha_composite(lamp(True), (28, 44))
-    return im
 
 
 def duelist(p, b, dx=0, dy=0):
@@ -260,9 +200,8 @@ def main():
     A = build()
     out = Image.new('RGBA', (1240, 760), (150, 206, 232, 255))
     up = lambda im, k: im.resize((im.width * k, im.height * k), Image.NEAREST)
-    for i, (p, s) in enumerate(((1, False), (2, False), (3, True))): out.alpha_composite(up(whole(p, s), 6), (10 + i * 405, 10))
     x = 10
-    for n in ('parts.png', 'pilot_fall-Sheet.png', 'engine-Sheet.png', 'saw-Sheet.png', 'lamp-Sheet.png'):
+    for n in ('parts.png', 'pilot_fall-Sheet.png', 'engine-Sheet.png', 'rotor-Sheet.png'):
         w = up(A[n], 5); out.alpha_composite(w, (x, 400)); x += w.width + 12
         if x > 1000: x = 10
     for i, (a, b) in enumerate(((1, 0), (2, 1), (3, 2), (1, 3), (2, 4), (0, 0))): out.alpha_composite(up(duelist(a, b), 4), (10 + i * 200, 575))

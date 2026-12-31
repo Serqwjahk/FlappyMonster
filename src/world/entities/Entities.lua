@@ -53,7 +53,7 @@ local TYPES = { 'enemies/gummy', 'enemies/crabby', 'traps/spikefall', 'traps/glo
                 'mechanisms/lightcrystal', 'traps/snowlob', 'bosses/icebreaker',   -- (la Tundra, Flappy zona 5: 2026-12-23)
                 'mechanisms/swell', 'mechanisms/quarry', 'traps/leapfish', 'traps/waterspout', 'traps/cannonball', 'traps/gunboat',
                 'bosses/armatoste',   -- (el Océano, Flappy zona 6: 2026-12-23)
-                'mechanisms/exitgate', 'traps/junklob',   -- (la reja de salida, Flappy: 2026-12-23)
+                'mechanisms/exitgate', 'traps/junklob', 'traps/flakshell',   -- (la reja de salida, Flappy: 2026-12-23)
                 'mechanisms/crusher', 'mechanisms/roomreset', 'mechanisms/plate',
                 'mechanisms/trailgummy', 'mechanisms/burrow', 'mechanisms/popblock', 'mechanisms/turnarrow', 'traps/popspikes',   -- (el Aplastador y el botón de reinicio, las salas de puzles: 2026-12-24)
                 'mechanisms/launcher', 'mechanisms/grate',   -- (los de la Jungla: 2026-12-25)

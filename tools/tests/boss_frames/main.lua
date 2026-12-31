@@ -208,6 +208,11 @@ function love.load()
         -- Armatoste: a los 0,8 s de lanzarla, su bomba vuelve; parado, una ráfaga de 3 a los 2 s (NOBOMB=1: ni una ni otra)
         -- (DUEL=1: directo a su segunda parte)
         if boss.def.name == 'armatoste' and boss:isActive() and os.getenv('DUEL') and not boss.duel then boss:onFakeDefeat() end
+        -- (LOST=n: en la segunda mitad, con n armas ya voladas; RAGE=0.5 empieza por el giro. Si no hay NOBOMB, cada 4 s le vuela lo que esté al rojo)
+        if boss.def.name == 'armatoste' and boss.raging and not boss.duel then
+            for i = 1, tonumber(os.getenv('LOST') or 0) do boss['u' .. i], boss['h' .. i] = 0, 0 end
+            if not os.getenv('NOBOMB') and boss:canHurt() and t - (hitDone.gun or 0) > 4 then hitDone.gun = t; boss:onSpecialHit(2, pa) end
+        end
         if boss.def.name == 'armatoste' and boss:isActive() and not os.getenv('NOBOMB') then
             local b = boss:flyingBomb()
             if b and b.deadTimer > 0.8 and boss.state ~= 'stalled' then b:onReflect(pa) end

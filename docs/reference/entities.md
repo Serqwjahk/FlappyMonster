@@ -165,10 +165,11 @@ and the network use; **Label** is the (Spanish) name in the editor. Own props = 
 
 | Id | Label | File | Flags | Own props |
 |---|---|---|---|---|
-| `armatoste` | Armatoste | `types/bosses/armatoste.lua` | boss | `zone`: int = 0 · `hp`: int = 14 · `hpPerPlayer`: int = 5 · `title`: text =  · `title_en`: text =  · `event`: bool = false · `mashupRole`: enum = none · `fixedHp`: bool = false · `rageMode`: enum = auto |
+| `armatoste` | Armatoste | `types/bosses/armatoste.lua` | boss | `zone`: int = 0 · `hp`: int = 24 · `hpPerPlayer`: int = 9 · `title`: text =  · `title_en`: text =  · `event`: bool = false · `mashupRole`: enum = none · `fixedHp`: bool = false · `rageMode`: enum = auto |
 | `cage` | Flappy enjaulado | `types/items/cage.lua` |  | `minCharge`: int = 1 · `gift`: enum = none · `look`: int = 0 |
 | `cannonball` | Bala de cañón | `types/traps/cannonball.lua` |  |  |
 | `exitgate` | Reja de salida | `types/mechanisms/exitgate.lua` |  | `rows`: int = 4 · `reach`: int = 5 |
+| `flakshell` | Proyectil que estalla | `types/traps/flakshell.lua` |  |  |
 | `flapcharge` | Carga de aleteo | `types/items/flapcharge.lua` | pickup |  |
 | `frostjet` | Chorro de frío | `types/traps/frostjet.lua` |  | `side`: enum = up · `len`: int = 3 · `rest`: number = 1.6 · `first`: number = 0 |
 | `gasbubble` | Burbuja de gas | `types/traps/gasbubble.lua` |  |  |

@@ -125,7 +125,7 @@ local function fight(b, f)
     f.states[b.state] = true
     if not b:isActive() then f.t = 0; return end
     f.t = f.t + DT
-    if f.t < FIGHT_T then return end
+    if f.t < ((b.raging and not b.duel) and FIGHT_T / 2 or FIGHT_T) then return end          -- (las seis armas del Armatoste: la mitad para cada una)
     if not b:canHurt() then
         if not f.opened and b.inv <= 0 then f.opened = true; BossOpen.open(b) end
         return
@@ -160,7 +160,7 @@ local function fly(id)
         if TYPE == key then print(('  %.1f s %s [%s] %s'):format(t, key, tostring(state), text)) end
     end
     local entry, spT = {}, 0
-    local secs = lv.tileW * T / lv.autoScroll.speed + 20 + (boss and 9 * FIGHT_T or 0)
+    local secs = lv.tileW * T / lv.autoScroll.speed + 20 + (boss and (id == 'oceano_armatoste' and 13 or 9) * FIGHT_T or 0)
     while t < secs and not done do
         t = t + DT; clock = clock + DT; n = n + 1
         -- un paso, como el servidor
@@ -258,8 +258,8 @@ local function fly(id)
                     bx, by = near(Push, cl, x, y, me, ax, ay, bx, by, 20)
                     if math.abs(ax - bx) + math.abs(ay - by) > 20 then note(phys, 'viento', ('(%d,%d): %.0f,%.0f contra %.0f,%.0f'):format(x, y, ax, ay, bx, by)) end
                     ax, ay = Pull.at(lv, x, y, pa); bx, by = Pull.at(cl, x, y, me)
-                    bx, by = near(Pull, cl, x, y, me, ax, ay, bx, by, 8)
-                    if math.abs(ax - bx) + math.abs(ay - by) > 8 then note(phys, 'tiron', ('(%d,%d): %.0f,%.0f contra %.0f,%.0f'):format(x, y, ax, ay, bx, by)) end
+                    bx, by = near(Pull, cl, x, y, me, ax, ay, bx, by, 14)          -- (14 px/s: junto a una boca que se mueve, medio píxel de redondeo ya gira el tirón)
+                    if math.abs(ax - bx) + math.abs(ay - by) > 14 then note(phys, 'tiron', ('(%d,%d): %.0f,%.0f contra %.0f,%.0f'):format(x, y, ax, ay, bx, by)) end
                 end
             end
             for _, o in ipairs(lv.solidBodies or {}) do

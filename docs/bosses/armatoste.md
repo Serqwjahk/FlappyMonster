@@ -4,7 +4,7 @@ The Ocean's boss and the LAST fight of the Flappy campaign (zone 6): what was le
 Names: «EL ARMATOSTE» in Spanish, "THE CONTRAPTION" in English (`boss.armatoste`). Flappy levels only (`flappyOnly`, category `Flappy`).
 Design: [flappy-zone-6-ocean](../design/flappy-zone-6-ocean.md).
 
-**In one line:** it does everything the others did, and it falls the way the first one did: give it back its own bomb. Then he comes back without the machine, and he can return the bomb too.
+**In one line:** give it back its own bombs until half life; then there are no more bombs, and you blow its weapons off one by one while they glow. Then he comes back without the machine, and he can return the bomb too.
 
 Try it: Free Play → FLAPPY tab → `oceano_armatoste`, or `love . --editor tools/levelgen/arenas/ArmatosteArena.json`.
 
@@ -13,42 +13,80 @@ Try it: Free Play → FLAPPY tab → `oceano_armatoste`, or `love . --editor too
 | File | What |
 |---|---|
 | `src/world/entities/types/bosses/armatoste.lua` | the boss (tuning table `T` at the top: every number below); extends [EvilMachine](system.md#the-evil-monsters-machines) |
+| `src/world/entities/types/bosses/armatoste_rage.lua` | PART of it: the turn, the weapons, the last stand |
+| `src/world/entities/types/bosses/armatoste_draw.lua` | PART of it: everything it draws |
 | `src/world/entities/types/bosses/armatoste_duel.lua` | PART of it: the change of phase and [the duel](#the-fight-part-2-the-duel) |
 | `src/world/entities/types/traps/netshot.lua`, `loglob.lua`, `junklob.lua` | its nets, logs and scrap (reserve minions) |
 | `src/world/entities/types/mechanisms/quarry.lua` | the arena's floor: an area with no sea (`drySea`), the coast of the fortress island and its quarry. The bottom edge there is the Valley's. Always drawn ×4: a wider area repeats the pit's middle, never stretches (0.6.50) |
-| `src/world/entities/types/traps/cannonball.lua`, `traps/glowbomb.lua` | its shots and planks (the gunboat's ball), and the Net-Copter's bomb, reused |
-| `src/world/systems/Racket.lua` | the racket that returns its shots |
-| `tools/art/bosses/make_armatoste.py` | art (`--apply`; preview in `FlappyMonster_pruebas/armatoste/`) |
-| `tools/sounds/oceano.py` | `engineHit`, `engineStart`, `plateOff`, `quarryThud` |
+| `src/world/entities/types/traps/flakshell.lua` | the shell that bursts at a mark (extends the cannonball) |
+| `src/world/entities/types/traps/cannonball.lua`, `traps/glowbomb.lua` | its shots, planks and scrap (the gunboat's ball; `shoot(…, spd, life)` = it fades after `life` s), and the Net-Copter's bomb, reused (`owner:bombHomes()` = returned, it chases its owner) |
+| `src/world/systems/Racket.lua` | the racket that returns its shots (`racketBoxes`: what they hit, when it is not what the burst hits) |
+| `tools/art/bosses/make_armatoste_machine.py` | the machine's art (`--apply`; `SHEETS=1` = all its sheets; preview in `FlappyMonster_pruebas/armatoste/nuevo/`) |
+| `tools/art/bosses/make_armatoste.py` | the duel's art, engine, rotor and parts (`--apply`) |
+| `tools/sounds/oceano.py` | `engineHit`, `engineStart`, `plateOff`, `quarryThud`, `weaponHot`, `weaponBlast`, `flakBurst`, `chainShot`, `fireVent` |
 | `tools/levelgen/arenas/ArmatosteArena.json` | test arena, by `make_armatoste_arena.py` |
 | `assets/levels/oceano_armatoste.json` | its stage, by `tools/levelgen/levels_flappy_oceano_boss.py` |
 
-Art (×6, facing LEFT), `assets/images/bosses/armatoste/`: `hull-Sheet` 64x56 ×3 (one per phase), `engine-Sheet` 15x15 ×3 (on ×2, stopped), `rotor-Sheet` 64x56 ×4, `saw-Sheet` 17x17 ×2, `lamp-Sheet` 11x11 ×2,
-`parts`, `pilot_fall-Sheet` 28x32 ×3; for the duel `pack-Sheet` 29x27 ×4 (rotor broken, then turning) and `brolly-Sheet` 33x33 ×7 (held, back, swing, thrust, shield, spinning ×2). The entity = (32, 30). Engine centre (46, 33), cannon (1, 26), nozzle (2, 37), lamp (33, 49), saw (17, 47), pilot (35, 8).
+Art (×6, facing LEFT), `assets/images/bosses/armatoste/`: `hull-Sheet` 64x60 ×15 (damage 0-3 × jaw closed / half / open, then eyes off: whole, dented, skeleton). Loose pieces, each with whole / hot / cracked:
+`cannon-Sheet` 27x27 (9 angles × 3), `launcher-Sheet` 17x13, `nozzle-Sheet` 13x17, `saw-Sheet` 21x21 (2 × 3), `lamp-Sheet` 15x15 (off, on, hot, cracked); `stump-Sheet` 13x13 ×5 (what is left of each), `pieces-Sheet` 21x21 ×6 (what
+falls: the plate and the weapons, burnt). Also `flame`, `vent`, `grille`, `pipes`, `rack`, `lift`, `ring`, `joint`, `beam`, `link`, `engine`, `rotor`, `parts`. Duel: `pack-Sheet` 29x27 ×4 and `brolly-Sheet` 33x33 ×7,
+`pilot_fall-Sheet` 28x32 ×3. `world/flappy/`: `flakshell-Sheet`, `flakmark-Sheet`. The entity = (32, 30); the anchors are `AR.ANCHORS`.
 
 ## The fight, part 1: the machine
 
-Hp 14 + 5 per extra player (`bossHp` scales it). Phase 2 at ≤ 2/3, phase 3 at ≤ 1/3; at each change a plate falls off and shows what was under it. States: `dormant → intro → ready → stand → <attack> →
-stand …`; a returned bomb → `stalled → recover → stand`; the last hit → [the duel](#the-fight-part-2-the-duel). Values with slashes = phase 1 / 2 / 3.
+Rebuilt in 0.6.84 ([design](../design/flappy-final-boss-rework.md)). Hp 24 + 9 per extra player (`bossHp` scales it). `phase()`: 1 above 75 %, 2 from 75 %, 3 = the second half (≤ 50 %). States:
+`dormant → intro → ready → stand → <attack | swap> → stand …`; a returned bomb → `stalled → recover → stand`; half life → `turn` → `stand …`; no weapons left → `last_warn → last → … → hang`; the last hit →
+[the duel](#the-fight-part-2-the-duel). Values with slashes = phase 1 / 2 / 3.
 
-- **Stand** (1.7 / 1.4 / 1.2 s): it sways at one side of the arena, 220 px from the edge. EVERY OTHER round it throws ONE GLOWING BOMB in an arc at the player.
-- **The opening** (`stalled`, 4.4 / 4.1 / 3.9 s): rise into the bomb and it goes into the ENGINE, which glows in the same colour, whatever the machine was doing. **The bomb takes no life**: it knocks the
-  machine out. The rotor stops, it hangs, smokes and does nothing. Only now does the burst hurt it, once per opening (0.9 s later it recovers). Otherwise it clangs.
+**It hardly ever stops** (only while the chain saw is out). `AR:cruise` flies it between points of its half of the arena (200 / 230 / 250 px/s; slower during some attacks, `T.PACE`), one in two at your height. After two attacks on the same side it crosses
+(`swap_warn` 0.85 s → `swap`), always along the lane where you are NOT, drawn before. `T.HOLD` 0.9 / 0.75 / 0.6 s between attacks. The cannon turret follows you (`gunA`).
+
+### The first half: its bombs
+
+- EVERY OTHER round it throws ONE GLOWING BOMB in an arc at the player. Rise into it and it HOMES into the engine (`AR:bombHomes`), whatever the machine is doing.
+- **The opening** (`stalled`, 4.2 / 4.0 s). The bomb takes no life: it knocks the machine out. The burst then takes 2 per charge, at most a third of its life, once per opening. Otherwise it clangs.
 - **The marks** (`useMarks`, [system](system.md#what-opens-it-0639)): with a bomb in the air, blue over the machine; by the bomb, gold when it is within reach.
-- **Decks** (in order, never random): 1 volley, logs, charge, nets · 2 suck, nets, gale, charge, logs, volley · 3 light, logs, charge, gale, volley, suck, nets, charge.
+- At 75 % a plate falls off and shows the nozzle and the lamp: two more attacks, and attacks IN PAIRS.
+- **No hit goes below half life.** Reaching it starts the turn, always.
 
-| Attack | Phases | Rule |
-|---|---|---|
-| Volley | 1-3 | 0.7 s of warning; 5 balls in a fan with one missing, 2 / 2 / 3 times. The hole is next to the ball that goes to you |
-| Charge | 1-3 | 1.25 s with its lane drawn; it crosses with the Pine-Chopper's saw at 520 / 560 / 600 px/s, along the top or the bottom, where you are. It turns once per crossing |
-| Nets (`nets_warn`, `nets`) | 1-3 | the Net-Copter's: 2 / 3 / 3 at your height, 0.55 s apart; the last one of phase 3 is a fan of three. Keep moving the same way and they miss |
-| Logs (`logs`) | 1-3 | the Pine-Chopper's: 4 / 5 / 5 of 7 columns, each with its mark; one over you, a free column beside it. It does not stop: the next attack comes with them in the air |
-| Suck | 2, 3 | 3 s: the Swamp-Sucker's nozzle pulls you in, less than you can fly (the anchor halves it), and planks come from behind |
-| Gale (`gale`) | 2, 3 | 3.2 s: the rotor blows you down and away (120, 135 px/s), with 3 / 4 planks. White streaks show where to; it fades in |
-| Light | 3 | 5 s: the Ice-Breaker's lamp follows you at 46° per second. Lit for 0.55 s, it fires at you |
+### The turn (`turn`, 2.6 s)
 
-- **Racket:** a returned ball takes 1 at any time and does not stop it. It helps, it does not replace the bomb.
-- **Contact:** hull, seat and saw −1 and a push; harmless while stopped and recovering. Never stomped.
+The bomb goes off in his hands, the bomb rack and the engine blow up, the jaw opens and all five weapons come out glowing red. Nobody is hurt. It says two things without words: no more bombs, and hit what glows.
+There is never another bomb from the machine.
+
+### The second half: blow its weapons off (`armatoste_rage.lua`)
+
+- Weapons: 1 cannon · 2 net launcher · 3 saw · 4 nozzle · 5 lamp · 6 the engine (last stand only). After an attack, the weapon that made it OVERHEATS for 2.5 s (`h1…h6`) with a gold arrow on it. Only then can the burst
+  hurt it, and the machine keeps moving. Cold, it clangs. 0.35 s of grace after cooling (whoever fired saw it red).
+- Each takes `wmax` hits (`u1…u6`): 2, and 1 more for every 2 extra players. One charge = one hit; one burst, one weapon (the nearest to where it lands). First hit: cracked. Last: it blows up, **its attack is gone for
+  good**, and it drops a flap charge. The machine's life is what its weapons have left.
+- A ball returned with the racket cracks the first weapon left, hot or not; it cannot finish the engine.
+- **Its state changes the fight** (`lost()` = weapons blown off): 6 % faster for each one; from 2, always in pairs and with FIRE from the exhausts (`ventT`); with 4, SCRAP RAIN after each attack.
+- With one weapon left it rests 1.4 s: the scrap crossing waits, or the glow would be wasted (the test pilot was stuck there for 190 s with 0.45 s).
+- **The last stand:** no weapons. It bounces 3 times across the arena, each line drawn first with what its body sweeps on each side (`AR:sweep`; `last_warn` 1.05 / 0.9 s), spitting spirals of scrap; then it hangs with its engine red (`hang`, 3 s). Two hits. Miss them and it starts again.
+
+### Attacks
+
+Decks in order, never random (`T.DECK`); in the second half, only what its weapons still allow (`AR:deck`).
+
+| Attack | Phases | Weapon | Rule |
+|---|---|---|---|
+| Volley | 1-3 | cannon | 0.7 s of warning; 5 balls in a fan with one missing, 2 / 2 / 3 times. The hole is next to the ball that goes to you |
+| Flak | 1-3 | cannon | 2 / 3 / 3 shells to MARKED places (the first, where you are), 1.05 s later each bursts into 6 short-lived balls. A burst or the racket breaks it before (`traps/flakshell.lua`) |
+| Nets | 1-3 | launcher | 2 / 3 / 3 at your height, 0.55 s apart; the last one of phase 3 is a fan of three. Keep moving the same way and they miss |
+| Charge | 1-3 | saw | 1.15 s with its lane drawn; it crosses at 540 / 580 / 620 px/s where you are |
+| Chain saw (`chain`) | 1-3 | saw | a dotted line through you, locked (red) at 0.45 s; at 0.95 s the saw goes 760 px along it and comes back |
+| Suck | 2, 3 | nozzle | 3 / 2.8 s: pulls you in, less than you can fly (the anchor halves it), and 3 / 4 planks come from behind |
+| Light | 2, 3 | lamp | 4.6 s: the lamp follows you at 46° per second. Lit for 0.55 s, it fires at you |
+| Logs | 1; later only in pairs | — | 4 / 5 / 5 of 7 columns, each with its mark; one over you, a free column beside it. It does not stop |
+| Gale | 2 | — | 3 s: blows you down and away (120, 135 px/s) with 3 planks |
+| Fire (`ventT`) | pairs | — | two columns of fire from its exhausts, above and below it; 0.8 s of warning, 1.6 s |
+| Scrap rain (`raid`) | 3, 4 weapons lost | — | crosses along the top dropping 6 pieces in marked columns; a free one beside you |
+
+- **In pairs** (`AR:pairUp`, `T.PAIRS`): logs, gale or fire on top of another attack, with their own clock (`logsT`, `galeT`, `ventT`). Phase 2: one attack in two; from 2 weapons lost, every one. Only pairs that can be dodged
+  are in the table; the charge, the crossings and the scrap rain always go alone.
+- **Racket:** in the first half a returned ball or shell takes 2 at any time and does not stop it.
+- **Contact:** hull, seat and saw −1 and a push; harmless while stopped, recovering, in the turn and hanging. Never stomped.
 - **Intro** (6.6 s): it flies in, he laughs, throws a bomb up… and it lands on his own engine. That is the lesson.
 
 ## The fight, part 2: the duel
@@ -77,19 +115,22 @@ He is small and fast, and he stops everything with the umbrella (`shieldT`, a cl
 
 ## The stage
 
-`oceano_armatoste`, `bossPar` 240 (130 before the duel): 6 gaps with one tide, two fish, one gunboat and one waterspout, 3 charges, 1 food, 6 motes. Then the arena (one screen) over the quarry, and the goal (used online only since 0.6.83).
+`oceano_armatoste`, `bossPar` 270 (240 before 0.6.84, 130 before the duel): 6 gaps with one tide, two fish, one gunboat and one waterspout, 3 charges, 1 food, 6 motes. Then the arena (one screen) over the quarry, and the goal (used online only since 0.6.83).
 Music: `flappy_oceano` "Tierra a la Vista" on the way; `tuffi` against the machine, which the user reserved for the final battle; silence while it falls; `evil_duel_boss` in the duel.
 
 ## SP / server / client
 
-Shared simulation. Drawn from `state`, `deadTimer`, `x, y` and `netPackExtra` (lamp angle, lane, missing ball; in the duel, `duel`, `swingT`, `shieldT` and the 5 numbers of `path`, so a client draws the same line and the same ellipse). Protocol 197.
+Shared simulation. Drawn from `state`, `deadTimer`, `x, y` and `netPackExtra` (lamp angle, lane; in the duel, `duel`, `swingT`, `shieldT` and the 5 numbers of `path`, so a client draws the same line and the same ellipse). Since 0.6.84 (protocol 211) six more: cannon angle, the piece that falls, `galeT`, `ventT`, and `packRage`: the state of the six weapons (base 3; −1 = first
+half) and how long each stays red (tenths, base 32).
 
 ## Tests
 
 - `run.sh armatoste_rules` (`CASE=name`): one case per rule above. `ocasion`: whoever gets under the bomb and rises returns it, in the five difficulties. `etapa_jefe`: a simple pilot reaches the arena; once
   beaten, the goal. `redes`, `troncos`, `vendaval`, `duelo`,
-  `paragolpe`, `peloteo`, `estocada`, `lanzado`: the new attacks and the duel. `pelea` (`SEED=`, `DIFF=`, `TRACE=1`): a pilot that sees what is coming and dodges it wins in 200-265 s in normal (the duel, about
-  half) with 2-6 hits and 1-3 deaths, over 6 seeds; in 0.6.44 one that only flapped won in 41 s with 0 hits. It says that it can be won, not that it is fun or how hard it feels.
+  `paragolpe`, `peloteo`, `estocada`, `lanzado`: the new attacks and the duel. `movimiento`, `proyectil`, `cadena`, `parejas`, `giro`, `armas`, `fuego`,
+  `chatarra`, `ultimo`: the machine of 0.6.84. `pelea` (`SEED=`, `DIFF=`, `TRACE=1`): a pilot with a player's own charges and shots dodges, returns bombs, shoots what glows and wins: 18 of 18 (6 seeds × easy, normal,
+  hard). Normal, after the review's fixes: 225-309 s (the turn at 35-91, the duel from 138-214), 8-16 hits and 4-8 deaths; also won twice in extreme and in Xtra;
+  before 0.6.84, 200-265 s with 2-6 hits. It says that it can be won, not that it is fun or how hard it feels.
 - `run.sh boss_intro LEVEL=tools/levelgen/arenas/ArmatosteArena.json SECS=40`; `run.sh boss_window` includes it.
 - `run.sh boss_frames LEVEL=tools/levelgen/arenas/ArmatosteArena.json FX=1 ZONE=1 HOVER=1 HUD=1 STATES=intro,volley,charge,stalled,fleeing` (it returns the bombs by itself); `RAGE=0.3` = 30 % of its life: phase 3; `DUEL=1`: straight to the duel (`NOBOMB=1` lets him go through all his attacks).
 
@@ -98,8 +139,12 @@ Shared simulation. Drawn from `state`, `deadTimer`, `x, y` and `netPackExtra` (l
 ## Decisions
 
 - The user's corrections to the earlier bosses apply from the start: easy to open, it shows what to do, one turn per crossing, and the pilot's face is never blank (dizzy when it stops).
-- The bomb takes no life, in either part (the user, 0.6.45): it only opens the window. Hp went from 20 to 14, because every point now has to come from a burst.
-- The bomb comes every other round, in every phase: the way to open it never depends on the attack that comes up, but there is a full attack without a gift in between.
+- **Two halves with two ways to hurt it** (approach A of three, chosen by the user, 0.6.84): the turn cannot be skipped, so everybody sees the change.
+- Online, a shot counts for the weapon the shooter SAW glowing (`Seen.now` in `rageDamage`): the machine crosses at 480 px/s, and with 100 ms half of those shots were lost.
+- An overheated weapon does not block the others: two players can hit two weapons at once (`boss_window` case `armatoste_rojo`).
+- The weapon it has just used is the one you can hit, so what you blow off first decides which attacks are left.
+- The bomb takes no life, in either part (the user, 0.6.45): it only opens the window. Hp went from 20 to 14 then, and to 24 in 0.6.84, with 2 per charge.
+- In the first half the bomb comes every other round: the way to open it never depends on the attack that comes up, but there is a full attack without a gift in between.
 - **Online, the duel changes target at each attack** (`AR:duelTarget`, 0.6.55; approved with [flappy-online](../design/flappy-online.md)): whoever
   has gone longest without being the target, then the nearest; kept until the attack ends, the rally included. Nobody can hide
   behind the rest. With one player nothing changes. Test: `armatoste_rules CASE=turnos`.
@@ -117,3 +162,7 @@ Shared simulation. Drawn from `state`, `deadTimer`, `x, y` and `netPackExtra` (l
   → `evil_duel_boss` "Cara a Cara" (0.6.45 used `evil_monster_boss`), by a fresh agent, checked by numbers only. **The user keeps it** ("Que se quede como esta"): version A.
 - 0.6.83, the end of the stage. The user (2026-12-30): "la cinematica del final deberia iniciar una vez el evil monster caiga al "vacio"" (it used to start after flying to the goal). First release of
   [the finale rework](../design/flappy-final-boss-rework.md), approved; the machine and the duel themselves have not changed yet.
+- 0.6.84, the machine rebuilt. The user (2026-12-30): "Rediseño del armatoste" (more hostile, more moving parts and weapons, depending on how the battle goes); "a partir de la mitad de vida, se cambie completamente el modo en como
+  se ataca al boss, que ya no lance bombas"; more mobile and more suffocating. They chose approach "A" (blow its weapons off) and approved the art preview ("Aprobado, empieza con la pelea"). **The fight
+  has not been played by the user yet.** Rejected on the way: a 0.45 s rest with one weapon left (the scrap crossing took the target away). An independent review before the release found, and the rules now cover: the
+  blown saw's box left hurting in mid air, online shots at a glowing weapon lost while it crossed, and last-stand lines narrower than its body.

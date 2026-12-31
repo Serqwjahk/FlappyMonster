@@ -173,7 +173,7 @@ The user (2026-12-23): players may not notice when a boss can be hurt, "porque a
 - `Boss:hasWindow()`: does it shrug hits off outside an opening? (it overrides `isVulnerable`, or a machine says so). Always hittable: Net-Copter, Mirror.
 - **Arrow** (`Boss:weakMarks()` → `BossFx.weak`): a golden arrow bounces beside what can be hit, only for bosses with a window. `markBox()` (x, top, bottom, half width) says what it points at: the outer box; for the machines the
   whole drawing (`ART.h`); for the Queen her flower. `weakPoint()` is only where a blocked hit's shield pops up; the Gummy King has one per piece; the Sand-Blaster also puts it on its whole copies, or it would give the real one away.
-- **Bar** (`BossHud.drawBoss`): steel with a shield while hits do nothing; red with a pulsing golden rim and a broken shield when they do. Shared bars of an event stay as they were.
+- **Bar** (`BossHud.drawBoss`): steel with a shield while hits do nothing; red with a pulsing golden rim and a broken shield when they do. Shared bars of an event stay as they were. With more life than fits between the points and the lives, one segment stands for more than one (0.6.84: eight players online against the Contraption, 87).
 - **Blocked hit** (`Boss:blocked()` → fx `boss_block`, at most every `BLOCK_T`): a shield pops up with steel shards when you bounce on its armour, your burst does nothing, or a machine clangs.
 - Art `tools/art/bosses/make_boss_marks.py`. `tools/tests/run.sh boss_window` checks, for every boss and state, that what it says is what happens. **A new boss gets a line there.**
 

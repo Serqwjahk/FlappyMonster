@@ -93,6 +93,9 @@ function BossHud.drawBoss(boss, y, appear)
     while hpMax * segW + (hpMax - 1) * gap > maxW and segW > 4 do
         segW = segW - 2; gap = math.max(2, gap - 1)
     end
+    -- (ni con los más estrechos: con mucha vida — ocho en línea contra el Armatoste, 87 — cada segmento vale por más de una)
+    local fit = math.max(1, math.floor((maxW + gap) / (segW + gap)))
+    if hpMax > fit then hp, hpMax = math.ceil(hp * fit / hpMax), fit end
     local w = hpMax * segW + (hpMax - 1) * gap
     local x = math.floor((WINDOW_W - w) / 2)
     local title = boss.title and boss:title() or L('boss.default')

@@ -102,6 +102,7 @@ end
 -- (T.fast = n: n pasos del juego por cada cuadro dibujado, para los casos que juegan niveles enteros)
 local function tick()
     local dt = 1 / 60
+    T.clock = (T.clock or 0) + dt                     -- (s de juego: un caso que tenga que dar siempre lo mismo lo usa de reloj)
     -- (la entrada de la prueba, encima de la real: solo lo que el caso pulsa)
     local now = press; press = {}
     Input = setmetatable({

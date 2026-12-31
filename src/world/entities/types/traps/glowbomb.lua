@@ -10,7 +10,7 @@
 --   'returning'  DEVUELTA AL REMITENTE (rasgo `reflectable`: un jugador que vuela SUBIENDO la toca — Interactions): sale
 --                hacia el `aimPoint` de su `owner` al devolverla (el Redcóptero: la góndola), en línea recta a 700 px/s.
 --                Si le da (en toda su caja), el jefe pierde 2 (`owner:damage(2, 'reflect')`); un tile sólido o salir
---                del nivel la revienta sin dañar a nadie. Un dueño con `batBack(bomba)` → true la devuelve él (el duelo del Armatoste)
+--                del nivel la revienta sin dañar a nadie. A un dueño con `bombHomes()` → true lo persigue (el Armatoste, que no para). Un dueño con `batBack(bomba)` → true la devuelve él (el duelo del Armatoste)
 --   'exploding'  fogonazo breve y desaparece. Una bomba devuelta NO hace daño a ningún jugador al explotar
 -- FALSA (`fake`, la pone quien la lanza: las copias del Sopladunas): un espejismo de bomba. Tiembla (src/fx/Shimmer.lua), no se
 -- devuelve ni hace daño: al tocar lo que sea se deshace en arena.
@@ -180,8 +180,14 @@ function GlowBomb:updateCustom(dt, level)
         if hit then self:explode(level) end
     elseif st == 'returning' then
         self.deadTimer = self.deadTimer + dt                -- (la mecha sigue chisporroteando de vuelta)
-        self.x, self.y = self.x + self.vx * dt, self.y + self.vy * dt
         local o = self.owner
+        if o and o.alive and o.bombHomes and o:bombHomes() then             -- (un dueño que no para quieto — el Armatoste —: va a por él)
+            local tx, ty = o:aimPoint()
+            local dx, dy = tx - self.x, ty - self.y
+            local d = math.max(1, math.sqrt(dx * dx + dy * dy))
+            self.vx, self.vy = dx / d * RETURN_SPD, dy / d * RETURN_SPD
+        end
+        self.x, self.y = self.x + self.vx * dt, self.y + self.vy * dt
         if o and o.alive and overlap(self:getOuterBounds(), o:getOuterBounds()) then
             if o.batBack and o:batBack(self) then return true end      -- (se la devuelve: el Armatoste en su duelo)
             o:damage(2, 'reflect')

@@ -35,6 +35,9 @@ return function(T)
         function(e, pa) if e.freeze then e:freeze(4) end; pa.x, pa.y, pa.vx, pa.vy = e.x, e.y - e.outerH / 2 - PX, 0, 420 end,
     }
     T.fast = 8
+    -- (el reloj, el de la prueba: con el de verdad, la máquina ocupada daba 11, 12 o 13 vencidos en Valle Soleado)
+    local clock = love.timer.getTime
+    love.timer.getTime = function() return T.clock end
     local bad, out = {}, {}
     for _, id in ipairs(LEVELS) do
         math.randomseed(7); love.math.setRandomSeed(7)
@@ -65,6 +68,7 @@ return function(T)
         end
         gStateMachine:change('title'); T.frames(4)
     end
+    love.timer.getTime = clock
     if os.getenv('RECORD') then print(table.concat(out, '\n')) end
     T.check('nota', #bad == 0, #bad == 0 and '10 niveles: los mismos vencidos, los mismos puntos, la misma nota' or table.concat(bad, ' · '))
 end

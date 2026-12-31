@@ -1,27 +1,25 @@
--- EL ARMATOSTE (The Contraption), jefe del Océano y FINAL de la campaña Flappy (docs/design/flappy-zone-6-ocean.md,
--- docs/bosses/armatoste.md): lo que quedó de las cinco máquinas de antes, atornillado, colgando del rotor del Redcóptero, con el Monstruo
--- Malvado a los mandos y la cantera de la isla fortaleza debajo. Solo niveles Flappy.
+-- EL ARMATOSTE (The Contraption), jefe del Océano y FINAL de la campaña Flappy (docs/bosses/armatoste.md; rehecho en 0.6.84:
+-- docs/design/flappy-final-boss-rework.md): lo que quedó de las cinco máquinas de antes, atornillado, colgando del rotor del Redcóptero, con el
+-- Monstruo Malvado a los mandos y la cantera de la isla fortaleza debajo. Solo niveles Flappy.
 -- El diseño (10 líneas):
---   1. Vuela a un lado de la arena, subiendo y bajando; solo cruza al CARGAR. Debajo no hay mar: la cantera (mechanisms/quarry.lua).
---   2. LA VENTANA ('stalled'): una ronda de cada dos lanza UNA bomba luminosa. Devuelta (subiendo contra ella) se mete en el MOTOR, que brilla
---      del mismo color, y se le para el rotor: NO le quita vida (el usuario, 0.6.45: «que la bomba no haga daño, lo noquea»); cuelga, humea y
---      no hace nada unos 4 s. Solo entonces le hace daño la ráfaga, una vez.
---      Marcas: azul en el motor, dorada en la bomba cuando la tienes a mano.
---   3. Cada tercio de su vida es una FASE; al pasar, se le cae una plancha y enseña lo que había debajo.
---   4. SALVA ('volley_warn' → 'volley'): balas en abanico con un hueco (traps/cannonball.lua). La RAQUETA las devuelve: -1 cada una, cuando sea.
---   5. CARGA ('charge_warn' → 'charge'), con la sierra del Talapinos: su franja se ve antes; por arriba o por abajo, donde estés.
---   6. Fase 2, ASPIRA ('suck') con la boquilla del Chupaciénagas: tira de ti y, de detrás, vienen tablones.
---   7. Fase 3, LUZ ('light') del foco del Rompehielos: te sigue; si te tiene, dispara a donde estás. Y todo, algo más deprisa.
---      Y de sus otras máquinas (0.6.45): REDES del Redcóptero ('nets'), TRONCOS del Talapinos con marca y un hueco ('logs'; él sigue a lo
---      suyo mientras caen) y, desde la fase 2, el VENDAVAL del rotor ('gale'): empuja hacia abajo y lejos de él, con balas que trae el aire.
---   8. Contacto: -1 y empujón; parado, nada. Nunca se le pisa. `hp` 14 con un jugador (`bossHp` la escala).
---   9. Entrada: llega, se ríe, tira una bomba hacia arriba… y le cae en el motor. La lección entera.
---  10. Sin vida, la máquina cae a la cantera y EMPIEZA EL DUELO: el Monstruo Malvado en persona, con otra barra (armatoste_duel.lua).
---  11. DERROTA, en el duelo: abre el paraguas, se le da la vuelta y CAE A LA CANTERA. No muere.
--- Estados: dormant → intro → ready → stand → <ataque> → stand …; (bomba devuelta) → stalled → recover → stand;
---          (sin vida) → p2_break → p2_fall → p2_rise → d_idle → <d_…> → d_idle …; → dying_hold → fleeing → dead.
--- Lo que se dibuja sale de state + deadTimer + x, y + netPackExtra (`ang`, `laneY`, `gap`).
--- Arte: assets/images/bosses/armatoste/ (tools/art/bosses/make_armatoste.py, con sus anclas), ×6, mirando a la IZQUIERDA. Música: 'tuffi'; en el duelo, 'evil_duel_boss'.
+--   1. NUNCA PARA: viaja entre puntos de su mitad de la arena mientras dispara (AR:cruise). Cada dos ataques cambia de lado ('swap'), por la
+--      franja donde NO estás, dibujada antes. Debajo no hay mar: la cantera (mechanisms/quarry.lua).
+--   2. PRIMERA MITAD, LAS BOMBAS ('stalled'): una ronda de cada dos lanza UNA bomba luminosa. Devuelta (subiendo contra ella) lo busca y se le mete
+--      en el MOTOR: no le quita vida, lo noquea ~4 s. Solo entonces le hace daño la ráfaga, una vez.
+--   3. Sus armas: cañón (SALVA, PROYECTIL que estalla), lanzarredes (REDES), sierra (CARGA, SIERRA CON CADENA), y desde el 75 %, cuando se le cae
+--      una plancha, boquilla (ASPIRA) y foco (LUZ). Sin arma: TRONCOS y VENDAVAL. La RAQUETA le devuelve balas y proyectiles.
+--   4. Desde el 75 %, algunos ataques van EN PAREJA (T.PAIRS: solo las que se pueden esquivar): troncos, vendaval o fuego con su propio reloj.
+--   5. A MEDIA VIDA, EL GIRO y la SEGUNDA MITAD (armatoste_rage.lua): se acabaron las bombas; el arma que dispara se pone al rojo y se la puede volar.
+--      Ningún golpe se salta ese momento.
+--   6. Contacto: -1 y empujón; parado, nada. Nunca se le pisa. `hp` 24 con un jugador (`bossHp` la escala).
+--   7. Entrada: llega, se ríe, tira una bomba hacia arriba… y le cae en el motor. La lección entera.
+--   8. Sin vida, la máquina cae a la cantera y EMPIEZA EL DUELO: el Monstruo Malvado en persona, con otra barra (armatoste_duel.lua).
+--   9. DERROTA, en el duelo: abre el paraguas, se le da la vuelta y CAE A LA CANTERA. No muere.
+--  10. Lo que se dibuja (armatoste_draw.lua) sale de state + deadTimer + x, y + netPackExtra.
+-- Estados: dormant → intro → ready → stand → <ataque | swap> → stand …; (bomba devuelta) → stalled → recover → stand; (media vida) → turn → stand…;
+--          (sin armas) → last_warn → last → … → hang; (sin vida) → p2_break → p2_fall → p2_rise → d_idle → <d_…> …; → dying_hold → fleeing → dead.
+-- Arte: assets/images/bosses/armatoste/ (tools/art/bosses/make_armatoste_machine.py y make_armatoste.py), ×6, mirando a la IZQUIERDA.
+-- Música: 'tuffi'; en el duelo, 'evil_duel_boss'.
 local Entity  = require 'src/world/entities/base/Entity'
 local Boss    = require 'src/world/entities/base/Boss'
 local Machine = require 'src/world/entities/base/EvilMachine'
@@ -29,9 +27,10 @@ local EvilMonster = require 'src/world/entities/base/EvilMonster'
 
 local AR = Entity.extend(Machine, {
     ATTACKS = { volley_warn = true, volley = true, charge_warn = true, charge = true, suck = true, light = true,
-                nets_warn = true, nets = true, logs = true, gale = true, d_serve = true, d_dash_warn = true, d_dash = true, d_throw_warn = true, d_throw = true,
+                nets_warn = true, nets = true, logs = true, gale = true, flak_warn = true, flak = true, chain_warn = true, chain = true,
+                swap_warn = true, swap = true, raid_warn = true, raid = true, last_warn = true, last = true, d_serve = true, d_dash_warn = true, d_dash = true, d_throw_warn = true, d_throw = true,
                 d_spin = true, d_junk = true },
-    OPENINGS = { stalled = true },
+    OPENINGS = { stalled = true, hang = true },
     debugColor = { 0.9, 0.5, 0.2 },
     hitbox = { outerW = 0.8, outerH = 0.8, innerW = 0.7, innerH = 0.7 },
 })
@@ -39,29 +38,46 @@ AR.hurtSound  = 'bossHurt'
 AR.wantsLevel = true
 
 local TP, rad = TILE_PX, math.rad
--- ── Tuning: todos los números del diseño (ternas { fase 1, fase 2, fase 3 }; s y px) ──
+-- ── Tuning: todos los números del diseño (ternas { fase 1, fase 2 (75 %), fase 3 (50 %: segunda mitad) }; s y px) ──
 local T = {
-    HP = 14, HP_PER_PLAYER = 5,
-    PHASE2_AT = 2 / 3, PHASE3_AT = 1 / 3,
-    DECK = { { 'volley', 'logs', 'charge', 'nets' }, { 'suck', 'nets', 'gale', 'charge', 'logs', 'volley' },
-             { 'light', 'logs', 'charge', 'gale', 'volley', 'suck', 'nets', 'charge' } },
-    EDGE = 220, MID = 0.44, SWAY = 46, SWAY_T = 3.4, GLIDE = 260,
-    HOLD = { 1.7, 1.4, 1.2 }, HOLD_FIRST = { 1.6, 2.2 },
+    HP = 24, HP_PER_PLAYER = 9,
+    PHASE2_AT = 3 / 4, BURST = 2, RACKET = 2,                        -- (lo que quita cada carga, y una bala devuelta, en la primera mitad)
+    DECK = { { 'volley', 'logs', 'charge', 'flak', 'nets', 'chain' }, { 'suck', 'flak', 'light', 'charge', 'nets', 'gale', 'chain', 'volley' },
+             { 'volley', 'nets', 'charge', 'light', 'suck', 'flak', 'chain', 'nets', 'volley', 'light', 'charge', 'suck' } },
+    -- qué puede ir ENCIMA de cada ataque, por turnos (los que faltan, nada; 'vents' desde la 2ª arma volada)
+    PAIRS = { volley = { 'logs', 'vents', 'gale' }, nets = { 'logs', 'vents' }, light = { 'gale', 'vents', 'logs' }, flak = { 'vents', 'gale' },
+              chain = { 'vents', 'logs' }, suck = { 'vents' } },
+    -- moverse: por su mitad (EDGE, FAR = del borde de la arena), más despacio con según qué ataque; la bajada y la subida, siempre dibujadas
+    EDGE = 220, FAR = 430, TOP = 0.3, BOTTOM = 0.62, MID = 0.44, CRUISE = { 200, 230, 250 }, STEER = 4, WAY_T = 1.7, GLIDE = 330,
+    PACE = { stand = 1, volley_warn = 0.8, volley = 0.7, nets_warn = 0.8, nets = 0.8, flak_warn = 0.6, flak = 0.6, logs = 1, light = 1, gale = 0.5, suck = 0.35 },
+    HOLD = { 0.9, 0.75, 0.6 }, HOLD_FIRST = { 1.4, 2.0 },
+    SWAP_EVERY = 2, SWAP_WARN = 0.85, SWAP_SPD = { 400, 440, 470 },
     -- la bomba: una ronda de cada dos, al poco de pararse; en arco, a donde estás
-    BOMB_AT = 0.45, BOMB_G = 760, BOMB_APEX = 2.2, NEAR = 170,
-    STALL = { 4.4, 4.1, 3.9 }, STALL_INV = 0.35, AFTER_HIT = 0.9, DROP = 56, RECOVER = 0.7,
-    -- la salva
-    VOLLEY_WARN = 0.7, VOLLEYS = { 2, 2, 3 }, VOLLEY_GAP = 0.95, BALLS = 5, FAN = rad(15), BALL_SPD = { 330, 350, 370 },
-    -- la carga
-    CHARGE_WARN = 1.25, CHARGE_SPD = { 520, 560, 600 }, LANE_UP = 178, LANE_DOWN = 156, HIGH_Y = 190, LOW_Y = 500,
+    BOMB_AT = 0.4, BOMB_G = 760, BOMB_APEX = 2.2, NEAR = 170,
+    STALL = { 4.2, 4.0, 4.0 }, STALL_INV = 0.35, AFTER_HIT = 0.9, DROP = 56, RECOVER = 0.7,
+    -- el cañón: la salva y el proyectil que estalla (`FLAK_AT` = dónde, desde ti: el primero, encima)
+    GUN_TURN = rad(130), GUN_MAX = rad(60),
+    VOLLEY_WARN = 0.7, VOLLEYS = { 2, 2, 3 }, VOLLEY_GAP = 0.95, BALLS = 5, FAN = rad(15), BALL_SPD = { 340, 360, 380 },
+    FLAK_WARN = 0.55, FLAK = { 2, 3, 3 }, FLAK_GAP = 0.5, FLAK_FUSE = 1.05, FLAK_AT = { { 0, 0 }, { 210, -150 }, { -190, 150 } },
+    -- la sierra: la carga y la cadena
+    CHARGE_WARN = 1.15, CHARGE_SPD = { 540, 580, 620 }, LANE_UP = 178, LANE_DOWN = 156, HIGH_Y = 190, LOW_Y = 500,
+    CHAIN_WARN = 0.95, CHAIN_TRACK = 0.45, CHAIN_T = { 1.5, 1.4, 1.3 }, CHAIN_LEN = 760, SAW_R = 62,
     -- aspirar
-    SUCK_IN = 0.6, SUCK_T = { 0, 3.0, 3.2 }, PULL = 235, PULL_R = 1150, PLANKS = { 0, 3, 4 }, PLANK_SPD = 400,
+    SUCK_IN = 0.6, SUCK_T = { 0, 3.0, 2.8 }, PULL = 235, PULL_R = 1150, PLANKS = { 0, 3, 4 }, PLANK_SPD = 360,
     -- el foco
-    LIGHT_ON = 0.5, LIGHT_T = 5.0, TRACK = rad(46), HALF = rad(8), SEE = rad(2.5), AIM = 0.55, SHOT_EVERY = 0.95, SHOT_SPD = 430,
+    LIGHT_ON = 0.5, LIGHT_T = 4.6, TRACK = rad(46), HALF = rad(8), SEE = rad(2.5), AIM = 0.55, SHOT_EVERY = 0.95, SHOT_SPD = 430,
     -- las redes, los troncos, el vendaval
     NETS_WARN = 0.6, NETS = { 2, 3, 3 }, NETS_GAP = 0.55, NET_SPD = 480, NET_SPREAD = 150,
     LOGS_AT = 0.35, LOGS_T = 0.8, LOGS = { 4, 5, 5 }, LANES = 7, LOG_DELAY = 0.3,
-    GALE_IN = 0.7, GALE_T = 3.2, GALE_X = 120, GALE_Y = 135, GALE_BALLS = { 0, 3, 4 }, GALE_SPD = 430,
+    GALE_IN = 0.7, GALE_T = 3.0, GALE_X = 120, GALE_Y = 135, GALE_BALLS = { 0, 3, 4 }, GALE_SPD = 430,
+    -- EL GIRO y LA SEGUNDA MITAD (armatoste_rage.lua; `lost` = armas voladas: 0, 1, 2, 3, 4)
+    TURN = 2.6, TURN_BANG = 0.55, TURN_GLOW = 1.6,
+    HEAT = 2.5, GRACE = 0.35, REACH = 48, HOT_PACE = 0.6,
+    RAGE_HOLD = { 0.6, 0.6, 0.5, 0.45, 1.4 }, RAGE_SPD = 0.06,        -- (más deprisa por cada arma volada; con UNA, la chatarra espera a que se le pueda dar)
+    VENT_WARN = 0.8, VENT_T = 1.6, VENT_X = 51.5, VENT_W = 10, VENT_H = 44,
+    RAID_WARN = 1.0, RAID_SPD = 440, RAID_N = 6,
+    LAST_WARN = { 1.05, 0.9, 0.9 }, LAST_SPD = 620, BOUNCES = 3, HANG = 3.0, SPIRAL_EVERY = 0.17, SPIRAL_STEP = rad(37), SPIRAL_SPD = 215, SPIRAL_LIFE = 2.3,
+    LAST_BOX = { 200, 200, 470 }, LAST_MIN = 330,
     -- EL DUELO (pares { con más de media vida, con media o menos })
     DHP = 9, DHP_PER_PLAYER = 3, P2_BREAK = 1.7, P2_FALL = 2.6, RISE_T = 1.3, P2_RISE = 3.2,
     D_EDGE = 180, D_SWAY = 95, D_SWAY_T = 2.6, D_GLIDE = 420, D_HOLD = { 0.9, 0.6 }, D_STALL = 3.6,
@@ -76,22 +92,25 @@ local T = {
     LAUGH_DEATH = 1.2, HURT_T = 0.2, ANGRY_T = 0.6,
     PUTT_EVERY = 0.42,
     FLEE_SPD = 0, GLIDE_DOWN = 70, FLIP_AT = 1.7, FALL_G = 1500,
-    BALL_POOL = 27, BOMB_POOL = 3, NET_POOL = 6, LOG_POOL = 10, JUNK_POOL = 10,
+    BALL_POOL = 40, FLAK_POOL = 4, BOMB_POOL = 3, NET_POOL = 6, LOG_POOL = 10, JUNK_POOL = 10, CHARGE_POOL = 5,
 }
 AR.T = T
 AR.introLength = T.INTRO
 
--- Medidas del arte (×6)
+-- Medidas del arte (×6; px del cuadro del casco, 64x60)
 local S = 6
-local FW, FH, CX, CY = 64, 56, 32, 30
-local PILOT_X, PILOT_Y = 35, 8
-local ENG_X, ENG_Y = 46, 33                               -- el motor (el centro de su ventana)
-local GUN_X, GUN_Y = 1, 26                                -- la boca del cañón
-local NOZ_X, NOZ_Y = 2, 37                                -- la de la boquilla
-local LAMP_X, LAMP_Y = 33, 49
-local SAW_X, SAW_Y = 17, 47
+local FW, FH, CX, CY = 64, 60, 32, 30
+local PILOT_X, PILOT_Y = 35, 6
+local A = {
+    engine = { 46, 33 }, gun = { 25, 14 }, gunLen = 13, net = { 57, 13 }, nozzle = { -4, 46 }, mouth = { -10, 46 }, lamp = { 46, 59 }, shoulder = { 31, 46 },
+    saw = { folded = { 28, 56 }, lead = { -3, 46 } }, elbow = { folded = { 40, 53 }, lead = { 15, 58 } },
+}
+AR.ANCHORS = A
 AR.ART = { cx = CX, cy = CY, s = S, h = FH }
-AR.CABIN = { { 11, 23, 48, 21 }, { 28, 8, 18, 15 }, { 10, 40, 15, 14 } }        -- casco, puesto del piloto, sierra
+-- lo que hiere al tocarlo: casco, puesto del piloto y, si la lleva puesta, la sierra (plegada, o por delante al cargar)
+local HULL, SEAT = { 4, 21, 55, 24 }, { 28, 7, 18, 15 }
+local CABINS = { folded = { HULL, SEAT, { 20, 48, 16, 16 } }, lead = { HULL, SEAT, { -11, 38, 16, 16 } }, none = { HULL, SEAT } }
+AR.CABIN = CABINS.folded
 AR.PARTS = { { -90, 60, -170, -380, 5 }, { 10, -110, 120, -460, -4 }, { 90, 40, 190, -300, 3 }, { -20, 90, -60, -240, -5 } }
 AR.HURT_STATES = { dying_hold = true, stalled = true, p2_break = true }
 
@@ -99,30 +118,13 @@ local function clamp(v, a, b) return math.max(a, math.min(b, v)) end
 local function toward(v, to, d) return v < to and math.min(to, v + d) or math.max(to, v - d) end
 
 local imgs = {}
-function AR.loadAssets()
-    if imgs.hull then return end
-    local D = 'armatoste'
-    imgs.hull   = Machine.strip(D, 'hull-Sheet', FW)
-    imgs.engine = Machine.strip(D, 'engine-Sheet', 15)
-    imgs.rotor  = Machine.strip(D, 'rotor-Sheet', FW)
-    imgs.saw    = Machine.strip(D, 'saw-Sheet', 17)
-    imgs.lamp   = Machine.strip(D, 'lamp-Sheet', 11)
-    imgs.parts  = Machine.strip(D, 'parts', AR.PART)
-    imgs.pack   = Machine.strip(D, 'pack-Sheet', 29)
-    imgs.brolly = Machine.strip(D, 'brolly-Sheet', 33)
-    imgs.fall   = Machine.strip(D, 'pilot_fall-Sheet', 28)
-    imgs.pilot  = Machine.strip('netcopter', 'pilot-Sheet', 9)
-    imgs.spark  = Machine.strip('netcopter', 'spark-Sheet', 7)
-    EvilMonster.loadAssets()
-end
 function AR.sizePx() return FW * S, FH * S end
 -- Lo que suena mientras dura (src/audio/Voices.lua)
 AR.voices = {
     charge_warn = { 'sawRev', fit = function() return T.CHARGE_WARN end },
     charge      = { 'sawLoop', loop = true, volume = 0.7 },
     nets_warn   = { 'cannonFuse', fit = function() return T.NETS_WARN end },
-    gale        = { { 'windWarn', fit = function() return T.GALE_IN end, when = function(_, t) return t < T.GALE_IN end },
-                    { 'windLoop', loop = true, when = function(_, t) return t >= T.GALE_IN end } },
+    all         = { 'windLoop', loop = true, when = function(self) return self.galeT ~= nil end, level = function(self) return math.min(1, (self.galeT or 0) / T.GALE_IN) end },
     suck        = { { 'gustInhale', fit = function() return T.SUCK_IN end, when = function(_, t) return t < T.SUCK_IN end },
                     { 'suckLoop', loop = true, when = function(_, t) return t >= T.SUCK_IN end } },
 }
@@ -133,21 +135,27 @@ function AR:initBoss()
     self.summonKey = 'ar' .. self.col .. ',' .. self.row
     self.holdT, self.step, self.ph = T.HOLD[1], 0, 1
     self.thrown, self.fired, self.gap = false, 0, 0
-    self.ang, self.litT, self.shotT = 0, 0, 0
+    self.ang, self.litT, self.shotT, self.gunA = 0, 0, 0, 0
     self.puttT, self.laughT, self.swayT, self.smokeT = 0.2, 0, 0, 0
-    self.laneY, self.stallEnd, self.stallY, self.plateT = nil, nil, nil, nil
+    self.laneY, self.stallEnd, self.stallY, self.plateT, self.plateK = nil, nil, nil, nil, 0
+    self.wayX, self.wayY, self.wayT, self.cvx, self.cvy = nil, nil, 0, 0, 0
+    self.since, self.pairN = 0, 0
+    self.logsT, self.galeT, self.ventT = nil, nil, nil              -- los relojes de lo que va encima de otro ataque
     self.fleeX0, self.fleeY0 = nil, nil
     self.round = 0
     self.duel, self.path, self.rally, self.ball, self.shook = false, nil, 0, nil, nil
     self.swingT, self.shieldT = 0, 0
     self.CABIN, self.ART, self._cabin = nil, nil, nil
+    self:initRage()
 end
 
 -- ── Fase ──────────────────────────────────────────────────────────────────────
+-- La mitad de su vida: ahí cambia la pelea, y ningún golpe la pasa de largo
+function AR:halfHp() return math.max(1, math.floor((self.hpMax or 0) / 2)) end
 function AR:phase()
     local m = self.hpMax or 0
-    if m <= 0 then return 1 end
-    return self.hp <= m * T.PHASE3_AT and 3 or self.hp <= m * T.PHASE2_AT and 2 or 1
+    if m <= 1 then return 1 end
+    return self.hp <= self:halfHp() and 3 or self.hp <= m * T.PHASE2_AT and 2 or 1
 end
 function AR:bossPhase() return self.duel and 4 or self:phase() end
 function AR:angryPhase() if self.duel then return self:duelRage() end return self:phase() == 3 end
@@ -159,31 +167,93 @@ function AR:restX(side)
     return side > 0 and zx1 - T.EDGE or zx0 + T.EDGE
 end
 function AR:midY() local _, _, zy0, zy1 = self:zb(); return zy0 + (zy1 - zy0) * T.MID end
-function AR:hoverY() return self:midY() + math.sin(self.swayT * 2 * math.pi / T.SWAY_T) * T.SWAY end
 function AR:setRest(side)
     self.side, self.facing = side, -side
     self.x, self.y = self:restX(side), self:midY()
+    self.wayX, self.cvx, self.cvy = nil, 0, 0
 end
+function AR:crossing() local st = self.state; return st == 'charge' or st == 'charge_warn' or st == 'swap' or st == 'swap_warn' or st == 'raid' or st == 'raid_warn' end
+-- (de dónde se aleja quien reaparece: de adonde va)
 function AR:respawnAvoidX()
-    if self.state == 'charge' or self.state == 'charge_warn' then return self:restX(-self.side) end
-    return self:restX(self.side)
+    if self.path and (self.state == 'last' or self.state == 'last_warn') then return self.path[3] end
+    return self:restX(self:crossing() and -self.side or self.side)
 end
-function AR:targetBoxes() return self:contactBoxes() end
+-- El siguiente punto de su mitad: a otra altura que la de ahora, y una de cada dos veces, la tuya
+function AR:newWay(pa)
+    local zx0, zx1, zy0, zy1 = self:zb()
+    local h = zy1 - zy0
+    local lo, hi = zy0 + h * T.TOP, zy0 + h * T.BOTTOM
+    local d = T.EDGE + math.random() * (T.FAR - T.EDGE)
+    self.wayX = self.side > 0 and zx1 - d or zx0 + d
+    self.wayY = lo + math.random() * (hi - lo)
+    if pa and math.random(2) == 1 then self.wayY = clamp(pa.y, lo, hi) end
+    if math.abs(self.wayY - self.y) < 90 then self.wayY = self.y > (lo + hi) / 2 and lo or hi end
+    self.wayT = T.WAY_T
+end
+-- VIAJA entre los puntos de su mitad (`k` = a qué parte de su velocidad), con la inercia de algo que pesa
+function AR:cruise(dt, pa, k)
+    self.wayT = self.wayT - dt
+    local dx, dy = (self.wayX or self.x) - self.x, (self.wayY or self.y) - self.y
+    local d = math.sqrt(dx * dx + dy * dy)
+    if not self.wayX or self.wayT <= 0 or d < 26 then
+        self:newWay(pa)
+        dx, dy = self.wayX - self.x, self.wayY - self.y
+        d = math.max(1, math.sqrt(dx * dx + dy * dy))
+    end
+    local v = T.CRUISE[self:phase()] * (k or 1) * self:fury()
+    local s = math.min(1, T.STEER * dt)
+    self.cvx, self.cvy = self.cvx + (dx / d * v - self.cvx) * s, self.cvy + (dy / d * v - self.cvy) * s
+    self.x, self.y = self.x + self.cvx * dt, self.y + self.cvy * dt
+end
+
+-- ── Sus piezas ────────────────────────────────────────────────────────────────
 -- Un punto de su dibujo (px de arte) en el mundo
 function AR:at(ax, ay) return self.x + self:face() * (CX - ax) * S, self.y + (ay - CY) * S end
+function AR:sawPose()
+    local st = self.state
+    if self.duel or st == 'chain' or not self:has(3) then return 'none' end
+    return (st == 'charge' or st == 'charge_warn') and 'lead' or 'folded'
+end
+function AR:contactBoxes()
+    if not self.duel or self.state == 'p2_break' then self.CABIN = CABINS[self:sawPose()] end
+    return Machine.contactBoxes(self)
+end
+function AR:gunMouth() return self:at(A.gun[1] - A.gunLen * math.cos(self.gunA), A.gun[2] + A.gunLen * math.sin(self.gunA)) end
+-- El ángulo con que ve (x, y) desde un punto suyo: 0 = hacia delante, + = hacia abajo
+function AR:angleFrom(p, x, y)
+    local lx, ly = self:at(p[1], p[2])
+    return math.atan2(y - ly, (x - lx) * self:face())
+end
+function AR:angleTo(x, y) return self:angleFrom(A.lamp, x, y) end
+-- La torreta te sigue; para el proyectil que estalla, mira hacia arriba
+function AR:aimGun(dt, pa)
+    local st = self.state
+    local to = (st == 'flak_warn' or st == 'flak') and rad(-45) or pa and clamp(self:angleFrom(A.gun, pa.x, pa.y), -T.GUN_MAX, T.GUN_MAX) or 0
+    self.gunA = toward(self.gunA, to, T.GUN_TURN * dt)
+end
 function AR:aimPoint()
     if self.duel and self.state ~= 'p2_break' then return self.x, self.y end
-    return self:at(ENG_X, ENG_Y)
+    local i = self.raging and self:nextWeapon()
+    if i then return self:weaponAt(i) end
+    return self:at(A.engine[1], A.engine[2])
 end
 function AR:weakPoint()
     if self.duel then return self.x, self.y - 14 * S end
-    return self:at(ENG_X + 5, ENG_Y - 5)          -- (a un lado: la flecha no tapa la cara del piloto)
+    return self:at(A.engine[1] + 5, A.engine[2] - 5)          -- (a un lado: la flecha no tapa la cara del piloto)
 end
+-- Lo que toca la ráfaga: todo él; con algún arma al rojo, solo eso (lo demás lo atraviesa). La raqueta, siempre todo él
+function AR:targetBoxes() return self:hotBoxes() or self:contactBoxes() end
+function AR:racketBoxes() return self:contactBoxes() end
+function AR:bombHomes() return not self.duel end
 
 -- ── Golpes ────────────────────────────────────────────────────────────────────
 function AR:hasWindow() return true end
-function AR:canHurt() return Boss.canHurt(self) and self.state == 'stalled' end
+function AR:canHurt()
+    if self.raging and not self.duel then return self:isActive() and self:hotBoxes() ~= nil end
+    return Boss.canHurt(self) and self.state == 'stalled'
+end
 function AR:stall()
+    self:clearOver()
     self:enter('stalled')
     self.stallEnd, self.stallY, self.laneY, self.path = self.duel and T.D_STALL or T.STALL[self:phase()], self.y, nil, nil
     self.inv = math.min(self.inv, T.STALL_INV)
@@ -192,24 +262,36 @@ function AR:stall()
     Entity.emitFx('boss_blast', x, y)
     Entity.emitFx('shake_small', self.x, self.y)
 end
--- 'reflect' (su bomba) lo para, esté haciendo lo que esté haciendo, sin quitarle vida; 'racket' (una bala devuelta), 1 siempre; lo demás, solo parado
+-- PRIMERA MITAD: 'reflect' (su bomba) lo para, esté haciendo lo que esté haciendo, sin quitarle vida; 'racket' (una bala devuelta), RACKET siempre;
+-- lo demás, solo parado. Nada baja de la mitad: al llegar, el giro
 function AR:damage(n, kind)
     if not self:isActive() then return false end
     if self.duel then return self:duelDamage(n, kind) end
-    if self.state ~= 'stalled' then
+    if self.raging then return self:rageDamage(n, kind) end
+    local stalled = self.state == 'stalled'
+    if not stalled then
         if kind == 'reflect' then self:stall() return true end
-        if kind == 'racket' then return Boss.damage(self, 1, kind) end
-        self:clang()
-        return false
+        if kind ~= 'racket' then self:clang() return false end
     end
-    if not Boss.damage(self, n, kind) then return false end
-    if self.state == 'stalled' and kind == 'special' then self.stallEnd = math.min(self.stallEnd or math.huge, self.deadTimer + T.AFTER_HIT) end
+    if self.hp <= self:halfHp() then self:toTurn() return true end
+    if kind == 'racket' then n = T.RACKET end
+    if not Boss.damage(self, math.min(n or 1, self.hp - self:halfHp()), kind) then return false end
+    if self.hp <= self:halfHp() then self:toTurn()
+    elseif stalled and kind == 'special' then self.stallEnd = math.min(self.stallEnd or math.huge, self.deadTimer + T.AFTER_HIT) end
     return true
 end
--- La ráfaga: siempre se para en él (con o sin daño)
-function AR:onSpecialHit(power, pa)
+-- La ráfaga: BURST por carga (como mucho un tercio de su vida); siempre se para en él (con o sin daño). `b` = la ráfaga: qué arma toca
+function AR:specialDamage(power, pa)
+    if self.duel then return Boss.specialDamage(self, power, pa) end
+    local k = power * ((pa and pa.damageMult) and pa:damageMult() or 1)
+    if self.raging then return k end
+    return math.min(k * T.BURST, math.ceil(self.hpMax / 3))
+end
+function AR:onSpecialHit(power, pa, _, b)
     if not self:isActive() then return false end
+    self.burstAt = b
     self:damage(self:specialDamage(power, pa), 'special')
+    self.burstAt = nil
     return true
 end
 function AR:onBlastHit() end
@@ -217,13 +299,16 @@ function AR:onDamaged()
     Entity.emitFx('shake_tick', self.x, self.y)
     self:checkPlate()
 end
--- Al cambiar de fase se le cae una plancha
+-- Algo que se le cae: `k` = 0 la plancha, 1-5 un arma (el cuadro k + 1 de pieces-Sheet)
+function AR:shed(k, x, y) self.plateT, self.plateK, self.plateX, self.plateY = 0, k, x, y end
+-- Al 75 % se le cae la plancha de debajo: salen la boquilla y el foco
 function AR:checkPlate()
     if self.duel then return end
     local ph = self:phase()
     if ph <= self.ph then return end
-    self.ph, self.step, self.plateT = ph, 0, 0
-    self.plateX, self.plateY = self.x, self.y
+    self.ph, self.step = ph, 0
+    if ph ~= 2 then return end
+    self:shed(0, self:at(45, 44))
     Sound.play('plateOff')
     Entity.emitFx('sparks', self.x, self.y + 40)
 end
@@ -235,7 +320,7 @@ function AR:flyingBomb()
     end
 end
 function AR:useMarks()
-    local b = self:flyingBomb()
+    local b = not (self.raging and not self.duel) and self:flyingBomb()
     if not b or self.state == 'stalled' or self:isDying() or self.P2_HOLD[self.state] then return {} end
     local out, ex, ey = {}, self:aimPoint()
     if self.state ~= 'intro' then
@@ -260,16 +345,14 @@ end
 -- Un abanico con un hueco (`gap` = la bala que falta, nunca una de los extremos)
 function AR:fireVolley(level, pa)
     local zx0, zx1 = self:zb()
-    local mx, my = self:at(GUN_X, GUN_Y)
-    local tx, ty = zx0, my
-    if pa then tx, ty = pa.x, pa.y end
     local f = self:face()
-    local a0 = clamp(math.atan2(ty - my, math.max(80, (tx - mx) * f)), rad(-32), rad(38))
+    if pa then self.gunA = clamp(self:angleFrom(A.gun, pa.x, pa.y), rad(-40), rad(45)) end
+    local mx, my = self:gunMouth()
     self.gap = math.random(2, T.BALLS - 1)
     for i = 1, T.BALLS do
         local n = i ~= self.gap and self:freeMinion(level, 'cannonball')
         if n then
-            local a = a0 + (i - self.gap - (self.gap <= 3 and 1 or -1)) * T.FAN      -- (la de al lado del hueco va a donde estás: hay que moverse, poco)
+            local a = self.gunA + (i - self.gap - (self.gap <= 3 and 1 or -1)) * T.FAN      -- (la de al lado del hueco va a donde estás: hay que moverse, poco)
             n:appearAt(mx, my)
             n:shoot(mx + math.cos(a) * f * 400, my + math.sin(a) * 400, zx0 - TP, zx1 + TP, T.BALL_SPD[self:phase()])
         end
@@ -277,12 +360,23 @@ function AR:fireVolley(level, pa)
     Sound.play('cannonFire')
     Entity.emitFx('smoke', mx, my)
 end
+-- Un proyectil que estalla en un sitio marcado: el primero, donde estás; los otros, a los lados (traps/flakshell.lua)
+function AR:fireFlak(level, pa, i)
+    local n = pa and self:freeMinion(level, 'flakshell')
+    if not n then return end
+    local zx0, zx1, zy0, zy1 = self:zb()
+    local o = T.FLAK_AT[(i - 1) % #T.FLAK_AT + 1]
+    n:appearAt(self:gunMouth())
+    n:fuse(clamp(pa.x + o[1], zx0 + 70, zx1 - 70), clamp(pa.y + o[2], zy0 + 70, zy1 - 120), T.FLAK_FUSE, math.random() * math.pi)
+    Sound.play('cannonFire', 0.8)
+    Entity.emitFx('smoke', self:gunMouth())
+end
 -- Un tablón, desde el otro lado, hacia la boquilla
 function AR:throwPlank(level, pa)
     local n = self:freeMinion(level, 'cannonball')
     if not n then return end
     local zx0, zx1, zy0, zy1 = self:zb()
-    local nx, ny = self:at(NOZ_X, NOZ_Y)
+    local nx, ny = self:at(A.mouth[1], A.mouth[2])
     local y = clamp((pa and pa.y or ny) + (math.random() - 0.5) * 160, zy0 + 60, zy1 - 90)
     n:appearAt(self:face() < 0 and zx0 + 20 or zx1 - 20, y)
     n:shoot(nx, ny, zx0 - TP, zx1 + TP, T.PLANK_SPD)
@@ -292,15 +386,14 @@ function AR:shootAt(level, o)
     local n = self:freeMinion(level, 'cannonball')
     if not n then return end
     local zx0, zx1 = self:zb()
-    n:appearAt(self:at(LAMP_X, LAMP_Y))
+    n:appearAt(self:at(A.lamp[1], A.lamp[2]))
     n:shoot(o.x, o.y, zx0 - TP, zx1 + TP, T.SHOT_SPD)
     Sound.play('cannonFire', 1.3)
 end
-
--- Una red a la altura del jugador; en la fase 3, la última en abanico de tres
+-- Una red a la altura del jugador; en la segunda mitad, la última en abanico de tres
 function AR:fireNet(level, pa, drifts)
     local zx0, zx1, zy0, zy1 = self:zb()
-    local mx, my = self:at(GUN_X, GUN_Y)
+    local mx, my = self:at(A.net[1] - 8, A.net[2] - 6)
     local f = self:face()
     for _, d in ipairs(drifts) do
         local n = self:freeMinion(level, 'netshot')
@@ -346,44 +439,106 @@ end
 
 -- El TIRÓN (systems/Pull): aspirando, hacia la boquilla; con el vendaval, hacia abajo y lejos de él
 function AR:pullAt(x, y)
-    if self.state == 'gale' and self.deadTimer >= T.GALE_IN then return self:face() * T.GALE_X, T.GALE_Y end
+    if self.galeT and self.galeT >= T.GALE_IN then return self:face() * T.GALE_X, T.GALE_Y end
     if self.state ~= 'suck' or self.deadTimer < T.SUCK_IN then return nil end
-    local mx, my = self:at(NOZ_X, NOZ_Y)
+    local mx, my = self:at(A.mouth[1], A.mouth[2])
     return require('src/world/systems/Pull').mouth(x, y, mx, my, self:face(), T.PULL, T.PULL_R, 1)
-end
-
--- ── EL FOCO ───────────────────────────────────────────────────────────────────
--- El ángulo con que vería (x, y): 0 = hacia delante, + = hacia abajo
-function AR:angleTo(x, y)
-    local lx, ly = self:at(LAMP_X, LAMP_Y)
-    return math.atan2(y - ly, (x - lx) * self:face())
 end
 function AR:shining() return self.state == 'light' and self.deadTimer >= T.LIGHT_ON end
 
+-- ── LA SIERRA CON CADENA: una línea desde su hombro que pasa por ti; sale y vuelve por ella ──
+function AR:aimChain(pa)
+    local x0, y0 = self:at(A.shoulder[1], A.shoulder[2])
+    local a = pa and math.atan2(pa.y - y0, pa.x - x0) or (self:face() < 0 and math.pi or 0)
+    self.path = { math.floor(x0), math.floor(y0), math.floor(x0 + math.cos(a) * T.CHAIN_LEN), math.floor(y0 + math.sin(a) * T.CHAIN_LEN), 1 }
+end
+function AR:chainAt()
+    local p = self.path
+    if not p then return self.x, self.y end
+    local k = math.sin(math.pi * clamp(self.deadTimer / T.CHAIN_T[self:phase()], 0, 1)) ^ 0.8
+    return p[1] + (p[3] - p[1]) * k, p[2] + (p[4] - p[2]) * k
+end
+
 -- ── Pelea ─────────────────────────────────────────────────────────────────────
+function AR:restTime() return self.raging and T.RAGE_HOLD[math.min(#T.RAGE_HOLD, self:lost() + 1)] or T.HOLD[self:phase()] end
 function AR:toStand()
     self:enter('stand')
     self.round = (self.round or 0) + 1
-    self.facing, self.laneY, self.thrown = -self.side, nil, self.round % 2 == 0
-    self.holdT = T.HOLD[self:phase()]
+    self.facing, self.laneY, self.path = -self.side, nil, nil
+    self.thrown = self.raging or self.round % 2 == 0
+    self.holdT = self:restTime()
+    self.wayX = nil
 end
+-- Un ataque acabado: el arma que lo ha hecho se calienta (segunda mitad) y cuenta para cambiar de lado
+function AR:done(crossed)
+    self.since = crossed and 0 or (self.since or 0) + 1
+    if self.raging then self:overheat(self.state) end
+    self:toStand()
+end
+-- Cruzar por una franja: `up` = por arriba. Lo que iba encima de otro ataque se apaga (el fuego y el viento cruzarían con él)
+function AR:cross(st, up)
+    local _, _, zy0 = self:zb()
+    self.laneY = zy0 + (up and T.HIGH_Y or T.LOW_Y)
+    self.galeT, self.ventT = nil, nil
+    self:enter(st)
+end
+local function under(self, pa) local _, _, zy0, zy1 = self:zb(); return (pa and pa.y or 0) > (zy0 + zy1) / 2 end
 function AR:nextAttack(pa)
-    local deck = T.DECK[self:phase()]
+    if self.raging and self:lost() >= 5 then return self:toLast(pa) end
+    local deck = self:deck()
+    local a = deck[self.step % #deck + 1]
+    if self.since >= T.SWAP_EVERY and a ~= 'charge' and a ~= 'raid' then
+        Sound.play('propWhir')
+        return self:cross('swap_warn', under(self, pa))              -- (por donde no estás)
+    end
     self.step = self.step % #deck + 1
-    local a = deck[self.step]
-    if a == 'volley' then self.fired = 0; self:enter('volley_warn'); Sound.play('cannonAim')
-    elseif a == 'charge' then
-        local _, _, zy0, zy1 = self:zb()
-        self.laneY = zy0 + ((pa and pa.y or 0) > (zy0 + zy1) / 2 and T.LOW_Y or T.HIGH_Y)
-        self:enter('charge_warn')
-    elseif a == 'nets' then self.fired = 0; self:enter('nets_warn')
-    elseif a == 'logs' then self.fired = 0; self:enter('logs')
-    elseif a == 'gale' then self.fired = 0; self:enter('gale')
-    elseif a == 'suck' then self.fired = 0; self:enter('suck')
+    self.fired = 0
+    if a == 'volley' then self:enter('volley_warn'); Sound.play('cannonAim')
+    elseif a == 'flak' then self:enter('flak_warn'); Sound.play('cannonAim', 0.75)
+    elseif a == 'charge' then self:cross('charge_warn', not under(self, pa))
+    elseif a == 'chain' then self:enter('chain_warn'); self:aimChain(pa); Sound.play('sawRev', 1.2)
+    elseif a == 'nets' then self:enter('nets_warn')
+    elseif a == 'logs' then self:enter('logs'); self.logsT = 0
+    elseif a == 'gale' then self:enter('gale'); self.galeT = 0
+    elseif a == 'suck' then self:enter('suck')
+    elseif a == 'raid' then self:cross('raid_warn', true); Sound.play('clawServo')
     else self.ang, self.litT, self.shotT = rad(30), 0, 0.3; self:enter('light'); Sound.play('lampOn') end
+    self:pairUp(a)
+end
+-- EN PAREJA (desde el 75 %): una de cada dos veces, y siempre desde la 2ª arma volada; lo que toca encima va por turnos (T.PAIRS)
+function AR:pairUp(a)
+    local list = T.PAIRS[a]
+    if not list or self:phase() < 2 then return end
+    self.pairN = self.pairN + 1
+    local lost = self.raging and self:lost() or 0
+    if lost < 2 and self.pairN % 2 == 1 then return end
+    local n = math.floor(self.pairN / (lost < 2 and 2 or 1))
+    for i = 0, #list - 1 do
+        local o = list[(n + i) % #list + 1]
+        if o == 'logs' then self.logsT = 0 return
+        elseif o == 'gale' then self.galeT = 0 return
+        elseif lost >= 2 then self.ventT = 0; Sound.play('cannonFuse', 0.8) return end
+    end
+end
+function AR:clearOver() self.logsT, self.galeT, self.ventT = nil, nil, nil end
+function AR:ventOn() return self.ventT ~= nil and self.ventT >= T.VENT_WARN end
+function AR:stepOver(dt, level, pa)
+    if self.logsT then
+        self.logsT = self.logsT + dt
+        if self.logsT >= T.LOGS_AT then self.logsT = nil; self:tossLogs(level, pa) end
+    end
+    if self.galeT then self.galeT = self.galeT + dt; if self.galeT >= T.GALE_IN + T.GALE_T then self.galeT = nil end end
+    if self.ventT then
+        local was = self:ventOn()
+        self.ventT = self.ventT + dt
+        if self:ventOn() and not was then Sound.play('fireVent') end
+        if self.ventT >= T.VENT_WARN + T.VENT_T then self.ventT = nil end
+    end
 end
 function AR:onFightStart(n)
     self.side, self.facing, self.step, self.ph, self.nFight, self.round = 1, -1, 0, 1, n, 0
+    self.since, self.pairN = 0, 0
+    self:initRage()
     self:toStand()
 end
 function AR:rollStart(r)
@@ -391,21 +546,41 @@ function AR:rollStart(r)
     self.holdT = r(T.HOLD_FIRST[1], T.HOLD_FIRST[2])
 end
 
-function AR:harmful() return self:isActive() and (self.inv <= 0 or not self.duel) and self.state ~= 'stalled' and self.state ~= 'recover' end
+local TAME = { stalled = true, recover = true, hang = true }
+function AR:harmful() return self:isActive() and (self.inv <= 0 or not self.duel) and not TAME[self.state] end
+-- Las dos columnas de fuego de los escapes, arriba y abajo de él
+function AR:ventBoxes()
+    local w, h = T.VENT_W * S, T.VENT_H * S
+    local x, y0 = self:at(T.VENT_X, 12)
+    local _, y1 = self:at(T.VENT_X, 46)
+    return { x = x - w / 2, y = y0 - h, w = w, h = h }, { x = x - w / 2, y = y1, w = w, h = h }
+end
 function AR:strikeFor(pa)
-    if self.state == 'd_throw' then                                    -- (el paraguas lanzado: también con él intocable)
+    local st = self.state
+    if st == 'd_throw' then                                            -- (el paraguas lanzado: también con él intocable)
         local bx, by = self:brollyAt(self:throwK())
         if (pa.x - bx) ^ 2 + (pa.y + 10 - by) ^ 2 < T.BROLLY_R ^ 2 then return T.HIT_BODY, pa.x < bx and -1 or 1, 'body' end
     end
-    if not self:harmful() or not self:boxTouched(pa:getInnerBounds()) then return nil end
-    if self.state == 'charge' or self.state == 'd_dash' then return T.HIT_CHARGE, self:face(), 'body' end
+    if not self:harmful() then return nil end
+    local ib = pa:getInnerBounds()
+    if st == 'chain' then
+        local bx, by = self:chainAt()
+        if (pa.x - bx) ^ 2 + (pa.y + 10 - by) ^ 2 < T.SAW_R ^ 2 then return T.HIT_CHARGE, self:face(), 'body' end
+    end
+    if self:ventOn() then
+        local up, down = self:ventBoxes()
+        if Boss.overlap(ib, up) or Boss.overlap(ib, down) then return T.HIT_BODY, pa.x < up.x + up.w / 2 and -1 or 1, 'fire' end
+    end
+    if not self:boxTouched(ib) then return nil end
+    if st == 'charge' or st == 'd_dash' then return T.HIT_CHARGE, self:face(), 'body' end
     return T.HIT_BODY, pa.x < self.x and -1 or 1, 'body'
 end
 function AR:puffSmoke(dt)
     self.smokeT = self.smokeT - dt
     if self.smokeT <= 0 then
         self.smokeT = 0.28
-        local x, y = self:aimPoint()
+        local x, y = self:at(A.engine[1], A.engine[2])
+        if self.duel then x, y = self.x, self.y end
         Entity.emitFx('smoke', x, y - 10)
     end
 end
@@ -420,36 +595,49 @@ function AR:updateBoss(dt, level)
     self:tickPilot(dt)
     if st == 'fleeing' then return self:fallStep(level, dt, t) end
     if self.duel and self.state ~= 'dying_hold' and self.alive then self:updateDuel(dt, level, t, self:duelTarget(level)); return end
+    if st == 'turn' then return self:updateTurn(dt, level, t) end
     if not self:isActive() then return end
+    if not self.raging and self.hp <= self:halfHp() then return self:toTurn() end          -- (llegue como llegue a la mitad)
     local ph, pa = self:phase(), self:nearestPlayer(level)
     if st ~= 'stalled' and st ~= 'recover' then
         self.puttT = self.puttT - dt
-        if self.puttT <= 0 then self.puttT = T.PUTT_EVERY; Sound.play('motorPutt') end
+        if self.puttT <= 0 then self.puttT = T.PUTT_EVERY / self:fury(); Sound.play('motorPutt') end
     end
-    -- su altura: se mece (menos en la carga y parado); vuelve a ella sin saltos
+    if self.raging then self:stepRage(dt) end
+    if st ~= 'stalled' then self:stepOver(dt, level, pa); self:aimGun(dt, pa) end
+    -- por dónde va
     if st == 'stalled' then
         self.y = toward(self.y, (self.stallY or self.y) + T.DROP, 160 * dt)
         self:puffSmoke(dt)
-    elseif st == 'charge_warn' then self.y = toward(self.y, self.laneY or self.y, 330 * dt)
-    elseif st ~= 'charge' then
-        self.swayT = self.swayT + dt
-        self.y = toward(self.y, self:hoverY(), T.GLIDE * dt)
-    end
+    elseif st == 'charge_warn' or st == 'swap_warn' or st == 'raid_warn' then self.y = toward(self.y, self.laneY or self.y, T.GLIDE * dt)
+    elseif T.PACE[st] then self:cruise(dt, pa, T.PACE[st] * (self.raging and st == 'stand' and self:hotBoxes() and T.HOT_PACE or 1)) end
 
     if st == 'stand' then
-        self.x = toward(self.x, self:restX(self.side), T.GLIDE * dt)
         if not self.thrown and t >= T.BOMB_AT then self.thrown = true; self:throwBomb(level, pa) end
         if t >= self.holdT and self:mayAttack(level) then self:nextAttack(pa) end
     elseif st == 'volley_warn' then
         if t >= T.VOLLEY_WARN then self:enter('volley') end
     elseif st == 'volley' then
         if self.fired < T.VOLLEYS[ph] and t >= self.fired * T.VOLLEY_GAP then self.fired = self.fired + 1; self:fireVolley(level, pa) end
-        if t >= T.VOLLEYS[ph] * T.VOLLEY_GAP then self:toStand() end
+        if t >= T.VOLLEYS[ph] * T.VOLLEY_GAP then self:done() end
+    elseif st == 'flak_warn' then
+        if t >= T.FLAK_WARN then self:enter('flak') end
+    elseif st == 'flak' then
+        if self.fired < T.FLAK[ph] and t >= self.fired * T.FLAK_GAP then self.fired = self.fired + 1; self:fireFlak(level, pa, self.fired) end
+        if t >= T.FLAK[ph] * T.FLAK_GAP then self:done() end
     elseif st == 'charge_warn' then
         if t >= T.CHARGE_WARN then self:enter('charge') end
-    elseif st == 'charge' then
-        self.x = toward(self.x, self:restX(-self.side), T.CHARGE_SPD[ph] * dt)
-        if self.x == self:restX(-self.side) then self.side = -self.side; self:toStand() end
+    elseif st == 'swap_warn' then
+        if t >= T.SWAP_WARN then self:enter('swap') end
+    elseif st == 'charge' or st == 'swap' then
+        local to = self:restX(-self.side)
+        self.x = toward(self.x, to, (st == 'charge' and T.CHARGE_SPD or T.SWAP_SPD)[ph] * self:fury() * dt)
+        if self.x == to then self.side = -self.side; self:done(true) end
+    elseif st == 'chain_warn' then
+        if t < T.CHAIN_TRACK then self:aimChain(pa) end
+        if t >= T.CHAIN_WARN then self:enter('chain'); Sound.play('chainShot') end
+    elseif st == 'chain' then
+        if t >= T.CHAIN_T[ph] then self:done() end
     elseif st == 'nets_warn' then
         if t >= T.NETS_WARN then self:enter('nets') end
     elseif st == 'nets' then
@@ -458,18 +646,17 @@ function AR:updateBoss(dt, level)
             self.fired = self.fired + 1
             self:fireNet(level, pa, (ph == 3 and self.fired == n) and { -T.NET_SPREAD, 0, T.NET_SPREAD } or { 0 })
         end
-        if t >= n * T.NETS_GAP + 0.2 then self:toStand() end
+        if t >= n * T.NETS_GAP + 0.2 then self:done() end
     elseif st == 'logs' then
-        if self.fired == 0 and t >= T.LOGS_AT then self.fired = 1; self:tossLogs(level, pa) end
-        if t >= T.LOGS_T then self:toStand() end
+        if t >= T.LOGS_T then self:done() end
     elseif st == 'gale' then
         local n = T.GALE_BALLS[ph]
         if self.fired < n and t >= T.GALE_IN + 0.3 + self.fired * (T.GALE_T - 0.9) / n then self.fired = self.fired + 1; self:galeBall(level, pa) end
-        if t >= T.GALE_IN + T.GALE_T then self:toStand() end
+        if t >= T.GALE_IN + T.GALE_T then self:done() end
     elseif st == 'suck' then
         local n = T.PLANKS[ph]
         if self.fired < n and t >= T.SUCK_IN + 0.35 + self.fired * (T.SUCK_T[ph] - 1.0) / n then self.fired = self.fired + 1; self:throwPlank(level, pa) end
-        if t >= T.SUCK_IN + T.SUCK_T[ph] then self:toStand() end
+        if t >= T.SUCK_IN + T.SUCK_T[ph] then self:done() end
     elseif st == 'light' then
         if pa then self.ang = toward(self.ang, clamp(self:angleTo(pa.x, pa.y), rad(-70), rad(75)), T.TRACK * dt) end
         self.shotT = self.shotT - dt
@@ -477,12 +664,12 @@ function AR:updateBoss(dt, level)
             self.litT = self.litT + dt
             if self.litT >= T.AIM and self.shotT <= 0 then self.shotT = T.SHOT_EVERY; self:shootAt(level, pa) end
         else self.litT = 0 end
-        if t >= T.LIGHT_T then self:toStand() end
+        if t >= T.LIGHT_T then self:done() end
     elseif st == 'stalled' then
         if t >= (self.stallEnd or 0) then self:enter('recover'); Sound.play('engineStart') end
     elseif st == 'recover' then
         if t >= T.RECOVER then self:toStand() end
-    end
+    else self:updateRage(dt, level, t, pa) end
     self:hurtPlayers(level)
 end
 
@@ -538,6 +725,7 @@ function AR:pilotPose()
         if self.state == 'ready' or self.deadTimer >= T.FIST_AT then return 'angry' end
         return self:laughTime() and 'laugh' or self.REST_POSE
     end
+    if self.state == 'turn' then return self:turnPose() end
     if self.state == 'p2_rise' then return self.deadTimer >= T.RISE_T and 'angry' or self.REST_POSE end
     return Machine.pilotPose(self)
 end
@@ -545,13 +733,14 @@ end
 -- ── Derrota: se desarma y él cae a la cantera ─────────────────────────────────
 function AR:clearMinions()
     for _, e in ipairs(self.levelRef and self:minions(self.levelRef) or {}) do
-        if e.alive and e.def.name == 'cannonball' and e.state == 'fly' then e:splat()
+        if e.alive and (e.def.name == 'cannonball' or e.def.name == 'flakshell') and e.state == 'fly' then e:splat()
         elseif e.alive and e.def.name == 'netshot' and e.state == 'fly' then e:snag()
         elseif e.alive and e.spend and (e.state == 'falling' or e.state == 'returning' or e.state == 'up' or e.state == 'warn' or e.state == 'fall') then e:spend() end
     end
 end
 function AR:onDefeat()
     self.laneY, self.path = nil, nil
+    self:clearOver()
     self:clearMinions()
 end
 function AR:onDeathFall()
@@ -584,12 +773,14 @@ function AR:fallStep(level, dt, t)
 end
 
 -- ── Red ───────────────────────────────────────────────────────────────────────
+function AR:clock(t) return t and math.floor(t * 100 + 0.5) or -1 end
 function AR:netPackExtra()
     local p = self.path or {}
     return { math.floor((self.laughT or 0) * 100 + 0.5), self:face(), self.side, self.laneY or 0, math.floor(math.deg(self.ang) * 10 + 0.5),
              self.fleeX0 or 0, self.fleeY0 or 0, self.plateT and math.floor(self.plateT * 100 + 0.5) or -1, math.floor(self.plateX or 0), math.floor(self.plateY or 0),
              self.duel and 1 or 0, math.floor(math.max(0, self.swingT or 0) * 100), math.floor(math.max(0, self.shieldT or 0) * 100),
-             p[1] or 0, p[2] or 0, p[3] or 0, p[4] or 0, p[5] or 0, self.litT > 0 and 1 or 0 }
+             p[1] or 0, p[2] or 0, p[3] or 0, p[4] or 0, p[5] or 0, self.litT > 0 and 1 or 0,
+             math.floor(math.deg(self.gunA) + 0.5), self.plateK or 0, self:clock(self.galeT), self:clock(self.ventT), self:packRage() }
 end
 function AR:netApplyExtra(a, b, f)
     if type(b[1]) ~= 'number' then return end
@@ -599,148 +790,10 @@ function AR:netApplyExtra(a, b, f)
     self.duel, self.swingT, self.shieldT = b[11] == 1, (b[12] or 0) / 100, (b[13] or 0) / 100
     self.path = (b[18] or 0) ~= 0 and { b[14], b[15], b[16], b[17], b[18] } or nil
     self.litT = b[19] or 0                                        -- (el foco te tiene: la luz cambia de color)
-    if self.duel and self.state ~= 'p2_break' and self.CABIN == AR.CABIN then self:becomeDuelist() end
-end
-
--- ── Dibujo ────────────────────────────────────────────────────────────────────
--- La franja de la carga: de su altura (rotor y sierra incluidos) de lado a lado
-function AR:drawLane(camX, camY)
-    if self.state ~= 'charge_warn' or not self.laneY then return end
-    local zx0, zx1 = self:zb()
-    local f, now = self:face(), love.timer.getTime()
-    local ax, bx = math.floor((f < 0 and zx0 or self.x) - camX), math.floor((f < 0 and self.x or zx1) - camX)
-    local y0, y1 = math.floor(self.laneY - T.LANE_UP - camY), math.floor(self.laneY + T.LANE_DOWN - camY)
-    love.graphics.setColor(1, 0.35, 0.2, 0.12 + 0.07 * (math.floor(now * 6) % 2))
-    love.graphics.rectangle('fill', ax, y0, bx - ax, y1 - y0)
-    local run = math.floor(now * 160) % 32
-    for _, y in ipairs({ y0, y1 }) do
-        for d = run, bx - ax, 32 do
-            local x = f < 0 and bx - d or ax + d
-            love.graphics.setColor(0.17, 0.09, 0.07, 1)
-            love.graphics.rectangle('fill', x - 2, y - 4, 20, 8)
-            love.graphics.setColor(1, 0.48, 0.16, 1)
-            love.graphics.rectangle('fill', x, y - 2, 16, 4)
-        end
-    end
-    love.graphics.setColor(1, 1, 1, 1)
-end
--- El haz: columnas de 8 px desde la lente
-function AR:drawBeam(camX, camY)
-    if not self:shining() then return end
-    local lx, ly = self:at(LAMP_X, LAMP_Y)
-    local f, zx0, zx1 = self:face(), self:zb()
-    local reach = f < 0 and lx - zx0 or zx1 - lx
-    local t0, t1 = math.tan(math.max(rad(-85), self.ang - T.HALF)), math.tan(math.min(rad(85), self.ang + T.HALF))
-    local hot = self.litT > 0
-    for d = 40, reach, 8 do
-        local y0, y1 = math.max(0, math.floor((ly + d * t0 - camY) / 4) * 4), math.min(WINDOW_H, math.floor((ly + d * t1 - camY) / 4) * 4)
-        if y1 > y0 then
-            local x, m = math.floor(lx + f * d - camX) - (f < 0 and 8 or 0), math.floor((y1 - y0) / 16) * 4
-            love.graphics.setColor(1, hot and 0.62 or 0.9, hot and 0.4 or 0.6, 0.22)
-            love.graphics.rectangle('fill', x, y0, 8, y1 - y0)
-            love.graphics.rectangle('fill', x, y0 + m, 8, y1 - y0 - m * 2)
-        end
-    end
-    love.graphics.setColor(1, 1, 1, 1)
-end
--- El aire que entra en la boquilla
-function AR:drawSuck(camX, camY)
-    if self.state ~= 'suck' then return end
-    local nx, ny = self:at(NOZ_X, NOZ_Y)
-    local f, now = self:face(), love.timer.getTime()
-    local a = math.min(1, self.deadTimer / T.SUCK_IN)
-    for i = 0, 17 do
-        local k = 1 - (now * 1.3 + i * 0.618) % 1
-        local d, o = 40 + k * 700, ((i * 37) % 17 - 8) / 8
-        local w = 16 + math.floor(k * 8) * 8
-        love.graphics.setColor(1, 1, 1, 0.65 * a * (1 - k * 0.6))
-        love.graphics.rectangle('fill', math.floor((nx + f * d - camX) / 4) * 4, math.floor((ny + o * (24 + k * 260) - camY) / 4) * 4, w, 4)
-    end
-    love.graphics.setColor(1, 1, 1, 1)
-end
-
--- El vendaval: rachas en diagonal, desde el rotor hacia abajo y lejos de él
-function AR:drawGale(camX, camY)
-    if self.state ~= 'gale' then return end
-    local zx0, zx1, zy0, zy1 = self:zb()
-    local f, now = self:face(), love.timer.getTime()
-    local a = math.min(1, self.deadTimer / T.GALE_IN)
-    local w, h = zx1 - zx0, zy1 - zy0
-    for i = 0, 33 do
-        local k = (now * (0.75 + (i % 5) * 0.07) + i * 0.618) % 1
-        local u = ((i * 53) % 97) / 97
-        local x, y = (f < 0 and zx1 or zx0) + f * (u * 1.2 - 0.2 + k * 0.35) * w, zy0 + k * h * 1.05
-        local n = 3 + i % 3
-        local big = i % 3 == 0
-        love.graphics.setColor(1, 1, 1, (big and 0.9 or 0.65) * a * math.sin(k * math.pi))
-        for j = 0, n + (big and 3 or 0) do love.graphics.rectangle('fill', math.floor((x + f * j * 8 - camX) / 4) * 4, math.floor((y + j * 12 - camY) / 4) * 4, 8, 12) end
-    end
-    love.graphics.setColor(1, 1, 1, 1)
-end
-
-function AR:drawMachine(x, y, now)
-    local st, t, ph = self.state, self.deadTimer or 0, self:phase()
-    local broken = self:broken()
-    if st == 'dying_hold' or st == 'p2_break' then x = x + math.floor((math.random() * 2 - 1) * 4)
-    elseif st == 'recover' or (st == 'intro' and t >= T.SHAKE_AT and t < T.FIST_AT + 0.3) then x = x + ((math.floor(now * 24) % 2 == 0) and 6 or -6)
-    elseif st == 'charge_warn' or st == 'volley_warn' or st == 'nets_warn' then x = x + ((math.floor(now * 30) % 2 == 0) and 2 or -2) end
-    local ox, oy = x - CX * S, y - CY * S
-    local a = self:ghostAlpha()
-    if self:face() > 0 then love.graphics.push(); love.graphics.translate(x, 0); love.graphics.scale(-1, 1); love.graphics.translate(-x, 0) end
-    love.graphics.setColor(1, 1, 1, a)
-    -- la sierra, detrás del casco; gira deprisa al ir a cargar
-    local fast = st == 'charge_warn' or st == 'charge'
-    local sf = broken and 1 or math.floor(now * (fast and 24 or 8)) % 2 + 1
-    love.graphics.draw(imgs.saw.image, imgs.saw.quads[sf], ox + (SAW_X - 8) * S, oy + (SAW_Y - 8) * S, 0, S, S)
-    self:drawPilotAt(ox + PILOT_X * S, oy + PILOT_Y * S, S, function(px, py)
-        love.graphics.draw(imgs.pilot.image, imgs.pilot.quads[broken and 1 or math.floor(now * 6) % 2 + 1], px, py, 0, S, S)
-    end)
-    if self:flashRed() then love.graphics.setColor(1, 0.3, 0.3, a) end
-    love.graphics.draw(imgs.hull.image, imgs.hull.quads[ph], ox, oy, 0, S, S)
-    love.graphics.draw(imgs.rotor.image, imgs.rotor.quads[broken and 1 or math.floor(now * (st == 'gale' and 30 or 18)) % 3 + 2], ox, oy, 0, S, S)
-    love.graphics.setColor(1, 1, 1, a)
-    local ef = broken and 3 or math.floor(now * 5) % 2 + 1
-    love.graphics.draw(imgs.engine.image, imgs.engine.quads[ef], ox + (ENG_X - 7) * S, oy + (ENG_Y - 7) * S, 0, S, S)
-    if ph == 3 then love.graphics.draw(imgs.lamp.image, imgs.lamp.quads[self:shining() and 2 or 1], ox + (LAMP_X - 5) * S, oy + (LAMP_Y - 5) * S, 0, S, S) end
-    if st == 'volley_warn' or st == 'nets_warn' then   -- la mecha (para las redes, clara)
-        local on = math.floor(now * 14) % 2 == 0
-        love.graphics.setColor(1, on and 0.9 or 0.45, on and 0.5 or 0.15, 1)
-        if st == 'nets_warn' then love.graphics.setColor(on and 1 or 0.7, on and 1 or 0.66, on and 0.92 or 0.5, 1) end
-        love.graphics.rectangle('fill', ox + (GUN_X - 1) * S, oy + (GUN_Y - 2) * S, 2 * S, 4 * S)
-        love.graphics.setColor(1, 1, 1, 1)
-    end
-    if self:face() > 0 then love.graphics.pop() end
-    love.graphics.setColor(1, 1, 1, 1)
-end
-
-function AR:render(camX, camY)
-    local st = self.state
-    if st == 'dormant' and not EDITOR_VIEW then return end
-    local now = love.timer.getTime()
-    local x, y = math.floor(self.x - camX), math.floor(self.y - camY)
-    love.graphics.setColor(1, 1, 1, 1)
-    if st == 'fleeing' or st == 'dead' then
-        self:drawFallingParts(imgs.parts, camX, camY)
-        local f = self.deadTimer < T.FLIP_AT and 1 or math.floor(now * 8) % 2 + 2
-        love.graphics.draw(imgs.fall.image, imgs.fall.quads[f], x - 14 * S, y - 22 * S, 0, S, S)
-        return
-    end
-    if self:renderDuel(camX, camY, x, y, now) then return end
-    self:drawLane(camX, camY)
-    self:drawGale(camX, camY)
-    self:drawBeam(camX, camY)
-    self:drawSuck(camX, camY)
-    self:drawMachine(x, y, now)
-    -- la plancha que se le acaba de caer
-    if self.plateT and self.plateT < 2 and self.plateX then
-        local pt = self.plateT
-        love.graphics.draw(imgs.parts.image, imgs.parts.quads[self:phase() == 3 and 4 or 1], math.floor(self.plateX - 60 * pt * -self:face() - camX),
-            math.floor(self.plateY + 40 - 260 * pt + self.PART_G * pt * pt / 2 - camY), math.floor(pt * 8) * math.pi / 2, S, S, 8, 8)
-    end
-    local a = self:hitAge()
-    if a and a < 0.24 then
-        love.graphics.draw(imgs.spark.image, imgs.spark.quads[math.min(3, math.floor(a / 0.08) + 1)], x, y - 30, 0, S, S, 3.5, 3.5)
-    end
+    self.gunA, self.plateK = rad(b[20] or 0), b[21] or 0
+    self.galeT, self.ventT = (b[22] or -1) >= 0 and b[22] / 100 or nil, (b[23] or -1) >= 0 and b[23] / 100 or nil
+    self:applyRage(b[24], b[25])
+    if self.duel and self.state ~= 'p2_break' and self.ART == AR.ART then self:becomeDuelist() end
 end
 
 function AR:debugBoxes()
@@ -752,16 +805,19 @@ function AR:debugBoxes()
     return out
 end
 
-require('src/world/entities/types/bosses/armatoste_duel')(AR, { T = T, Entity = Entity, Boss = Boss, Machine = Machine, imgs = imgs, clamp = clamp, toward = toward,
-    PILOT_X = PILOT_X, PILOT_Y = PILOT_Y, CX = CX, CY = CY })
+local C = { T = T, A = A, S = S, Entity = Entity, Boss = Boss, Machine = Machine, imgs = imgs, clamp = clamp, toward = toward,
+    PILOT_X = PILOT_X, PILOT_Y = PILOT_Y, CX = CX, CY = CY, FW = FW, FH = FH }
+require('src/world/entities/types/bosses/armatoste_rage')(AR, C)
+require('src/world/entities/types/bosses/armatoste_draw')(AR, C)
+require('src/world/entities/types/bosses/armatoste_duel')(AR, C)
 
-Boss.profile(AR, { volley_warn = true, charge_warn = true, nets_warn = true, d_dash_warn = true, d_throw_warn = true })
+Boss.profile(AR, { volley_warn = true, charge_warn = true, nets_warn = true, flak_warn = true, chain_warn = true, swap_warn = true, raid_warn = true, last_warn = true, d_dash_warn = true, d_throw_warn = true })
 
 return {
     name = 'armatoste', label = 'Armatoste', category = 'Flappy', flappyOnly = true, pace = 'bossPace',
     description = 'Jefe FINAL de la campaña Flappy (solo niveles Flappy): el Monstruo Malvado en un montón de piezas de sus otras máquinas. '
-               .. 'Dispara en abanico y redes, lanza troncos, carga con una sierra, aspira, sopla y te busca con un foco. Devuélvele su bomba: se le para '
-               .. 'el motor, y solo entonces le hace daño la ráfaga. Sin máquina, sigue él: un duelo con su paraguas y otra barra de vida.',
+               .. 'No para de moverse. Devuélvele su bomba: se le para el motor, y solo entonces le hace daño la ráfaga. A media vida se acaban las bombas: '
+               .. 'cada arma que dispara se pone al rojo, y se la puede volar. Sin máquina, sigue él: un duelo con su paraguas y otra barra de vida.',
     class = AR,
     boss = { title = 'ARMATOSTE' },
     hide = Boss.HIDE,
@@ -770,6 +826,8 @@ return {
     summons = function(pl)
         local key, out = 'ar' .. pl.col .. ',' .. pl.row, {}
         for _ = 1, T.BALL_POOL do out[#out + 1] = { type = 'cannonball', col = pl.col, row = pl.row, summonKey = key } end
+        for _ = 1, T.FLAK_POOL do out[#out + 1] = { type = 'flakshell', col = pl.col, row = pl.row, summonKey = key } end
+        for _ = 1, T.CHARGE_POOL do out[#out + 1] = { type = 'flapcharge', col = pl.col, row = pl.row, summonKey = key } end
         for _ = 1, T.BOMB_POOL do out[#out + 1] = { type = 'glowbomb', col = pl.col, row = pl.row, summonKey = key } end
         for _ = 1, T.NET_POOL do out[#out + 1] = { type = 'netshot', col = pl.col, row = pl.row, summonKey = key } end
         for _ = 1, T.LOG_POOL do out[#out + 1] = { type = 'loglob', col = pl.col, row = pl.row, summonKey = key } end

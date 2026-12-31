@@ -196,7 +196,7 @@ function love.load()
                         -- (en el aire cuenta también DÓNDE se queda el jefe — Boss:respawnAvoidX —: cruzando, el cuerpo
                         -- pasa por encima mientras dura la invulnerabilidad de reaparecer, y la distancia que importa es
                         -- a su destino)
-                        sp.crossing = boss.state == 'cross'
+                        sp.crossing = boss.state == 'cross' or (boss.crossing ~= nil and boss:crossing())
                         sp.dHold = math.max(0, math.abs(pa.spawnX - boss:respawnAvoidX()) - boss.outerW / 2)
                         sp.d = sp.crossing and sp.dHold or math.min(d, sp.dHold)
                     end

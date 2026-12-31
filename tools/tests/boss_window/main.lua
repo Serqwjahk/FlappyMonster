@@ -49,7 +49,10 @@ local BOSSES = {
     { 'sandblaster', 'desierto_sopladunas', open = { 'cool' }, shut = { 'hover', 'blow' }, prep = function(b) b.deadTimer = 1; b.copies = {} end },
     { 'pinechopper', 'taiga_talapinos', open = { 'jam' }, shut = { 'stand', 'saw' } },
     { 'icebreaker', 'tundra_rompehielos', open = { 'dazzled' }, shut = { 'stand', 'seek', 'ram' } },
-    { 'armatoste', 'oceano_armatoste', open = { 'stalled' }, shut = { 'stand', 'volley', 'charge', 'suck', 'light', 'nets', 'logs', 'gale', 'd_idle', 'd_serve', 'd_dash', 'd_throw', 'd_spin', 'd_junk' } },
+    { 'armatoste', 'oceano_armatoste', open = { 'stalled' }, shut = { 'stand', 'volley', 'charge', 'suck', 'light', 'nets', 'logs', 'gale', 'flak', 'chain', 'swap', 'turn', 'd_idle', 'd_serve', 'd_dash', 'd_throw', 'd_spin', 'd_junk' } },
+    -- (su segunda mitad: con un arma al rojo, esté haciendo lo que esté haciendo; un golpe a una no tapa a las otras: `free`)
+    { 'armatoste', 'oceano_armatoste', tag = 'armatoste_rojo', free = true, open = { 'stand', 'volley', 'charge', 'raid', 'hang' }, shut = { 'chain', 'swap', 'turn', 'last' },
+      prep = function(b) b.raging = true; if b.state ~= 'chain' and b.state ~= 'swap' and b.state ~= 'last' and b.state ~= 'turn' then b:heat(1) end end },
 }
 
 local fails = 0
@@ -109,12 +112,12 @@ local function run(def)
         local wantMarks = (want and not def.always) and 1 or 0
         if marks ~= wantMarks then wrong[#wrong + 1] = ('%s: %d flechas, no %d'):format(st, marks, wantMarks) end
     end
-    for _, st in ipairs(def.open) do probe(st, 0, true); probe(st, 0.5, false) end
+    for _, st in ipairs(def.open) do probe(st, 0, true); probe(st, 0.5, def.free or false) end
     for _, st in ipairs(def.shut or {}) do probe(st, 0, false) end
     probe('dormant', 0, false); probe('intro', 0, false); probe('dying_hold', 0, false)
     local _, _, b = fight(name, file)
     if b:hasWindow() ~= not def.always then wrong[#wrong + 1] = 'hasWindow = ' .. tostring(b:hasWindow()) end
-    check(name, #wrong == 0, #wrong == 0 and ('%d estados: lo que dice es lo que pasa; %s'):format(n, def.always and 'siempre se le puede dar (sin flecha)' or 'con flecha solo cuando se le puede dar')
+    check(def.tag or name, #wrong == 0, #wrong == 0 and ('%d estados: lo que dice es lo que pasa; %s'):format(n, def.always and 'siempre se le puede dar (sin flecha)' or 'con flecha solo cuando se le puede dar')
           or table.concat(wrong, '; '))
 end
 

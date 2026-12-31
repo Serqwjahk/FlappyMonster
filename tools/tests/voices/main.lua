@@ -6,6 +6,7 @@
 --   caida     el Escarabajo Gigante cae: el aire suena SOLO mientras cae, más agudo cuanto más rápido, y calla al tocar el suelo
 --   tifon     aspira, y si se traga la bomba a mitad, deja de sonar en ese momento
 --   tope      veinte iguales a la vez: como mucho tres, y las más cercanas
+--   todo      un bucle de `all` sigue sonando, sin volver a empezar, cuando cambia el estado
 --   tools/tests/run.sh voices [CASE=…]
 io.stdout:setvbuf('no')
 love.filesystem.setSymlinksEnabled(true)
@@ -183,7 +184,21 @@ function cases.tope()
     check('tope', n == 3 and far == 0, ('20 a la vez: suenan %d, lejanas %d'):format(n, far))
 end
 
-local ORDER = { 'sosten', 'ajuste', 'catalogo', 'caida', 'tifon', 'tope' }
+-- Un bucle de `all` (el vendaval del Armatoste, encima de otros ataques) es uno solo aunque cambie el estado
+function cases.todo()
+    Sound.setListener(0, 0)
+    local e = { alive = true, state = 'a', deadTimer = 0, x = 0, y = 0, voices = { all = { 'windLoop', loop = true }, a = { 'steamLoop', loop = true } } }
+    local seen, n = {}, 0
+    for i = 1, 90 do
+        if i % 30 == 0 then e.state, e.deadTimer = e.state == 'a' and 'b' or 'a', 0 end
+        e.deadTimer = e.deadTimer + DT
+        Voices.step({ e }); Sound.update(DT)
+        for k, h in pairs(Sound.heldList()) do if h.name == 'windLoop' and not seen[k] then seen[k] = true; n = n + 1 end end
+    end
+    check('todo', n == 1 and count('windLoop') == 1, ('en 3 cambios de estado, el viento empieza %d vez'):format(n))
+end
+
+local ORDER = { 'sosten', 'ajuste', 'catalogo', 'caida', 'tifon', 'tope', 'todo' }
 function love.load()
     math.randomseed(5)
     Sound.load()

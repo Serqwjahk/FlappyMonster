@@ -15,13 +15,18 @@ function Ball.sizePx() return FW * S, FW * S end
 local strip
 function Ball.loadAssets() strip = strip or require('src/fx/SpriteStrip').load('assets/images/world/flappy/cannonball-Sheet.png', FW) end
 
-function Ball:shoot(...)
-    self.plank = false
-    Shot.shoot(self, ...)
+-- (`life`: s hasta deshacerse sola — los trozos de un proyectil que estalla: traps/flakshell.lua —; nil = hasta que toque algo)
+function Ball:shoot(tx, ty, bx0, bx1, spd, life)
+    self.plank, self.lifeT = false, life
+    Shot.shoot(self, tx, ty, bx0, bx1, spd)
+end
+function Ball:updateCustom(dt, level)
+    if self.lifeT and self.state == 'fly' and not self.returned and self.deadTimer >= self.lifeT then self.state, self.deadTimer = 'splat', 0 end
+    return Shot.updateCustom(self, dt, level)
 end
 -- En arco hasta (tx, ty) con la cima en `apex`: cae de arriba (el paraguas la para)
 function Ball:lobTo(tx, ty, apex, bx0, bx1)
-    self.plank = false
+    self.plank, self.lifeT = false, nil
     self:launch('mud', tx < self.x and -1 or 1, tx, ty, apex, bx0, bx1)
     self.kind, self.g, self.falls = 'log', Spit.T.G, true
 end

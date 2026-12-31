@@ -1264,7 +1264,7 @@ function cases.powerups()
     table.remove(lv4.liveEntities, 1)
     shoot(lv4, pd, 3, 4.5 * T)
     local a6 = ok('la fuerza no abre jaulas de más', cage.state == 'closed')
-    -- TOPE: una ráfaga, la mitad de la vida entera del jefe como mucho (12 → 6; Fácil, 9 → 5), con el mismo método en los dos jefes
+    -- TOPE: una ráfaga, la mitad de la vida entera del jefe como mucho (el Armatoste, un tercio) (12 → 6; Fácil, 9 → 5), con el mismo método en los dos jefes
     local strong = { damageMult = function() return 2 end }
     local function burst(class, hpMax, power, pa)
         local d
@@ -1276,7 +1276,9 @@ function cases.powerups()
     local a12 = true
     for _, nm in ipairs({ 'netcopter', 'swampsucker', 'sandblaster', 'pinechopper', 'icebreaker', 'armatoste' }) do
         local C = require('src/world/entities/base/EntityTypes').get(nm).class
-        a12 = a12 and burst(C, 12, 5, strong) == 6 and burst(C, 9, 5, strong) == 5 and burst(C, 12, 5) == 5 and burst(C, 12, 2, strong) == 4
+        -- (la máquina del Armatoste: 2 por carga, y como mucho un tercio)
+        local w = nm == 'armatoste' and { 4, 3, 4, 4 } or { 6, 5, 5, 4 }
+        a12 = a12 and burst(C, 12, 5, strong) == w[1] and burst(C, 9, 5, strong) == w[2] and burst(C, 12, 5) == w[3] and burst(C, 12, 2, strong) == w[4]
     end
     a12 = ok('tope de una ráfaga: media vida', a12)
     -- IMANES: el de objetos atrae una carga a 3 casillas en 1 s; el de puntos no

@@ -4,7 +4,7 @@
 #   evil-Sheet.png     el MONSTRUO MALVADO a pie, cuadros de 13x16 (POSES, en orden): los CUERPOS son los del monstruo (monstrito1-5 y
 #                      sus poses de acción, player/actions/) en negro puro, y la CABEZA, la suya, abovedada (make_netcopter.evil_head).
 #                      Enfadado = pilot_angry; la risa = pilot_laugh-Sheet. NO tiene alas (ni aletea: es de lo que va la historia)
-#   wreck-Sheet.png    los RESTOS del Armatoste, 5 trozos de 40x36 (cortados de su casco roto: la bocina, la chapa con el embudo, el
+#   wreck-Sheet.png    los RESTOS del Armatoste, 5 trozos de 40x36 (cortados de su casco destrozado, el esqueleto de la segunda mitad: la mandíbula rota, la popa, el
 #                      motor apagado, la hélice partida con su mástil, planchas y la sierra), apoyados abajo
 #   ship_build-Sheet.png  LA NAVE pequeña hecha con esos trozos, 3 cuadros de 26x21 (la silueta de miniboss1/ship.png): el fondo ·
 #                      con los costados · con la cúpula. El fragmento la convierte en la de verdad
@@ -118,18 +118,18 @@ def chunk(src, box_, seed, jag=(1, 1, 1, 1), turn=0):
 def wreck():
     A = os.path.join(ROOT, 'bosses', 'armatoste')
     o = lambda n: Image.open(os.path.join(A, n)).convert('RGBA')
-    hull, parts, rotor, eng = o('hull-Sheet.png').crop((128, 0, 192, 56)), o('parts.png'), o('rotor-Sheet.png').crop((0, 0, 64, 56)), o('engine-Sheet.png').crop((30, 0, 45, 15))
+    hull, parts, rotor, eng = o('hull-Sheet.png').crop((14 * 64, 0, 15 * 64, 60)), o('parts.png'), o('rotor-Sheet.png').crop((0, 0, 64, 56)), o('engine-Sheet.png').crop((30, 0, 45, 15))
     W, H, im = 40, 36, new(40 * 5, 36)
 
     def put(i, *layers):
         f = new(W, H)
         for (p, x, base) in layers: f.alpha_composite(p, (x, H - base - p.height)) if x >= 0 and H - base - p.height >= 0 else None
         im.alpha_composite(outline(f), (i * W, 0))
-    put(0, (chunk(hull, (2, 24, 32, 50), 3, (0, 1, 1, 0)), 5, 0))                                       # la bocina con su chapa
-    put(1, (chunk(hull, (40, 14, 64, 50), 5, (1, 0, 0, 1)), 8, 0))                                      # el embudo y la popa
-    e = new(23, 21); e.alpha_composite(chunk(hull, (24, 26, 47, 47), 9), (0, 0)); e.alpha_composite(eng, (4, 3))
+    put(0, (chunk(hull, (2, 19, 32, 54), 3, (0, 0, 1, 0)), 5, 0))                                       # la proa: la mandíbula abierta y los faros apagados
+    put(1, (chunk(hull, (38, 17, 63, 47), 5, (1, 0, 0, 1)), 8, 0))                                      # la popa
+    e = new(23, 21); e.alpha_composite(chunk(hull, (36, 24, 59, 45), 9), (0, 0)); e.alpha_composite(eng, (4, 3))
     put(2, (e, 8, 0))                                                                                    # el motor, apagado, en su trozo de casco
-    mast = chunk(hull, (24, 7, 44, 27), 4, (0, 0, 0, 1)); blade = rotor.crop((0, 0, 34, 16)); blade = blade.crop(blade.getbbox())
+    mast = chunk(hull, (22, 5, 44, 25), 4, (0, 0, 0, 1)); blade = rotor.crop((0, 0, 34, 16)); blade = blade.crop(blade.getbbox())
     put(3, (mast, 14, 0), (blade.rotate(28, Image.NEAREST, expand=True), 0, 2))                         # el mástil y media hélice
     pt = [parts.crop((k * 16, 0, k * 16 + 16, 16)) for k in range(4)]; pt = [q.crop(q.getbbox()) for q in pt]
     put(4, (pt[0], 2, 0), (pt[3], 14, 0), (pt[2], 22, pt[3].height - 1), (pt[1], 6, pt[0].height))      # planchas, la sierra y un palo

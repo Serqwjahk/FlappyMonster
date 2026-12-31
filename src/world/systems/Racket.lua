@@ -3,6 +3,7 @@
 -- máquina dándole mientras SUBE (como la bomba luminosa); caer encima de uno sigue doliendo. El disparo vuelve en línea recta a quien lo
 -- lanzó (el dueño de su reserva: `summonOf`) o, si ya no está, por donde vino. A un jefe le quita 1 (`damage(1, 'racket')`: cada uno decide
 -- si en ese momento se le puede hacer daño); a una máquina de las que revienta la ráfaga, lo mismo que la ráfaga.
+-- Dónde le da: `racketBoxes`, si un jefe tiene otras para la raqueta (el Armatoste), o `targetBoxes`, las de la ráfaga.
 -- Lo usan los disparos de reserva que vuelan con vx, vy: Racket.takes(self, pa, level) antes de golpear y Racket.step mientras
 -- `returned`; los limpian al volver a lanzarse. Lo que cae a plomo (base/Dropper) solo se deshace. Simulación compartida.
 local Boss = require 'src/world/entities/base/Boss'
@@ -46,7 +47,7 @@ function Racket.step(e, dt, level)
     for _, o in ipairs(level.liveEntities or {}) do
         local machine = o ~= e and o.alive and o.state ~= 'dead' and o.def and (o.def.boss or o.def.diesToSpecial)
         if machine then
-            for _, c in ipairs(o.targetBoxes and o:targetBoxes() or { o:getOuterBounds() }) do
+            for _, c in ipairs(o.racketBoxes and o:racketBoxes() or o.targetBoxes and o:targetBoxes() or { o:getOuterBounds() }) do
                 if Boss.overlap(b, c) then
                     if o.def.boss then
                         if o.isActive and o:isActive() then o:damage(1, 'racket') end

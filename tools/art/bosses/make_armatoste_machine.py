@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-# tools/art/bosses/make_armatoste_new.py — el ARMATOSTE REHECHO (docs/design/flappy-final-boss-rework.md § Its new look). De momento, SOLO VISTA PREVIA:
-# espera el visto bueno del usuario; no escribe nada en assets/.
-#   ~/.venvs/fm-music/bin/python tools/art/bosses/make_armatoste_new.py   → ~/FlappyMonster_pruebas/armatoste/nuevo/ (vista_previa.png, en_pelea.png, movimiento.gif)
+# tools/art/bosses/make_armatoste_machine.py — LA MÁQUINA del Armatoste, rehecha (docs/design/flappy-final-boss-rework.md § Its new look; el arte lo
+# aprobó el usuario el 2026-12-30). Lo del duelo, el rotor, el motor y los trozos que caen siguen en make_armatoste.py.
+#   ~/.venvs/fm-music/bin/python tools/art/bosses/make_armatoste_machine.py   → ~/FlappyMonster_pruebas/armatoste/nuevo/ (vista_previa.png, movimiento.gif)
+#   … --apply                                                                  → assets/images/bosses/armatoste/ y assets/images/world/flappy/ (sheets(), al final)
 # Cada arma es una pieza suelta, con cuatro estados (entera, al rojo, rajada, volada). Los miembros (el brazo de la sierra, la lengua-boquilla, el
 # cuello del foco) son una fila de eslabones sobre una curva: el juego los movería igual, sin girar píxeles.
 # Arte a ×6, mirando a la IZQUIERDA. Coordenadas del casco: las del cuadro 64x56 de hoy (motor (46, 33), piloto (35, 8)).
@@ -410,15 +411,126 @@ def movie():
     if os.getenv('CHECK'): sel.save(os.getenv('CHECK'))
 
 
+# ── Las hojas del juego (una fila de cuadros iguales por pieza; src/world/entities/types/bosses/armatoste_draw.lua dice dónde va cada una) ──────────
+ANGLES = range(-60, 61, 15)                                                        # la torreta: 9 cuadros por estado
+STUMPS = (('cannon', 13), ('net', 13), ('saw', 9), ('nozzle', 9), ('lamp', 9))     # el orden de las armas, en todas partes
+
+
+def row(frames, w, h):
+    im = new(w * len(frames), h)
+    for i, f in enumerate(frames): im.alpha_composite(f, (i * w + (w - f.width) // 2, (h - f.height) // 2))
+    return im
+
+
+def column(f, w=14, h=44):
+    """la columna de fuego de los escapes: nace abajo, ancha y con el corazón claro, y se deshilacha arriba"""
+    im = new(w, h)
+    for y in range(h):
+        k = 1 - y / (h - 1)
+        c = w / 2 - .5 + math.sin(k * 7 - f * 2.1) * 1.4 * k
+        r = (w / 2 - 1) * (.86 + .14 * math.sin(k * 11 - f * 2.1)) * (1 if k < .72 else max(0, (1 - k) / .28) ** .6)
+        for x in range(w):
+            d = abs(x - c)
+            if d <= r: px(im, x, y, FIRE[3] if d < r - 3.4 else FIRE[2] if d < r - 1.6 else FIRE[1] if d < r - .5 else HOT[1])
+    return im
+
+
+def rack():
+    im = new(14, 12)
+    rect(im, 0, 0, 13, 1, IRON[0])
+    for x in (2, 11): rect(im, x, 1, x, 3, IRON[2])
+    put(im, bomb(), 4, 7); put(im, bomb(), 9, 7)
+    return im
+
+
+def pipes_bare():
+    im = new(CW, CH); pipes(im, 0, 0)
+    return im.crop((OX + 48, OY + 12, OX + 68, OY + 46))
+
+
+def flak(f):
+    """el proyectil que estalla: una bola negra con púas y una banda al rojo que late"""
+    im = new(12, 12)
+    for (x, y) in ((5, 0), (5, 10), (0, 5), (10, 5)): rect(im, x, y, x + 1, y + 1, IRON[2])
+    ellipse(im, 6, 6, 4.4, 4.4, IRON); rect(im, 2, 5, 9, 6, HOT[1 + f]); rect(im, 4, 5, 7, 6, HOT[2 + f])
+    return im
+
+
+def flakmark(f):
+    """dónde estallará: una mira redonda que se cierra"""
+    im = new(18, 18); r = 8 - f
+    for y in range(18):
+        for x in range(18):
+            d = math.hypot(x - 8.5, y - 8.5)
+            a = math.degrees(math.atan2(y - 8.5, x - 8.5)) % 90
+            if abs(d - r) <= 1.5 and 14 < a < 76: px(im, x, y, HOT[2] if abs(d - r) <= .7 else hx('2a1214'))
+    rect(im, 7, 7, 10, 10, hx('2a1214')); rect(im, 8, 8, 9, 9, HOT[3])
+    return im
+
+
+def link(f):
+    im = new(5, 5)
+    if f: rect(im, 1, 0, 3, 4, IRON[0]); rect(im, 2, 1, 2, 3, IRON[3])
+    else: rect(im, 0, 1, 4, 3, IRON[0]); rect(im, 1, 2, 3, 2, IRON[2])
+    return im
+
+
+def beam(side, pal):
+    im = new(5, 5); k = (5 - side) // 2
+    rect(im, k, k, 4 - k, 4 - k, pal); return im
+
+
+def pieces():
+    """lo que se cae: la plancha del 75 % y las cinco armas, quemadas. 21x21"""
+    p = new(17, 9); plate(p, 1, 1, 15, 7, STEEL)
+    burnt = lambda im, s: cracks(recolor(im, BURNT), s)
+    return [p] + [burnt(q, i + 3) for i, q in enumerate((cannon(20).crop((3, 3, 24, 24)), launcher(), bigsaw(0), nozzle(), searchlight(False)))]
+
+
+def sheets():
+    ST = ('whole', 'hot', 'cracked')
+    hulls = [hull(d, o, 'on' if d < 2 else 'fury') for d in range(4) for o in (0, 5, 10)] + [hull(0, 5, 'off'), hull(1, 5, 'off'), hull(3, 10, 'off')]
+    stumps = []
+    for (n, w) in STUMPS:
+        s = stump(w)
+        stumps.append(s if n in ('cannon', 'net') else s.rotate(90, expand=True) if n == 'nozzle' else s.transpose(Image.FLIP_TOP_BOTTOM))
+    B, W = 'bosses/armatoste/', 'world/flappy/'
+    return {
+        B + 'hull-Sheet': row(hulls, 64, 60),                                       # daño 0-3 × mandíbula cerrada, a medias, abierta; y apagado: entero, abollado, esqueleto
+        B + 'cannon-Sheet': row([look(cannon(a), s, 2) for s in ST for a in ANGLES], 27, 27),
+        B + 'launcher-Sheet': row([look(launcher(), s, 3) for s in ST], 17, 13),
+        B + 'lift': lift(12),
+        B + 'nozzle-Sheet': row([look(nozzle(), s, 8) for s in ST], 13, 17),
+        B + 'ring-Sheet': row([ring(), ring(HOT)], 7, 7),
+        B + 'joint-Sheet': row([joint(), joint(HOT), joint(RED)], 5, 5),
+        B + 'beam-Sheet': row([beam(5, STEEL[0]), beam(3, STEEL[2]), beam(5, HOT[0]), beam(3, HOT[2])], 5, 5),
+        B + 'lamp-Sheet': row([searchlight(False), searchlight(True), look(searchlight(True), 'hot'), look(searchlight(False), 'cracked', 5)], 15, 15),
+        B + 'saw-Sheet': row([look(bigsaw(f), s, 11) for s in ST for f in (0, 1)], 21, 21),
+        B + 'stump-Sheet': row(stumps, 13, 13),
+        B + 'flame-Sheet': row([flame(12, f) for f in range(4)], 7, 12),
+        B + 'vent-Sheet': row([column(f) for f in range(3)], 14, 44),
+        B + 'grille': grille(), B + 'pipes': pipes_bare(), B + 'rack': rack(),
+        B + 'link-Sheet': row([link(0), link(1)], 5, 5),
+        B + 'pieces-Sheet': row(pieces(), 21, 21),
+        W + 'flakshell-Sheet': row([flak(0), flak(1)], 12, 12), W + 'flakmark-Sheet': row([flakmark(0), flakmark(1), flakmark(2)], 18, 18),
+    }
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
+    if '--apply' in sys.argv or os.getenv('SHEETS'):
+        y, S = 0, sheets(); al = Image.new('RGBA', (980, sum(s.height + 4 for s in S.values())), (150, 206, 232, 255))
+        for n, s in S.items():
+            if '--apply' in sys.argv: s.save(os.path.join(A.ROOT, 'assets', 'images', n + '.png')); print('  ', n, s.size)
+            al.alpha_composite(s, (0, y)); y += s.height + 4
+        up(al, 2).convert('RGB').save(os.path.join(OUT, 'hojas.png'))
+        return
     sky = (150, 206, 232, 255)
     out = Image.new('RGBA', (1700, 1690), sky)
     cells = [(10, 30), (575, 30), (1140, 30), (10, 520), (575, 520)]
     names = ['100 %: entero', '75 %: cae una plancha; salen la lengua y el foco', '50 %: el giro (todas las armas al rojo)', 'Segunda mitad: 3 armas voladas', 'El último cartucho: solo motor, rotor y él']
     for (x, y), (_, kw), n in zip(cells, STATES, names):
         out.alpha_composite(up(machine(t=.1, **kw), 6), (x, y)); text(out, n, x + 10, y - 22)
-    old = A.whole(1); out.alpha_composite(up(old, 6), (1230, 590)); text(out, 'El de hoy, al mismo tamaño', 1150, 498)
     text(out, 'Cada arma: entera · al rojo (se la puede golpear) · rajada · volada', 20, 1000)
     pieces = [(cannon(15), 11), (launcher(), 13), (bigsaw(0), 9), (nozzle(), 9), (searchlight(True), 9)]
     x = 20

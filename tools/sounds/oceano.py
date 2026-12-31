@@ -6,6 +6,8 @@
 #   cannon_aim / cannon_fire        el cañón se enciende, dispara               ball_break / boat_sink la bala se rompe, el barco se hunde
 #   racket_hit / float_boing        la raqueta devuelve, el flotador rebota
 #   engine_hit / engine_start       el Armatoste se traga su bomba, arranca     plate_off / quarry_thud  se le cae una plancha, cae a la cantera
+#   weapon_hot / weapon_blast       un arma suya se pone al rojo, salta en pedazos      flak_burst  su proyectil estalla
+#   chain_shot / fire_vent          la sierra sale con su cadena, los escapes echan fuego
 #   ~/.venvs/fm-music/bin/python tools/sounds/oceano.py            → comprueba (vistas previas en FlappyMonster_pruebas)
 #   ~/.venvs/fm-music/bin/python tools/sounds/oceano.py --apply    → además assets/sounds/…
 # Se comprueban con números: NO se han escuchado.
@@ -39,6 +41,11 @@ SOUNDS = {
     'engine_start': lambda: fades(mix(*[at(saw(60 + 14 * k, 78 + 14 * k, 0.1) * env(n_(0.1), 0.004, 0.06), k * (0.17 - 0.014 * k)) for k in range(7)]), 0.004, 0.06),
     'plate_off': lambda: fades(mix(bell(430, 0.5, 0.13), bell(610, 0.4, 0.1) * 0.6, puff(0.12, 900, 5000, 0.001, 0.03)), 0.001, 0.1),
     'quarry_thud': lambda: fades(mix(hit(120, 32, 0.6, 0.2) * 1.3, puff(0.9, 90, 900, 0.004, 0.25), at(puff(0.7, 800, 3500, 0.02, 0.2) * 0.4, 0.12)), 0.001, 0.2),
+    'weapon_hot': lambda: fades(mix(band(noise(0.7), 2500, 9000) * np.linspace(0.2, 1, n_(0.7)) * env(n_(0.7), 0.35, 0.2) * 0.8, bell(660, 0.5, 0.16) * 0.7, at(bell(880, 0.45, 0.16) * 0.8, 0.16)), 0.005, 0.1),
+    'weapon_blast': lambda: fades(mix(hit(210, 36, 0.8, 0.22) * 1.4, puff(0.8, 150, 4200, 0.001, 0.2), at(bell(390, 0.6, 0.16) * 0.5, 0.05), at(drops(0.6, 6, 900, 300) * 0.5, 0.22)), 0.001, 0.2),
+    'flak_burst': lambda: fades(mix(hit(420, 90, 0.26, 0.07) * 1.1, puff(0.24, 900, 7000, 0.001, 0.05)), 0.001, 0.07),
+    'chain_shot': lambda: fades(mix(puff(0.5, 700, 4000, 0.004, 0.12), *[at(bell(1150 + 90 * (k % 3), 0.08, 0.02) * 0.45, 0.045 * k) for k in range(10)]), 0.002, 0.08),
+    'fire_vent': lambda: fades(mix(swell(1.7, 120, 1500, 0.35), swell(1.7, 1500, 5200, 0.6) * 0.35, puff(0.3, 200, 3000, 0.002, 0.09)), 0.004, 0.3),
 }
 
 if __name__ == '__main__':

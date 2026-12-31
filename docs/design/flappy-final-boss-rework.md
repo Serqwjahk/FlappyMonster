@@ -1,6 +1,6 @@
 # The Flappy finale, reworked: the Contraption, the duel, the ending
 
-**Status: APPROVED by the user on 2026-12-30 ("Aprobado, empieza con el final y el aviso"). Release 1 of 3: [plan 1](flappy-final-boss-plan-1.md).** What exists today: [armatoste](../bosses/armatoste.md),
+**Status: APPROVED by the user on 2026-12-30 ("Aprobado, empieza con el final y el aviso"). Built: release 1 of 3 ([plan 1](flappy-final-boss-plan-1.md), 0.6.83) and release 2, the machine ([plan 2](flappy-final-boss-plan-2.md), 0.6.84). Left: the duel.** What exists today: [armatoste](../bosses/armatoste.md),
 [flappy-campaign](../gameplay/flappy-campaign.md#the-oceans-boss-stage), [cinematics](../story/cinematics.md).
 
 ## What the user asked for (2026-12-30)
@@ -61,7 +61,7 @@ Every weapon is a separate piece that moves on its own:
 Each weapon is drawn **whole, hot, cracked and blown off** (a burnt stump that smokes and sparks). The hull has 4 states of damage: whole, dented, open, skeleton.
 **The user sees and approves a preview of this art before any of it goes into the game.**
 
-**Preview made on 2026-12-30, waiting for the user's verdict** (`tools/art/bosses/make_armatoste_new.py` → `FlappyMonster_pruebas/armatoste/nuevo/`: `vista_previa.png`, `en_pelea.png`, `movimiento.gif`). Decided while drawing it:
+**Preview made and APPROVED on 2026-12-30 ("Aprobado, empieza con la pelea")** (`tools/art/bosses/make_armatoste_machine.py` → `FlappyMonster_pruebas/armatoste/nuevo/`: `vista_previa.png`, `en_pelea.png`, `movimiento.gif`). Decided while drawing it:
 
 - The nozzle comes out of the open jaw like a **tongue**; the searchlight hangs from under the plate that falls at 75 %.
 - In the second half a **grille** covers the engine until the last stand, and the searchlight is cold white: only what can be hit glows orange-red (besides the exhaust fire).
