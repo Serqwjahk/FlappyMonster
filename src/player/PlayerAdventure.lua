@@ -17,7 +17,14 @@ local FALL_FPS   = 6
 -- SALTO VARIABLE (0.5.188): soltar SALTAR mientras sube corta el salto a JUMP_CUT × la velocidad de salida (un salto
 -- corto para afinar). Solo si se vio el botón MANTENIDO tras saltar: lo que solo "pulsa" (cinemáticas, bots que pulsan
 -- un fotograma) salta entero como siempre. Online: el bit de mantener viaja en el input (cliente = servidor).
-local JUMP_CUT = 0.45
+-- 0.6.87, el usuario: «que sea más fácil hacer saltos altos sin APLASTAR tanto ni por tanto tiempo el botón»: 0.45 → 0.62 (el
+-- salto entero pide mantenerlo ~0,13 s en vez de ~0,2, y soltarlo antes quita menos altura)
+local JUMP_CUT = 0.62
+-- ...y «que salte una PIZQUITA más alto»: × la velocidad de salto de quien juega (+3 % = +6 % de altura: 1,5 → 1,6 casillas; doble,
+-- 3 → 3,2). Solo fuera del agua y sin `moveK` ni `jumpMult`: los bots, los actores y el Espejo saltan como siempre (también cuando
+-- lo lleva el jugador: ya salta × 1,08, y con las dos cosas subía repisas de 2 casillas con un solo salto). ADV_JUMP_VEL no
+-- cambia: de él salen los trampolines, los rebotes y los lanzamientos
+PlayerAdventure.JUMP_K = 1.03
 -- ANDAR y CORRER (0.5.190, el usuario: «por defecto un poco más lento y con un botón corre, un poco más rápido que
 -- ahora»; los probadores se quejaban de que no podía correr): × ADV_MOVE_SPD (240). Con `moveK` en el jugador, esa
 -- velocidad fija y sin correr: los bots, los actores de las cinemáticas, el Espejo — sus movimientos, grafos y
@@ -308,7 +315,8 @@ end
 -- ── Acciones ──────────────────────────────────────────────────────────────────
 function PlayerAdventure:jump()
     if self.jumpsLeft > 0 then
-        local vel = ADV_JUMP_VEL * (self.inWater and self.liquid.jumpMult or 1.0) * (self.jumpMult or 1)
+        local k = self.inWater and self.liquid.jumpMult or (self.moveK or self.jumpMult) and 1 or PlayerAdventure.JUMP_K
+        local vel = ADV_JUMP_VEL * k * (self.jumpMult or 1)
         self.vy=vel; self.jumpsLeft=self.jumpsLeft-1
         self.puff=PUFF_SCALE; Sound.play('jump')
         if not self.inWater then

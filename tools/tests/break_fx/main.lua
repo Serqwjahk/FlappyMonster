@@ -4,6 +4,7 @@
 --               a su material; nunca 'block_break' (el cliente online lo filtra: no se vería nada)
 --   enemigos    TODO tipo de la categoría Enemigos (y las trampas que revientan) tiene dibujo del que sacar trozos y colores
 --   muertes     pisado: 'enemy_pop'; reventado: 'enemy_burst'; los dos con su dibujo
+--   islas       todo enemigo con aspecto por isla revienta con el dibujo de SU isla (forzada y la del nivel), nunca el de la pradera
 --   una_vez     romper un bloque que esconde algo suelta los trozos una sola vez
 --   superficie  Entity.surfaceBurst: el material del suelo o del techo que se atraviesa, y sin nada cerca, el del suelo
 --   sonidos     todo breakSound y todo sonido de romperse existe en el catálogo
@@ -136,6 +137,38 @@ function cases.muertes()
     check('muertes', n == 1 and f.o.look == 'gummy_ice', 'pisado: suelta motas de sus colores')
 end
 
+-- El aspecto por isla (prop `isle` o `skin`): los trozos salen de la hoja que se DIBUJA en esa isla, también sin las hojas
+-- cargadas (el servidor es quien manda la clave)
+function cases.islas()
+    local Isles = require 'src/world/level/Isles'
+    local BG = {}
+    for bg, isle in pairs(Isles.BY_BACKGROUND) do BG[isle] = BG[isle] or bg end
+    local n = 0
+    for name, def in pairs(Entities.types.byName) do
+        local key
+        for _, s in ipairs(def.category == 'Enemigos' and def.schema or {}) do
+            if (s.key == 'isle' or s.key == 'skin') and not Isles.familyOf(name) then
+                for _, o in ipairs(s.options or {}) do if o.value == 'volcan' then key = s.key end end
+            end
+        end
+        if key then
+            n = n + 1
+            local bad, seen = {}, {}
+            for _, isle in ipairs(Isles.IDS) do
+                local e = make(name, { [key] = isle })
+                local forced = e:debrisKey()
+                e = make(name, { [key] = 'auto' })
+                e.levelRef.background, e.levelRef.snow, e.levelRef.spikeSkin = BG[isle], nil, nil
+                local art = DebrisArt.ofLook(forced)
+                if e:debrisKey() ~= forced or not art or seen[art.path] then bad[#bad + 1] = isle end
+                if art then seen[art.path] = true end
+            end
+            check('islas', #bad == 0, ('%s (%s): sin su dibujo en %s'):format(name, key, #bad > 0 and table.concat(bad, ', ') or 'ninguna'))
+        end
+    end
+    check('islas', n >= 6, n .. ' enemigos con aspecto por isla')
+end
+
 function cases.una_vez()
     local level = room({ { type = 'key', col = 5, row = 6, props = {} } }, { { 5, 6, TILE_SUS_SAND } })
     level.liveEntities = { { buried = true, col = 5, row = 6 } }
@@ -207,7 +240,7 @@ local function sheet(page)
         items[#items + 1] = { k, 'chunk_break', { look = k } }
     end
     for _, k in ipairs({ 'crabby', 'gummy', 'gummy_jungle', 'mole:pradera', 'penguin' }) do items[#items + 1] = { k, 'enemy_burst', { look = k } } end
-    for _, k in ipairs({ 'gummy_ice', 'balloon' }) do items[#items + 1] = { k .. ' (pisado)', 'enemy_pop', { look = k } } end
+    for _, k in ipairs({ 'gummy_ice', 'balloon', 'hopper:volcan', 'hopper:nieve' }) do items[#items + 1] = { k .. ' (pisado)', 'enemy_pop', { look = k } } end
     for _, k in ipairs({ 'jump_dust', 'flap_puff', 'bump', 'player_hit', 'player_die', 'shield_pop', 'heal' }) do items[#items + 1] = { k, k } end
     for _, d in ipairs(TileTypes.list) do if d.breakable and not d.fake then items[#items + 1] = { d.name, 'block_break', { def = d } } end end
     Particles.clear(); Particles.setLevel(nil)
@@ -227,7 +260,7 @@ end
 function love.load()
     love.graphics.setDefaultFilter('nearest', 'nearest')
     local only = os.getenv('CASE')
-    for _, n in ipairs({ 'tiles', 'entidades', 'enemigos', 'muertes', 'una_vez', 'superficie', 'sonidos', 'jugador', 'nombres' }) do
+    for _, n in ipairs({ 'tiles', 'entidades', 'enemigos', 'muertes', 'islas', 'una_vez', 'superficie', 'sonidos', 'jugador', 'nombres' }) do
         if not only or only == n then cases[n]() end
     end
     print(fails == 0 and 'TODO OK' or (fails .. ' FALLOS'))

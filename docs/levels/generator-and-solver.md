@@ -24,7 +24,7 @@ the whole level), `bot_nav` for arenas.
   `tools/tests/level_solve` (BFS with the REAL player physics: double jump, crouch,
   water, spikes, trampolines emulated; `EXPLORE=1` = every enemy reachable, for hunt)
   and `tools/tests/level_check` (editor validate + which modes list it + 20 s entity
-  sim). Design numbers (double jump): one jump ≈ 1.6 tiles, two ≈ 3; gaps ≤ 4 easy;
+  sim). Design numbers (double jump): one jump ≈ 1.6 tiles, two ≈ 3.2 (3 until 0.6.87; still design for 3); gaps ≤ 4 easy;
   a 1-tile tunnel needs a crouch jump; up trampoline ≈ 5 tiles + air control;
   water: exit a 3-deep pool needs a ledge at the surface (drag eats the jumps).
   `build.py` WITHOUT `--only` rewrites every generated level and loses the user's editor

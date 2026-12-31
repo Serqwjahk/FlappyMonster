@@ -326,6 +326,7 @@ piece took damage, immortal online), and a rewound "stomp" may hit a boss that i
 
 ## Protocol version history
 
+v213: the player's jump (`PlayerAdventure.JUMP_K` 1.03, `JUMP_CUT` 0.62): the predicted physics changes, nothing new travels.
 v124: an ON/OFF or Beep block that turns solid with someone inside switches anyway and pushes them out (`Level:pushOutOfCell`; the client pushes its predicted player on the `set` event): predicted physics changed.
 v125: new type `orbitstars` (Orbiting stars) and the clap spikes' `dir` prop (ceilings and walls); both run on the beat clock, nothing new travels.
 v126: new boss type `metrogolem` (Metronome Golem) with its netPack `{phase, landX, theta0, wavesOn}`; its pendulum runs on the beat clock.

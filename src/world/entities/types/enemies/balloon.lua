@@ -146,7 +146,7 @@ return {
     name = 'balloon', label = 'Globo', category = 'Enemigos', class = Balloon,
     description = 'Globo con cara de todas las islas. Sube y baja por su carril. De lado hace daño; pisarlo te hace '
                .. 'REBOTAR más alto que un salto y lo deja más pequeño: al tercer pisotón revienta (un ground pound, a la primera).',
-    traits = { wantsLevel = true },
+    traits = { wantsLevel = true, isleSkin = true },
     defaults = { movement = 'fly', speed = 0, bobAmp = 0, points = 20, onTouch = 'hurt', stompable = true },
     hide = { 'movement', 'attach', 'speed', 'startDir', 'turnAtEdges', 'flyMode', 'flyRange', 'bobAmp', 'pauses',
              'dropOnSight', 'detectRange', 'stompable', 'onTouch' },

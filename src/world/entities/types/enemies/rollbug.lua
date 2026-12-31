@@ -291,7 +291,7 @@ return {
                .. 'inofensiva; tocarla de lado la PATEA: rueda y rebota en las paredes, derriba enemigos, patea bombas y '
                .. 'rompe muros agrietados (y de lado te quita 1). Pisarla rodando (o al rato de rodar) la deja MAREADA: '
                .. 'pisada entonces muere; si no, se levanta y sigue andando. Un ground pound la mata.',
-    traits = { wantsLevel = true },
+    traits = { wantsLevel = true, isleSkin = true },
     defaults = { movement = 'walk', speed = 40, points = 20, onTouch = 'hurt', stompable = true },
     hide = { 'attach', 'dropOnSight', 'detectRange', 'flyMode', 'flyRange', 'bobAmp', 'stompable', 'onTouch' },
     props = {

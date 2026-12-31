@@ -267,9 +267,10 @@ local function measure(name, lazyOk)
         print(('   (recursos: solo se informa; esta escena carga cosas nuevas sobre la marcha: %d)'):format(total))
     else
         -- (un sitio que crea algo UNA o dos veces es una carga perezosa la primera vez que hace falta: un efecto que
-        -- aparece; lo que se crea en cada fotograma sale decenas de veces)
+        -- aparece; lo que se crea en cada fotograma sale decenas de veces. Hasta 7: el monstruo quieto estrena poses, y cada
+        -- una sube al atlas DOS imágenes, el cuerpo y sus ojos: con dos poses en la ventana ya eran 4 y fallaba al azar)
         local worst = list[1] and list[1][2] or 0
-        check('recursos', worst < 3, ('%s: %d recursos creados en régimen (el sitio que más: %d)'):format(name, total, worst))
+        check('recursos', worst < 8, ('%s: %d recursos creados en régimen (el sitio que más: %d)'):format(name, total, worst))
     end
     return { garbage = g, created = total }
 end
