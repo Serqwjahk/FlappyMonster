@@ -59,6 +59,8 @@ src/world/powerups/* : powerup_wheel flappy_flight online_flappy mechanics
 
 # ── cada sistema ──
 src/core/FramePacer.lua : frame_pacer
+src/ui/PerfLog.lua : frame_pacer
+src/ui/PerfNet.lua : frame_pacer, menu_flow
 src/core/Difficulty.lua : difficulty_rules mechanics boss_test
 src/core/Lang.lua : lang_names @pantallas
 src/core/Settings.lua : @pantallas tool_editors @historia

@@ -8,6 +8,8 @@ local Settings = require 'src/core/Settings'
 local Switch2  = require 'src/core/Switch2'
 local Prof     = require 'src/core/Prof'
 local FramePacer = require 'src/core/FramePacer'
+local PerfLog  = require 'src/ui/PerfLog'
+local PerfNet  = require 'src/ui/PerfNet'
 
 local PerfOverlay = {}
 
@@ -18,6 +20,7 @@ local lastT, worst, late = nil, 0, 0
 local LATE = 0.0195         -- (más que esto entre dos fotogramas: se saltó un refresco de 60 Hz)
 local upd, updMax, dr, drMax = 0, 0, 0, 0
 local lines = nil
+local sample = {}           -- (lo de este medio segundo, para el registro: src/ui/PerfLog.lua)
 local t0 = 0
 
 -- Las partes del desglose, en el orden en que se enseñan (abreviadas: la línea cabe en el recuadro)
@@ -38,15 +41,30 @@ function PerfOverlay.parts(label, list, p, total, frames)
     return table.concat(partBuf, ' ')
 end
 
-function PerfOverlay.toggle() Settings.setShowPerf(not Settings.showPerf) end
+-- ¿Se mide? (el panel en pantalla, o el monitor en red del menú de depuración, que mide sin pintar nada)
+local function measuring() return Settings.showPerf or Settings.perfMonitor end
+
+-- Lo que ve el PC (tools/perf_monitor.py)
+local netData = {}
+local function forNet()
+    local _, name, pa = PerfLog.playing()
+    local d, s = netData, sample
+    d.v, d.os, d.level, d.col = PerfLog.version(), love.system.getOS(), name, pa and math.floor((pa.x or 0) / TILE_PX) + 1 or nil
+    d.fps, d.worst, d.late, d.upd, d.updMax, d.dr, d.drMax = s.frames / s.t, s.worst, s.late, s.upd, s.updMax, s.dr, s.drMax
+    d.lua, d.tex, d.calls, d.clocks = collectgarbage('count') / 1024, sample.tex, sample.calls, s.clocks
+    d.updParts, d.drParts = lines[6], lines[7]
+    return d
+end
+
+function PerfOverlay.toggle() PerfLog.flush(); Settings.setShowPerf(not Settings.showPerf) end
 
 function PerfOverlay.beginStep()
-    Prof.on = Settings.showPerf == true          -- (el desglose por partes: src/core/Prof.lua)
-    if Settings.showPerf then t0 = love.timer.getTime() end
+    Prof.on = measuring() == true          -- (el desglose por partes: src/core/Prof.lua)
+    if measuring() then t0 = love.timer.getTime() end
 end
 
 function PerfOverlay.endUpdate()
-    if not Settings.showPerf then lastT = nil; return end
+    if not measuring() then lastT = nil; return end
     local ms = (love.timer.getTime() - t0) * 1000
     upd, updMax = upd + ms, math.max(updMax, ms)
     local gap = lastT and t0 - lastT or 0         -- (de principio a principio del fotograma)
@@ -60,7 +78,7 @@ end
 
 -- Después de dibujar el juego; lo suyo no cuenta
 function PerfOverlay.endDraw()
-    if not Settings.showPerf then return end
+    if not measuring() then return end
     local ms = (love.timer.getTime() - t0) * 1000
     dr, drMax = dr + ms, math.max(drMax, ms)
     local s = love.graphics.getStats()
@@ -77,9 +95,14 @@ function PerfOverlay.endDraw()
         lines[7] = PerfOverlay.parts('dib', DRAW_PARTS, p, dr / frames, frames)
         local cpu, gpu, ram, boost = Switch2.clocks()     -- (Switch 2: los relojes, para comparar con y sin boost)
         lines[8] = cpu and string.format('CPU %d GPU %d RAM %d MHz%s', cpu + 0.5, gpu + 0.5, ram + 0.5, boost and ' boost' or '') or nil
+        sample.t, sample.frames, sample.late, sample.worst = acc, frames, late, worst * 1000
+        sample.upd, sample.updMax, sample.dr, sample.drMax, sample.clocks = upd / frames, updMax, dr / frames, drMax, lines[8]
+        sample.tex, sample.calls = s.texturememory / 1048576, s.drawcalls
+        PerfLog.sample(sample)
+        if Settings.perfMonitor then PerfNet.step(forNet) end
         acc, frames, upd, updMax, dr, drMax, worst, late = 0, 0, 0, 0, 0, 0, 0, 0
     end
-    if lines then
+    if lines and Settings.showPerf then
         love.graphics.push('all')
         love.graphics.origin()
         love.graphics.setScissor()

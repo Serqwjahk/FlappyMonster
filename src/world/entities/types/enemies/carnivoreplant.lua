@@ -170,6 +170,7 @@ local function overlap(a, b) return a.x < b.x + b.w and a.x + a.w > b.x and a.y 
 function Plant:triggerBox() return self:frontBox(TRIGGER_HW, TRIGGER_H * TILE_PX) end
 function Plant:snapBox() return self:frontBox(SNAP_HW, SNAP_H * TILE_PX) end
 -- La ZONA DE PELIGRO (Entity:dangerAt): su caja de disparo y un poco más. Mientras vive
+Plant.dangerR = math.max(TRIGGER_HW, TRIGGER_H * TILE_PX) + DANGER_M        -- (Entity:dangerAt: más lejos, ni la mira)
 function Plant:dangerBox()
     if not self.alive or self.state == 'dead' or Entity.SPECIAL_DEATH[self.state] or self:isGhost() then return nil end
     local b = self:frontBox(TRIGGER_HW + DANGER_M, TRIGGER_H * TILE_PX + DANGER_M, self._dz)
@@ -228,7 +229,9 @@ end
 -- ¿Algo que se come? (Entity:canBeEaten: enemigos, el Escarabajo, una bomba lanzada... nunca los jefes)
 function Plant:foodIn(level, box)
     for _, e in ipairs(level.liveEntities or {}) do
-        if e ~= self and e.canBeEaten and e:canBeEaten() and overlap(box, e:getOuterBounds()) then return e end
+        -- (de lado, lejos — casi todas —: fuera sin preguntarle nada)
+        if e ~= self and not (e.plainBox and (e.x - e.outerW / 2 >= box.x + box.w or e.x + e.outerW / 2 <= box.x))
+           and e.canBeEaten and e:canBeEaten() and overlap(box, e:getOuterBounds()) then return e end
     end
     return nil
 end

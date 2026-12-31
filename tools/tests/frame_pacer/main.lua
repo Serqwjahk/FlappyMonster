@@ -12,6 +12,8 @@
 --   sueño        la consola se durmió 10 s: el dt llega entero (game.lua lo recorta) y se sigue a 60
 --   bucle        love.run de verdad (un sleep de milisegundos enteros, como el de LÖVE): eventos, update, dibujo, salir
 --   aparatos     en PC y Android no se instala; en consola sí
+--   monitor      el monitor en red (src/ui/PerfNet.lua): contesta solo a quien dice «hola», y apagado no hay puerto
+--   registro     el registro del medidor (src/ui/PerfLog.lua): una línea por nivel, sin contar la carga ni la pausa, y no crece sin fin
 --
 --   tools/tests/run.sh frame_pacer
 io.stdout:setvbuf('no')
@@ -168,8 +170,54 @@ function cases.aparatos()
     check('aparatos', line == 'Linux=false Windows=false OS X=false Android=false NX=true', line)
 end
 
+function cases.registro()
+    local PL = require 'src/ui/PerfLog'
+    love.filesystem.remove(PL.FILE)
+    local lv = { level = {}, player = { x = 640 }, levelPath = 'assets/levels/prueba.json' }
+    local pause = {}
+    gStateMachine = { stack = { lv }, _top = function(s) return s.stack[#s.stack] end }
+    TILE_PX = TILE_PX or 64
+    local function half(fps, worst) PL.sample({ t = 0.5, frames = fps / 2, late = fps < 60 and 3 or 0, worst = worst, upd = 4, updMax = 6, dr = 5, drMax = 7 }) end
+    half(10, 900); half(10, 900)                    -- (la carga: no cuenta)
+    for _ = 1, 8 do half(60, 17) end
+    gStateMachine.stack[2] = pause; half(20, 300); gStateMachine.stack[2] = nil
+    lv.player.x = 64 * 20 + 5; half(50, 41)
+    check('registro', not love.filesystem.getInfo(PL.FILE), 'nada escrito mientras se juega')
+    gStateMachine.stack[1] = pause; half(60, 17)
+    local s = love.filesystem.read(PL.FILE) or ''
+    check('registro', s:find('prueba: ', 1, true) and s:find('peor 50.0 (a los', 1, true) and s:find('columna 21', 1, true) and s:find('lentos 1 de 9', 1, true)
+        and s:find('tarde 3', 1, true) and s:find('fotograma 41.0', 1, true) and select(2, s:gsub('\n', '')) == 1, s:gsub('\n', ''))
+    love.filesystem.write(PL.FILE, ('x'):rep(99) .. ('\n' .. ('y'):rep(99)):rep(PL.MAX / 90))
+    gStateMachine.stack[1] = lv; for _ = 1, 5 do half(60, 17) end; PL.flush()
+    s = love.filesystem.read(PL.FILE)
+    check('registro', #s < PL.MAX and s:find('prueba: ', 1, true) and s:sub(1, 1) == 'y', ('recortado a %d KB'):format(#s / 1024))
+    love.filesystem.remove(PL.FILE)
+    gStateMachine = nil
+end
+
+function cases.monitor()
+    local PN, socket, json = require 'src/ui/PerfNet', require 'socket', require 'libs/json'
+    PN.PORT = 17991
+    local made = 0
+    local function data() made = made + 1; return { fps = 59.9, level = 'prueba' } end
+    local a, b = socket.udp(), socket.udp()
+    a:settimeout(0.3); b:settimeout(0.3)
+    a:setpeername('127.0.0.1', PN.PORT); b:setpeername('127.0.0.1', PN.PORT)
+    PN.step(data)
+    check('monitor', made == 0, 'nadie pregunta: ni se preparan los datos')
+    a:send('hola'); b:send('apaga'); love.timer.sleep(0.05)
+    PN.step(data)
+    local ra, rb = a:receive(), b:receive()
+    local ok, d = pcall(json.decode, ra or '')
+    check('monitor', ok and d.fps == 59.9 and d.level == 'prueba' and rb == nil, ('a «hola»: %s; a otra cosa: %s'):format(tostring(ra), tostring(rb)))
+    PN.stop()
+    local free = socket.udp()
+    check('monitor', free:setsockname('*', PN.PORT) == 1, 'apagado: el puerto queda libre')
+    free:close(); a:close(); b:close()
+end
+
 function love.load()
-    for _, n in ipairs({ 'suelto', 'vsync', 'vsync5994', 'baile', 'lento', 'casi', 'panel120', 'tiron', 'sueño', 'bucle', 'aparatos' }) do
+    for _, n in ipairs({ 'suelto', 'vsync', 'vsync5994', 'baile', 'lento', 'casi', 'panel120', 'tiron', 'sueño', 'bucle', 'aparatos', 'registro', 'monitor' }) do
         local ok, err = pcall(cases[n])
         if not ok then realClock(); check(n, false, 'ERROR: ' .. tostring(err)) end
     end

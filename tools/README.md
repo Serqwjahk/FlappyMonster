@@ -16,6 +16,7 @@ Run everything from the repo root. Documentation: `docs/README.md`. Python tools
 | `legal/` | `make_licenses.py` → `assets/legal/THIRD_PARTY_LICENSES.txt` (the full third-party license texts; `OFL-1.1.txt` = the font's) | `docs/story/credits.md` |
 | `bosstest/` | `analyze.py`: the report of a boss balance session (`love . --bosstest`) | `docs/testing/boss-balance-test.md` |
 | `story/` | `test_saves.py`: story save slots already advanced to a level (to test something late in the story) | `docs/story/cinematics.md` |
+| `perf_monitor.py [IP]` | watch from the PC how the game runs on a console of the same network (debug menu → MONITOR) | `docs/testing/performance.md` |
 | `deploy_server.sh` | update the game server after a push (`--status` = look only) | `docs/architecture/updates-and-release.md` |
 
 ## Two machines: Linux and Mac

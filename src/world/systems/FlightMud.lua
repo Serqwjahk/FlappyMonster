@@ -47,6 +47,14 @@ function Mud.surfaceY(level, x)
     local y = level.heightPx - Mud.SURFACE
     if not x then return y end
     local lift = 0
+    if not (level.viewer and level.rewind) then              -- (solo el servidor rebobina: Seen.now; aquí, directo)
+        local list = Seen.having(level, 'seaLift')
+        for i = 1, #list do
+            local l = list[i]:seaLift(x)
+            if l and l > lift then lift = l end
+        end
+        return y - lift
+    end
     for _, e in ipairs(Seen.having(level, 'seaLift')) do lift = math.max(lift, Seen.now(level, e, e.seaLift, x) or 0) end   -- (en línea, la que veía)
     return y - lift
 end

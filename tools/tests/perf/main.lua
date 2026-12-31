@@ -33,7 +33,7 @@
 --   MISSES=1                                        campos que NO existen y se preguntan a las entidades, por fotograma: cada uno
 --                                                   sube por toda la herencia (sin JIT, unas 250 instrucciones)
 --   SEED=n                                          el azar y el reloj del juego, siempre los mismos (para comparar)
---   DUMP=n                                          (con SEED) cada n fotogramas, la huella de la imagen: dos versiones del juego
+--   DUMP=n                                          (con SEED) cada n fotogramas, la huella de la imagen y la de las entidades: dos versiones del juego
 --                                                   que jueguen y dibujen LO MISMO dan las mismas huellas (<save>/dump_*.png)
 --   GPUT=1                                          ms de dibujar CONTANDO la gráfica (espera a que acabe cada fotograma):
 --                                                   para comparar niveles entre sí; el número es de este PC
@@ -627,6 +627,15 @@ local function quietDraw()
     gameDraw()
     math.random = r
 end
+-- (la huella de TODAS las entidades del nivel, también las que no se ven: sitio, velocidad y estado con todos sus decimales)
+local function stateHash(st)
+    local t = {}
+    for i, e in ipairs(st.enemies or {}) do
+        t[i] = ('%s %.17g %.17g %.17g %.17g %s %s %.17g'):format(tostring(e.typeName), e.x or 0, e.y or 0, e.vx or 0, e.vy or 0,
+            tostring(e.state), tostring(e.alive), tonumber(e.u) or 0)
+    end
+    return love.data.encode('string', 'hex', love.data.hash('md5', table.concat(t, '\n')))
+end
 local function dumpFrame()
     local st = top()
     quietDraw()
@@ -641,8 +650,8 @@ local function dumpFrame()
     love.graphics.pop()
     local img = dumpCanvas:newImageData()
     local id = tostring(st.level.id or st.level.name or '?') .. '_' .. simFrames
-    print(('HUELLA %s %s  jugador %.3f %.3f'):format(id, love.data.encode('string', 'hex', love.data.hash('md5', img:getString())),
-        st.player and st.player.x or 0, st.player and st.player.y or 0))
+    print(('HUELLA %s %s  jugador %.3f %.3f  entidades %s'):format(id, love.data.encode('string', 'hex', love.data.hash('md5', img:getString())),
+        st.player and st.player.x or 0, st.player and st.player.y or 0, stateHash(st)))
     img:encode('png', 'dump_' .. (os.getenv('TAG') or 'x') .. '_' .. id .. '.png')
 end
 

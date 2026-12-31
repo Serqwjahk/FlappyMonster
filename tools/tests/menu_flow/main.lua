@@ -435,7 +435,7 @@ local function run()
         -- Flappy, en la pestaña FLAPPY del Juego Libre — free_play `pestanas` —) con el jugador volando y la cámara automática; aletear sube
         local ids = {}
         for _, it in ipairs((function() gStateMachine:change('debug_menu'); wait(0.6); return top().list.items end)()) do ids[#ids + 1] = it.id end
-        local noTests = table.concat(ids, ',') == 'classic,adventure,free,sound,film'
+        local noTests = table.concat(ids, ',') == 'classic,adventure,free,sound,film,monitor'
         gStateMachine:change('adventure', { level = 'assets/levels/_flappy_vuelo.json', returnTo = 'debug_menu' })
         for _ = 1, 80 do if name(top()) == 'AdventureState' and not top().startCd then break end; wait(0.1) end
         wait(0.3)
@@ -1196,6 +1196,20 @@ local function run()
         end
         FlappyRun.close()
         for i = 1, FlappySave.SLOTS do FlappySave.delete(i) end
+        gStateMachine:change('main_menu', { select = 'classic' }); wait(0.6)
+    end
+    -- EL MONITOR EN RED del menú de depuración: el botón lo enciende y lo apaga, lo dice y se guarda
+    do
+        local S = require 'src/core/Settings'
+        S.setPerfMonitor(false)
+        gStateMachine:change('debug_menu', { select = 'monitor' }); wait(1.2)
+        local it, seen = top().list.items[top().list.selected], {}
+        for i = 1, 2 do
+            press('confirm', 0.2)
+            seen[i] = it.text .. (love.filesystem.read('options.cfg'):find('perfMonitor = true', 1, true) and '+' or '-')
+            if i == 1 then shot('debug_monitor') end
+        end
+        check('monitor', seen[1] == 'dbg.monitor_on+' and seen[2] == 'dbg.monitor_off-', table.concat(seen, ' · '))
         gStateMachine:change('main_menu', { select = 'classic' }); wait(0.6)
     end
     -- LAS OPCIONES como datos (src/ui/menu/SettingsRows.lua): cada una una vez, con sus textos en todos los idiomas
