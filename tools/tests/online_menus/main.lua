@@ -21,8 +21,6 @@ io.stdout:setvbuf('no')
 love.filesystem.setSymlinksEnabled(true)
 love.filesystem.load('game_main.lua')()
 local gameLoad, gameUpdate, gameDraw = love.load, love.update, love.draw
-local sock   = require 'libs/sock'
-local bitser = require 'libs/bitser'
 local P      = require 'src/network/Protocol'
 
 local DT = 1 / 60
@@ -73,9 +71,8 @@ local function shots(n) shot(n); resize(960, 720); wait(0.1); shot(n .. '_960');
 -- Un bot: un cliente de sockets con su nombre (`unlocked`: los niveles que dice tener abiertos; sin ella, todos)
 local function newBot(nm, unlocked)
     local b = { name = nm }
-    b.c = sock.newClient('localhost', SERVER_PORT, P.CHANNELS)
-    b.c:setSerialization(bitser.dumps, bitser.loads)
-    b.c:on('connect', function() b.c:send('hello', { v = P.VERSION, name = nm, unlocked = unlocked }) end)
+    b.c = dofile('tools/tests/lib/bot_client.lua').new(SERVER_PORT)
+    b.c:on('secure', function() b.c:send('hello', { v = P.VERSION, name = nm, unlocked = unlocked }) end)
     b.c:on('login_success', function(d) b.logged, b.id = true, d.id end)
     b.c:on('room_update', function(d) b.room = d; if d.state == 'WAITING' and b.inGame then b.ended = true end end)
     b.c:on('room_error', function(d) b.err = d end)
@@ -406,6 +403,12 @@ local function run()
     local lv = top().level
     check('dific_part', lv and lv.difficulty == 'hard', 'la partida usa la dificultad elegida: ' .. tostring(lv and lv.difficulty))
     shots('game')
+    -- el medidor de rendimiento, con la línea de la conexión cifrada (src/ui/PerfOverlay.lua)
+    do
+        local Settings = require 'src/core/Settings'
+        Settings.showPerf = true; wait(1.5); shot('perf'); Settings.showPerf = false
+        check('medidor', tostring(NC:secureLine()):match('^SEC %d+ ms · [%d.]+ ms/s$') ~= nil, tostring(NC:secureLine()))
+    end
     press('pause', 0.4)
     shots('pause')
     press('pause', 0.3)

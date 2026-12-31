@@ -232,6 +232,43 @@ end
 local Server = {}
 local Server_mt = {__index = Server}
 
+-- FlappyMonster: lo que llega de un cliente. Con `server.linkFactory` (server/srv/secure.lua) una conexión puede pedir
+-- cifrarse (`sec_hello`): desde que se abre, todo pasa por su `client.link` y lo que no se abra ni se lee.
+-- Los datos vienen de clientes no confiables: un paquete corrupto o un handler que falla no debe tumbar el servidor.
+local LOCAL_EVENTS = { connect = true, disconnect = true, secure = true, secure_failed = true }     -- (los dispara sock; por la red, no)
+function Server:_receive(eventClient, data, channel)
+    local size = #data
+    local link = eventClient and eventClient.link
+    if size > self.maxPacketSize then data = nil
+    elseif link and link.state ~= "hello" then
+        if link.state == "failed" then return end
+        data = link:unseal(data, channel)
+        if not data then
+            if link.state == "failed" and self.onLinkFailed then self.onLinkFailed(eventClient, link.err) end
+            return
+        end
+    end
+    local ok, eventName, msg = false, nil, nil
+    if data then ok, eventName, msg = pcall(self.__unpack, self, data) end
+    if ok and eventName == "sec_hello" and self.linkFactory and eventClient and not (link and link.state == "open") then
+        if self.allowHello and not self.allowHello(eventClient) then return end     -- (cada saludo cuesta cuentas: server/srv/lobby.lua)
+        link = link or self.linkFactory(eventClient)
+        eventClient.link = link
+        local reply, d = link:control(eventName, msg)
+        if reply then eventClient.connection:send(self:__pack(reply, d), 0, "reliable") end
+        if link.state == "open" then self:_activateTriggers("secure", link, eventClient)
+        elseif link.state == "failed" and self.onLinkFailed then self.onLinkFailed(eventClient, link.err) end
+    elseif ok and type(eventName) == "string" and #eventName <= 32 and not LOCAL_EVENTS[eventName] then
+        local okT, err = pcall(self._activateTriggers, self, eventName, msg, eventClient)
+        if not okT and self.onHandlerError then
+            self.onHandlerError(eventClient, eventName, err)
+        end
+        self:log(eventName, msg)
+    elseif self.onInvalidPacket then
+        self.onInvalidPacket(eventClient, size)
+    end
+end
+
 --- Check for network events and handle them.
 function Server:update()
     local event = self.host:service(self.messageTimeout)
@@ -246,25 +283,7 @@ function Server:update()
             self:log(event.type, tostring(event.peer) .. " connected")
 
         elseif event.type == "receive" then
-            local eventClient = self:getClient(event.peer)
-
-            -- Los paquetes vienen de clientes no confiables: limitar tamaño,
-            -- deserializar protegido y exigir un nombre de evento válido.
-            -- Un paquete malformado nunca debe tumbar el servidor.
-            local ok, eventName, data = false, nil, nil
-            if #event.data <= self.maxPacketSize then
-                ok, eventName, data = pcall(self.__unpack, self, event.data)
-            end
-            if ok and type(eventName) == "string" and #eventName <= 32
-               and eventName ~= "connect" and eventName ~= "disconnect" then
-                local okT, err = pcall(self._activateTriggers, self, eventName, data, eventClient)
-                if not okT and self.onHandlerError then
-                    self.onHandlerError(eventClient, eventName, err)
-                end
-                self:log(eventName, data)
-            elseif self.onInvalidPacket then
-                self.onInvalidPacket(eventClient, #event.data)
-            end
+            self:_receive(self:getClient(event.peer), event.data, event.channel)
 
         elseif event.type == "disconnect" then
             -- remove from the active peer list
@@ -325,6 +344,14 @@ function Server:__pack(event, data)
     return serializedMessage
 end
 
+-- (FlappyMonster: siempre por el cliente, que sella lo suyo si su conexión va cifrada)
+function Server:_sendTo(client, event, data)
+    self.packetsSent = self.packetsSent + 1
+    client:setSendChannel(self.sendChannel)
+    client:setSendMode(self.sendMode)
+    client:send(event, data)
+end
+
 --- Send a message to all clients, except one.
 -- Useful for when the client does something locally, but other clients
 -- need to be updated at the same time. This way avoids duplicating objects by
@@ -333,13 +360,8 @@ end
 -- @tparam string event The event to trigger with this message.
 -- @param data The data to send.
 function Server:sendToAllBut(client, event, data)
-    local serializedMessage = self:__pack(event, data)
-
-    for _, p in pairs(self.peers) do
-        if p ~= client.connection then
-            self.packetsSent = self.packetsSent + 1
-            p:send(serializedMessage, self.sendChannel, self.sendMode)
-        end
+    for _, c in pairs(self.clients) do
+        if c ~= client then self:_sendTo(c, event, data) end
     end
 
     self:resetSendSettings()
@@ -351,11 +373,7 @@ end
 --@usage
 --server:sendToAll("gameStarting", true)
 function Server:sendToAll(event, data)
-    local serializedMessage = self:__pack(event, data)
-
-    self.packetsSent = self.packetsSent + #self.peers
-
-    self.host:broadcast(serializedMessage, self.sendChannel, self.sendMode)
+    for _, c in pairs(self.clients) do self:_sendTo(c, event, data) end
 
     self:resetSendSettings()
 end
@@ -368,11 +386,8 @@ end
 --@usage
 --server:sendToPeer(peer, "initialGameInfo", {...})
 function Server:sendToPeer(peer, event, data)
-    local serializedMessage = self:__pack(event, data)
-
-    self.packetsSent = self.packetsSent + 1
-
-    peer:send(serializedMessage, self.sendChannel, self.sendMode)
+    local c = self:getClient(peer)
+    if c then self:_sendTo(c, event, data) end
 
     self:resetSendSettings()
 end
@@ -733,19 +748,61 @@ end
 local Client = {}
 local Client_mt = {__index = Client}
 
+-- FlappyMonster: `client.link` (src/network/secure/SecureLink.lua; nil = como siempre). Saluda al conectar, y desde que se
+-- abre todo lo que sale va sellado y lo que llega se abre antes de leerlo. Avisa con los eventos `secure` y `secure_failed`.
+function Client:_linkStep()
+    local link = self.link
+    link:poll()
+    local ev, d = link:take()
+    if ev then self.connection:send(self:__pack(ev, d), 0, "reliable") end
+    if link.state == "hello" or link.told then return end
+    if link.state == "failed" then
+        link.told = true
+        self:_activateTriggers("secure_failed", link.err)
+    elseif not link.greeted then
+        link.greeted = true
+        local early = link.early or {}
+        link.early = nil
+        self:_activateTriggers("secure", link)
+        for _, e in ipairs(early) do                       -- (lo que llegó mientras el hilo acababa)
+            if self.link == link then self:_receive(e[1], e[2]) end
+        end
+    end
+end
+
+function Client:_receive(data, channel)
+    local link = self.link
+    if link then
+        if link.state == "hello" then
+            if link.early then
+                if #link.early < link.QUEUE_MAX then link.early[#link.early + 1] = { data, channel } end
+                return
+            end
+            local ok, name, d = pcall(self.__unpack, self, data)
+            if ok then link:control(name, d) end           -- (sin cifrar solo se atiende el saludo)
+            return
+        end
+        data = link:unseal(data, channel)
+        if not data then return end
+    end
+    local eventName, msg = self:__unpack(data)
+
+    self:_activateTriggers(eventName, msg)
+    self:log(eventName, msg)
+end
+
 --- Check for network events and handle them.
 function Client:update()
+    if self.link then self:_linkStep() end
     local event = self.host:service(self.messageTimeout)
 
     while event do
         if event.type == "connect" then
+            if self.link then self.link:connected() end
             self:_activateTriggers("connect", event.data)
             self:log(event.type, "Connected to " .. tostring(self.connection))
         elseif event.type == "receive" then
-            local eventName, data = self:__unpack(event.data)
-
-            self:_activateTriggers(eventName, data)
-            self:log(eventName, data)
+            self:_receive(event.data, event.channel)
 
         elseif event.type == "disconnect" then
             self:_activateTriggers("disconnect", event.data)
@@ -840,8 +897,14 @@ end
 -- @tparam string event The event to trigger with this message.
 -- @param data The data to send.
 function Client:send(event, data)
+    -- (con `link`, solo cifrado: lo que se mande antes de abrirse no sale, y NUNCA en claro)
+    if self.link and self.link.state ~= "open" then
+        self:resetSendSettings()
+        return false
+    end
     local serializedMessage = self:__pack(event, data)
 
+    if self.link then serializedMessage = self.link:seal(serializedMessage, self.sendChannel) end
     self.connection:send(serializedMessage, self.sendChannel, self.sendMode)
 
     self.packetsSent = self.packetsSent + 1

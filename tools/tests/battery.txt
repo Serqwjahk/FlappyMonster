@@ -67,6 +67,7 @@ cablecar_rules
 door_rules
 puzzle_rules
 break_fx
+secure_net
 voices
 level_solve EXPECT=no MAXN=20000 -- assets/levels/prueba_aplastador.json
 level_solve RAM=1 CRUSHERS=no GOALCOL=63 -- assets/levels/prueba_aplastador.json
@@ -249,6 +250,7 @@ online_flappy FM_TEST_LIVES=99 FM_TEST_BOSSDMG=3 LEVEL=assets/levels/oceano_arma
 online_flappy FM_TEST_CONN=8 FM_TEST_LIVES=99 FM_TEST_BOSSDMG=3 LEVEL=assets/levels/oceano_armatoste.json BOTS=7 LAG=40 SECS=130 WANT=finish,results,boss
 online_flappy FM_TEST_LIVES=99 FM_TEST_BOSSDMG=4 LEVEL=assets/levels/valle_redcoptero.json BOTS=1 LAG=60 LOSS=2 SECS=130 LEAVE=4 WANT=finish,results,boss
 online_smoke LEVEL=assets/levels/isla_flotante.json MODE=koth SECS=16
+online_smoke LEVEL=assets/levels/jardin_gummies.json MODE=race SECS=10 FM_TEST_STRICT=1
 online_smoke LEVEL=assets/levels/jardin_gummies.json MODE=race SECS=14 LAG=120 LOSS=10
 online_smoke LEVEL=assets/levels/templo_del_eco.json MODE=hunt SECS=14 STALL=4.5
 online_smoke LEVEL=assets/levels/laberinto_submarino.json MODE=race SECS=12 WANTOXY=1
@@ -280,4 +282,5 @@ online_boss LEVEL=assets/levels/mashup_cangrejos.json NOSHOTS=1 SECS=115 MASHUP=
 
 solo: gloomy_rules
 solo: perf N=240 PROFILE=0
+solo: secure_net CASE=coste
 boss_intro LEVEL=assets/levels/pantano_chupacienagas.json SECS=40

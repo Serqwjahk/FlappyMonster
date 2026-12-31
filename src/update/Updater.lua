@@ -12,6 +12,9 @@
 --    sigue igual (se copia). Nada toca la versión en uso hasta el final.
 -- 4. Apunta la nueva como activa (update/state.lua, ver main.lua) y el juego
 --    se reinicia: main.lua la monta encima del juego instalado.
+-- La conexión va CIFRADA (src/network/secure/SecureLink.lua): así se sabe que el código que baja es del servidor de verdad
+-- y nadie lo ha cambiado por el camino. Si el servidor no sabe saludar se sigue sin cifrar (hasta SecureLink.STRICT) y se
+-- apunta en update/boot.log; con otra clave o un paquete alterado, nunca: no se baja ni se instala nada.
 -- Si algo falla (sin red, servidor antiguo, archivo corrupto) se sigue con la
 -- versión actual. Solo funciona con el juego empaquetado (ver main.lua).
 --
@@ -24,12 +27,13 @@ local sock     = require 'libs/sock'
 local bitser   = require 'libs/bitser'
 local Protocol = require 'src/network/Protocol'
 local Resolver = require 'src/network/Resolver'
+local SecureLink = require 'src/network/secure/SecureLink'
 
 local Updater = {}
 Updater.__index = Updater
 
 local SLOTS       = 'update/slots/'
-local CONNECT_MAX = 6        -- s para conectar y recibir el manifiesto
+local CONNECT_MAX = 6        -- s para conectar; y, ya conectado (y cifrado), para recibir el manifiesto
 local IN_FLIGHT   = 4        -- peticiones de trozos a la vez
 local REQ_TIMEOUT = 4        -- s sin respuesta → volver a pedir
 local REQ_PER_SEC = 90       -- (el servidor limita a 120 mensajes/s)
@@ -70,7 +74,7 @@ end
 
 function Updater.new(host, port)
     local self = setmetatable({
-        host = host, port = port, status = 'connecting', t = 0,
+        host = host, port = port, status = 'connecting', t = 0, limit = CONNECT_MAX,
         bytesDone = 0, bytesTotal = 0, filesDone = 0, filesTotal = 0,
     }, Updater)
     self.job = Resolver.start(host)
@@ -78,17 +82,43 @@ function Updater.new(host, port)
     return self
 end
 
-function Updater:_open(ip)
+-- (sin cifrar: queda apuntado donde se mira cuando algo va mal, también en una Switch)
+local function noteOpen(why)
+    local line = '[update] sin cifrar (' .. tostring(why) .. ')'
+    print(line)
+    if fs.getInfo('update', 'directory') or fs.createDirectory('update') then pcall(fs.append, 'update/boot.log', line .. '\n') end
+end
+
+function Updater:_open(ip, open)
+    local link = not open and SecureLink.client(self.host) or nil
+    if link and link.state == 'failed' then                      -- (ninguna clave que aceptar)
+        if not link:mayGoOpen() then return self:_fail(link.err) end
+        noteOpen(link.err)
+        link = nil
+    end
     local ok, err = pcall(function()
-        self.client = sock.newClient(ip, self.port, Protocol.CHANNELS)
-        self.client:setSerialization(bitser.dumps, bitser.loads)
-        self.client:on('connect', function() self.client:send('upd_manifest', {}) end)
-        self.client:on('upd_manifest', function(m) self:_onManifest(m) end)
-        self.client:on('upd_chunk', function(c) self:_onChunk(c) end)
-        self.client:on('disconnect', function()
-            if self.status ~= 'done' and self.status ~= 'uptodate' then self:_fail('desconectado') end
+        local me = sock.newClient(ip, self.port, Protocol.CHANNELS)
+        self.client, me.link = me, link
+        me:setSerialization(bitser.dumps, bitser.loads)
+        local function ask() self.limit = self.t + CONNECT_MAX; me:send('upd_manifest', {}) end
+        me:on('connect', function()
+            if link then self.limit = self.t + SecureLink.HANDSHAKE_MAX + 1 else ask() end      -- (saludando: lo cuenta el saludo)
         end)
-        self.client:connect()
+        me:on('secure', ask)
+        me:on('secure_failed', function(why)
+            if self.client ~= me then return end
+            if self.status ~= 'connecting' or not link:mayGoOpen() then return self:_fail(why) end
+            noteOpen(why)
+            self:_close()
+            self.limit = self.t + CONNECT_MAX
+            self:_open(ip, true)
+        end)
+        me:on('upd_manifest', function(m) self:_onManifest(m) end)
+        me:on('upd_chunk', function(c) self:_onChunk(c) end)
+        me:on('disconnect', function()
+            if self.client == me and self.status ~= 'done' and self.status ~= 'uptodate' then self:_fail('desconectado') end
+        end)
+        me:connect()
     end)
     if not ok then self:_fail(tostring(err)) end
 end
@@ -298,7 +328,7 @@ function Updater:update(dt)
     end
     if self.client then pcall(function() self.client:update() end) end
     local s = self.status
-    if s == 'connecting' and self.t > CONNECT_MAX then self:_fail('sin respuesta del servidor')
+    if s == 'connecting' and self.t > self.limit then self:_fail('sin respuesta del servidor')
     elseif s == 'hashing' then self:_hashStep()
     elseif s == 'downloading' then self:_downloadStep(dt)
     elseif s == 'installing' then self:_install() end

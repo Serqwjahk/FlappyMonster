@@ -5,6 +5,17 @@
 -- solo envían inputs numerados; su predicción local se reconcilia con el
 -- último input que el servidor confirma haber procesado.
 
+-- Directorio del juego (padre de server/): permite requerir src/ y leer assets.
+local parentDir = love.filesystem.getSourceBaseDirectory():gsub("\\", "/")
+package.path = parentDir .. "/?.lua;" .. package.path
+
+-- `love server --genkey | --pubkey`: la llave, y nada más (no arranca ningún servidor)
+local Secure = require 'srv.secure'
+do
+    local done, code = Secure.command(arg or {})
+    if done then os.exit(code) end
+end
+
 local sock   = require "libs.sock"
 local bitser = require "libs.bitser"
 
@@ -17,10 +28,6 @@ local HEADLESS = (love.graphics == nil)
 
 io.stdout:setvbuf("no")
 math.randomseed(os.time())
-
--- Directorio del juego (padre de server/): permite requerir src/ y leer assets.
-local parentDir = love.filesystem.getSourceBaseDirectory():gsub("\\", "/")
-package.path = parentDir .. "/?.lua;" .. package.path
 
 local Protocol = require 'src/network/Protocol'
 local NameFilter = require 'src/network/NameFilter'
@@ -48,7 +55,7 @@ local MSG_BURST       = 240   -- ráfaga máxima
 local FLOOD_LIMIT     = 300   -- mensajes descartados (ventana de 10 s) antes de expulsar
 local INVALID_LIMIT   = 10    -- paquetes malformados antes de expulsar
 local MAX_CONN_PER_IP = tonumber(os.getenv('FM_TEST_CONN')) or 4      -- (FM_TEST_CONN: solo los arneses — una sala llena desde un solo equipo —)
-local HELLO_TIMEOUT   = 6     -- s para identificarse tras conectar
+local HELLO_TIMEOUT   = 8     -- s para identificarse tras conectar
 local UPDATE_IDLE     = 20    -- s sin pedir nada un cliente que se actualiza (ver updates.lua)
 local JOIN_FAIL_MAX   = 5     -- contraseñas erróneas antes de bloqueo temporal
 local JOIN_FAIL_LOCK  = 30    -- s de bloqueo
@@ -136,6 +143,10 @@ local SPAWN_STAGGER   = 48   -- px de separación horizontal entre jugadores al 
 --  Estructuras de datos de red
 -- ─────────────────────────────────────────────────────────────────────────────
 
+-- La llave (server/srv/secure.lua), ANTES de abrir el puerto: sin la suya, el de verdad no arranca
+local secureKeys, keyError = Secure.keys({ root = parentDir, headless = HEADLESS, port = PORT })
+if not secureKeys then print('ERROR: ' .. keyError); os.exit(1) end
+
 local server = sock.newServer("*", PORT, MAX_PEERS, Protocol.CHANNELS)
 server:setSerialization(bitser.dumps, bitser.loads)
 
@@ -167,6 +178,13 @@ S.MAX_SEQ_AHEAD, S.MAX_FRAME_TICKS, S.PLAYER_COLORS, S._inp, S.DROWN_TOTAL, S.LE
 S.DEFAULT_LEVEL, S.PLAYER_LIVES, S.TEST_BOSSDMG, S.SPAWN_STAGGER, S.server = DEFAULT_LEVEL, PLAYER_LIVES, TEST_BOSSDMG, SPAWN_STAGGER, server
 S.players, S.rooms, S.serverLog = players, rooms, serverLog
 for _, part in ipairs({ 'util', 'catalog', 'sim', 'broadcast', 'lobby', 'records' }) do require('srv.' .. part)(S) end
+
+-- La CONEXIÓN CIFRADA (src/network/secure/SecureLink.lua): quien la pide (`sec_hello`) la tiene; los juegos viejos, en claro
+do
+    local SecureLink, backend = require 'src/network/secure/SecureLink', Secure.backend(S.log)
+    if not backend then print('ERROR: este equipo no hace bien las cuentas del cifrado (src/network/secure/Noise.lua: Noise.check)'); os.exit(1) end
+    server.linkFactory = function() return SecureLink.server(secureKeys, backend) end
+end
 
 -- ─────────────────────────────────────────────────────────────────────────────
 --  UI del servidor (consola visual)

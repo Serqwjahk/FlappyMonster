@@ -51,7 +51,7 @@ local function forNet()
     local d, s = netData, sample
     d.v, d.os, d.level, d.col = PerfLog.version(), love.system.getOS(), name, pa and math.floor((pa.x or 0) / TILE_PX) + 1 or nil
     d.fps, d.worst, d.late, d.upd, d.updMax, d.dr, d.drMax = s.frames / s.t, s.worst, s.late, s.upd, s.updMax, s.dr, s.drMax
-    d.lua, d.tex, d.calls, d.clocks = collectgarbage('count') / 1024, sample.tex, sample.calls, s.clocks
+    d.lua, d.tex, d.calls, d.clocks, d.secure = collectgarbage('count') / 1024, s.tex, s.calls, s.clocks, s.secure      -- (secure: en línea, el cifrado y lo que cuesta)
     d.updParts, d.drParts = lines[6], lines[7]
     return d
 end
@@ -94,10 +94,14 @@ function PerfOverlay.endDraw()
         lines[6] = PerfOverlay.parts('upd', UPD_PARTS, p, upd / frames, frames)
         lines[7] = PerfOverlay.parts('dib', DRAW_PARTS, p, dr / frames, frames)
         local cpu, gpu, ram, boost = Switch2.clocks()     -- (Switch 2: los relojes, para comparar con y sin boost)
-        lines[8] = cpu and string.format('CPU %d GPU %d RAM %d MHz%s', cpu + 0.5, gpu + 0.5, ram + 0.5, boost and ' boost' or '') or nil
+        local NC = package.loaded['src/network/NetworkClient']
+        local sec = NC and NC:secureLine()                -- (en línea: si va cifrado y lo que cuesta)
+        cpu = cpu and string.format('CPU %d GPU %d RAM %d MHz%s', cpu + 0.5, gpu + 0.5, ram + 0.5, boost and ' boost' or '') or nil
+        lines[8] = sec or cpu
+        lines[9] = sec and cpu or nil
         sample.t, sample.frames, sample.late, sample.worst = acc, frames, late, worst * 1000
-        sample.upd, sample.updMax, sample.dr, sample.drMax, sample.clocks = upd / frames, updMax, dr / frames, drMax, lines[8]
-        sample.tex, sample.calls = s.texturememory / 1048576, s.drawcalls
+        sample.upd, sample.updMax, sample.dr, sample.drMax, sample.clocks = upd / frames, updMax, dr / frames, drMax, cpu
+        sample.tex, sample.calls, sample.secure = s.texturememory / 1048576, s.drawcalls, sec
         PerfLog.sample(sample)
         if Settings.perfMonitor then PerfNet.step(forNet) end
         acc, frames, upd, updMax, dr, drMax, worst, late = 0, 0, 0, 0, 0, 0, 0, 0

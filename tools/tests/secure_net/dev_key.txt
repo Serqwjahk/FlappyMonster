@@ -1,0 +1,2 @@
+680046eb36ad7829bc69fdcd99a5c93fa906509f0c22d1e0be584a8ab42ef42f
+(la clave secreta de las PRUEBAS: no protege nada; la del servidor de verdad no está en git)

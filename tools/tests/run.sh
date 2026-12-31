@@ -130,6 +130,7 @@ run_one() {
         kill_port
         for _ in $(seq 1 20); do port_up || break; sleep 0.25; done
         port_up && { kill_port -9; sleep 0.5; }
+        export FM_SRVLOG=$SRVLOG
         export FM_SERVER=localhost      # (los arneses online nunca hablan con el servidor real)
         # (FM_TEST_*: también para el servidor; solo este arnés)
         local srv_env=()

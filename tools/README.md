@@ -18,6 +18,7 @@ Run everything from the repo root. Documentation: `docs/README.md`. Python tools
 | `story/` | `test_saves.py`: story save slots already advanced to a level (to test something late in the story) | `docs/story/cinematics.md` |
 | `perf_monitor.py [IP]` | watch from the PC how the game runs on a console of the same network (debug menu → MONITOR) | `docs/testing/performance.md` |
 | `deploy_server.sh` | update the game server after a push (`--status` = look only) | `docs/architecture/updates-and-release.md` |
+| `server_key.sh` | make the server's key, the spare one and the encrypted copy (once; asks before touching the server) | `docs/architecture/secure-connection.md` |
 
 ## Two machines: Linux and Mac
 

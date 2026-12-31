@@ -4,7 +4,7 @@ Mira en el PC cómo va el juego en una consola de la misma red (src/ui/PerfNet.l
 resumen por nivel al acabar (Ctrl+C). Sin IP, pregunta a toda la red local. En la consola: menú de depuración → MONITOR: SÍ."""
 import argparse, collections, csv, json, socket, sys, time
 
-CAMPOS = ["hora", "v", "os", "level", "col", "fps", "worst", "late", "upd", "updMax", "dr", "drMax", "lua", "tex", "calls", "clocks", "updParts", "drParts"]
+CAMPOS = ["hora", "v", "os", "level", "col", "fps", "worst", "late", "upd", "updMax", "dr", "drMax", "lua", "tex", "calls", "clocks", "secure", "updParts", "drParts"]
 
 
 def veredicto(d):
@@ -38,7 +38,7 @@ def main():
             if not visto: visto = True; print(f"conectado a {quien[0]}: v{d.get('v')} {d.get('os')}")
             d["hora"] = time.strftime("%H:%M:%S")
             print(f"{d['hora']} {d.get('level') or '(menú)':24} col {d.get('col') or 0:4}  {d['fps']:5.1f} FPS  peor {d['worst']:5.1f} ms  tarde {d['late']:2}  "
-                  f"update {d['upd']:4.1f}  dibujo {d['dr']:4.1f}  {d.get('clocks') or ''}{veredicto(d)}", flush=True)
+                  f"update {d['upd']:4.1f}  dibujo {d['dr']:4.1f}  {d.get('clocks') or ''}  {d.get('secure') or ''}{veredicto(d)}", flush=True)
             if w: w.writerow(d); f.flush()
             if d.get("level"): niveles.setdefault(d["level"], []).append(d)
     except KeyboardInterrupt: pass
