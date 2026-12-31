@@ -7,8 +7,8 @@ local function hex(s) return (s:gsub('%x%x', function(h) return string.char(tonu
 
 local SK = {
     REAL_HOST = 'djvemo.net.pe',
-    MAIN  = nil,
-    SPARE = nil,
+    MAIN  = hex('92ed28ca0c8e80f34f36655fd4a3cfe3dac3179eac3d3f82e591da80c5fccb1d'),
+    SPARE = hex('8a46ab6d1bbbded79d2991aeec36c71a5c78836c99a27a8b4e3ee330497d5d5b'),
     DEV   = hex('f56ff71b60cb28242cdae7afdef123ec429983ac9c32e6d3bed8b74af43ba976'),
 }
 
