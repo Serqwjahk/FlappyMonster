@@ -141,7 +141,7 @@ local function others()
     up = Updater.new('127.0.0.1', PORT0)
     local s3, secs3 = follow(up, 12, sv)
     local log = fs.read('update/boot.log') or ''
-    check('sin_saludo', s3 == 'done' and secs3 < 6 and log:find('sin cifrar') ~= nil, ('%s en %.1f s; update/boot.log: "%s"'):format(s3, secs3, log:match('[^\n]*sin cifrar[^\n]*') or '-'))
+    check('sin_saludo', s3 == 'done' and secs3 < 8 and log:find('sin cifrar') ~= nil, ('%s en %.1f s; update/boot.log: "%s"'):format(s3, secs3, log:match('[^\n]*sin cifrar[^\n]*') or '-'))
     sv:destroy()
     -- sin servidor
     wipe('update')

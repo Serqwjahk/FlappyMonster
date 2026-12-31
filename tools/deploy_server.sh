@@ -18,6 +18,7 @@
 #   FM_SERVER_DIR  carpeta del repo en el servidor (~/FlappyMonsterOnLain)
 #   FM_SERVICE     el servicio de systemd          (flappy-server)
 #   FM_BRANCH      rama                            (master)
+#   FM_ALLOW_LUA=1 deja arrancar un servidor sin libsodium (el cifrado en Lua: lento, y su llave menos protegida)
 set -euo pipefail
 
 HOST="${FM_SSH_HOST:-dj-vera-server}"
@@ -33,9 +34,9 @@ MODE="${1:-deploy}"
 # (lo que se ejecuta ALLÍ; las variables de arriba viajan como argumentos, sin comillas raras)
 remote() {
     # (ssh junta los argumentos en UNA línea: van entrecomillados con %q, o "love server --headless" llegaba partido)
-    ssh -o ConnectTimeout=15 "$HOST" "bash -s -- $(printf '%q ' "$MODE" "$DIR" "$SERVICE" "$LOG" "$BRANCH" "$PORT")" <<'REMOTE'
+    ssh -o ConnectTimeout=15 "$HOST" "bash -s -- $(printf '%q ' "$MODE" "$DIR" "$SERVICE" "$LOG" "$BRANCH" "$PORT" "${FM_ALLOW_LUA:-0}")" <<'REMOTE'
 set -euo pipefail
-MODE="$1"; DIR="$2"; SERVICE="$3"; LOG="$4"; BRANCH="$5"; PORT="$6"
+MODE="$1"; DIR="$2"; SERVICE="$3"; LOG="$4"; BRANCH="$5"; PORT="$6"; ALLOW_LUA="$7"
 cd "$HOME/$DIR" 2>/dev/null || cd "$DIR"
 
 status() {
@@ -66,7 +67,13 @@ if git cat-file -e "origin/$BRANCH:server/srv/secure.lua" 2>/dev/null; then
     said=$(timeout 30 love "$T/server" --pubkey 2>&1 || true)
     which=$(printf '%s\n' "$said" | sed -n 's/^del juego //p')
     case "$which" in
-        MAIN|SPARE) echo "-- llave: $which · cifrado $(printf '%s\n' "$said" | sed -n 's/^cifrado //p')" ;;
+        MAIN|SPARE)
+            how=$(printf '%s\n' "$said" | sed -n 's/^cifrado //p')
+            echo "-- llave: $which · cifrado $how"
+            if [ "$how" != nativo ] && [ "$ALLOW_LUA" != 1 ]; then
+                echo "!! el servidor no tiene libsodium (o no funciona): instálalo allí con  sudo apt install libsodium23"
+                echo "   (o, a sabiendas: FM_ALLOW_LUA=1 tools/deploy_server.sh). No se toca nada"; exit 1
+            fi ;;
         ninguna) echo "!! la llave del servidor no es ninguna de las que acepta el juego (ServerKeys.lua): no se toca nada"; exit 1 ;;
         *) echo "!! el servidor no tiene su llave: hazla con tools/server_key.sh. No se toca nada"; printf '%s\n' "$said" | tail -3; exit 1 ;;
     esac

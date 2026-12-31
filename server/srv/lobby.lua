@@ -151,6 +151,12 @@ server:on("secure", function(_, client)
     local p = players[client]
     if p then p.connectedAt = love.timer.getTime() end
 end)
+-- (saludos por dirección: de sobra para una casa entera; quien se pase no recibe respuesta. Volver a conectar no lo pone a cero)
+local helloOk = require('srv.secure').limiter(2, tonumber(os.getenv('FM_TEST_CONN')) and 100 or 20)
+server.allowHello = function(client)
+    local p = players[client]
+    return p ~= nil and not p.kicked and helloOk(p.ip, love.timer.getTime())
+end
 server.onLinkFailed = function(client, err)
     if err == 'tampered' then S.log("ERROR de cifrado: paquete alterado de " .. S.peerIP(client)) end
     dropClient(client, "conexión cifrada: " .. tostring(err))

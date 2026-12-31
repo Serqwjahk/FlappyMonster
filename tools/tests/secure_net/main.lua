@@ -10,8 +10,11 @@
 --   claves_reales  el servidor de verdad nunca se acepta con la clave de pruebas; en git no hay ninguna clave secreta más
 --   red         con sock y sockets de verdad: 200 mensajes de 1 B a 60 KB, un cliente sin cifrar en el mismo servidor, un impostor
 --               (con libsodium, además, nativo contra Lua)
---   abierto     el cliente del juego contra un servidor que no sabe saludar (sigue sin cifrar a los 3 s; con STRICT, no), un
+--   abierto     el cliente del juego contra un servidor que no sabe saludar (sigue sin cifrar a los 5 s; con STRICT, no), un
 --               impostor (nunca) y un paquete tocado a media partida (se corta)
+--   autoprueba  un aparato o un libsodium que hace mal las cuentas se distingue de un impostor
+--   presupuesto cuántos saludos se atienden por dirección
+--   mala_red    un intermediario UDP que pierde el 10 %, retrasa, desordena y corta 4,5 s: ninguna alarma falsa
 --   llave       la llave del servidor: se hace con permisos 600 y sin pisar otra, el de verdad no arranca sin ella ni con otra,
 --               y la secreta no sale en lo que escriben los programas
 --   guiones     tools/server_key.sh y tools/deploy_server.sh con un `ssh` de mentira: las llaves en su sitio, la copia cifrada, y el
@@ -325,6 +328,156 @@ case('red', function()
     end
 end)
 
+-- Un aparato (o un libsodium) que hace mal las cuentas: no es un impostor
+case('autoprueba', function()
+    local Noise = require 'src/network/secure/Noise'
+    package.path = 'server/?.lua;' .. package.path
+    local Secure = require 'srv.secure'
+    devKey()
+    check('autoprueba', Noise.check() == true, 'las cuentas de aquí dan lo publicado')
+    local function broken(field, fn) local B = {}; for k, v in pairs(Noise.LUA) do B[k] = v end; B[field] = fn(B[field]); return B end
+    for _, f in ipairs({ 'dh', 'base', 'seal' }) do
+        check('autoprueba', Noise.check(broken(f, function(real) return function(...) local r = real(...); return r and flip(r, #r) end end)) == false, 'con `' .. f .. '` mal: lo ve')
+    end
+    check('autoprueba', Noise.check(broken('open', function() return function() return nil end end)) == false, 'con `open` mal: lo ve')
+    check('autoprueba', Noise.check(broken('dh', function() return function() error('no existe') end end)) == false, 'con una que da error: lo ve, sin error')
+    -- el cliente, sin hilos para poder estropear sus cuentas
+    local real = Noise.LUA.dh
+    SecureLink.INLINE = true
+    Noise.LUA.dh = function(...) local r = real(...); return r and flip(r, 1) end
+    local c, sv = SecureLink.client('localhost', { DEV.public }), nil
+    Noise.LUA.dh = real
+    sv = SecureLink.server({ DEV })
+    c:connected(); sv:connected()
+    Noise.LUA.dh = function(...) local r = real(...); return r and flip(r, 1) end
+    c:poll()
+    local ev, d = c:take()
+    Noise.LUA.dh = real
+    local rep, m = sv:control(ev, d)
+    Noise.LUA.dh = function(...) local r = real(...); return r and flip(r, 1) end
+    c:control(rep, m); c:poll()
+    local err, may = c.err, c:mayGoOpen()
+    Noise.LUA.dh = real; SecureLink.INLINE = nil
+    check('autoprueba', c.state == 'failed' and err == 'broken' and may == true, ('un aparato que las hace mal: %s, puede seguir sin cifrar (versión A)=%s'):format(tostring(err), tostring(may)))
+    -- el servidor: si las de libsodium no cuadran, las de Lua
+    local said = {}
+    local native = Secure.native
+    Secure.native = function() return broken('seal', function(s) return function(...) return flip(s(...), 1) end end) end
+    local B = Secure.backend(function(t) said[#said + 1] = t end)
+    Secure.native = native
+    check('autoprueba', B == Noise.LUA and table.concat(said, ' '):find('libsodium', 1, true) ~= nil, 'el servidor con un libsodium que falla: usa Lua y lo dice')
+end)
+
+-- Cuántos saludos se atienden por dirección (cada uno cuesta cuentas al servidor)
+case('presupuesto', function()
+    package.path = 'server/?.lua;' .. package.path
+    local ok = require('srv.secure').limiter(2, 20)
+    local n = 0
+    for _ = 1, 100 do if ok('1.1.1.1', 10) then n = n + 1 end end
+    local other = ok('2.2.2.2', 10)
+    local later = 0
+    for _ = 1, 100 do if ok('1.1.1.1', 13) then later = later + 1 end end
+    check('presupuesto', n == 20 and other and later == 6, ('de golpe %d de 100; otra dirección, sí=%s; a los 3 s, %d más'):format(n, tostring(other), later))
+    for i = 1, 5000 do ok('x' .. i, 14) end
+    ok('fin', 100)
+    check('presupuesto', select(2, ok('fin', 100)) <= 2, 'no guarda para siempre a los que ya no vienen')
+    -- por la red: el que se pasa no recibe respuesta, y el servidor no hace cuentas
+    local sock, bitser, P = require 'libs/sock', require 'libs/bitser', require 'src/network/Protocol'
+    devKey()
+    local port, made = 26500 + love.math.random(0, 400), 0
+    local server = sock.newServer('127.0.0.1', port, 8, P.CHANNELS)
+    server:setSerialization(bitser.dumps, bitser.loads)
+    server.linkFactory = function() made = made + 1; return SecureLink.server({ DEV }) end
+    server.allowHello = function() return false end
+    local c = sock.newClient('127.0.0.1', port, P.CHANNELS)
+    c:setSerialization(bitser.dumps, bitser.loads)
+    c.link = SecureLink.client('localhost', { DEV.public }); c:connect()
+    local t0 = love.timer.getTime()
+    while love.timer.getTime() - t0 < 0.7 do server:update(); c:update(); love.timer.sleep(0.002) end
+    check('presupuesto', made == 0 and c.link.state == 'hello', 'por la red: ni se contesta ni se hacen cuentas')
+    c:disconnectNow(); server:update(); server:destroy()
+end)
+
+-- Una RED MALA de verdad, por debajo del cifrado: un intermediario que pierde, retrasa y desordena paquetes UDP, y un corte de 4.5 s
+case('mala_red', function()
+    local socket, sock, bitser, P = require 'socket', require 'libs/sock', require 'libs/bitser', require 'src/network/Protocol'
+    devKey()
+    local now, rng = love.timer.getTime, love.math.newRandomGenerator(tonumber(os.getenv('SEED')) or 7)
+    local base = 27000 + (tonumber(os.getenv('FM_TEST_SLOT')) or 0) * 2 + love.math.random(0, 50) * 200
+    local SP, PP = base, base + 1
+    local server = sock.newServer('127.0.0.1', SP, 32, P.CHANNELS)
+    server:setSerialization(bitser.dumps, bitser.loads)
+    server.maxPacketSize = 100000
+    server.linkFactory = function() return SecureLink.server({ DEV }) end
+    local broken, seen, holes = {}, 0, 0
+    server.onLinkFailed = function(_, err) broken[#broken + 1] = 'servidor: ' .. tostring(err) end
+    server:on('r', function(d, cl) cl:send('r', d) end)
+    server:on('u', function(d, cl)
+        if d.n > seen + 1 then holes = holes + 1 end
+        seen = math.max(seen, d.n)
+        cl:setSendChannel(1); cl:setSendMode('unreliable'); cl:send('u', d)
+    end)
+    local front, backs, q, lost, cut = socket.udp(), {}, {}, 0, false
+    front:setsockname('127.0.0.1', PP); front:settimeout(0)
+    local function push(fn)
+        if cut or rng:random() < 0.10 then lost = lost + 1; return end
+        q[#q + 1] = { at = now() + 0.06 * (0.7 + 0.6 * rng:random()), fn = fn }
+    end
+    local function step()
+        server:update()
+        while true do
+            local d, ip, port = front:receivefrom()
+            if not d then break end
+            local b = backs[port]
+            if not b then b = { s = socket.udp() }; b.s:setsockname('127.0.0.1', 0); b.s:settimeout(0); backs[port] = b end
+            push(function() b.s:sendto(d, '127.0.0.1', SP) end)
+        end
+        for port, b in pairs(backs) do
+            while true do local d = b.s:receive(); if not d then break end; push(function() front:sendto(d, '127.0.0.1', port) end) end
+        end
+        local i, t = 1, now()
+        while i <= #q do if q[i].at <= t then table.remove(q, i).fn() else i = i + 1 end end
+    end
+    local open, fell, slow = 0, 0, 0
+    local function client()
+        local c = sock.newClient('127.0.0.1', PP, P.CHANNELS)
+        c:setSerialization(bitser.dumps, bitser.loads)
+        c.link = SecureLink.client('localhost', { DEV.public })
+        c:on('secure', function(l) open, slow = open + 1, math.max(slow, l.ms) end)
+        c:on('secure_failed', function(err) if err == 'timeout' then fell = fell + 1 else broken[#broken + 1] = 'cliente: ' .. tostring(err) end end)
+        c:connect()
+        c:setTimeout(1000, 40000, 60000)
+        return c
+    end
+    -- (con más paciencia que el juego: con esta red ENet corta a veces por su cuenta a los 10 s, igual con cifrado que sin él, y
+    -- aquí se mira que la CUENTA de los paquetes aguanta)
+    server:on('connect', function(_, cl) cl.connection:timeout(1000, 40000, 60000) end)
+    local many = {}
+    for i = 1, 16 do many[i] = client() end
+    local t0 = now()
+    while now() - t0 < 10 and open + fell < #many do step(); for _, c in ipairs(many) do c:update() end; love.timer.sleep(0.001) end
+    check('mala_red', open >= #many - 2 and #broken == 0, ('16 saludos con el 10 %% perdido y ~120 ms: %d abiertos (el más lento, %.1f s), %d no llegaron a tiempo'):format(open, slow / 1000, fell))
+    for i = 2, #many do many[i]:disconnectNow() end
+    local a = many[1]
+    if a.link.state ~= 'open' then a = many[2] and client(); local t = now(); while now() - t < 6 and a.link.state == 'hello' do step(); a:update(); love.timer.sleep(0.001) end end
+    local sentR, gotR, sentU, gotU, order, lastR, lastU = 0, 0, 0, 0, true, 0, 0
+    a:on('r', function(d) gotR = gotR + 1; order = order and d.n == gotR end)
+    a:on('u', function() gotU = gotU + 1 end)
+    t0 = now()
+    while now() - t0 < 40 do
+        local t = now() - t0
+        cut = t > 3 and t < 7.5
+        if t < 11 and t - lastU > 1 / 30 then lastU, sentU = t, sentU + 1; a:setSendChannel(1); a:setSendMode('unreliable'); a:send('u', { n = sentU, pad = data(sentU % 9 == 0 and 1500 or 40) }) end
+        if t < 11 and t - lastR > 0.25 then lastR, sentR = t, sentR + 1; a:send('r', { n = sentR, pad = data(sentR % 9 == 0 and 3000 or 30) }) end
+        if t > 11 and gotR == sentR then break end
+        step(); a:update(); love.timer.sleep(0.001)
+    end
+    check('mala_red', holes > 2 and lost > 100 and gotU > 0 and gotU < sentU, ('se perdieron de verdad: %d paquetes tirados, %d huecos en la cuenta del estado, %d de %d de vuelta'):format(lost, holes, gotU, sentU))
+    check('mala_red', #broken == 0 and a.link.state == 'open' and gotR == sentR and order,
+        ('con un corte de 4,5 s: sigue abierta, los %d fiables llegan todos y en orden (%d), ninguna alarma falsa%s'):format(sentR, gotR, broken[1] and ': ' .. broken[1] or ''))
+    a:disconnectNow(); server:update(); server:destroy()
+end)
+
 -- El cliente de verdad (NetworkClient) contra servidores que no son lo que espera
 case('abierto', function()
     local sock, bitser, P = require 'libs/sock', require 'libs/bitser', require 'src/network/Protocol'
@@ -362,7 +515,7 @@ case('abierto', function()
     local r = try('bueno', false, D, 8)
     check('abierto', r.secure and r.hello == 1 and r.plain == 0 and tostring(r.line):match('^SEC %d+ ms · [%d.]+ ms/s$'), ('un servidor de los nuestros: cifrada, "%s"'):format(tostring(r.line)))
     r = try('viejo', false, D, 9)
-    check('abierto', not r.secure and not r.lost and r.plain == 1 and r.t and r.t > 2.8 and r.t < 4.5 and r.why == 'timeout' and r.line == 'SEC no',
+    check('abierto', not r.secure and not r.lost and r.plain == 1 and r.t and r.t > 4.8 and r.t < 6.5 and r.why == 'timeout' and r.line == 'SEC no',
         ('un servidor que no sabe saludar: a los %.1f s sigue sin cifrar (%s)'):format(r.t or -1, tostring(r.why)))
     r = try('viejo', true, D, 9)
     check('abierto', r.lost == Lang('err.insecure') and r.hello == 0 and r.t > 5.5 and r.t < 7.5, ('...y con STRICT no: a los %.1f s, "%s"'):format(r.t or -1, tostring(r.lost)))
@@ -395,6 +548,9 @@ case('llave', function()
     check('llave', secret and public == show(X.base(hex(secret))) and sh('ls -l ' .. path):match('^%-rw%-%-%-%-%-%-%-') ~= nil, 'se hace, con permisos 600, y devuelve la pública')
     local again, why = Secure.genkey(path)
     check('llave', again == nil and why ~= nil and read(path) == file, 'no pisa una que ya está: ' .. tostring(why))
+    os.execute(': > ' .. dir .. '/vacia.key')
+    check('llave', Secure.genkey(dir .. '/vacia.key') ~= nil and #(read(dir .. '/vacia.key') or '') > 64, 'una vacía (se cortó a medias) sí se hace')
+    check('llave', Secure.genkey('/dev/null/no/puede.key') == nil, 'donde no se puede: nil, sin error')
     -- quién usa cuál (`env`: las variables de entorno)
     local function load(env, headless, port) return Secure.keys({ root = '.', headless = headless, port = port, env = function(n) return env[n] end }) end
     local main, spare = SK.MAIN, SK.SPARE
@@ -433,11 +589,12 @@ case('llave', function()
     check('llave', out4:find('rc=1') and not out4:find('rc=124'), '...y con una que el juego no conoce, también')
     local all = out1 .. out2 .. out3 .. out4
     check('llave', sec3 and not all:lower():find(sec3, 1, true) and not all:find(hex(sec3), 1, true), 'la secreta no sale por ningún sitio')
-    for _, p in ipairs({ '/uno/dos.key', '/tres.key', '/mala.key', '/uno', '' }) do os.remove(dir .. p) end
+    for _, p in ipairs({ '/uno/dos.key', '/tres.key', '/mala.key', '/vacia.key', '/uno', '' }) do os.remove(dir .. p) end
 end)
 
 -- Los guiones de la llave y del despliegue, sin salir de aquí: `ssh`, `systemctl`, `ss` y `sleep` son de mentira (en PATH)
 case('guiones', function()
+    package.path = 'server/?.lua;' .. package.path
     local d = os.tmpname(); os.remove(d)
     local function sh(cmd) local f = io.popen(cmd .. ' 2>&1'); local s = f:read('*a'); f:close(); return s end
     local function read(p) local f = io.open(p, 'r'); local s = f and f:read('*a'); if f then f:close() end; return s end
@@ -466,6 +623,7 @@ case('guiones', function()
     local enc = d .. '/mac/.config/flappy-server/main.key.enc'
     local back = sh(('openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass file:%s/clave -in %s'):format(d, enc))
     check('guiones', back == main and #main > 64 and not (read(enc) or ''):find(m or 'x', 1, true), 'la copia de la del servidor, cifrada, y se recupera')
+    check('guiones', out:find('comprobada', 1, true) ~= nil, '...y comprobada: abrirla da la misma llave')
     local perms = sh('ls -l ' .. enc .. ' ' .. d .. '/mac/.config/flappy-server/spare.key ' .. d .. '/srv/.config/flappy-server/noise.key')
     check('guiones', select(2, perms:gsub('%-rw%-%-%-%-%-%-%-', '')) == 3, 'las tres, con permisos 600')
     local out2 = sh(cmd)
@@ -477,9 +635,16 @@ case('guiones', function()
     local root = sh('pwd'):gsub('%s+$', '')
     os.execute(('cp -R %s/server/main.lua %s/server/conf.lua %s/server/srv %s/repo/server/ && cp -R %s/src/network/secure %s/repo/src/network/ && cp %s/repo/ServerKeys.lua %s/repo/src/network/secure/ServerKeys.lua'):format(root, root, root, d, root, d, d, d))
     os.execute(('(cd %s/repo && git checkout -q -b master 2>/dev/null; git add server src && git -c user.name=x -c user.email=x@x commit -qm x && git clone -q . ../srv/FlappyMonsterOnLain) >/dev/null 2>&1'):format(d))
-    local function deploy() os.remove(d .. '/systemctl.log'); local o = sh(env .. 'tools/deploy_server.sh; echo rc=$?'); return o, (read(d .. '/systemctl.log') or ''):find('stop') ~= nil end
+    local allow = 'FM_ALLOW_LUA=1 '                              -- (aquí no hay libsodium)
+    local function deploy() os.remove(d .. '/systemctl.log'); local o = sh(env .. allow .. 'tools/deploy_server.sh; echo rc=$?'); return o, (read(d .. '/systemctl.log') or ''):find('stop') ~= nil end
     local o1, stop1 = deploy()
     check('guiones', stop1 and o1:find('llave: MAIN', 1, true), 'deploy_server.sh con la llave puesta: sigue' .. (stop1 and '' or ': ' .. o1:sub(-300)))
+    if not require('srv.secure').native() then
+        allow = ''
+        local o0, stop0 = deploy()
+        check('guiones', not stop0 and o0:find('rc=1') and o0:find('libsodium', 1, true), '...sin libsodium en el servidor: no para el servicio, y dice qué instalar')
+        allow = 'FM_ALLOW_LUA=1 '
+    end
     os.rename(d .. '/srv/.config/flappy-server/noise.key', d .. '/srv/guardada')
     local o2, stop2 = deploy()
     check('guiones', not stop2 and o2:find('rc=1') and o2:find('server_key.sh', 1, true), '...sin llave: no para el servicio, y lo dice')

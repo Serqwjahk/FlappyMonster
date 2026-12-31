@@ -251,6 +251,7 @@ function Server:_receive(eventClient, data, channel)
     local ok, eventName, msg = false, nil, nil
     if data then ok, eventName, msg = pcall(self.__unpack, self, data) end
     if ok and eventName == "sec_hello" and self.linkFactory and eventClient and not (link and link.state == "open") then
+        if self.allowHello and not self.allowHello(eventClient) then return end     -- (cada saludo cuesta cuentas: server/srv/lobby.lua)
         link = link or self.linkFactory(eventClient)
         eventClient.link = link
         local reply, d = link:control(eventName, msg)

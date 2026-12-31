@@ -55,7 +55,7 @@ once at load (`local MAX_BUDGET = S.MAX_BUDGET`), and mutable state and function
   main thread (froze the Switch on reconnect). Failed/closed clients destroy
   their ENet host (deferred to the next `NC:update`). Peer timeout 10 s.
 - **Encrypted** (0.6.88, [secure-connection](secure-connection.md)): `client.link` (`src/network/secure/SecureLink.lua`) greets
-  as soon as ENet connects and `hello` goes out on the event `secure`. No answer to the greeting in 3 s → a new connection in
+  as soon as ENet connects and `hello` goes out on the event `secure`. No answer to the greeting in 5 s → a new connection in
   the open (`NC.insecureWhy` says why) while `SecureLink.STRICT` is false; a server with another key or a tampered packet
   never falls back: `connection_lost` with `err.server_key` / `err.insecure`. `NC:isSecure()`; the performance meter shows
   `SEC <greeting> ms · <cost> ms/s`, or `SEC no`. The server logs `· cifrada` or `· sin cifrar` with each name.

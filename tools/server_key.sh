@@ -3,7 +3,7 @@
 #   MAIN    en el servidor, ~/.config/flappy-server/noise.key: con ella demuestra que es el nuestro
 #   SPARE   en este Mac, ~/.config/flappy-server/spare.key: la de repuesto, por si la otra se pierde o se la llevan
 #   y una copia de MAIN en este Mac, ~/.config/flappy-server/main.key.enc, CIFRADA con una contraseña que eliges ahora
-#   (openssl la pide dos veces; sin ella la copia no sirve: apúntala fuera del Mac).
+#   (openssl la pide dos veces, y otra para comprobar la copia; sin ella la copia no sirve: apúntala fuera del Mac).
 # Las dos públicas quedan escritas en src/network/secure/ServerKeys.lua. Las secretas no se enseñan nunca, ni pisan otra que ya
 # esté: se puede lanzar otra vez, y solo hace lo que falte. No para ni arranca el servidor del juego.
 #
@@ -29,7 +29,7 @@ case "$answer" in s|S|si|SI|sí|y|Y) ;; *) echo "Nada hecho."; exit 0 ;; esac
 public_of() { sed -n 's/^publica \([0-9a-f]\{64\}\)$/\1/p'; }
 
 # 1. la de repuesto, aquí
-[ -f "$SPARE" ] || love server --genkey "$SPARE" >/dev/null
+[ -s "$SPARE" ] || love server --genkey "$SPARE" >/dev/null
 spare=$(love server --pubkey "$SPARE" | public_of)
 [ -n "$spare" ] || { echo "!! no se pudo leer la de repuesto ($SPARE)"; exit 1; }
 
@@ -40,7 +40,7 @@ main=$(COPYFILE_DISABLE=1 tar cf - server/main.lua server/conf.lua server/srv sr
     T=$(mktemp -d "$HOME/fm_key.XXXXXX"); trap "rm -rf \"$T\"" EXIT
     tar xf - -C "$T"
     K="$HOME/.config/flappy-server/noise.key"
-    [ -f "$K" ] || love "$T/server" --genkey "$K" >/dev/null
+    [ -s "$K" ] || love "$T/server" --genkey "$K" >/dev/null
     love "$T/server" --pubkey "$K"' | public_of)
 [ -n "$main" ] || { echo "!! no se pudo hacer o leer la llave en $HOST"; exit 1; }
 [ "$main" != "$spare" ] || { echo "!! las dos llaves son la misma"; exit 1; }
@@ -50,11 +50,20 @@ if [ ! -f "$COPY" ]; then
     echo "Una contraseña para la copia de la llave (la pide dos veces; apúntala fuera de este Mac):"
     pass=(); [ -n "${FM_KEY_PASSFILE:-}" ] && pass=(-pass "file:$FM_KEY_PASSFILE")
     umask 077
-    if ! ssh -n -o ConnectTimeout=15 "$HOST" 'cat "$HOME/.config/flappy-server/noise.key"' \
-        | openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt ${pass[@]+"${pass[@]}"} -out "$COPY.tmp"; then
+    # (primero se trae y luego se cifra: las dos cosas pueden preguntar algo por el teclado. Solo en la memoria de este guion)
+    key=$(ssh -n -o ConnectTimeout=15 "$HOST" 'cat "$HOME/.config/flappy-server/noise.key"')
+    [ -n "$key" ] || { echo "!! no se pudo traer la llave para copiarla: vuelve a lanzarlo"; exit 1; }
+    if ! printf '%s\n' "$key" | openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt ${pass[@]+"${pass[@]}"} -out "$COPY.tmp"; then
         rm -f "$COPY.tmp"; echo "!! no se pudo guardar la copia: vuelve a lanzarlo"; exit 1
     fi
+    echo "Otra vez la contraseña, para comprobar que la copia se abre:"
+    back=$(openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 ${pass[@]+"${pass[@]}"} -in "$COPY.tmp") || back=""
+    if [ "$back" != "$key" ]; then
+        rm -f "$COPY.tmp"; echo "!! la copia no se abre con esa contraseña: no se guarda. Vuelve a lanzarlo"; exit 1
+    fi
+    unset key back
     mv "$COPY.tmp" "$COPY"
+    echo "copia comprobada"
 fi
 
 # 4. las públicas, en el juego (sin pisar otras)

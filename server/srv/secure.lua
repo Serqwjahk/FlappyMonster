@@ -3,6 +3,7 @@
 --   Secure.native() → backend de libsodium, o nil          Secure.backend(log) → el que haya, y lo dice en el registro
 --   Secure.keys{ root, headless, port } → las claves con las que arranca, o nil y por qué
 --   Secure.genkey(archivo) → la pública de una llave nueva      Secure.command(args) → `--genkey` / `--pubkey`
+--   Secure.limiter(porSegundo, deGolpe) → ok(quién, ahora)
 -- backend = { seal, open, base, dh, random }: como los de Lua (src/network/secure/Noise.lua)
 local Secure = {}
 
@@ -103,11 +104,15 @@ end
 -- Hace una llave nueva en `path` y devuelve la pública; nunca pisa un archivo que ya esté
 function Secure.genkey(path)
     local f = io.open(path, 'r')
-    if f then f:close(); return nil, 'ya hay un archivo en ' .. path .. ': no se toca' end
+    if f then
+        local some = f:read(1); f:close()
+        if some then return nil, 'ya hay un archivo en ' .. path .. ': no se toca' end
+        os.remove(path)                                          -- (vacío: otra vez se cortó a medias)
+    end
     local dir = path:match('^(.*)/[^/]*$')
     -- (creado vacío y ya con sus permisos ANTES de escribir nada; `noclobber`: si aparece otro mientras, tampoco se pisa)
-    os.execute('umask 077; ' .. (dir and dir ~= '' and 'mkdir -p ' .. quote(dir) .. ' && ' or '') .. 'set -C && : > ' .. quote(path))
-    f = io.open(path, 'r+')
+    local made = os.execute('umask 077; ' .. (dir and dir ~= '' and 'mkdir -p ' .. quote(dir) .. ' && ' or '') .. 'set -C && : > ' .. quote(path))
+    f = (made == 0 or made == true) and io.open(path, 'r+')
     if not f then return nil, 'no se pudo crear ' .. path end
     local bytes, from = require('src/network/secure/Random').bytes(32)
     if from == 'mixed' then f:close(); os.remove(path); return nil, 'este sistema no da números al azar de fiar: no se hace' end
@@ -133,21 +138,40 @@ function Secure.command(args)
             local which = SK.MAIN and public == tohex(SK.MAIN) and 'MAIN' or SK.SPARE and public == tohex(SK.SPARE) and 'SPARE' or 'ninguna'
             print('publica ' .. public)
             print('del juego ' .. which)
-            print('cifrado ' .. (Secure.native() and 'nativo' or 'Lua'))
+            print('cifrado ' .. (Secure.native() and require('src/network/secure/Noise').check(Secure.native()) and 'nativo' or 'Lua'))
             return true, 0
         end
     end
     return false
 end
 
+-- (antes de usarlo se comprueba con valores conocidos: un libsodium que fallara dejaría fuera a todos. nil: ni el Lua cuadra)
 function Secure.backend(log)
-    local B = Secure.native()
-    if not B then
-        B = require('src/network/secure/Noise').LUA
-        B.name = 'Lua'
-    end
-    if log then log('Cifrado: ' .. B.name .. (B.name == 'Lua' and ' (sin libsodium: más lento)' or ' (libsodium)')) end
+    local LUA = require('src/network/secure/Noise').LUA
+    local check = require('src/network/secure/Noise').check
+    local B, note = Secure.native(), ' (libsodium)'
+    if B and not check(B) then B, note = nil, ' (libsodium está, pero NO da los valores publicados: no se usa)'
+    elseif not B then note = ' (sin libsodium: más lento)' end
+    if not B then B = check(LUA) and LUA or nil; if B then B.name = 'Lua' end end
+    if log and B then log('Cifrado: ' .. B.name .. note) end
     return B
+end
+
+-- Tantas veces por segundo y dirección (con `burst` de golpe). ok(quién, ahora) → ¿se atiende?, a cuántos recuerda
+function Secure.limiter(rate, burst)
+    local who, count, swept = {}, 0, 0
+    return function(ip, now)
+        if now - swept > burst / rate then                       -- (los que ya tienen el cupo entero otra vez: fuera)
+            swept = now
+            for k, w in pairs(who) do if now - w.t > burst / rate then who[k] = nil; count = count - 1 end end
+        end
+        local w = who[ip]
+        if not w then w = { n = burst, t = now }; who[ip] = w; count = count + 1 end
+        w.n, w.t = math.min(burst, w.n + (now - w.t) * rate), now
+        if w.n < 1 then return false, count end
+        w.n = w.n - 1
+        return true, count
+    end
 end
 
 return Secure

@@ -55,7 +55,7 @@ local MSG_BURST       = 240   -- ráfaga máxima
 local FLOOD_LIMIT     = 300   -- mensajes descartados (ventana de 10 s) antes de expulsar
 local INVALID_LIMIT   = 10    -- paquetes malformados antes de expulsar
 local MAX_CONN_PER_IP = tonumber(os.getenv('FM_TEST_CONN')) or 4      -- (FM_TEST_CONN: solo los arneses — una sala llena desde un solo equipo —)
-local HELLO_TIMEOUT   = 6     -- s para identificarse tras conectar
+local HELLO_TIMEOUT   = 8     -- s para identificarse tras conectar
 local UPDATE_IDLE     = 20    -- s sin pedir nada un cliente que se actualiza (ver updates.lua)
 local JOIN_FAIL_MAX   = 5     -- contraseñas erróneas antes de bloqueo temporal
 local JOIN_FAIL_LOCK  = 30    -- s de bloqueo
@@ -182,6 +182,7 @@ for _, part in ipairs({ 'util', 'catalog', 'sim', 'broadcast', 'lobby', 'records
 -- La CONEXIÓN CIFRADA (src/network/secure/SecureLink.lua): quien la pide (`sec_hello`) la tiene; los juegos viejos, en claro
 do
     local SecureLink, backend = require 'src/network/secure/SecureLink', Secure.backend(S.log)
+    if not backend then print('ERROR: este equipo no hace bien las cuentas del cifrado (src/network/secure/Noise.lua: Noise.check)'); os.exit(1) end
     server.linkFactory = function() return SecureLink.server(secureKeys, backend) end
 end
 

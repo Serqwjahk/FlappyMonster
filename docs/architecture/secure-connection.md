@@ -15,6 +15,12 @@ code through an update. What it does not hide: that somebody is playing, when, a
 - **Then every packet**: 4 bytes with its number `k` (lowest first) + the sealed bytes: 20 bytes more. Each channel and direction has
   its own count; the nonce is `2k + channel`. Reliable channel: `k` must be the next one, or the connection is cut
   (`tampered`). State channel: `k` only has to grow; one that is late, repeated or does not open is ignored.
+- **A device that gets the sums wrong is not an impostor**: when a greeting ends in `server_key` or `tampered`, the client first checks its own
+  sums against published values (`Noise.check`). If they are wrong the error is `broken`, which in release A may go on in the open:
+  otherwise that device could not even download its own fix. The server checks its backend when it starts: a `libsodium` that
+  fails is not used, and the log says so.
+- **Greetings per address**: 20 at once and 2 per second (`Secure.limiter`, `server.allowHello`); the rest get no answer, because each one costs
+  the server sums. Connecting again does not reset it.
 - The greeting's sums run in a thread (`HandshakeThread.lua`), so the menu does not freeze; without threads, on the spot.
 
 ## Files
@@ -41,10 +47,11 @@ With a `link` that is not open, `Client:send` sends nothing: it never falls back
 | `DEV` | in git, `tools/tests/secure_net/dev_key.txt`: worth nothing | in the game, only with `FM_SERVER`, never for the real host |
 
 - **To make them** (once): the user runs `tools/server_key.sh`. It asks before touching the server, never overwrites a key, asks for
-  a password for the copy, and writes the public halves in `ServerKeys.lua`. No private half is ever printed.
+  a password for the copy (and checks that the copy opens), and writes the public halves in `ServerKeys.lua`. No private half is ever printed.
 - The real server (`--headless`, port 22122, no `FM_PORT` nor `FM_SERVER`) **does not start** without its key or with one the game
   does not accept; it never makes one by itself. At home: with a window, or `FM_PORT=22122 love server --headless`, it uses `DEV`.
-- `tools/deploy_server.sh` checks the key with the code about to be installed BEFORE stopping anything. `--status` says
+- `tools/deploy_server.sh` checks, with the code about to be installed and BEFORE stopping anything, the key and that `libsodium` is there and
+  works (`FM_ALLOW_LUA=1` skips only the second). `--status` says
   `cifrado: nativo (libsodium) | Lua | sin llave`.
 - **The server's disk is lost**: get MAIN back from the copy: `openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in main.key.enc`, into the
   server's file, with permissions 600.
@@ -54,7 +61,7 @@ With a `link` that is not open, `Client:send` sends nothing: it never falls back
 
 ## The two releases
 
-`SecureLink.STRICT` decides. **A** (`false`, 0.6.88): a server that does not answer the greeting in 3 s → the client goes on in the open and
+`SecureLink.STRICT` decides. **A** (`false`, 0.6.88): a server that does not answer the greeting in 5 s → the client goes on in the open and
 says why; the server still attends old games. **B** (`true`): encrypted or nothing; in the open the server only answers
 `upd_manifest`, `upd_get` and `hello` (to say `srv.version`), which is how old games get to B. In both, a server with another
 key or a tampered packet never falls back. During A, somebody in the middle can still force the open connection by blocking the
@@ -75,7 +82,20 @@ its scripts; `FM_SODIUM=<path>` also runs native against Lua), `online_smoke FM_
 rules), `online_update` (impostor, cut half way, in the open). Every `online_*` harness plays encrypted
 (`tools/tests/lib/bot_client.lua`), and a tampered packet in the server's log makes it fail.
 
+Not tested by the battery: the native backend, where `libsodium` is not installed (the Mac); by hand with `FM_SODIUM`.
+
+## Known and left for later
+
+- A reliable message over 4 KB (`maxPacketSize`) cuts an encrypted connection as `tampered`; today the largest, `hello`, is about 2 KB.
+- Closing while greeting leaves its thread waiting up to 30 s. Packets of the state channel that do not open are not counted against the sender.
+- A server with a window, or with `FM_PORT=22122`, on the real machine would use `DEV` and nobody could enter.
+- An update refused because of an impostor only says so in the console, not in `update/boot.log`.
+- Idea for release A: remember that this install once connected encrypted, and from then on never fall back.
+
 ## Decisions
+
+- 5 s for the greeting in release A (3 s in the plan): with 10 % of the packets lost and 120 ms, 4 of 76 greetings took longer than 3 s and
+  would have gone on in the open without need (the review, 2026-12-31).
 
 - Noise NK and not TLS: LÖVE 11 has no TLS and the game's connection is UDP (ENet). Our own code only joins published pieces, each
   checked against its published vectors.
@@ -83,4 +103,4 @@ rules), `online_update` (impostor, cut half way, in the open). Every `online_*` 
 - The state channel tolerates losses: on a bad network a lost snapshot is normal, not an attack.
 - `sendToAll` seals once per client: each connection has its own keys.
 - The Lua X25519 does not run in strictly constant time: it is only used with keys that live for one greeting on the client. The server's
-  long-lived key uses `libsodium` when installed: **install it on the server** (`libsodium23` in Debian/Ubuntu).
+  long-lived key needs `libsodium` (`libsodium23` in Debian/Ubuntu): `deploy_server.sh` insists.

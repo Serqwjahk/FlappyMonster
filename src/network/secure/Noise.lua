@@ -5,6 +5,7 @@
 --   Noise.initiator(públicaServidor, backend?, e?, prólogo?) → hs
 --   Noise.responder(secreta, pública, backend?, e?, prólogo?) → hs       (`e` fija y prólogo, solo para los vectores)
 --   hs:write(carga) → mensaje · hs:read(mensaje) → carga, o nil (alterado, otra clave… el saludo se ha acabado)
+--   Noise.check(backend?) → ¿da los valores publicados?
 --   hs:split() → { send, recv, hash }     tras los dos mensajes; el `send` de un lado es el `recv` del otro
 -- backend = { seal, open, base, dh, random }: los de Lua si no se dice (el servidor pone los nativos: server/srv/secure.lua).
 require 'love.data'
@@ -27,6 +28,27 @@ local function hkdf(ck, ikm)
     local t = hmac(ck, ikm)
     local a = hmac(t, '\1')
     return a, hmac(t, a .. '\2')
+end
+
+-- ¿Hace BIEN las cuentas este aparato (o este libsodium)? Con valores conocidos: X25519 y su clave pública (RFC 7748 § 5.2 y § 6.1),
+-- y 300 bytes sellados, cuyo SHA-256 dieron igual libsodium y el Lua. Un par de X25519: no se llama sin necesidad.
+local function unhex(h) return (h:gsub('%x%x', function(x) return string.char(tonumber(x, 16)) end)) end
+function Noise.check(B)
+    B = B or Noise.LUA
+    local ok, good = pcall(function()
+        local key, text, n = {}, ('Flappy Monster '):rep(20), 5 * 2 ^ 32 + 7
+        for i = 0, 31 do key[i + 1] = string.char(0x80 + i) end
+        key = table.concat(key)
+        local sealed = B.seal(key, n, 'FM', text)
+        return sha(sealed) == unhex('aff60f8ca5534057e8c9b007655af2817d2477a243b61712867c886bb4e4e857')
+            and B.open(key, n, 'FM', sealed) == text
+            and B.dh(unhex('a546e36bf0527c9d3b16154b82465edd62144c0ac1fc5a18506a2244ba449ac4'),
+                     unhex('e6db6867583030db3594c1a424b15f7c726624ec26b3353b10a903a6d0ab1c4c'))
+                == unhex('c3da55379de9c6908e94ea4df28d084f32eccf03491c71f754b4075577a28552')
+            and B.base(unhex('77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a'))
+                == unhex('8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a')
+    end)
+    return ok and good == true
 end
 
 local HS = {}; HS.__index = HS

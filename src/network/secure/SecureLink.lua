@@ -3,7 +3,7 @@
 -- libs/sock.lua (`client.link`), y las partidas y las actualizaciones no cambian ni un mensaje.
 --   SecureLink.client(host, claves?)       el juego: empieza ya las cuentas en un hilo; `claves` = ServerKeys.forHost(host)
 --   SecureLink.server(claves, backend?)    el servidor: claves = { { secret, public }, … }
---   link.state   'hello' | 'open' | 'failed'      link.err  'server_key' | 'tampered' | 'timeout' | 'thread' | 'no_key'
+--   link.state   'hello' | 'open' | 'failed'      link.err  'server_key' | 'tampered' | 'timeout' | 'thread' | 'no_key' | 'broken'
 --   link.ms      lo que tardó el saludo desde que se conectó
 --   link:seal(bytes, canal) → paquete       link:unseal(paquete, canal) → bytes | nil
 -- SALUDO: mensajes de siempre, por el canal fiable: `sec_hello { v, m, key }` → `sec_ok { m }`, o `sec_no {}` (no tengo esa
@@ -17,7 +17,7 @@ local Noise = require 'src/network/secure/Noise'
 -- cliente sigue SIN cifrar, y el servidor atiende a los juegos viejos. Una clave que no es la suya no se acepta nunca.
 -- (FM_TEST_STRICT: las pruebas; solo puede volverlo más estricto)
 local SecureLink = { VERSION = 1, STRICT = false or os.getenv('FM_TEST_STRICT') ~= nil,
-                     HELLO_MAX = 3, HANDSHAKE_MAX = 6,        -- (s para saludarse: si se puede seguir sin cifrar, y con STRICT)
+                     HELLO_MAX = 5, HANDSHAKE_MAX = 6,        -- (s para saludarse: si se puede seguir sin cifrar, y con STRICT)
                      TRIES = 4, QUEUE_MAX = 256 }
 local Link = { QUEUE_MAX = SecureLink.QUEUE_MAX }; Link.__index = Link
 
@@ -28,6 +28,9 @@ local function new(B) return setmetatable({ state = 'hello', B = B or Noise.LUA,
 
 function Link:fail(err)
     if self.state == 'failed' then return end
+    -- (¿otro servidor, un paquete tocado… o este aparato, que hace mal las cuentas? Solo se mira cuando ya ha fallado. Sin esto
+    -- un aparato así diría siempre «no es nuestro servidor» y no podría ni bajar su propio arreglo)
+    if self.isClient and (err == 'server_key' or err == 'tampered') and not Noise.check(self.B) then err = 'broken' end
     self.state, self.err = 'failed', err
     self.send, self.recv, self.early = nil, nil, nil
     self:close()
@@ -140,7 +143,7 @@ end
 
 -- ¿Se puede seguir sin cifrar tras este fallo? (versión A: solo si el servidor no sabe saludar o no hay con qué)
 function Link:mayGoOpen()
-    return not SecureLink.STRICT and (self.err == 'timeout' or self.err == 'thread' or self.err == 'no_key')
+    return not SecureLink.STRICT and (self.err == 'timeout' or self.err == 'thread' or self.err == 'no_key' or self.err == 'broken')
 end
 
 -- Suelta el hilo (al cerrar la conexión)
