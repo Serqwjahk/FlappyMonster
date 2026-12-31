@@ -51,6 +51,12 @@ function GC.loadAssets()
 end
 local function quad(s, i) return s.images and s.images[i] or s.image, s.quads[i] end
 
+-- (el público, al cargar el nivel y no al empezar la pelea: src/world/level/LevelWarm.lua)
+function GC:warm()
+    for sp = 1, #SPECIES do for f = 1, 2 do crabImg(sp, f) end end
+    for i = 1, #MIX do for f = 1, 2 do mixImg(i, f) end end
+end
+
 local BEAT_COLS = { { 1, 0.31, 0.64 }, { 0.25, 0.85, 1 }, { 1, 0.82, 0.25 }, { 0.36, 0.94, 0.48 } }
 -- (los colores de las NOTAS normales —note-Sheet.png—: sin amarillo, que es el de la dorada; el usuario, 0.5.52)
 local NOTE_COLS = { { 1, 0.31, 0.64 }, { 0.25, 0.85, 1 }, { 0.71, 0.42, 1 }, { 0.36, 0.94, 0.48 } }

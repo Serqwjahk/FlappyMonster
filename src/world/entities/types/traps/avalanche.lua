@@ -237,6 +237,11 @@ local function strip(name, w)
     if not strips[path] then strips[path] = require('src/fx/SpriteStrip').load(path, w) end
     return strips[path]
 end
+-- (al cargar el nivel: src/world/level/LevelWarm.lua)
+function Aval:warm()
+    strip('stream-Sheet.png', 16); strip('side-Sheet.png', 4); strip('head-Sheet.png', 16)
+    strip('splash-Sheet.png', 16); strip('flake-Sheet.png', 4)
+end
 -- Azar fijo por número (las partículas dibujadas: igual en todos los clientes, sin math.random)
 local function hash(a, b)
     local v = math.sin(a * 12.9898 + b * 78.233) * 43758.5453

@@ -47,6 +47,7 @@ function GZ:netAtRest() return true end      -- nunca se envía (es un dato del 
 function GZ:netRest() end
 
 -- En el editor: el área la dibuja el nivel (como en la partida); aquí solo el icono en su esquina
+function GZ:warm() require('src/ui/GravityOverlay').warm() end       -- (el velo de la pantalla: LevelWarm)
 function GZ:render(camX, camY)
     if not EDITOR_VIEW then return end
     Gravity.drawIcon(self.props.kind, math.floor(self.x - camX - TILE_PX / 2) + 8, math.floor(self.y - camY - TILE_PX / 2) + 8, TILE_PX - 16)

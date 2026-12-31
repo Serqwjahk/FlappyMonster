@@ -358,6 +358,9 @@ its centre; a type whose body is not at the centre of its box overrides it (the 
   clients and gives the particles that tile's material (`chunk_break` = `block_break` for things that aren't level
   blocks); `opts.look` = an entity's own art. To break something: `Entity:breakFx`
   ([breaking and dying](../art/fx-and-particles.md#breaking-and-dying-0665)).
+- `Cls:warm()` (optional, 0.6.91): loads the art the type only shows halfway through a level (a falling avalanche, an
+  audience). Called once per type while the level loads (`src/world/level/LevelWarm.lua`), which also draws every entity
+  once, unseen: `render` must not change the entity. Why: `docs/testing/performance.md` § Hitches.
 - Base hooks added by the 0.5.11 review: `Entity:stepAlways(dt, level)` (optional) runs at the very start of
   `Entity:update`, in ANY state (the data enemies' shots fly on while the shooter is stunned, launched, frozen or
   dead — they used to hang mid-air and still hurt). `Entity.onKill(e)` (set by `AdventureState`, nil elsewhere) is

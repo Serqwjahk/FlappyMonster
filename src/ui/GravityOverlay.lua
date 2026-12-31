@@ -25,6 +25,9 @@ local function img(name)
     return imgs[name] or nil
 end
 
+-- (al cargar un nivel con zonas de gravedad: src/world/level/LevelWarm.lua)
+function GravityOverlay.warm() img('overlay-edge.png'); img('overlay-chevron.png') end
+
 -- kind = 'low' | 'high'; amount = 0..1 (0 = nada); t = reloj en s (los chevrones se mueven con él)
 function GravityOverlay.draw(kind, amount, t)
     if not kind or not amount or amount <= 0 then return end

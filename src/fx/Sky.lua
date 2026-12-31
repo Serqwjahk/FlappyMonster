@@ -125,6 +125,28 @@ Sky.timeById = {}
 for _, t in ipairs(Sky.TIMES) do Sky.timeById[t.id] = t end
 Sky.DEFAULT = 'meadow'
 
+-- ¿Tiene la imagen algún píxel INCANDESCENTE (rojo-anaranjado vivo)? Casi ninguna, y mirarlo píxel a píxel desde Lua eran unos
+-- 40 ms por capa en la Switch 1 (sin JIT). Se busca en los bytes con string.find (en C): r >= 0.6, b <= 0.3 y algo de alfa;
+-- lo que salga desalineado o no cumpla lo del verde se salta y se sigue
+local function isGlow(r, g, b, a) return a > 0 and r >= 0.6 and g <= r * 0.72 and b <= 0.3 end
+local HOT = '[\153-\255].[%z\1-\76][\1-\255]'
+local function hasGlow(data)
+    if data:getFormat() ~= 'rgba8' then return true end        -- (otro formato: a la manera larga)
+    local s, i = data:getString(), 1
+    while true do
+        i = s:find(HOT, i)
+        if not i then return false end
+        if (i - 1) % 4 == 0 then
+            local r, g, b, a = s:byte(i, i + 3)
+            if isGlow(r / 255, g / 255, b / 255, a / 255) then return true end
+        end
+        i = i + 1
+    end
+end
+
+-- (las que no son capas del paisaje: su brillo no se dibuja nunca)
+local PLAIN = { gradients = true, stars = true, moon = true, sun = true, clouds = true, blend = true }
+
 local cache = {}
 local function img(name)
     if cache[name] == nil then
@@ -142,11 +164,11 @@ local function img(name)
                             bottom = at(im:getHeight() - 1), top = at(0) }
             -- Lo INCANDESCENTE de la capa (cráteres, coladas, vetas de magma: píxeles rojo-anaranjados vivos):
             -- se vuelve a dibujar encima de la luz ambiente (Sky.renderGlow), así de noche sigue brillando
-            if okd then
+            if okd and not PLAIN[name] and hasGlow(data) then
                 local glow, any = love.image.newImageData(data:getWidth(), data:getHeight()), false
                 glow:mapPixel(function(x, y)
                     local r, g, b, a = data:getPixel(x, y)
-                    if a > 0 and r >= 0.6 and g <= r * 0.72 and b <= 0.3 then any = true; return r, g, b, a end
+                    if isGlow(r, g, b, a) then any = true; return r, g, b, a end
                     return 0, 0, 0, 0
                 end)
                 if any then
@@ -167,6 +189,22 @@ local function img(name)
         end
     end
     return cache[name]
+end
+
+-- Carga YA lo que va a dibujar el cielo de `lv` (un nivel o una de sus escenas: background, depth, timeOfDay); si no, cada
+-- capa se cargaba la primera vez que salía, en plena partida (src/world/level/LevelWarm.lua)
+function Sky.warm(lv)
+    local time = Sky.timeOf(lv).id
+    for _, b in ipairs({ Sky.biomeOf(lv), Sky.depthOf(lv) or nil }) do
+        for _, L in ipairs(b.layers) do
+            if not L.time or L.time == time then
+                img(L[1])
+                if L.under then img(L.under) end
+            end
+        end
+        if b.wall then img(b.wall) end
+    end
+    for _, n in ipairs({ 'gradients', 'stars', 'moon', 'sun', 'clouds', 'blend' }) do img(n) end
 end
 
 local quadCache = {}

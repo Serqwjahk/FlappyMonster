@@ -63,6 +63,13 @@ local function eyeImg(name)
     end
     return im or nil
 end
+-- (todos, antes de que salgan: src/world/level/LevelWarm.lua)
+function PS.warm()
+    for _, f in ipairs(love.filesystem.getDirectoryItems('assets/images/player/actions/eyes')) do
+        local name = f:match('^(.+)%.png$')
+        if name then eyeImg(name) end
+    end
+end
 function PS.drawEyes(f, x, y, r, sx, sy, ox, oy)
     local d = f and f.data
     if not (d and d.eye) or (r or 0) ~= 0 then return end        -- (girado no lleva ojos: ninguna pose de acción gira)

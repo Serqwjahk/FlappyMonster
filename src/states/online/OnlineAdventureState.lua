@@ -250,6 +250,7 @@ function OnlineAdventureState:_buildWorld(data, difficulty)
     -- Cada zona de jefe sabe qué jefes (renderers) son suyos
     BossZones.link(self.level, self.enemyRenderers)
     Entities.linkClient(self.level, self.enemyRenderers)
+    require('src/world/level/LevelWarm').run(self.level, self.enemyRenderers)        -- (su arte, antes de empezar)
 end
 
 function OnlineAdventureState:exit()

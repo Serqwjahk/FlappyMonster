@@ -282,6 +282,7 @@ local function getTexture(tex)
     end
     return entry or nil
 end
+TileTypes.warmTexture = getTexture        -- (cargarla ya, antes de que salga: src/world/level/LevelWarm.lua)
 
 -- Dibuja una textura de tile (def.texture o { image = ... }) en la celda del
 -- contexto, con transparencia opcional (hielo: semitransparente).

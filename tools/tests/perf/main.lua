@@ -95,6 +95,21 @@ wrap(love.image, 'newImageData')
 wrap(love.sound, 'newSoundData')
 wrap(love.filesystem, 'read')
 
+-- ── Imágenes que se cargan EN PLENA PARTIDA (escena `zonas`): en la Switch 1 cada una es un tirón (un cielo, más de 100 ms).
+-- Todo lo del nivel se prepara al cargarlo: src/world/level/LevelWarm.lua
+local late
+do
+    local orig = love.graphics.newImage
+    love.graphics.newImage = function(a, ...)
+        if late and type(a) == 'string' and not late[a] then
+            late[a] = true
+            late[#late + 1] = (a:gsub('^assets/images/', ''):gsub('%.png$', ''))
+        end
+        return orig(a, ...)
+    end
+end
+local LATE_MAX = 6                       -- (sueltas y pequeñas se perdonan; un cielo, nunca)
+
 -- ── Basura por función (GARB=1): tools/tests/lib/garbage_profile.lua ──────
 local GP = (os.getenv('GARB') or os.getenv('INSTR') == '2') and require('tools/tests/lib/garbage_profile') or nil
 local BP = os.getenv('BATCH') and require('tools/tests/lib/batch_profile') or nil
@@ -435,6 +450,7 @@ function SC.zonas(arg)
         st.startCd = nil
         local lv, pa = st.level, st.player
         wait(40)
+        late = {}
         local worst, sum, n, rows, jolt = 0, 0, 0, {}, 0
         local as, y0 = lv.autoScroll, pa.y
         local function free(c, r) return not lv:getDef(c, r).solid and not lv:getDef(c, r - 1).solid end
@@ -510,7 +526,15 @@ function SC.zonas(arg)
         frameHook = nil
         print(('── zonas %s: media %.1f M, peor %.1f M instrucciones por fotograma; peor fotograma suelto %.0f M'):format(id, sum / math.max(1, n), worst, jolt))
         for _, r in ipairs(rows) do print(r) end
-        if os.getenv('BUDGET') and not ZCOL then budget('coste', id, worst, zoneLimit(id)) end
+        local files, sky = late, 0
+        late = nil
+        for _, f in ipairs(files) do if f:match('^world/sky/') then sky = sky + 1 end end
+        print(('   cargadas en plena partida %s: %d%s'):format(id, #files, #files > 0 and ' — ' .. table.concat(files, ', ') or ''))
+        if os.getenv('BUDGET') and not ZCOL then
+            budget('coste', id, worst, zoneLimit(id))
+            check('carga', sky == 0 and #files <= LATE_MAX, ('%s: %d imágenes cargadas en plena partida (como mucho %d y ningún cielo)%s'):format(id, #files,
+                LATE_MAX, (sky > 0 or #files > LATE_MAX) and ': ' .. table.concat(files, ', ') .. '. Qué hacer: docs/testing/performance.md § Hitches' or ''))
+        end
     end
 end
 

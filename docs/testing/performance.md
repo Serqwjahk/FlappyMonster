@@ -231,6 +231,41 @@ be measured alone: it says so and goes on.
 - A field that is often absent must exist with `false` in the class: a missing field walks the whole inheritance chain
   (`MISSES=1`).
 
+## Hitches: load with the level, never during play (0.6.91)
+
+**What:** a level at a steady 60 fps still stuttered once in a while. On the Switch 1 (test build of 0.6.91, 6 levels) the
+average was 59–60 fps with single frames of 25–180 ms, always in drawing. Cause: almost all art was loaded the FIRST TIME
+it was seen. 0.3 ms on the PC; 10–40 ms on the console, and over 100 ms for the sky of a new zone (each layer was scanned
+pixel by pixel in Lua for incandescent pixels).
+
+**How:** `src/world/level/LevelWarm.lua` prepares everything while the level loads: `LoadingScreen.wrap` calls it in single
+player, `OnlineAdventureState:_buildWorld` online; never on the server. It is general: a level or a type declares nothing.
+
+| Step | What it prepares |
+|---|---|
+| skies | every layer of the level's sky and of all its `scenes` (`Sky.warm`) |
+| tiles | the textures of the tiles in the level and of what they can turn into (`toggle`, `switchBlock.other`, `thinIce.next`); a type with its own `draw` is drawn once, clipped to one pixel; debris of breakable ones |
+| entities | every entity drawn once, clipped; its debris (`DebrisArt.ofLook`); the whole animation set of a boss |
+| decorations | one of each type |
+| atlas | uploads all of it (`Atlas.begin` / `finish`) |
+
+- What a type only shows halfway through (a falling avalanche, the audience of the rhythm duel) is not reached by drawing it
+  at rest: give the class an optional `warm()` that loads it. Drawing must stay free of side effects: this calls it.
+- Tiles created by a boss are not in the level when it loads: `Preload` loads every tile texture at boot, kept out of the
+  atlas until drawn (`Atlas.hold`).
+- `Sky`'s incandescent scan is a `string.find` over the raw bytes (13 → 1.7 ms per layer without JIT, same answer in the 87
+  images). `Anim.peek` remembers the JSON of a folder (READ-ONLY); each strip used to read and decode it again.
+- It uses no randomness (`math.random` is swapped while it runs: it is shared with the game, and the same seed would give
+  another game) and draws a COPY of each decoration (their drips and sparks start at the first draw). Fingerprints
+  (`perf DUMP=`) of 0.6.90 and this are the same.
+- Retrying the same level skips the entities. `LevelWarm.times` has the seconds of each step.
+
+**Check:** `level_cost` lists the images loaded during play in each level (`cargadas en plena partida`) and FAILS with any
+sky or more than 6. All 121 levels pass; 85 load nothing. `perf TIRON=1 INSTR=1` says what is loaded and from where.
+
+**Not measured yet:** the same bench on the console after this change, and how much longer a level takes to load there (on
+the PC 15–130 ms the first time; the longest is `mente_espejo`, with every sky in the game).
+
 ## Less Lua per frame (2026-12-31)
 
 Interpreted Lua is most of a frame on consoles. CPU instructions per frame, JIT off, simple edge, before → after

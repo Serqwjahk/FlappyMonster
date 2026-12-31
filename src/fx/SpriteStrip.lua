@@ -34,7 +34,7 @@ local function fromSet(path, frameW)
     Anim = Anim or require 'src/fx/Anim'
     local dir, file = path:match('^assets/images/(.+)/([^/]+)$')
     if not dir then return nil end
-    local data = Anim.read(dir)
+    local data = Anim.peek(dir)
     if not data then return nil end
     -- Una hoja puede estar repartida en VARIAS animaciones (una por estado: quieto, andar, saltar…): cada una dice
     -- con "at" a qué números de cuadro de la hoja responde (los que usa el código); sin "at", es la hoja entera.

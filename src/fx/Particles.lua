@@ -1469,6 +1469,7 @@ local function addChunk(p, x, y, s)
     batch:add(x, y, r, 1, s - 1, o, 0.5)
     batch:add(x, y, r, 1, s - 1, 1 - o, 0.5)
 end
+function Particles.warm() batch = batch or require('src/fx/RectBatch').new(nil, 512) end      -- (al cargar: LevelWarm)
 function Particles.render(camX, camY)
     seenX, seenY = camX, camY
     local n = #list
@@ -1480,7 +1481,7 @@ function Particles.render(camX, camY)
         love.graphics.setColor(1, 1, 1, 1)
         return
     end
-    batch = batch or require('src/fx/RectBatch').new(nil, 512)
+    Particles.warm()
     local floor, W, H = math.floor, WINDOW_W, WINDOW_H
     local open = false
     for i = 1, n do

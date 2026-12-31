@@ -96,6 +96,15 @@ function Anim.read(id)
     return data
 end
 
+-- Lo mismo, recordado (SOLO para leer): cada tira que se pedía volvía a leer y descodificar el JSON de su carpeta entera — unos
+-- 10 ms en la Switch 1, en plena partida —
+local peeked = {}
+function Anim.peek(id)
+    local d = peeked[id]
+    if d == nil then d = Anim.read(id) or false; peeked[id] = d end
+    return d or nil
+end
+
 -- Construye un conjunto a partir de sus datos (los del JSON). `variant` = nombre de una variante (o nil).
 function Anim.fromData(data, variant)
     local set = setmetatable({ id = data.id, data = data, variant = variant, frames = {}, anims = {}, names = {} }, Set)
@@ -159,7 +168,7 @@ function Anim.reload(id)
         if not id or k:sub(1, #id + 1) == id .. '#' then cache[k] = nil end
     end
     if not id then images = {} end
-    folders = {}
+    folders, peeked = {}, {}
 end
 -- (el editor cambia una imagen en disco y quiere verla ya)
 function Anim.forgetImage(path) images[path] = nil end
@@ -177,7 +186,7 @@ function Anim.image(path, ...)
             local keys = folders[dir]
             if keys == nil then
                 keys = false
-                local data = Anim.read(dir)
+                local data = Anim.peek(dir)
                 if data then
                     keys = {}
                     for _, f in ipairs(data.frames or {}) do if f.key then keys[f.key] = f end end
@@ -419,7 +428,7 @@ function Anim.part(path)
     local c = parts[path]
     if c then return c end
     local dir, file = path:match('^assets/images/(.+)/([^/]+)$')
-    local data = dir and Anim.read(dir)
+    local data = dir and Anim.peek(dir)
     if data then
         local idx
         for i, f in ipairs(data.frames or {}) do

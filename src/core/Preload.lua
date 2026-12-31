@@ -46,6 +46,11 @@ local STEPS = {
           return out
       end,
       run = function(_, id) require('src/fx/Anim').load(id) end },
+    -- (las texturas de los bloques: los que crea un jefe o una entidad en plena partida no están en el nivel al cargarlo; los
+    --  que sí, los prepara src/world/level/LevelWarm.lua)
+    { id = 'tiles', weight = 1,
+      init = function() return require('src/world/tiles/TileTypes').list end,
+      run = function(_, def) require('src/fx/Atlas').hold(require('src/world/level/LevelWarm').images, def) end },
     { id = 'fonts', weight = 1,
       init = function()
           local chars = require('src/core/Lang').charset()

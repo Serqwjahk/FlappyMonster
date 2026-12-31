@@ -50,9 +50,17 @@ function lg.newImage(a, ...)
     local img = origNewImage(a, ...)
     if type(a) == 'string' then
         srcOf[img] = a
-        if enabled and not full then pending[img] = true end
+        if enabled and not full and not Atlas.holding then pending[img] = true end
     end
     return img
+end
+
+-- Cargar sin meter en la cola (la precarga del arranque: lo que igual no sale nunca no ocupa atlas; entra al dibujarse)
+function Atlas.hold(f, ...)
+    Atlas.holding = true
+    local ok, err = pcall(f, ...)
+    Atlas.holding = false
+    if not ok then error(err, 0) end
 end
 
 -- LOS TROZOS YA HECHOS (0.6.91, consolas): poner el trozo a `scratch` y leer el del quad en CADA dibujo costaba más que
