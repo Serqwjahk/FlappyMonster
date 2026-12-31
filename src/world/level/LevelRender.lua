@@ -136,6 +136,22 @@ local function animChunks(self)
     return ANIM_CHUNKS
 end
 
+-- Los BLOQUES DE JEFE que se unen a los de al lado (level.joinOverlay; types/mechanisms/bosswall.lua) no se mueven: cambian
+-- los bordes de sus vecinos solo cuando se vuelven sólidos o dejan de serlo. Ese fotograma se graban otra vez los trozos que
+-- tocan (antes, con uno solo en el nivel, TODO el nivel se dibujaba bloque a bloque en cada fotograma, con el jefe a pantallas
+-- de distancia: de 5 a 9 millones de instrucciones más — rendimiento en consola, 2026-12-31 —)
+local function wallsChanged(tc, overlay)
+    local seen = tc.joins
+    if not seen then seen = setmetatable({}, { __mode = 'k' }); tc.joins = seen end
+    for o in pairs(overlay) do
+        local on = o:joinsNow()
+        if (seen[o] or false) ~= on then
+            seen[o] = on
+            TileCache.invalidateRect(tc, o.c0 - 2, o.r0 - 2, o.c1 + 2, o.r1 + 2)
+        end
+    end
+end
+
 -- (`noPlane`: el plano de fondo ya se dibujó antes — los estados de nivel lo dibujan detrás de todo: Level:renderBackPlane)
 function Level:render(camX, camY, noPlane)
     if not noPlane then self:renderBackPlane(camX, camY) end
@@ -155,13 +171,13 @@ function Level:render(camX, camY, noPlane)
     --  colisión no cambia —
     --  src/world/systems/BeatClock.lua —)
     curBlink = self.beat and require('src/world/systems/BeatClock').blink(self)
-    -- (los bloques de jefe que se unen a los de delante se mueven: con ellos, sin caché)
-    if TileCache.usable() and not (self.joinOverlay and next(self.joinOverlay)) then
+    if TileCache.usable() then
         local tc = self._tileCache
         if not tc or tc.tiles ~= self.tiles then
             tc = TileCache.new(self.tiles, self.tileW, self.tileH, drawCell, subAt)
             self._tileCache = tc
         end
+        if self.joinOverlay then wallsChanged(tc, self.joinOverlay) end
         TileCache.draw(tc, self, sc2, ec2, sr2, er2, camX, camY, ctx, REC_CTX, signature(self), animChunks(self),
                        self.tileVersion)
     else
@@ -248,15 +264,20 @@ end
 -- un bloque macizo, que sería agua apretada contra un techo). Tampoco si el agua
 -- de una INUNDACIÓN le llega por encima (la marea que sube sobre el agua fija):
 -- las dos son un solo cuerpo y la superficie es la de arriba (la de la marea).
-function Level:isWaterSurfaceCell(col, row)
+-- (lo que solo depende de las casillas: se puede guardar — ViewCells —)
+local function surfaceTile(self, col, row)
     if row <= 1 then return false end
     local d = self:getDef(col, row)
     if d.collision == 'solid' and d.fullHitbox then return false end
     if liquidOfRaw(self:getRaw(col, row - 1)) then return false end
     local up = self:getDef(col, row - 1)
-    if up.collision == 'solid' and up.fullHitbox then return false end
-    local fl = self.floods
-    return not (fl and fl[1] and Floods.liquidAt(fl, (col - 0.5) * TILE_PX, (row - 1) * TILE_PX - 0.5))
+    return not (up.collision == 'solid' and up.fullHitbox)
+end
+local function floodOver(fl, col, row)
+    return fl and fl[1] and Floods.liquidAt(fl, (col - 0.5) * TILE_PX, (row - 1) * TILE_PX - 0.5)
+end
+function Level:isWaterSurfaceCell(col, row)
+    return surfaceTile(self, col, row) and not floodOver(self.floods, col, row)
 end
 
 -- La malla de la distorsión: se rellena en cada fotograma (setVertex: sin crear tablas) y solo se vuelve a crear si
@@ -290,6 +311,7 @@ end
 
 local ViewCells = require 'src/world/level/ViewCells'
 local function isLiquidCell(level, c, r) return liquidOfRaw(level.tiles[r][c] or 0) ~= nil end
+local function isTopCell(level, c, r) return isLiquidCell(level, c, r) and surfaceTile(level, c, r) end
 
 -- Efecto de los líquidos: distorsión (shader) y tinte según su material.
 function Level:renderWaterEffect(camX, camY, sceneCanvas)
@@ -307,34 +329,34 @@ function Level:renderWaterEffect(camX, camY, sceneCanvas)
     -- hueco bajo una plataforma). Todas las celdas van en UNA malla (un rectángulo por celda, con las coordenadas de
     -- la escena como textura) y se dibujan de una vez: antes era un dibujo de pantalla entera por celda, recortado.
     -- (sin una casilla líquida a la vista ni inundaciones, no hay nada que hacer: src/world/level/ViewCells.lua)
-    local _, wet = ViewCells.get(self, 'liquid', sc2, ec2, sr2, er2, isLiquidCell)
+    -- (las celdas líquidas, por filas, y cuáles tienen la superficie arriba: guardadas; antes, dos barridos de la pantalla)
+    local cells, wet = ViewCells.get(self, 'liquid', sc2, ec2, sr2, er2, isLiquidCell)
+    local tops, nTops = ViewCells.get(self, 'waterTop', sc2, ec2, sr2, er2, isTopCell)
+    local floods = self.floods
+    if floods and not floods[1] then floods = nil end
     if wet == 0 and not (self.floods and self.floods[1]) then return end
     local cw, ch = sceneCanvas:getDimensions()
     beginDistort(((ec2 - sc2 + 1) * (er2 - sr2 + 1)) * 2 + 64, cw, ch)
     -- (las celdas seguidas de una fila, un solo rectángulo: cada vértice es una llamada a setVertex)
-    for row = sr2, er2 do
-        local tilesRow = self.tiles[row]
-        local py = math.floor((row-1)*TILE_PX - camY)
-        local runX, runW, runCut
-        for col = sc2, ec2 do
-            local m = liquidOfRaw(tilesRow[col] or 0)
-            if m and m.distort then
-                local px = math.floor((col-1)*TILE_PX - camX)
-                -- (en la superficie, sin distorsión justo bajo la ola)
-                local cut = self:isWaterSurfaceCell(col, row) and WaterSurface.MARGIN or 0
-                if runX and runCut == cut and px == runX + runW then
-                    runW = runW + TILE_PX
-                else
-                    if runX then addDistortRect(runX, py + runCut, runW, TILE_PX - runCut) end
-                    runX, runW, runCut = px, TILE_PX, cut
-                end
-            elseif runX then
-                addDistortRect(runX, py + runCut, runW, TILE_PX - runCut)
-                runX = nil
+    local runX, runW, runCut, runY, runRow
+    local j = 1
+    for i = 1, wet, 2 do
+        local col, row = cells[i], cells[i + 1]
+        local top = tops[j] == col and tops[j + 1] == row and j <= nTops
+        if top then j = j + 2 end
+        if liquidOfRaw(self.tiles[row][col] or 0).distort then
+            local px = math.floor((col-1)*TILE_PX - camX)
+            -- (en la superficie, sin distorsión justo bajo la ola)
+            local cut = top and not floodOver(floods, col, row) and WaterSurface.MARGIN or 0
+            if runX and runRow == row and runCut == cut and px == runX + runW then
+                runW = runW + TILE_PX
+            else
+                if runX then addDistortRect(runX, runY + runCut, runW, TILE_PX - runCut) end
+                runX, runW, runCut, runRow, runY = px, TILE_PX, cut, row, math.floor((row-1)*TILE_PX - camY)
             end
         end
-        if runX then addDistortRect(runX, py + runCut, runW, TILE_PX - runCut) end
     end
+    if runX then addDistortRect(runX, runY + runCut, runW, TILE_PX - runCut) end
     Floods.renderDistort(self, camX, camY, addDistortRect, Level.liquidOfCell)
     if distortN > 0 then
         if shaderOk and waterShader then
@@ -353,13 +375,14 @@ function Level:renderWaterEffect(camX, camY, sceneCanvas)
     -- Tinte: una sola pasada, color uniforme por material (sin acumulación). Lo que el agua de una inundación
     -- cubre de la celda lleva el tinte de la inundación (la física le da a ella ese trozo: Level:liquidAt / coldAt),
     -- así el agua fija y la marea que la tapa se ven como un solo cuerpo, sin dos tintes.
-    local floods = self.floods
-    if floods and not floods[1] then floods = nil end
-    for row = sr2, er2 do
-        local tilesRow = self.tiles[row]
-        for col = sc2, ec2 do
-            local m = liquidOfRaw(tilesRow[col] or 0)
-            if m and m.tint then
+    j = 1
+    for i = 1, wet, 2 do
+        local col, row = cells[i], cells[i + 1]
+        local top = tops[j] == col and tops[j + 1] == row and j <= nTops
+        if top then j = j + 2 end
+        do
+            local m = liquidOfRaw(self.tiles[row][col] or 0)
+            if m.tint then
                 local tint = (self.coldWater and m.coldTint) or m.tint          -- (agua helada: Level:coldAt)
                 local cT, cB = (row-1)*TILE_PX, row*TILE_PX
                 -- Alineado al píxel igual que la franja de la superficie (si
@@ -370,7 +393,7 @@ function Level:renderWaterEffect(camX, camY, sceneCanvas)
                 if floods then f, fa, fb = Floods.coverIn(floods, col, cT, cB) end
                 local ownB = f and fa or cB                  -- (lo de la celda que es solo agua fija, desde arriba)
                 if ownB > cT then
-                    if self:isWaterSurfaceCell(col, row) then
+                    if top and not floodOver(floods, col, row) then
                         -- Superficie con olas (el tinte sigue a la ola: sin borde plano detrás)
                         WaterSurface.draw((col-1)*TILE_PX, col*TILE_PX, cT, ownB, camX, camY, tint, 2, t)
                     else

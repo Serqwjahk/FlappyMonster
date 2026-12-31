@@ -55,6 +55,9 @@ function LS.wrap(sm)
         if LS.slow then LS.present() end
         local t0 = love.timer.getTime()
         local r = change(self, name, args)
+        -- (lo que deja el nivel anterior — sus entidades, su caché de bloques, sus texturas — se recoge AQUÍ, cargando: si no, lo
+        --  hacía el recolector a los pocos segundos de empezar, de golpe: 35-40 ms en un fotograma en la Switch 1, 2026-12-31)
+        collectgarbage('collect')
         if love.timer.getTime() - t0 > LS.SLOW then LS.slow = true end
         return r
     end

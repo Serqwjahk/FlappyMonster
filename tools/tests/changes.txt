@@ -13,6 +13,7 @@
 #  - una ENTIDAD (types/, base que solo usan ellas, sus imágenes): lo que la nombra — la línea de la batería, el código del
 #    arnés — y las pruebas cuyo NIVEL la lleva (el resolvedor, solo si es un objeto del nivel: mechanisms, traps, items);
 #  - un NIVEL: las pruebas que lo cargan o lo nombran, con sus variantes del resolvedor;
+#  - un NIVEL, un enemigo o una trampa: lo que le cuesta a una consola (`level_cost`, que no está en battery.txt);
 #  - un módulo de src/: los arneses que hacen require de él; un arnés: todas sus variantes.
 
 # siempre (tardan segundos)
@@ -61,7 +62,7 @@ src/world/powerups/* : powerup_wheel flappy_flight online_flappy mechanics
 # ── cada sistema ──
 src/core/FramePacer.lua : frame_pacer
 src/ui/PerfLog.lua : frame_pacer
-src/ui/PerfNet.lua : frame_pacer, menu_flow
+src/ui/PerfNet.lua : frame_pacer menu_flow
 src/core/Difficulty.lua : difficulty_rules mechanics boss_test
 src/core/Lang.lua : lang_names @pantallas
 src/core/Settings.lua : @pantallas tool_editors @historia
@@ -114,6 +115,7 @@ version.txt : -
 
 # ── herramientas y documentos ──
 tools/tests/perf/* : perf
+tools/tests/level_cost/* : -
 tools/tests/battery.txt : battery_rules
 tools/tests/changes.txt : battery_rules
 tools/tests/*.py : battery_rules

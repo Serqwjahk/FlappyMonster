@@ -41,4 +41,5 @@ actualizaciones). Escribe los `assets/levels/*.json` desde código.
     EXPLORE=1 xvfb-run -a love tools/tests/level_solve assets/levels/x.json  # caza: ¿a todos los enemigos?
     xvfb-run -a love tools/tests/level_check assets/levels/x.json          # validador del editor + modos + 20 s de sim
     love server --headless &  LEVEL=assets/levels/x.json MODE=race xvfb-run -a love tools/tests/online_smoke
+    tools/tests/run.sh level_cost -- assets/levels/x.json                  # ¿va a 60 en una consola? (docs/testing/performance.md § The budget)
 (ver `tools/tests/README.md`; en el arnés online, dos partidas seguidas pueden dar `login_error`: espera 15 s).

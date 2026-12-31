@@ -196,6 +196,16 @@ function TileCache.invalidate(c)
     for _, ch in pairs(c.chunks) do ch.ok = false end
 end
 
+-- Olvida solo los trozos que tocan las casillas [c0..c1] x [r0..r1] (lo de alrededor cambió de aspecto sin cambiar de casilla)
+function TileCache.invalidateRect(c, c0, r0, c1, r1)
+    for cy = math.floor((r0 - 1) / CH), math.floor((r1 - 1) / CH) do
+        for cx = math.floor((c0 - 1) / CW), math.floor((c1 - 1) / CW) do
+            local ch = c.chunks[chunkKey(cx, cy)]
+            if ch then ch.ok = false end
+        end
+    end
+end
+
 -- Dibuja las casillas [c0..c1] x [r0..r1] desde la caché, con la cámara en (camX, camY).
 --   ctx   = el contexto de dibujo del fotograma (con su `time`): para las casillas vivas
 --   rctx  = el contexto para GRABAR (sin `time` propio: leerlo marca la casilla como animada; TileCache.recCtx)

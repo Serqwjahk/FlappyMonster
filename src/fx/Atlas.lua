@@ -15,7 +15,7 @@
 --   · un rectángulo relleno = el píxel blanco del atlas estirado: los mismos dos triángulos, el mismo color
 -- Las imágenes entran en la cola al CARGARSE (casi siempre con el nivel) y se suben al empezar la escena siguiente
 -- (Image:replacePixels del trozo nuevo: ni texturas nuevas ni subir el atlas entero); dentro del juego no se crea nada
--- (un solo quad al que se le cambia el trozo antes de cada dibujo). Lleno el atlas, lo que no cabe sigue con su imagen;
+-- (los trozos salen de una reserva de quads; al que le cambian el trozo, un solo quad `scratch`). Lleno el atlas, lo que no cabe sigue con su imagen;
 -- al cambiar de nivel con él casi lleno se vacía y se vuelve a llenar con lo que se dibuje (Atlas.compact).
 -- FM_ATLAS=0 lo apaga (para comparar).
 local Atlas = {}
@@ -55,6 +55,46 @@ function lg.newImage(a, ...)
     return img
 end
 
+-- LOS TROZOS YA HECHOS (0.6.91, consolas): poner el trozo a `scratch` y leer el del quad en CADA dibujo costaba más que
+-- dibujar (sin JIT, cientos de sprites por fotograma). Un quad al que nadie le cambia el trozo — todos menos los que alguna
+-- vez pasaron por setViewport — tiene su quad del atlas guardado en el sitio de su imagen (`r.qs[quad]`; la imagen entera,
+-- `r.q`). Salen de una reserva creada con el atlas: dentro del juego no se crea nada; agotada, se sigue con `scratch`.
+local QUADS = 1536
+local spare = {}
+local moved = setmetatable({}, { __mode = 'k' })       -- quad → true: le cambian el trozo (se lee en cada dibujo)
+local kept = setmetatable({}, { __mode = 'k' })        -- quad → true: está en algún `qs`
+local WEAK = { __mode = 'k' }
+local setViewport                                      -- (la de LÖVE)
+local regions                                          -- (region y flatRegion, para olvidar un trozo)
+do
+    local ok, q = pcall(lg.newQuad, 0, 0, 1, 1, 1, 1)
+    local mt = ok and q and type(q) == 'userdata' and getmetatable(q)
+    local methods = mt and type(mt.__index) == 'table' and mt.__index
+    setViewport = methods and methods.setViewport
+    if setViewport and not Atlas.viewportHook then
+        Atlas.viewportHook = true
+        methods.setViewport = function(self, ...)
+            if not moved[self] then
+                moved[self] = true
+                if kept[self] then
+                    for _, t in ipairs(regions) do
+                        for _, r in pairs(t) do if r and r.qs then r.qs[self] = nil end end
+                    end
+                end
+            end
+            return setViewport(self, ...)
+        end
+    end
+end
+local function atlasQuad(x, y, w, h)
+    local n = #spare
+    local q = setViewport and spare[n]
+    if not q then return nil end
+    spare[n] = nil
+    setViewport(q, x, y, w, h, SIZE, SIZE)
+    return q
+end
+
 -- Sitio para w x h (con su borde); nil si no cabe
 local function place(w, h)
     local W, H = w + 2 * PAD, h + 2 * PAD
@@ -92,6 +132,7 @@ local function ensureAtlas()
     px:release()
     white = lg.newQuad(x + PAD, y + PAD, 1, 1, SIZE, SIZE)
     scratch = lg.newQuad(0, 0, 1, 1, SIZE, SIZE)
+    for i = 1, QUADS do spare[i] = lg.newQuad(0, 0, 1, 1, SIZE, SIZE) end
 end
 
 -- ¿Puede entrar? (se mira al subirla: el filtro y el borde se ponen después de cargarla)
@@ -132,10 +173,12 @@ local function upload(img, flat)
     if x then blit(src, x, y) end
     Atlas.uploads = Atlas.uploads + 1               -- (la caché de bloques vuelve a grabar lo que esperaba en la cola)
     src:release()
-    return x and { x = x + PAD, y = y + PAD, w = w, h = h } or false
+    if not x then return false end
+    return { x = x + PAD, y = y + PAD, w = w, h = h, q = atlasQuad(x + PAD, y + PAD, w, h), qs = setmetatable({}, WEAK) }
 end
 
 local flatRegion = setmetatable({}, { __mode = 'k' })  -- Image → el sitio de su copia plana (o false)
+regions = { region, flatRegion }
 -- Las carpetas de PERSONAJES (lo que lleva el borde de contraste): su copia plana se sube con la imagen
 Atlas.FLAT_DIRS = { 'assets/images/player/', 'assets/images/enemies/', 'assets/images/bosses/', 'assets/images/items/',
                     'assets/images/mechanisms/', 'assets/images/traps/' }
@@ -151,9 +194,12 @@ local pendingFlat = {}
 local function flushPending(limit)
     if next(pending) == nil and #pendingFlat == 0 then return end
     ensureAtlas()
-    local n = 0
+    local n, clock = 0, love.timer.getTime
+    local stop = clock() + Atlas.UPLOAD_TIME
     for img in pairs(pending) do
-        if limit and n >= limit then break end
+        -- (y como mucho UPLOAD_TIME s: descomprimir un PNG grande cuesta varios ms en una consola, y cuatro seguidos eran un
+        --  fotograma de 20-40 ms al aparecer algo nuevo en mitad del nivel. Siempre entra al menos una)
+        if limit and (n >= limit or (n > 0 and clock() > stop)) then break end
         region[img] = upload(img, false)
         -- (los PERSONAJES llevan ya su copia plana: así el borde no la crea en mitad de la partida la primera vez que
         --  uno entra en lo oscuro; las carpetas de personajes ocupan ~17 % del atlas)
@@ -161,7 +207,7 @@ local function flushPending(limit)
         pending[img] = nil
         n = n + 1
     end
-    while #pendingFlat > 0 and not (limit and n >= limit) do
+    while #pendingFlat > 0 and not (limit and (n >= limit or (n > 0 and clock() > stop))) do
         local img = pendingFlat[#pendingFlat]
         pendingFlat[#pendingFlat] = nil
         if not flatRegion[img] then flatRegion[img] = upload(img, true) end      -- (no dos veces: Atlas.compact)
@@ -204,17 +250,30 @@ local function piece(r, a)
     return PIECE
 end
 
+-- (el quad `a` cae en el trozo `v` del sitio `r`: se guarda ya hecho, si nadie le cambia el trozo)
+local function keep(r, a, v)
+    if moved[a] then return end
+    local q = atlasQuad(v[1], v[2], v[3], v[4])
+    if q then r.qs[a] = q; kept[a] = true end
+end
+
 local function draw(d, a, ...)
     local r = region[d]
     if r == nil then consider(d); return origDraw(d, a, ...) end
     if not r or shaderOn then return origDraw(d, a, ...) end
     r.u = useSeq
+    if a then
+        local q = r.qs[a]
+        if q then return origDraw(image, q, ...) end
+        if r.q and type(a) == 'number' then return origDraw(image, r.q, a, ...) end
+    end
     local v = piece(r, a)
     if v == FULL then
         scratch:setViewport(r.x, r.y, r.w, r.h, SIZE, SIZE)
         return origDraw(image, scratch, a, ...)
     end
     if not v then return origDraw(d, a, ...) end
+    keep(r, a, v)
     scratch:setViewport(v[1], v[2], v[3], v[4], SIZE, SIZE)
     return origDraw(image, scratch, ...)
 end
@@ -247,6 +306,7 @@ Atlas.uploads = 0                 -- (cuántas imágenes han entrado: sube con c
 local startScenes = 0             -- (escenas del principio del nivel en las que todo entra sin límite)
 Atlas.COMPACT_AT = tonumber(os.getenv("FM_ATLAS_COMPACT")) or 0.8   -- (FM_ATLAS_COMPACT=0: en cada cambio de nivel — pruebas —)
 Atlas.UPLOADS_PER_SCENE = 4      -- (en mitad de un nivel, lo que entra por escena: el resto, en las siguientes)
+Atlas.UPLOAD_TIME = 0.002        -- (… y los s que puede llevarse, tras la primera)
 Atlas.START_SCENES = 30           -- (las primeras escenas de un nivel, sin ese límite)
 Atlas.KEEP_AREA = 0.45            -- (lo que se vuelve a meter al vaciarlo: lo usado más hace poco, hasta este trozo del área)
 local curLevel = setmetatable({}, { __mode = 'v' })
@@ -281,8 +341,15 @@ function Atlas.compact(keepFrom)
             end
         end
     end
-    for k in pairs(region) do region[k] = nil end
-    for k in pairs(flatRegion) do flatRegion[k] = nil end
+    for _, t in ipairs(regions) do                     -- (sus trozos hechos vuelven a la reserva)
+        for k, r in pairs(t) do
+            if r then
+                if r.q then spare[#spare + 1] = r.q end
+                for _, q in pairs(r.qs) do spare[#spare + 1] = q end
+            end
+            t[k] = nil
+        end
+    end
     for i = #pendingFlat, 1, -1 do pendingFlat[i] = nil end
     for _, img in ipairs(keep) do pending[img] = true end
     for _, img in ipairs(keepFlat) do pendingFlat[#pendingFlat + 1] = img end
@@ -354,9 +421,19 @@ local function flatDraw(d, a, ...)
         if region[d] then flatRegion[d] = false; pendingFlat[#pendingFlat + 1] = d end
         r = false
     end
-    if r then r.u = useSeq end
+    if r then
+        r.u = useSeq
+        local q = a and r.qs[a]
+        if q then
+            local cr, cg, cb, ca = origGetColor()
+            origSetColor(flatTint[1], flatTint[2], flatTint[3], ca * flatTint[4])
+            origDraw(image, q, ...)
+            return origSetColor(cr, cg, cb, ca)
+        end
+    end
     local v = r and piece(r, a)
     if not v then return viaShader(origDraw, d, a, ...) end
+    if v ~= FULL then keep(r, a, v) end
     local cr, cg, cb, ca = origGetColor()
     origSetColor(flatTint[1], flatTint[2], flatTint[3], ca * flatTint[4])
     if v == FULL then

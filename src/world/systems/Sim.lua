@@ -43,7 +43,7 @@ end
 -- LAS ENTIDADES ESPERAN AL JUGADOR (el usuario, 2026-12-16; docs/entities/overview.md § Waking up): lo colocado en el
 -- nivel no empieza a moverse ni a hacer sus ciclos hasta que un jugador se acerca (antes, los icebergs que lleva el
 -- viento y demás llegaban "gastados"). Despierta cuando un jugador está a menos de WAKE_X casillas en horizontal y
--- WAKE_Y en vertical (más que media pantalla: se despierta antes de verse) y ya no vuelve a dormir. No duermen: lo que
+-- WAKE_Y en vertical (más que media pantalla: se despierta antes de verse). No duermen: lo que
 -- nace durante la partida (proyectiles, súbditos), las de Entity:alwaysAwake() y nada hasta el primer paso CON jugadores
 -- (las pruebas que simulan sin jugador lo tienen todo despierto). El primer paso las actualiza todas una vez (lo que preparan en su primer update).
 -- Lo mismo en un jugador y en el servidor (este es el paso de los dos); el cliente online solo dibuja lo que llega.
@@ -56,6 +56,36 @@ local function nearAPlayer(e, players)
         if math.abs((pa.x or 0) - (e.x or 0)) <= wx and math.abs((pa.y or 0) - (e.y or 0)) <= wy then return true end
     end
     return false
+end
+
+-- Y LO QUE QUEDA MUY ATRÁS SE DUERME OTRA VEZ, tal como está (rendimiento en consola, 2026-12-31: al final de un nivel todo lo que
+-- se había pasado seguía andando — Cavernas de Cristal: 28 estrellas y 19 enemigos a pantallas de distancia —). No vuelve a su
+-- sitio ni se reinicia: sigue donde estaba cuando un jugador se acerca (WAKE_X / WAKE_Y). Solo ENEMIGOS y cosas de coger
+-- COLOCADOS en el nivel, de los que ya podían dormir (ni `alwaysAwake`, ni conectados, ni de una sala), tranquilos (andando o
+-- quietos: ni muriendo, ni helados, ni volando por los aires), sin nadie que los lleve ni un cuerpo que se mueva debajo, y con
+-- todos los jugadores lejos también de su SITIO. Mecanismos y trampas no: una plataforma tiene que volver a por quien la espera.
+-- Se mira de vez en cuando (NAP_EVERY pasos; cada una en el suyo).
+Sim.NAP_X, Sim.NAP_Y, Sim.NAP_EVERY = 30, 22, 32
+
+local function canNap(e)
+    local d = e.def
+    if not d or e.room or e.renderShots or e.shotsLive then return false end
+    if e.napState then return true end                 -- (un tipo que dice en qué estado puede dormirse: la sombra, la caja)
+    return d.category == 'Enemigos' or (d.category == 'Objetos' and d.pickup ~= nil and not e.carryable)
+end
+local function napTime(e, level, players)
+    if not e.alive or e.carriedBy or e.odd or e.launchedPrev then return false end
+    local st = e.state
+    if st ~= 'walk' and st ~= 'idle' and st ~= e.napState then return false end
+    local wx, wy = Sim.NAP_X * TILE_PX, Sim.NAP_Y * TILE_PX
+    local hx, hy = ((e.col or 0) - 0.5) * TILE_PX, ((e.row or 0) - 0.5) * TILE_PX
+    for i = 1, #players do
+        local px, py = players[i].x or 0, players[i].y or 0
+        if math.abs(px - e.x) < wx and math.abs(py - e.y) < wy then return false end
+        if math.abs(px - hx) < wx and math.abs(py - hy) < wy then return false end
+    end
+    if e.flying or not (e.moving or e.napState) then return true end
+    return e.onGround ~= false and not level:bodyAt(e.x, e.y + (e.outerH or TILE_PX) / 2 + 4, e)
 end
 
 -- Un paso de las entidades, cada una a su ritmo (la dificultad). `emit(x, y)` pone de dónde salen sus sonidos (nil al
@@ -80,13 +110,18 @@ function Sim.stepEntities(level, entities, dt, emit, prune)
     if not level.buryReady then Sim.buryPlaced(level, entities) end
     local players = level.players
     local active = players and #players > 0
+    local turn = (level.napTurn or 0) + 1
+    level.napTurn = turn
     for i = #entities, 1, -1 do
         local e = entities[i]
-        if e.dormant and active and nearAPlayer(e, players) then e.dormant = nil end
+        if e.naps and active and not e.dormant and (turn + i) % Sim.NAP_EVERY == 0 and napTime(e, level, players) then
+            e.dormant = true
+        end
+        if e.dormant and active and nearAPlayer(e, players) then e.dormant = false end
         if not e.dormant and not e.buried then       -- (dormida se queda dormida aunque no haya nadie: todos muertos)
             if emit then emit(e.x, e.y) end
             if e.odd or level.mirror then OddMinds.update(e, level, Difficulty.dt(e, dt))   -- (la mente del espejo: sus rarezas)
-            else e:update(Difficulty.dt(e, dt), level) end
+            elseif not (e.stepSkip and e:stepSkip(level)) then e:update(Difficulty.dt(e, dt), level) end   -- (`stepSkip`: quieta y sin nada que hacer, no cuesta)
             if prune and not e.alive and not e.summonOf then table.remove(entities, i) end
         end
     end
@@ -95,7 +130,10 @@ function Sim.stepEntities(level, entities, dt, emit, prune)
     if active and not level.wakeReady then
         level.wakeReady = true
         for _, e in ipairs(entities) do
-            if not (e.alwaysAwake and e:alwaysAwake(level)) and not nearAPlayer(e, players) then e.dormant = true end
+            if not (e.alwaysAwake and e:alwaysAwake(level)) then
+                e.naps = canNap(e)
+                if not nearAPlayer(e, players) then e.dormant = true end
+            end
         end
     end
 end

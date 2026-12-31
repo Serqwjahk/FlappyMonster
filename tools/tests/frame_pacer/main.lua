@@ -9,6 +9,8 @@
 --   casi         18 ms siempre (55 FPS): redondeado a 1/60 el juego iría cada vez más atrasado; no se atrasa
 --   panel120     una pantalla de 120 Hz (cada fotograma, dos refrescos): 60 iguales, no 120 ni 60-80
 --   tiron        uno de 40 ms entre muchos buenos: el siguiente sale a su hora y no se recupera a la carrera
+--   colchon      una pantalla de 60 Hz con tres imágenes en cola y un pico de 24 ms cada 20 fotogramas: ni un refresco repetido y el
+--                paso siempre 1/60; empezando la rejilla de nuevo tras cada pico (como antes de 0.6.91) se repetían
 --   sueño        la consola se durmió 10 s: el dt llega entero (game.lua lo recorta) y se sigue a 60
 --   bucle        love.run de verdad (un sleep de milisegundos enteros, como el de LÖVE): eventos, update, dibujo, salir
 --   aparatos     en PC y Android no se instala; en consola sí
@@ -114,6 +116,52 @@ function cases.tiron()
     check('tiron', short == 0 and math.abs(r.gaps[150] - 0.040) < 0.0003, ('el tirón dura %s ms y %d fotogramas salen corriendo detrás'):format(ms(r.gaps[150]), short))
     check('tiron', math.abs(r.drift) < 0.004, ('%s ms de diferencia con el reloj'):format(ms(r.drift)))
 end
+-- La pantalla de verdad: cada refresco enseña la imagen más vieja de la cola; con la cola llena, `present` espera a uno
+local function queued(n, work, plan, rate)
+    fakeClock()
+    local V, due, carry, last = 1 / rate, nil, 0, nil
+    local nextV, queue, rep, seen, odd = t + V, 0, 0, false, 0
+    local function until_(x)
+        while nextV <= x do
+            if queue > 0 then queue = queue - 1; seen = true elseif seen then rep = rep + 1 end
+            nextV = nextV + V
+        end
+    end
+    for i = 1, n do
+        local now = love.timer.getTime()
+        if last then
+            local dt
+            dt, carry = FP.step(now - last, carry)
+            if i > 10 and math.abs(dt - STEP) > 0.0004 then odd = odd + 1 end
+        end
+        last = now
+        t = t + work(i)
+        until_(t)
+        if queue >= 2 then t = nextV; until_(t) end
+        queue = queue + 1
+        local w
+        w, due = plan(love.timer.getTime(), due)
+        if w then FP.wait(w); until_(t) end
+        due = due + STEP
+    end
+    realClock()
+    return rep, odd
+end
+-- (59,94 Hz: el resto de cada fotograma se junta con lo prestado y de vez en cuando un paso sale distinto; 10 de 3000)
+function cases.colchon()
+    local function work(i) return i % 20 == 0 and 0.024 or 0.0135 end
+    local function old(now, due)
+        if not due then return nil, now end
+        local left = due - now
+        if left <= 0.0008 or left > STEP * 2 then return nil, now end
+        return due, due
+    end
+    for _, hz in ipairs({ 60, 59.94 }) do
+        local rep, odd = queued(3000, work, FP.plan, hz)
+        local was = queued(3000, work, old, hz)
+        check('colchon', rep <= 2 and odd <= 10 and was > 20, ('%s Hz: %d refrescos repetidos de 3000 (como antes: %d), %d pasos distintos de 1/60'):format(hz, rep, was, odd))
+    end
+end
 cases['sueño'] = function()
     local r = play(300, function(i) return i == 150 and 10 or 0.010 end)
     check('sueño', r.hi > 9.9 and r.dts[152] == STEP, ('dt %.1f s y luego %s ms'):format(r.hi, ms(r.dts[152])))
@@ -217,7 +265,7 @@ function cases.monitor()
 end
 
 function love.load()
-    for _, n in ipairs({ 'suelto', 'vsync', 'vsync5994', 'baile', 'lento', 'casi', 'panel120', 'tiron', 'sueño', 'bucle', 'aparatos', 'registro', 'monitor' }) do
+    for _, n in ipairs({ 'suelto', 'vsync', 'vsync5994', 'baile', 'lento', 'casi', 'panel120', 'tiron', 'colchon', 'sueño', 'bucle', 'aparatos', 'registro', 'monitor' }) do
         local ok, err = pcall(cases[n])
         if not ok then realClock(); check(n, false, 'ERROR: ' .. tostring(err)) end
     end

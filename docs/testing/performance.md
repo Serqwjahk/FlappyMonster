@@ -97,14 +97,139 @@ followed by a long one is seen as judder however high the average is (the user, 
 `love.run` (LÖVE 11's loop), so it reaches consoles by auto-update:
 
 - **Rhythm:** no frame starts earlier than 1/60 s after the previous one, on a grid. When a real 60 Hz vsync leads (less than
-  0.8 ms left) it never waits and the grid follows it. After a late frame the grid restarts there: no rush to catch up. The
-  wait goes before reading the input, so it adds no lag.
+  0.8 ms left) it never waits. The wait goes before reading the input, so it adds no lag.
+- **Cushion (0.6.91, the user's idea: "other games run at 61, so a drop still shows 60"):** a frame that is late by less than
+  one frame does NOT move the grid, so the next one starts early and wins the time back. The screen has images in a queue: an
+  isolated 20-30 ms spike is not seen if the frames after it make up for it. Before, the grid restarted after every late frame,
+  the queue stayed empty and each spike was a repeated refresh. Simulated (3 images in the queue, a 24 ms spike every 20 frames,
+  3000 frames): 66 repeated refreshes → 1. Later than one frame: the grid restarts (never more than one frame of rush).
 - **Step:** the game receives exactly 1/60 s (or 2/60, 3/60) when the clock is within 2.5 ms of it; the rounding is kept
   and given back 0.2 ms at a time. If it piles up over 6 ms the console is NOT at 60 (18 ms per frame, always) and the
-  real time is delivered: the game never runs slow.
+  real time is delivered: the game never runs slow. A single late frame and the short one that pays for it also get 1/60
+  each (on the screen both last the same); two late frames in a row are not a spike and get the real time.
 
 PC and Android keep their screen's rate (90, 120, 144 Hz exist). **Test:** `run.sh frame_pacer`. **Not tested on a console:**
 how `present` behaves there; read the meter's first line: `60.0 FPS (fijo 60)  peor … ms  tarde n`.
+
+## 60 fps at stock clocks: what each zone costs (0.6.91, 2026-12-31)
+
+The user wants a steady 60 on a Switch 1 **without overclock**. `perf SCENES=zonas:<level> INSTR=1` walks a level every 16
+columns and prints the CPU instructions per frame of each spot and what is awake there; `INSTR=2 ZCOL=<col>` the functions of one
+spot, `GARB=1 ZCOL=` its garbage. Worst spot of each heavy level, in millions per frame (update + draw, no JIT, simple edge):
+
+| Level (average / worst spot) | 0.6.90 | 0.6.91 |
+|---|---|---|
+| mente_espejo | 12.0 / 21.7 | 6.0 / 9.7 |
+| glaciar_cangrejo | 11.2 / 16.6 | 2.7 / 3.0 |
+| ruta_del_espejo | 10.5 / 14.7 | 3.7 / 4.4 |
+| fabrica_criogenica | 11.0 / 14.5 | 6.4 / 7.0 |
+| lluvia_pinchos | 12.2 / 14.0 | 5.5 / 6.5 |
+| bahia_de_las_mareas | 7.9 / 12.6 | 4.7 / 7.5 |
+| cavernas_cristal | 8.9 / 11.6 | 4.4 / 5.4 |
+| via_estelar | 7.8 / 11.1 | 3.6 / 5.4 |
+| arrecife_globo | 10.2 / 10.9 | 4.6 / 5.1 |
+| cala_resaca | 8.4 / 10.5 | 3.4 / 5.6 |
+| guarida_cangrejo_rey | 7.8 / 10.1 | 2.7 / 3.1 |
+| jungla_colgante | 9.3 / 9.9 | 3.7 / 4.1 |
+| mashup_cangrejos | 9.1 / 9.6 | 4.6 / 4.7 |
+| oceano_1 | 7.6 / 9.3 | 4.5 / 5.3 |
+| oceano_3 | 6.8 / 8.1 | 4.8 / 6.0 |
+| tempanos_a_la_deriva | 7.2 / 9.1 | 4.8 / 6.0 |
+
+All 121 levels: average 4.6 → 2.8 M; levels with a spot over 6 M: **42 → 4** (`mente_espejo`,
+`bahia_de_las_mareas`, `fabrica_criogenica`, `lluvia_pinchos`; those have their own line in `level_cost/limits.txt`).
+
+What made those spots heavier than the rest of their level, and what was done:
+
+- **Everything already passed kept running.** Entities woke up and never slept again, so the cost grew towards the end of the
+  level. Calm enemies and pickups left far behind now sleep again, frozen where they are (`Sim.NAP_X`,
+  [entities/overview](../entities/overview.md) § Waking up).
+- **Hundreds of resting spikes** (Lluvia de Pinchos: 276): `Entity:stepSkip(level)` → true = nothing to do this step
+  (`SpikeFall`: hanging, nobody below). A new type with many idle copies can define it.
+- **Far things were asked about every frame.** `Interactions.run` skips by x what is over 768 px away (`cullDraw` types);
+  `Level:bodyAt` rejects with the boxes of its index; `Level:bodyNear` + half-cell checks in `Entity:freeRoom`; the player only
+  looks at solid bodies within 256 px (`PlayerCollision`, `NEAR_BODY`); `Weight.stack` rejects by x and creates nothing.
+- **Lists rebuilt every step** (`Entity.newStep`, `capCols`): kept while the live entities are the same.
+- **Drawing off the screen**: cable car cables and towers, bubbles and gravity-zone particles only compute what is visible.
+- **Atlas quads**: a quad that nobody changes with `setViewport` keeps its ready-made atlas quad (`r.qs`), instead of reading
+  and writing a viewport per sprite. `Quad:setViewport` is hooked to notice the ones that do change.
+- **PNG decoding in the middle of a level**: at most `Atlas.UPLOAD_TIME` (2 ms) after the first image of each frame.
+- **Garbage collector**: the previous level is collected while loading (`LoadingScreen.wrap`), not seconds later in one 35-40 ms
+  frame.
+
+**On a real Switch 1** (the user's, overclocked; average fps in the start / middle / end thirds, 0.6.89 → 0.6.90, before this batch):
+Lluvia de Pinchos middle 45.0 → 56.7, Cavernas de Cristal middle 54.3 → 59.4 and end 52.5 → 59.8, El Teleférico 56.6 → 59.7,
+Senda del Dosel 59.9, Vía Estelar 58-59 (no gain), Caldera Roja 59, Océano 60. 0.6.91 has not been measured there yet, and
+nothing has been measured at stock clocks.
+
+How it was checked: `DUMP=40 NAPS=0` in both versions gives the same picture and the same state of every entity in the seven
+heavy levels (`NAPS=0` turns off the sleeping and resting, which change what far entities do on purpose).
+
+**Trap:** a quick reject must be looser than the exact test it saves (`Weight.stack`: 1 px). `x + w/2 > a` and `x - w/2 + w > a`
+differ in the last decimal, and a snowball pressed against a cabin stopped weighing on it.
+
+**Changes of the whole engine, not of single levels** (user: "in general, not as a patch"):
+
+- **Walkers cost 30 % less.** `Entity:isBoxedIn` had just checked ground and obstacles ahead, and the step checked them again
+  (`clear`); the free room ahead is remembered while the walker stays at the same height and no cell changes (`roomAhead`);
+  the spikes of a cell value are looked up once (`Level:hasSpikeCellInBox`).
+- **Naps for more types:** a class says in which state it may sleep with `napState` (the box, the monster's shadow), and levels
+  with `mirror` nap too.
+- **Boss walls no longer turn the tile cache off.** Those levels drew every block one by one, every frame (glaciar_cangrejo,
+  ruta_del_espejo, mashup).
+- **Many small draws in one batch** (`src/fx/RectBatch.lua`): particles and debris, stars, snow, mud sea, gravity motes, the
+  searchlight beam. A loose draw costs about 2 500 instructions in Lua, one in a batch a fifth. Repeated sky pieces are recorded
+  once (`drawTiled` in Sky.lua). Censor squares are ready-made images (`censor_sizes.png`).
+- Debris far from the screen stops, and debris that has settled looks at its floor every 8 steps. Bubbles look at the water
+  when they enter a cell. Icebergs, cable cars and scales ask by column what is on top (`Weight`).
+
+**How it was checked:** `DUMP=40 STEP=24 NAPS=0 SEED=7` in both versions: the state of every entity is the same to the last
+decimal; images equal except rounding of single pixel rows.
+
+**Reading `zonas`:** the number is the MEDIAN of 16 frames, 40 frames after arriving. The harness jumps from spot to spot and
+the tile cache records a whole screen at once, which adds up to 3 M for half a second; when playing, blocks enter column by
+column. The worst single frame is printed apart (`TIRON=1` says what loads, plus `INSTR=2` which functions). On a PC it also
+contains the driver compiling shaders; the game compiles them on the start screen.
+
+**Real Switch 1** (user's console, his overclock, bench of 10 s per spot; 0.6.91 before the changes of this list), FPS start / middle / end:
+via_estelar 59.5 / 58.8 / 59.9, cavernas_cristal 59.7 / 59.7 / 60.0, lluvia_pinchos middle 59.9 (0.6.89: 45.0, 0.6.90: 56.7),
+el_teleferico 59.9 / 59.9 / 60.0, caldera_roja 59.8 / 60 / 60, senda_del_dosel 59.8 / 60 / 60, oceano_1 60 / 60 / 60. CPU p95 7-12 ms
+(up to 33 in 0.6.89). In this bench everything is awake only at the start, so far entities nap: not the same load as the
+earlier runs. **Stock clocks not measured yet**: estimated at about twice the CPU time.
+
+## The budget: every new level and enemy must fit (0.6.91)
+
+A Switch 1 at stock clocks needs about 2.5-3 ms per million instructions, so a frame (16.7 ms) holds **6 M** with nothing left
+over. That is the limit of the worst spot of a level; one awake copy of an enemy or trap may cost **0.15 M** on average.
+
+```
+tools/tests/run.sh level_cost -- assets/levels/x.json      a level, every 16 columns
+tools/tests/run.sh level_cost ENT=mortar,crabby            what each awake copy of an enemy costs, and how many fit
+tools/tests/run.sh level_cost ZCOL=180 INSTR=2 -- assets/levels/x.json     the functions that weigh in that spot (GARB=1: garbage)
+```
+
+`run.sh changed` and `run.sh release` add it by themselves for every level, enemy and trap that changed. It is measured like
+the console runs: no JIT, simple contrast edge. Instructions do not depend on how busy the PC is. **Mac and Windows have no
+counter**: the cost comes from the time against a known loop, is approximate and only warns (`APROX=1` tries that on Linux).
+Levels that were already over have their own line in `tools/tests/level_cost/limits.txt` (entities: `copia_<type>`) and may not
+get worse; a new level is made lighter instead of being added there. Projectiles and types that only live in a Flappy level cannot
+be measured alone: it says so and goes on.
+
+**When a level fails** (the report says the column and what is awake there):
+
+- What costs is what is **awake at once**, not the size of the level. Spread the crowd: one encounter per screen.
+- Prefer many still things over many walking ones; walkers, flyers that follow the player and physics boxes cost most.
+- Long rooms seen whole (big caves with water, foliage, lights) add drawing: fewer decorations with animation there.
+
+**When an enemy fails, or before writing one:**
+
+- No tables, closures or strings per frame: keep them in the entity (`GARB=1` shows them).
+- Do nothing while nobody is near or nothing changes: `Entity:stepSkip(level)` → true skips the step.
+- Do not walk `level.liveEntities` every frame: ask `Level:bodyNear` / `Entity:freeRoom`, or look every few frames.
+- Ask the map only when the cell changed. Reject by x before the exact test.
+- Particles, cables, chains, areas: compute only what is on the screen.
+- A field that is often absent must exist with `false` in the class: a missing field walks the whole inheritance chain
+  (`MISSES=1`).
 
 ## Less Lua per frame (2026-12-31)
 
@@ -124,7 +249,7 @@ ties, § Atlas).
   skipped, in every level, and fails if a pixel shows. The edge makes no copies for what is off screen (`Edge.OFF`).
 - **Visible cells** (`ViewCells`): lava, dripping ice, heat and water each scanned ~250 cells per frame. A tile writer must
   bump `level.tileVersion`; if one forgets, the list is redone every 30 frames anyway.
-- **Late in a level** (`AWAKE=1`: what wakes up never sleeps again) was up to 6 times a normal level. Before → after, `perf INSTR=1 SEED=7
+- **Late in a level** (`AWAKE=1`: until 0.6.91 what woke up never slept again) was up to 6 times a normal level. Before → after, `perf INSTR=1 SEED=7
   AWAKE=1 N=120`, total: lluvia_pinchos 31.9 → 14.8 M, el_teleferico 19.2 → 9.4, cavernas_cristal 22.9 → 12.3, oceano_1 11.7 → 7.3,
   caldera_roja 13.7 → 9.0, senda_del_dosel 14.6 → 10.7; via_estelar stays at 17.2 (spread over many small things). `Entity.capCols` (the lists of `liveWith`
   by columns), the index of `Level:bodyAt` from 4 bodies on, cable cars that remember where each cabin is, `dangerR`, and waves that
@@ -257,8 +382,9 @@ Rules that keep it the same picture:
   every frame cost ~2.5 % of the samples). Level-wide things that change
   the drawing are a SIGNATURE (`hiddenTriggers`, `fakeLook`, `spikeSkin`, `subCells`, the color-blind symbols setting):
   if it changes, every chunk records again.
-- A chunk with a cell doing its bump animation (`level.tileAnim`) is drawn the old way that frame. With boss blocks that
-  join the front tiles (`joinOverlay`, they move) the whole level is drawn the old way. Not in the editor.
+- A chunk with a cell doing its bump animation (`level.tileAnim`) is drawn the old way that frame. Boss blocks that
+  join the front tiles (`joinOverlay`) are part of the version: when they appear or go, only the chunks around the wall record
+  again (`TileCache.invalidateRect`); until 0.6.91 the whole level was drawn the old way. Not in the editor.
 - ORDER: live cells are drawn after their chunk. Where something recorded LATER in the old loop overlaps a live cell
   (± 16 px: grass blades poke up 16 px), the chunk is cut with `setDrawRange` and all visible live cells of that chunk go
   in their exact place. Chunks themselves go in row-major order: only a diagonal overhang across a vertical chunk border
@@ -306,7 +432,7 @@ result; not with solid subtiles). Update, JIT off: arrecife_globo 0.47 → 0.26 
   send). The hit handlers and the lag-compensation rewind were a table and four closures per player per step: now one
   set per player (`S.makeHitHandlers`, `S.makeRewind`; what changes per step in `ps._seq`, `ps._hist`). The garbage
   profile can wrap extra tables (`G.wrap({ {S, 'S.'} })`): the server's own functions now show up.
-- Found and left (see known-debt § Audit 2026-12-22): woken entities never sleep again (`perf AWAKE=1` shows the
+- Found and left (see known-debt § Audit 2026-12-22): woken entities never slept again (they do since 0.6.91, § 60 fps at stock clocks) (`perf AWAKE=1` shows the
   cost late in a level); entities draw off-screen too (cheap with the simple edge: ~1.3 ms all in); the desktop shader
   edge costs ~450 draw calls in big levels (desktop only).
 

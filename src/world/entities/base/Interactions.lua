@@ -319,16 +319,25 @@ end
 --   cb.stomp(e, points, i)  cb.pickup(e, pickupDef, i)  cb.checkpoint(e, i)
 --   rewind(i, e, fn)        opcional (servidor): evalúa fn() con el estado
 --                           del enemigo que veía el jugador
+-- (LO LEJANO NI SE PREGUNTA: lo que dibuja todo a menos de SceneLayers.FAR px de su centro — `cullDraw`: enemigos y objetos, y
+--  las trampas y mecanismos con `near`; ni jefes ni lo que dispara — no puede tocar a un jugador que está más allá. La mayoría
+--  de lo colocado en un nivel, dos veces por fotograma: Lluvia de Pinchos, 308 cosas. La holgura es de sobra para el
+--  servidor, que rebobina a cada enemigo unas décimas)
+local FAR = 768
 function Interactions.run(pa, entities, cb, rewind)
     if pa.dying or not pa.alive then return end
     if pa.gulped then return end                      -- (tragado por una planta: no toca nada — PlayerGulp.lua —)
     local Noise = require 'src/world/systems/Noise'
+    local owed = pa.trampOwed
     for i, e in ipairs(entities) do
         local result, a, b, c
-        Noise.src(e.x, e.y)                           -- (los sonidos-ruido de lo que pase con ella salen de ella)
-        if rewind then
+        local dx = e.x - pa.x
+        if (dx > FAR or dx < -FAR) and e.cullDraw and not e.renderShots and owed ~= e then
+        elseif rewind then
+            Noise.src(e.x, e.y)                       -- (los sonidos-ruido de lo que pase con ella salen de ella)
             result, a, b, c = rewind(i, e, Interactions.check)      -- (rewind(i, e, check) → check(pa, e) rebobinada)
         else
+            Noise.src(e.x, e.y)
             result, a, b, c = Interactions.check(pa, e)
         end
         -- (la FUENTE del daño — src/player/DamageSource.lua —: la parte de la caja de peligro que tocó — su `part`, o la

@@ -147,6 +147,7 @@ local function headFits(self, level, bodies, x, foot, hw, hh, chx)
     return true
 end
 
+local NEAR_BODY = 256
 function PlayerAdventure:moveAndCollide(level, dx, dy)
     local T      = TILE_PX
     -- Caja con la que choca: la de pie o, agachado, la baja (mismos pies)
@@ -182,6 +183,24 @@ function PlayerAdventure:moveAndCollide(level, dx, dy)
                 break
             end
         end
+    end
+
+    -- (SOLO LOS CERCANOS: hay niveles con 80 cuerpos — Vía Estelar — y abajo se recorren tres veces por paso con todas sus reglas.
+    --  Los que están a más de NEAR_BODY px de su caja, y de lo que se mueve en este paso, no cuentan para nada; con alguno
+    --  «dentro» apuntado — `sepDir`: se olvida al dejar de solapar —, todos)
+    local every, near = bodies, nil
+    if bodies and #bodies > 8 and not (self.sepDir and next(self.sepDir)) then
+        local n = 0
+        near, self._nearBodies = self._nearBodies or {}, nil       -- (su lista, reutilizada; se devuelve al acabar)
+        local gx, gy = hw + math.abs(dx) + NEAR_BODY, hh + math.abs(dy) + NEAR_BODY
+        local xa, xb, ya, yb = x - gx, x + gx, y - gy, y + gy
+        for i = 1, #bodies do
+            local o = bodies[i]
+            local b = o:getOuterBounds(OB_C)
+            if o == self.rideBody or o == self.standBody or (b.x < xb and b.x + b.w > xa and b.y < yb and b.y + b.h > ya) then n = n + 1; near[n] = o end
+        end
+        for i = #near, n + 1, -1 do near[i] = nil end
+        bodies = near
     end
 
     -- X: al chocar, pegarse al borde de la hitbox del tile
@@ -309,7 +328,7 @@ function PlayerAdventure:moveAndCollide(level, dx, dy)
                             for _, yy in ipairs({ y - hh + 4, y, y + hh - 4 }) do
                                 if level:collisionAt(px + dir * hw, yy) then return false end
                             end
-                            for _, q in ipairs(bodies) do
+                            for _, q in ipairs(every) do
                                 if q ~= o and q ~= self and not q.oneway and not q.topAt and q.alive ~= false and not q.dying then
                                     local qb = q:getOuterBounds(OB_C)
                                     if px + hw > qb.x and px - hw < qb.x + qb.w and y + hh > qb.y + 2 and y - hh < qb.y + qb.h then return false end
@@ -466,7 +485,7 @@ function PlayerAdventure:moveAndCollide(level, dx, dy)
                 -- abajo ni de lado)
                 -- ¿Venía por encima? En la rampa se mira la línea donde ESTABA (la revisión: con la de donde está, al entrar
                 -- andando el pie de delante ya quedaba por debajo y la atravesaba la mitad de las veces)
-                local ramp = o.topAt ~= nil
+                local ramp = o.topAt and true or false
                 local wasTop = ob.y
                 if ramp then
                     ob.y = math.min(o:topAt(x - hw + 2), o:topAt(x + hw - 2))
@@ -522,6 +541,7 @@ function PlayerAdventure:moveAndCollide(level, dx, dy)
     if arena and y - hh < arena.y0 then y = arena.y0 + hh; if self.vy < 0 then self.vy = 0 end end
 
     self.x, self.y = x, y-yoff
+    if near then self._nearBodies = near end
 
     -- Fin de la bajada: los pies ya pasaron la zona en la que la plataforma
     -- volvería a "atraparlos" (prevFoot se mide OUTER_YOFF más arriba que los

@@ -176,6 +176,20 @@ local function quad(name, i, fw, e)
     return quadCache[k]
 end
 
+-- Una capa REPETIDA en una sola llamada (sin JIT cada llamada a love.graphics.draw desde Lua cuesta: el tramado de 8 px de la franja
+-- eran 40 por fotograma): las copias que caben en la pantalla, y una de más por lado, grabadas una vez. Se dibuja en la esquina
+-- de la primera.
+local tiled = {}
+local function drawTiled(e, x, y, nx, ny)
+    local t = tiled[e]
+    if not t or t.nx < nx or t.ny < ny then
+        t = { nx = nx, ny = ny, batch = love.graphics.newSpriteBatch(e.img, nx * ny, 'static') }
+        for j = 0, ny - 1 do for i = 0, nx - 1 do t.batch:add(i * e.w * S, j * e.h * S, 0, S, S) end end
+        tiled[e] = t
+    end
+    love.graphics.draw(t.batch, x, y)
+end
+
 local function setTint(t, a) love.graphics.setColor(t[1], t[2], t[3], a or 1) end
 
 -- Estrellas fijas (posiciones deterministas en la pantalla)
@@ -278,11 +292,8 @@ local function drawLayers(biome, tint, camX, ground, top, now)
             if u then
                 local uw, uh = u.w * S, u.h * S
                 local yy = y + h
-                while yy < H do
-                    local xx = x0
-                    while xx < W do love.graphics.draw(u.img, math.floor(xx), math.floor(yy), 0, S, S); xx = xx + uw end
-                    yy = yy + uh
-                end
+                if yy + uh < 0 then yy = yy + math.floor(-yy / uh) * uh end        -- (las filas de encima de la pantalla, no)
+                if yy < H then drawTiled(u, math.floor(x0), math.floor(yy), math.ceil(W / uw) + 1, math.ceil(H / uh) + 1) end
             elseif not L.add then
                 local c = L.top and e.top or e.bottom
                 if c[4] > 0 then
@@ -340,12 +351,14 @@ local function draw(level, camX, camY)
         if time.id == 'night' then
             local st = img('stars')
             if st then
-                for i, s in ipairs(STARS) do
+                st.batch = st.batch or require('src/fx/RectBatch').new(st.img, #STARS)       -- (70 sueltas eran de lo más caro del cielo)
+                st.batch:begin(); st.batch:color(1, 1, 1, 0.85)
+                for i = 1, #STARS do
+                    local s = STARS[i]
                     local f = (math.floor(now * 1.5 + s.ph) % 7 == 0) and 2 or s.f
-                    love.graphics.setColor(1, 1, 1, 0.85)
-                    local x = ((s.x * W - camX * 0.01) % W)
-                    love.graphics.draw(st.img, quad('stars', f, 3, st), math.floor(x), math.floor(s.y * H), 0, 3, 3)
+                    st.batch:add(quad('stars', f, 3, st), math.floor((s.x * W - camX * 0.01) % W), math.floor(s.y * H), 0, 3, 3)
                 end
+                st.batch:draw()
             end
             local m = img('moon')
             if m then love.graphics.setColor(1, 1, 1, 1); love.graphics.draw(m.img, math.floor(W * 0.78), 70, 0, S, S) end
@@ -365,7 +378,9 @@ local function draw(level, camX, camY)
             local dy = math.max(-200, math.min(200, (surfY - H - camY) * 0.04))
             for _, c in ipairs(CLOUDS) do
                 local x = (c.x * W + now * c.sp - camX * 0.06) % span - 200
-                love.graphics.draw(cl.img, quad('clouds', c.v, 48, cl), math.floor(x), math.floor(c.y + dy), 0, S, S)
+                if x < W and x + 48 * S > 0 then       -- (dan la vuelta en dos pantallas: la mitad no se ve)
+                    love.graphics.draw(cl.img, quad('clouds', c.v, 48, cl), math.floor(x), math.floor(c.y + dy), 0, S, S)
+                end
             end
         end
     end
@@ -426,13 +441,8 @@ local function draw(level, camX, camY)
                 local oy = d0 + BLEND - math.floor(((camY - surfY) * pw) % wh) - wh
                 setTint(tint, 0.9)
                 local yy = oy
-                while yy < H do
-                    if yy + wh > top then
-                        local xx = ox
-                        while xx < W do love.graphics.draw(wl.img, xx, yy, 0, S, S); xx = xx + ww end
-                    end
-                    yy = yy + wh
-                end
+                if yy + wh <= top then yy = yy + math.floor((top - yy) / wh) * wh end       -- (las filas de encima, no)
+                if yy < H then drawTiled(wl, ox, yy, math.ceil(W / ww) + 1, math.ceil(H / wh) + 1) end
             end
             -- (techo de la profundidad colgando de la franja; sus capas de suelo, en el
             -- fondo del nivel, con el mismo paralaje de fondo)
@@ -447,7 +457,7 @@ local function draw(level, camX, camY)
             if bl then
                 local bw = bl.w * S
                 local x = -math.floor((camX * pB) % bw)
-                while x < W do love.graphics.draw(bl.img, x, d0, 0, S, S); x = x + bw end
+                drawTiled(bl, x, d0, math.ceil(W / bw) + 1, 1)
             end
             Clip.pop()
         end

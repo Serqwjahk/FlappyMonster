@@ -83,7 +83,7 @@ local function wrapAng(a) return (a + math.pi) % (2 * math.pi) - math.pi end
 -- Pies (centro de la base del sprite) según la superficie actual
 function Crawler.feet(e) return e.x - e.cnx * e.sprH / 2, e.y - e.cny * e.sprH / 2 end
 
-function Crawler.turning(e) return e.turnT ~= nil and e.crawl and e.cattached end
+function Crawler.turning(e) return e.turnT and e.crawl and e.cattached end
 
 -- Pose real: pies (x, y) y ángulo. Durante un giro los pies ruedan alrededor
 -- de la esquina C (cruce de la superficie vieja, por el inicio, y la nueva,

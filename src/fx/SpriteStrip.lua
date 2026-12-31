@@ -96,7 +96,7 @@ end
 
 -- Dibuja el cuadro `i` centrado en (x, y)
 function SpriteStrip:draw(i, x, y, r, sx, sy)
-    i = math.max(1, math.min(self.count, i or 1))
+    if not i or i < 1 then i = 1 elseif i > self.count then i = self.count end
     love.graphics.draw(self.images and self.images[i] or self.image, self.quads[i], x, y, r or 0, sx or 1, sy or sx or 1, self.w / 2, self.h / 2)
 end
 

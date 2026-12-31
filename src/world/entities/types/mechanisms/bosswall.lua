@@ -53,8 +53,9 @@ function BW:isSolidBody() return self.alive and self.state == 'solid' end
 -- arena o nieve; con el dibujo real de ese tile): sólido, los bloques 'ground' de al lado
 -- (grandes, mini bloques y otros bloques de jefe) se unen con él sin borde
 -- (TileTypes.joinsCell; BossZones.link lo apunta en level.joinOverlay)
+function BW:joinsNow() return (self.alive and self.state == 'solid') and true or false end     -- (cuando cambia, sus vecinos se graban otra vez: Level:render)
 function BW:joinsCell(c, r, group)
-    return group == 'ground' and self.alive and self.state == 'solid'
+    return group == 'ground' and self:joinsNow()
        and c >= self.c0 and c <= self.c1 and r >= self.r0 and r <= self.r1
 end
 function BW:canBeStomped() return false end

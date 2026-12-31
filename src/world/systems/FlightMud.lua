@@ -127,26 +127,43 @@ end
 -- ── Dibujo ────────────────────────────────────────────────────────────────────
 local imgs, quads = {}, nil
 -- El mar: columnas de 8 px (2 de arte) a la altura de la ola en cada una, cortadas de su imagen (alta: la espuma arriba, el fondo abajo)
-local cut
+-- (rendimiento en consola: 160-240 columnas por fotograma y 10 olas en el nivel. Las olas de fuera de la pantalla no se preguntan
+--  — las que dicen dónde están: `range()` —, y las columnas van en un lote: src/fx/RectBatch.lua)
+local cuts, sea, fill, near = {}, nil, nil, {}
 local function renderSea(level, img, look, camX, camY)
     camX, camY = math.floor(camX), math.floor(camY)
-    cut = cut or love.graphics.newQuad(0, 0, 2, look.tall, img:getDimensions())
+    if not sea then
+        local RectBatch = require 'src/fx/RectBatch'
+        sea, fill = RectBatch.new(img, 512), RectBatch.new(nil, 512)
+        for f = 0, 1 do for k = 0, 7 do cuts[f * 8 + k] = love.graphics.newQuad(f * 16 + k * 2, 0, 2, look.tall, img:getDimensions()) end end
+    end
     local f = math.floor(love.timer.getTime() * 1.5) % 2
-    local h = look.tall * 4
-    love.graphics.setColor(1, 1, 1, 1)
-    for i = math.floor(camX / 8), math.floor((camX + WINDOW_W) / 8) do
+    local h, H, floor = look.tall * 4, WINDOW_H, math.floor
+    local base, n = level.heightPx - Mud.SURFACE, 0
+    for _, e in ipairs(Seen.having(level, 'seaLift')) do
+        local x0, x1
+        if e.range then x0, x1 = e:range() end
+        if not x0 or (x1 > camX - 8 and x0 < camX + WINDOW_W + 8) then n = n + 1; near[n] = e end
+    end
+    local dry = #Seen.having(level, 'drySea') > 0
+    sea:begin(); fill:begin()
+    fill:color(look.below[1], look.below[2], look.below[3], 1)
+    for i = floor(camX / 8), floor((camX + WINDOW_W) / 8) do
         local wx = i * 8
-        if Mud.wet(level, wx + 4) then
-            local y = math.floor((Mud.surfaceY(level, wx + 4) - camY) / 4) * 4
-            cut:setViewport(f * 16 + i % 8 * 2, 0, 2, look.tall)
-            love.graphics.draw(img, cut, wx - camX, y, 0, 4, 4)
-            if y + h < WINDOW_H then
-                love.graphics.setColor(look.below[1], look.below[2], look.below[3], 1)
-                love.graphics.rectangle('fill', wx - camX, y + h, 8, WINDOW_H - y - h)
-                love.graphics.setColor(1, 1, 1, 1)
+        if not dry or Mud.wet(level, wx + 4) then
+            local lift = 0
+            for k = 1, n do
+                local l = near[k]:seaLift(wx + 4)
+                if l and l > lift then lift = l end
             end
+            local y = floor((base - lift - camY) / 4) * 4
+            sea:add(cuts[f * 8 + i % 8], wx - camX, y, 0, 4, 4)
+            if y + h < H then fill:rect(wx - camX, y + h, 8, H - y - h) end
         end
     end
+    for k = #near, 1, -1 do near[k] = nil end
+    sea:draw(); fill:draw()
+    love.graphics.setColor(1, 1, 1, 1)
 end
 function Mud.render(level, camX, camY)
     if not level.mud then return end

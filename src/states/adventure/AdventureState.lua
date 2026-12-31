@@ -1555,14 +1555,20 @@ end
 -- Estrellas cogidas y flappies liberados del nivel (lo de antes cuenta: las jaulas vacías ya liberadas)
 function AdventureState:collectedCounts()
     local st = self.stats or {}
-    local cages, freed = 0, 0
-    for _, e in ipairs(self.enemies or {}) do
-        if e.def and e.def.name == 'cage' then
-            cages = cages + 1
-            if e.rescuedNow or e.freed or e.state == 'open' or e.state == 'empty' then freed = freed + 1 end
-        end
+    local freed, es = 0, self.enemies or {}
+    -- (las jaulas del nivel, apuntadas: se cuentan en cada fotograma y hay niveles con 300 cosas; se buscan otra vez si
+    --  cambia lo que hay, y de vez en cuando por si acaso)
+    local C = self._cages
+    if not C or C.list ~= es or C.n ~= #es or C.age > 60 then
+        C = { list = es, n = #es, age = 0 }
+        for _, e in ipairs(es) do if e.def and e.def.name == 'cage' then C[#C + 1] = e end end
+        self._cages = C
     end
-    return st.stars or 0, st.starsTotal or 0, freed, cages
+    C.age = C.age + 1
+    for _, e in ipairs(C) do
+        if e.rescuedNow or e.freed or e.state == 'open' or e.state == 'empty' then freed = freed + 1 end
+    end
+    return st.stars or 0, st.starsTotal or 0, freed, #C
 end
 function AdventureState:_drawCollected()
     require('src/ui/CollectHud').draw(self:collectedCounts())

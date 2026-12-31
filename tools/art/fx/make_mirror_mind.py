@@ -33,6 +33,21 @@ def censor():
                 a = 255
             im.putpixel((x, y), INK + (a,))
     im.save(os.path.join(OUT, 'censor.png'))
+    censor_sizes(im)
+
+
+def censor_sizes(im, n=15):
+    """La pieza ya montada en cada tamaño (de 2x2 a n x n casillas de 2 px): el juego dibuja cada cuadro de una vez."""
+    at = lambda k: k * (k - 1) - 2                       # dónde empieza el tamaño k en la hoja
+    side = at(n) + 2 * n
+    sheet = Image.new('RGBA', (side, side), (0, 0, 0, 0))
+    for w in range(2, n + 1):
+        for h in range(2, n + 1):
+            for r in range(h):
+                for c in range(w):
+                    qc, qr = 0 if c == 0 else 2 if c == w - 1 else 1, 0 if r == 0 else 2 if r == h - 1 else 1
+                    sheet.paste(im.crop((qc * 2, qr * 2, qc * 2 + 2, qr * 2 + 2)), (at(w) + c * 2, at(h) + r * 2))
+    sheet.save(os.path.join(OUT, 'censor_sizes.png'))
 
 
 def tear(name, w, h, frames=6, seed=1):

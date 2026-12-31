@@ -332,7 +332,24 @@ local function drawCable(a, x0, y0, x1, y1, camX, camY)
     local ang = math.atan2(dy, dx)
     local step = 8 * S
     local ux, uy = dx / len, dy / len
-    for d = step / 2, len - step / 2 + step - 1, step do
+    -- (solo el tramo que se ve: un cable cruza medio nivel — cientos de trozos —. Los trozos caen donde siempre)
+    local from, to = step / 2, len - step / 2 + step - 1
+    if not EDITOR_VIEW then
+        local M = 2 * step
+        local a0, a1 = 0, len
+        local function slab(p, u, lo, hi)
+            if math.abs(u) < 1e-6 then if p < lo or p > hi then a1 = -1 end; return end
+            local t0, t1 = (lo - p) / u, (hi - p) / u
+            if t0 > t1 then t0, t1 = t1, t0 end
+            a0, a1 = math.max(a0, t0), math.min(a1, t1)
+        end
+        slab(x0 - camX, ux, -M, WINDOW_W + M)
+        slab(y0 - camY, uy, -M, WINDOW_H + M)
+        if a1 < a0 then return end
+        from = from + step * math.max(0, math.floor((a0 - from) / step))
+        to = math.min(to, a1 + 2 * step)
+    end
+    for d = from, to, step do
         local k = math.min(d, len - step / 2)
         a.cable:draw(1, math.floor(x0 + ux * k - camX), math.floor(y0 + uy * k - camY), ang, S, S)
     end
@@ -349,12 +366,16 @@ function CC:render(camX, camY)
         local s = sup[i]
         local x = math.floor(q[1] - camX)
         local py = math.floor(q[2] - camY)
-        if s and s[1] == 'tower' then
+        local ya, yb = -T, WINDOW_H + T                       -- (lo que se ve; en el editor, todo)
+        if EDITOR_VIEW then ya, yb = -math.huge, math.huge end
+        if not EDITOR_VIEW and (x < -T or x > WINDOW_W + T) then
+            -- (fuera de la pantalla)
+        elseif s and s[1] == 'tower' then
             -- (torre de celosía de la polea al suelo: remate arriba, zapata abajo)
             local gy = math.floor(s[2] - camY)
             local top = py + 2 * S
             Clip.push(x - T / 2, top, T, math.max(0, gy - 4 * S - top))
-            for yy = top, gy, T do a.tower:draw(1, x, yy + T / 2, 0, S, S) end
+            for yy = (top < ya and top + T * math.floor((ya - top) / T) or top), math.min(gy, yb), T do a.tower:draw(1, x, yy + T / 2, 0, S, S) end
             Clip.pop()
             a.foot:draw(1, x, gy - 2 * S, 0, S, S)
             a.top:draw(1, x, py + 3 * S, 0, S, S)
@@ -363,7 +384,7 @@ function CC:render(camX, camY)
             local cy = math.floor(s[2] - camY)
             local bot = py - 5 * S
             Clip.push(x - 2 * S, cy, 4 * S, math.max(0, bot - cy))
-            for yy = bot, cy - 8 * S, -8 * S do a.hanger:draw(1, x, yy - 4 * S, 0, S, S) end
+            for yy = (bot > yb and bot - 8 * S * math.floor((bot - yb) / (8 * S)) or bot), math.max(cy - 8 * S, ya), -8 * S do a.hanger:draw(1, x, yy - 4 * S, 0, S, S) end
             Clip.pop()
             a.clamp:draw(1, x, cy + 2 * S, 0, S, S)
         end

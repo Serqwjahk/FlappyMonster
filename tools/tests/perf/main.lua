@@ -13,6 +13,8 @@
 --   SCENES=menu,level:assets/levels/x.json,boss,map,credits,flappy,tormenta,fugas   las que se digan
 --   SCENES=lejos                                    lo que no se dibuja por estar lejos, ¿de verdad no se veía? (todos los
 --                                                   niveles; `lejos:1/4` un cuarto; LEVELS=a,b)
+--   SCENES=zonas:via_estelar+oceano_1 INSTR=1      DÓNDE pesa un nivel: el jugador parado cada STEP=16 casillas, de principio a fin
+--   SCENES=zonas:cavernas_cristal INSTR=2 ZCOL=180   las funciones que más pesan en UNA zona (GARB=1: su basura)
 --   N=600 WARM=120 TOP=25                           fotogramas medidos, de calentamiento, funciones del perfil
 --   PROFILE=0                                       sin perfil
 --   PROF=fl / PROF=l                                el modo del perfil: por función (por defecto, cada 1 ms) o por línea
@@ -25,16 +27,22 @@
 --                                                   cuenta los KB que crea cada una (sin contar las que llama)
 --   BATCH=1                                         QUIÉN CORTA LOS LOTES: las líneas del juego donde sube el contador de
 --                                                   llamadas de dibujo (tools/tests/lib/batch_profile.lua)
---   AWAKE=1                                         todo el nivel despierto (como al final del nivel: lo despertado no
---                                                   vuelve a dormirse)
+--   AWAKE=1                                         todo el nivel despierto (el peor caso; los enemigos y lo de coger que
+--                                                   quedan muy lejos se vuelven a dormir en unos fotogramas: Sim.NAP_X)
 --   INSTR=1                                         INSTRUCCIONES de CPU por fotograma (update y dibujo): comparar dos versiones
 --                                                   en una máquina cargada (los ms bailan; tools/tests/lib/instr_counter.lua)
+--   SCENES=copia:mortar+crabby INSTR=1              lo que cuesta CADA copia de una entidad despierta (con límites: run.sh level_cost)
 --   INSTR=2                                         …y por función (sin las que llama), con cuántas veces se la llama
 --   MISSES=1                                        campos que NO existen y se preguntan a las entidades, por fotograma: cada uno
 --                                                   sube por toda la herencia (sin JIT, unas 250 instrucciones)
 --   SEED=n                                          el azar y el reloj del juego, siempre los mismos (para comparar)
 --   DUMP=n                                          (con SEED) cada n fotogramas, la huella de la imagen y la de las entidades: dos versiones del juego
 --                                                   que jueguen y dibujen LO MISMO dan las mismas huellas (<save>/dump_*.png)
+--   NAPS=0                                          nada se vuelve a dormir ni reposa (Sim.NAP_X, `stepSkip`): para comparar huellas con
+--                                                   una versión de antes de que existieran (con SCENES=zonas también: todo el nivel)
+--   TIRON=1 (con zonas)                             qué se carga en el peor fotograma al llegar a cada zona y, con INSTR=2, qué funciones pesan en él
+--   PARTS=1 / GC=0 (con zonas)                      cuántas partículas hay y de qué tipo / el recolector parado (la diferencia es lo que cuesta)
+--   DETALLE=1 (con copia)                           el desglose por función de esa entidad
 --   GPUT=1                                          ms de dibujar CONTANDO la gráfica (espera a que acabe cada fotograma):
 --                                                   para comparar niveles entre sí; el número es de este PC
 --   JIT=0 / JIT=1                                   fuerza el compilador de LuaJIT (en la Switch no existe y en ARM LÖVE lo apaga)
@@ -60,6 +68,7 @@ local function check(name, ok, msg)
 end
 
 local realInput, co, frameHook
+local drawGuard                          -- (escena `copia`: nil = no; false = un error al dibujar se apunta aquí y no para)
 local held = {}
 local measuring, created = false, {}
 local profiler = (os.getenv('PROFILE') ~= '0') and select(2, pcall(require, 'jit.profile')) or nil
@@ -94,7 +103,10 @@ local MISS = os.getenv('MISSES') and {} or nil
 local IC = os.getenv('INSTR') and require('tools/tests/lib/instr_counter') or nil
 if IC then
     local ok, why = IC.open()
-    if not ok then print('INSTR: ' .. why); IC = nil end
+    if not ok or os.getenv('APROX') then     -- (sin contador — Mac, Windows —: aproximado, por tiempo. APROX=1 lo prueba aquí)
+        print(('INSTR: %s; se calcula por tiempo (aproximado)'):format(why or 'APROX=1'))
+        IC.byTime(love.timer.getTime)
+    end
 end
 
 -- ── Pasos ─────────────────────────────────────────────────────────────────
@@ -108,7 +120,7 @@ local function tick()
     local t0, i0 = now(), IC and IC.read()
     gameUpdate(DT)
     local t1 = now()
-    if IC and stats then stats.iu = (stats.iu or 0) + IC.read() - i0 end
+    if IC and stats then local d = IC.read() - i0; stats.iu = (stats.iu or 0) + d; stats.iuL = stats.iuL or {}; stats.iuL[#stats.iuL + 1] = d end
     Input = realInput
     simFrames = simFrames + 1
     if frameHook then frameHook() end
@@ -350,6 +362,207 @@ function SC.tormenta()
     measure('tormenta de balas del Armatoste')
     check('tormenta', most > 150, ('hasta %d balas a la vez'):format(most))
     frameHook = nil; held = {}
+end
+
+-- ZONAS: dónde pesa cada nivel. El jugador (invulnerable) va apareciendo de izquierda a derecha cada STEP=16 casillas, y en cada
+-- parada se cuentan las instrucciones de CPU por fotograma (INSTR=1, obligatorio) de update y dibujo, y lo que hay despierto.
+-- `zonas:nivel` o `zonas` con LEVELS=a,b. Lo que se despierta al pasar sigue como en una partida de verdad.
+-- Con BUDGET=1 (tools/tests/level_cost) la peor zona no puede pasar de su límite (level_cost/limits.txt).
+local COPY_LIMIT = 0.15                                          -- millones por copia despierta: 20 a la vez son la mitad de una zona
+local function zoneLimit(id)
+    local def, own
+    for l in love.filesystem.lines('tools/tests/level_cost/limits.txt') do
+        local k, v = l:match('^([%w_*]+)%s+([%d.]+)')
+        if k == '*' then def = tonumber(v) elseif k == id then own = tonumber(v) end
+    end
+    return own or def
+end
+local function copyLimit(id)                                      -- (los tipos que ya costaban más: su línea `copia_<tipo>`)
+    for l in love.filesystem.lines('tools/tests/level_cost/limits.txt') do
+        local k, v = l:match('^([%w_*]+)%s+([%d.]+)')
+        if k == 'copia_' .. id then return tonumber(v) end
+    end
+    return COPY_LIMIT
+end
+local function budget(name, id, got, limit)
+    local over = got > limit
+    if over and IC.approx then
+        print(('%-12s AVISO  %s: unos %.2f M (límite %.2f); aproximado, sin contador: míralo en Linux'):format(name, id, got, limit))
+        return
+    end
+    check(name, not over, ('%s: %.2f M de instrucciones por fotograma (límite %.2f)%s'):format(id, got, limit,
+        over and '. Qué hacer: docs/testing/performance.md § The budget' or ''))
+end
+-- TIRON=1: qué llamadas a la carga (imágenes, sonidos, texto, módulos, lienzos) pesan en el fotograma en que se llega a una zona,
+-- con su coste y desde dónde se piden (con INSTR=1).
+local heavyAt
+local function heavyCalls(where)
+    if heavyAt then heavyAt = where; return end
+    heavyAt = where
+    local function wrap(t, k, name)
+        local f = t[k]
+        if type(f) ~= 'function' then return end
+        t[k] = function(...)
+            local i0 = IC.read()
+            local r = { f(...) }
+            local d = (IC.read() - i0) / 1e6
+            if d > 1 then
+                local tr = debug.traceback('', 2):gsub('\n%s*', ' < '):gsub('stack traceback: < ', ''):sub(1, 330)
+                print(('   TIRÓN %s: %.0f M  %s(%s)  %s'):format(heavyAt, d, name, tostring((...)), tr))
+            end
+            return unpack(r)
+        end
+    end
+    for _, k in ipairs({ 'newImage', 'newCanvas', 'newShader', 'newFont', 'newSpriteBatch', 'newQuad', 'newMesh', 'newText', 'readbackTexture' }) do wrap(love.graphics, k, k) end
+    for _, k in ipairs({ 'newSource', 'newQueueableSource' }) do wrap(love.audio, k, k) end
+    for _, k in ipairs({ 'newSoundData', 'newDecoder' }) do wrap(love.sound, k, k) end
+    for _, k in ipairs({ 'newImageData' }) do wrap(love.image, k, k) end
+    for _, k in ipairs({ 'load', 'read', 'newFileData', 'getDirectoryItems' }) do wrap(love.filesystem, k, 'fs.' .. k) end
+    wrap(_G, 'require', 'require')
+end
+function SC.zonas(arg)
+    if not IC then print('zonas: hace falta INSTR=1'); fails = fails + 1; return end
+    local STEP, FR = tonumber(os.getenv('STEP')) or 16, tonumber(os.getenv('FR')) or 16
+    -- (los fotogramas de llegada, aparte: la prueba salta de zona en zona y la caché de bloques graba una pantalla ENTERA — jugando
+    --  entran de columna en columna —; contarlos daba hasta 3 M de más)
+    local ARRIVE = tonumber(os.getenv('ARRIVE')) or 40
+    local list = {}
+    for l in (arg or os.getenv('LEVELS') or 'lluvia_pinchos'):gmatch('[^,+]+') do list[#list + 1] = l end
+    local ZCOL = tonumber(os.getenv('ZCOL'))
+    for _, id in ipairs(list) do
+        gStateMachine:change('adventure', { level = 'assets/levels/' .. id .. '.json' })
+        local st = top()
+        st.startCd = nil
+        local lv, pa = st.level, st.player
+        wait(40)
+        local worst, sum, n, rows, jolt = 0, 0, 0, {}, 0
+        local as, y0 = lv.autoScroll, pa.y
+        local function free(c, r) return not lv:getDef(c, r).solid and not lv:getDef(c, r - 1).solid end
+        for c = math.floor(pa.x / TILE_PX) + 1, lv.tileW - 2, STEP do
+            if top() ~= st then break end
+            -- (una casilla donde estar de pie, la más cercana a la altura de la parada anterior)
+            local r0, best = math.floor(y0 / TILE_PX) + 1, nil
+            for r = 3, lv.tileH - 1 do
+                if free(c, r) and lv:getDef(c, r + 1).solid and (not best or math.abs(r - r0) < math.abs(best - r0)) then best = r end
+            end
+            local x, y = (c - 0.5) * TILE_PX, best and (best - 0.6) * TILE_PX or y0
+            if as then as.state, as.x = 'run', math.max(0, x - WINDOW_W * 0.4) end
+            frameHook = function() pa.x, pa.y, pa.vx, pa.vy, pa.invT, pa.hp = x, y, 0, 0, 99, pa.hpMax end
+            frameHook()
+            if os.getenv('TIRON') then heavyCalls(('%s col %d'):format(id, c)) end
+            stats = { upd = {}, draw = {}, calls = {}, switches = {}, gpu = {} }
+            if GP and os.getenv('TIRON') then                -- (con INSTR=2: qué funciones pesan en el peor fotograma al llegar)
+                local hook, top1, max1 = frameHook, nil, 20e6
+                measuring = true; GP.reset()
+                frameHook = function()
+                    hook()
+                    local iu, id = stats and stats.iuL, stats and stats.idL
+                    local v = iu and id and (iu[#iu] or 0) + (id[#id] or 0) or 0
+                    if v > max1 then max1, top1 = v, GP.top(14, 1) end
+                    GP.reset()
+                end
+                wait(ARRIVE)
+                frameHook, measuring = hook, false
+                if top1 then
+                    print(('   PEOR AL LLEGAR %s col %d: %.0f M (medido)'):format(id, c, max1 / 1e6))
+                    for _, t in ipairs(top1) do print(('      %8.1f M  ×%-6.0f %s'):format(t[2] / 1e6, t[3], t[1])) end
+                end
+            else wait(ARRIVE) end
+            local enter = (pct(stats.iuL or {}, 1) or 0) / 1e6 + (pct(stats.idL or {}, 1) or 0) / 1e6      -- (el tirón al llegar)
+            stats = nil
+            -- (ZCOL=n: al llegar a esa casilla, el desglose por función — INSTR=2 — o la basura — GARB=1 — de esa zona, y nada más)
+            if ZCOL and c >= ZCOL then measure(('zona %s col %d'):format(id, c), true); break end
+            stats = { upd = {}, draw = {}, calls = {}, switches = {}, gpu = {} }
+            local k0 = collectgarbage('count')
+            if os.getenv('GC') == '0' then collectgarbage('stop') end      -- (sin recolector: cuánto cuesta él = la diferencia)
+            wait(FR)
+            local kb = (collectgarbage('count') - k0) / FR
+            if os.getenv('PARTS') then                          -- (PARTS=1: cuántas partículas hay y cuántas de las que se dibujan sueltas)
+                local n, by = 0, {}
+                for _, p in ipairs(require('src/fx/Particles').debugList()) do
+                    n = n + 1
+                    local k = p.sprite and 'sprite:' .. tostring(p.kind or p.sprite) or p.chunk and 'trozo' or (p.shock or p.bolt) and 'onda' or 'lisa'
+                    by[k] = (by[k] or 0) + 1
+                end
+                local l = {}; for k, v in pairs(by) do l[#l + 1] = v .. ' ' .. k:sub(1, 40) end
+                print(('   partículas %s col %d: %d  (%s)'):format(id, c, n, table.concat(l, ', ')))
+            end
+            if os.getenv('GC') == '0' then collectgarbage('restart'); print(('   basura %.1f KB por fotograma'):format(kb)) end
+            local s = stats; stats = nil
+            -- (la MEDIANA: lo que cuesta siempre; el peor fotograma suelto, aparte: un tirón — algo que se carga o se graba al llegar —)
+            local u, d = (pct(s.iuL or {}, 0.5) or 0) / 1e6, (pct(s.idL or {}, 0.5) or 0) / 1e6
+            local hitch = math.max(enter, (pct(s.iuL or {}, 1) or 0) / 1e6 + (pct(s.idL or {}, 1) or 0) / 1e6)
+            jolt = math.max(jolt, hitch)
+            local awake, by = 0, {}
+            for _, e in ipairs(st.enemies) do
+                if not e.dormant and e.alive ~= false then
+                    awake = awake + 1; by[e.def.name] = (by[e.def.name] or 0) + 1
+                end
+            end
+            local l = {}
+            for k, v in pairs(by) do l[#l + 1] = { k, v } end
+            table.sort(l, function(a, b) return a[2] > b[2] end)
+            for i = 1, #l do l[i] = i <= 5 and (l[i][2] .. ' ' .. l[i][1]) or nil end
+            rows[#rows + 1] = ('   col %3d  update %5.1f  dibujo %4.1f  = %5.1f M  tirón %5.0f  %s  despiertas %d: %s'):format(c, u, d, u + d, hitch,
+                ('#'):rep(math.floor(u + d + 0.5)), awake, table.concat(l, ', '))
+            worst, sum, n, y0 = math.max(worst, u + d), sum + u + d, n + 1, y
+        end
+        frameHook = nil
+        print(('── zonas %s: media %.1f M, peor %.1f M instrucciones por fotograma; peor fotograma suelto %.0f M'):format(id, sum / math.max(1, n), worst, jolt))
+        for _, r in ipairs(rows) do print(r) end
+        if os.getenv('BUDGET') and not ZCOL then budget('coste', id, worst, zoneLimit(id)) end
+    end
+end
+
+-- LO QUE CUESTA CADA COPIA de una entidad: un nivel llano sin nada y el mismo con COPIAS=8 a la vista del jugador (invulnerable
+-- y quieto), despiertas, durante 5 s para que hagan lo suyo; la diferencia, entre 8. `copia:mortar+crabby`.
+function SC.copia(arg)
+    if not IC then print('copia: hace falta INSTR=1'); fails = fails + 1; return end
+    local K = tonumber(os.getenv('COPIAS')) or 8
+    local json = require 'libs/json'
+    local W, H, G = 40, 14, 12
+    local function cost(id)
+        local tiles, bg, ents = {}, {}, {}
+        for r = 1, H do
+            tiles[r], bg[r] = {}, {}
+            for c = 1, W do tiles[r][c], bg[r][c] = r >= G and 1 or 0, 0 end
+        end
+        for i = 1, id and K or 0 do ents[i] = { type = id, col = 5 + i * 2, row = G - 1 } end
+        love.filesystem.createDirectory('assets/levels')
+        love.filesystem.write('assets/levels/zz_coste.json', json.encode({ name = 'coste', name_en = 'coste', width = W, height = H,
+            playerStart = { 3, G - 1 }, tiles = tiles, bgTiles = bg, entities = ents, foliage = {}, vents = {}, modes = { 'race' } }))
+        gStateMachine:change('adventure', { level = 'assets/levels/zz_coste.json' })
+        local st = top()
+        st.startCd = nil
+        local pa = st.player
+        local x, y = pa.x, pa.y
+        frameHook = function() pa.x, pa.y, pa.vx, pa.vy, pa.invT, pa.hp = x, y, 0, 0, 99, pa.hpMax end
+        wait(60)
+        if id and os.getenv('DETALLE') then measure('copia ' .. id, true) end      -- (qué funciones: PROFILE=1 o INSTR=2)
+        stats = { upd = {}, draw = {}, calls = {}, switches = {}, gpu = {} }
+        wait(300)
+        local s = stats; stats = nil
+        frameHook = nil
+        local live = 0
+        for _, e in ipairs(st.enemies) do if e.alive ~= false then live = live + 1 end end
+        return s.iu / #s.upd / 1e3, (s.id or 0) / math.max(1, #s.draw) / 1e3, live
+    end
+    local u0, d0 = cost()
+    for id in (arg or ''):gmatch('[^,+]+') do
+        -- (un tipo que no vive en un nivel normal — un proyectil, lo que solo pone un jefe, lo de los niveles Flappy —: se dice y se sigue)
+        drawGuard = false
+        local ok, u, d, live = pcall(cost, id)
+        if not ok or drawGuard then
+            frameHook, stats, Input = nil, nil, realInput
+            print(('── copia %s: no se puede medir suelto en un nivel llano (%s)'):format(id, tostring(ok and drawGuard or u):sub(1, 90)))
+        else
+        u, d = (u - u0) / K, (d - d0) / K
+        print(('── copia %s: update %.0f k + dibujo %.0f k = %.0f k instrucciones por copia y fotograma (quedan %d de %d): caben %d a la vez'):format(
+            id, u, d, u + d, live, K, math.max(0, math.floor((zoneLimit('*') * 1000 - u0 - d0) / math.max(1, u + d)))))
+        if os.getenv('BUDGET') then budget('copia', id, (u + d) / 1000, copyLimit(id)) end
+        end
+    end
+    drawGuard = nil
 end
 
 -- LO QUE NO SE DIBUJA POR ESTAR LEJOS (SceneLayers: `cullDraw`) de verdad no pinta nada: en cada nivel, con todo despierto
@@ -616,6 +829,11 @@ function love.load(a)
             if measuring then MISS[k] = (MISS[k] or 0) + 1 end
         end })
     end
+    if os.getenv('NAPS') == '0' then
+        require('src/world/systems/Sim').NAP_X = math.huge
+        local ET = require 'src/world/entities/base/EntityTypes'
+        for _, def in pairs(ET.byName or {}) do if def.class then def.class.stepSkip = false end end
+    end
     co = coroutine.create(run)
 end
 
@@ -634,6 +852,7 @@ local function stateHash(st)
         t[i] = ('%s %.17g %.17g %.17g %.17g %s %s %.17g'):format(tostring(e.typeName), e.x or 0, e.y or 0, e.vx or 0, e.vy or 0,
             tostring(e.state), tostring(e.alive), tonumber(e.u) or 0)
     end
+    if os.getenv('DUMPE') then for i, l in ipairs(t) do print(('ENT %d #%d %s'):format(simFrames, i, l)) end end   -- (DUMPE=1: una a una)
     return love.data.encode('string', 'hex', love.data.hash('md5', table.concat(t, '\n')))
 end
 local function dumpFrame()
@@ -670,8 +889,11 @@ function love.draw()
     if DUMP then return quietDraw() end
     if GPUT and stats then gpuWait() end
     local g0 = now()
-    gameDraw()
-    if IC and stats then stats.id = (stats.id or 0) + IC.read() - i0 end
+    if drawGuard ~= nil then
+        local ok, err = pcall(gameDraw)
+        if not ok then drawGuard = drawGuard or tostring(err); love.graphics.reset() end
+    else gameDraw() end
+    if IC and stats then local d = IC.read() - i0; stats.id = (stats.id or 0) + d; stats.idL = stats.idL or {}; stats.idL[#stats.idL + 1] = d end
     if GPUT and stats then gpuWait(); stats.gpu[#stats.gpu + 1] = (now() - g0) * 1000 end
     if stats then
         stats.draw[#stats.draw + 1] = (now() - t0) * 1000

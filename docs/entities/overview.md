@@ -86,7 +86,18 @@ landing mark; sprites in `assets/images/bosses/common/`). Asset layout: enemies 
 The user: things placed in a level used to start their cycles when the level started, wherever the player was, so
 some arrived "spent" (the wind-driven icebergs). Now, as in retro games, **a placed entity sleeps until a player comes
 near** (`Sim.WAKE_X` = 18 tiles horizontally, `Sim.WAKE_Y` = 12 vertically, from the entity's position: more than half
-a screen, so it wakes before it is seen) and **never sleeps again** after that.
+a screen, so it wakes before it is seen).
+
+**Far behind, enemies and pickups sleep again** (0.6.91, for the consoles: at the end of a level everything already passed was
+still walking; see [performance](../testing/performance.md) § 60 fps at stock clocks). Until 0.6.90 nothing slept twice. They
+freeze where they are and go on from there when a player comes back: nothing is reset. Rules (`Sim.stepEntities`, `canNap`,
+`napTime`; same in single player and server):
+- only PLACED enemies and pickups that could sleep in the first place (not `alwaysAwake`, not linked, not in a puzzle room, not
+  carryable pickups, no live shots), plus the types that name the state they may sleep in (`napState`: the box at `rest`, the
+  monster's shadow roaming);
+- calm (`walk` / `idle` / its `napState`): not dying, frozen, launched or carried, and not standing on a solid body that may move;
+- every player over `Sim.NAP_X` = 30 tiles away (22 vertically) from it AND from where it was placed;
+- other mechanisms and traps never: a platform has to come back for whoever waits for it.
 
 - Where: `Sim.stepEntities` (`src/world/systems/Sim.lua`), the step shared by single player and the server; the online
   client only draws snapshots, so the three places agree (rule 1). A sleeping entity is not updated at all (`e.dormant`).

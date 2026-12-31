@@ -1266,6 +1266,11 @@ function Particles.physStep(p, dt)
         p.inside = level:collisionAt(p.x, p.y) ~= nil
         if p.inside then p.phys = false; return end
     end
+    -- (posada y parada: solo hay que ver, de vez en cuando, si le quitan el suelo; tras una explosión hay cientos así)
+    if p.ground and p.vx < 2 and p.vx > -2 then
+        p.restN = (p.restN or 0) + 1
+        if p.restN % 8 ~= 0 then return end
+    end
     local water = level:liquidAt(p.x, p.y) ~= nil
     local drag = (p.drag or 0) + (water and WATER_DRAG or 0)
     if drag > 0 then
@@ -1310,6 +1315,7 @@ function Particles.physStep(p, dt)
     p.ang = (p.ang or 0) + spin * dt
 end
 
+local FAR, seenX, seenY = 192, nil, nil          -- (la cámara del último dibujo)
 function Particles.update(dt)
     if shakeT > 0 then shakeT = math.max(0, shakeT - dt) end
     -- (las que acaban se quitan compactando la lista en una pasada, en el mismo orden de dibujo)
@@ -1328,7 +1334,10 @@ function Particles.update(dt)
             p.x = p.sx + (p.tx - p.sx) * k
             p.y = p.sy + (p.ty - p.sy) * k
         elseif p.phys and level then
-            Particles.physStep(p, dt)
+            -- (lejos de lo que se ve, no choca con nada: se queda donde está hasta que se le acabe el tiempo)
+            if not seenX or (p.x > seenX - FAR and p.x < seenX + WINDOW_W + FAR and p.y > seenY - FAR and p.y < seenY + WINDOW_H + FAR) then
+                Particles.physStep(p, dt)
+            end
         else
             if p.drag then p.vx = p.vx * (1 - p.drag * dt); p.vy = p.vy * (1 - p.drag * dt) end
             p.vy = p.vy + (p.g or 0) * dt
@@ -1442,16 +1451,69 @@ local function renderOne(p, camX, camY)
     end
 end
 
+-- LAS LISAS (un cuadrado o una estrella: casi todas) van seguidas en un solo lote, en su orden (sin JIT, cada
+-- rectángulo suelto cuesta como cinco del lote), y las que no se ven, ni se apuntan. Con pocas no compensa.
+local BATCH_MIN = 12
+local batch
+local function plain(p) return not (p.sprite or (p.chunk and p.quad) or p.shock or p.bolt) end
+-- un TROZO liso, girado: su cuadrado y su filo de 1 px (cuatro tiras alrededor del borde)
+local function addChunk(p, x, y, s)
+    local f, c, r = p.fadeLast or 0, p.col, p.ang or 0
+    local a = ((f > 0) and math.min(1, (1 - p.t / p.life) / f) or 1) * (p.alpha or 1)
+    batch:color(c[1], c[2], c[3], a)
+    batch:add(x, y, r, s, s, 0.5, 0.5)
+    batch:color(0, 0, 0, 0.35)
+    local o = 0.5 + s / 2                              -- (origen, en la imagen de 1 px, de la tira de arriba y la de la izquierda)
+    batch:add(x, y, r, s + 1, 1, 0.5, o)
+    batch:add(x, y, r, s + 1, 1, 0.5, 1 - o)
+    batch:add(x, y, r, 1, s - 1, o, 0.5)
+    batch:add(x, y, r, 1, s - 1, 1 - o, 0.5)
+end
 function Particles.render(camX, camY)
-    for _, p in ipairs(list) do
-        if p.shock or p.bolt then renderSpecial(p, camX, camY) else renderOne(p, camX, camY) end
+    seenX, seenY = camX, camY
+    local n = #list
+    if n < BATCH_MIN then
+        for i = 1, n do
+            local p = list[i]
+            if p.shock or p.bolt then renderSpecial(p, camX, camY) else renderOne(p, camX, camY) end
+        end
+        love.graphics.setColor(1, 1, 1, 1)
+        return
     end
+    batch = batch or require('src/fx/RectBatch').new(nil, 512)
+    local floor, W, H = math.floor, WINDOW_W, WINDOW_H
+    local open = false
+    for i = 1, n do
+        local p = list[i]
+        if plain(p) then
+            local s = p.size
+            local x, y = floor(p.x - camX), floor(p.y - camY)
+            if x + s > 0 and x - s < W and y + s > 0 and y - s < H then
+                if not open then batch:begin(); open = true end
+                if p.chunk then addChunk(p, x, y, s) else
+                local c, a = p.col, 1 - p.t / p.life
+                if p.dust then a = a * 0.55
+                elseif p.fadeLast then a = math.min(1, a / p.fadeLast) end
+                batch:color(c[1], c[2], c[3], a * (p.alpha or 1))
+                if p.star then
+                    local w = (s >= 12) and 4 or 2
+                    batch:rect(x - s / 2, y - w / 2, s, w)
+                    batch:rect(x - w / 2, y - s / 2, w, s)
+                else batch:rect(x - s / 2, y - s / 2, s, s) end
+                end
+            end
+        else
+            if open then batch:draw(); open = false end
+            if p.shock or p.bolt then renderSpecial(p, camX, camY) else renderOne(p, camX, camY) end
+        end
+    end
+    if open then batch:draw() end
     love.graphics.setColor(1, 1, 1, 1)
 end
 
 -- ¿Existe ese efecto? (un nombre mal escrito no hace nada y no avisa: lo mira el arnés break_fx)
 function Particles.has(kind) return EMIT[kind] ~= nil or NoiseMarks.is(kind) or HeatHaze.BURSTS[kind] ~= nil end
-function Particles.clear() list = {}; shakeT = 0 end
+function Particles.clear() list = {}; shakeT = 0; seenX = nil end
 function Particles.debugList() return list end      -- (pruebas: tools/tests/subtiles)
 
 return Particles

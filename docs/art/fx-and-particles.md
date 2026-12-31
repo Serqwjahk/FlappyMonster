@@ -1,7 +1,7 @@
 # Effects and particles
 
 Render-side effects in `src/fx/`: `Particles.lua` (every particle kind; `Particles.emit(kind, x, y, opts)`),
-`SpriteStrip.lua` (animation strips), `BossFx.lua`, `IceEncase.lua`, `IceDrips.lua`, `LavaFx.lua`, `Snowfall.lua`,
+`SpriteStrip.lua` (animation strips), `RectBatch.lua` (many small draws of one image, or plain rects, in one batch: use it from about 15 in a row), `BossFx.lua`, `IceEncase.lua`, `IceDrips.lua`, `LavaFx.lua`, `Snowfall.lua`,
 `WaterSurface.lua`, `NoiseMarks.lua`, `Darkness.lua`, `Silhouette.lua` + `Edge.lua` (the [contrast edge](contrast-edge.md)), `Sky.lua`, `Ambience.lua`; shared UI
 celebration (confetti, fireworks) in `src/ui/Celebration.lua`.
 

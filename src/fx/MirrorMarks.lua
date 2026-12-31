@@ -21,7 +21,8 @@ MirrorMarks.RATE   = { 3, 9 }   -- cambios por segundo de cada cuadro (de … a 
 local CATS = { Enemigos = true, Jefes = true, Objetos = true, Trampas = true, Flappy = true }
 local DEFAULT = { 0.08, -0.20, 0.80, 0.52 }
 
-local img, quads
+local SHEET = 15                -- (censor_sizes.png: la pieza ya montada en cada tamaño, de 2x2 a 15x15 casillas)
+local img, quads, sizes, sizeQ
 local function load()
     if img ~= nil then return img end
     local ok, i = pcall(love.graphics.newImage, 'assets/images/fx/mirror/censor.png')
@@ -30,6 +31,8 @@ local function load()
         img:setFilter('nearest', 'nearest')
         quads = {}
         for r = 0, 2 do for c = 0, 2 do quads[r * 3 + c + 1] = love.graphics.newQuad(c * 2, r * 2, 2, 2, 6, 6) end end
+        local ok2, s = pcall(love.graphics.newImage, 'assets/images/fx/mirror/censor_sizes.png')
+        if ok2 then s:setFilter('nearest', 'nearest'); sizes, sizeQ = s, {} end
     end
     return img
 end
@@ -148,6 +151,17 @@ function MirrorMarks.cluster(cx, cy, fw, fh, seed, S)
         local oy = big and (r01(h1, 4) - 0.5) * 0.3 * fh or (r01(h1, 4) - 0.5) * 1.25 * fh
         local x0 = math.floor((cx + ox - cw * cell / 2) / S + 0.5) * S   -- (en la rejilla de píxel de arte)
         local y0 = math.floor((cy + oy - ch * cell / 2) / S + 0.5) * S
+        -- (el cuadro entero en un solo dibujo, ya montado; los más grandes, a trozos)
+        if sizes and cw <= SHEET and ch <= SHEET then
+            local key = cw * 64 + ch
+            local q = sizeQ[key]
+            if not q then
+                -- (en la hoja, la columna del ancho n empieza en 2 + 3 + … + n-1 casillas de 2 px; las filas, igual)
+                q = love.graphics.newQuad(cw * (cw - 1) - 2, ch * (ch - 1) - 2, cw * 2, ch * 2, sizes:getDimensions())
+                sizeQ[key] = q
+            end
+            draw(sizes, q, x0, y0, 0, S, S)
+        else
         -- (el trozo del CENTRO es liso: todo el interior va en un solo dibujo estirado — mismos píxeles —; el borde
         --  tramado, casilla a casilla)
         if cw > 2 and ch > 2 then draw(img, quads[5], x0 + cell, y0 + cell, 0, S * (cw - 2), S * (ch - 2)) end
@@ -158,6 +172,7 @@ function MirrorMarks.cluster(cx, cy, fw, fh, seed, S)
                 local qc = c == 0 and 0 or (c == cw - 1 and 2 or 1)
                 if edge or qc ~= 1 then draw(img, quads[qr * 3 + qc + 1], x0 + c * cell, y0 + r * cell, 0, S, S) end
             end
+        end
         end
     end
 end

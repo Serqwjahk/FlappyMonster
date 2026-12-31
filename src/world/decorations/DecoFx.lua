@@ -34,7 +34,15 @@ local MAX_FX = 24                -- partículas por decoración
 -- DecoFx.fx(nombre) = una de las partículas compartidas (conjunto world/decorations/fx).
 local Anim
 local clips = {}
+local asked = {}           -- [conjunto][nombre tal como lo piden]: se pide en cada dibujo, y limpiar el nombre costaba más que dibujar
 function DecoFx.anim(set, name)
+    local bySet = asked[set]
+    if not bySet then bySet = {}; asked[set] = bySet end
+    local c = bySet[name]
+    if c == nil then c = DecoFx.findAnim(set, name); bySet[name] = c end
+    return c
+end
+function DecoFx.findAnim(set, name)
     name = name:gsub('%.png$', ''):gsub('%-Sheet$', '')
     local k = set .. '#' .. name
     if clips[k] == nil then
@@ -97,6 +105,22 @@ local function bandQuad(s, frame, r0, n)
     return band
 end
 
+-- (cuánto se mueve cada fila — k ^ 1.4 — y su retraso, por alto del cuadro: siempre lo mismo)
+local waveRows = { [true] = {}, [false] = {} }
+local function rowsOf(h, hang)
+    local w = waveRows[hang][h]
+    if not w then
+        w = { pow = {}, lag = {} }
+        for row = 0, h - 1 do
+            -- k = 0 en la raíz (abajo, o arriba si cuelga) → 1 en la punta
+            local k = hang and (row / (h - 1)) or (1 - row / (h - 1))
+            w.pow[row], w.lag[row] = k ^ 1.4, k * 1.3
+        end
+        waveRows[hang][h] = w
+    end
+    return w.pow, w.lag
+end
+
 function DecoFx.wave(d, sx, sy, s, frame, amp, speed, opts)
     if not s then return end
     opts = opts or NO_OPTS
@@ -110,13 +134,11 @@ function DecoFx.wave(d, sx, sy, s, frame, amp, speed, opts)
     -- Las filas seguidas con el mismo desplazamiento van en UNA franja (los árboles grandes tienen >100 filas
     -- y casi todas se mueven 0-2 px: unas pocas franjas en vez de una por fila)
     local r0, off0 = 0, nil
-    for row = 0, s.h do
+    local pow, lag = rowsOf(s.h, opts.hang and true or false)
+    local floor, sin, h, A = math.floor, math.sin, s.h, amp * S
+    for row = 0, h do
         local off
-        if row < s.h then
-            -- k = 0 en la raíz (abajo, o arriba si cuelga) → 1 en la punta
-            local k = opts.hang and (row / (s.h - 1)) or (1 - row / (s.h - 1))
-            off = math.floor(amp * S * k ^ 1.4 * math.sin(t - k * 1.3) + 0.5)
-        end
+        if row < h then off = floor(A * pow[row] * sin(t - lag[row]) + 0.5) end
         if off ~= off0 then
             if off0 then
                 love.graphics.draw(img, bandQuad(s, f, r0, row - r0),

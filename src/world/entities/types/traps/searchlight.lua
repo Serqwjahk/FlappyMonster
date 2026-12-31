@@ -118,16 +118,21 @@ function Light:netApply(a, b, f)
 end
 
 -- El HAZ, a tiras de 8 px, de (lx, ly) hacia abajo o arriba: lo usan el foco y el Rompehielos (que lo gira a cualquier lado: `beam`)
+local beam
 function Light.drawBeam(lx, ly, ang, down, reach, y1, r, g, b, a)
     local tl, tr = math.tan(ang - Light.HALF), math.tan(ang + Light.HALF)
+    -- (75 franjas por foco: en un lote — src/fx/RectBatch.lua —)
+    beam = beam or require('src/fx/RectBatch').new(nil, 512)
+    beam:begin()
     for d = 24, reach, 8 do
         local y = down and ly + d or ly - d - 8
         if down and y >= y1 or not down and y < -8 then break end
         local x0, x1 = math.floor((lx + d * tl) / 4) * 4, math.floor((lx + d * tr) / 4) * 4
-        love.graphics.setColor(r, g, b, a * math.min(1, (reach - d) / 200))
-        love.graphics.rectangle('fill', x0, y, x1 - x0, 8)
-        love.graphics.rectangle('fill', x0 + 12, y, math.max(0, x1 - x0 - 24), 8)
+        beam:color(r, g, b, a * math.min(1, (reach - d) / 200))
+        if x1 > x0 then beam:rect(x0, y, x1 - x0, 8) end
+        if x1 - x0 > 24 then beam:rect(x0 + 12, y, x1 - x0 - 24, 8) end
     end
+    beam:draw()
 end
 
 function Light:render(camX, camY)

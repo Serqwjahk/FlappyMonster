@@ -16,6 +16,7 @@
 -- Simulación de un jugador solo (el nivel es de Juego libre, sin online): no viaja en el estado propio.
 return function(PlayerAdventure, P)
 local fx = P.fx
+local Entity = require 'src/world/entities/base/Entity'
 
 local WARP_T, PORTAL_IN = 0.3, 0.25            -- (los del Espejo: WARP_OUT_T, PORTAL_IN_T)
 local PORTAL_MAX, PORTAL_SPD, PORTAL_UP = 1.2, 420, 4.5
@@ -27,7 +28,8 @@ PlayerAdventure.MIRROR = { WARP_T = WARP_T, PORTAL_MAX = PORTAL_MAX, PERCH_MAX =
 
 -- El rival (vivo y peleando) de este nivel
 function PlayerAdventure:mirrorFoe(level)
-    for _, e in ipairs(level.liveEntities or level.entities or {}) do
+    -- (la lista por capacidad: lo preguntan el jugador y cada Reflejo, cada paso, con 90 entidades en el nivel)
+    for _, e in ipairs(level.liveEntities and Entity.liveWith(level, 'mirrorFoe') or level.entities or {}) do
         if e.mirrorFoe and e.alive and e.zone and e.inFight and e:inFight() then return e end
     end
     return nil

@@ -8,10 +8,10 @@
 -- tools/art/world/make_snow_sprites.py.
 --   Snowfall.render(level, camX, camY)   (delante de todo, antes del HUD)
 
-local SpriteStrip = require 'src/fx/SpriteStrip'
+local RectBatch = require 'src/fx/RectBatch'
 
 local Snowfall = {}
-local sheet
+local batch, batchImg
 local COUNT = 90
 -- profundidad: { escala, velocidad, alfa, su animación del conjunto fx: cada cuadro es una FORMA de copo posible }
 local LAYERS = {
@@ -41,18 +41,36 @@ function Snowfall.render(level, camX, camY)
     end
     local now = love.timer.getTime()
     local wind = 12 + 10 * math.sin(now * 0.3)
-    for _, f in ipairs(list) do
+    local Anim, last = require 'src/fx/Anim', nil
+    for i = 1, #LAYERS do LAYERS[i].clip = Anim.clip('fx', LAYERS[i].anim) end
+    -- (los 90 copos, en un lote: son todos de la misma imagen — src/fx/RectBatch.lua —)
+    local img = LAYERS[1].clip.recs[1].image
+    if not img then return end
+    if batchImg ~= img then batch, batchImg = RectBatch.new(img, COUNT), img end
+    batch:begin()
+    local floor, sin, W, H = math.floor, math.sin, WINDOW_W, WINDOW_H
+    for i = 1, #list do
+        local f = list[i]
         f.y = f.y + f.vy * dt
         f.x = f.x + wind * dt * f.layer.s * 0.6
-        local x = f.x + math.sin(now * 1.3 + f.phase) * f.sway
+        local x = f.x + sin(now * 1.3 + f.phase) * f.sway
         -- Fuera de la vista (cayó, o la cámara se movió): vuelve arriba / al otro lado
-        if f.y > camY + WINDOW_H + 20 then spawn(f, camX, camY, true)
-        elseif x < camX - 80 then f.x = f.x + WINDOW_W + 140
-        elseif x > camX + WINDOW_W + 80 then f.x = f.x - WINDOW_W - 140
+        if f.y > camY + H + 20 then spawn(f, camX, camY, true)
+        elseif x < camX - 80 then f.x = f.x + W + 140
+        elseif x > camX + W + 80 then f.x = f.x - W - 140
         elseif f.y < camY - 120 then spawn(f, camX, camY, false) end
-        love.graphics.setColor(1, 1, 1, f.layer.a)
-        require('src/fx/Anim').clip('fx', f.layer.anim):draw(f.frame, math.floor(x - camX), math.floor(f.y - camY), 0, f.layer.s, f.layer.s)
+        local L = f.layer
+        if L ~= last then
+            last = L
+            batch:color(1, 1, 1, L.a)
+        end
+        local px, py = floor(x - camX), floor(f.y - camY)
+        if px > -20 and px < W + 20 and py > -20 and py < H + 20 then
+            local rec = L.clip.recs[f.frame]
+            batch:add(rec.quad, px, py, 0, L.s, L.s, 0.5 * rec.w, 0.5 * rec.h)
+        end
     end
+    batch:draw()
     love.graphics.setColor(1, 1, 1, 1)
 end
 

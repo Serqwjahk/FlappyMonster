@@ -71,6 +71,7 @@ network does not carry. Optional hooks: `onLaunch(e, cfg, pa)` (a hazard box of 
 `launchState` = the state it enters then, whose sound the online client plays when it predicts the launch) and
 `freeOfRoute = true` (its states ignore the route limits). Helpers on the enemy: `e:seesPlayer(level, tiles, height)`, `e:nearestPlayer(level)`,
 `e:addShot(x, y, vx, vy, life, size, dmg)`, plus everything in `Entity` (`moveAndCollide`, `groundAhead`, `canGo`…).
+Check what it costs a console: `tools/tests/run.sh level_cost ENT=<id>` ([performance](../testing/performance.md) § The budget).
 
 ## How it runs
 

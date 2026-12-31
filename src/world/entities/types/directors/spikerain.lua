@@ -40,7 +40,7 @@ function Rain:init()
     self.turn      = 0
     self.spikes    = nil
     self.readyAt   = setmetatable({}, { __mode = 'k' })   -- [pincho] = clock en que vuelve a estar disponible
-    self.prevSt    = setmetatable({}, { __mode = 'k' })
+    self.prevSt    = {}          -- [orden en self.spikes] = su estado en el paso anterior
     self.clock     = 0
 end
 
@@ -52,7 +52,7 @@ function Rain:isGhost() return true end        -- nada interactúa con él
 
 -- Pinchos de su grupo (se buscan una vez entre las entidades vivas del nivel)
 function Rain:link(level)
-    self.spikes = {}
+    self.spikes, self.prevSt = {}, {}
     for _, e in ipairs(level.liveEntities or {}) do
         if e.trigger and e.autoDetect == false and (e.props.group or 1) == (self.props.group or 1) then
             table.insert(self.spikes, e)
@@ -159,13 +159,16 @@ function Rain:updateCustom(dt, level)
 
     -- Enfriamiento: cuando un pincho vuelve a estar listo, espera un poco más
     local active = 0
-    for _, s in ipairs(self.spikes) do
-        local st = s.state
-        if st == 'armed' and self.prevSt[s] and self.prevSt[s] ~= 'armed' then
-            self.readyAt[s] = self.clock + (p.spikeCooldown or 1.5)
+    -- (`prevSt` por orden en la lista: son cientos y casi todos cuelgan quietos)
+    local spikes, prev = self.spikes, self.prevSt
+    for i = 1, #spikes do
+        local s = spikes[i]
+        local st, was = s.state, prev[i]
+        if st ~= was then
+            if st == 'armed' and was then self.readyAt[s] = self.clock + (p.spikeCooldown or 1.5) end
+            prev[i] = st
         end
-        self.prevSt[s] = st
-        if st == 'shake' or st == 'falling' then active = active + 1 end
+        if st ~= 'armed' and (st == 'shake' or st == 'falling') then active = active + 1 end
     end
 
     -- ¿Toca llover?

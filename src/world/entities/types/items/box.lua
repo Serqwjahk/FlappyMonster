@@ -37,6 +37,7 @@ Box.weight    = 2                        -- (cuenta en la Balanza: la grande pes
 Box.PUSH_K    = 0.4                      -- empujarla: esta fracción de lo que anda el jugador (la grande cuesta: el usuario)
 Box.windK     = 0.4                      -- el aire la mueve así de poco (systems/Push)
 Box.wantsLevel = true
+Box.napState  = 'rest'                   -- (quieta en el suelo, y lejos de todos: se duerme — Sim —)
 -- Lo que cambia la pequeña (SmallBox, abajo): su arte, su tamaño y cuándo se rompe
 Box.ART, Box.ART_W, Box.BITS_W = '', 16, 8
 Box.FRICTION   = 14                      -- 1/s: frena en el suelo (lanzada por la Balanza)

@@ -243,14 +243,23 @@ function Level:update(dt)
     -- Actualizar y limpiar burbujas (zigzag con el tiempo del NIVEL, no el real: la pausa no las mueve)
     self.waterT = (self.waterT or 0) + dt
     local t, sin = self.waterT, math.sin
-    for i = #self.bubbles, 1, -1 do
-        local b = self.bubbles[i]
-        b.y = b.y - b.speed * dt
-        b.x = b.x + math.sin(t * b.zigFreq + b.zigPhase) * BUB_ZIG_AMP * dt
-        -- Fuera del agua (superficie, aunque sea irregular) → desaparece
-        if b.y < b.ceilingY or not self:liquidAt(b.x, b.y) then
-            table.remove(self.bubbles, i)
+    -- (hay decenas por todo el nivel: si su casilla es de agua se mira al entrar en ella, no en cada paso)
+    local ver, bubbles, floor, T, amp = self.tileVersion, self.bubbles, math.floor, TILE_PX, BUB_ZIG_AMP * dt
+    for i = #bubbles, 1, -1 do
+        local b = bubbles[i]
+        local y = b.y - b.speed * dt
+        local x = b.x + sin(t * b.zigFreq + b.zigPhase) * amp
+        b.x, b.y = x, y
+        local col, row = floor(x / T) + 1, floor(y / T) + 1
+        if col ~= b.col or row ~= b.row or ver ~= b.ver then
+            b.col, b.row, b.ver = col, row, ver
+            b.wet = liquidOfRaw(self:getRaw(col, row)) ~= nil
         end
+        -- Fuera del agua (superficie, aunque sea irregular) → desaparece
+        -- (en el agua de una inundación, que sube y baja despacio, cada 4 pasos)
+        local look = not b.wet
+        if look then b.k = (b.k or i) + 1; look = b.k % 4 == 0 end
+        if y < b.ceilingY or (look and not self:liquidAt(x, y)) then table.remove(bubbles, i) end
     end
 
     -- ── Actualizar vents (siempre, independientemente de los sprites de burbuja) ──

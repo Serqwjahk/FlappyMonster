@@ -48,10 +48,10 @@ function Push.sheltered(level, x, y, ux, uy, except)
 end
 
 -- El ANCLA (power-up): el viento (`windShelter`) no mueve a quien la lleva, ni para mal ni para bien
-function Push.anchored(o) return o ~= nil and o.hasEffect ~= nil and o:hasEffect('anchor') end
+function Push.anchored(o) return o and o.hasEffect and o:hasEffect('anchor') end
 
 -- El PARAGUAS (power-up): lo que cae de arriba (`fallsFromAbove`: la arena) no empuja a quien lo lleva
-function Push.covered(o) return o ~= nil and o.hasEffect ~= nil and o:hasEffect('umbrella') end
+function Push.covered(o) return o and o.hasEffect and o:hasEffect('umbrella') end
 
 function Push.at(level, x, y, o)
     local wx, wy, k, exact = 0, 0, 1, false

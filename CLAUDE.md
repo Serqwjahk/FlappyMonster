@@ -18,6 +18,7 @@ love server [--headless]                 the server (port 22122); run it from th
 tools/tests/run.sh changed [--list]      only the tests that what you changed calls for (opens a live progress window)
 tools/tests/run.sh release [--list]      the same + a short fixed set: before every push (must end "TODO OK")
 tools/tests/run.sh all                   the whole battery: only for shared code, or when the user asks
+tools/tests/run.sh level_cost -- <level.json> | ENT=<enemy>   does it hold 60 fps on a console? (docs/testing/performance.md § The budget)
 tools/tests/run.sh watch                 the battery's progress bar
 ```
 

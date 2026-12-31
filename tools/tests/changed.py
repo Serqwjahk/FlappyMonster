@@ -136,12 +136,19 @@ def levels_of(t):
 
 class Pick:
     def __init__(self, tests):
-        self.tests, self.why, self.notes = tests, {}, []
+        self.tests, self.why, self.notes = list(tests), {}, []     # (copia: `cost` le añade pruebas que no están en la lista)
         self.groups, self.rules = load_rules()
         self.files = 0
 
     def add(self, t, why):
         self.why.setdefault(t, why)
+
+    def cost(self, what, why):
+        """¿Va a 60 en una consola? Lo que cuesta ese nivel o esa entidad (level_cost): no está en battery.txt, sale de lo que cambia."""
+        t = f'level_cost {what}'
+        if t not in self.tests:
+            self.tests.append(t)
+        self.add(t, why)
 
     def words(self, words):
         for w in words:
@@ -195,6 +202,12 @@ class Pick:
             ents = {p: cats[p] for p in path[:-4].split('/')[2:] if p in ids}
         for i, cat in (ents or {}).items():
             self.entity(i, cat, f)
+            if path.startswith(TYPES) and cat in ('enemies', 'traps') and os.path.exists(os.path.join(ROOT, path)):
+                self.cost(f'ENT={i}', f'{f} → {i}')
+        if path.startswith('assets/enemies/') and path.endswith('.json') and stem != 'index' and os.path.exists(os.path.join(ROOT, path)):
+            self.cost(f'ENT={stem}', f)
+        if path.startswith('assets/levels/') and path.endswith('.json') and os.path.exists(os.path.join(ROOT, path)):
+            self.cost(f'-- {path}', f)
         if path.startswith('src/') and '@' not in f:
             for t in self.tests:
                 if harness(t) not in NO_AUTO and names_module(harness_text(harness(t)), path):
@@ -277,8 +290,8 @@ def check(tests):
     case('un_jefe', [A + 'armatoste_duel.lua', 'src/world/systems/Barrage.lua', 'src/network/Protocol.lua@version', 'version.txt'],
          ('armatoste_rules', 'oceano_armatoste.json BOTS=7', 'flappy_finale'), ('level_solve', 'puzzle_rules', 'editor_open'), False)
     case('un_mecanismo', ['src/world/entities/types/mechanisms/crusher.lua'], ('level_solve', 'puzzle_rules', 'mechanics'), ('online_flappy',), False)
-    case('un_enemigo', ['src/world/entities/types/enemies/mortar.lua'], ('mechanics',), ('level_solve',), False)
-    case('un_nivel', ['assets/levels/gummy_polizon.json'], ('-- assets/levels/gummy_polizon.json', 'bot_nav'), ('prensa_abandonada', 'armatoste_rules'), False)
+    case('un_enemigo', ['src/world/entities/types/enemies/mortar.lua'], ('mechanics', 'level_cost ENT=mortar'), ('level_solve',), False)
+    case('un_nivel', ['assets/levels/gummy_polizon.json'], ('-- assets/levels/gummy_polizon.json', 'bot_nav', 'level_cost -- assets/levels/gummy_polizon.json'), ('prensa_abandonada', 'armatoste_rules'), False)
     case('compartido', ['src/player/PlayerAdventure.lua'], full=True)
     case('red', ['src/network/Protocol.lua'], full=True)
     case('base', ['src/world/entities/base/Entity.lua'], full=True)
@@ -356,7 +369,7 @@ def main(args):
     show(p)
     if only_list:
         return 0
-    return battery.run_battery([t for t in tests if t in p.why], [t for t in alone if t in p.why])
+    return battery.run_battery([t for t in p.tests if t in p.why and t not in alone], [t for t in alone if t in p.why])
 
 
 if __name__ == '__main__':

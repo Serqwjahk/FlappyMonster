@@ -114,7 +114,7 @@ function TC:render(camX, camY)
         return
     end
     if self.state == 'gone' then return end
-    local carried = self.state == 'carried' or self.carriedBy ~= nil or (self.carrierIdx or 0) > 0
+    local carried = self.state == 'carried' or self.carriedBy or (self.carrierIdx or 0) > 0
     if carried then
         self.crackleT = (self.crackleT or 0) - love.timer.getDelta()
         if self.crackleT <= 0 then

@@ -647,21 +647,37 @@ end
 
 -- ¿Hay alguna subcelda con pincho (real) tocando la caja? Para que las
 -- entidades que caminan los traten como obstáculo.
+-- (cada andador lo pregunta varias veces por paso y casi siempre es una casilla sin pinchos: los de cada valor de casilla, vistos
+-- una vez — false = ninguno —)
+local floor = math.floor
+local SPIKES_OF = {}
+local function spikesOf(raw)
+    local sp = false
+    if hasSpikes(raw) and not TileTypes.get(tileBaseId(raw)).fake then sp = select(3, decTile(raw)) end
+    SPIKES_OF[raw] = sp
+    return sp
+end
 function Level:hasSpikeCellInBox(bx, by, bw, bh)
-    local HALF = TILE_PX / 2
-    local sc = math.max(1, math.floor(bx / TILE_PX) + 1)
-    local ec = math.min(self.tileW, math.floor((bx + bw) / TILE_PX) + 1)
-    local sr = math.max(1, math.floor(by / TILE_PX) + 1)
-    local er = math.min(self.tileH, math.floor((by + bh) / TILE_PX) + 1)
+    local T = TILE_PX
+    local sc, ec = floor(bx / T) + 1, floor((bx + bw) / T) + 1
+    local sr, er = floor(by / T) + 1, floor((by + bh) / T) + 1
+    if sc < 1 then sc = 1 end
+    if sr < 1 then sr = 1 end
+    if ec > self.tileW then ec = self.tileW end
+    if er > self.tileH then er = self.tileH end
+    local tiles = self.tiles
     for row = sr, er do
+        local line = tiles[row]
         for col = sc, ec do
-            local raw = self:getRaw(col, row)
-            if hasSpikes(raw) and not TileTypes.get(tileBaseId(raw)).fake then
-                local _, _, spikes = decTile(raw)
+            local raw = line[col] or 0
+            local spikes = SPIKES_OF[raw]
+            if spikes == nil then spikes = spikesOf(raw) end
+            if spikes then
+                local HALF = T / 2
                 for i = 1, 4 do
                     if spikes[i].present then
-                        local x = (col - 1) * TILE_PX + ((i - 1) % 2) * HALF
-                        local y = (row - 1) * TILE_PX + math.floor((i - 1) / 2) * HALF
+                        local x = (col - 1) * T + ((i - 1) % 2) * HALF
+                        local y = (row - 1) * T + floor((i - 1) / 2) * HALF
                         if bx < x + HALF and bx + bw > x and by < y + HALF and by + bh > y then return true end
                     end
                 end

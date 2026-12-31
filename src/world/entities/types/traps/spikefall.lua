@@ -41,6 +41,22 @@ function SpikeFall:trigger(warn)
     return true
 end
 
+-- EN REPOSO (Sim.stepEntities): colgando en su sitio y sin nadie debajo no hay nada que hacer en este paso — ni gravedad, ni
+-- choques, ni lava (el agua o la lava que sube sí: `floods`) —. Hay niveles con cientos (Lluvia de Pinchos)
+local REST_X = 160               -- (px de lado: más que lo que mira seesPlayerBelow)
+function SpikeFall:stepSkip(level)
+    if self.state ~= 'armed' or self.carriedBy or (level.floods and level.floods[1]) then return false end
+    if self.autoDetect then
+        local ps = level.players
+        if not ps then return false end
+        for i = 1, #ps do
+            local dx = ps[i].x - self.x
+            if dx < REST_X and dx > -REST_X then return false end
+        end
+    end
+    return true
+end
+
 function SpikeFall:canBeStomped() return false end
 
 -- Le cae en la cabeza a un jugador con CASCO (Interactions 'headbonk', el usuario 2026-12-07: no desaparecer sin más):
@@ -148,6 +164,10 @@ function SpikeFall:render(camX, camY)
     if st == 'vanish' then alpha = 1 - self.deadTimer / VANISH end
     if st == 'bonked' then alpha = math.min(1, (Entity.FLING_T * 0.6 - self.deadTimer) / 0.3) end   -- (se apaga al final)
     if st == 'regrow' then k = math.min(1, self.deadTimer / REGROW) end
+    if k == 1 and st ~= 'bonked' then            -- (lo normal: colgado y entero, sin girar ni estirar nada)
+        drawDownSpike(x0, y0, H, alpha, SpikeSkins.of(self.levelRef))
+        return love.graphics.setColor(1, 1, 1, 1)
+    end
     -- Al regenerarse "sale" del techo: crece desde arriba
     love.graphics.push()
     if st == 'bonked' then                       -- (girando, como la despedida de los enemigos)

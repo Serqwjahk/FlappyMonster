@@ -135,11 +135,28 @@ local function tiled(im, w, h)
     return quads[key]
 end
 
-local frames = {}
+local frames, batches = {}, {}
 local function frameQuad(sheet, kind, fr, m)
     local key = kind .. fr
     if not frames[key] then frames[key] = love.graphics.newQuad((fr - 1) * m.w, 0, m.w, m.h, sheet:getDimensions()) end
     return frames[key]
+end
+
+-- Lo que NO cambia de cada partícula de una zona (en qué columna va, desde dónde sale, su velocidad y su dibujo): se calcula una
+-- vez por zona y tipo — una zona grande tiene cientos y casi todas quedan fuera de la pantalla —. (de claves débiles: el nivel se va y ellas con él)
+local motesOf = setmetatable({}, { __mode = 'k' })
+local function motes(z, zi, kind, m, zw, zh, n, span)
+    local c = motesOf[z]
+    if c and c.kind == kind and c.zw == zw and c.zh == zh and c.zi == zi and c.x0 == z.x0 then return c end
+    c = { kind = kind, zw = zw, zh = zh, zi = zi, x0 = z.x0, px = {}, u0 = {}, speed = {} }
+    for i = 1, n do
+        local hx = (i * 0.7548777 + zi * 0.31) % 1      -- (secuencia R2: repartidas sin amontonarse)
+        local hy = (i * 0.5698403 + zi * 0.17) % 1
+        c.px[i], c.u0[i] = z.x0 + hx * (zw - m.w * S), hy * span
+        c.speed[i] = m.v * (0.7 + 0.6 * ((i * 37) % 10) / 10)
+    end
+    motesOf[z] = c
+    return c
 end
 
 function Gravity.render(level, camX, camY)
@@ -183,20 +200,29 @@ function Gravity.render(level, camX, camY)
                 local n = math.max(2, math.floor(zw * zh / (TILE_PX * TILE_PX * (thin and 0.8 or 2))))
                 local sway = thin and 0 or m.sway
                 local span = zh + m.h * S
+                local c = motes(z, zi, kind, m, zw, zh, n, span)
+                local PX, U0, SP = c.px, c.u0, c.speed
+                local up, mh, floor, sin = m.v < 0, m.h * S, math.floor, math.sin
+                local xa, xb, ya, yb = vx0 - 32, vx1, math.max(vy0 - 32, z.y0), math.min(vy1, z.y1 - mh)   -- (enteras dentro de la zona)
+                local q0, q1, q2 = frameQuad(sheet, kind, 1, m), frameQuad(sheet, kind, 2, m), frameQuad(sheet, kind, 3, m)
+                local B = batches[sheet]                          -- (todas seguidas, en un lote: RectBatch)
+                if not B then B = require('src/fx/RectBatch').new(sheet); batches[sheet] = B end
+                B:begin(); B:color(1, 1, 1, 0.85)
                 for i = 1, n do
-                    local hx = (i * 0.7548777 + zi * 0.31) % 1      -- (secuencia R2: repartidas sin amontonarse)
-                    local hy = (i * 0.5698403 + zi * 0.17) % 1
-                    local fr = 1 + (i % 3)
-                    local speed = m.v * (0.7 + 0.6 * ((i * 37) % 10) / 10)
-                    local u = (hy * span + now * speed) % span
-                    local py = (m.v < 0) and (z.y1 - u) or (z.y0 - m.h * S + u)
-                    local px = z.x0 + hx * (zw - m.w * S) + (sway > 0 and math.sin(now * 1.3 + i) * sway or 0)
-                    if px >= vx0 - 32 and px <= vx1 and py >= vy0 - 32 and py <= vy1
-                       and py >= z.y0 and py + m.h * S <= z.y1 then                 -- (enteras dentro de la zona)
-                        love.graphics.setColor(1, 1, 1, 0.85)
-                        love.graphics.draw(sheet, frameQuad(sheet, kind, fr, m), math.floor(px - camX), math.floor(py - camY), 0, S, S)
+                    local px = PX[i]
+                    if px >= xa - sway and px <= xb + sway then
+                        local u = (U0[i] + now * SP[i]) % span
+                        local py = up and (z.y1 - u) or (z.y0 - mh + u)
+                        if py >= ya and py <= yb then
+                            if sway > 0 then px = px + sin(now * 1.3 + i) * sway end
+                            if px >= xa and px <= xb then
+                                local k = i % 3
+                                B:add(k == 0 and q0 or k == 1 and q1 or q2, floor(px - camX), floor(py - camY), 0, S, S)
+                            end
+                        end
                     end
                 end
+                B:draw()
             end
             love.graphics.setColor(1, 1, 1, 1)
         end

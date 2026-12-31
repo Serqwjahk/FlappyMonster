@@ -44,8 +44,11 @@ function Plate:presser(level)
     for _, ec in ipairs(level.echoes or {}) do
         if ec.x and not ec.gone and feetIn(self, require('src/player/PlayerAdventure').outerBoxAt(ec.x, ec.y)) then return true end
     end
+    local x0, x1 = self.x - MID / 2, self.x + MID / 2
     for _, e in ipairs(level.liveEntities or {}) do
-        if e ~= self and e.alive and e.def then
+        -- (`plainBox`: su caja, la normal, centrada en su x: de lado, lejos — casi todas —, fuera sin mirar más)
+        local hw = e.plainBox and not e.takesCell and e.outerW / 2
+        if not (hw and (e.x - hw >= x1 or e.x + hw <= x0)) and e ~= self and e.alive and e.def then
             if e.takesCell and e.cc then                                     -- (el Aplastador: parado y en esta casilla)
                 if e.state == 'rest' and e.cc == self.col and e.cr == self.row then return true end
             elseif (e.def.category == 'Enemigos' or e.carryable or e.moves or e.presses) and not e.def.boss and not e.flying

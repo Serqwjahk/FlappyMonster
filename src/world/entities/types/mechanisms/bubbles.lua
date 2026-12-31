@@ -90,6 +90,7 @@ local function hash(a, b)
     return v - math.floor(v)
 end
 
+local MARGIN = 48                                        -- (px: el vaivén y media burbuja)
 function Bub:render(camX, camY)
     local kind = self.dir < 0 and 'up' or 'down'
     local a = art(kind)
@@ -106,17 +107,29 @@ function Bub:render(camX, camY)
     local t = love.timer.getTime()
     local n = math.floor(self.width * h / TILE_PX * 3) + 2
     local spd = 150 * (self.props.power or 1)
-    for i = 1, n do
-        local r1, r2, r3 = hash(i, self.col), hash(self.row, i), hash(i, i + self.col)
+    -- (el azar de cada burbuja, calculado una vez: es siempre el mismo; y las de fuera de la pantalla ni se calculan)
+    local R1, R2, R3 = self.bubR1, self.bubR2, self.bubR3
+    if not R1 or self.bubCol ~= self.col or self.bubRow ~= self.row then
+        R1, R2, R3 = {}, {}, {}
+        self.bubR1, self.bubR2, self.bubR3, self.bubCol, self.bubRow = R1, R2, R3, self.col, self.row
+    end
+    for i = #R1 + 1, n do R1[i], R2[i], R3[i] = hash(i, self.col), hash(self.row, i), hash(i, i + self.col) end
+    local seen = EDITOR_VIEW or (x0 - camX < WINDOW_W + MARGIN and x0 + w - camX > -MARGIN)
+    local y0, y1 = camY - MARGIN, camY + WINDOW_H + MARGIN
+    if EDITOR_VIEW then y0, y1 = -math.huge, math.huge end
+    for i = 1, seen and n or 0 do
+        local r1, r2, r3 = R1[i], R2[i], R3[i]
         local p = (r1 + t * spd / h) % 1                              -- 0..1 a lo largo de la columna
         if self.dir > 0 then p = 1 - p end                            -- (abajo: bajan)
         local by = self.cellBottom - 6 * S - p * h
+        if by > y0 and by < y1 then
         local sway = math.sin(t * (2 + r3 * 2) + i) * (self.dir < 0 and 4 or 10) * (0.4 + p)
         local bx = x0 + 6 + r2 * (w - 12) + sway
         local fr = 1 + math.floor(r3 * 3)
         local alpha = math.min(1, math.min(p, 1 - p) * 6)
         love.graphics.setColor(1, 1, 1, alpha)
         a.bub:draw(fr, math.floor(bx - camX), math.floor(by - camY), 0, S * 0.75, S * 0.75)
+        end
     end
     love.graphics.setColor(1, 1, 1, 1)
     -- el borboteo: cerca de la cámara y en pantalla (el sonido es local de cada cliente: no viaja)

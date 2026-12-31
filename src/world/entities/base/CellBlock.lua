@@ -337,7 +337,7 @@ function CellBlock:stepPull(dt, level)
     self.pressing = false
     self.graze = self:grazes(level)
     -- (de camino empuja él: PlayerCollision ni empuja ni da por aplastado a nadie)
-    self.yieldsToPlayers = self.state == 'pulled' or self.graze ~= nil
+    self.yieldsToPlayers = self.state == 'pulled' or self.graze and true or false
     if self.state == 'rest' then
         local gx, gy, m = self:calledNow(level)
         self.holder = m

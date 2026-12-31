@@ -24,7 +24,7 @@ function RoomReset:netRest() end
 
 -- ¿Lo puede usar `pa`? A una casilla de lado, a su altura y dentro de la misma sala (y sin una pelea de jefe en marcha)
 function RoomReset:near(pa)
-    return pa ~= nil and not pa.dying and pa.alive ~= false and self.room ~= nil and pa.room == self.room
+    return pa ~= nil and not pa.dying and pa.alive ~= false and self.room and pa.room == self.room
            and math.abs(pa.x - self.x) <= T and math.abs(pa.y - self.y) <= T * 1.2
            and not (self.levelRef and Rooms.locked(self.levelRef))
 end

@@ -503,9 +503,9 @@ end
 function Level:collisionAt(wx, wy, includeOneway)
     local t = self:getDefAt(wx, wy)
     if t.collision == 'solid' then
-        if TileTypes.hitboxContains(t, wx, wy) then return t end
+        if (t.fullHitbox or TileTypes.hitboxContains(t, wx, wy)) then return t end
     elseif includeOneway and t.collision == 'oneway' then
-        if TileTypes.hitboxContains(t, wx, wy) then return t end
+        if (t.fullHitbox or TileTypes.hitboxContains(t, wx, wy)) then return t end
     end
     return nil
 end
@@ -555,7 +555,7 @@ end
 -- Tipo de tile sólido para las entidades en el punto (con su forma real), o nil
 function Level:enemySolidDefAt(wx, wy)
     local t = self:getDefAt(wx, wy)
-    if t.enemySolid and TileTypes.hitboxContains(t, wx, wy) then return t end
+    if t.enemySolid and (t.fullHitbox or TileTypes.hitboxContains(t, wx, wy)) then return t end
     return nil
 end
 
@@ -575,16 +575,19 @@ local function bodyIndex(self, bodies)
     if ix and ix.list == bodies and ix.n == n and ix.gen == self.bodiesGen then return ix end
     ix = ix or { cols = {} }
     local cols = ix.cols
-    for k, c in pairs(cols) do for i = #c, 1, -1 do c[i] = nil end end
+    for _, c in pairs(cols) do c.n = 0 end
     for i = 1, n do
         local o = bodies[i]
         local b = o:getOuterBounds(BODY_B)
+        local x0, x1, y0, y1 = b.x - BODY_MARGIN, b.x + b.w + BODY_MARGIN, b.y - BODY_MARGIN, b.y + b.h + BODY_MARGIN
         local c0 = math.floor((b.x - BODY_MARGIN) / BODY_COL)
         local c1 = math.floor((b.x + b.w + BODY_MARGIN) / BODY_COL)
         for c = c0, c1 do
             local list = cols[c]
-            if not list then list = {}; cols[c] = list end
-            list[#list + 1] = o
+            if not list then list = { n = 0, x0 = {}, x1 = {}, y0 = {}, y1 = {} }; cols[c] = list end
+            local m = list.n + 1
+            list.n, list[m] = m, o
+            list.x0[m], list.x1[m], list.y0[m], list.y1[m] = x0, x1, y0, y1
         end
     end
     ix.list, ix.n, ix.gen = bodies, n, self.bodiesGen
@@ -593,17 +596,57 @@ local function bodyIndex(self, bodies)
 end
 -- (pocos cuerpos: recorrerlos es más barato que el índice. Los de un paso del juego — Sim.bodies: cientos de preguntas con el
 --  mismo índice — compensan mucho antes que una lista suelta, como la del grafo del bot, que además mueve sus cuerpos)
-local BODY_INDEX_MIN, BODY_INDEX_STEP = 12, 4
+local BODY_INDEX_MIN, BODY_INDEX_STEP = 12, 1
 
+local bodyHit
 function Level:bodyAt(wx, wy, except)
     local bodies = self.solidBodies
     if not bodies then return nil end
     local n = #bodies
+    if n == 0 then return nil end
     if n >= BODY_INDEX_MIN or (n >= BODY_INDEX_STEP and bodies == self._solidBuf) then
-        bodies = bodyIndex(self, bodies).cols[math.floor(wx / BODY_COL)]
-        if not bodies then return nil end
+        local ix = self._bodyIx
+        if not ix or ix.list ~= bodies or ix.n ~= n or ix.gen ~= self.bodiesGen then ix = bodyIndex(self, bodies) end
+        local c = ix.cols[floor(wx / BODY_COL)]
+        if not c then return nil end
+        -- (con la caja de cada uno al empezar el paso, más la holgura: casi todos se descartan sin preguntarles nada)
+        local x0, x1, y0, y1 = c.x0, c.x1, c.y0, c.y1
+        for i = 1, c.n do
+            if wx >= x0[i] and wx <= x1[i] and wy >= y0[i] and wy <= y1[i] then
+                local o, b = bodyHit(c[i], wx, wy, except)
+                if o then return o, b end
+            end
+        end
+        return nil
     end
-    for _, o in ipairs(bodies) do
+    for i = 1, n do
+        local o, b = bodyHit(bodies[i], wx, wy, except)
+        if o then return o, b end
+    end
+    return nil
+end
+-- ¿Puede haber algún cuerpo sólido en esta caja? (con la holgura del índice: `true` no lo asegura, `false` sí)
+function Level:bodyNear(xa, xb, ya, yb)
+    local bodies = self.solidBodies
+    local n = bodies and #bodies or 0
+    if n == 0 then return false end
+    if not (n >= BODY_INDEX_MIN or (n >= BODY_INDEX_STEP and bodies == self._solidBuf)) then return true end
+    local ix = self._bodyIx
+    if not ix or ix.list ~= bodies or ix.n ~= n or ix.gen ~= self.bodiesGen then ix = bodyIndex(self, bodies) end
+    for k = floor(xa / BODY_COL), floor(xb / BODY_COL) do
+        local c = ix.cols[k]
+        if c then
+            local x0, x1, y0, y1 = c.x0, c.x1, c.y0, c.y1
+            for i = 1, c.n do
+                if xb >= x0[i] and xa <= x1[i] and yb >= y0[i] and ya <= y1[i] then return true end
+            end
+        end
+    end
+    return false
+end
+-- ¿Está (wx, wy) dentro de este cuerpo? → el cuerpo y su caja, o nil
+function bodyHit(o, wx, wy, except)
+    do
         -- (las piezas de una entidad no la paran a ella misma: `owner`, p. ej. el trineo del Pingüino)
         -- (`passes`: hay a quien deja pasar — la reja de salida —)
         -- (`plainBox`: su caja es la normal, centrada en su x — Entity.create —: lejos de lado, fuera sin mirar nada más)
@@ -633,13 +676,13 @@ end
 
 function Level:isEnemySolidAt(wx, wy)
     local t = self:getDefAt(wx, wy)
-    return t.enemySolid and TileTypes.hitboxContains(t, wx, wy)
+    return t.enemySolid and (t.fullHitbox or TileTypes.hitboxContains(t, wx, wy))
 end
 
 -- Tipo cuyo material tiene efecto de contacto ('kill'/'hurt') en el punto, o nil.
 function Level:contactAt(wx, wy)
     local t = self:getDefAt(wx, wy)
-    if t.mat.contact and TileTypes.hitboxContains(t, wx, wy) then return t end
+    if t.mat.contact and (t.fullHitbox or TileTypes.hitboxContains(t, wx, wy)) then return t end
     return nil
 end
 

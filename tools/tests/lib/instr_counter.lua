@@ -49,4 +49,21 @@ function C.read()
     return n
 end
 
+-- Sin contador (Mac, Windows): instrucciones ≈ tiempo × lo rápido que va aquí el intérprete. Se mide con una vuelta de Lua
+-- parecida al juego (campos, llamadas, cuentas) de coste conocido, la mejor de varias. ±30 %: solo para orientarse.
+local LOOP = 7.33                                               -- millones de instrucciones que valen esas vueltas (medido con el contador)
+local function work()
+    local t, s = { x = 1, y = 2, f = function(a, b) return a + b end }, 0
+    for i = 1, 20000 do t.x = t.x + 0.5; s = s + t.f(t.x, t.y) - (i % 7); if s > 1e6 then s = 0 end end
+    return s
+end
+C.work = work
+function C.byTime(clock)
+    local best = math.huge
+    for _ = 1, 40 do local t = clock(); work(); best = math.min(best, clock() - t) end
+    local rate = LOOP * 1e6 / best
+    C.approx = true
+    C.read = function() return clock() * rate end
+end
+
 return C

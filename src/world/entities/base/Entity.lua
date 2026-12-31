@@ -81,7 +81,10 @@ Entity.PREFILL = false
 local OPTIONAL = { 'reflectable', 'needsPound', 'bonkedBy', 'thrownBy', 'takenBy', 'interact', 'lights', 'renderBack', 'heats',
                    'renderShots', 'cameraPull', 'odd', 'voices', 'drawScale', 'renderLive', 'renderMarks', 'bodyParts',
                    'isSolidBody', 'carryable', 'renderOverlay', 'pushAt', 'edgeLevel', 'solidFull', 'clientStep',
-                   'passes', 'owner' }
+                   'passes', 'owner', 'dormant', 'buried', 'naps', 'stepSkip', 'room', 'carriedBy', 'thrownT', 'trampCd', 'bonkT',
+                   'blameT', 'stepAlways', 'renderFront', 'fallsFromAbove', 'canBePushed', 'customDrop', 'hasEffect', 'padTop',
+                   'topAt', 'bottomAt', 'dying', 'oneway', 'moves', 'graze', 'shut', 'fearless', 'windShelter', 'denseProbe',
+                   'turnT', 'freeOfRoute', 'animVariant', 'animId', 'shotsLive', 'taken' }
 
 -- ── Construcción ──────────────────────────────────────────────────────────────
 -- data = colocación normalizada { type, col, row, props }
@@ -619,8 +622,10 @@ local function boxHit(b, x, y, w, h) return x < b.x + b.w and x + w > b.x and y 
 -- de cada una (vida, estado, caja) se sigue mirando igual. Se rehace al empezar cada paso de entidades
 -- (Sim.stepEntities: Entity.newStep) y cuando la lista de vivas cambia (otra tabla, otro largo, otra primera o última).
 local capOf = {
+    weighs    = function(o) return not (o.def and o.def.boss and not o.ridesScale) end,       -- (lo que puede pesar: systems/Weight)
     spikeWall = function(o) return o.spikeWall ~= nil end,
     dangerBox = function(o) return o.dangerBox ~= nil end,
+    mirrorFoe = function(o) return o.mirrorFoe and true or false end,        -- (el rival de «Eres el Espejo»: PlayerMirror)
     obstacle  = function(o)
         local d = o.def
         return not o.solidFull and not (d and (d.pickup or d.checkpoint))
@@ -654,21 +659,33 @@ end
 -- solo para «¿hay alguna en este trozo?», donde el orden da igual. Entity.capCols(level, cap) → columnas de CAP_COL px con las
 -- de caja normal (`plainBox`) que las tocan, con CAP_MARGIN de holgura (lo que se mueve una dentro de su paso: se rehace en
 -- cada uno, con la lista), y el resto (caja propia), que se mira siempre. Con pocas, nil: recorrer la lista es más barato.
-local CAP_COL, CAP_MARGIN, CAP_MIN = 256, 96, 24
+-- (en el paso siguiente sirven las mismas mientras ninguna se haya apartado CAP_MOVED px de donde estaba al hacerlas: casi todas
+-- cuelgan quietas; queda el resto de la holgura para lo que se mueva dentro del paso)
+local CAP_COL, CAP_MARGIN, CAP_MIN, CAP_MOVED = 256, 128, 24, 32
 local floor = math.floor
 function Entity.capCols(level, cap)
     local list = Entity.liveWith(level, cap)
     if #list < CAP_MIN then return nil, list end
     local c = capLists[level.liveEntities]
     local ix = c.ix[cap]
+    if ix and c.ixOk[cap] == 'mira' then
+        local at, same = ix.at, ix.n == #list
+        for i = 1, same and #list or 0 do
+            local dx = list[i].x - at[i]
+            if dx > CAP_MOVED or dx < -CAP_MOVED then same = false; break end
+        end
+        c.ixOk[cap] = same
+    end
     if not c.ixOk[cap] then
         if ix then
             for _, col in pairs(ix.cols) do for i = #col, 1, -1 do col[i] = nil end end
             for i = #ix.rest, 1, -1 do ix.rest[i] = nil end
-        else ix = { cols = {}, rest = {} }; c.ix[cap] = ix end
-        local cols, rest = ix.cols, ix.rest
+        else ix = { cols = {}, rest = {}, at = {} }; c.ix[cap] = ix end
+        local cols, rest, at = ix.cols, ix.rest, ix.at
+        ix.n = #list
         for i = 1, #list do
             local o = list[i]
+            at[i] = o.x
             if o.plainBox then
                 local hw = o.outerW / 2 + CAP_MARGIN
                 for k = floor((o.x - hw) / CAP_COL), floor((o.x + hw) / CAP_COL) do
@@ -682,10 +699,27 @@ function Entity.capCols(level, cap)
     end
     return ix.cols, ix.rest
 end
+Entity.CAP_COL = CAP_COL
 -- (al empezar un paso de entidades: las listas se rehacen al pedirlas)
+-- (si las vivas son LAS MISMAS que en el paso anterior, una a una, sus listas también: lo que puede cada una es de su tipo; solo
+--  se mira si alguna se apartó de su franja)
 function Entity.newStep(live)
     local c = live and capLists[live]
-    if c then c.n = -1 end
+    if not c then return end
+    local snap, n = c.snap, #live
+    if not snap then snap = {}; c.snap = snap end
+    local same = c.snapN == n and c.n == n
+    if same then
+        for i = 1, n do if snap[i] ~= live[i] then same = false; break end end
+    end
+    if same then
+        local ok = c.ixOk
+        for cap, v in pairs(ok) do if v then ok[cap] = 'mira' end end
+        return
+    end
+    for i = 1, n do snap[i] = live[i] end
+    for i = #snap, n + 1, -1 do snap[i] = nil end
+    c.snapN, c.n = n, -1
 end
 
 local WALL_B = {}
@@ -1268,7 +1302,7 @@ function Entity:moveAndCollide(level, dx, dy)
     local x, y = self.x, self.y
     -- lanzada (o un tipo que lo pide: `freeOfRoute()` — el Escarabajo embistiendo, lanzado, patas arriba —): sin
     -- límites de ruta; luego vuelve andando a ella (fuera de ella solo no se aleja más: ver abajo)
-    local free = self.state == 'launched' or (self.freeOfRoute ~= nil and self:freeOfRoute())
+    local free = self.state == 'launched' or (self.freeOfRoute and self:freeOfRoute())
     local touched, touchedFace                 -- objeto sólido que tocó (trampolín)
 
     x = x + dx
@@ -1580,7 +1614,9 @@ function Entity:update(dt, level)
         -- quieto EN REPOSO (idle) en vez de girarse cada fotograma o quedarse
         -- con un cuadro de andar; vuelve a andar en cuanto tenga sitio
         self:applyGravity(level, dt, nil, nil, self.flipped and -1 or 1)
-        if self.moving and self.onGround and self:isBoxedIn(level) then
+        local boxed, clear = false, false
+        if self.moving and self.onGround then boxed, clear = self:isBoxedIn(level) end
+        if boxed then
             -- (no intenta andar: pasa al reposo y se queda en él hasta tener sitio;
             -- el estado 'idle' viaja en las instantáneas, así online se ve igual)
             self.boxedIn = true
@@ -1590,10 +1626,13 @@ function Entity:update(dt, level)
         end
         self.boxedIn = nil
         -- Detección de borde: si no hay suelo (o techo) al frente → dar la vuelta
-        if self.moving and self.onGround and self.props.turnAtEdges and not self:groundAhead(level, self.vx > 0 and 1 or -1) then
-            self.vx = -self.vx;  self.facing = -self.facing
+        -- (`clear`: isBoxedIn acaba de ver, desde este mismo sitio y hacia donde anda, que hay suelo y nada delante: no se repite)
+        if not clear or self.vx == 0 then
+            if self.moving and self.onGround and self.props.turnAtEdges and not self:groundAhead(level, self.vx > 0 and 1 or -1) then
+                self.vx = -self.vx;  self.facing = -self.facing
+            end
+            self:turnAtObstacles(level)
         end
-        self:turnAtObstacles(level)
         self:moveAndCollide(level, self.vx * dt, self.vy * dt)
     end
 
@@ -1658,29 +1697,67 @@ end
 
 -- Sitio libre hacia `dir` (px, hasta `max`): hasta una pared u objeto sólido,
 -- el límite de su ruta o, si gira en los bordes, un borde
+local HALF_T, min, max2 = TILE_PX / 2, math.min, math.max
 function Entity:freeRoom(level, dir, max)
     local hw, d = self.outerW / 2, 0
     local y0, y1, y2 = self.y - self.outerH / 2 + 4, self.y, self.y + self.outerH / 2 - 4   -- (sin lista: ver canGo)
     local lookY = self.flipped and (self.y - self.outerH / 2 - 4) or (self.y + self.outerH / 2 + 4)
+    -- (cada andador lo pregunta en cada paso, cada 4 px y a tres alturas. Lo que no cambia se mira una vez: si no hay cuerpos
+    --  cerca de todo el tramo, y, por media casilla — lo más fino que hay: los mini bloques —, si no hay nada sólido y si el
+    --  suelo es un bloque entero. Mismas respuestas que punto a punto)
+    local edges, right, left = self.props.turnAtEdges, self.rightBoundPx, self.leftBoundPx
+    local x0, x1 = self.x + dir * (hw + 2), self.x + dir * (hw + max + 2)
+    local bodies = level.bodyNear == nil or level:bodyNear(min(x0, x1), max2(x0, x1), min(y0, lookY), max2(y2, lookY))
+    local half, open, floorFull
     while d < max do
         local ex = self.x + dir * (hw + d + 2)
-        if dir > 0 and ex >= self.rightBoundPx or dir < 0 and ex <= self.leftBoundPx then break end
-        local hit = blocksWalk(level, self, ex, y0) or blocksWalk(level, self, ex, y1) or blocksWalk(level, self, ex, y2)
-        if hit or (self.props.turnAtEdges and not floorAt(level, self, ex, lookY, hw + d + 2)) then break end
+        if dir > 0 and ex >= right or dir < 0 and ex <= left then break end
+        local h = floor(ex / HALF_T)
+        if h ~= half then
+            half = h
+            open = not (level:getDefAt(ex, y0).enemySolid or level:getDefAt(ex, y1).enemySolid or level:getDefAt(ex, y2).enemySolid)
+            local fl = edges and level:getDefAt(ex, lookY)
+            floorFull = not fl or (fl.enemySolid and fl.fullHitbox)
+        end
+        if bodies then
+            if blocksWalk(level, self, ex, y0) or blocksWalk(level, self, ex, y1) or blocksWalk(level, self, ex, y2) then break end
+        elseif not open and (level:isEnemySolidAt(ex, y0) or level:isEnemySolidAt(ex, y1) or level:isEnemySolidAt(ex, y2)) then break end
+        if not floorFull and not floorAt(level, self, ex, lookY, hw + d + 2) then break end
         d = d + 4
     end
-    return d
+    return d, not bodies
 end
 
 local MIN_ROOM = TILE_PX / 2     -- px de juego (a los dos lados juntos) para echar a andar
+-- El sitio que tiene por delante, hasta MIN_ROOM. Andando en llano no cambia: se mira un tramo más largo (AHEAD) y, mientras siga
+-- a la misma altura, hacia el mismo lado, sin que cambie ninguna casilla (tileVersion) y sin cuerpos cerca, vale hasta donde llegó.
+local AHEAD = TILE_PX
+local function roomAhead(self, level, dir)
+    if level.subSolid or not level.bodyNear then return self:freeRoom(level, dir, MIN_ROOM) end
+    local x, y, hw, c = self.x, self.y, self.outerW / 2, self._room
+    if c and c.y == y and c.dir == dir and c.ver == level.tileVersion and c.hw == hw and c.level == level and c.flipped == self.flipped
+       and x >= c.x0 and x <= c.x1 and c.right == self.rightBoundPx and c.left == self.leftBoundPx then
+        local a, b = x + dir * hw, x + dir * (hw + MIN_ROOM + 2)
+        local hh = self.outerH / 2 + 4
+        if not level:bodyNear(min(a, b), max2(a, b), y - hh, y + hh) then return MIN_ROOM end
+    end
+    local room, still = self:freeRoom(level, dir, MIN_ROOM + AHEAD)
+    if still and room >= MIN_ROOM + AHEAD then
+        if not c then c = {}; self._room = c end
+        c.y, c.dir, c.ver, c.hw, c.level, c.flipped = y, dir, level.tileVersion, hw, level, self.flipped
+        c.right, c.left = self.rightBoundPx, self.leftBoundPx
+        c.x0, c.x1 = min(x, x + dir * AHEAD), max2(x, x + dir * AHEAD)
+    end
+    return min(room, MIN_ROOM)
+end
 
 -- ¿Encerrado? No puede andar hacia ningún lado, o el hueco que le queda es tan
 -- pequeño que solo iría y vendría chocando (p. ej. un Gummy entre dos bloques
 -- con una casilla de hueco)
 function Entity:isBoxedIn(level)
     local dir = self.vx >= 0 and 1 or -1
-    local ahead = self:freeRoom(level, dir, MIN_ROOM)
-    if ahead >= MIN_ROOM and self:canWalk(level, dir) then return false end      -- (lo normal: rápido)
+    local ahead = roomAhead(self, level, dir)
+    if ahead >= MIN_ROOM and self:canWalk(level, dir) then return false, true end      -- (lo normal: rápido; true = puede seguir hacia donde anda)
     if not self:canWalk(level, 1) and not self:canWalk(level, -1) then return true end
     return ahead + self:freeRoom(level, -dir, MIN_ROOM) < MIN_ROOM
 end

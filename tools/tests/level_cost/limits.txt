@@ -1,0 +1,24 @@
+# tools/tests/level_cost/limits.txt — lo que puede costar la PEOR zona de un nivel, en millones de instrucciones por fotograma
+# (docs/testing/performance.md § The budget). El límite de todos es `*`; los que tienen línea propia ya se pasaban cuando se
+# puso y no pueden EMPEORAR. Un nivel nuevo no se apunta aquí: se aligera.
+* 6
+# (un 8 % por encima de lo medido en la 0.6.91: lo que baila de una vez a otra)
+mente_espejo 10.6
+bahia_de_las_mareas 8.3
+fabrica_criogenica 8.5
+lluvia_pinchos 7.1
+tempanos_a_la_deriva 6.6
+oceano_3 6.6
+# Entidades: `copia_<tipo>` = lo que puede costar CADA copia (el de todas, 0.15). Estas ya se pasaban y salen de pocas en pocas
+copia_scale 0.41
+copia_scorpion 0.33
+copia_mirror_shadow 0.22
+copia_sandfall 0.22
+copia_geyser 0.21
+copia_dispenser 0.20
+copia_searchlight 0.19
+copia_orbitstars 0.18
+copia_cryo 0.18
+copia_avalanche 0.17
+copia_sparklamp 0.17
+copia_cablecar 0.165

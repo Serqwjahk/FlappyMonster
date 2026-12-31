@@ -4,9 +4,14 @@
 -- tirón aunque la media sea alta (el usuario, 2026-12-31). Aquí, dos cosas:
 --   · EL RITMO: ningún fotograma empieza antes de 1/60 s desde el anterior (una rejilla, para que los restos no se
 --     sumen). Si el vsync de 60 Hz funciona, él ya llega a la hora y esto no espera nada: nunca se pelean.
+--   · EL COLCHÓN (0.6.91, idea del usuario: «otros juegos van a 61 y así, si cae, se mantiene en 60»): un fotograma que se
+--     pasa por poco no mueve la rejilla: el siguiente sale antes y lo recupera. La pantalla tiene imágenes en cola, así que
+--     un pico suelto de 20-30 ms no se ve si los de después lo compensan; empezando de nuevo tras cada retraso (como
+--     antes), la cola se quedaba vacía y el siguiente pico ya era un tirón. Nunca más de un fotograma de deuda: no corre.
 --   · EL PASO: el dt que recibe el juego es 1/60 justo (o 2/60 si se perdió uno), no lo que midió el reloj, que baila
 --     unas décimas: así todo avanza lo mismo en cada fotograma. Lo que se redondea se guarda y se devuelve
---     poco a poco: el juego no se adelanta ni se atrasa.
+--     poco a poco: el juego no se adelanta ni se atrasa. El que se pasó por poco y el que lo recupera dan también 1/60
+--     cada uno (en pantalla duran lo mismo).
 -- Solo en consola (game.lua lo instala como love.run). PC y Android siguen con su pantalla (hay de 90, 120, 144 Hz).
 --   FM_PACER=1 / 0: ponerlo / quitarlo a la fuerza (pruebas). Prueba: `run.sh frame_pacer`.
 -- Ver docs/testing/performance.md § The 60 fps pacer.
@@ -22,7 +27,8 @@ local KEEP, TRIM, MOST = 0.003, 0.0002, 0.006
 function FramePacer.plan(now, due)
     if not due then return nil, now end
     local left = due - now
-    if left <= NEAR or left > STEP * 2 then return nil, now end        -- (tarde, justo, o el reloj saltó: se empieza de aquí)
+    if left <= -STEP or left > STEP * 2 then return nil, now end       -- (muy tarde, o el reloj saltó: se empieza de aquí)
+    if left <= NEAR then return nil, due end                           -- (justo, o tarde por poco: ya, y la rejilla se queda)
     return due, due
 end
 
@@ -34,7 +40,15 @@ function FramePacer.wait(untilT)
 end
 
 -- El paso que se da al juego. `carry`: lo que ya se le debe (tiempo real − dado) → dt, carry nuevo
+local late = false          -- (¿el anterior ya llegó tarde? dos seguidos no son un pico: es que no llega, y manda el reloj)
 function FramePacer.step(real, carry)
+    local over = real - STEP
+    if over > SNAP and over < STEP - SNAP and not late and carry <= MOST then
+        late = true
+        return STEP, carry + over                                      -- (un pico: se le debe lo que se pasó…)
+    end
+    late = over > SNAP
+    if over < -SNAP and carry + over > -SNAP then return STEP, carry + over end        -- (…y el corto de después lo paga)
     local n = math.floor(real / STEP + 0.5)
     if n >= 1 and n <= 3 and math.abs(real - n * STEP) <= SNAP then
         -- (una pantalla de 59,94 Hz deja 17 µs de más en cada uno: pasado KEEP se devuelven de TRIM en TRIM, sin saltos)

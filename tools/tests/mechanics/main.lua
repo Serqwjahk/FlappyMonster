@@ -2854,7 +2854,7 @@ function cases.manzana()
 end
 
 -- LAS ENTIDADES ESPERAN AL JUGADOR (Sim.stepEntities, 2026-12-16): lo colocado lejos no se mueve hasta que un jugador
--- se acerca; lo cercano sí; al acercarse, despierta y sigue despierto; las de alwaysAwake no duermen nunca
+-- se acerca; lo cercano sí; al acercarse, despierta; muy lejos, un enemigo se duerme otra vez; las de alwaysAwake no duermen nunca
 function cases.despertar()
     local Sim = require 'src/world/systems/Sim'
     local Entity = require 'src/world/entities/base/Entity'
@@ -2869,10 +2869,20 @@ function cases.despertar()
     pa.x = far.x - 5 * T                                       -- (ahora el jugador está cerca del lejano)
     for _ = 1, 120 do Sim.stepEntities(level, es, 1 / 60) end
     local farMoved = far.x ~= f0 and not far.dormant
-    pa.x = 3 * T                                               -- (y se aleja otra vez: ya no se duerme)
+    pa.x = far.home.x - 26 * T                                 -- (se aleja un poco: sigue despierto)
     local f1 = far.x
     for _ = 1, 60 do Sim.stepEntities(level, es, 1 / 60) end
-    local stays = far.x ~= f1
+    local stays = far.x ~= f1 and not far.dormant
+    pa.x = 3 * T                                               -- (muy lejos: se duerme donde está, y al volver sigue desde ahí)
+    for _ = 1, Sim.NAP_EVERY + 1 do Sim.stepEntities(level, es, 1 / 60) end
+    local f2 = far.x
+    for _ = 1, 60 do Sim.stepEntities(level, es, 1 / 60) end
+    local naps = far.dormant == true and far.x == f2
+    pa.x = far.x - 5 * T
+    Sim.stepEntities(level, es, 1 / 60)
+    local again = not far.dormant and math.abs(far.x - f2) < 4
+    for _ = 1, 60 do Sim.stepEntities(level, es, 1 / 60) end
+    naps = naps and again and far.x ~= f2
     local aw = Entity.alwaysAwake({ def = { category = 'Directores' } }) and Entity.alwaysAwake({ def = { beat = true } })
                and Entity.alwaysAwake({ def = { awake = true } }) and Entity.alwaysAwake({ def = { boss = true } })
                and Entity.alwaysAwake({ def = { boss = { title = 'X' } } })         -- (los jefes de verdad: `boss` es una tabla)
@@ -2900,12 +2910,12 @@ function cases.despertar()
     local g3 = es3[3].x
     for _ = 1, 60 do Sim.stepEntities(level3, es3, 1 / 60) end
     local awakeProp = not es3[3].dormant and es3[3].x ~= g3
-    check('despertar', nearMoved and farStill and farMoved and stays and aw and alone and linked and awakeProp,
-        ('cerca se mueve=%s · lejos quieto y dormido=%s · al acercarse despierta=%s · al alejarse sigue=%s · '
+    check('despertar', nearMoved and farStill and farMoved and stays and naps and aw and alone and linked and awakeProp,
+        ('cerca se mueve=%s · lejos quieto y dormido=%s · al acercarse despierta=%s · al alejarse un poco sigue=%s · muy lejos se duerme donde está y sigue al volver=%s · '
          .. 'siempre despiertos (director, compás, awake, jefe; enemigo no)=%s · sin jugadores, todo despierto=%s · '
          .. 'Congelador conectado a un Activador lejano: despierto y dispara=%s (el no conectado duerme=%s) · '
          .. '«Siempre despierto» se mueve lejos=%s'):format(
-            tostring(nearMoved), tostring(farStill), tostring(farMoved), tostring(stays), tostring(aw), tostring(alone),
+            tostring(nearMoved), tostring(farStill), tostring(farMoved), tostring(stays), tostring(naps), tostring(aw), tostring(alone),
             tostring(not es3[1].dormant and fired), tostring(es3[2].dormant == true), tostring(awakeProp)))
 end
 

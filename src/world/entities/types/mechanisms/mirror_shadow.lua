@@ -17,6 +17,7 @@ local Shadow = Entity.extend(Entity, {
     debugColor = { 0.3, 0.3, 0.4 },
     hitbox = { outerW = 0.7, outerH = 0.85, innerW = 0.55, innerH = 0.75 },
 })
+Shadow.napState = 'roam'              -- (lejos del jugador se queda quieta donde esté: Sim — cada una es un jugador entero —)
 Shadow.edge = false                    -- (una sombra: sin el borde de contraste)
 
 local S, T   = PLAYER_SCALE, TILE_PX
