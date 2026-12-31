@@ -66,6 +66,7 @@ return {
 | `solidFull = true` | Solid like a block (sides, top, head bump). Needs `isSolidBody()` |
 | `renderFront = true` | Drawn in front of the players |
 | `wantsLevel = true` | Gets `levelRef` when the level loads (to draw according to the terrain) |
+| `isleSkin = true` | Its island look is chosen by the prop `skin` (not `isle` / `isleArt`): what it bursts into comes from that island's sheet (`Entity:debrisKey`) |
 | `freezeFloats = true` | Frozen, it stays where it is (does not fall) |
 | `edge = true / false` | The [contrast edge](../art/contrast-edge.md): on by default for enemies, bosses and items. Set false if it is not a character. Wrap parts of `render` that are not the body (shadows, marks, glows, text) in `Edge.direct` |
 | `noWings = true` (class field) | A flyer that is not drawn with the generic wings (the Gust: a cloud) |

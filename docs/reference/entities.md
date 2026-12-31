@@ -9,7 +9,7 @@ and the network use; **Label** is the (Spanish) name in the editor. Own props = 
 
 | Id | Label | File | Flags | Own props |
 |---|---|---|---|---|
-| `balloon` | Globo | `types/enemies/balloon.lua` | wantsLevel | `skin`: enum = auto · `lane`: number = 3 · `period`: number = 4 |
+| `balloon` | Globo | `types/enemies/balloon.lua` | isleSkin, wantsLevel | `skin`: enum = auto · `lane`: number = 3 · `period`: number = 4 |
 | `beetle` | Escarabajo Rinoceronte | `types/enemies/beetle.lua` |  | `wings`: bool = false |
 | `bomb` | Bomba | `types/enemies/bomb.lua` |  | `fuseTime`: number = 2 · `killRadius`: number = 1.2 · `hurtRadius`: number = 2.3 · `pushRadius`: number = 3.6 |
 | `carnivoreplant` | Planta carnívora | `types/enemies/carnivoreplant.lua` | wantsLevel | `mount`: enum = floor · `chewTime`: number = 2.4 · `sleepTime`: number = 6 |
@@ -41,13 +41,13 @@ and the network use; **Label** is the (Spanish) name in the editor. Own props = 
 | `gummy_magma` | Gummy de magma | `types/enemies/gummy_magma.lua` |  | `helmet`: bool = false |
 | `gummy_star` | Gummy estelar | `types/enemies/gummy_star.lua` |  | `helmet`: bool = false |
 | `gust` | Soplón | `types/enemies/gust.lua` |  | `reach`: number = 5.5 · `width`: number = 2.8 · `power`: number = 1 |
-| `hopper` | Saltarín | `types/enemies/hopper.lua` | wantsLevel | `skin`: enum = auto · `jumpEvery`: number = 1.4 · `range`: int = 7 · `jumpH`: number = 3 · `jumpDist`: number = 4.5 · `careful`: bool = true |
+| `hopper` | Saltarín | `types/enemies/hopper.lua` | isleSkin, wantsLevel | `skin`: enum = auto · `jumpEvery`: number = 1.4 · `range`: int = 7 · `jumpH`: number = 3 · `jumpDist`: number = 4.5 · `careful`: bool = true |
 | `mole` | Topo | `types/enemies/mole.lua` | wantsLevel | `range`: int = 6 · `lookTime`: number = 0.9 |
 | `mortar` | Mortero | `types/enemies/mortar.lua` | no scale | `range`: int = 12 · `delayMin`: number = 2.5 · `delayMax`: number = 6 · `warnTime`: number = 0.5 · `redIntensity`: number = 0.7 · `shake`: int = 4 · `sides`: enum = both · `launchSpeed`: number = 950 · `upRatio`: number = 3 · `fireDamage`: enum = hurt · `burnTime`: number = 1.2 |
 | `penguin` | Pingüino | `types/enemies/penguin.lua` |  | `range`: int = 6 |
 | `piranha` | Piraña | `types/enemies/piranha.lua` | wantsLevel | `area`: points = … · `range`: number = 4.5 · `cooldown`: number = 1.4 · `dryTime`: number = 5 |
 | `pufferfish` | Pez globo | `types/enemies/pufferfish.lua` |  | `area`: points = … · `range`: number = 2.5 · `warnTime`: number = 0.6 · `inflateTime`: number = 2.5 · `cooldown`: number = 1.5 · `swimBob`: number = 6 · `dryTime`: number = 5 |
-| `rollbug` | Rodillo | `types/enemies/rollbug.lua` | wantsLevel | `skin`: enum = auto |
+| `rollbug` | Rodillo | `types/enemies/rollbug.lua` | isleSkin, wantsLevel | `skin`: enum = auto |
 | `scorpion` | Escorpión | `types/enemies/scorpion.lua` | no scale |  |
 | `snowball` | Bola de Nieve | `assets/enemies/snowball.json` |  | `leaves`: enum = random |
 

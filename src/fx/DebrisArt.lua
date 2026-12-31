@@ -4,7 +4,7 @@
 -- las migas y el polvo salen de sus píxeles, así un tipo nuevo ya se rompe bien sin escribir nada. Solo dibujo.
 --   DebrisArt.ofTile(def)   un tipo de tile (su textura)
 --   DebrisArt.ofLook(key)   una entidad: 'tipo' o 'tipo:variante' (Entity:debrisKey; es lo que viaja online)
---   → { img, scale, w, h (px de pantalla), bits = { [8|12|16] = quads, long = quads }, pal = colores, mat = material }, o nil
+--   → { img, path, scale, w, h (px de pantalla), bits = { [8|12|16] = quads, long = quads }, pal = colores, mat = material }, o nil
 -- Una entidad usa su `editor.sprite` (primer cuadro) y el material piedra; su definición lo cambia con
 --   debris = { image, x, y, w, h (el cuadro), scale (4), material ('wood', 'metal'…), variants = { <variante> = { lo mismo } } }
 -- La variante de un tipo con arte por isla es la isla (en la ruta, 'pradera' se cambia por ella).
@@ -64,7 +64,7 @@ local function build(path, fx, fy, fw, fh, scale)
     fw, fh = math.min(fw or iw, iw - fx), math.min(fh or ih, ih - fy)
     local img = require('src/fx/Anim').image(path)
     img:setFilter('nearest', 'nearest')
-    local art = { img = img, scale = scale, w = fw * scale, h = fh * scale, bits = {}, pal = palette(data, fx, fy, fw, fh) }
+    local art = { img = img, path = path, scale = scale, w = fw * scale, h = fh * scale, bits = {}, pal = palette(data, fx, fy, fw, fh) }
     local function px(s) return math.max(1, math.floor(s / scale + 0.5)) end
     for _, s in ipairs(SIZES) do
         local q = cut(data, iw, ih, fx, fy, fw, fh, px(s), px(s))

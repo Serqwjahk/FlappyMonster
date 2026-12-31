@@ -1533,9 +1533,10 @@ function cases.salto_variable()
         clear()
         return (y0 - minY) / T
     end
-    local full, short, tap = height(90), height(4), height(0, true)
-    check('salto_variable', short < full * 0.6 and short > 0.3 and math.abs(tap - full) < 0.05,
-        ('mantenido %.2f casillas · soltado a los 4 fotogramas %.2f · solo pulsado %.2f (= mantenido)'):format(full, short, tap))
+    local full, easy, short, hop, tap = height(90), height(8), height(4), height(2), height(0, true)
+    -- (0.6.87: casi entero con 8 fotogramas — no hay que aplastar el botón —, y un toque sigue siendo un salto corto)
+    check('salto_variable', full > 1.55 and full < 1.7 and easy > full * 0.95 and short < full * 0.75 and hop < full * 0.6 and hop > 0.3 and math.abs(tap - full) < 0.05,
+        ('mantenido %.2f casillas · soltado a los 8 fotogramas %.2f, a los 4 %.2f, a los 2 %.2f · solo pulsado %.2f (= mantenido)'):format(full, easy, short, hop, tap))
 end
 
 -- CORRECCIÓN DE ESQUINAS (0.5.188): saltando con la cabeza 6 px bajo la esquina de un bloque, se corre y pasa (antes se
@@ -4216,8 +4217,8 @@ function cases.arrecife_globo()
     want(pa.carrying == pump, 'se coge bajo el agua')
     -- (la cubierta, abierta como la deja la bomba)
     for _, c in ipairs({ { 60, 16 }, { 61, 16 }, { 62, 16 }, { 60, 17 }, { 61, 17 } }) do level.tiles[c[2]][c[1]] = 9 end
-    local up = to(level, es, pa, 62, 20, 6); sim(level, { pa }, es, 3)
-    want(up and pa.y < 13 * T and pa.carrying == pump, ('las burbujas lo sacan con el inflador (fila %.1f)'):format(pa.y / T + 1))
+    to(level, es, pa, 62, 20, 6); sim(level, { pa }, es, 3)                 -- (o ya se lo han llevado las burbujas por el camino)
+    want(pa.y < 13 * T and pa.carrying == pump, ('las burbujas lo sacan con el inflador (fila %.1f)'):format(pa.y / T + 1))
     -- junto al pez
     pa.x, pa.y = 104 * T - 60, 10 * T - 50; pa.facing = 1; sim(level, { pa }, es, 0.3)
     stub.state.crouch, stub.state.grab_pressed = true, true; sim(level, { pa }, es, 1 / 60); clear(); sim(level, { pa }, es, 0.5)

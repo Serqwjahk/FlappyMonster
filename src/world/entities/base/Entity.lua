@@ -162,11 +162,14 @@ end
 -- Lo que se rompe suelta pedazos DE SÍ MISMO y suena a su material: un tipo no escribe nada (sus trozos salen de su
 -- `editor.sprite`); lo que cambie, en `debris` de su definición (src/fx/DebrisArt.lua). Nunca 'block_break': eso es un
 -- bloque del nivel (lo manda el evento `tile`; el cliente online lo filtra).
--- `debrisVariant(self)` (opcional): cuál de `debris.variants` es esta; sin él, con arte por isla, su isla.
+-- `debrisVariant(self)` (opcional): cuál de `debris.variants` es esta; sin él, con arte por isla, su isla: `isleArt` en la
+-- definición (prop `isle`) o el rasgo `isleSkin` (la isla va en su prop `skin`: el Saltarín, la Cochinilla, el Globo)
 function Entity:debrisKey()
-    local def = self.def or {}
+    local def, p = self.def or {}, self.props or {}
     local var = self.debrisVariant and self:debrisVariant()
-                or (def.isleArt and require('src/world/level/Isles').of(self.levelRef, self.props and self.props.isle))
+    if not var and (def.isleArt or self.isleSkin) then
+        var = require('src/world/level/Isles').of(self.levelRef, self.isleSkin and p.skin or p.isle)
+    end
     return var and (def.name .. ':' .. var) or def.name
 end
 -- `quiet` = sin sonido (ya suena otra cosa); (x, y): su centro, si no es el suyo

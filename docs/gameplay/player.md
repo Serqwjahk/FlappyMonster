@@ -56,10 +56,14 @@ multiplier was tuned on 240) keep exactly 240. Harness `level_solve` runs by def
 history below for which levels need running.
 
 **Game feel (0.5.188, the user approved the round in [gamefeel-round-2026-11](../design/gamefeel-round-2026-11.md)):**
-- **Variable jump height:** releasing JUMP while rising cuts the jump to `JUMP_CUT` (0.45) × its take-off speed
-  (held 1.5 tiles, released after 4 frames 0.8). Only when the button was SEEN held after the jump
+- **Variable jump height:** releasing JUMP while rising cuts the jump to `JUMP_CUT` (0.62) × its take-off speed
+  (held 1.6 tiles, released after 4 frames 1.1, after two 0.9; the full height needs the button for 8-9 frames). Only when the button was SEEN held after the jump
   (`jumpHeldSeen`): what only "presses" (cutscene actors, bots that press for a frame) jumps in full as before. Online
   the held bit already travels in the input; `jumpV0` / `jumpHeldSeen` are own-state indices 43-44 (protocol 114).
+- **A touch higher and easier (0.6.87, the user: "a tiny bit higher, and high jumps without mashing the button so hard or so long"):**
+  the take-off speed is `ADV_JUMP_VEL × PlayerAdventure.JUMP_K` (1.03 → +6 % height: 1.5 → 1.6 tiles, double 3.0 → 3.2) and `JUMP_CUT` went
+  from 0.45 to 0.62 (full height after ~0.13 s held instead of ~0.2 s). Not in liquids, not with `moveK` (bots, actors, the Mirror: their
+  graphs and choreographies stay exact) and not with `jumpMult` (the player AS the Mirror already jumps × 1.08; both together climbed 2-tile ledges in one jump). `ADV_JUMP_VEL` did not change: trampolines, bounces and launches come from it. The feel is for the user to judge.
 - **Corner correction:** rising, if only one edge of the head would hit a ceiling corner and the centre is free, the
   player slides up to `CORNER_PX` (12) sideways and keeps rising (`cornerNudge` in `PlayerCollision.lua`).
 - **Coyote time: not needed.** Walking off a ledge keeps both jumps (`jumpsLeft` is only reset on the ground, falling

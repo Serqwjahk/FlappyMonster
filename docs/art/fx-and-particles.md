@@ -21,7 +21,8 @@ broke". One rule since then: **what breaks flies apart in pieces of itself and s
   it falls apart (`shatter`: amounts of chunks / crumbs / dust, `splinters` for wood, `glint` for ice and metal).
 - **A new entity that breaks** calls `self:breakFx()` (`true` = silent, something else already sounds). The pieces come from
   `editor.sprite`; `debris = { image, x, y, w, h, scale, material, variants }` in its definition changes them
-  (`debrisVariant()` picks the variant; types with `isleArt` use their island's art). Never emit `block_break` from an
+  (`debrisVariant()` picks the variant; types with `isleArt`, or with the trait `isleSkin` when their island is in the prop `skin`, use their
+  island's art; until 0.6.87 the Hopper, the Rollbug and the Balloon burst in Meadow colours on every island: `break_fx islas`). Never emit `block_break` from an
   entity: it means a LEVEL block and the online client drops it (that is why boxes broke with no debris online).
 - **Enemies:** a stomp raises `enemy_pop` (dust, crumbs of its colours, small stars; before, nothing) and `dieBurst` raises
   `enemy_burst` in its own pieces (before, always Crabby red) with `enemyBurst`, or its material's sound for machines.

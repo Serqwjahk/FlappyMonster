@@ -4581,7 +4581,7 @@ case('gran_telescopio', function()
             stub.state.right, stub.state.left = dir > 0, dir < 0; stub.state.jump_pressed = false
             still = math.abs(pa.x - lastX) < 0.5 and still + 1 or 0; lastX = pa.x
             -- (el hueco de la torre se salta desde su borde)
-            local edge = pa.onGround and (dir < 0 and math.abs(pa.x - cx(72.9)) < 30 or dir > 0 and math.abs(pa.x - cx(69.1)) < 30)
+            local edge = pa.onGround and (dir < 0 and math.abs(pa.x - cx(72.7)) < 16 or dir > 0 and math.abs(pa.x - cx(69.1)) < 30)
             local over = not pa.onGround and pa.vy >= 0 and pa.jumpsLeft == 1 and (still > 2 or pa.x > cx(69.4) and pa.x < cx(72.6))
             if edge or over or pa.onGround and still > 2 then stub.state.jump_pressed = true end
             stub.state.jump = pa.vy < 0; return done() end)
@@ -4716,7 +4716,8 @@ local ASTILLERO = {
         local k = K(es, o, 32, 2)
         S.must(lever(level, es, o + 5, 11), 'C'); S.must(lever(level, es, o + 5, 11), 'C'); S.must(is(k, o, 32, 5), 'abajo ' .. at2(k, o))
         S.route(level, es, o, { { 9, 11 }, { 10, 9 }, { 9, 7 }, { 7, 5 } }, 'al poste')
-        S.must(bump(level, es, o + 7, 5), 'A'); step(level, es, 9, function() return k.cc <= o + 12 end); put(level, es, o + 7, 5)
+        -- (el doble salto al poste puede dar ya en A, que está justo encima: entonces no se vuelve a tocar, que lo apagaría)
+        S.must(k.state == 'pulled' or bump(level, es, o + 7, 5), 'A'); step(level, es, 9, function() return k.cc <= o + 12 end); put(level, es, o + 7, 5)
         stub.state.jump, stub.state.jump_pressed = true, true; step(level, es, DT); stub.state.jump_pressed = false; step(level, es, 0.4); clearInput(); step(level, es, 0.6)
         S.must(k.state == 'rest' and k.cr == 5 and k.cc >= o + 8 and k.cc <= o + 12, 'aparcado ' .. at2(k, o))
         S.must(poundTo(level, es, k, 6), 'bajar una'); S.must(bump(level, es, o + 7, 5), 'A, para dormir el del foso'); S.must(k.cr == 6, 'ahí sigue ' .. at2(k, o))
@@ -5218,11 +5219,13 @@ case('tunel_linea', function()
             local level, es = testLevel('linea_de_montaje')
             put(level, es, rm.o + q[2], 11)
             level:hitTile(rm.o + q[4], 9, 'head')                                 -- (con la cinta hacia dentro)
-            local pa, n = level.players[1], 0
+            local pa, n, grate = level.players[1], 0, (rm.o + q[3] - 1) * T
             stub.state.right, stub.state.crouch, stub.state.run = true, how:find('agachado', 1, true) ~= nil, how:find('corriendo', 1, true) ~= nil
             step(level, es, 5, function()
                 n = n + 1
-                if pa.y > 10 * T then far = math.max(far, pa.x) end               -- (por abajo: por encima del túnel sí se pasa)
+                -- (por encima del túnel sí se pasa, y se cae detrás de la reja: esa vuelta no cuenta y ahí acaba la prueba)
+                if pa.y <= 10 * T and pa.x >= grate then return true end
+                if pa.y > 10 * T then far = math.max(far, pa.x) end
                 if how:find('saltos', 1, true) then stub.state.jump_pressed = n % 9 == 0; stub.state.jump = n % 9 < 4 end
             end)
             clearInput()
@@ -5364,7 +5367,7 @@ local CAVING = {
       solve = function(level, es, o, S, g)
         local b = belled(es, o, 8, 12)
         W(level, es, o + 5); U(level, es, true); S.must(g.state == 'walk', 'anda')
-        rehearse(level, es, o, S, b, function() W(level, es, o + 11); step(level, es, 1.5, function() return level.players[1].onGround end); S.must(step(level, es, 5, function() return g.x > cx(o + 9) + 50 or g.state ~= 'walk' end) and g.state == 'walk', 'lo ve pasar'); PD(level, es) end)
+        rehearse(level, es, o, S, b, function() W(level, es, o + 11); step(level, es, 1.5, function() local pa = level.players[1]; return pa.onGround and (pa.landStopT or 0) <= 0 end); S.must(step(level, es, 5, function() return g.x > cx(o + 9) + 50 or g.state ~= 'walk' end) and g.state == 'walk', 'lo ve pasar'); PD(level, es) end)
         S.must(g.state == 'walk', 'vuelve a andar ' .. at(g))
         W(level, es, o + 9); S.must(J(level, es, o + 13, 14), 'salta el foso ' .. here(level, o)); W(level, es, o + 16); step(level, es, 1.5, function() return level.players[1].onGround end); W(level, es, o + 21)
         S.must(step(level, es, 5, function() return g.x > cx(o + 13) + 50 or g.state ~= 'walk' end) and g.state == 'walk', 'pasa el segundo ' .. at(g)); U(level, es)
@@ -5372,7 +5375,7 @@ local CAVING = {
     { o = 54, w = 24, f = 13, g = { 9, 10 }, out = function(level, es, o, S) W(level, es, o + 5.1); step(level, es, 1) end,
       solve = function(level, es, o, S, g)
         local b, k = belled(es, o, 7, 9), K(es, o, 12, 12)
-        W(level, es, o + 3); J(level, es, o + 5.4, 14); W(level, es, o + 12); for _ = 1, 4 do if k.cr > 10 then U(level, es) end end; S.must(k.cr <= 10, 'sube ' .. at2(k, o))
+        W(level, es, o + 3); S.must(J(level, es, o + 4, 13), 'escalón 1 ' .. here(level, o)); W(level, es, o + 12); step(level, es, 0.5); for _ = 1, 4 do if k.cr > 10 then U(level, es) end end; S.must(k.cr <= 10, 'sube ' .. at2(k, o))
         W(level, es, o + 5.2); S.must(J(level, es, o + 4, 13), 'escalón ' .. here(level, o)); S.must(J(level, es, o + 6.4, 11), 'losa ' .. here(level, o))
         rehearse(level, es, o, S, b, function() W(level, es, o + 10.6); S.must(J(level, es, o + 12, k.cr - 1), 'encima ' .. here(level, o)); S.must(J(level, es, o + 13.6, 7), 'repisa ' .. here(level, o)); W(level, es, o + 20); step(level, es, 3); U(level, es) end)
         W(level, es, o + 10.6); S.must(J(level, es, o + 12, k.cr - 1), 'encima 2 ' .. here(level, o)); W(level, es, o + 12); while k.cr < 12 and S.ok do local r = k.cr; PD(level, es); if k.cr == r then break end end; S.must(is(k, o, 12, 12), 'puente ' .. at2(k, o))

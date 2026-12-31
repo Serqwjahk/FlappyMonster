@@ -350,7 +350,7 @@ return {
     description = 'Una bola sobre un muelle: se agacha un instante y salta en arco hacia el jugador más cercano. '
                .. 'Se le esquiva pasando por debajo o se le pisa. Sin nadie cerca se pasea a saltos por su ruta (sin ruta, por donde quiera). '
                .. 'El de CUEVA en un nivel A OSCURAS solo ve la luz (tu linterna, o su farol de cerca) y un ruido fuerte le asusta: apaga el farol y se queda quieto.',
-    traits = { wantsLevel = true },
+    traits = { wantsLevel = true, isleSkin = true },
     -- (movement = 'walk' solo para que el editor enseñe la RUTA; no anda: lo mueve updateCustom)
     defaults = { movement = 'walk', points = 15, onTouch = 'hurt' },
     hide = { 'movement', 'attach', 'speed', 'startDir', 'turnAtEdges', 'flyMode', 'flyRange', 'bobAmp', 'pauses', 'dropOnSight', 'detectRange' },
