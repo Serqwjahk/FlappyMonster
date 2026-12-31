@@ -1,7 +1,8 @@
 -- server/srv/secure.lua
 -- El CIFRADO del lado del servidor: quién hace las cuentas (libsodium si está instalada; si no, los módulos Lua del juego).
 --   Secure.native() → backend de libsodium, o nil          Secure.backend(log) → el que haya, y lo dice en el registro
---   Secure.keys(raíz) → las claves del servidor, o nil
+--   Secure.keys{ root, headless, port } → las claves con las que arranca, o nil y por qué
+--   Secure.genkey(archivo) → la pública de una llave nueva      Secure.command(args) → `--genkey` / `--pubkey`
 -- backend = { seal, open, base, dh, random }: como los de Lua (src/network/secure/Noise.lua)
 local Secure = {}
 
@@ -57,15 +58,86 @@ function Secure.native()
     return native or nil
 end
 
--- Las claves del servidor: { { secret, public }, … }, o nil (no se cifra). En las pruebas (FM_SERVER o FM_PORT), la de tools/tests
-function Secure.keys(root)
-    if not (os.getenv('FM_SERVER') or os.getenv('FM_PORT')) then return nil end
-    local f = io.open((root or '.') .. '/tools/tests/secure_net/dev_key.txt', 'r')
-    local h = f and f:read('*a'):match('%f[%x](' .. ('%x'):rep(64) .. ')%f[%X]')
-    if f then f:close() end
-    if not h then return nil end
-    local secret = h:gsub('%x%x', function(x) return string.char(tonumber(x, 16)) end)
-    return { { secret = secret, public = require('src/network/secure/ServerKeys').DEV } }
+-- ── La llave ──────────────────────────────────────────────────────────────────
+-- Un archivo de texto con 64 cifras hexadecimales, fuera del repositorio y solo para su dueño. NUNCA se escribe en el
+-- registro, en la pantalla ni en un error: de aquí solo sale la pública.
+local function unhex(h) return (h:gsub('%x%x', function(x) return string.char(tonumber(x, 16)) end)) end
+local function tohex(s) return (s:gsub('.', function(c) return ('%02x'):format(c:byte()) end)) end
+local function quote(s) return "'" .. s:gsub("'", "'\\''") .. "'" end
+
+function Secure.keyPath(env)
+    env = env or os.getenv
+    return env('FM_SERVER_KEY') or ((env('HOME') or '.') .. '/.config/flappy-server/noise.key')
+end
+
+-- { secret, public } del archivo, o nil y por qué
+local function readKey(path)
+    local f = io.open(path, 'r')
+    if not f then return nil, 'no hay llave en ' .. path end
+    local h = (f:read('*a') or ''):match('%f[%x](' .. ('%x'):rep(64) .. ')%f[%X]')
+    f:close()
+    if not h then return nil, path .. ' no es una llave' end
+    local secret = unhex(h)
+    return { secret = secret, public = require('src/network/secure/X25519').base(secret) }
+end
+
+-- Las claves con las que arranca el servidor: { { secret, public } }, o nil y por qué (y entonces no arranca).
+-- o = { root, headless, port, env? }. El de verdad es `--headless` en el puerto 22122 sin FM_PORT ni FM_SERVER: solo con su
+-- llave, y solo si es una de las que acepta el juego. Los demás (pruebas, con ventana en casa) usan la de pruebas.
+function Secure.keys(o)
+    local env = o.env or os.getenv
+    local SK = require 'src/network/secure/ServerKeys'
+    if not o.headless or o.port ~= 22122 or env('FM_PORT') or env('FM_SERVER') then
+        local k, err = readKey(o.root .. '/tools/tests/secure_net/dev_key.txt')
+        if not k then return nil, err end
+        return { k }
+    end
+    local k, err = readKey(Secure.keyPath(env))
+    if not k then return nil, err .. '. Se hace con tools/server_key.sh (para probar en casa: FM_PORT=22122 love server --headless)' end
+    if k.public ~= SK.MAIN and k.public ~= SK.SPARE then
+        return nil, 'la llave de ' .. Secure.keyPath(env) .. ' no es ninguna de las que acepta el juego (src/network/secure/ServerKeys.lua)'
+    end
+    return { k }
+end
+
+-- Hace una llave nueva en `path` y devuelve la pública; nunca pisa un archivo que ya esté
+function Secure.genkey(path)
+    local f = io.open(path, 'r')
+    if f then f:close(); return nil, 'ya hay un archivo en ' .. path .. ': no se toca' end
+    local dir = path:match('^(.*)/[^/]*$')
+    -- (creado vacío y ya con sus permisos ANTES de escribir nada; `noclobber`: si aparece otro mientras, tampoco se pisa)
+    os.execute('umask 077; ' .. (dir and dir ~= '' and 'mkdir -p ' .. quote(dir) .. ' && ' or '') .. 'set -C && : > ' .. quote(path))
+    f = io.open(path, 'r+')
+    if not f then return nil, 'no se pudo crear ' .. path end
+    local bytes, from = require('src/network/secure/Random').bytes(32)
+    if from == 'mixed' then f:close(); os.remove(path); return nil, 'este sistema no da números al azar de fiar: no se hace' end
+    f:write('# La llave SECRETA del servidor de Flappy Monster: no se copia, no se enseña, no se sube a ningún sitio\n', tohex(bytes), '\n')
+    f:close()
+    return tohex(require('src/network/secure/X25519').base(bytes))
+end
+
+-- `love server --genkey [archivo]` y `love server --pubkey [archivo]`: devuelve true si era uno de ellos (ya contestado) y el código
+function Secure.command(args)
+    for i, a in ipairs(args) do
+        if a == '--genkey' or a == '--pubkey' then
+            local path = args[i + 1] or Secure.keyPath()
+            local public, err
+            if a == '--genkey' then public, err = Secure.genkey(path)
+            else
+                local k
+                k, err = readKey(path)
+                public = k and tohex(k.public)
+            end
+            if not public then print('ERROR: ' .. err); return true, 1 end
+            local SK = require 'src/network/secure/ServerKeys'
+            local which = SK.MAIN and public == tohex(SK.MAIN) and 'MAIN' or SK.SPARE and public == tohex(SK.SPARE) and 'SPARE' or 'ninguna'
+            print('publica ' .. public)
+            print('del juego ' .. which)
+            print('cifrado ' .. (Secure.native() and 'nativo' or 'Lua'))
+            return true, 0
+        end
+    end
+    return false
 end
 
 function Secure.backend(log)

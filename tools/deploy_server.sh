@@ -8,9 +8,10 @@
 #   tools/deploy_server.sh            actualiza y reinicia
 #   tools/deploy_server.sh --status   solo mira: versión, commit, servicio, proceso y puerto (no toca nada)
 #
-# NO lleva ninguna clave dentro: usa tu ssh tal cual (el host de ~/.ssh/config). La passphrase de la llave sale,
-# por este orden, de: un ssh-agent con la llave cargada · el archivo FM_SSH_PASSFILE (~/.ssh/id_rsa_pass, solo tuyo:
-# chmod 600; lo lee ssh a través de SSH_ASKPASS, nunca se escribe ni se muestra) · el teclado.
+# ANTES de parar nada mira que el servidor tenga su LLAVE y que sea una de las que acepta el juego que se va a poner
+# (docs/architecture/secure-connection.md): si no, el nuevo no arrancaría; se queda todo como estaba.
+#
+# NO lleva ninguna clave dentro: usa tu ssh tal cual (el host de ~/.ssh/config; la passphrase: tools/lib/ssh_pass.sh).
 #
 # Ajustes (variables de entorno):
 #   FM_SSH_HOST    host de ssh                     (dj-vera-server)
@@ -27,16 +28,7 @@ BRANCH="${FM_BRANCH:-master}"
 PORT=22122
 MODE="${1:-deploy}"
 
-# Sin agente y con el archivo de la passphrase: ssh se la pide a un ayudante que solo lee ese archivo
-PASSFILE="${FM_SSH_PASSFILE:-$HOME/.ssh/id_rsa_pass}"
-ASKPASS=""
-if ! ssh-add -l >/dev/null 2>&1 && [ -r "$PASSFILE" ]; then
-    ASKPASS="$(mktemp)"
-    trap 'rm -f "$ASKPASS"' EXIT
-    printf '#!/bin/sh\nexec cat "%s"\n' "$PASSFILE" > "$ASKPASS"
-    chmod 700 "$ASKPASS"
-    export SSH_ASKPASS="$ASKPASS" SSH_ASKPASS_REQUIRE=force
-fi
+. "$(dirname "$0")/lib/ssh_pass.sh"
 
 # (lo que se ejecuta ALLÍ; las variables de arriba viajan como argumentos, sin comillas raras)
 remote() {
@@ -51,6 +43,9 @@ status() {
     echo "  servicio: $SERVICE $(systemctl --user is-active "$SERVICE" 2>/dev/null || true) ($(systemctl --user is-enabled "$SERVICE" 2>/dev/null || true))"
     echo "  proceso:  $(pgrep -af 'love.*server' | grep -v 'bash -s' | head -1 || true)"
     echo "  puerto:   $(ss -lunH 2>/dev/null | grep -c ":$PORT " || true) escuchando en $PORT/udp"
+    if [ -f "$HOME/.config/flappy-server/noise.key" ]; then
+        echo "  cifrado:  $(grep -a 'Cifrado:' "$HOME/$LOG" 2>/dev/null | tail -1 | sed 's/.*Cifrado: //' | grep . || echo 'con llave (aún sin arrancar)')"
+    else echo "  cifrado:  sin llave"; fi
 }
 
 echo "== servidor: $(hostname) · $(pwd)"
@@ -61,6 +56,20 @@ status
 # Cambios a mano en el servidor: no se pisan (el pull es solo hacia delante y falla si chocan)
 if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
     echo "!! hay cambios locales sin guardar en el servidor:"; git status --short --untracked-files=no | head -10
+fi
+
+# 0. la llave, con el código que se va a poner (en una carpeta aparte: lo que corre no se toca)
+git fetch --quiet origin "$BRANCH"
+if git cat-file -e "origin/$BRANCH:server/srv/secure.lua" 2>/dev/null; then
+    T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+    git archive "origin/$BRANCH" server src/network/secure | tar xf - -C "$T"
+    said=$(timeout 30 love "$T/server" --pubkey 2>&1 || true)
+    which=$(printf '%s\n' "$said" | sed -n 's/^del juego //p')
+    case "$which" in
+        MAIN|SPARE) echo "-- llave: $which · cifrado $(printf '%s\n' "$said" | sed -n 's/^cifrado //p')" ;;
+        ninguna) echo "!! la llave del servidor no es ninguna de las que acepta el juego (ServerKeys.lua): no se toca nada"; exit 1 ;;
+        *) echo "!! el servidor no tiene su llave: hazla con tools/server_key.sh. No se toca nada"; printf '%s\n' "$said" | tail -3; exit 1 ;;
+    esac
 fi
 
 # 1. parar el servicio y esperar a que suelte el puerto
@@ -77,7 +86,6 @@ fi
 
 # 2. al día
 echo "-- git pull ($BRANCH)"
-git fetch --quiet origin "$BRANCH"
 git pull --ff-only --quiet origin "$BRANCH"
 
 # 3. otra vez en marcha (el servicio arranca desde la raíz del repo: el servidor necesita git para publicar las actualizaciones)

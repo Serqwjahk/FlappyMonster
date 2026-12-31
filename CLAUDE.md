@@ -14,7 +14,7 @@ love . --editor [assets/levels/x.json]   the level editor (Spanish UI)
 love . --anim [id]                       the animation editor (assets/anim/<id>.json)
 love . --enemy [id]                      the enemy editor (assets/enemies/<id>.json)
 love . --bosstest [level] [diff]         boss balance test: every boss × difficulty, all recorded (docs/testing/boss-balance-test.md)
-love server [--headless]                 the server (port 22122); run it from the repo root
+love server [--headless]                 the server (port 22122); run it from the repo root (--headless without FM_PORT = the real one: needs its key)
 tools/tests/run.sh changed [--list]      only the tests that what you changed calls for (opens a live progress window)
 tools/tests/run.sh release [--list]      the same + a short fixed set: before every push (must end "TODO OK")
 tools/tests/run.sh all                   the whole battery: only for shared code, or when the user asks
@@ -110,7 +110,7 @@ src/core/             BaseState, StateMachine, Lang, Settings, Difficulty, PlayR
 src/audio/            Sound, Music
 src/player/           PlayerAdventure (+ Collision, Air, GroundPound, Render parts), OnlinePlayer, DeadEyes
 src/flappy/           Flappy mode objects
-src/network/          Protocol, NetworkClient, Predictor, SnapshotBuffer, Resolver, NameFilter
+src/network/          Protocol, NetworkClient, Predictor, SnapshotBuffer, Resolver, NameFilter, secure/ (the encryption)
 src/world/level/      Level (+ Tiles, Water, Render parts), LevelCatalog, SubTiles, SpikeSkins, Lights
 src/world/systems/    AutoScroll, Floods, BossZones, Rooms, PhaseBlocks, XtraBosses, PointAreas, Noise, Explosions
 src/world/tiles/      tile + material catalog
@@ -138,6 +138,7 @@ Large files are split into parts that add methods to the same table (`Level`, `P
 | Index by task, glossary of ids | `docs/README.md` |
 | How it all fits, boot, states, globals, catalogs | `docs/architecture/overview.md`, `project-structure.md` |
 | Online: server, protocol, prediction, version history | `docs/architecture/netcode.md` |
+| The encrypted connection, the server's key | `docs/architecture/secure-connection.md` |
 | Auto-updates, release, deploy | `docs/architecture/updates-and-release.md` |
 | Screens, scaling, touch, Switch / Android | `docs/architecture/platforms.md` |
 | Languages | `docs/architecture/i18n.md` |

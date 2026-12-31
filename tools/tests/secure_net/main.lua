@@ -12,6 +12,10 @@
 --               (con libsodium, además, nativo contra Lua)
 --   abierto     el cliente del juego contra un servidor que no sabe saludar (sigue sin cifrar a los 3 s; con STRICT, no), un
 --               impostor (nunca) y un paquete tocado a media partida (se corta)
+--   llave       la llave del servidor: se hace con permisos 600 y sin pisar otra, el de verdad no arranca sin ella ni con otra,
+--               y la secreta no sale en lo que escriben los programas
+--   guiones     tools/server_key.sh y tools/deploy_server.sh con un `ssh` de mentira: las llaves en su sitio, la copia cifrada, y el
+--               despliegue no para el servicio si la llave falta o es otra
 --   coste       lo que cuesta SIN compilador (una Switch no lo tiene): va aparte en la batería (`solo:`)
 --   tools/tests/run.sh secure_net     (CASE=nombre[,otro]: solo esos; sin CASE, todos menos `coste`)
 io.stdout:setvbuf('no')
@@ -373,6 +377,118 @@ case('abierto', function()
     r = try('mudo', false, D, 9)
     check('abierto', r.lost == Lang('err.connect_timeout') and r.t < 8, ('un servidor que no contesta a nada: a los %.1f s, "%s"'):format(r.t or -1, tostring(r.lost)))
     SK.forHost, SecureLink.STRICT = forHost, false
+end)
+
+-- La llave del servidor (server/srv/secure.lua): quién la hace, quién la lee, y que no salga nunca por ningún sitio
+case('llave', function()
+    package.path = 'server/?.lua;' .. package.path
+    local Secure, SK = require 'srv.secure', require 'src/network/secure/ServerKeys'
+    local X = require 'src/network/secure/X25519'
+    local dir = os.tmpname(); os.remove(dir)
+    local path = dir .. '/uno/dos.key'
+    local function sh(cmd) local f = io.popen(cmd .. ' 2>&1'); local s = f:read('*a'); f:close(); return s end
+    local function read(p) local f = io.open(p, 'r'); local s = f and f:read('*a'); if f then f:close() end; return s end
+    -- hacerla: permisos solo para su dueño, y no pisa una que ya esté
+    local public, err = Secure.genkey(path)
+    local file = read(path) or ''
+    local secret = file:match('%f[%x](' .. ('%x'):rep(64) .. ')%f[%X]')
+    check('llave', secret and public == show(X.base(hex(secret))) and sh('ls -l ' .. path):match('^%-rw%-%-%-%-%-%-%-') ~= nil, 'se hace, con permisos 600, y devuelve la pública')
+    local again, why = Secure.genkey(path)
+    check('llave', again == nil and why ~= nil and read(path) == file, 'no pisa una que ya está: ' .. tostring(why))
+    -- quién usa cuál (`env`: las variables de entorno)
+    local function load(env, headless, port) return Secure.keys({ root = '.', headless = headless, port = port, env = function(n) return env[n] end }) end
+    local main, spare = SK.MAIN, SK.SPARE
+    SK.MAIN, SK.SPARE = hex(public), nil
+    local k, e = load({ HOME = dir .. '/nadie' }, true, 22122)
+    check('llave', k == nil and tostring(e):find('server_key', 1, true) ~= nil, 'el de verdad sin llave no arranca, y dice cómo se hace: ' .. tostring(e))
+    k, e = load({ HOME = dir .. '/nadie', FM_SERVER = 'localhost' }, true, 22122)
+    check('llave', k and k[1].public == SK.DEV and X.base(k[1].secret) == SK.DEV, 'en las pruebas (FM_SERVER), la de pruebas')
+    k = load({ HOME = dir .. '/nadie', FM_PORT = '22250' }, true, 22250)
+    check('llave', k and k[1].public == SK.DEV, '...y en otro puerto (FM_PORT)')
+    k = load({ HOME = dir .. '/nadie' }, false, 22122)
+    check('llave', k and k[1].public == SK.DEV, '...y con ventana (en casa)')
+    k, e = load({ FM_SERVER_KEY = path }, true, 22122)
+    check('llave', k and k[1].public == hex(public) and k[1].secret == hex(secret), 'el de verdad con la suya: arranca con ella')
+    SK.MAIN = newKey().public
+    k, e = load({ FM_SERVER_KEY = path }, true, 22122)
+    check('llave', k == nil and e ~= nil, 'con una que el juego no acepta no arranca: ' .. tostring(e))
+    SK.SPARE = hex(public)
+    k = load({ FM_SERVER_KEY = path }, true, 22122)
+    check('llave', k ~= nil, '...y con la de repuesto, sí')
+    SK.MAIN, SK.SPARE = main, spare
+    local bad = dir .. '/mala.key'
+    local f = io.open(bad, 'w'); f:write('esto no es una llave\n'); f:close()
+    k, e = load({ FM_SERVER_KEY = bad }, true, 22122)
+    check('llave', k == nil and e ~= nil, 'un archivo que no es una llave: no arranca: ' .. tostring(e))
+    -- los programas de verdad: `--genkey` y `--pubkey` solo dicen la pública; el servidor sin llave se va y no ocupa el puerto
+    local CLEAN = 'env -u FM_PORT -u FM_SERVER -u FM_SERVER_KEY -u FM_TEST_SLOT '
+    local out1 = sh(CLEAN .. 'timeout 20 love server --genkey ' .. dir .. '/tres.key; echo rc=$?')
+    local sec3 = (read(dir .. '/tres.key') or ''):match('%f[%x](' .. ('%x'):rep(64) .. ')%f[%X]')
+    local pub3 = sec3 and show(X.base(hex(sec3)))
+    local out2 = sh(CLEAN .. 'timeout 20 love server --pubkey ' .. dir .. '/tres.key; echo rc=$?')
+    local out3 = sh(CLEAN .. 'HOME=' .. dir .. '/nadie timeout 20 love server --headless; echo rc=$?')
+    local out4 = sh(CLEAN .. 'FM_SERVER_KEY=' .. dir .. '/tres.key timeout 20 love server --headless; echo rc=$?')
+    check('llave', pub3 and out1:find('publica ' .. pub3, 1, true) and out1:find('rc=0') and out2:find('publica ' .. pub3, 1, true) and out2:find('rc=0'), '--genkey y --pubkey dicen la pública')
+    check('llave', out3:find('rc=1') and out3:find('server_key.sh', 1, true) and not out3:find('rc=124'), 'love server --headless sin llave: se va solo y dice qué hacer')
+    check('llave', out4:find('rc=1') and not out4:find('rc=124'), '...y con una que el juego no conoce, también')
+    local all = out1 .. out2 .. out3 .. out4
+    check('llave', sec3 and not all:lower():find(sec3, 1, true) and not all:find(hex(sec3), 1, true), 'la secreta no sale por ningún sitio')
+    for _, p in ipairs({ '/uno/dos.key', '/tres.key', '/mala.key', '/uno', '' }) do os.remove(dir .. p) end
+end)
+
+-- Los guiones de la llave y del despliegue, sin salir de aquí: `ssh`, `systemctl`, `ss` y `sleep` son de mentira (en PATH)
+case('guiones', function()
+    local d = os.tmpname(); os.remove(d)
+    local function sh(cmd) local f = io.popen(cmd .. ' 2>&1'); local s = f:read('*a'); f:close(); return s end
+    local function read(p) local f = io.open(p, 'r'); local s = f and f:read('*a'); if f then f:close() end; return s end
+    local function put(p, s, exe) local f = assert(io.open(p, 'w')); f:write(s); f:close(); if exe then os.execute('chmod +x ' .. p) end end
+    os.execute(('mkdir -p %s/bin %s/srv %s/mac %s/repo/src/network/secure'):format(d, d, d, d))
+    -- (ssh: se come las opciones y el nombre, y ejecuta lo demás con la casa del "servidor")
+    put(d .. '/bin/ssh', ('#!/bin/bash\nwhile [ $# -gt 0 ]; do case "$1" in -o) shift 2;; -*) shift;; *) shift; break;; esac; done\nexport HOME=%s/srv; cd; exec bash -c "$*"\n'):format(d), true)
+    put(d .. '/bin/systemctl', ('#!/bin/bash\necho "$@" >> %s/systemctl.log\n'):format(d), true)
+    put(d .. '/bin/ss', '#!/bin/bash\necho "UNCONN 0 0 *:22122 *:*"\n', true)
+    put(d .. '/bin/sleep', '#!/bin/bash\n', true)
+    put(d .. '/clave', 'una clave de prueba\n')
+    local env = ('env -u FM_PORT -u FM_SERVER -u FM_SERVER_KEY -u FM_TEST_SLOT -u SSH_AUTH_SOCK HOME=%s/mac PATH=%s/bin:"$PATH" FM_SSH_HOST=mentira FM_SSH_PASSFILE=/no '):format(d, d)
+    -- server_key.sh: las dos llaves, la copia cifrada y las públicas en ServerKeys.lua (aquí, en una copia)
+    local keysFile = d .. '/repo/ServerKeys.lua'
+    local src = read('src/network/secure/ServerKeys.lua'):gsub('MAIN  = [^\n]*', 'MAIN  = nil,', 1):gsub('SPARE = [^\n]*', 'SPARE = nil,', 1)
+    put(keysFile, src)
+    local cmd = 'echo s | ' .. env .. 'FM_KEY_PASSFILE=' .. d .. '/clave FM_KEYS_FILE=' .. keysFile .. ' tools/server_key.sh; echo rc=$?'
+    local out = sh(cmd)
+    local main, spare = read(d .. '/srv/.config/flappy-server/noise.key') or '', read(d .. '/mac/.config/flappy-server/spare.key') or ''
+    local HEX = '%f[%x](' .. ('%x'):rep(64) .. ')%f[%X]'
+    local m, s = main:match(HEX), spare:match(HEX)
+    local X = require 'src/network/secure/X25519'
+    local got = read(keysFile)
+    check('guiones', out:find('rc=0') and m and s and got:find("MAIN  = hex('" .. show(X.base(hex(m or ''))) .. "')", 1, true) and got:find("SPARE = hex('" .. show(X.base(hex(s or ''))) .. "')", 1, true),
+        'server_key.sh: la del servidor allí, la de repuesto aquí, y las públicas en ServerKeys.lua' .. (out:find('rc=0') and '' or ': ' .. out:sub(-300)))
+    local enc = d .. '/mac/.config/flappy-server/main.key.enc'
+    local back = sh(('openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass file:%s/clave -in %s'):format(d, enc))
+    check('guiones', back == main and #main > 64 and not (read(enc) or ''):find(m or 'x', 1, true), 'la copia de la del servidor, cifrada, y se recupera')
+    local perms = sh('ls -l ' .. enc .. ' ' .. d .. '/mac/.config/flappy-server/spare.key ' .. d .. '/srv/.config/flappy-server/noise.key')
+    check('guiones', select(2, perms:gsub('%-rw%-%-%-%-%-%-%-', '')) == 3, 'las tres, con permisos 600')
+    local out2 = sh(cmd)
+    check('guiones', out2:find('rc=0') and read(d .. '/srv/.config/flappy-server/noise.key') == main and read(keysFile) == got, 'otra vez: no cambia nada')
+    check('guiones', m and s and not (out .. out2):find(m, 1, true) and not (out .. out2):find(s, 1, true), 'ninguna secreta sale en la pantalla')
+    check('guiones', not sh('ls ' .. d .. '/srv'):find('fm_key'), 'no deja restos en el servidor')
+    -- deploy_server.sh: mira la llave ANTES de parar nada. (el "servidor": un repo que apunta a este, con lo que hay ahora)
+    os.execute(('(cd %s/repo && git init -q . && mkdir -p server tools src/network && rm -rf src/network/secure) >/dev/null 2>&1'):format(d))
+    local root = sh('pwd'):gsub('%s+$', '')
+    os.execute(('cp -R %s/server/main.lua %s/server/conf.lua %s/server/srv %s/repo/server/ && cp -R %s/src/network/secure %s/repo/src/network/ && cp %s/repo/ServerKeys.lua %s/repo/src/network/secure/ServerKeys.lua'):format(root, root, root, d, root, d, d, d))
+    os.execute(('(cd %s/repo && git checkout -q -b master 2>/dev/null; git add server src && git -c user.name=x -c user.email=x@x commit -qm x && git clone -q . ../srv/FlappyMonsterOnLain) >/dev/null 2>&1'):format(d))
+    local function deploy() os.remove(d .. '/systemctl.log'); local o = sh(env .. 'tools/deploy_server.sh; echo rc=$?'); return o, (read(d .. '/systemctl.log') or ''):find('stop') ~= nil end
+    local o1, stop1 = deploy()
+    check('guiones', stop1 and o1:find('llave: MAIN', 1, true), 'deploy_server.sh con la llave puesta: sigue' .. (stop1 and '' or ': ' .. o1:sub(-300)))
+    os.rename(d .. '/srv/.config/flappy-server/noise.key', d .. '/srv/guardada')
+    local o2, stop2 = deploy()
+    check('guiones', not stop2 and o2:find('rc=1') and o2:find('server_key.sh', 1, true), '...sin llave: no para el servicio, y lo dice')
+    os.execute('mkdir -p ' .. d .. '/srv/.config/flappy-server')
+    put(d .. '/srv/.config/flappy-server/noise.key', ('ab'):rep(32) .. '\n')
+    local o3, stop3 = deploy()
+    check('guiones', not stop3 and o3:find('rc=1'), '...con otra llave: tampoco')
+    check('guiones', not (o1 .. o2 .. o3):find(m or 'x', 1, true) and not (o1 .. o2 .. o3):find(('ab'):rep(32), 1, true), 'ni aquí sale la secreta')
+    if d:match('^/tmp/lua_%w+$') or d:match('^/var/') then os.execute('rm -rf ' .. d) end
 end)
 
 case('coste', function()

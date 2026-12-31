@@ -85,6 +85,9 @@ src/states/menu/* : menu_flow startup_intro achievements touch_layout
 src/states/online/* : @online
 src/states/story/* : @historia
 server/srv/secure.lua : secure_net @online
+tools/server_key.sh : secure_net
+tools/deploy_server.sh : secure_net
+tools/lib/* : secure_net
 server/updates.lua : update_boot online_update
 server/* : @online
 
