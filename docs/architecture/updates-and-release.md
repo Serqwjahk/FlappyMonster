@@ -111,6 +111,10 @@ numbers (3.x.y = beta before the renumbering). `Protocol.VERSION` is a separate 
   `--status` = look only). The script holds NO secret: the key's passphrase comes from an ssh-agent or from the user's
   own file `~/.ssh/id_rsa_pass` (through `SSH_ASKPASS`; never print, copy or commit it). Working since 2026-10-06
   (server went 3.68.5 → 3.84.1). Restarting drops whoever is playing online.
+  **From any PC (2026-12-31):** the host is the first of `dj-vera-server` / `djvemo-server` found in that PC's `~/.ssh/config`
+  (`FM_SSH_HOST` overrides it). If a shared connection is open it goes through it and asks for nothing: the user opens it
+  once with `ssh -M -S ~/.ssh/cm-djvemo -o ControlPersist=8h -fN <host>` (`FM_SSH_CONTROL` = another socket). Without it, and
+  without a terminal (an agent runs it), the passphrase is asked in a desktop window (`ksshaskpass` / `ssh-askpass`).
 
 - `SERVER_HOST`/`SERVER_PORT` in settings.lua (`FM_SERVER=localhost` for tests).
 

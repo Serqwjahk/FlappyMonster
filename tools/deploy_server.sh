@@ -10,16 +10,26 @@
 #
 # NO lleva ninguna clave dentro: usa tu ssh tal cual (el host de ~/.ssh/config). La passphrase de la llave sale,
 # por este orden, de: un ssh-agent con la llave cargada · el archivo FM_SSH_PASSFILE (~/.ssh/id_rsa_pass, solo tuyo:
-# chmod 600; lo lee ssh a través de SSH_ASKPASS, nunca se escribe ni se muestra) · el teclado.
+# chmod 600; lo lee ssh a través de SSH_ASKPASS, nunca se escribe ni se muestra) · el teclado · sin terminal (lo lanza
+#   un agente), una VENTANA de tu escritorio (ksshaskpass o ssh-askpass): la escribes tú y solo la ve ssh.
+# Si ya tienes una conexión compartida abierta (ssh -M -S ~/.ssh/cm-djvemo …), va por ella y no pide nada.
 #
 # Ajustes (variables de entorno):
-#   FM_SSH_HOST    host de ssh                     (dj-vera-server)
+#   FM_SSH_HOST    host de ssh                     (el primero de estos que esté en tu ~/.ssh/config: dj-vera-server,
+#                                                   djvemo-server; cada PC lo tiene con un nombre)
+#   FM_SSH_CONTROL conexión compartida ya abierta  (~/.ssh/cm-djvemo)
 #   FM_SERVER_DIR  carpeta del repo en el servidor (~/FlappyMonsterOnLain)
 #   FM_SERVICE     el servicio de systemd          (flappy-server)
 #   FM_BRANCH      rama                            (master)
 set -euo pipefail
 
-HOST="${FM_SSH_HOST:-dj-vera-server}"
+HOST="${FM_SSH_HOST:-}"
+if [ -z "$HOST" ]; then
+    HOST=dj-vera-server
+    for h in dj-vera-server djvemo-server; do
+        if grep -qiE "^[[:space:]]*host[[:space:]](.*[[:space:]])?$h([[:space:]]|\$)" "$HOME/.ssh/config" 2>/dev/null; then HOST="$h"; break; fi
+    done
+fi
 DIR="${FM_SERVER_DIR:-FlappyMonsterOnLain}"
 SERVICE="${FM_SERVICE:-flappy-server}"
 LOG=flappy.log
@@ -38,10 +48,24 @@ if ! ssh-add -l >/dev/null 2>&1 && [ -r "$PASSFILE" ]; then
     export SSH_ASKPASS="$ASKPASS" SSH_ASKPASS_REQUIRE=force
 fi
 
+# Una conexión compartida que ya esté viva: por ella, sin pedir nada
+SSH_OPTS=(-o ConnectTimeout=15)
+CONTROL="${FM_SSH_CONTROL:-$HOME/.ssh/cm-djvemo}"
+if [ -S "$CONTROL" ] && ssh -S "$CONTROL" -O check "$HOST" >/dev/null 2>&1; then
+    SSH_OPTS+=(-o ControlMaster=no -o "ControlPath=$CONTROL")
+# Sin terminal donde escribirla y con escritorio: la pide una ventana
+elif [ -z "$ASKPASS" ] && [ ! -t 0 ] && [ -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ]; then
+    for a in ksshaskpass ssh-askpass; do
+        if command -v "$a" >/dev/null; then
+            SSH_ASKPASS="$(command -v "$a")"; export SSH_ASKPASS SSH_ASKPASS_REQUIRE=force; break
+        fi
+    done
+fi
+
 # (lo que se ejecuta ALLÍ; las variables de arriba viajan como argumentos, sin comillas raras)
 remote() {
     # (ssh junta los argumentos en UNA línea: van entrecomillados con %q, o "love server --headless" llegaba partido)
-    ssh -o ConnectTimeout=15 "$HOST" "bash -s -- $(printf '%q ' "$MODE" "$DIR" "$SERVICE" "$LOG" "$BRANCH" "$PORT")" <<'REMOTE'
+    ssh "${SSH_OPTS[@]}" "$HOST" "bash -s -- $(printf '%q ' "$MODE" "$DIR" "$SERVICE" "$LOG" "$BRANCH" "$PORT")" <<'REMOTE'
 set -euo pipefail
 MODE="$1"; DIR="$2"; SERVICE="$3"; LOG="$4"; BRANCH="$5"; PORT="$6"
 cd "$HOME/$DIR" 2>/dev/null || cd "$DIR"
