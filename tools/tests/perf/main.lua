@@ -10,7 +10,7 @@
 -- Y FUGAS (fugas): entra en el mismo nivel varias veces seguidas (RELOADS=6): la memoria de Lua y de texturas tiene que estabilizarse.
 --
 --   tools/tests/run.sh perf                          todas las escenas
---   SCENES=menu,level:assets/levels/x.json,boss,map,credits,flappy,fugas   las que se digan
+--   SCENES=menu,level:assets/levels/x.json,boss,map,credits,flappy,tormenta,fugas   las que se digan
 --   N=600 WARM=120 TOP=25                           fotogramas medidos, de calentamiento, funciones del perfil
 --   PROFILE=0                                       sin perfil
 --   PROF=fl / PROF=l                                el modo del perfil: por función (por defecto, cada 1 ms) o por línea
@@ -276,6 +276,33 @@ function SC.boss()
     end)
 end
 
+-- LA TORMENTA DE BALAS del duelo del Armatoste, sin parar (systems/Barrage): cientos de balas que se calculan y se dibujan en cada fotograma
+function SC.tormenta()
+    gStateMachine:change('adventure', { level = 'assets/levels/oceano_armatoste.json' })
+    local st = top()
+    st.startCd = nil
+    local z, boss = st.level.bossZones[1], nil
+    for _, e in ipairs(st.enemies) do if e.def.name == 'armatoste' then boss = e end end
+    st.level.autoScroll.state, st.level.autoScroll.x = 'run', z.x0 - 30
+    st.player.x, st.player.y = z.x0 + 300, 300
+    local most = 0
+    frameHook = function()
+        local pa = st.player
+        pa.invT, pa.hp = 99, pa.hpMax
+        if pa.y > 330 and pa.vy > -60 then held.jump = 'press' else held.jump = nil end
+        if z.state == 'fight' and boss:isActive() then
+            if not boss.duel then boss:onFakeDefeat()
+            elseif boss.state == 'd_idle' or boss.state == 'd_pant' then boss:duelAttack('storm', st.level, pa) end
+        end
+        for _, b in ipairs(boss.orbs) do most = math.max(most, (require('src/world/systems/Barrage').fill(b, boss.orbT - b.t0))) end
+    end
+    for _ = 1, 40 do wait(60); if boss.state == 'd_storm' then break end end
+    check('tormenta', boss.state == 'd_storm', 'llega a la tormenta: ' .. boss.state)
+    measure('tormenta de balas del Armatoste')
+    check('tormenta', most > 150, ('hasta %d balas a la vez'):format(most))
+    frameHook = nil; held = {}
+end
+
 -- El MAPA del modo historia (una partida de prueba en memoria; el monstruo anda de parada en parada)
 function SC.map()
     local Run, Save = require 'src/story/Run', require 'src/story/Save'
@@ -426,7 +453,7 @@ end
 local function run()
     if os.getenv('JIT') == '0' then jit.off() elseif os.getenv('JIT') == '1' then jit.on() end
     print(('JIT %s (%s)'):format(jit.status() and 'encendido' or 'apagado', jit.arch))
-    local list = os.getenv('SCENES') or 'menu,level,level:assets/levels/caldera_roja.json,boss,map,credits,flappy,fugas,freeplay'
+    local list = os.getenv('SCENES') or 'menu,level,level:assets/levels/caldera_roja.json,boss,map,credits,flappy,tormenta,fugas,freeplay'
     for item in list:gmatch('[^,]+') do
         local nm, arg = item:match('^([^:]+):?(.*)$')
         if SC[nm] then SC[nm](arg ~= '' and arg or nil) else print('escena desconocida: ' .. nm); fails = fails + 1 end

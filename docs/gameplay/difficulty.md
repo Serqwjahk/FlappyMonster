@@ -17,6 +17,7 @@ unlocked); Free Play has a ◀ ▶ selector (key F or tap either half); online, 
 |---|---|---|
 | `enemyPace`, `trapPace`, `bossPace` | the whole update of entities of that category (speed, telegraphs, cooldowns, projectiles) | `Difficulty.dt` in the entity loops; a type opts out with `pace = false` |
 | `bossHp`, `pairHp` | boss health; health of each boss of a pair (`bossExtra`, which no difficulty sets) | `Boss:startFight` |
+| `bossOrbs` | how many bullets the [bullet patterns](../bosses/barrage.md) of a boss carry (0.75 / 1 / 1.25 / 1.25 / 1.4) | `Barrage.start` |
 | `playerHp`, `invuln`, `airTime` | player HP, invulnerability time, air under water | `PlayerAdventure` |
 | `hazardDmg` | HP taken by every HAZARD, plus a hop out (`pa:hazardHit()`): Easy and Normal 1, Hard and Extreme 2, Xtra Extreme 0 = kills in one touch, no difficulty 1 (0.5.190; the user: "never in one touch, but scaled; in Xtra they do kill". Before: `hazardHurt`, 1 HP on Easy and death everywhere else) — spikes, lava, the centre of an explosion and also the hazard boxes of entities (hanging / falling spikes, spike rain, the Crabby's spike, mortar fire; `Interactions` marks them `'hazard'`, since 0.5.11) | `pa:hazardHit()` |
 | `sense` | every enemy detection range (sight below, hearing, Gloomy sense, mortar, pufferfish, Hopper) | the entity types, `Noise.heard` |

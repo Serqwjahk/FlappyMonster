@@ -24,12 +24,14 @@ local Entity  = require 'src/world/entities/base/Entity'
 local Boss    = require 'src/world/entities/base/Boss'
 local Machine = require 'src/world/entities/base/EvilMachine'
 local EvilMonster = require 'src/world/entities/base/EvilMonster'
+local Barrage = require 'src/world/systems/Barrage'
 
 local AR = Entity.extend(Machine, {
     ATTACKS = { volley_warn = true, volley = true, charge_warn = true, charge = true, suck = true, light = true,
                 nets_warn = true, nets = true, logs = true, gale = true, flak_warn = true, flak = true, chain_warn = true, chain = true,
                 swap_warn = true, swap = true, raid_warn = true, raid = true, last_warn = true, last = true, d_serve = true, d_dash_warn = true, d_dash = true, d_throw_warn = true, d_throw = true,
-                d_spin = true, d_junk = true },
+                d_spin = true, d_junk = true, d_cross_warn = true, d_cross = true, d_spiral_warn = true, d_spiral = true, d_curtain_warn = true, d_curtain = true,
+                d_storm_warn = true, d_storm = true, d_pant = true },
     OPENINGS = { stalled = true, hang = true },
     debugColor = { 0.9, 0.5, 0.2 },
     hitbox = { outerW = 0.8, outerH = 0.8, innerW = 0.7, innerH = 0.7 },
@@ -80,13 +82,21 @@ local T = {
     LAST_BOX = { 200, 200, 470 }, LAST_MIN = 330,
     -- EL DUELO (pares { con más de media vida, con media o menos })
     DHP = 9, DHP_PER_PLAYER = 3, P2_BREAK = 1.7, P2_FALL = 2.6, RISE_T = 1.3, P2_RISE = 3.2,
-    D_EDGE = 180, D_SWAY = 95, D_SWAY_T = 2.6, D_GLIDE = 420, D_HOLD = { 0.9, 0.6 }, D_STALL = 3.6,
-    D_DECK = { { 'serve', 'dash', 'spin', 'serve', 'throw', 'junk' }, { 'serve', 'throw', 'dash', 'dash', 'serve', 'junk', 'spin', 'dash' } },
+    D_EDGE = 180, D_GLIDE = 460, D_HOLD = { 0.5, 0.3 }, D_STALL = 3.6,
+    -- volar: por qué parte de la arena (x0, x1, y0, y1; 0..1), a qué velocidad (× según lo que esté haciendo), y a cuánto pasa de los demás
+    D_AREA = { 0.12, 0.88, 0.2, 0.68 }, D_FLY = { 300, 350 }, D_STEER = 5, D_WAY_T = 1.4, D_CLEAR = 240,
+    D_PACE = { d_idle = 1, d_junk = 1, d_spin = 0.6, d_throw = 0.8, d_serve = 0.3, recover = 0.4 },
+    -- (después de cada dibujo de balas, siempre la bomba: nada más se cruza con las que quedan)
+    D_DECK = { { 'serve', 'dash', 'spiral', 'serve', 'throw', 'cross', 'serve', 'spin', 'curtain', 'serve', 'junk', 'dash' },
+               { 'serve', 'dash', 'cross', 'serve', 'throw', 'spiral', 'serve', 'spin', 'curtain', 'serve', 'junk', 'dash', 'storm' } },
     SERVE_AT = 0.5, RALLY = { 2, 3 }, RALLY_G = { 760, 1000, 1250 }, RALLY_APEX = { 2.1, 1.8, 1.6 },
-    DASH_TRACK = 0.5, DASH_WARN = { 0.95, 0.8 }, DASH_SPD = { 820, 940 },
-    THROW_WARN = 0.8, THROW_T = { 2.5, 2.1 }, THROW_BOW = 150, BROLLY_R = 74,
+    DASH_TRACK = 0.5, DASH_WARN = { 0.95, 0.8 }, DASH_SPD = { 820, 940 }, DASH_N = { 2, 3 }, DASH_TRACK2 = 0.25, DASH_WARN2 = { 0.65, 0.55 },
+    THROW_WARN = 0.8, THROW_T = { 2.5, 2.1 }, THROW_BOW = 150, BROLLY_R = 74, THROW_AT = { 0.18, 0.36, 0.54, 0.72 }, THROW_SPD = 230,
     SPIN_WARN = 0.7, RINGS = { 2, 3 }, RING_GAP = 0.85, RING = 9, RING_STEP = rad(17), RING_SPD = { 250, 280 },
-    JUNK = { 5, 5 }, JUNK_DELAY = 0.22,
+    JUNK = { 5, 5 }, JUNK_DELAY = 0.22, JUNK_OVER = { 'spin', 'dash', 'throw' },
+    -- los dibujos de balas (sus números: systems/Barrage.lua) y la tormenta
+    ORB_WARN = 0.8, ORB_REST = 0.9, ORB_BEAT = 0.5, CROSS_WARN = 0.9, CROSS_N = { 1, 2 }, CURTAIN_N = { 4, 5 },
+    STORM_WARN = 1.6, STORM_Y = 0.46, STORM_GAP = 5, GUST = 420, GUST_R = 430, WIND = 560, WIND_R = 165, PANT = 0.9, HIT_ORB = { 1, 200, -220, 0.2, 0 }, HIT_SHOVE = { 0, 420, -260, 0.2, 0 },
     HIT_CHARGE = { 1, 420, -420, 0.35, 0 }, HIT_BODY = { 1, 380, -300, 0.3, 0 },
     INTRO = 6.6, FLY_IN = 1.6, LAUGH_AT = 1.7, LAUGH_T = 1.0, TOSS_AT = 2.7, LAND_AT = 3.9, SHAKE_AT = 5.3, FIST_AT = 5.5,
     LAUGH_DEATH = 1.2, HURT_T = 0.2, ANGRY_T = 0.6,
@@ -144,7 +154,9 @@ function AR:initBoss()
     self.fleeX0, self.fleeY0 = nil, nil
     self.round = 0
     self.duel, self.path, self.rally, self.ball, self.shook = false, nil, 0, nil, nil
-    self.swingT, self.shieldT = 0, 0
+    self.swingT, self.shieldT, self.dashN, self.stormDue, self.sinceStorm, self.overN = 0, 0, 0, false, 0, 0
+    self.hard, self.rows = false, 0
+    Barrage.reset(self)
     self.CABIN, self.ART, self._cabin = nil, nil, nil
     self:initRage()
 end
@@ -175,7 +187,8 @@ end
 function AR:crossing() local st = self.state; return st == 'charge' or st == 'charge_warn' or st == 'swap' or st == 'swap_warn' or st == 'raid' or st == 'raid_warn' end
 -- (de dónde se aleja quien reaparece: de adonde va)
 function AR:respawnAvoidX()
-    if self.path and (self.state == 'last' or self.state == 'last_warn') then return self.path[3] end
+    if self.path and (self.state == 'last' or self.state == 'last_warn' or self.state == 'd_dash' or self.state == 'd_cross') then return self.path[3] end
+    if self.duel then return self.x end
     return self:restX(self:crossing() and -self.side or self.side)
 end
 -- El siguiente punto de su mitad: a otra altura que la de ahora, y una de cada dos veces, la tuya
@@ -244,16 +257,17 @@ end
 -- Lo que toca la ráfaga: todo él; con algún arma al rojo, solo eso (lo demás lo atraviesa). La raqueta, siempre todo él
 function AR:targetBoxes() return self:hotBoxes() or self:contactBoxes() end
 function AR:racketBoxes() return self:contactBoxes() end
-function AR:bombHomes() return not self.duel end
+function AR:bombHomes() return true end
 
 -- ── Golpes ────────────────────────────────────────────────────────────────────
 function AR:hasWindow() return true end
 function AR:canHurt()
     if self.raging and not self.duel then return self:isActive() and self:hotBoxes() ~= nil end
-    return Boss.canHurt(self) and self.state == 'stalled'
+    return Boss.canHurt(self) and self.state == 'stalled' and not self.stormDue
 end
 function AR:stall()
     self:clearOver()
+    Barrage.cut(self)                                              -- (sin aliento, sus balas se deshacen: la ocasión, limpia)
     self:enter('stalled')
     self.stallEnd, self.stallY, self.laneY, self.path = self.duel and T.D_STALL or T.STALL[self:phase()], self.y, nil, nil
     self.inv = math.min(self.inv, T.STALL_INV)
@@ -406,16 +420,16 @@ function AR:fireNet(level, pa, drifts)
     Sound.play('netFire')
     Entity.emitFx('sparks', mx, my)
 end
--- Dónde cae lo que cae del cielo: `n` de las LANES columnas de la arena; una, encima del jugador; al lado de él, siempre un hueco
+-- Dónde cae lo que cae del cielo: `n` columnas de la arena, de pared a pared; una, justo encima del jugador; al lado de él, siempre un hueco
 function AR:dropColumns(pa, n)
     local zx0, zx1 = self:zb()
-    local lo, w = zx0 + TP * 1.6, (zx1 - zx0 - TP * 3.2) / (T.LANES - 1)
-    local mine = clamp(math.floor(((pa and pa.x or (zx0 + zx1) / 2) - lo) / w + 0.5) + 1, 1, T.LANES)
-    local gap = mine == 1 and 2 or mine == T.LANES and T.LANES - 1 or mine + (math.random(2) == 1 and 1 or -1)
-    local rest, out = {}, { mine }
-    for i = 1, T.LANES do if i ~= mine and i ~= gap then table.insert(rest, math.random(#rest + 1), i) end end
+    local lo, hi = zx0 + TP * 0.7, zx1 - TP * 0.7
+    local w, x = (hi - lo) / T.LANES, clamp(pa and pa.x or (zx0 + zx1) / 2, lo, hi)
+    local left, right = math.floor((x - lo) / w), math.floor((hi - x) / w)                       -- (cuántas caben a cada lado: LANES o una menos)
+    local gap = left == 0 and 1 or right == 0 and -1 or (math.random(2) == 1 and 1 or -1)
+    local rest, out = {}, { x }
+    for k = -left, right do if k ~= 0 and k ~= gap then table.insert(rest, math.random(#rest + 1), x + k * w) end end
     for i = 1, math.min(n - 1, #rest) do out[#out + 1] = rest[i] end
-    for i, c in ipairs(out) do out[i] = lo + (c - 1) * w end
     return out
 end
 function AR:tossLogs(level, pa)
@@ -439,6 +453,7 @@ end
 
 -- El TIRÓN (systems/Pull): aspirando, hacia la boquilla; con el vendaval, hacia abajo y lejos de él
 function AR:pullAt(x, y)
+    if self.duel then return self:duelPull(x, y) end
     if self.galeT and self.galeT >= T.GALE_IN then return self:face() * T.GALE_X, T.GALE_Y end
     if self.state ~= 'suck' or self.deadTimer < T.SUCK_IN then return nil end
     local mx, my = self:at(A.mouth[1], A.mouth[2])
@@ -546,7 +561,7 @@ function AR:rollStart(r)
     self.holdT = r(T.HOLD_FIRST[1], T.HOLD_FIRST[2])
 end
 
-local TAME = { stalled = true, recover = true, hang = true }
+local TAME = { stalled = true, recover = true, hang = true, d_storm_warn = true, d_pant = true }
 function AR:harmful() return self:isActive() and (self.inv <= 0 or not self.duel) and not TAME[self.state] end
 -- Las dos columnas de fuego de los escapes, arriba y abajo de él
 function AR:ventBoxes()
@@ -572,7 +587,9 @@ function AR:strikeFor(pa)
         if Boss.overlap(ib, up) or Boss.overlap(ib, down) then return T.HIT_BODY, pa.x < up.x + up.w / 2 and -1 or 1, 'fire' end
     end
     if not self:boxTouched(ib) then return nil end
-    if st == 'charge' or st == 'd_dash' then return T.HIT_CHARGE, self:face(), 'body' end
+    -- (el duelista vuela por toda la arena sin avisar por dónde: solo hace daño en su línea dibujada; si no, aparta de un empujón)
+    if self.duel and st ~= 'd_dash' and st ~= 'd_cross' then return T.HIT_SHOVE, pa.x < self.x and -1 or 1, 'body' end
+    if st == 'charge' or st == 'd_dash' or st == 'd_cross' then return T.HIT_CHARGE, self:face(), 'body' end
     return T.HIT_BODY, pa.x < self.x and -1 or 1, 'body'
 end
 function AR:puffSmoke(dt)
@@ -726,6 +743,8 @@ function AR:pilotPose()
         return self:laughTime() and 'laugh' or self.REST_POSE
     end
     if self.state == 'turn' then return self:turnPose() end
+    if self.state == 'd_pant' then return 'dizzy' end
+    if self.state == 'd_storm' or self.state == 'd_storm_warn' then return 'laugh' end
     if self.state == 'p2_rise' then return self.deadTimer >= T.RISE_T and 'angry' or self.REST_POSE end
     return Machine.pilotPose(self)
 end
@@ -739,6 +758,7 @@ function AR:clearMinions()
     end
 end
 function AR:onDefeat()
+    Barrage.cut(self)
     self.laneY, self.path = nil, nil
     self:clearOver()
     self:clearMinions()
@@ -776,11 +796,16 @@ end
 function AR:clock(t) return t and math.floor(t * 100 + 0.5) or -1 end
 function AR:netPackExtra()
     local p = self.path or {}
-    return { math.floor((self.laughT or 0) * 100 + 0.5), self:face(), self.side, self.laneY or 0, math.floor(math.deg(self.ang) * 10 + 0.5),
+    local out = { math.floor((self.laughT or 0) * 100 + 0.5), self:face(), self.side, self.laneY or 0, math.floor(math.deg(self.ang) * 10 + 0.5),
              self.fleeX0 or 0, self.fleeY0 or 0, self.plateT and math.floor(self.plateT * 100 + 0.5) or -1, math.floor(self.plateX or 0), math.floor(self.plateY or 0),
              self.duel and 1 or 0, math.floor(math.max(0, self.swingT or 0) * 100), math.floor(math.max(0, self.shieldT or 0) * 100),
              p[1] or 0, p[2] or 0, p[3] or 0, p[4] or 0, p[5] or 0, self.litT > 0 and 1 or 0,
              math.floor(math.deg(self.gunA) + 0.5), self.plateK or 0, self:clock(self.galeT), self:clock(self.ventT), self:packRage() }
+    if self.duel then
+        out[26] = (self.dashN or 0) + (self.stormDue and 10 or 0) + (self.hard and 20 or 0)
+        Barrage.pack(self, out)                                    -- (27 en adelante)
+    end
+    return out
 end
 function AR:netApplyExtra(a, b, f)
     if type(b[1]) ~= 'number' then return end
@@ -793,6 +818,8 @@ function AR:netApplyExtra(a, b, f)
     self.gunA, self.plateK = rad(b[20] or 0), b[21] or 0
     self.galeT, self.ventT = (b[22] or -1) >= 0 and b[22] / 100 or nil, (b[23] or -1) >= 0 and b[23] / 100 or nil
     self:applyRage(b[24], b[25])
+    self.dashN, self.stormDue, self.hard = (b[26] or 0) % 10, (b[26] or 0) % 20 >= 10, (b[26] or 0) >= 20
+    Barrage.apply(self, a, b, 27, f)
     if self.duel and self.state ~= 'p2_break' and self.ART == AR.ART then self:becomeDuelist() end
 end
 
@@ -801,6 +828,10 @@ function AR:debugBoxes()
     if self:isActive() then
         local kind = self:harmful() and 'hurt' or 'area'
         for _, b in ipairs(self:contactBoxes()) do out[#out + 1] = { x = b.x, y = b.y, w = b.w, h = b.h, kind = kind } end
+        for _, o in ipairs(self.orbs or {}) do
+            local n, X, Y, LIVE = Barrage.fill(o, self.orbT - o.t0)
+            for i = 1, n do if LIVE[i] then out[#out + 1] = { x = X[i] - Barrage.R, y = Y[i] - Barrage.R, w = Barrage.R * 2, h = Barrage.R * 2, kind = 'hurt' } end end
+        end
     end
     return out
 end
@@ -811,7 +842,8 @@ require('src/world/entities/types/bosses/armatoste_rage')(AR, C)
 require('src/world/entities/types/bosses/armatoste_draw')(AR, C)
 require('src/world/entities/types/bosses/armatoste_duel')(AR, C)
 
-Boss.profile(AR, { volley_warn = true, charge_warn = true, nets_warn = true, flak_warn = true, chain_warn = true, swap_warn = true, raid_warn = true, last_warn = true, d_dash_warn = true, d_throw_warn = true })
+Boss.profile(AR, { volley_warn = true, charge_warn = true, nets_warn = true, flak_warn = true, chain_warn = true, swap_warn = true, raid_warn = true, last_warn = true, d_dash_warn = true, d_throw_warn = true, d_cross_warn = true,
+                    d_spiral_warn = true, d_curtain_warn = true, d_storm_warn = true })
 
 return {
     name = 'armatoste', label = 'Armatoste', category = 'Flappy', flappyOnly = true, pace = 'bossPace',

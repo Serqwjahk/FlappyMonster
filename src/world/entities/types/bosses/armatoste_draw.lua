@@ -14,7 +14,7 @@ function AR.loadAssets()
     if imgs.hull then return end
     local D = 'armatoste'
     for name, w in pairs({ hull = C.FW, cannon = 27, launcher = 17, nozzle = 13, ring = 7, joint = 5, beam = 5, lamp = 15, saw = 21, stump = 13, flame = 7,
-                           vent = 14, link = 5, pieces = 21, engine = 15, rotor = C.FW, pack = 29, brolly = 33 }) do
+                           vent = 14, link = 5, pieces = 21, engine = 15, rotor = C.FW, pack = 29, brolly = 33, orb = 9 }) do
         imgs[name] = Machine.strip(D, name .. '-Sheet', w)
     end
     for name, w in pairs({ lift = 11, grille = 15, pipes = 20, rack = 14, parts = AR.PART }) do imgs[name] = Machine.strip(D, name, w) end

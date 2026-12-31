@@ -11,7 +11,9 @@
 #    otro (~11 min seguidos: un solo puerto), van a la vez como los demás.
 #  - Las más LARGAS primero: los tiempos de la última vez (~/.cache/flappymonster/test_times.json) deciden el orden; la
 #    batería acaba cuando acaba la más larga, no por una larga que empezó la última.
-#  - Las variantes de un mismo arnés que NO es online no van a la vez (pueden tocar los mismos archivos del repo).
+#  - Las variantes de un mismo arnés que NO es online no van a la vez (pueden tocar los mismos archivos del repo), salvo
+#    los de SHARED_OK: comprobado que no escriben nada fuera de la carpeta de guardado de su puesto (level_solve: 101
+#    variantes, 40 min en fila el 2026-12-30).
 #  - `solo: ` en battery.txt (las que miden tiempos): al final, sin nada más a la vez.
 #
 # Progreso: un archivo de estado (${TMPDIR}/fm_tests_status.json) que lee `run.sh watch`. Si la batería no corre en una
@@ -50,10 +52,13 @@ def fast_ok(test, alone):
     return not (h.startswith('online_') or h == 'update_boot' or h in REALTIME)
 
 
+SHARED_OK = {'update_boot', 'level_solve'}
+
+
 def parallel_ok(test):
     # (online: cada puesto con su puerto y sus carpetas; nada que compartir)
     h = harness(test)
-    return h.startswith('online_') or h == 'update_boot'
+    return h.startswith('online_') or h in SHARED_OK
 
 
 def load_list(path):
@@ -110,10 +115,19 @@ class Battery:
     # ── estado ────────────────────────────────────────────────────────────────
     def eta(self):
         now = time.time()
-        left = sum(self.est(t) for t in self.pending) + sum(self.est(t) for t in self.alone_left())
+        left = sum(self.est(t) for t in self.pending)
         run_left = [max(1.0, r['est'] - (now - r['start'])) for r in self.running.values()]
         par = (left + sum(run_left)) / max(1, self.jobs)
-        longest = max([self.est(t) for t in self.pending] + run_left + [0])
+        # (los que van en fila: todas las variantes de un arnés son, juntas, una sola prueba larga)
+        rows = {}
+        for t in self.pending:
+            k = t if parallel_ok(t) else harness(t)
+            rows[k] = rows.get(k, 0) + self.est(t)
+        for r in self.running.values():
+            k = harness(r['test'])
+            if k in rows and not parallel_ok(r['test']):
+                rows[k] += max(1.0, r['est'] - (now - r['start']))
+        longest = max(list(rows.values()) + run_left + [0])
         return max(par, longest) + sum(self.est(t) for t in self.alone_left())
 
     def alone_left(self):
@@ -338,7 +352,9 @@ def main():
     default = cpus // 2 if platform.system() == 'Darwin' else cpus // 4
     jobs = max(1, int(os.environ.get('FM_JOBS') or default))
     if args and args[0] == '--batch':
-        tests, alone = args[1:], []
+        # (`solo:` delante, como en battery.txt: al final y sin nada más a la vez)
+        tests = [t for t in args[1:] if not t.startswith('solo:')]
+        alone = [t[5:].strip() for t in args[1:] if t.startswith('solo:')]
     else:
         tests, alone = load_list(os.path.join(ROOT, 'tools/tests/battery.txt'))
     if not tests and not alone:

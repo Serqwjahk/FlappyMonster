@@ -83,7 +83,7 @@ local function beat(st)
     -- (aletea para quedarse a media altura)
     each = function() if top() == st and st.player.y > 330 and st.player.vy > -60 then press.jump = true end end
     fast = 8
-    local function hurtAll() boss:stall(); boss.inv = 0; boss:damage(boss.hp) end
+    local function hurtAll() boss:stall(); boss.inv, boss.hp = 0, 1; boss:damage(boss.hp) end
     st.player:grantInvulnerability(60)
     local ok = untilTrue(function() return z.state == 'fight' and boss.state == 'stand' end, 20)
     if ok then boss:onFakeDefeat() end                                  -- (la máquina: sus dos mitades, en armatoste_rules)

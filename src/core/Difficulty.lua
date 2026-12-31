@@ -26,6 +26,7 @@
 --   ventDelay                       × lo que tardan los respiraderos en soltar una burbuja de aire
 --   bossHp                          × vida de los jefes (0.5.300, docs/design/boss-balance-2026-12.md § 4.7: Normal 1 = el jefe
 --                                   tal cual; Xtra 1,3 — antes 1,15, igual que Extremo: misma vida siempre —)
+--   bossOrbs                        × cuántas balas llevan los DIBUJOS de balas de un jefe (src/world/systems/Barrage.lua): brazos, ruedas
 --   playerHp                        vida del jugador (3)
 --   invuln                          × tiempo invulnerable tras un golpe o al reaparecer
 --   airTime                         × aire bajo el agua
@@ -56,16 +57,16 @@ Difficulty.START = { easy = true, normal = true, hard = true }       -- disponib
 Difficulty.DEFAULT = 'normal'
 
 Difficulty.MODS = {
-    easy    = { scoreMult = 0.8, enemyPace = 0.9, trapPace = 0.9, bossPace = 0.8, bossHp = 0.75, playerHp = 4, invuln = 1.3, airTime = 1.4, hazardDmg = 1,
+    easy    = { scoreMult = 0.8, enemyPace = 0.9, trapPace = 0.9, bossPace = 0.8, bossHp = 0.75, bossOrbs = 0.75, playerHp = 4, invuln = 1.3, airTime = 1.4, hazardDmg = 1,
                 bossTell = 1.4, bossOpen = 1.4, bossRest = 1, bossAttack = 1,
                 sense = 0.8, botRest = 3.5, botChase = 3, ventDelay = 0.8 },
     normal  = { bossPace = 0.85, bossHp = 1.0, botRest = 2, botChase = 5, hazardDmg = 1,
                 bossTell = 1.15, bossOpen = 1.15, bossRest = 1, bossAttack = 1 },
-    hard    = { scoreMult = 1.2, enemyPace = 1.1, trapPace = 1.1, airTime = 0.9, ventDelay = 1.15, hazardDmg = 2 },
-    extreme = { scoreMult = 1.5, enemyPace = 1.25, trapPace = 1.3, bossPace = 1.2, bossHp = 1.15, invuln = 0.75, airTime = 0.8, livesStart = 4, hazardDmg = 2,
+    hard    = { bossOrbs = 1.25, scoreMult = 1.2, enemyPace = 1.1, trapPace = 1.1, airTime = 0.9, ventDelay = 1.15, hazardDmg = 2 },
+    extreme = { bossOrbs = 1.25, scoreMult = 1.5, enemyPace = 1.25, trapPace = 1.3, bossPace = 1.2, bossHp = 1.15, invuln = 0.75, airTime = 0.8, livesStart = 4, hazardDmg = 2,
                 bossTell = 0.9, bossOpen = 0.9, bossRest = 1.15, bossAttack = 1.05,
                 sense = 1.3, botRest = 0.7, botChase = 10, ventDelay = 1.35, bossFood = 15.12 },   -- (0.5.26: un 25 % menos que 11,34)
-    xtra    = { scoreMult = 2, enemyPace = 1.25, trapPace = 1.3, bossPace = 1.2, bossHp = 1.3, invuln = 0.75, airTime = 0.8, livesStart = 6, hazardDmg = 0,
+    xtra    = { bossOrbs = 1.4, scoreMult = 2, enemyPace = 1.25, trapPace = 1.3, bossPace = 1.2, bossHp = 1.3, invuln = 0.75, airTime = 0.8, livesStart = 6, hazardDmg = 0,
                 bossTell = 0.85, bossOpen = 0.85, bossRest = 1.2, bossAttack = 1.1,
                 sense = 1.3, botRest = 0.7, botChase = 10, ventDelay = 1.35, botCount = 2, pairHp = 0.65,     -- (restartGame: hasta 0.5.25; ya no, el usuario)
                 bossFury = true, bossFuryPace = 1.2,
@@ -145,6 +146,20 @@ function Difficulty.dt(e, dt)
         return dt * m
     end
     return dt * k
+end
+-- Un paso `dt` ya escalado (el de arriba) de un jefe con perfil, como si estuviera ATACANDO: para lo que sigue en el aire mientras él cambia de
+-- estado (sus dibujos de balas: systems/Barrage) y no debe ir más deprisa ni más despacio por eso
+function Difficulty.even(e, dt)
+    local tn = e.tuning
+    if not bound or not tn or not tn.PROFILE then return dt end
+    local own, st, m = tn.DIFF and tn.DIFF[boundId or ''], e.state, nil
+    local attack = (own and own.attack) or bound.bossAttack or 1
+    local open = tn.OPEN_STATES or tn.OPENINGS
+    if tn.TELLS and tn.TELLS[st] then m = 1 / ((own and own.tell) or bound.bossTell or 1)
+    elseif open and open[st] then m = 1 / ((own and own.open) or bound.bossOpen or 1)
+    elseif tn.ATTACKS and tn.ATTACKS[st] then m = attack
+    else m = (own and own.rest) or bound.bossRest or 1 end
+    return dt * attack / m
 end
 
 return Difficulty

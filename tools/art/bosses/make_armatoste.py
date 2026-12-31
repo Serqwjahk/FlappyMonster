@@ -8,7 +8,8 @@
 # pilot_fall-Sheet: 3 cuadros 28x32 (con el paraguas; con el paraguas del revés ×2; el centro del cuerpo en (14, 22)).
 # EL DUELO (su segunda parte, 0.6.45; armatoste_duel.lua): pack-Sheet, 4 cuadros 29x27 (el rotor a la espalda: parado y tres girando; va DETRÁS del
 # piloto, que tiene su esquina en (10, 10)); brolly-Sheet, 7 cuadros 33x33 con la mano en (16, 16): el paraguas en guardia, echado atrás,
-# golpeando, de lanza, abierto de escudo y, abierto de frente, dos girando.
+# golpeando, de lanza, abierto de escudo y, abierto de frente, dos girando. orb-Sheet, 4 cuadros 9x9 (a ×4): las balas de sus dibujos
+# (systems/Barrage.lua): tenue (no hace daño), viva ×2 (late), deshaciéndose. Un color que no usa nada más de la pelea.
 import math, os, sys
 from PIL import Image
 
@@ -180,11 +181,30 @@ def spinning(f):
     return im
 
 
+ORB = [hx(c) for c in ('3a0a3c', 'd8248c', 'ff7cc4', 'fff4fb')]
+
+
+def orb(kind):
+    im = new(9, 9)
+    for y in range(9):
+        for x in range(9):
+            r = math.hypot(x - 4, y - 4)
+            if kind == 0:                                                       # tenue: solo el borde
+                if 2.9 < r <= 4.3: px(im, x, y, ORB[2] if r < 3.7 else ORB[1])
+                elif r < 1.2: px(im, x, y, ORB[2])
+            elif kind < 3:
+                core = 1.5 if kind == 1 else 2.3
+                if r <= 4.5: px(im, x, y, ORB[0] if r > 3.7 else ORB[3] if r <= core else ORB[2] if r <= core + 1 else ORB[1])
+            elif (x + y) % 2 == 0 and 2 < r <= 4.6: px(im, x, y, ORB[2] if r < 3.4 else ORB[1])
+    return im
+
+
 def build():
     return {'engine-Sheet.png': sheet([engine(0), engine(1), engine(2)]),
             'rotor-Sheet.png': sheet([rotor(f) for f in range(4)]),
             'pack-Sheet.png': sheet([pack(f) for f in range(4)]),
             'brolly-Sheet.png': sheet([closed(-7, -10), closed(8, -10), closed(-12, 1), closed(-1, 0, 16), shield(), spinning(0), spinning(1)]),
+            'orb-Sheet.png': sheet([orb(k) for k in range(4)]),
             'parts.png': parts(), 'pilot_fall-Sheet.png': sheet([falling(0), falling(1), falling(2)])}
 
 
@@ -201,7 +221,7 @@ def main():
     out = Image.new('RGBA', (1240, 760), (150, 206, 232, 255))
     up = lambda im, k: im.resize((im.width * k, im.height * k), Image.NEAREST)
     x = 10
-    for n in ('parts.png', 'pilot_fall-Sheet.png', 'engine-Sheet.png', 'rotor-Sheet.png'):
+    for n in ('parts.png', 'pilot_fall-Sheet.png', 'engine-Sheet.png', 'rotor-Sheet.png', 'orb-Sheet.png'):
         w = up(A[n], 5); out.alpha_composite(w, (x, 400)); x += w.width + 12
         if x > 1000: x = 10
     for i, (a, b) in enumerate(((1, 0), (2, 1), (3, 2), (1, 3), (2, 4), (0, 0))): out.alpha_composite(up(duelist(a, b), 4), (10 + i * 200, 575))

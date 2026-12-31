@@ -45,7 +45,9 @@ idea what is going on" + "make it much faster": 706 s → ~230 s on the Mac, sam
   (`FM_PORT`, read by `settings.lua` and `server/main.lua`), save folder (identity suffix `_w<slot>`, `TestWindow.conf`;
   the server's in `server/conf.lua`), update-publish folder (`FM_PUBLISH_DIR`, `server/updates.lua`) and server log. So
   ONLINE harnesses run in parallel (before: one port, ~11 min in a row). Variants of the same non-online harness never
-  overlap (they may touch the same repo files). 7 slots made `online_boss gummy_trozos` miss its deadline: the default
+  overlap (they may touch the same repo files), except those in `SHARED_OK` (`battery.py`), checked to write nothing
+  outside their slot's save folder: `level_solve` (2026-12-30: its 101 variants ran in a row, 40 min of battery).
+  `batch` also takes `"solo:<test>"` (at the end, alone). 7 slots made `online_boss gummy_trozos` miss its deadline: the default
   is measured. (That fight takes ~91 s; its limit went from 100 to 140 s on 2026-12-23 after one miss with 5 slots. It ends
   as soon as the boss is beaten, so the margin costs nothing.)
 - **Longest first**, from the previous run's times (`~/.cache/flappymonster/test_times.json`).

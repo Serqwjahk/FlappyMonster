@@ -29,8 +29,14 @@
 --   duelo       sin vida no muere: máquina a la cantera, silencio, y vuelve él con otra barra y otra música; nadie le hace daño mientras
 --   paragolpe   en el duelo la ráfaga da en el paraguas; mareado, le quita vida
 --   peloteo     te devuelve la bomba (1 vez; con media vida, 2), más rápida; la siguiente lo marea sin quitarle vida; en cada dificultad se puede
---   estocada    la línea se fija antes de salir; quien se aparta no recibe; quieto, −1; acaba en el otro lado
---   lanzado     el paraguas sigue el camino dibujado y vuelve; −1 en el camino, nada fuera; la baraja del duelo, entera
+--   estocada    de 2 en 2 (de 3 en 3), desde donde esté; la línea se fija antes de salir; quien se aparta no recibe; quieto, −1
+--   lanzado     el paraguas sigue el camino dibujado, suelta balas y vuelve a su mano; −1 en el camino
+--   vuelo       en el duelo vuela por toda la arena sin pasar por encima de quien está quieto; la chatarra, con otro ataque encima
+--   pared       pegado a una pared no se está a salvo de ninguno
+--   a_medias    un golpe que lo deja en la mitad no cambia el ataque en marcha; si estaba sacando la bomba, la tormenta ya
+--   balas       los dibujos de balas: tenues, nada; solo la caja pequeña; se rompen al tocar; raqueta y escudo; noqueado, se deshacen; el cliente, las mismas
+--   tormenta    al 50 % y al 25 % ningún golpe pasa de ahí sin ella; aparta a todos, 7 s, sin nada más, y después saca la bomba
+--   camino      en cada dibujo, dificultad y semilla hay camino para un cuerpo 1,5 veces el tuyo, con el vuelo de verdad (KIND=storm SEEDS=20)
 --   marca       con la bomba en el aire: azul en el motor, dorada en la bomba si está a mano; en la entrada también
 --   caras       nunca con la cara en blanco; parado y derrotado, mareado
 --   contacto    casco, puesto y sierra −1; parado, nada
@@ -177,7 +183,7 @@ local function duelAttack(boss, name)
     boss:toIdle()
     local deck = boss.T.D_DECK[boss:duelRage() and 2 or 1]
     for i = #deck, 1, -1 do if deck[i] == name then boss.step = i - 1 end end
-    boss.holdT, boss.inv = 0, 0
+    boss.holdT, boss.inv, boss.stormDue, boss.sinceStorm = 0, 0, false, 99
 end
 local function clear(es)
     for _, e in ipairs(es) do if FLYING[e.def.name] then e.alive = false; e.state = 'reserve' end end
@@ -877,10 +883,11 @@ function cases.derrota()
     duel(level, es, boss, pa)
     duelAttack(boss, 'spin')
     run(level, es, 1.2, nil, ctrl, holdAt(pa, 11 * T, 5 * T))
-    boss:stall(); boss.inv = 0
+    local Barrage = require 'src/world/systems/Barrage'
+    boss:stall(); boss.inv, boss.hp = 0, 1; Barrage.start(boss, 'storm', boss.x, boss.y); Barrage.step(boss, 4)
     boss:damage(boss.hp)
     run(level, es, 0.5, nil, ctrl, holdAt(pa, 11 * T, 5 * T))
-    local n = #balls(es)
+    local n = #balls(es) + #boss.orbs
     local seen, order, jump, x, snd = {}, {}, 0, nil, nil
     snd = heard(function()
         run(level, es, 30, function()
@@ -1038,15 +1045,15 @@ function cases.duelo()
     check('duelo', music[1] == 'tuffi' and music[2] == BossZones.SILENCE and music[3] == 'evil_duel_boss' and boss.hp == 9 and boss.hpMax == 9 and boss.outerW < 100, ('música %s; otra barra: %d/%d; su cuerpo, %.0fx%.0f'):format(table.concat(music, ' → '), boss.hp, boss.hpMax, boss.outerW, boss.outerH))
     -- la baraja entera, sin quedarse atascado, y siempre dentro de la arena
     for _, half in ipairs({ false, true }) do
-        clear(es); boss.hp = half and 4 or 9; boss.step = 0; boss:toIdle(); pa.invT = 999
+        clear(es); boss.hp = half and 4 or 9; boss:toIdle(); boss.step, boss.stormDue, boss.sinceStorm = 0, false, 99; pa.invT = 999
         local got, last, inside = {}, 'd_idle', true
-        run(level, es, 60, function()
+        run(level, es, 150, function()
             pa.invT = 999
             if boss.state ~= last then
                 if last == 'd_idle' then got[#got + 1] = boss.state:match('^d_(%a+)') end
                 last = boss.state
             end
-            if boss.x < z.x0 + 60 or boss.x > z.x1 - 60 or boss.y < 40 or boss.y > z.y1 - 60 then inside = false end
+            if boss.x < z.x0 + 20 or boss.x > z.x1 - 20 or boss.y < 40 or boss.y > z.y1 - 60 then inside = false end
             return #got == #boss.T.D_DECK[half and 2 or 1] + 1
         end, ctrl, holdAt(pa, 18 * T, 6 * T))
         got[#got] = nil
@@ -1068,6 +1075,7 @@ function cases.paragolpe()
     duel(level, es, boss, pa)
     for _, side in ipairs({ 1, -1 }) do
         boss.side = side; boss:toIdle(); boss.holdT, boss.inv, boss.x = 99, 0, boss:duelRestX(side)
+        boss.hp, boss.stormDue = 9, false
         local hp0 = boss.hp
         local snd = heard(function() burst(level, pa, boss.x - side * 4 * T, boss.y, side, 3) end)
         check('paragolpe', boss.hp == hp0 and snd.clang == 1 and (boss.shieldT or 0) > 0 and not boss:canHurt(), ('lado %d, en guardia: %d → %d'):format(side, hp0, boss.hp))
@@ -1105,63 +1113,304 @@ function cases.peloteo()
     Difficulty.bind(nil)
 end
 
+-- Las estocadas van de 2 en 2 (de 3 en 3): cada línea sale de donde esté, se fija antes de salir, y apartándose no da ninguna
 function cases.estocada()
     local level, es, boss, pa = fight(nil)
     duel(level, es, boss, pa)
-    for _, side in ipairs({ 1, -1 }) do
-        local function go(dodge)
-            clear(es); boss.side = side; boss.x, boss.y = boss:duelRestX(side), boss:midY()
-            duelAttack(boss, 'dash'); pa.hp, pa.invT, pa.hurtT = 3, 0, 0
-            local y, lock, moved = 5 * T, nil, false
-            run(level, es, 4, function()
-                if boss.state == 'd_dash_warn' and boss.deadTimer >= boss.T.DASH_TRACK then
-                    if lock and lock ~= boss.path[4] then moved = true end
-                    lock = lock or boss.path[4]
-                end
-                if boss.state == 'd_idle' and lock then boss.holdT = 99 return true end
-            end, nil, function() if dodge and lock then y = y + 300 * DT end; pa.x, pa.y, pa.vy = 18 * T, y, 0 end)
-            return 3 - pa.hp, moved, boss.side
+    for _, half in ipairs({ false, true }) do
+        for _, from in ipairs({ { 24 * T, 3 * T }, { 13 * T, 7 * T }, { 18 * T, 2.5 * T } }) do
+            local function go(dodge)
+                clear(es); boss.hp = half and 4 or 9; boss.x, boss.y = from[1], from[2]
+                duelAttack(boss, 'dash'); boss.x, boss.y = from[1], from[2]; pa.hp, pa.invT, pa.hurtT = 9, 0, 0
+                local x, y, lock, moved, n, last, hits = 18 * T, 6 * T, nil, false, 0, nil, 0
+                run(level, es, 9, function()
+                    if boss.state == 'd_dash' and last ~= 'd_dash' then n = n + 1 end
+                    if boss.state == 'd_dash_warn' and boss.deadTimer < 0.05 then lock = nil end
+                    if boss.state == 'd_dash_warn' and boss.deadTimer >= (boss.dashN > 1 and boss.T.DASH_TRACK2 or boss.T.DASH_TRACK) + 0.02 then
+                        local k = table.concat(boss.path, ',')
+                        if lock and lock ~= k then moved = true end
+                        lock = lock or k
+                    end
+                    last = boss.state
+                    if boss.state == 'd_idle' and n > 0 then boss.holdT = 99 return true end
+                end, nil, function()
+                    local p = boss.path
+                    if dodge and lock and p then                                   -- (de lado a su línea, hacia donde haya sitio)
+                        local dx, dy = p[3] - p[1], p[4] - p[2]
+                        local L = math.max(1, math.sqrt(dx * dx + dy * dy))
+                        local nx, ny = -dy / L, dx / L
+                        if (18 * T - x) * nx + (5.5 * T - y) * ny < 0 and math.abs((x - p[1]) * nx + (y - p[2]) * ny) < 12 then nx, ny = -nx, -ny
+                        elseif (x - p[1]) * nx + (y - p[2]) * ny < 0 then nx, ny = -nx, -ny end
+                        x, y = x + nx * 300 * DT, y + ny * 300 * DT
+                    end
+                    pa.x, pa.y, pa.vy = x, y, 0
+                    if pa.hp < 9 then hits = hits + 9 - pa.hp; pa.hp = 9 end
+                    if (pa.invT or 0) > 0 then pa.invT = math.max(0, pa.invT - DT) end
+                end)
+                return hits, moved, n
+            end
+            local still, moved, n = go(false)
+            local dodge = go(true)
+            check('estocada', still >= 1 and dodge == 0 and not moved and n == (half and 3 or 2), ('desde (%.0f, %.0f): %d seguidas; quieto −%d; apartándose −%d; la línea fijada no se mueve=%s'):format(
+                from[1] / T, from[2] / T, n, still, dodge, tostring(not moved)))
         end
-        local still, moved, to = go(false)
-        local dodge = go(true)
-        check('estocada', still == 1 and dodge == 0 and not moved and to == -side, ('lado %d: quieto −%d; apartándose −%d; la línea no se mueve ya=%s; acaba en el otro lado'):format(side, still, dodge, tostring(not moved)))
     end
 end
 
 function cases.lanzado()
     local level, es, boss, pa = fight(nil)
     duel(level, es, boss, pa)
-    for _, side in ipairs({ 1, -1 }) do
-        clear(es); boss.side = side; boss.x, boss.y = boss:duelRestX(side), boss:midY()
-        duelAttack(boss, 'throw'); pa.hp, pa.invT, pa.hurtT = 3, 0, 0
-        local far, off, hit, back = 0, 0, nil, nil
+    for _, x0 in ipairs({ 12 * T, 26 * T }) do
+        clear(es); duelAttack(boss, 'throw'); boss.x, boss.y = x0, 5 * T; pa.hp, pa.invT, pa.hurtT = 9, 999, 0
+        local far, back, shed, seen = 0, nil, 0, {}
         run(level, es, 6, function()
             if boss.state == 'd_throw' then
                 local x, y = boss:brollyAt(boss:throwK())
-                far = math.max(far, math.abs(x - boss.x)); back = math.abs(x - boss.x)
-                if pa.hp < 3 and not hit then hit = math.sqrt((x - pa.x) ^ 2 + (y - pa.y) ^ 2) end
+                far = math.max(far, math.abs(x - boss.x)); back = math.abs(x - boss.x) + math.abs(y - boss.y)
+                for _, b in ipairs(balls(es)) do if not seen[b] then seen[b] = true; shed = shed + 1 end end
             end
             return boss.state == 'd_idle' and far > 0
-        end, nil, holdAt(pa, 18 * T, 5 * T))
-        -- en una esquina del lado de él, abajo del todo: no pasa por allí
-        clear(es); duelAttack(boss, 'throw'); boss.holdT = 0
-        local hp = 3
-        pa.hp, pa.invT, pa.hurtT = 3, 0, 0
-        run(level, es, 6, function() if boss.state == 'd_throw' and pa.hp < 3 then hp = pa.hp end; return boss.state == 'd_throw' and boss:throwK() > 0.97 end, nil, function()
-            local on = boss.state == 'd_throw' and boss.path
-            pa.x, pa.y, pa.vy = 18 * T, on and (boss.path[4] > 5 * T and 1.2 * T or 10 * T) or 5 * T, 0
-            if on and not off then off = 1 end
-        end)
-        check('lanzado', far > 11 * T and back < 1.5 * T, ('lado %d: llega a %.0f px y vuelve a su mano (%.0f)'):format(side, far, back))
+        end, nil, holdAt(pa, x0 < 18 * T and 22 * T or 15 * T, 5 * T))
+        check('lanzado', far > 8 * T and back < 1.5 * T and boss.fired == #boss.T.THROW_AT and shed >= 2 * boss.fired - 1, ('desde la columna %d: llega a %.0f px, vuelve a su mano (%.0f) y suelta %d balas'):format(x0 / T, far, back, shed))
     end
     -- alguien en su camino recibe −1
-    clear(es); boss.side = 1; boss.x, boss.y = boss:duelRestX(1), boss:midY(); duelAttack(boss, 'throw'); pa.hp, pa.invT = 3, 0
+    clear(es); duelAttack(boss, 'throw'); boss.x, boss.y = 26 * T, 5 * T; pa.hp, pa.invT = 3, 0
     run(level, es, 6, function() return pa.hp < 3 end, nil, function()
         local x, y = 18 * T, 1.2 * T
         if boss.state == 'd_throw' then x, y = boss:brollyAt(0.3) end
         pa.x, pa.y, pa.vy = x, y, 0
     end)
     check('lanzado', pa.hp == 2, ('en su camino, −%d'):format(3 - pa.hp))
+end
+
+-- NO SE QUEDA EN NINGÚN BORDE: en 40 s ha volado por casi toda la arena, sin parar y sin pasar por encima de quien está quieto
+function cases.vuelo()
+    local level, es, boss, pa = fight(nil)
+    duel(level, es, boss, pa)
+    local z, x0, x1, y0, y1, path, touch = boss.zone, math.huge, 0, math.huge, 0, 0, 0
+    local px, py = boss.x, boss.y
+    pa.hp, pa.hpMax = 99, 99
+    run(level, es, 40, function()
+        boss.holdT = 99
+        x0, x1, y0, y1 = math.min(x0, boss.x), math.max(x1, boss.x), math.min(y0, boss.y), math.max(y1, boss.y)
+        path = path + math.sqrt((boss.x - px) ^ 2 + (boss.y - py) ^ 2); px, py = boss.x, boss.y
+        return false
+    end, nil, holdAt(pa, 18 * T, 6 * T))
+    touch = 99 - pa.hp
+    local others = {}
+    for i = 1, 7 do others[i] = player(level, (10 + 2.2 * i) * T, (2 + i % 3 * 2.5) * T, 0) end
+    local spots = {}
+    for i, q in ipairs(others) do spots[i] = { q.x, q.y }; q.hp, q.hpMax, q.invT = 99, 99, 0 end
+    run(level, es, 40, function() boss.holdT = 99 end, nil, function() for i, q in ipairs(others) do q.x, q.y, q.vy = spots[i][1], spots[i][2], 0 end end)
+    for _, q in ipairs(others) do touch = touch + 99 - q.hp end
+    level.players = { pa }
+    check('vuelo', x1 - x0 > 0.6 * (z.x1 - z.x0) and y1 - y0 > 0.35 * (z.y1 - z.y0) and path / 40 > 180 and touch == 0, ('recorre %.0f %% del ancho y %.0f %% del alto, a %.0f px/s; a quien está quieto le quita %d en 40 s'):format(
+        100 * (x1 - x0) / (z.x1 - z.x0), 100 * (y1 - y0) / (z.y1 - z.y0), path / 40, touch))
+    -- la chatarra, siempre con otro ataque encima
+    local over = {}
+    for _ = 1, 3 do
+        clear(es); duelAttack(boss, 'junk')
+        local was
+        run(level, es, 5, function() if was == 'd_junk' and boss.state ~= 'd_junk' then over[#over + 1] = boss.state:match('^d_(%a+)') return true end; was = boss.state end, nil, holdAt(pa, 18 * T, 6 * T))
+    end
+    check('vuelo', table.concat(over, ' ') == table.concat(boss.T.JUNK_OVER, ' '), 'encima de la chatarra: ' .. table.concat(over, ' '))
+end
+
+-- NO HAY SITIO SEGURO: quieto contra cualquiera de las dos paredes (hasta donde llega el jugador), cada ataque que en el centro da, da también ahí
+function cases.pared()
+    local level, es, boss, pa = fight(nil)
+    duel(level, es, boss, pa)
+    local z = boss.zone
+    for _, a in ipairs({ 'dash', 'cross', 'curtain', 'junk' }) do
+        local hits = {}
+        for i, x in ipairs({ z.x0 + 20, z.x1 - 20 }) do
+            hits[i] = 0
+            for k = 1, 6 do
+                clear(es); boss.orbs = {}; boss.hp = 9
+                boss.x, boss.y = 18 * T, (3 + k % 3 * 2) * T
+                boss:duelAttack(a, level, pa); pa.hp, pa.hpMax = 9, 9
+                local t, hold = 0, holdAt(pa, x, 5 * T)
+                pa.invT = 0
+                -- (de la chatarra, solo ella: lo que va encima, no)
+                run(level, es, 8, function() t = t + DT; if a == 'junk' and boss.state ~= 'd_junk' or boss.state == 'd_idle' then boss.state, boss.deadTimer, boss.holdT = 'd_idle', 0, 99 end; return pa.hp < 9 end, nil, hold)
+                if pa.hp < 9 then hits[i] = hits[i] + 1 end
+            end
+        end
+        -- (en la cortina, la pared puede caer en un hueco de una fila, no de todas)
+        check('pared', hits[1] >= 5 and hits[2] >= 5, ('%-7s quieto contra la pared: le da %d de 6 y %d de 6'):format(a, hits[1], hits[2]))
+    end
+end
+
+-- UN GOLPE A MITAD DE UN ATAQUE no le cambia el ataque: el paraguas sigue su vuelta. Y si lo deja en la mitad mientras saca la bomba, la tormenta ya
+function cases.a_medias()
+    local level, es, boss, pa = fight(nil)
+    duel(level, es, boss, pa)
+    clear(es); boss.hp = 5; boss:duelAttack('throw', level, pa); boss.hp = 5
+    local px, py, jump, done
+    run(level, es, 6, function()
+        if boss.state == 'd_throw' then
+            if boss.deadTimer > 1.1 and not done then done = true; boss.inv = 0; boss:damage(1, 'racket') end
+            local x, y = boss:brollyAt(boss:throwK())
+            if px then jump = math.max(jump or 0, math.sqrt((x - px) ^ 2 + (y - py) ^ 2)) end
+            px, py = x, y
+        end
+        return done and boss.state ~= 'd_throw'
+    end, nil, holdAt(pa, 18 * T, 6 * T))
+    check('a_medias', boss.hp == 4 and boss.stormDue and jump and jump < 40, ('de 5 a %d con el paraguas en el aire: lo más que avanza en un paso, %.0f px'):format(boss.hp, jump or -1))
+    clear(es); boss.stormDue = false; boss.hp = 5; boss:duelAttack('serve', level, pa)
+    run(level, es, 1, nil, nil, holdAt(pa, 18 * T, 6 * T))
+    boss.inv = 0; boss:damage(1, 'racket')
+    local dizzy = false
+    run(level, es, 3, function() if boss.state == 'stalled' then dizzy = true end; return boss.state == 'd_storm_warn' end, nil, holdAt(pa, 18 * T, 6 * T))
+    check('a_medias', boss.state == 'd_storm_warn' and not dizzy and #liveOf(es, 'glowbomb') == 0, 'sacando la bomba, una bala devuelta lo deja en la mitad: deja la bomba y empieza la tormenta')
+end
+
+-- LA TORMENTA: ningún golpe se salta sus dos momentos; aparta a todos del centro, dura lo suyo sin nada más en el aire, y después saca la bomba
+function cases.tormenta()
+    for _, extra in ipairs({ 0, 7 }) do
+        local level, es, boss, pa = fight(nil)
+        for i = 1, extra do player(level, (10 + i) * T, 3 * T, 0).invT = 999 end
+        boss.nFight = 1 + extra
+        duel(level, es, boss, pa)
+        local M, got = boss.hpMax, {}
+        local marks = { math.floor(M / 2), math.floor(M / 4) }
+        for k = 1, 2 do
+            boss:stall(); boss.inv = 0
+            boss:onSpecialHit(99, pa)
+            local hp = boss.hp
+            boss.inv = 0; boss:onSpecialHit(99, pa); boss:damage(1, 'racket')
+            local order, last, alone, close, t0, t1, near = {}, nil, true, 0, nil, nil, true
+            local x, y = boss.x, boss.y
+            run(level, es, 25, function()
+                local st = boss.state
+                if st ~= last then order[#order + 1] = st; last = st; if st == 'd_storm' then t0 = 0; near = math.abs(pa.x - boss.x) + math.abs(pa.y - boss.y) end end
+                if st == 'd_storm' then t0 = t0 + DT; if #balls(es) > 0 or #liveOf(es, 'junklob') > 0 then alone = false end end
+                return st == 'd_serve'
+            end, nil, function()
+                pa.invT = 999
+                if boss.state == 'd_storm_warn' then local vx, vy = boss:pullAt(pa.x, pa.y); pa.x, pa.y = pa.x + (vx or 0) * DT, pa.y + (vy or 0) * DT
+                elseif boss.state ~= 'd_storm' and boss.state ~= 'd_pant' then pa.x, pa.y = 18.6 * T, 5 * T end
+                pa.vy = 0
+            end)
+            got[k] = hp
+            local s = table.concat(order, ' ')
+            check('tormenta', hp == marks[k] and boss.hp == marks[k] and s:find('d_idle d_storm_warn d_storm d_pant d_serve', 1, true) and alone and t0 and math.abs(t0 - 7) < 0.2 and near > 2.2 * T,
+                ('%d jugadores, golpe enorme: se queda en %d de %d (tormenta %d); %s; %.1f s, sin nada más=%s; a quien estaba en el centro lo aparta a %.0f px'):format(1 + extra, hp, M, k, s, t0 or 0, tostring(alone), near or 0))
+        end
+        boss:stall(); boss.inv = 0; boss:onSpecialHit(99, pa)
+        check('tormenta', boss.hp <= 0, 'pasadas las dos, el siguiente golpe enorme acaba con él')
+    end
+end
+
+-- LAS BALAS DE LOS DIBUJOS: las tenues no hacen nada; solo cuenta la caja pequeña; se rompen al tocar; raqueta y escudo; paradas, se deshacen
+function cases.balas()
+    local Barrage = require 'src/world/systems/Barrage'
+    local level, es, boss, pa = fight(nil)
+    duel(level, es, boss, pa)
+    -- una bala viva (o tenue) del dibujo de ahora, lejos de él
+    local function find(live)
+        for _, b in ipairs(boss.orbs) do
+            local n, X, Y, LIVE, ID = Barrage.fill(b, boss.orbT - b.t0)
+            for i = 1, n do
+                local d = math.sqrt((X[i] - boss.x) ^ 2 + (Y[i] - boss.y) ^ 2)
+                if LIVE[i] == live and (d > 200 or not live) and Y[i] > 60 and Y[i] < 580 then return X[i], Y[i], b, ID[i] end
+            end
+        end
+    end
+    local function storm()
+        clear(es); boss.orbs = {}
+        duelAttack(boss, 'storm'); boss:duelAttack('storm', level, pa)
+        run(level, es, 12, function() return boss.state == 'd_storm' and boss.deadTimer > 3.4 end, nil, function() pa.x, pa.y, pa.vy, pa.invT = 11 * T, 9 * T, 0, 999 end)
+        pa.invT, pa.hp, pa.shield, pa.vy, pa.effects = 0, 3, nil, 0, {}
+    end
+    storm()
+    boss.harmful = function() return false end                                  -- (aquí, solo las balas)
+    local x, y = find(false); pa.x, pa.y = x, y; boss:hurtWithOrbs(level)
+    local faint = pa.hp
+    local b, id
+    x, y, b, id = find(true)
+    pa.x, pa.y = x + pa:getOuterBounds().w / 2 + 6, y                              -- (roza la caja grande, no la pequeña)
+    boss.orbs = { b }
+    local only = b.gone
+    for k = 0, 2000 do if k ~= id then only[k] = true end end                    -- (se queda ella sola)
+    boss:hurtWithOrbs(level); local graze = pa.hp
+    pa.x, pa.y = x, y; boss:hurtWithOrbs(level); local hit = pa.hp
+    pa.invT = 0; boss:hurtWithOrbs(level)
+    check('balas', faint == 3 and graze == 3 and hit == 2 and pa.hp == 2 and b.gone[id], ('tenue −%d, rozando la caja grande −%d, en el cuerpo −%d, y se rompe (otra vez −%d)'):format(3 - faint, 3 - graze, 3 - hit, 2 - pa.hp))
+    for _, how in ipairs({ 'racket', 'shield' }) do
+        storm(); x, y, b, id = find(true); pa.x, pa.y = x, y
+        local hp0 = boss.hp
+        if how == 'racket' then pa.effects.racket = 9; pa.vy = -200 else pa.shield = true end
+        boss:hurtWithOrbs(level)
+        check('balas', pa.hp == 3 and b.gone[id] and boss.hp == hp0 and not pa.shield, ('con %s: −%d, la bala se rompe=%s, a él no le vuelve nada'):format(how, 3 - pa.hp, tostring(b.gone[id])))
+    end
+    -- arrimado a él no se está a salvo: el viento lo echa más deprisa de lo que se vuela
+    storm(); local wx = select(1, boss:pullAt(boss.x + 100, boss.y)) or 0
+    check('balas', wx > pa.FLY_SPD * 1.4 and boss:pullAt(boss.x + 200, boss.y) == nil, ('pegado a él, el viento echa a %.0f px/s'):format(wx))
+    -- noqueado: se deshacen y ya no pegan
+    storm(); x, y = find(true); boss.state, boss.deadTimer, boss.ball = 'd_serve', 0, nil; boss:damage(2, 'reflect')
+    pa.x, pa.y = x, y; boss:hurtWithOrbs(level)
+    local cut = pa.hp
+    run(level, es, 0.5, nil, nil, holdAt(pa, 11 * T, 9 * T))
+    check('balas', cut == 3 and #boss.orbs == 0 and boss.state == 'stalled', ('noqueado: las balas en el aire no pegan (−%d) y se van (%d dibujos)'):format(3 - cut, #boss.orbs))
+    -- el cliente ve las mismas, también entre dos instantáneas; y se juzga con las que veía cada uno
+    storm(); x, y, b, id = find(true); b.gone[id] = true
+    local _, _, cl = fight(nil)
+    local p1 = boss:netPack(); local t1 = boss.orbT
+    Barrage.step(boss, 0.1); local p2 = boss:netPack()
+    cl.x, cl.y, cl.state, cl.deadTimer = boss.x, boss.y, boss.state, boss.deadTimer
+    cl:netApply(p1, p2, 0.5)
+    local n, X, Y = Barrage.fill(cl.orbs[1], t1 + 0.05 - cl.orbs[1].t0)
+    local xs, ys = {}, {}
+    for i = 1, n do xs[i], ys[i] = X[i], Y[i] end
+    local m, X2, Y2 = Barrage.fill(boss.orbs[1], t1 + 0.05 - boss.orbs[1].t0)
+    local off = 0
+    for i = 1, math.max(n, m) do off = math.max(off, math.abs((xs[i] or 1e9) - X2[i]), math.abs((ys[i] or 1e9) - Y2[i])) end
+    check('balas', n == m and n > 60 and off < 3 and math.abs(cl.orbT - t1 - 0.05) < 0.02 and cl.orbs[1].gone[id], ('el cliente: %d balas de %d, a %.1f px como mucho; %d números en el paquete'):format(n, m, off, #p2))
+    boss.orbs = {}; Barrage.start(boss, 'storm', 18 * T, 5 * T); Barrage.step(boss, 3)
+    x, y, b, id = find(true); pa.x, pa.y, pa.invT, pa.hp = x, y, 0, 3
+    local seen = boss.orbT
+    Barrage.step(boss, 0.3)
+    level.rewind = function(_, e) if e == boss then local o = require('src/world/systems/Seen').copy(e); o.orbT = seen; return o end end
+    boss:hurtWithOrbs(level); level.rewind = nil
+    check('balas', pa.hp == 2 and b.gone[id], 'en línea, a 300 ms: le da la que veía encima')
+    boss.harmful = nil
+end
+
+-- LOS DIBUJOS DE BALAS: en cada uno, con el vuelo de verdad y un cuerpo 1,5 veces el del jugador, hay camino hasta el final desde casi
+-- cualquier sitio, en las cinco dificultades y con varias semillas (tools/tests/lib/bullet_path.lua)
+function cases.camino()
+    local Path = require 'tools/tests/lib/bullet_path'
+    local Barrage = require 'src/world/systems/Barrage'
+    local box = { x0 = 0, x1 = 20 * T, y0 = 0, y1 = 9.6 * T }                       -- (sin la cantera)
+    local only, seeds = os.getenv('KIND'), tonumber(os.getenv('SEEDS') or 6)
+    for _, kind in ipairs(only and { only } or Barrage.KINDS) do
+        for _, d in ipairs({ 'easy', 'normal', 'hard', 'extreme', 'xtra' }) do
+            local low, at, tight = 1, 0, 1
+            local pace = (Difficulty.of(d, 'bossAttack') or 1) * (d == 'xtra' and 1.2 or 1)
+            for s = 1, seeds do
+                local seed = s * 1237 % 9999
+                local r = function(i) return Barrage.rnd(seed, 90 + i) end
+                local x, y = (0.36 + 0.28 * r(1)) * box.x1, (0.4 + 0.12 * r(2)) * 11 * T
+                local b = { kind = kind, x = x, y = y, seed = seed, dens = Difficulty.of(d, 'bossOrbs') or 1, p1 = 0, p2 = box.x1, n = Barrage.times(5, Difficulty.of(d, 'bossOrbs') or 1) }
+                local keep = { x = x, y = y, r = 150 }
+                if kind == 'storm' then b.x, b.y = box.x1 / 2, 11 * T * 0.46; keep.x, keep.y = b.x, b.y
+                elseif kind == 'curtain' then b.y = 0.16 * 11 * T; keep = nil
+                elseif kind == 'cross' then
+                    local a = r(3) * 2 * math.pi
+                    b.n, keep = Barrage.times(2, b.dens), nil
+                    b.x, b.y, b.p1, b.p2 = math.floor(box.x1 / 2 - math.cos(a) * 520), math.floor(5 * T - math.sin(a) * 220), math.floor(box.x1 / 2 + math.cos(a) * 520), math.floor(5 * T + math.sin(a) * 220)
+                end
+                local got, worst = Path.from(b, box, { k = 1.5, pace = pace, keep = keep, secs = kind == 'spiral' and 8 or nil })
+                if got < low then low, at = got, seed end
+                tight = math.min(tight, worst)
+            end
+            check('camino', low > 0.95, ('%-7s %-7s %d semillas: se llega al final desde el %3.0f %% de la arena%s; en el peor momento, vivo el %2.0f %%'):format(kind, d, seeds, low * 100, low < 1 and (' (la semilla ' .. at .. ')') or '', tight * 100))
+        end
+    end
+    -- (y la prueba sabe decir que no: con cinco veces más balas no se pasa)
+    local got = Path.from({ kind = 'storm', x = box.x1 / 2, y = 11 * T * 0.46, seed = 7, dens = 5, p1 = 0, p2 = 0, n = 1 }, box, { k = 1.5, keep = { x = box.x1 / 2, y = 11 * T * 0.46, r = 150 } })
+    check('camino', got < 0.05, ('con cinco veces más balas, desde el %.0f %%'):format(got * 100))
 end
 
 function cases.risa()
@@ -1246,7 +1495,7 @@ function cases.etapa_jefe()
             phase, reached = 'pelea', t
             boss:onFakeDefeat()
         elseif phase == 'pelea' and boss.state == 'd_idle' then
-            boss:stall(); boss.inv = 0
+            boss:stall(); boss.inv, boss.hp = 0, 1
             boss:damage(boss.hp)
         elseif phase == 'pelea' and z.state == 'cleared' then
             phase = 'meta'
@@ -1273,8 +1522,24 @@ end
 -- LA PELEA ENTERA en la arena de verdad: un piloto que solo aletea y se mueve. A la bomba le va por debajo y sube contra ella; parado el jefe, se
 -- aparta y le suelta la ráfaga; de la franja se sale por el lado con más sitio; de las balas se aparta lo justo
 -- Lo que hará daño en (x, y) dentro de `s` segundos: el riesgo que ve el piloto de «pelea»
+local ORBS = {}
+local function readOrbs(boss)                                          -- (dónde estarán las balas de los dibujos en cada instante que mira)
+    local Barrage = require 'src/world/systems/Barrage'
+    for s = 1, 7 do
+        local l = { n = 0 }
+        ORBS[s] = l
+        for _, b in ipairs(not boss.duel and {} or boss.orbs) do
+            if not b.cut then
+                local n, X, Y, LIVE = Barrage.fill(b, boss.orbT - b.t0 + (s * 0.15 - 0.05))
+                for i = 1, n do if LIVE[i] then l.n = l.n + 1; l[l.n * 2 - 1], l[l.n * 2] = X[i], Y[i] end end
+            end
+        end
+    end
+end
 local function danger(boss, es, x, y, s)
     local d = 0
+    local l = ORBS[math.floor((s + 0.05) / 0.15 + 0.5)]
+    for i = 1, l and l.n or 0 do if math.abs(x - l[i * 2 - 1]) < 40 and math.abs(y - l[i * 2]) < 46 then d = d + 1 end end
     local function near(hx, hy, rx, ry) if math.abs(x - hx) < rx and math.abs(y - hy) < ry then d = d + 1 end end
     for _, e in ipairs(es) do
         local n = e.def.name
@@ -1302,7 +1567,7 @@ local function danger(boss, es, x, y, s)
         local k = ((x - p[1]) * dx + (y - p[2]) * dy) / (L * L)
         if k > -0.1 and k < 1.15 and math.abs((x - p[1]) * dy - (y - p[2]) * dx) / L < ((st == 'last_warn' or st == 'last') and 205 or 115) then d = d + 2 end
     end
-    if p and (st == 'd_dash_warn' or st == 'd_dash') then
+    if p and (st == 'd_dash_warn' or st == 'd_dash' or st == 'd_cross_warn' or st == 'd_cross') then
         local dx, dy = p[3] - p[1], p[4] - p[2]
         local L = math.max(1, math.sqrt(dx * dx + dy * dy))
         if math.abs((x - p[1]) * dy - (y - p[2]) * dx) / L < 130 then d = d + 1 end
@@ -1319,8 +1584,14 @@ local function culprit(boss, es, x, y)
         local n = e.def.name
         if n == 'cannonball' or n == 'netshot' or n == 'loglob' or n == 'junklob' or n == 'flakshell' or n == 'quarry' or n == 'glowbomb' then
             local d = (e.x - x) ^ 2 + (e.y - y) ^ 2
-            if e.state ~= 'reserve' and d < bd then who, bd = n, d end
+            if e.alive and e.state ~= 'reserve' and e.state ~= 'spent' and d < bd then who, bd = n, d end
         end
+    end
+    for _, b in ipairs(boss.duel and boss.orbs or {}) do
+        local gone = b.gone; b.gone = nil                              -- (la que le ha dado ya está rota)
+        local n, X, Y = require('src/world/systems/Barrage').fill(b, boss.orbT - b.t0)
+        b.gone = gone
+        for i = 1, n do if (X[i] - x) ^ 2 + (Y[i] - y) ^ 2 < 60 ^ 2 then return b.kind end end
     end
     if boss.state == 'chain' then local cx, cy = boss:chainAt(); if (cx - x) ^ 2 + (cy - y) ^ 2 < 110 ^ 2 then return 'cadena' end end
     if math.abs(boss.x - x) < (boss.duel and 130 or 250) and math.abs(boss.y - y) < (boss.duel and 140 or 220) and bd > 90 ^ 2 then return 'contacto' end
@@ -1379,6 +1650,7 @@ function cases.pelea()
         wx = math.max(z.x0 + T, math.min(z.x1 - T, wx))
         -- cada 0,1 s mira a dónde ir: lo más cerca de donde quiere estar sin que nada le dé por el camino
         if i % 6 == 1 then
+            readOrbs(boss)
             local best
             for ox = -2, 2 do
                 for oy = -4, 4 do
@@ -1417,7 +1689,7 @@ function cases.pelea()
 end
 
 local ORDER = { 'vida', 'chapa', 'bomba', 'ocasion', 'ventana', 'raqueta', 'salva', 'carga', 'aspira', 'foco', 'fases', 'redes', 'troncos', 'vendaval', 'movimiento', 'proyectil', 'cadena', 'parejas', 'giro', 'armas', 'fuego', 'chatarra', 'ultimo', 'lineas', 'retardo', 'turnos', 'duelo', 'paragolpe', 'peloteo', 'estocada', 'lanzado', 'marca', 'caras', 'contacto', 'entrada', 'derrota',
-                'paquete', 'risa', 'etapa_jefe', 'pelea' }
+                'paquete', 'vuelo', 'pared', 'a_medias', 'balas', 'tormenta', 'camino', 'risa', 'etapa_jefe', 'pelea' }
 function love.load()
     local only = os.getenv('CASE')
     for _, name in ipairs(ORDER) do

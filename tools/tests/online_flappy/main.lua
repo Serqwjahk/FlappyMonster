@@ -636,11 +636,14 @@ local function watchPredictor(pr)
         local dying, gas0, hp0, ice0, res0 = pa.dying, pa.gasBubble, pa.hp, pa.iceBlock ~= nil, pa.resin
         local snow0 = (pa.snowLoad or 0) > 0
         local x0, y0 = pa.x, pa.y
+        local lock0 = pa.ctrlLockT or 0
         local r = rec(self, a, o, bs)
         if r and not dying and not pa.dying then
             me.n = (me.n or 0) + 1
             local e, why = self.lastError, nil
             if pa.gasBubble ~= gas0 then why = 'gas' elseif pa.hp ~= hp0 then why = 'golpe'
+            -- (un golpe que solo empuja — vida 0 en su tabla, Boss.strike: el duelista al rozarlo —: no se ve en la vida, sí en que deja sin control)
+            elseif (pa.ctrlLockT or 0) > lock0 + 0.02 then why = 'golpe'; me.shoved = (me.shoved or 0) + 1
             elseif (pa.iceBlock ~= nil) ~= ice0 then why = 'hielo' elseif pa.resin ~= res0 then why = 'resina'
             elseif ((pa.snowLoad or 0) > 0) ~= snow0 then why = 'nieve' end
             if why == 'golpe' then me.hitAt = t end
@@ -654,8 +657,8 @@ local function watchPredictor(pr)
             if snow and not me.snowOn then me.snowAt = t end
             me.snowOn = snow
             if not why and e > 2 and t - (me.snowAt or -9) < 0.6 then why = 'tras la nieve'; me.snowErr = math.max(me.snowErr or 0, e) end
-            if e > 2 and env('LOG') then print(('  corrección %.1f px en x=%d (%s) vx=%d vy=%d · d=%d,%d vida %d · snow %s ice %s mud %s%s'):format(e, pa.x, why or 'nada', pa.vx, pa.vy,
-                pa.x - x0, pa.y - y0, pa.hp, tostring(pa.snowLoad), tostring(pa.iceBlock), tostring(pa.inMud), bossNow())) end
+            if e > 2 and env('LOG') then print(('  corrección [fotograma más largo en 0,5 s: %.0f ms] %.1f px en x=%d (%s) vx=%d vy=%d · d=%d,%d lock %.2f→%.2f vida %d · snow %s ice %s mud %s%s'):format((me.slow or 0) * 1000, e, pa.x, why or 'nada', pa.vx, pa.vy,
+                pa.x - x0, pa.y - y0, lock0, pa.ctrlLockT or 0, pa.hp, tostring(pa.snowLoad), tostring(pa.iceBlock), tostring(pa.inMud), bossNow())) end
             if why then local w = me.why or {}; me.why = w; w[why] = math.max(w[why] or 0, e) end
             if why == 'gas' or why == 'tras el gas' then me.gasErr = math.max(me.gasErr or 0, e)
             elseif why == nil then
@@ -756,7 +759,7 @@ local function finish()
         local l = {}
         for k, v in pairs(me.why) do l[#l + 1] = ('%s %.0f px'):format(k, v) end
         table.sort(l)
-        print('      lo que más saltó al: ' .. table.concat(l, ' · '))
+        print(('      lo que más saltó al: %s (empujones sin daño: %d; el fotograma más largo, %.0f ms)'):format(table.concat(l, ' · '), me.shoved or 0, (me.slowest or 0) * 1000))
     end
     -- (pegado al borde de la ventana, una ventana mal puesta se nota poco pero en CADA foto: de 8 a 390 por vuelo)
     check((me.gasErr or 0) <= 64, 'gas_tope', ('una burbuja de gas lo mueve %.1f px como mucho (límite 64)'):format(me.gasErr or 0))
@@ -875,6 +878,8 @@ end
 
 local acc = 0
 function love.update(dt)
+    if dt > (me.slow or 0) or t > (me.slowAt or 0) + 0.5 then me.slow, me.slowAt = dt, t end
+    me.slowest = math.max(me.slowest or 0, t > 5 and dt or 0)
     if env('CASE') == 'estado' then return end
     t = t + dt
     Timer.update(dt); Sound.update(dt); NC:update(dt)

@@ -8,6 +8,7 @@
 #   engine_hit / engine_start       el Armatoste se traga su bomba, arranca     plate_off / quarry_thud  se le cae una plancha, cae a la cantera
 #   weapon_hot / weapon_blast       un arma suya se pone al rojo, salta en pedazos      flak_burst  su proyectil estalla
 #   chain_shot / fire_vent          la sierra sale con su cadena, los escapes echan fuego
+#   orb_charge / orb_shot           el duelo: va a lanzar un dibujo de balas, salen     storm_rise  empieza la tormenta de balas
 #   ~/.venvs/fm-music/bin/python tools/sounds/oceano.py            → comprueba (vistas previas en FlappyMonster_pruebas)
 #   ~/.venvs/fm-music/bin/python tools/sounds/oceano.py --apply    → además assets/sounds/…
 # Se comprueban con números: NO se han escuchado.
@@ -46,6 +47,9 @@ SOUNDS = {
     'flak_burst': lambda: fades(mix(hit(420, 90, 0.26, 0.07) * 1.1, puff(0.24, 900, 7000, 0.001, 0.05)), 0.001, 0.07),
     'chain_shot': lambda: fades(mix(puff(0.5, 700, 4000, 0.004, 0.12), *[at(bell(1150 + 90 * (k % 3), 0.08, 0.02) * 0.45, 0.045 * k) for k in range(10)]), 0.002, 0.08),
     'fire_vent': lambda: fades(mix(swell(1.7, 120, 1500, 0.35), swell(1.7, 1500, 5200, 0.6) * 0.35, puff(0.3, 200, 3000, 0.002, 0.09)), 0.004, 0.3),
+    'orb_charge': lambda: fades(mix(sweep(300, 900, 0.7) * np.linspace(0.1, 1, n_(0.7)) * 0.5, sweep(452, 1350, 0.7) * np.linspace(0.1, 1, n_(0.7)) * 0.3, band(noise(0.7), 2500, 8000) * np.linspace(0, 0.35, n_(0.7))), 0.02, 0.06),
+    'orb_shot': lambda: fades(mix(hit(980, 520, 0.16, 0.045), hit(1470, 790, 0.12, 0.03) * 0.4), 0.002, 0.06),
+    'storm_rise': lambda: fades(mix(swell(2.0, 90, 700, 0.8), sweep(70, 210, 2.0) * np.linspace(0, 0.6, n_(2.0)), at(hit(90, 30, 1.0, 0.35) * 1.3, 0.95), at(puff(0.9, 120, 2200, 0.002, 0.25), 0.95)), 0.05, 0.3),
 }
 
 if __name__ == '__main__':

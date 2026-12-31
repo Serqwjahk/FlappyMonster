@@ -1,6 +1,6 @@
 # The Flappy finale, reworked: the Contraption, the duel, the ending
 
-**Status: APPROVED by the user on 2026-12-30 ("Aprobado, empieza con el final y el aviso"). Built: release 1 of 3 ([plan 1](flappy-final-boss-plan-1.md), 0.6.83) and release 2, the machine ([plan 2](flappy-final-boss-plan-2.md), 0.6.84). Left: the duel.** What exists today: [armatoste](../bosses/armatoste.md),
+**Status: APPROVED by the user on 2026-12-30 ("Aprobado, empieza con el final y el aviso"). Built: release 1 of 3 ([plan 1](flappy-final-boss-plan-1.md), 0.6.83) and release 2, the machine ([plan 2](flappy-final-boss-plan-2.md), 0.6.84), and release 3, the duel ([plan 3](flappy-final-boss-plan-3.md), 0.6.85). All built.** What exists today: [armatoste](../bosses/armatoste.md),
 [flappy-campaign](../gameplay/flappy-campaign.md#the-oceans-boss-stage), [cinematics](../story/cinematics.md).
 
 ## What the user asked for (2026-12-30)

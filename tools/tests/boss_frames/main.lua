@@ -208,6 +208,11 @@ function love.load()
         -- Armatoste: a los 0,8 s de lanzarla, su bomba vuelve; parado, una ráfaga de 3 a los 2 s (NOBOMB=1: ni una ni otra)
         -- (DUEL=1: directo a su segunda parte)
         if boss.def.name == 'armatoste' and boss:isActive() and os.getenv('DUEL') and not boss.duel then boss:onFakeDefeat() end
+        -- (ATK=storm: en el duelo, siempre ese ataque; HALF=1: con media vida)
+        if boss.def.name == 'armatoste' and boss.duel and boss.state == 'd_idle' then
+            if os.getenv('HALF') then boss.hp = math.min(boss.hp, math.floor(boss.hpMax / 2)) end
+            if os.getenv('ATK') then boss:duelAttack(os.getenv('ATK'), level, pa) end
+        end
         -- (LOST=n: en la segunda mitad, con n armas ya voladas; RAGE=0.5 empieza por el giro. Si no hay NOBOMB, cada 4 s le vuela lo que esté al rojo)
         if boss.def.name == 'armatoste' and boss.raging and not boss.duel then
             for i = 1, tonumber(os.getenv('LOST') or 0) do boss['u' .. i], boss['h' .. i] = 0, 0 end
@@ -246,7 +251,12 @@ function love.load()
             love.graphics.scale(1 / zoom, 1 / zoom)
             love.graphics.clear(0.55, 0.7, 0.85, 1)
             -- (lo que va detrás de los bloques: el escenario y el público del Cangrejo Groove)
-            for _, e in ipairs(ents) do if e.alive and e.renderBack then e:renderBack(camX, camY) end end
+            do
+                local ww, wh = WINDOW_W, WINDOW_H                      -- (el cielo de la tormenta del Armatoste cubre toda la ventana)
+                WINDOW_W, WINDOW_H = math.max(ww, math.ceil(CW * zoom)), math.max(wh, math.ceil(CH * zoom))
+                for _, e in ipairs(ents) do if e.alive and e.renderBack then e:renderBack(camX, camY) end end
+                WINDOW_W, WINDOW_H = ww, wh
+            end
             love.graphics.setColor(1, 1, 1, 1)
             -- (el nivel recorta sus casillas a la ventana del juego: aquí, a lo que se ve con este zoom; si no, con ZONE=1
             -- el suelo de la zona quedaba sin dibujar)
@@ -264,6 +274,7 @@ function love.load()
             for _, e in ipairs(ents) do if e.alive and e:drawsInFront() then (e.renderLive or e.render)(e, camX, camY) end end
             require('src/world/systems/FlightMud').render(level, camX, camY)      -- (el lodo o las arenas movedizas)
             require('src/world/level/SceneLayers').drawMarks(ents, camX, camY)
+            for _, e in ipairs(ents) do if e.alive and e == boss and e.renderOverlay then e:renderOverlay(camX, camY, pa, 0) end end      -- (las balas de sus dibujos)
             WINDOW_W, WINDOW_H = ww, wh          -- (también las entidades: el velo del Sopladunas se recorta a la ventana)
             if FX then Particles.render(camX, camY) end
             if os.getenv('BOXES') then       -- cajas reales: cuerpo (azul), contacto (amarillo), mata (rojo)

@@ -49,7 +49,8 @@ local BOSSES = {
     { 'sandblaster', 'desierto_sopladunas', open = { 'cool' }, shut = { 'hover', 'blow' }, prep = function(b) b.deadTimer = 1; b.copies = {} end },
     { 'pinechopper', 'taiga_talapinos', open = { 'jam' }, shut = { 'stand', 'saw' } },
     { 'icebreaker', 'tundra_rompehielos', open = { 'dazzled' }, shut = { 'stand', 'seek', 'ram' } },
-    { 'armatoste', 'oceano_armatoste', open = { 'stalled' }, shut = { 'stand', 'volley', 'charge', 'suck', 'light', 'nets', 'logs', 'gale', 'flak', 'chain', 'swap', 'turn', 'd_idle', 'd_serve', 'd_dash', 'd_throw', 'd_spin', 'd_junk' } },
+    { 'armatoste', 'oceano_armatoste', open = { 'stalled' }, shut = { 'stand', 'volley', 'charge', 'suck', 'light', 'nets', 'logs', 'gale', 'flak', 'chain', 'swap', 'turn', 'd_idle', 'd_serve', 'd_dash', 'd_throw', 'd_spin', 'd_junk',
+        'd_cross', 'd_spiral', 'd_curtain', 'd_storm_warn', 'd_storm', 'd_pant' } },
     -- (su segunda mitad: con un arma al rojo, esté haciendo lo que esté haciendo; un golpe a una no tapa a las otras: `free`)
     { 'armatoste', 'oceano_armatoste', tag = 'armatoste_rojo', free = true, open = { 'stand', 'volley', 'charge', 'raid', 'hang' }, shut = { 'chain', 'swap', 'turn', 'last' },
       prep = function(b) b.raging = true; if b.state ~= 'chain' and b.state ~= 'swap' and b.state ~= 'last' and b.state ~= 'turn' then b:heat(1) end end },
