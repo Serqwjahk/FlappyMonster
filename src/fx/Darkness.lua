@@ -90,6 +90,14 @@ local function lightTiles(level)
     return out
 end
 
+-- (al cargar el nivel — src/world/level/LevelWarm.lua —, si él o alguna de sus escenas llevan luz: buscar los bloques que la dan
+--  recorre el nivel entero, y se hacía al entrar en la primera zona oscura)
+function Darkness.warm(level)
+    local any = Darkness.active(level)
+    for _, sc in ipairs(level.scenes or {}) do any = any or sc.dark or Darkness.active(sc) end
+    if any then lightTiles(level) end
+end
+
 -- Luz EN REDONDO cortada por los bloques (la de una entidad con `cast`: el farol del Saltarín Gigante): los mismos
 -- rayos que la simulación (Lights.ray), en dos escalones
 local CAST_RAYS = 40

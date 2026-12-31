@@ -538,6 +538,54 @@ function SC.zonas(arg)
     end
 end
 
+-- LOS TIRONES AL AVANZAR: `paseo:nivel+nivel` recorre el nivel volando a la carrera (PASO=9 px por fotograma), con INSTR=1, y dice
+-- cuánto cuesta el fotograma normal (mediana), el peor de cada cien y los más altos, con su columna. AHEAD=0: la caché de bloques
+-- sin grabar por adelantado (para comparar)
+function SC.paseo(arg)
+    if not IC then print('paseo: hace falta INSTR=1'); fails = fails + 1; return end
+    if os.getenv('AHEAD') then require('src/world/level/TileCache').STEP = tonumber(os.getenv('AHEAD')) end
+    for id in (arg or 'glaciar_cangrejo'):gmatch('[^,+]+') do
+        gStateMachine:change('adventure', { level = 'assets/levels/' .. id .. '.json' })
+        require('src/core/Lang').get('hud.lives')            -- (los textos, cargados: en el juego lo están desde el arranque)
+        local st = top()
+        st.startCd = nil
+        local lv, pa, x, y = st.level, st.player, st.player.x, st.player.y
+        frameHook = function() pa.x, pa.y, pa.vx, pa.vy, pa.invT, pa.hp = x, y, 0, 0, 99, pa.hpMax end
+        wait(60)
+        stats = { upd = {}, draw = {}, calls = {}, switches = {}, gpu = {} }
+        local cols, step = {}, tonumber(os.getenv('PASO')) or 9
+        if GP then measuring = true; GP.reset() end
+        while x < lv.tileW * TILE_PX - 200 and top() == st do
+            x = x + step
+            wait(1)
+            -- (con INSTR=2: qué funciones pesan en los fotogramas de más de PICO=20 millones; mide de más, valen las proporciones)
+            if GP then
+                local n = math.min(#(stats.iuL or {}), #(stats.idL or {}))
+                local v = n > 0 and (stats.iuL[n] + stats.idL[n]) / 1e6 or 0
+                if v > (tonumber(os.getenv('PICO')) or 20) then
+                    print(('   PICO %s col %d: %.0f M'):format(id, math.floor(x / TILE_PX) + 1, v))
+                    for _, t in ipairs(GP.top(tonumber(os.getenv("TOPN")) or 9, 1)) do print(('      %8.1f M  ×%-6.0f %s'):format(t[2] / 1e6, t[3], t[1])) end
+                end
+                GP.reset()
+            end
+            cols[#(stats.iuL or {})] = math.floor(x / TILE_PX) + 1
+        end
+        frameHook, measuring = nil, false
+        local s, all, by = stats, {}, {}
+        stats = nil
+        for i = 1, math.min(#(s.iuL or {}), #(s.idL or {})) do
+            all[i] = (s.iuL[i] + s.idL[i]) / 1e6
+            by[i] = { all[i], s.iuL[i] / 1e6, s.idL[i] / 1e6, cols[i] or 0 }
+        end
+        table.sort(by, function(a, b) return a[1] > b[1] end)
+        local over = 0
+        for _, v in ipairs(all) do if v > 12 then over = over + 1 end end
+        print(('── paseo %s: %d fotogramas, normal %.1f M, 99%% %.1f M, peor %.1f M; por encima de 12 M: %d'):format(id, #all,
+            pct(all, 0.5) or 0, pct(all, 0.99) or 0, by[1] and by[1][1] or 0, over))
+        for i = 1, math.min(6, #by) do print(('   col %3d  %5.1f M  (update %.1f, dibujo %.1f)'):format(by[i][4], by[i][1], by[i][2], by[i][3])) end
+    end
+end
+
 -- LO QUE CUESTA CADA COPIA de una entidad: un nivel llano sin nada y el mismo con COPIAS=8 a la vista del jugador (invulnerable
 -- y quieto), despiertas, durante 5 s para que hagan lo suyo; la diferencia, entre 8. `copia:mortar+crabby`.
 function SC.copia(arg)

@@ -150,6 +150,8 @@ What made those spots heavier than the rest of their level, and what was done:
   `Level:bodyAt` rejects with the boxes of its index; `Level:bodyNear` + half-cell checks in `Entity:freeRoom`; the player only
   looks at solid bodies within 256 px (`PlayerCollision`, `NEAR_BODY`); `Weight.stack` rejects by x and creates nothing.
 - **Lists rebuilt every step** (`Entity.newStep`, `capCols`): kept while the live entities are the same.
+  They live in `level.capLists`: in a module table with weak keys they never went away (in LuaJIT a value that reaches its own key
+  keeps it alive), and every level loaded left 29 KB behind (`perf SCENES=fugas`).
 - **Drawing off the screen**: cable car cables and towers, bubbles and gravity-zone particles only compute what is visible.
 - **Atlas quads**: a quad that nobody changes with `setViewport` keeps its ready-made atlas quad (`r.qs`), instead of reading
   and writing a viewport per sprite. `Quad:setViewport` is hooked to notice the ones that do change.
@@ -244,9 +246,10 @@ player, `OnlineAdventureState:_buildWorld` online; never on the server. It is ge
 | Step | What it prepares |
 |---|---|
 | skies | every layer of the level's sky and of all its `scenes` (`Sky.warm`) |
-| tiles | the textures of the tiles in the level and of what they can turn into (`toggle`, `switchBlock.other`, `thinIce.next`); a type with its own `draw` is drawn once, clipped to one pixel; debris of breakable ones |
-| entities | every entity drawn once, clipped; its debris (`DebrisArt.ofLook`); the whole animation set of a boss |
-| decorations | one of each type |
+| tiles | the textures of the tiles in the level and in its BACK PLANE and of what they can turn into (`toggle`, `switchBlock.other`, `thinIce.next`); a type with its own `draw` is drawn once, clipped to one pixel; debris of breakable ones |
+| entities | a COPY of every entity drawn once, clipped; its debris (`DebrisArt.ofLook`); the whole animation set of a boss |
+| decorations | one of each type, front and back plane |
+| loose | the monster's eyes, the particle batch, the HUD icons, the cells that give light in dark levels (`Darkness.warm`) |
 | atlas | uploads all of it (`Atlas.begin` / `finish`) |
 
 - What a type only shows halfway through (a falling avalanche, the audience of the rhythm duel) is not reached by drawing it
@@ -256,15 +259,24 @@ player, `OnlineAdventureState:_buildWorld` online; never on the server. It is ge
 - `Sky`'s incandescent scan is a `string.find` over the raw bytes (13 → 1.7 ms per layer without JIT, same answer in the 87
   images). `Anim.peek` remembers the JSON of a folder (READ-ONLY); each strip used to read and decode it again.
 - It uses no randomness (`math.random` is swapped while it runs: it is shared with the game, and the same seed would give
-  another game) and draws a COPY of each decoration (their drips and sparks start at the first draw). Fingerprints
-  (`perf DUMP=`) of 0.6.90 and this are the same.
+  another game) and draws a COPY of each entity and decoration: at their first draw they write things down (the time of their
+  first frame, where they look), and the same game came out different (caught by `achievements`, case `nota`).
 - Retrying the same level skips the entities. `LevelWarm.times` has the seconds of each step.
 
 **Check:** `level_cost` lists the images loaded during play in each level (`cargadas en plena partida`) and FAILS with any
 sky or more than 6. All 121 levels pass; 85 load nothing. `perf TIRON=1 INSTR=1` says what is loaded and from where.
 
-**Not measured yet:** the same bench on the console after this change, and how much longer a level takes to load there (on
-the PC 15–130 ms the first time; the longest is `mente_espejo`, with every sky in the game).
+**On the Switch 1** (the user's, overclocked; the test build, 6 levels × 3 stops), before → after: `mente_espejo` worst frame
+182 / 121 / 89 → 71 / 40 / 42 ms and 57.6 / 59.2 / 59.7 fps; the other five 59.5–60 fps. Preparing the level takes 0.02–0.18 s there
+(1.43 s in `mente_espejo`, with every sky in the game). NOT measured at stock clocks.
+
+**The second cause: recording tiles.** The 45 ms that were left were a whole chunk of the tile cache recorded in the frame it came
+into view. See § Tile cache, "Recorded ahead". `perf SCENES=paseo:<level> INSTR=1` walks a level from end to end and lists its worst
+frames (`PASO` = px per frame; `AHEAD=0` = nothing recorded ahead, to compare; `INSTR=2 PICO=n TOPN=n` = the functions in the
+frames over n million). Worst frame before → after: glaciar_cangrejo 51.8 → 6.1 M, ciudadela_cangrejos 39.5 → 7.9 M,
+mente_espejo 149 → 59 M (a boss fight starting), via_estelar 23 → 18 M (all of it `Sound.syncMusic`: the test runs faster than the
+music). Other one-frame costs found with it: `MirrorMarks` measured each type the first time it showed a mark (now at load), and
+every Beep block that turned solid looked at every entity (`Level:pushOutOfCell`; now they are sorted by x once per change).
 
 ## Less Lua per frame (2026-12-31)
 
@@ -415,9 +427,9 @@ Rules that keep it the same picture:
   place that writes a cell bumps it — `LevelTiles`, `PhaseBlocks`, `BotNav`, `AdventureState`), plus ONE visible chunk
   per frame in turn as a safety net for a write that forgets the bump (comparing every visible chunk of the three caches
   every frame cost ~2.5 % of the samples). Level-wide things that change
-  the drawing are a SIGNATURE (`hiddenTriggers`, `fakeLook`, `spikeSkin`, `subCells`, the color-blind symbols setting):
-  if it changes, every chunk records again.
-- A chunk with a cell doing its bump animation (`level.tileAnim`) is drawn the old way that frame. Boss blocks that
+  the drawing are a SIGNATURE (`hiddenTriggers`, `fakeLook`, `subCells`, the color-blind symbols setting): if it changes, every chunk records again. The spike
+  skin (it changes with the scene) only records again the chunks with spikes (`TileCache.invalidateWith`).
+- A cell doing its bump animation (`level.tileAnim`) is taken out of its chunk and drawn live. Boss blocks that
   join the front tiles (`joinOverlay`) are part of the version: when they appear or go, only the chunks around the wall record
   again (`TileCache.invalidateRect`); until 0.6.91 the whole level was drawn the old way. Not in the editor.
 - ORDER: live cells are drawn after their chunk. Where something recorded LATER in the old loop overlaps a live cell
@@ -428,6 +440,17 @@ Rules that keep it the same picture:
   white before each chunk and the next chunk recorded white shadows: they vanished — caught by the screenshot check).
 - Nothing is created while playing: every non-empty chunk gets its SpriteBatch at the level's first frame.
 - `FM_TILECACHE=0` turns it off. **Test:** `run.sh tile_cache` (same picture with and without it after every kind of change; it fails if change detection or the safety net is removed).
+
+**Recorded ahead (0.6.91).** Recording a chunk at once was a hitch on the console (20–50 M instructions). Now it is a JOB that can
+stop and go on (`begin` / `advance` / `finish`):
+- `ahead` records `STEP` (3) cells per frame of the chunks around the screen. If one still arrives unrecorded, it is finished on the
+  spot, as before. The player takes about 8 s to cross a chunk; recording one takes 1.5.
+- A FEW cells that change (a broken block; up to `PATCH_MAX`) do not record the chunk again: those cells and their neighbours are
+  erased from the batch and drawn live, in their exact order, and after `QUIET` (20) quiet frames the chunk is recorded again, bit by
+  bit, in a spare batch.
+- Blocks that COME AND GO (ON/OFF, Beep): the chunk keeps BOTH states (`ch.alt`). The other one is also recorded ahead, with the cells
+  put for a moment as they will be; the change itself records nothing.
+- STEP is a trade: 8 made some zones go over the budget while recording; 3 is under half a million instructions.
 
 **Results** (this Mac, JIT off, `EDGE=simple`, draw ms per frame, off → on): ciudadela_cangrejos 1.48 → 0.54,
 caldera_roja 1.17 → 0.85, laberinto_submarino 1.72 → 1.44 (there the water pass dominates). Draw calls go up by the

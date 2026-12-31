@@ -7,7 +7,7 @@
 -- Qué hace: los cielos del nivel y de todas sus escenas; los bloques que tiene y en los que se pueden convertir; cada
 -- entidad, dibujada una vez sin que se vea, y sus trozos; y sube todo eso al atlas.
 -- Solo dibujo: si algo falla se sigue sin ello (se cargará cuando salga, como antes). Nunca en el servidor.
-local TileTypes = require 'src/world/tiles/TileTypes'
+local TileTypes, TileCodec = require 'src/world/tiles/TileTypes', require 'src/world/tiles/TileCodec'
 local LevelWarm = { times = {} }
 
 local lastId                         -- (reintentar el mismo nivel: sus imágenes ya están)
@@ -57,7 +57,7 @@ local function drawOnce(level, def, col, row, raw)
     end)
 end
 local function tiles(level)
-    local raws, defs, order, drawn = {}, {}, {}, {}
+    local defs, order, drawn = {}, {}, {}
     local function want(def)
         if not def or defs[def] then return end
         defs[def] = true
@@ -65,29 +65,35 @@ local function tiles(level)
         local a, b, c = nextOf(def)
         want(a); want(b); want(c)
     end
-    for r = 1, level.tileH do
-        local row = level.tiles[r]
-        for c = 1, level.tileW do
-            local raw = row[c]
-            if raw and raw ~= 0 then
-                local def = raws[raw]
-                if not def then
-                    def = level:getDef(c, r)
-                    raws[raw] = def
-                    want(def)
-                end
-                if def.draw then
-                    -- (una con aire encima y otra sin él: la hierba, la nieve… llevan algo más arriba)
-                    local open = r > 1 and level.tiles[r - 1][c] == 0
-                    local k = drawn[def] or 0
-                    if k < 3 and k ~= (open and 1 or 2) then
-                        drawn[def] = k + (open and 1 or 2)
-                        drawOnce(level, def, c, r, raw)
+    -- (los del nivel y los de su PLANO DE FONDO: `lv` = el nivel o su BackPlane)
+    local function scan(lv)
+        local raws = {}
+        for r = 1, lv.tileH do
+            local row = lv.tiles[r]
+            for c = 1, lv.tileW do
+                local raw = row[c]
+                if raw and raw ~= 0 then
+                    local def = raws[raw]
+                    if not def then
+                        def = TileTypes.get(TileCodec.id(raw))
+                        raws[raw] = def
+                        want(def)
+                    end
+                    if def.draw then
+                        -- (una con aire encima y otra sin él: la hierba, la nieve… llevan algo más arriba)
+                        local open = r > 1 and lv.tiles[r - 1][c] == 0
+                        local k = drawn[def] or 0
+                        if k < 3 and k ~= (open and 1 or 2) then
+                            drawn[def] = k + (open and 1 or 2)
+                            drawOnce(lv, def, c, r, raw)
+                        end
                     end
                 end
             end
         end
     end
+    scan(level)
+    if level.bg then scan(level.bg) end
     local seen, DebrisArt = {}, require 'src/fx/DebrisArt'
     for _, def in ipairs(order) do
         pcall(images, def, seen)
@@ -98,7 +104,7 @@ end
 -- ── Entidades ─────────────────────────────────────────────────────────────────
 -- Lo que un tipo solo enseña a media partida (un alud que cae, el público de un duelo) no sale al dibujarlo ahora: ese tipo
 -- puede tener `warm()` (opcional), que lo carga. Los JEFES no lo necesitan: se carga su conjunto de animación entero
-local function entities(ents)
+local function entities(ents, level)
     local DebrisArt, Anim = require 'src/fx/DebrisArt', require 'src/fx/Anim'
     local g, kinds = love.graphics, {}
     for _, e in pairs(ents or {}) do
@@ -113,6 +119,12 @@ local function entities(ents)
             end
         end
         if e.render then
+            -- (una COPIA: al dibujarse por primera vez apuntan cosas suyas — la hora de su primer cuadro, a dónde miran… — y la
+            --  partida salía distinta: tools/tests/achievements, caso `nota`)
+            local src = e
+            e = {}
+            for k, v in pairs(src) do e[k] = v end
+            setmetatable(e, getmetatable(src))
             local camX, camY = math.floor((e.x or 0) - WINDOW_W / 2), math.floor((e.y or 0) - WINDOW_H / 2)
             guarded(function()
                 g.setScissor(0, 0, 1, 1)
@@ -120,6 +132,7 @@ local function entities(ents)
                 e:render(camX, camY)
             end)
         end
+        if level.mirror then guarded(function() require('src/fx/MirrorMarks').warm(e) end) end
         if e.debrisKey then
             local ok, key = pcall(e.debrisKey, e)
             if ok and key then pcall(DebrisArt.ofLook, key) end
@@ -130,7 +143,7 @@ end
 -- ── Decoraciones ──────────────────────────────────────────────────────────────
 local function decorations(level)
     local seen = {}
-    for _, d in ipairs(level.decorations or {}) do
+    for _, list in ipairs({ level.decorations or {}, level.bgDecorations or {} }) do for _, d in ipairs(list) do
         if d.def and d.def.draw and not seen[d.def] then
             seen[d.def] = true
             -- (sobre una COPIA: al dibujarse por primera vez ponen en marcha sus gotas, chispas y hojas)
@@ -140,7 +153,7 @@ local function decorations(level)
                 d.def.draw(copy, 0, 0)
             end)
         end
-    end
+    end end
 end
 
 -- ── Todo ──────────────────────────────────────────────────────────────────────
@@ -156,12 +169,15 @@ local function prepare(level, ents)
     LevelWarm.times, LevelWarm.errors = {}, 0
     step('cielos', skies, level)
     step('bloques', tiles, level)
-    if not (lastId and lastId == level.id) then step('entidades', entities, ents) end
+    if not (lastId and lastId == level.id) then step('entidades', entities, ents, level) end
     lastId = level.id
     step('decoraciones', decorations, level)
     step('sueltos', function()
+        require('src/fx/Darkness').warm(level)
         require('src/player/PlayerSprite').warm()                -- (los ojos de las poses)
         require('src/fx/Particles').warm()                       -- (el lote de las motas)
+        require('src/ui/CollectHud').warm()                      -- (los iconos del marcador)
+        require('src/ui/FlappyHud').warmEffects()
     end)
     step('atlas', function()
         local Atlas = require 'src/fx/Atlas'

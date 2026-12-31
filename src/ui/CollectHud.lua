@@ -14,6 +14,8 @@ local function art()
     cageQ = love.graphics.newQuad(0, 0, 23, 24, cage:getDimensions())
 end
 
+CollectHud.warm = art                   -- (al cargar el nivel: src/world/level/LevelWarm.lua)
+
 -- (sin tablas ni textos nuevos por fotograma: los textos se rehacen solo cuando cambia la cuenta)
 local sKey, sText, cKey, cText
 

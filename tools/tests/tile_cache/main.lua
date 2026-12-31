@@ -11,6 +11,7 @@
 --   lava         la lava (animada: viva) cambia de cuadro con el reloj, con la caché también
 --   invisible    el bloque invisible (`live`): aparece cuando alguien lo toca
 --   saltito      una casilla dando su saltito (level.tileAnim): ese trozo, como siempre
+--   van_y_vienen bloques Beep y ON/OFF: su otro estado se graba por adelantado y al cambiar no se graba nada de golpe
 --   recursos     dentro del juego no se crea nada: moviendo la cámara por toda la sala, ningún newSpriteBatch más
 --   atlas_vacio  el atlas se VACÍA (Atlas.compact, al cambiar de nivel con él lleno): el primer fotograma sale igual (lo
 --                que ya no está dentro, desde su imagen), luego todo vuelve a entrar y la caché se graba de nuevo, igual;
@@ -169,6 +170,53 @@ function cases.saltito()
     level.tileAnim = { [10 * 65536 + 26] = { kind = 'head', t = 0.05, dur = 0.2 } }
     same('saltito', level, CAM, 0)
 end
+-- (bloques Beep y ON/OFF repartidos por la sala, también en el borde entre dos trozos)
+local function flipRoom()
+    local level = room()
+    for c = 22, 41 do
+        level:setTileRaw(c, 8, enc((c % 2 == 0) and 'beepblock_pink' or 'beepblock_cyan_x'))
+        if c % 3 == 0 then level:setTileRaw(c, 5, enc((c % 2 == 0) and 'switchblock_on' or 'switchblock_off_x')) end
+    end
+    return level
+end
+local function flipAll(level)
+    for r = 1, 14 do
+        for c = 1, 60 do
+            local sb = level:getDef(c, r).switchBlock
+            if sb then level:setTileRaw(c, r, enc(sb.other)) end
+        end
+    end
+end
+function cases.van_y_vienen()
+    local level = flipRoom()
+    local recs, orig = 0, Atlas.recordBegin
+    Atlas.recordBegin = function(...) recs = recs + 1; return orig(...) end
+    shot(level, CAM, 0, true)
+    flipAll(level)
+    same('van_y_vienen', level, CAM, 0, 'el primer cambio, sin tiempo de adelantar nada')
+    flipAll(level); shot(level, CAM, 0, true); flipAll(level)
+    for _ = 1, 9 do shot(level, CAM, 0, true) end             -- (a medio grabar el otro estado)
+    flipAll(level)
+    same('van_y_vienen', level, CAM, 0, 'con el otro estado a medio grabar')
+    for _ = 1, 300 do shot(level, CAM, 0, true) end
+    recs = 0
+    for k = 1, 4 do
+        flipAll(level)
+        local before = recs
+        shot(level, CAM, 0, true)
+        if recs - before > 90 then check('van_y_vienen', false, ('el cambio %d graba %d casillas de golpe'):format(k, recs - before)) end
+        same('van_y_vienen', level, CAM, 0, 'cambio ' .. k)
+    end
+    check('van_y_vienen', recs <= 90 * 4, ('cuatro cambios con los dos estados ya grabados: %d casillas'):format(recs))
+    -- (y uno a medias: rompen uno justo antes de cambiar)
+    level:setTileRaw(28, 8, 0); flipAll(level)
+    same('van_y_vienen', level, CAM, 0, 'con uno roto por medio')
+    for _ = 1, 300 do shot(level, CAM, 0, true) end
+    same('van_y_vienen', level, CAM, 0, 'y ya reposado')
+    flipAll(level)
+    same('van_y_vienen', level, CAM, 0, 'y otro cambio después')
+    Atlas.recordBegin = orig
+end
 function cases.recursos()
     local level = room()
     warm(level, CAM, 0)
@@ -227,7 +275,7 @@ function love.load()
     canvas = love.graphics.newCanvas(W, H)
     canvas:setFilter('nearest', 'nearest')
     if not Atlas.enabled() then print('el atlas está apagado (FM_ATLAS=0): sin caché que probar'); love.event.quit(1); return end
-    for _, n in ipairs({ 'igual', 'romper', 'borde', 'en_linea', 'sin_version', 'lava', 'invisible', 'saltito', 'recursos', 'atlas_vacio', 'ventana' }) do
+    for _, n in ipairs({ 'igual', 'romper', 'borde', 'en_linea', 'sin_version', 'lava', 'invisible', 'saltito', 'van_y_vienen', 'recursos', 'atlas_vacio', 'ventana' }) do
         local ok, err = pcall(cases[n])
         if not ok then check(n, false, 'ERROR: ' .. tostring(err)) end
     end

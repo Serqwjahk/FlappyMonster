@@ -43,15 +43,18 @@ function FlappyHud.drawBag(n)
 end
 
 local iconImg, iconQ
+local function icons()
+    if iconImg then return end
+    iconImg = love.graphics.newImage('assets/images/ui/powerups/icons-Sheet.png')
+    iconImg:setFilter('nearest', 'nearest')
+    iconQ = {}
+    for i = 1, iconImg:getWidth() / 12 do iconQ[i] = love.graphics.newQuad((i - 1) * 12, 0, 12, 12, iconImg:getDimensions()) end
+end
+FlappyHud.warmEffects = icons            -- (al cargar el nivel: src/world/level/LevelWarm.lua)
 -- (`place`: fuera de Flappy — Aventura, también online —, apuntado en HudRects y apartado de lo que haya)
 function FlappyHud.drawEffects(pa, x, y, place)
     local Powerups = require 'src/world/powerups/Powerups'
-    if not iconImg then
-        iconImg = love.graphics.newImage('assets/images/ui/powerups/icons-Sheet.png')
-        iconImg:setFilter('nearest', 'nearest')
-        iconQ = {}
-        for i = 1, iconImg:getWidth() / 12 do iconQ[i] = love.graphics.newQuad((i - 1) * 12, 0, 12, 12, iconImg:getDimensions()) end
-    end
+    icons()
     local list = {}
     if pa.shield then list[#list + 1] = { id = 'shield' } end
     for _, p in ipairs(Powerups.LIST) do

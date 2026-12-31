@@ -101,6 +101,15 @@ local function measure(g)
     return b
 end
 
+-- (al cargar el nivel — src/world/level/LevelWarm.lua —: medirlo la primera vez que se veía eran 50-80 M de instrucciones en un
+--  fotograma. Si aún no dibuja nada, no gasta intentos)
+function MirrorMarks.warm(g)
+    if not wants(g) or not load() then return end
+    local key = g.typeName or (g.def and g.def.name) or '?'
+    local n = tries[key]
+    if not measure(g) then tries[key] = n end
+end
+
 local function r01(h, k) return ((h / (k * 7919 + 1)) % 1000) / 1000 end   -- (azar de pantalla, estable por cuadro)
 
 function MirrorMarks.face(g, camX, camY)

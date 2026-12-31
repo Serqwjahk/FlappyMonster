@@ -11,6 +11,7 @@ local BackPlane    = require 'src/world/level/BackPlane'
 local TileCache    = require 'src/world/level/TileCache'
 
 return function(Level, P)
+local TileCodec = require 'src/world/tiles/TileCodec'
 local TileTypes, DIR_UP, DIR_DOWN, DIR_LEFT, DIR_RIGHT, decTile = P.TileTypes, P.DIR_UP, P.DIR_DOWN, P.DIR_LEFT, P.DIR_RIGHT, P.decTile
 local tileBaseId, liquidOfRaw, hasSpikes, defOfRaw = P.tileBaseId, P.liquidOfRaw, P.hasSpikes, P.defOfRaw
 
@@ -106,6 +107,13 @@ local function drawCell(self, ctx, col, row, raw, px, py)
         end
     end
 end
+-- (Bloques ON/OFF y Beep: la misma casilla en su otro estado; false = no va y viene)
+local function otherState(raw)
+    local sb = defOfRaw(raw).switchBlock
+    if not sb then return false end
+    local _, water, spikes = decTile(raw)
+    return TileCodec.encode(TileTypes.byName[sb.other].id, water, spikes)
+end
 local function subAt(self, col, row) return self.subCells ~= nil and self.subCells[row * 65536 + col] ~= nil end
 
 -- La FIRMA de lo que vale para todo el nivel y cambia el dibujo (si cambia, la caché graba todo de nuevo)
@@ -114,27 +122,14 @@ local function signature(self)
     local S = package.loaded['src/core/Settings']
     local cb = (S and S.cbSymbols) and true or false
     local s = SIG[self]
-    if not s or s.ht ~= self.hiddenTriggers or s.fl ~= self.fakeLook or s.sk ~= self.spikeSkin or s.cb ~= cb
+    if not s or s.ht ~= self.hiddenTriggers or s.fl ~= self.fakeLook or s.cb ~= cb
        or s.sc ~= self.subCells then
-        s = { ht = self.hiddenTriggers, fl = self.fakeLook, sk = self.spikeSkin, cb = cb, sc = self.subCells }
+        s = { ht = self.hiddenTriggers, fl = self.fakeLook, cb = cb, sc = self.subCells }
         SIG[self] = s
     end
     return s
 end
 setmetatable(SIG, { __mode = 'k' })
-
--- Los trozos con una casilla dando su saltito (este fotograma, como siempre)
-local ANIM_CHUNKS = {}
-local function animChunks(self)
-    local ta = self.tileAnim
-    if not ta or next(ta) == nil then return nil end
-    for k in pairs(ANIM_CHUNKS) do ANIM_CHUNKS[k] = nil end
-    for key in pairs(ta) do
-        local row, col = math.floor(key / 65536), key % 65536
-        ANIM_CHUNKS[math.floor((row - 1) / TileCache.CH) * 4096 + math.floor((col - 1) / TileCache.CW)] = true
-    end
-    return ANIM_CHUNKS
-end
 
 -- Los BLOQUES DE JEFE que se unen a los de al lado (level.joinOverlay; types/mechanisms/bosswall.lua) no se mueven: cambian
 -- los bordes de sus vecinos solo cuando se vuelven sólidos o dejan de serlo. Ese fotograma se graban otra vez los trozos que
@@ -174,12 +169,17 @@ function Level:render(camX, camY, noPlane)
     if TileCache.usable() then
         local tc = self._tileCache
         if not tc or tc.tiles ~= self.tiles then
-            tc = TileCache.new(self.tiles, self.tileW, self.tileH, drawCell, subAt)
+            tc = TileCache.new(self.tiles, self.tileW, self.tileH, drawCell, subAt,
+                               otherState)
             self._tileCache = tc
         end
+        -- (el aspecto de los pinchos cambia con la escena: solo los trozos que tienen)
+        if tc.skin ~= self.spikeSkin then
+            if tc.made then TileCache.invalidateWith(tc, hasSpikes) end
+            tc.skin = self.spikeSkin
+        end
         if self.joinOverlay then wallsChanged(tc, self.joinOverlay) end
-        TileCache.draw(tc, self, sc2, ec2, sr2, er2, camX, camY, ctx, REC_CTX, signature(self), animChunks(self),
-                       self.tileVersion)
+        TileCache.draw(tc, self, sc2, ec2, sr2, er2, camX, camY, ctx, REC_CTX, signature(self), self.tileAnim, self.tileVersion)
     else
         for row = sr2, er2 do
             local tilesRow = self.tiles[row]

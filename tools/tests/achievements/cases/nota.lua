@@ -36,6 +36,11 @@ return function(T)
     }
     T.fast = 8
     -- (el reloj, el de la prueba: con el de verdad, la máquina ocupada daba 11, 12 o 13 vencidos en Valle Soleado)
+    -- (y sin que nadie se vuelva a dormir — Sim, NAP_EVERY —: el cazador salta de una punta a otra del nivel, cosa que no hace
+    --  nadie jugando, y los que deja lejos se quedaban quietos: un vencido más en Valle Soleado)
+    local Sim = require 'src/world/systems/Sim'
+    local naps = Sim.NAP_EVERY
+    Sim.NAP_EVERY = math.huge
     local clock = love.timer.getTime
     love.timer.getTime = function() return T.clock end
     local bad, out = {}, {}
@@ -68,7 +73,7 @@ return function(T)
         end
         gStateMachine:change('title'); T.frames(4)
     end
-    love.timer.getTime = clock
+    love.timer.getTime, Sim.NAP_EVERY = clock, naps
     if os.getenv('RECORD') then print(table.concat(out, '\n')) end
     T.check('nota', #bad == 0, #bad == 0 and '10 niveles: los mismos vencidos, los mismos puntos, la misma nota' or table.concat(bad, ' · '))
 end

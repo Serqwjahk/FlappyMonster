@@ -251,7 +251,25 @@ local function pushOut(self, o, b, x0, y0)
     if bdy > 0 and (o.vy or 0) < 0 then o.vy = 0 end
     if bdx ~= 0 then o.vx = 0 end
 end
-function Level:pushOutOfCell(c, r, players)
+-- (cambian MUCHOS a la vez — un compás de Bloques Beep: 150 —: las entidades, repartidas por tramos de PUSH_W px de ancho, y cada
+--  bloque mira solo las de su tramo, en el orden de siempre. Recorrerlas todas por bloque eran 9 M de instrucciones. Si a
+--  alguna la empujan, se reparten otra vez)
+local PUSH_W = TILE_PX * 8
+local NOBODY = {}
+local function pushIndex(level)
+    local idx = {}
+    for _, e in ipairs(level.liveEntities or {}) do
+        local reach = (e.outerW or TILE_PX) / 2 + 2 * TILE_PX
+        for b = math.floor((e.x - reach) / PUSH_W), math.floor((e.x + reach) / PUSH_W) do
+            local l = idx[b]
+            if not l then l = {}; idx[b] = l end
+            l[#l + 1] = e
+        end
+    end
+    return idx
+end
+-- `index` (opcional): el de pushIndex → true si empujó a alguna entidad de lado (hay que repartirlas otra vez)
+function Level:pushOutOfCell(c, r, players, index)
     local T = TILE_PX
     local x0, y0 = (c - 1) * T, (r - 1) * T
     for _, pa in ipairs(players or self.players or {}) do
@@ -259,18 +277,23 @@ function Level:pushOutOfCell(c, r, players)
     end
     if players then return end                                     -- (el cliente: solo su jugador)
     local cx = x0 + T / 2
-    for _, e in ipairs(self.liveEntities or {}) do
+    local moved = false
+    for _, e in ipairs(index and (index[math.floor(cx / PUSH_W)] or NOBODY) or self.liveEntities or {}) do
         -- (lejos en x — con holgura: una caja propia puede pasar de su outerW —: ni se mira)
         if e.alive and math.abs(e.x - cx) <= (e.outerW or T) / 2 + 2 * T
            and not e.solidFull and not (e.isGhost and e:isGhost()) and e.state ~= 'reserve' then
+            local x = e.x
             pushOut(self, e, e:getOuterBounds(PUSH_B), x0, y0)
+            if e.x ~= x then moved = true end
         end
     end
+    return moved
 end
 
 -- Pone cada Bloque ON/OFF en su estado según su activador (y cada Bloque Beep según el reloj de compás). `silent` = al cargar
 -- (sin cola: todos parten igual). Cambia SIEMPRE: quien esté dentro de uno que se vuelve sólido sale empujado.
 function Level:updateSwitchBlocks(silent)
+    local index
     for _, b in ipairs(self.switchBlocks or {}) do
         local def = self:getDef(b.c, b.r)
         local sb = def.switchBlock
@@ -292,7 +315,10 @@ function Level:updateSwitchBlocks(silent)
                 if not silent then
                     self.brokenQueue = self.brokenQueue or {}
                     table.insert(self.brokenQueue, { b.c, b.r, new, 'set' })
-                    if want then self:pushOutOfCell(b.c, b.r) end      -- (se volvió sólido: fuera quien esté dentro)
+                    if want then                                       -- (se volvió sólido: fuera quien esté dentro)
+                        index = index or pushIndex(self)
+                        if self:pushOutOfCell(b.c, b.r, nil, index) then index = nil end
+                    end
                 end
             end
         end

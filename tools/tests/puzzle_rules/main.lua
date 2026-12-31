@@ -671,7 +671,7 @@ case('llevada', function()
         end
         Rooms.reset(level, level.rooms[1], es, level.players)
         local b = find(es, 'smallbox')
-        check('llevada', count1(es) == 1 and b.x == cx(5) and pa.carrying == nil and b.carriedBy == nil and b ~= box,
+        check('llevada', count1(es) == 1 and b.x == cx(5) and pa.carrying == nil and not b.carriedBy and b ~= box,
               ('%s: queda una, en su sitio (x %.0f), y las manos vacías'):format(how, b.x))
     end
 end)
@@ -696,7 +696,7 @@ case('no_sale', function()
             kept = box.state == 'rest'
             box.x = edge + 4; Rooms.step(level, level.players, es)
         end
-        local broke = box.state == 'broken' and pa.carrying == nil and box.carriedBy == nil
+        local broke = box.state == 'broken' and pa.carrying == nil and not box.carriedBy
         pa.x = cx(3)
         step(level, es, (box.props.respawn or 5) + 2)
         check('no_sale', kept and broke and box.state == 'rest' and box.alive and math.abs(box.x - x0) < 1 and math.abs(box.y - y0) < 8,

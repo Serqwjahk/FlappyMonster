@@ -631,16 +631,18 @@ local capOf = {
         return not o.solidFull and not (d and (d.pickup or d.checkpoint))
     end,
 }
-local capLists = setmetatable({}, { __mode = 'k' })     -- tabla de vivas → { n, first, last, ok = {[cap]}, [cap] = lista }
+-- (en el propio nivel, `level.capLists`, y se va con él: en una tabla de claves débiles de este módulo no se iba nunca — la lista
+--  de vivas es la clave y los valores llevan a ella; +29 KB por nivel cargado, 2026-12-31 —)
+-- level.capLists = { n, first, last, ok = {[cap]}, [cap] = lista }
 local NONE = {}
 function Entity.liveWith(level, cap)
     local live = level.liveEntities
     if not live then return NONE end
-    local c = capLists[live]
+    local c = level.capLists
     local n = #live
-    if not c then c = { ok = {}, ix = {}, ixOk = {} }; capLists[live] = c end
-    if c.n ~= n or c.first ~= live[1] or c.last ~= live[n] then
-        c.n, c.first, c.last = n, live[1], live[n]
+    if not c then c = { ok = {}, ix = {}, ixOk = {} }; level.capLists = c end
+    if c.live ~= live or c.n ~= n or c.first ~= live[1] or c.last ~= live[n] then
+        c.live, c.n, c.first, c.last = live, n, live[1], live[n]
         for k in pairs(c.ok) do c.ok[k] = false end
         for k in pairs(c.ixOk) do c.ixOk[k] = false end
     end
@@ -666,7 +668,7 @@ local floor = math.floor
 function Entity.capCols(level, cap)
     local list = Entity.liveWith(level, cap)
     if #list < CAP_MIN then return nil, list end
-    local c = capLists[level.liveEntities]
+    local c = level.capLists
     local ix = c.ix[cap]
     if ix and c.ixOk[cap] == 'mira' then
         local at, same = ix.at, ix.n == #list
@@ -703,12 +705,12 @@ Entity.CAP_COL = CAP_COL
 -- (al empezar un paso de entidades: las listas se rehacen al pedirlas)
 -- (si las vivas son LAS MISMAS que en el paso anterior, una a una, sus listas también: lo que puede cada una es de su tipo; solo
 --  se mira si alguna se apartó de su franja)
-function Entity.newStep(live)
-    local c = live and capLists[live]
-    if not c then return end
+function Entity.newStep(level)
+    local c, live = level.capLists, level.liveEntities
+    if not c or not live then return end
     local snap, n = c.snap, #live
     if not snap then snap = {}; c.snap = snap end
-    local same = c.snapN == n and c.n == n
+    local same = c.live == live and c.snapN == n and c.n == n
     if same then
         for i = 1, n do if snap[i] ~= live[i] then same = false; break end end
     end

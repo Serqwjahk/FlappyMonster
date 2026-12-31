@@ -294,7 +294,7 @@ end
 -- (las listas guardadas del nivel hablaban de los de antes)
 local function relist(level, entities)
     level._having = nil
-    require('src/world/entities/base/Entity').newStep(entities)
+    require('src/world/entities/base/Entity').newStep(level)
 end
 
 -- Deja la sala como al empezar el nivel. `opts.prepare(e, placeIdx)`: las marcas de quien lleva la partida
