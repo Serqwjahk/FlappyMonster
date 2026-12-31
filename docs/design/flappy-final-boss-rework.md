@@ -61,6 +61,12 @@ Every weapon is a separate piece that moves on its own:
 Each weapon is drawn **whole, hot, cracked and blown off** (a burnt stump that smokes and sparks). The hull has 4 states of damage: whole, dented, open, skeleton.
 **The user sees and approves a preview of this art before any of it goes into the game.**
 
+**Preview made on 2026-12-30, waiting for the user's verdict** (`tools/art/bosses/make_armatoste_new.py` → `FlappyMonster_pruebas/armatoste/nuevo/`: `vista_previa.png`, `en_pelea.png`, `movimiento.gif`). Decided while drawing it:
+
+- The nozzle comes out of the open jaw like a **tongue**; the searchlight hangs from under the plate that falls at 75 %.
+- In the second half a **grille** covers the engine until the last stand, and the searchlight is cold white: only what can be hit glows orange-red (besides the exhaust fire).
+- The body stays about as big as today; with the tongue, the arm and the exhaust fire out, it takes up to about 520 × 410 px.
+
 ### First half (life 100–50 %): the bombs, as today but on the move
 
 - **The way to hurt it does not change:** give it back its bomb, it stalls, burst.
