@@ -16,6 +16,7 @@ Run everything from the repo root. Documentation: `docs/README.md`. Python tools
 | `legal/` | `make_licenses.py` → `assets/legal/THIRD_PARTY_LICENSES.txt` (the full third-party license texts; `OFL-1.1.txt` = the font's) | `docs/story/credits.md` |
 | `bosstest/` | `analyze.py`: the report of a boss balance session (`love . --bosstest`) | `docs/testing/boss-balance-test.md` |
 | `story/` | `test_saves.py`: story save slots already advanced to a level (to test something late in the story) | `docs/story/cinematics.md` |
+| `lichii/` | `lichii_nro.sh`: opens a built Switch 1 `.nro` in the Lichii emulator, hidden and isolated: screenshots, keys, log | `docs/architecture/platforms.md` § Checking a Switch build without the console |
 | `deploy_server.sh` | update the game server after a push (`--status` = look only) | `docs/architecture/updates-and-release.md` |
 
 ## Two machines: Linux and Mac

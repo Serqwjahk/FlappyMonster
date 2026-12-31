@@ -117,3 +117,17 @@ in the same frame, so a normal press is never doubled. Harness `touch_layout` (`
   count (`Input.isPad` = connected and `isGamepad()`; the pad used is `Input.firstPad()`), and `conf.lua` sets
   `t.accelerometerjoystick = false` (reaches devices with a new install). Key hints are not drawn at all while using
   touch (`MenuList.footer`; results say "Toca para continuar"). Harness `free_play` (`acelerometro`).
+
+## Checking a Switch build without the console
+
+`tools/lichii/lichii_nro.sh [-s seconds] [-f "15 30"] [-k "27:c 31:Down"] <game.nro> [game arguments]` opens a **Switch 1** `.nro` in the Lichii
+emulator for when the real console is busy: hidden screen, no network, no sound, its own SD card and settings, 4 GB memory cap. It needs
+the Lichii AppImage, `bwrap`, `spectacle`, python-xlib and devkitPro's gdb. `--bosstest <level> <difficulty>` starts inside a boss level.
+
+- **Why a LÖVE game needs it** (2026-12-31, Lichii 2026.12.6): the emulator gives homebrew no real `argv[0]`. Without one, love-nx's
+  `get_app_arguments` never ends and fills the memory; with the emulator's fixed word `homebrew`, LÖVE cannot start its filesystem. RomFS
+  and the SD card were not the problem. The script writes the path the console gives (`sdmc:/switch/...`) into the game's memory before its
+  first instruction, through the emulator's debugger. `-n` skips that, to see whether a newer Lichii no longer needs it.
+- **Not checked yet**: sending keys (`-k`).
+- **Trust it for**: does it boot, does it draw, Lua errors, saving. **Not for**: performance, sound, feel, memory limits, the online mode
+  (no network here), Switch 2 builds.
