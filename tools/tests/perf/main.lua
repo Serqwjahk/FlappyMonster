@@ -35,6 +35,8 @@
 --   SEED=n                                          el azar y el reloj del juego, siempre los mismos (para comparar)
 --   DUMP=n                                          (con SEED) cada n fotogramas, la huella de la imagen: dos versiones del juego
 --                                                   que jueguen y dibujen LO MISMO dan las mismas huellas (<save>/dump_*.png)
+--   GPUT=1                                          ms de dibujar CONTANDO la gráfica (espera a que acabe cada fotograma):
+--                                                   para comparar niveles entre sí; el número es de este PC
 --   JIT=0 / JIT=1                                   fuerza el compilador de LuaJIT (en la Switch no existe y en ARM LÖVE lo apaga)
 -- Límites (FALLA si se pasan, con margen para máquinas lentas): basura por fotograma, recursos creados en régimen y
 -- crecimiento de memoria entre recargas. Los ms solo se informan (dependen de la máquina).
@@ -123,6 +125,13 @@ end
 local function avg(t) local s = 0; for _, v in ipairs(t) do s = s + v end; return #t > 0 and s / #t or 0 end
 local function mem() collectgarbage('collect'); collectgarbage('collect'); return collectgarbage('count') end
 
+-- GPUT: espera a que la gráfica acabe todo lo pedido (dibuja y lee un lienzo de 1 px)
+local GPUT, gpuCv = os.getenv('GPUT'), nil
+local function gpuWait()
+    gpuCv = gpuCv or love.graphics.newCanvas(1, 1)
+    love.graphics.push('all'); love.graphics.reset(); love.graphics.setCanvas(gpuCv); love.graphics.clear(1, 1, 1, 1); love.graphics.pop()
+    gpuCv:newImageData():release()
+end
 -- Mide la escena que ya está en pantalla
 local function measure(name, lazyOk)
     wait(WARM)
@@ -135,7 +144,7 @@ local function measure(name, lazyOk)
         print(('AWAKE: %d entidades despertadas de %d'):format(n, st and st.enemies and #st.enemies or 0))
         wait(30)
     end
-    stats = { upd = {}, draw = {}, calls = {}, switches = {} }
+    stats = { upd = {}, draw = {}, calls = {}, switches = {}, gpu = {} }
     created = {}
     if GP then GP.reset() end
     if BP then BP.reset(); BP.on(true) end
@@ -194,6 +203,7 @@ local function measure(name, lazyOk)
         print(('── %s: INSTRUCCIONES por fotograma: update %.0f k   dibujo %.0f k   total %.0f k'):format(name,
             st.iu / #st.upd / 1000, (st.id or 0) / math.max(1, #st.draw) / 1000, st.iu / #st.upd / 1000 + (st.id or 0) / math.max(1, #st.draw) / 1000))
     end
+    if GPUT then print(('── %s: DIBUJO + GRÁFICA: mediana %.2f ms, p95 %.2f; llamadas %.0f, pasadas %.0f'):format(name, pct(st.gpu, 0.5), pct(st.gpu, 0.95), avg(st.calls), avg(st.switches))) end
     local tex = love.graphics.getStats()
     print(('── %s'):format(name))
     print(('   update  %.2f ms (p95 %.2f, máx %.2f)   dibujo %.2f ms (p95 %.2f, máx %.2f)'):format(
@@ -649,8 +659,11 @@ function love.draw()
     if DUMP and simFrames > 0 and simFrames % DUMP == 0 then return dumpFrame() end
     local t0, i0 = now(), IC and IC.read()
     if DUMP then return quietDraw() end
+    if GPUT and stats then gpuWait() end
+    local g0 = now()
     gameDraw()
     if IC and stats then stats.id = (stats.id or 0) + IC.read() - i0 end
+    if GPUT and stats then gpuWait(); stats.gpu[#stats.gpu + 1] = (now() - g0) * 1000 end
     if stats then
         stats.draw[#stats.draw + 1] = (now() - t0) * 1000
         local s = love.graphics.getStats()

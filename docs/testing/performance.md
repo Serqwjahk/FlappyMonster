@@ -28,7 +28,7 @@ full collect; a `jit.profile` profile. `fugas`: the same level entered `RELOADS`
 `CALLERS=module:function` (who calls it, how often), `BATCH=1` (draw calls per frame by the line that breaks the
 batch; its own wrapper makes garbage, so ignore the garbage numbers with it), `EDGE=simple` (the outline mode of Switch /
 Android: measure in it for those devices), `LEAKS=1` (census of the tables that grow, also inside closures'
-upvalues), `INSTR=1` / `2` (instructions per frame / by function), `SEED=n` (fixed random and clocks), `DUMP=n` (image fingerprint every n frames: compare two versions), `SHOTS=1` (a screenshot per scene, to compare before / after a change). Fails on > `LIMIT_KB` (64) KB of
+upvalues), `INSTR=1` / `2` (instructions per frame / by function), `GPUT=1` (ms of drawing INCLUDING the GPU: waits for it every frame; only to compare levels on the same machine), `SEED=n` (fixed random and clocks), `DUMP=n` (image fingerprint every n frames: compare two versions), `SHOTS=1` (a screenshot per scene, to compare before / after a change). Fails on > `LIMIT_KB` (64) KB of
 garbage per frame, a call site creating resources 3 or more times in a fixed scene (once or twice = a lazy load), or > `LIMIT_LEAK` (16) KB per reload.
 
 **Reading the numbers:** the test machine renders in SOFTWARE (llvmpipe). Drawing ms are mostly rasterisation, and
