@@ -52,13 +52,14 @@ src/world/tiles/* : *
 
 # ── entidades (más lo que sale solo) ──
 src/world/entities/types/bosses/* : boss_window boss_test voices
-src/world/entities/types/* : mechanics voices
+src/world/entities/types/* : mechanics voices perf:lejos
 src/world/entities/behaviors/* : enemy_data tool_editors mechanics
 src/world/decorations/* : tile_cache edge_look
 src/world/modes/* : online_* mechanics
 src/world/powerups/* : powerup_wheel flappy_flight online_flappy mechanics
 
 # ── cada sistema ──
+src/core/FramePacer.lua : frame_pacer
 src/core/Difficulty.lua : difficulty_rules mechanics boss_test
 src/core/Lang.lua : lang_names @pantallas
 src/core/Settings.lua : @pantallas tool_editors @historia

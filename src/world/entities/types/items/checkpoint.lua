@@ -54,7 +54,7 @@ function Checkpoint:render(camX, camY)
 end
 
 return {
-    name = 'checkpoint', label = 'Checkpoint', category = 'Objetos',
+    name = 'checkpoint', near = true, label = 'Checkpoint', category = 'Objetos',
     description = 'Al tocarlo pasa a ser el punto de reaparición del jugador.',
     class = Checkpoint,
     checkpoint = true,

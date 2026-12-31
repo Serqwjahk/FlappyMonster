@@ -11,17 +11,19 @@
 # ANTES de parar nada mira que el servidor tenga su LLAVE y que sea una de las que acepta el juego que se va a poner
 # (docs/architecture/secure-connection.md): si no, el nuevo no arrancaría; se queda todo como estaba.
 #
-# NO lleva ninguna clave dentro: usa tu ssh tal cual (el host de ~/.ssh/config; la passphrase: tools/lib/ssh_pass.sh).
+# NO lleva ninguna clave dentro: usa tu ssh tal cual (el host de ~/.ssh/config; de dónde sale la passphrase, la ventana que la
+# pide sin terminal y la conexión compartida: tools/lib/ssh_pass.sh).
 #
 # Ajustes (variables de entorno):
-#   FM_SSH_HOST    host de ssh                     (dj-vera-server)
+#   FM_SSH_HOST    host de ssh                     (el primero de estos que esté en tu ~/.ssh/config: dj-vera-server,
+#                                                   djvemo-server; cada PC lo tiene con un nombre)
+#   FM_SSH_CONTROL conexión compartida ya abierta  (~/.ssh/cm-djvemo)
 #   FM_SERVER_DIR  carpeta del repo en el servidor (~/FlappyMonsterOnLain)
 #   FM_SERVICE     el servicio de systemd          (flappy-server)
 #   FM_BRANCH      rama                            (master)
 #   FM_ALLOW_LUA=1 deja arrancar un servidor sin libsodium (el cifrado en Lua: lento, y su llave menos protegida)
 set -euo pipefail
 
-HOST="${FM_SSH_HOST:-dj-vera-server}"
 DIR="${FM_SERVER_DIR:-FlappyMonsterOnLain}"
 SERVICE="${FM_SERVICE:-flappy-server}"
 LOG=flappy.log
@@ -34,7 +36,7 @@ MODE="${1:-deploy}"
 # (lo que se ejecuta ALLÍ; las variables de arriba viajan como argumentos, sin comillas raras)
 remote() {
     # (ssh junta los argumentos en UNA línea: van entrecomillados con %q, o "love server --headless" llegaba partido)
-    ssh -o ConnectTimeout=15 "$HOST" "bash -s -- $(printf '%q ' "$MODE" "$DIR" "$SERVICE" "$LOG" "$BRANCH" "$PORT" "${FM_ALLOW_LUA:-0}")" <<'REMOTE'
+    ssh "${SSH_OPTS[@]}" "$HOST" "bash -s -- $(printf '%q ' "$MODE" "$DIR" "$SERVICE" "$LOG" "$BRANCH" "$PORT" "${FM_ALLOW_LUA:-0}")" <<'REMOTE'
 set -euo pipefail
 MODE="$1"; DIR="$2"; SERVICE="$3"; LOG="$4"; BRANCH="$5"; PORT="$6"; ALLOW_LUA="$7"
 cd "$HOME/$DIR" 2>/dev/null || cd "$DIR"

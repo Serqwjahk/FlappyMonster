@@ -9,12 +9,12 @@
 #
 #   tools/server_key.sh        (pregunta antes de tocar el servidor)
 #
-# Ajustes: FM_SSH_HOST (dj-vera-server) · FM_SSH_PASSFILE · FM_KEY_PASSFILE, un archivo con la contraseña de la copia en vez
+# Ajustes: los de tools/lib/ssh_pass.sh (FM_SSH_HOST, FM_SSH_PASSFILE, FM_SSH_CONTROL) · FM_KEY_PASSFILE, un archivo con la contraseña de la copia en vez
 # del teclado · FM_KEYS_FILE, otro ServerKeys.lua (las pruebas: secure_net CASE=guiones)
 set -euo pipefail
 cd "$(dirname "$0")/.."
+. tools/lib/ssh_pass.sh
 
-HOST="${FM_SSH_HOST:-dj-vera-server}"
 KEYS="${FM_KEYS_FILE:-src/network/secure/ServerKeys.lua}"
 MINE="$HOME/.config/flappy-server"
 SPARE="$MINE/spare.key"
@@ -24,7 +24,6 @@ echo "Esto hace la llave del servidor en $HOST (si no la tiene) y la de repuesto
 printf '¿Sigo? [s/N] '
 read -r answer
 case "$answer" in s|S|si|SI|sí|y|Y) ;; *) echo "Nada hecho."; exit 0 ;; esac
-. tools/lib/ssh_pass.sh
 
 public_of() { sed -n 's/^publica \([0-9a-f]\{64\}\)$/\1/p'; }
 
@@ -34,7 +33,7 @@ spare=$(love server --pubkey "$SPARE" | public_of)
 [ -n "$spare" ] || { echo "!! no se pudo leer la de repuesto ($SPARE)"; exit 1; }
 
 # 2. la del servidor, allí (con el código de aquí, en una carpeta que se borra: el del servidor puede ser aún el viejo)
-main=$(COPYFILE_DISABLE=1 tar cf - server/main.lua server/conf.lua server/srv src/network/secure | ssh -o ConnectTimeout=15 "$HOST" '
+main=$(COPYFILE_DISABLE=1 tar cf - server/main.lua server/conf.lua server/srv src/network/secure | ssh "${SSH_OPTS[@]}" "$HOST" '
     set -e
     umask 077
     T=$(mktemp -d "$HOME/fm_key.XXXXXX"); trap "rm -rf \"$T\"" EXIT
@@ -51,7 +50,7 @@ if [ ! -f "$COPY" ]; then
     pass=(); [ -n "${FM_KEY_PASSFILE:-}" ] && pass=(-pass "file:$FM_KEY_PASSFILE")
     umask 077
     # (primero se trae y luego se cifra: las dos cosas pueden preguntar algo por el teclado. Solo en la memoria de este guion)
-    key=$(ssh -n -o ConnectTimeout=15 "$HOST" 'cat "$HOME/.config/flappy-server/noise.key"')
+    key=$(ssh -n "${SSH_OPTS[@]}" "$HOST" 'cat "$HOME/.config/flappy-server/noise.key"')
     [ -n "$key" ] || { echo "!! no se pudo traer la llave para copiarla: vuelve a lanzarlo"; exit 1; }
     if ! printf '%s\n' "$key" | openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt ${pass[@]+"${pass[@]}"} -out "$COPY.tmp"; then
         rm -f "$COPY.tmp"; echo "!! no se pudo guardar la copia: vuelve a lanzarlo"; exit 1

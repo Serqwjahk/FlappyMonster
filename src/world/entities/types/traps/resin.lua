@@ -133,7 +133,7 @@ function Resin.drawStrands(sx, sy, flip)
 end
 
 return {
-    name = 'resin', label = 'Resina', category = 'Flappy', flappyOnly = true,
+    name = 'resin', near = true, label = 'Resina', category = 'Flappy', flappyOnly = true,
     description = 'Solo niveles Flappy: una mancha en un tronco que te pega. Se sale machacando; si te alcanza el borde de la pantalla, -1.',
     class = Resin,
     defaults = { movement = 'static' }, hide = 'all', inBlockOk = true,

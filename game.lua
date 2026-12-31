@@ -74,6 +74,8 @@ local TouchControls               = require 'src/ui/TouchControls'
 
 DEBUG_HITBOX = DEBUG_HITBOX or false   -- F1 para activar/desactivar hitboxes (FM_HITBOX=1: ya encendidas — settings.lua —, para las pruebas)
 
+require('src/core/FramePacer').install()      -- (consolas: 60 por segundo fijos; en PC y Android no hace nada)
+
 function love.load()
     -- AZAR de verdad: LÖVE solo siembra love.math; el math.random de Lua empezaba SIEMPRE igual — en un jugador los
     -- jefes repetían las mismas decisiones en cada partida (el usuario, 0.5.66). El servidor ya lo sembraba
@@ -170,7 +172,7 @@ function love.update(dt)
     if not blocked and not Transition.blocking() then gStateMachine:update(dt) end
     local top = gStateMachine:_top()
     AchievementBanner.update(real, top and top.holdBanner)
-    PerfOverlay.endUpdate(dt)
+    PerfOverlay.endUpdate()
 end
 
 function love.draw()

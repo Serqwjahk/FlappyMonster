@@ -1,6 +1,6 @@
 # The encrypted connection
 
-Since 0.6.88 the matches and the updates travel encrypted, and the game knows that it is talking to OUR server. Design and
+Since 0.6.89 the matches and the updates travel encrypted, and the game knows that it is talking to OUR server. Design and
 order of work: [online-encryption-plan](../design/online-encryption-plan.md). What it protects from: somebody on the same Wi-Fi
 (or in between) reading, changing or repeating what is sent, or pretending to be the server — for instance to install altered
 code through an update. What it does not hide: that somebody is playing, when, and how much is sent.
@@ -61,7 +61,7 @@ With a `link` that is not open, `Client:send` sends nothing: it never falls back
 
 ## The two releases
 
-`SecureLink.STRICT` decides. **A** (`false`, 0.6.88): a server that does not answer the greeting in 5 s → the client goes on in the open and
+`SecureLink.STRICT` decides. **A** (`false`, 0.6.89): a server that does not answer the greeting in 5 s → the client goes on in the open and
 says why; the server still attends old games. **B** (`true`): encrypted or nothing; in the open the server only answers
 `upd_manifest`, `upd_get` and `hello` (to say `srv.version`), which is how old games get to B. In both, a server with another
 key or a tampered packet never falls back. During A, somebody in the middle can still force the open connection by blocking the

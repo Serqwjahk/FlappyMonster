@@ -250,6 +250,10 @@ function EntityTypes.register(def)
     if own == nil then own = EntityTypes.EDGE_DEFAULT[t.category] == true; autoEdge[cls0] = true end
     rawset(cls0, 'edge', own)
     if rawget(cls0, 'edgeThin') == nil then rawset(cls0, 'edgeThin', true) end      -- (modo simple: 1 px, no el del jugador)
+    -- LEJOS DE LA PANTALLA no se dibuja (SceneLayers): enemigos y objetos, que se dibujan alrededor de su sitio, y las trampas y
+    -- mecanismos que lo dicen (`near = true`: todo lo suyo a menos de SceneLayers.FAR de su x, y). Los demás no (cables,
+    -- inundaciones, rayos… llegan lejos). `drawsFar = true`: siempre se dibuja. Lo vigila `run.sh perf SCENES=lejos`
+    rawset(cls0, 'cullDraw', (t.near or t.category == 'Enemigos' or t.category == 'Objetos') and not t.boss and not t.drawsFar)
     -- Sonidos suyos que además son RUIDO (lo oyen los Crabbies lúgubres): `noises = { sonido = casillas }`
     if t.noises then require('src/world/systems/Noise').register(t.noises) end
 

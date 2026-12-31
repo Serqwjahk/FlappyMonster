@@ -314,7 +314,7 @@ function Conv:render(camX, camY)
         for i, t in ipairs(sh.tiles) do
             local row = (i == 1) and 0 or ((i == n) and 2 or 1)
             local x, y = math.floor((t[1] - 1) * T - camX), math.floor((t[2] - 1) * T - camY)
-            love.graphics.draw(q.img, q[row * 4 + f + 1], x, y, 0, S, S)
+            if x > -T and x < WINDOW_W and y > -T and y < WINDOW_H then love.graphics.draw(q.img, q[row * 4 + f + 1], x, y, 0, S, S) end
         end
         return
     end
@@ -324,7 +324,7 @@ function Conv:render(camX, camY)
     local ux = sh.ux
     for _, t in ipairs(sh.tiles) do
         local x, y = math.floor((t[1] - 1) * T - camX), math.floor((t[2] - 1) * T - camY)
-        d:draw(f + 1, x + T / 2, y + T, 0, S * ux, S)
+        if x > -T * 2 and x < WINDOW_W + T and y > -T * 2 and y < WINDOW_H + T then d:draw(f + 1, x + T / 2, y + T, 0, S * ux, S) end
     end
     local half = Conv.THICK / 2
     g:draw(f + 1, math.floor(sh.xLow - camX), math.floor(sh.yLow + half - camY), 0, S, S)

@@ -113,7 +113,7 @@ end
 
 -- ¿Se la come una Planta carnívora? Solo LANZADA por un jugador (systems/Carry) y aún en el aire
 function Core.canBeEaten(self)
-    return self.alive and self.thrown == true and self.thrownBy ~= nil and not self.onGround
+    return self.alive and self.thrown == true and self.thrownBy and not self.onGround
        and self.state ~= 'exploding' and self.state ~= 'eaten' and self.state ~= 'dead'
 end
 -- Tragada (la planta llama a esto: Plant:snapOn): se queda dentro, encendida, y la planta la guarda (true)

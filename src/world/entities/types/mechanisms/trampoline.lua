@@ -182,7 +182,7 @@ for _, d in ipairs({ { 'up', 'trampoline', 'Arriba' }, { 'down', 'trampoline_dow
     -- En el editor son una sola ficha "Trampolín" con selector de dirección.
     local cls = Entity.extend(Tramp)
     defs[#defs+1] = {
-        name = d[2], label = 'Trampolín (' .. d[3]:lower() .. ')', category = 'Mecanismos', class = cls, dir = d[1],
+        name = d[2], label = 'Trampolín (' .. d[3]:lower() .. ')', near = true, category = 'Mecanismos', class = cls, dir = d[1],
         description = 'Bloque sólido con una cara que lanza a jugadores y enemigos por los aires.',
         variant = { group = 'trampoline', label = d[3], groupLabel = 'Trampolín', prop = 'Dirección' },
         hide = 'all', defaults = { movement = 'static' }, props = PROPS,

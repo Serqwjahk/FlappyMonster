@@ -9,6 +9,7 @@
 --   LavaFx.cover(level, camX, camY)    (tras los personajes) la lava por ENCIMA de quien está dentro: se le ve hundido;
 --                                      y las gotas al entrar y al salir. Quiénes: LavaView.track
 local SpriteStrip = require 'src/fx/SpriteStrip'
+local ViewCells   = require 'src/world/level/ViewCells'
 
 local LavaFx = {}
 local sheet, glow
@@ -39,9 +40,12 @@ function LavaFx.render(level, camX, camY)
     local r0, r1 = math.max(1, math.floor(camY / T) + 1), math.min(level.tileH, math.floor((camY + WINDOW_H) / T) + 1)
     local now = love.timer.getTime()
     local mode, am = love.graphics.getBlendMode()
-    for r = r0, r1 do
-        for c = c0, c1 do
-            if surface(level, c, r) then
+    local cells, n = ViewCells.get(level, 'lava', c0, c1, r0, r1, surface)
+    if n == 0 and #list == 0 then return love.graphics.setColor(1, 1, 1, 1) end
+    do
+        for i = 1, n, 2 do
+            local c, r = cells[i], cells[i + 1]
+            do
                 -- Brillo sobre la superficie (aditivo, respira despacio)
                 if glow then
                     love.graphics.setBlendMode('add')

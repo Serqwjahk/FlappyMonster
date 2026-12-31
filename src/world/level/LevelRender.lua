@@ -288,6 +288,9 @@ local function tintBand(tint, x0, x1, ya, yb, camY)
     if h > 0 then love.graphics.setColor(tint); love.graphics.rectangle('fill', x0, y0, x1 - x0, h) end
 end
 
+local ViewCells = require 'src/world/level/ViewCells'
+local function isLiquidCell(level, c, r) return liquidOfRaw(level.tiles[r][c] or 0) ~= nil end
+
 -- Efecto de los líquidos: distorsión (shader) y tinte según su material.
 function Level:renderWaterEffect(camX, camY, sceneCanvas)
     local t = love.timer.getTime()
@@ -303,6 +306,9 @@ function Level:renderWaterEffect(camX, camY, sceneCanvas)
     -- Distorsión: la escena se vuelve a dibujar con shader, SOLO en las celdas líquidas (tile completo, también el
     -- hueco bajo una plataforma). Todas las celdas van en UNA malla (un rectángulo por celda, con las coordenadas de
     -- la escena como textura) y se dibujan de una vez: antes era un dibujo de pantalla entera por celda, recortado.
+    -- (sin una casilla líquida a la vista ni inundaciones, no hay nada que hacer: src/world/level/ViewCells.lua)
+    local _, wet = ViewCells.get(self, 'liquid', sc2, ec2, sr2, er2, isLiquidCell)
+    if wet == 0 and not (self.floods and self.floods[1]) then return end
     local cw, ch = sceneCanvas:getDimensions()
     beginDistort(((ec2 - sc2 + 1) * (er2 - sr2 + 1)) * 2 + 64, cw, ch)
     -- (las celdas seguidas de una fila, un solo rectángulo: cada vértice es una llamada a setVertex)
@@ -422,11 +428,16 @@ end
 -- (`viewer` = el jugador de este aparato, o nil: hay adornos que se abren cuando entra — DecoFx.opened —)
 function Level:updateFoliage(dt, viewer)
     if self.decoSupport ~= false and not self._decoSupports then self._decoSupports = true; findSupports(self) end
+    -- (el bloque que sostiene a cada una solo se mira si cambió alguna casilla — tileVersion — o cada 30 fotogramas)
+    local age = (self._decoAge or 30) + 1
+    local look = self.decoSupport ~= false and (age > 30 or self._decoVer ~= self.tileVersion)
+    if look then age, self._decoVer = 0, self.tileVersion end
+    self._decoAge = age
     for _, d in ipairs(self.decorations) do
         d.animT = d.animT + dt
         if d.def.update then d.def.update(d, dt, viewer) end
-        local sp = d.support
-        if sp and self.decoSupport ~= false then
+        local sp = look and d.support
+        if sp then
             local gone = not present(self, sp[1], sp[2])
             if gone and not d.fallen then
                 require('src/fx/Particles').emit('smoke', d.x, d.y - TILE_PX / 4)
@@ -438,9 +449,40 @@ end
 
 -- Dibuja las decoraciones de una capa: 'front' (por encima de jugador y
 -- enemigos) o 'back' (detrás de ellos, justo después del nivel).
+-- Un nivel tiene de cientos a miles y se ven unas decenas: las de cerca (con DECO_SLACK px de más) se guardan en una lista,
+-- en su orden, que se rehace cuando la cámara se ha movido eso, cambia la lista o el tamaño, o cada 30 fotogramas.
+local DECO_SLACK = 192
+local function nearDecorations(self, camX, camY, layer)
+    local all, decos = self._decoNear, self.decorations
+    if not all then all = {}; self._decoNear = all end
+    local v = all[layer]
+    if not v then v = { n = 0, age = 30 }; all[layer] = v end
+    v.age = v.age + 1
+    if v.age <= 30 and v.of == decos and v.total == #decos and v.w == WINDOW_W and v.h == WINDOW_H
+       and math.abs(camX - v.x) < DECO_SLACK and math.abs(camY - v.y) < DECO_SLACK then return v, v.n end
+    v.age, v.of, v.total, v.w, v.h, v.x, v.y = 0, decos, #decos, WINDOW_W, WINDOW_H, camX, camY
+    local n = 0
+    for i = 1, #decos do
+        local d = decos[i]
+        if d.layer == layer then
+            local def = d.def
+            local m = TILE_PX * def.cullMargin + DECO_SLACK + 1
+            local dx, dy = d.x - camX, d.y - camY
+            if dx > -m and dx < WINDOW_W + m and dy > -m and dy < WINDOW_H + m and not (d.plane == 'bg' or def.plane == 'bg') then
+                n = n + 1; v[n] = d
+            end
+        end
+    end
+    for i = n + 1, v.n do v[i] = nil end
+    v.n = n
+    return v, n
+end
+
 function Level:renderDecorations(camX, camY, layer)
-    for _, d in ipairs(self.decorations) do
-        if d.layer == layer and not d.fallen and not (d.plane == 'bg' or d.def.plane == 'bg') then
+    local near, n = nearDecorations(self, camX, camY, layer)
+    for i = 1, n do
+        local d = near[i]
+        if not d.fallen then
             local sx = math.floor(d.x - camX)
             local sy = math.floor(d.y - camY)
             local m  = TILE_PX * d.def.cullMargin

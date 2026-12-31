@@ -68,7 +68,7 @@ function Branch:render(camX, camY)
 end
 
 return {
-    name = 'snowbranch', label = 'Rama nevada', category = 'Flappy', flappyOnly = true,
+    name = 'snowbranch', near = true, label = 'Rama nevada', category = 'Flappy', flappyOnly = true,
     description = 'Solo niveles Flappy: al pasar por debajo suelta su nieve. No quita vida: te hunde y pesa hasta que te la sacudes '
                .. 'aleteando. Ocupa 2 casillas y sale de un tronco.',
     class = Branch,

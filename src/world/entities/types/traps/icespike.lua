@@ -36,7 +36,7 @@ function Spike:render(camX, camY)
 end
 
 return {
-    name = 'icespike', label = 'Pincho de hielo', category = 'Flappy', flappyOnly = true, pace = 'trapPace',
+    name = 'icespike', near = true, label = 'Pincho de hielo', category = 'Flappy', flappyOnly = true, pace = 'trapPace',
     description = 'Solo niveles Flappy: sale de un pilar a ratos (avisa: asoma y tiembla) y quita 1. La ráfaga lo rompe. Se pone en la primera '
                .. 'casilla que ocupa, pegado a su pilar.',
     class = Spike,

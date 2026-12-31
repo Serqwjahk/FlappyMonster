@@ -137,7 +137,7 @@ function Wall:render(camX, camY)
 end
 
 return {
-    name = 'crackwall', label = 'Muro agrietado', category = 'Mecanismos',
+    name = 'crackwall', near = true, label = 'Muro agrietado', category = 'Mecanismos',
     description = 'Muro sólido. En Flappy lo rompe el ataque especial (carga mínima); en Aventura (Se rompe con: embestida), SOLO '
                .. 'algo que embiste contra él: el Escarabajo o el Aplastador. Para atajos, premios y caminos que abre un enemigo.',
     class = Wall,

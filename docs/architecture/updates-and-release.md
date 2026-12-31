@@ -35,7 +35,7 @@ numbers (3.x.y = beta before the renumbering). `Protocol.VERSION` is a separate 
 
 ## Details
 
-- **Encrypted downloads** (0.6.88, [the connection](secure-connection.md)): `Updater` greets like the matches do and asks for the
+- **Encrypted downloads** (0.6.89, [the connection](secure-connection.md)): `Updater` greets like the matches do and asks for the
   manifest on the event `secure`, so the code that gets installed is known to come from our server. A server with another key,
   or a piece changed on the way, stops everything: nothing is written, the game starts with its version. A server that does not
   know the greeting: goes on in the open (until `SecureLink.STRICT`) and leaves `[update] sin cifrar (<why>)` in
@@ -119,6 +119,11 @@ numbers (3.x.y = beta before the renumbering). `Protocol.VERSION` is a separate 
   `--status` = look only). The script holds NO secret: the key's passphrase comes from an ssh-agent or from the user's
   own file `~/.ssh/id_rsa_pass` (through `SSH_ASKPASS`; never print, copy or commit it). Working since 2026-10-06
   (server went 3.68.5 → 3.84.1). Restarting drops whoever is playing online.
+  **From any PC (2026-12-31):** the host is the first of `dj-vera-server` / `djvemo-server` found in that PC's `~/.ssh/config`
+  (`FM_SSH_HOST` overrides it). If a shared connection is open it goes through it and asks for nothing: the user opens it
+  once with `ssh -M -S ~/.ssh/cm-djvemo -o ControlPersist=8h -fN <host>` (`FM_SSH_CONTROL` = another socket). Without it, and
+  without a terminal (an agent runs it), the passphrase is asked in a desktop window (`ksshaskpass` / `ssh-askpass`).
+  All of this lives in `tools/lib/ssh_pass.sh`, which `tools/server_key.sh` uses too.
 
 - `SERVER_HOST`/`SERVER_PORT` in settings.lua (`FM_SERVER=localhost` for tests).
 

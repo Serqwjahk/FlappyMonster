@@ -94,7 +94,7 @@ function P:render(camX, camY)
 end
 
 return {
-    name = 'popspikes', label = 'Pinchos retráctiles', category = 'Trampas', class = P,
+    name = 'popspikes', near = true, label = 'Pinchos retráctiles', category = 'Trampas', class = P,
     description = 'Pinchos que un Activador mete y saca (herramienta Conectar). Al salir avisan un cuarto de segundo. Colócalos en la casilla '
                .. 'vacía de encima del suelo (o de debajo del techo).',
     defaults = { movement = 'static' }, hide = 'all',

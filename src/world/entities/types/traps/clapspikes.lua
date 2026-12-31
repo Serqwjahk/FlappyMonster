@@ -127,7 +127,7 @@ function C:render(camX, camY)
 end
 
 return {
-    name = 'clapspikes', label = 'Pinchos de palmas', category = 'Trampas', class = C, beat = true,
+    name = 'clapspikes', near = true, label = 'Pinchos de palmas', category = 'Trampas', class = C, beat = true,
     description = 'Placa de la que salen pinchos (del suelo, del techo o de una pared) en los pulsos 2 y 4 de cada compás, con la caja de la música (Vía Estelar).',
     defaults = { movement = 'static' },
     props = {

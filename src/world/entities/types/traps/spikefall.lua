@@ -164,7 +164,7 @@ function SpikeFall:render(camX, camY)
 end
 
 return {
-    name = 'spikefall', label = 'Pincho que cae', category = 'Trampas',
+    name = 'spikefall', near = true, label = 'Pincho que cae', category = 'Trampas',
     description = 'Pincho colgado de un techo que cae cuando un jugador pasa por debajo.',
     class = SpikeFall,
     placement = 'sub',              -- como los pinchos: en subceldas

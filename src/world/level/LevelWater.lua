@@ -242,7 +242,7 @@ function Level:update(dt)
 
     -- Actualizar y limpiar burbujas (zigzag con el tiempo del NIVEL, no el real: la pausa no las mueve)
     self.waterT = (self.waterT or 0) + dt
-    local t = self.waterT
+    local t, sin = self.waterT, math.sin
     for i = #self.bubbles, 1, -1 do
         local b = self.bubbles[i]
         b.y = b.y - b.speed * dt
@@ -277,7 +277,7 @@ function Level:update(dt)
         for i = #vent.particles, 1, -1 do
             local b = vent.particles[i]
             b.y = b.y - b.speed * dt
-            b.x = b.x + math.sin(t * b.zigFreq + b.zigPhase) * VENT_NORM_ZIG_AMP * dt
+            b.x = b.x + sin(t * b.zigFreq + b.zigPhase) * VENT_NORM_ZIG_AMP * dt
             if b.y < vent.ceilingY then
                 table.remove(vent.particles, i)
             end
@@ -318,6 +318,7 @@ function Level:renderBubbles(camX, camY)
 end
 
 -- ── Render: vents (llamar DENTRO del canvas, antes del shader) ───────────────
+local NEAR_X, NONE = 256, {}
 function Level:renderVents(camX, camY)
     if #self.vents == 0 then return end
     local t = love.timer.getTime()
@@ -325,9 +326,11 @@ function Level:renderVents(camX, camY)
     for _, vent in ipairs(self.vents) do
         local vsx = math.floor(vent.x - camX)
         local vsy = math.floor(vent.y - camY)
+        -- (lo suyo sube recto con un vaivén pequeño: lejos de lado no hay nada que dibujar)
+        local near = vsx > -NEAR_X and vsx < WINDOW_W + NEAR_X
 
         -- Sprite crak.png (solo si cargó)
-        if ventImg then
+        if ventImg and near and vsy > -NEAR_X and vsy < WINDOW_H + NEAR_X then
             local pulse = 0.85 + math.sin(t * 3.5 + vent.x * 0.01) * 0.15
             love.graphics.setColor(1, 1, 1, pulse)
             love.graphics.draw(ventImg, vsx, vsy, 0, VENT_SCALE, VENT_SCALE,
@@ -336,7 +339,7 @@ function Level:renderVents(camX, camY)
 
         -- Partículas normales
         love.graphics.setColor(1, 1, 1, VENT_NORM_ALPHA)
-        for _, b in ipairs(vent.particles) do
+        for _, b in ipairs(near and vent.particles or NONE) do
             local bsx = math.floor(b.x - camX - b.iw)
             local bsy = math.floor(b.y - camY - b.ih)
             if bsy > -64 and bsy < WINDOW_H and bsx > -64 and bsx < WINDOW_W then       -- (fuera de la pantalla, nada)
@@ -345,7 +348,7 @@ function Level:renderVents(camX, camY)
         end
 
         -- Burbujas de oxígeno (más brillantes)
-        for _, b in ipairs(vent.oxyBubbles) do
+        for _, b in ipairs(near and vent.oxyBubbles or NONE) do
             if b.alive then
                 local bsx = math.floor(b.x - camX - (b.iw * VENT_OXY_SCALE)/2)
                 local bsy = math.floor(b.y - camY - (b.ih * VENT_OXY_SCALE)/2)

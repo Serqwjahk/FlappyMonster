@@ -404,7 +404,7 @@ local function drawIcon(x, y, s)
 end
 
 return {
-    name = 'door', label = 'Puerta', category = 'Mecanismos', class = Door,
+    name = 'door', near = true, label = 'Puerta', category = 'Mecanismos', class = Door,
     description = 'Puerta sólida que se ABRE cuando salta su Activador ON/OFF conectado (herramienta Conectar, K) o al '
                .. 'vencer al jefe de su zona. Se coloca en la casilla de abajo; sube hasta su alto. Por defecto se queda '
                .. 'abierta. Nunca se cierra con nadie dentro.',

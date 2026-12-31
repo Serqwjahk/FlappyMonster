@@ -113,6 +113,11 @@ shrinks what Vulkan can use.
   patch.
 - **0.5.346: the draw atlas** (docs/testing/performance.md § Atlas) cuts scenes to 20–30 draw calls (from 300–460 in
   the simple outline mode the Switch uses). Its effect on the console is still to be read.
+- **60–80 FPS and stutter (the user, 2026-12-31):** once frames got lighter, vsync did not hold the game at 60 on the Switch 2 (why is
+  not known: probably its 120 Hz screen or Zink's present mode). Fixed in the game with its own 60 fps pacer
+  ([performance](../testing/performance.md) § The 60 fps pacer); still to be confirmed on the console.
+- **CPU BOOST still to be compared:** with 22–45 % less Lua per frame the GPU half of the trade (561 → 306 MHz) may now matter
+  more. Same level, boost on and off, and compare `peor` and `tarde` in the meter.
 - 0.5.347: the meter shows a per-part breakdown (docs/testing/performance.md § Breakdown), so the next console reading
   says WHERE update and draw spend their time before anything heavier (tile chunks, native code) is attempted.
 

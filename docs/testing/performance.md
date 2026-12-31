@@ -14,7 +14,10 @@ GPU memory is only freed when Lua's collector runs, and OpenAL voices are few.
 | `src/world/level/TileCache.lua` | the TILE CACHE (§ Tile cache): static tiles are recorded once per chunk into a SpriteBatch and replayed in one call, with no Lua per cell |
 | `tools/tests/lib/batch_profile.lua` | WHO BREAKS THE BATCHES (`perf BATCH=1`): wraps `love.graphics` and lists the game lines where the draw-call counter goes up, with two callers |
 | `tools/tests/lib/garbage_profile.lua` | garbage BY FUNCTION: wraps every function of the loaded `src/` modules and counts the KB each one creates, without its callees (allocation-free wrapper) |
-| `src/ui/PerfOverlay.lua` | the on-screen meter for real devices (Settings → Performance, or F3; saved as `showPerf`): FPS, update / draw CPU ms (average, worst), Lua and texture memory, draw calls. Low FPS with low CPU ms means the GPU |
+| `src/core/FramePacer.lua` | 60 fps locked on consoles (§ The 60 fps pacer) |
+| `src/world/level/ViewCells.lua` | the visible cells that match something (lava, dripping ice, hot, liquid), kept until the window or the tiles change |
+| `tools/tests/lib/instr_counter.lua` | CPU INSTRUCTIONS of the game thread (`perf INSTR=1`, Linux): steady on a loaded machine, where ms are not |
+| `src/ui/PerfOverlay.lua` | the on-screen meter for real devices (Settings → Performance, or F3; saved as `showPerf`): real FPS, the longest frame and how many were LATE (> 19.5 ms: a missed 60 Hz refresh, the stutters), update / draw CPU ms (average, worst), Lua and texture memory, draw calls. Low FPS with low CPU ms means the GPU |
 | `server/main.lua` (`FM_PERF=1` / `2`) | the server logs every 10 s: ms per room step and per snapshot, KB created per step, Lua memory; `2` adds garbage by function |
 
 **What the harness reports, per scene:** update / draw CPU ms (avg, p95, max); **garbage** KB per frame (collector
@@ -25,7 +28,7 @@ full collect; a `jit.profile` profile. `fugas`: the same level entered `RELOADS`
 `CALLERS=module:function` (who calls it, how often), `BATCH=1` (draw calls per frame by the line that breaks the
 batch; its own wrapper makes garbage, so ignore the garbage numbers with it), `EDGE=simple` (the outline mode of Switch /
 Android: measure in it for those devices), `LEAKS=1` (census of the tables that grow, also inside closures'
-upvalues), `SHOTS=1` (a screenshot per scene, to compare before / after a change). Fails on > `LIMIT_KB` (64) KB of
+upvalues), `INSTR=1` / `2` (instructions per frame / by function), `SEED=n` (fixed random and clocks), `DUMP=n` (image fingerprint every n frames: compare two versions), `SHOTS=1` (a screenshot per scene, to compare before / after a change). Fails on > `LIMIT_KB` (64) KB of
 garbage per frame, a call site creating resources 3 or more times in a fixed scene (once or twice = a lazy load), or > `LIMIT_LEAK` (16) KB per reload.
 
 **Reading the numbers:** the test machine renders in SOFTWARE (llvmpipe). Drawing ms are mostly rasterisation, and
@@ -83,6 +86,45 @@ Fixes of that round (this Mac, JIT off, before → after; device numbers are sti
 Also: `Level:render` skips air cells, `liquidOfRaw` is a table lookup per raw value, `Level:bodyAt` rejects by x before
 the bounds call (about 1000 calls per frame in `caldera_roja`), vent bubbles off screen are not drawn. Not attempted without device
 numbers: caching tile chunks in canvases (GPU memory for CPU, every animated tile needs a flag), pre-compiling shaders.
+
+## The 60 fps pacer
+
+**Consoles only** (`love.system.getOS()` = `NX`; `FM_PACER=1/0` forces it). The game only asked for vsync. On Switch 2
+that does not hold it: as soon as a frame had time to spare it ran at 60, 70, 80… changing all the time, and a short frame
+followed by a long one is seen as judder however high the average is (the user, 2026-12-31). `game.lua` installs its own
+`love.run` (LÖVE 11's loop), so it reaches consoles by auto-update:
+
+- **Rhythm:** no frame starts earlier than 1/60 s after the previous one, on a grid. When a real 60 Hz vsync leads (less than
+  0.8 ms left) it never waits and the grid follows it. After a late frame the grid restarts there: no rush to catch up. The
+  wait goes before reading the input, so it adds no lag.
+- **Step:** the game receives exactly 1/60 s (or 2/60, 3/60) when the clock is within 2.5 ms of it; the rounding is kept
+  and given back 0.2 ms at a time. If it piles up over 6 ms the console is NOT at 60 (18 ms per frame, always) and the
+  real time is delivered: the game never runs slow.
+
+PC and Android keep their screen's rate (90, 120, 144 Hz exist). **Test:** `run.sh frame_pacer`. **Not tested on a console:**
+how `present` behaves there; read the meter's first line: `60.0 FPS (fijo 60)  peor … ms  tarde n`.
+
+## Less Lua per frame (2026-12-31)
+
+Interpreted Lua is most of a frame on consoles. CPU instructions per frame, JIT off, simple edge, before → after
+(`perf INSTR=1 SEED=7 N=240`): ciudadela_cangrejos 9.3 → 7.3 M (−22 %), caldera_roja 9.6 → 6.8 M (−30 %),
+laberinto_submarino 10.1 → 5.6 M (−44 %), via_estelar 12.4 → 6.8 M (−45 %). The picture and the simulation are the same:
+`DUMP=30` in both versions gives the same images and player positions (single pixels differ on rotated leaves: rounding
+ties, § Atlas).
+
+- **Missing fields.** Asking an entity for a hook it does not have (`if e.renderMarks`) searches its whole class chain, about 250
+  instructions, 3000 times per frame. `Entity.create` sets the optional ones to `false` (`OPTIONAL`), only where things are
+  drawn (`Entity.PREFILL`, set by SceneLayers): the server copies every field on every tick. Only names tested with `if x`;
+  one compared with `nil` must not be in the list. `perf MISSES=1` lists them.
+- **Far things are not drawn.** `SceneLayers.isFar`: enemies and objects over 480 px (`FAR`) outside the screen, plus the traps and
+  mechanisms whose type says `near = true` (everything they draw is within 480 px of their x, y). `drawsFar = true` opts
+  out. Bosses, cables, floods and projectiles (`renderShots`) are always drawn. `perf SCENES=lejos` draws only what was
+  skipped, in every level, and fails if a pixel shows. The edge makes no copies for what is off screen (`Edge.OFF`).
+- **Visible cells** (`ViewCells`): lava, dripping ice, heat and water each scanned ~250 cells per frame. A tile writer must
+  bump `level.tileVersion`; if one forgets, the list is redone every 30 frames anyway.
+- Decorations near the camera are kept in a list; the water surface merges equal columns; baton remembers its parsed sources;
+  `Level:bodyAt` and `blockedAhead` reject by x (`e.plainBox`: its box is the normal one); `getDefAt` makes no calls.
+- **Tried and dropped:** flattening the class chain (−1.5 %, not worth it).
 
 ## Atlas (0.5.346)
 
