@@ -1,6 +1,6 @@
 # The Flappy finale, reworked: the Contraption, the duel, the ending
 
-**Status: DRAFT (2026-12-30), waits for the user's approval. Nothing built.** What exists today: [armatoste](../bosses/armatoste.md),
+**Status: APPROVED by the user on 2026-12-30 ("Aprobado, empieza con el final y el aviso"). Release 1 of 3: [plan 1](flappy-final-boss-plan-1.md).** What exists today: [armatoste](../bosses/armatoste.md),
 [flappy-campaign](../gameplay/flappy-campaign.md#the-oceans-boss-stage), [cinematics](../story/cinematics.md).
 
 ## What the user asked for (2026-12-30)
