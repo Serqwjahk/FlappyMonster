@@ -3,6 +3,13 @@
 --   sellar      lo sellado se abre igual, de 0 B a 64 KB; con otro número, otro contexto o un bit cambiado, no; entradas malas: nil
 --   azar        32 bytes del sistema, siempre distintos; y la mezcla de reserva (sin azar del sistema), también
 --   noise       el saludo Noise NK byte a byte con los vectores de cacophony; con otra clave, otro prólogo o un bit cambiado, no
+--   enlace      dos extremos ya saludados, sin red: 500 mensajes por los dos canales y en los dos sentidos llegan enteros
+--   orden       un paquete de estado atrasado se ignora; uno fiable repetido o fuera de su canal cierra
+--   alterado    un bit cambiado: en el canal fiable cierra, en el de estado ese paquete no cuenta
+--   clave       el servidor con otra clave → 'server_key'; con la de REPUESTO, abre al segundo intento
+--   claves_reales  el servidor de verdad nunca se acepta con la clave de pruebas; en git no hay ninguna clave secreta más
+--   red         con sock y sockets de verdad: 200 mensajes de 1 B a 60 KB, un cliente sin cifrar en el mismo servidor, un impostor
+--               (con libsodium, además, nativo contra Lua)
 --   coste       lo que cuesta SIN compilador (una Switch no lo tiene): va aparte en la batería (`solo:`)
 --   tools/tests/run.sh secure_net     (CASE=nombre[,otro]: solo esos; sin CASE, todos menos `coste`)
 io.stdout:setvbuf('no')
@@ -126,6 +133,190 @@ case('noise', function()
     check('noise', bad == 0, 'un bit cambiado en cualquier byte de los dos mensajes: nil (se colaron ' .. bad .. ')')
     c, s = pair()
     check('noise', s:read('') == nil and s:read(('x'):rep(31)) == nil and s:read(nil) == nil, 'mensajes cortos o nada: nil, sin error')
+end)
+
+-- Dos extremos sin red: lo que uno manda para saludar se le da al otro
+local SecureLink, DEV
+local function devKey()
+    SecureLink = SecureLink or require 'src/network/secure/SecureLink'
+    DEV = DEV or { secret = hex(love.filesystem.read('dev_key.txt'):match('%x+')), public = require('src/network/secure/ServerKeys').DEV }
+    return DEV
+end
+local function newKey() local s = require('src/network/secure/Random').bytes(32); return { secret = s, public = require('src/network/secure/X25519').base(s) } end
+local function shake(c, s)
+    local t0, sent = love.timer.getTime(), 0
+    c:connected()
+    while c.state == 'hello' and love.timer.getTime() - t0 < 8 do
+        c:poll()
+        local ev, d = c:take()
+        if ev then sent = sent + 1; c:control(s:control(ev, d)) else love.timer.sleep(0.002) end
+    end
+    return c.state, sent
+end
+local function linked(keys, publics)
+    devKey()
+    local c = SecureLink.client('localhost', publics or { DEV.public })
+    local s = SecureLink.server(keys or { DEV })
+    local state, sent = shake(c, s)
+    return c, s, state, sent
+end
+
+case('enlace', function()
+    local c, s, state = linked()
+    check('enlace', state == 'open' and s.state == 'open' and c.ms and c.ms >= 0, ('se saludan: %s / %s, %.1f ms'):format(state, s.state, c.ms or -1))
+    local bad = 0
+    for i = 1, 500 do
+        local from, to = i % 3 == 0 and s or c, i % 3 == 0 and c or s
+        local ch, m = i % 2, data(i * 13 % 1500)
+        local p = from:seal(m, ch)
+        if #p ~= #m + 20 or to:unseal(p, ch) ~= m then bad = bad + 1 end
+    end
+    check('enlace', bad == 0 and c.state == 'open' and s.state == 'open', '500 mensajes por los dos canales y en los dos sentidos: ' .. bad .. ' mal')
+    check('enlace', c:seal('hola', 0) ~= c:seal('hola', 0), 'lo mismo dos veces no viaja igual')
+    SecureLink.INLINE = true
+    c, s, state = linked()
+    SecureLink.INLINE = nil
+    check('enlace', state == 'open' and s:unseal(c:seal('hola', 0), 0) == 'hola', 'sin hilos (las cuentas, en el sitio): también se saludan')
+    c = SecureLink.client('localhost', {})
+    check('enlace', c.state == 'failed' and c.err == 'no_key', 'sin ninguna clave que aceptar: ' .. tostring(c.err))
+end)
+
+case('orden', function()
+    local c, s = linked()
+    local p = {}; for i = 1, 4 do p[i] = c:seal('e' .. i, 1) end
+    check('orden', s:unseal(p[1], 1) == 'e1' and s:unseal(p[3], 1) == 'e3' and s:unseal(p[2], 1) == nil and s:unseal(p[4], 1) == 'e4' and s.state == 'open', 'estado 1, 3, 2, 4: el 2 se ignora y sigue')
+    check('orden', s:unseal(p[4], 1) == nil and s.state == 'open', 'uno de estado repetido se ignora')
+    local r = c:seal('f1', 0)
+    check('orden', s:unseal(r, 0) == 'f1' and s:unseal(r, 0) == nil and s.state == 'failed' and s.err == 'tampered', 'uno fiable repetido: cierra')
+    check('orden', s:unseal(c:seal('f2', 0), 0) == nil and not pcall(s.seal, s, 'x', 0), 'cerrado, ni abre ni sella')
+    c, s = linked()
+    check('orden', s:unseal(c:seal('e1', 1), 0) == nil and s.state == 'failed', 'uno de estado como si fuera fiable: nil')
+    c, s = linked()
+    c:seal('perdido', 0)
+    check('orden', s:unseal(c:seal('f2', 0), 0) == nil and s.state == 'failed', 'falta uno fiable: cierra')
+end)
+
+case('alterado', function()
+    local c, s = linked()
+    local slipped, m = 0, c:seal('estado', 1)
+    for i = 1, #m do if s:unseal(flip(m, i), 1) then slipped = slipped + 1 end end
+    check('alterado', slipped == 0 and s.state == 'open' and s:unseal(m, 1) == 'estado', 'estado, un bit en cualquier byte: ese no cuenta, y el bueno entra después')
+    for _, x in ipairs({ '', 'abc', ('x'):rep(19) }) do s:unseal(x, 1) end
+    check('alterado', s.state == 'open', 'estado, paquetes cortos: se ignoran')
+    slipped = 0
+    for i = 1, 26 do
+        c, s = linked(); m = c:seal('fiable', 0)
+        if s:unseal(flip(m, i), 0) or s.state ~= 'failed' then slipped = slipped + 1 end
+    end
+    check('alterado', slipped == 0, 'fiable, un bit en cualquier byte: cierra')
+end)
+
+case('clave', function()
+    local spare, other = newKey(), newKey()
+    devKey()
+    local c, _, state = linked({ other })
+    check('clave', state == 'failed' and c.err == 'server_key', ('el servidor tiene otra clave: %s, %s'):format(state, tostring(c.err)))
+    local _, s, st, sent = linked({ spare }, { DEV.public, spare.public })
+    check('clave', st == 'open' and s.state == 'open' and sent == 2, ('con la de repuesto: %s, en %d intentos'):format(st, sent))
+    -- (dice que tiene la clave, pero no la tiene: contesta cualquier cosa)
+    c = SecureLink.client('localhost', { DEV.public }); c:connected()
+    local t0 = love.timer.getTime(); local ev
+    repeat c:poll(); ev = c:take(); love.timer.sleep(0.002) until ev or love.timer.getTime() - t0 > 5
+    c:control('sec_ok', { m = data(48) })
+    repeat c:poll(); love.timer.sleep(0.002) until c.state ~= 'hello' or love.timer.getTime() - t0 > 8
+    check('clave', c.state == 'failed' and c.err == 'server_key', ('un impostor que dice tenerla: %s, %s'):format(c.state, tostring(c.err)))
+    -- (basura en el saludo: el servidor no se cae ni abre)
+    s = SecureLink.server({ DEV })
+    local quiet = true
+    for _, d in ipairs({ false, 7, {}, { v = 1 }, { v = 1, key = 5, m = 5 }, { v = 1, key = DEV.public:sub(1, 8), m = 'corto' }, { v = 1, key = DEV.public:sub(1, 8), m = data(48) } }) do
+        local ok, r = pcall(s.control, s, 'sec_hello', d)
+        quiet = quiet and ok and r ~= 'sec_ok'
+    end
+    check('clave', quiet and s.state ~= 'open', 'saludos con basura: sin error y sin abrir (' .. s.state .. ')')
+end)
+
+case('claves_reales', function()
+    local SK, X = require 'src/network/secure/ServerKeys', require 'src/network/secure/X25519'
+    devKey()
+    local has = false
+    for _, h in ipairs({ SK.REAL_HOST, SK.REAL_HOST:upper(), SK.REAL_HOST .. '.' }) do for _, k in ipairs(SK.forHost(h, true)) do has = has or k == SK.DEV end end
+    check('claves_reales', not has and SK.REAL_HOST == 'djvemo.net.pe', 'el servidor de verdad, nunca con la clave de pruebas (ni con FM_SERVER puesto)')
+    check('claves_reales', #SK.forHost('localhost', false) == #SK.forHost(SK.REAL_HOST, false) and SK.forHost('localhost', true)[1] == SK.DEV, 'la de pruebas, solo con FM_SERVER')
+    check('claves_reales', X.base(DEV.secret) == SK.DEV, 'la de pruebas y su mitad secreta casan')
+    -- (todo lo que en git parezca una clave de 32 bytes: ¿es la secreta de alguna de las públicas?)
+    local public, found, n = { [SK.DEV] = true, [SK.MAIN or 0] = true, [SK.SPARE or 0] = true }, {}, 0
+    local f = io.popen("git grep --untracked -oIE '[0-9a-fA-F]{64,}' 2>/dev/null")
+    for line in f:lines() do
+        local file, h = line:match('^(.-):(%x+)$')
+        if h and #h == 64 then n = n + 1; if public[X.base(hex(h)) or ''] then found[#found + 1] = file end end
+    end
+    f:close()
+    table.sort(found)
+    check('claves_reales', table.concat(found, ' ') == 'tools/tests/secure_net/dev_key.txt', ('de %d candidatas en git, son secretas nuestras las de: %s'):format(n, table.concat(found, ' ')))
+end)
+
+case('red', function()
+    local sock, bitser, P = require 'libs/sock', require 'libs/bitser', require 'src/network/Protocol'
+    devKey()
+    package.path = 'server/?.lua;' .. package.path
+    local native = require('srv/secure').native()
+    local combos = { { 'Lua con Lua' } }
+    if native then combos[2] = { 'nativo con Lua', native }; combos[3] = { 'Lua con nativo', nil, native } else print('red          --     sin libsodium aquí: no se prueba el nativo') end
+    local port = 23000 + love.math.random(0, 900)
+    for ci, combo in ipairs(combos) do
+        port = port + 1
+        local server = sock.newServer('127.0.0.1', port, 8, P.CHANNELS)
+        server:setSerialization(bitser.dumps, bitser.loads)
+        server.maxPacketSize = 100000
+        server.linkFactory = function() return SecureLink.server({ DEV }, combo[2]) end
+        local opened, got, plain, dropped = 0, {}, 0, 0
+        server:on('secure', function(_, cl) opened = opened + 1; cl:send('hola', {}) end)      -- (llega mientras el hilo del cliente acaba)
+        server:on('eco', function(d, cl) if cl.link then got[#got + 1] = d.i end; if not cl.link then plain = plain + 1 end; cl:send('eco', d) end)
+        server.onLinkFailed = function() dropped = dropped + 1 end
+        local function client(keys)
+            local c = sock.newClient('127.0.0.1', port, P.CHANNELS)
+            c:setSerialization(bitser.dumps, bitser.loads)
+            if keys then c.link = SecureLink.client('localhost', keys, combo[3]) end
+            c:connect()
+            return c
+        end
+        local function run(secs, stop, ...)
+            local t0, cs = love.timer.getTime(), { ... }
+            while love.timer.getTime() - t0 < secs do
+                server:update(); for _, c in ipairs(cs) do c:update() end
+                if stop() then return true end
+                love.timer.sleep(0.001)
+            end
+        end
+        local a, b, evil = client({ DEV.public }), client(nil), client({ newKey().public })
+        local early = 0
+        local ready, back, wrong, plainBack, fake = false, 0, 0, 0, nil
+        a:on('secure', function() ready = true end)
+        a:on('hola', function() early = early + (ready and 1 or 0) end)
+        a:on('eco', function(d) back = back + 1; if d.s ~= data(d.n) or d.i ~= back then wrong = wrong + 1 end end)
+        b:on('eco', function() plainBack = plainBack + 1 end)
+        evil:on('secure_failed', function(e) fake = e end)
+        run(8, function() return ready and fake end, a, b, evil)
+        check('red', ready and a.link.state == 'open' and opened == 1, ('%s: se saludan por sockets en %.0f ms'):format(combo[1], a.link.ms or -1))
+        check('red', fake == 'server_key' and evil.link.state == 'failed', 'el que espera otra clave no sigue: ' .. tostring(fake))
+        local held = evil:send('eco', { i = 0 })
+        b:send('eco', { i = 1, n = 3, s = data(3) })
+        local i = 0
+        run(20, function()
+            if i < 200 and i - back < 12 then i = i + 1; local n = math.max(1, math.floor(60000 * (i / 200) ^ 4)); a:send('eco', { i = i, n = n, s = data(n) }) end
+            return back >= 200 and plainBack >= 1
+        end, a, b, evil)
+        check('red', early == 1, 'lo que el servidor manda nada más abrirse llega, y después de `secure`')
+        check('red', back == 200 and wrong == 0 and #got == 200, ('200 mensajes de 1 B a 60 KB, ida y vuelta: %d, %d mal'):format(back, wrong))
+        check('red', plainBack == 1 and plain == 1 and held == false, 'uno sin cifrar habla con el mismo servidor; el que falló no manda nada en claro')
+        -- (alguien mete un paquete en claro en una conexión ya cifrada: ni se lee, y se corta)
+        local before = #got
+        a.connection:send(bitser.dumps({ 'eco', { i = 999, n = 1, s = 'x' } }), 0, 'reliable')
+        run(2, function() return dropped > 0 end, a)
+        check('red', #got == before and dropped == 1, 'un paquete en claro en una conexión cifrada: ni se lee, y se avisa para cortarla')
+        for _, c in ipairs({ a, b, evil }) do c:disconnectNow() end
+        server:update(); server:destroy()
+    end
 end)
 
 case('coste', function()
