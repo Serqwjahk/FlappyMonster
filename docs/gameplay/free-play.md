@@ -16,6 +16,19 @@ bosses, then any other boss-zone level; not EVENT levels —, each level startin
 with 5); losing them all ends it. Total time = the sum of the fights; the best with all beaten is kept per difficulty in
 `bossrush.dat`. Back in Free Play a summary window shows bosses beaten, time and record.
 
+### The phases of a boss, as cards
+
+2026-12-31, the user: the hard two-phase bosses (the Mirror, the Monster, the Evil Monster) must have phase 1 and phase 2 as "versions" to pick in
+Free Play, without copying or changing the level, and generic for future bosses. Behind the card of a level whose boss has phases there is one
+card per phase (red ribbon "PHASE n"): `level.json#2` in the state's list is the same level started with `atBoss`, `endOnBoss` and
+`eventCheckpoint = 2`. They come by themselves from what the boss's type says (`LevelCatalog.bossPhases`;
+[system](../bosses/system.md#starting-in-a-phase)): nothing to add here for a new boss.
+
+- The fight starts in its arena, with no card nor way there, and beating the boss ends it.
+- Phase 1 goes on into phase 2, as in the real fight. Retrying comes back to the phase you were in.
+- Searching "phase 2" (or "fase 2") lists them. They do not count as levels in the total.
+- Harness `free_play`: `fases`.
+
 **Ghost time trials (2026-11-03):** RACE levels (a finish, no boss, not a King-of-the-Hill bonus) are played with
 `ghost = true`: `src/story/Ghost.lua` records the player every 1/20 s (x, y, frame, facing); on reaching the finish, a
 better time saves it to `ghosts/<level>.dat`; next time the ghost runs alongside (drawn as a translucent `OnlinePlayer`

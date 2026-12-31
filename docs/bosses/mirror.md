@@ -85,6 +85,7 @@ Design [mirror-phase-2](../design/mirror-phase-2.md), plan [mirror-phase-2-plan]
   Art `assets/images/bosses/mirror/orbit_shard-Sheet.png` (8 shards 8x12 + their white flash row, drawn ×4, never
   rotated) and `p2_aura.png`, from `tools/art/bosses/make_mirror_phase2.py --apply`. Capture: `mirror2_rules
   CASE=aspecto LOOK=1` → `mirror2_aspecto.png`. Cracks over the body: not built (they need one overlay per pose).
+- **Starting in phase 2** (the retry below and, since 0.6.86, the Free Play card): `Mirror:startInPhase` ([system](system.md#starting-in-a-phase)), already during the countdown.
 - **Retry from phase 2:** `startPhase2` leaves `level.eventCheckpointNow = 2`, which `AdventureState` passes to the
   retry as `eventCheckpoint` (the same path as the Mega Mashup). On its first step with `eventCheckpoint >= 2` the
   Mirror runs `retryPhase2`: zone 1 cleared, its floor cells empty (silent), itself standing on the glass floor in its

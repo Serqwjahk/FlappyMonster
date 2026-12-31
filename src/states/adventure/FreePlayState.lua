@@ -57,6 +57,12 @@ local RUSH = '*bossrush'           -- (la tarjeta del BOSS RUSH, la primera de l
 local BossRush = require 'src/story/BossRush'
 local Ghost    = require 'src/story/Ghost'
 local pending = true               -- ¿falta alguna ficha?
+-- LAS FASES DE UN JEFE (el usuario, 2026-12-31): detrás de la tarjeta de su nivel, una por fase: «nivel.json#2» = ese mismo nivel, sin
+-- copiarlo, empezando en la fase 2. Salen solas de lo que dice el tipo del jefe (LevelCatalog.bossPhases)
+local function split(f)
+    local file, n = f:match('^(.-)#(%d+)$')
+    return file or f, tonumber(n)
+end
 
 local TOP = TOP_WIDE
 local function wide() return WINDOW_W >= 1200 end
@@ -102,9 +108,10 @@ end
 -- Lo que se busca de un nivel: archivo, nombres, jefes y música (lo que aún no ha cargado: solo el archivo)
 local function searchText(f)
     if f == RUSH then return 'boss rush ' .. L('free.rush') end
-    local info = cache[f]
+    local file, phase = split(f)
+    local info = cache[file]
     if not info or info.broken then return f end
-    local parts = { f, info.name or '', info.name_en or '', L.localName(info) or '', info.music or '' }
+    local parts = { phase and L('free.phase', { n = phase }) or '', f, info.name or '', info.name_en or '', L.localName(info) or '', info.music or '' }
     for _, b in ipairs(info.bossNames or {}) do parts[#parts + 1] = b.type; parts[#parts + 1] = L.bossName(b.type, b.props) or '' end
     return table.concat(parts, ' ')
 end
@@ -120,6 +127,21 @@ function FreePlayState:_filter()
         local isF = LevelCatalog.isFlappy(f)
         if (flappy and isF or (not flappy and not isF and LevelCatalog.hasBossZone(f) == boss)) and (not q or TextUtil.matches(self.query, searchText(f))) then
             out[#out + 1] = f
+        end
+        if isF == flappy and (flappy or boss) then
+            local n = LevelCatalog.bossPhases(f)
+            for p = 1, n > 1 and n or 0 do
+                local v = f .. '#' .. p
+                if not q or TextUtil.matches(self.query, searchText(v)) then out[#out + 1] = v end
+            end
+        end
+    end
+    self.found = 0                                -- (niveles, sin contar aparte sus fases)
+    do
+        local seen = {}
+        for _, f in ipairs(out) do
+            local file = split(f)
+            if f ~= RUSH and not seen[file] then seen[file] = true; self.found = self.found + 1 end
         end
     end
     self.files = out
@@ -172,7 +194,8 @@ end
 -- Ficha del nivel i (nil mientras se carga)
 function FreePlayState:info(i)
     if self.files[i] == RUSH then return { rush = true } end
-    return cache[self.files[i]]
+    local f = self.files[i]
+    return f and cache[(split(f))]
 end
 
 -- ── Scroll y selección ────────────────────────────────────────────────────────
@@ -222,6 +245,12 @@ function FreePlayState:_play(i)
     self.sel = i
     last.sel, last.scroll = self.sel, self.scrollTarget
     -- (arena de Rey de la Colina: contra el BOT, como los bonus de la historia — src/story/BonusMatch.lua)
+    local _, phase = split(self.files[i])
+    if phase then                                 -- (una fase del jefe: ya en su arena, y al vencerlo se acaba)
+        gStateMachine:change('adventure', { level = info.path, returnTo = 'free_play', difficulty = last.diff, noCard = true,
+                                            atBoss = true, endOnBoss = true, eventCheckpoint = phase > 1 and phase or nil })
+        return
+    end
     local bonus = (info.pointAreas or 0) > 0 and (info.finish or 0) == 0
                   and { onEnd = function() gStateMachine:change('free_play') end } or nil
     -- (las carreras, contra el fantasma de su mejor tiempo: src/story/Ghost.lua)
@@ -317,7 +346,7 @@ function FreePlayState:_loadCards()
     local order = { self.sel }
     for i = firstVis, firstVis + cols * (math.ceil(viewH / (CARD_H + GAP)) + 1) do order[#order + 1] = i end
     local list = {}
-    for _, i in ipairs(order) do if self.files[i] ~= RUSH then list[#list + 1] = self.files[i] end end
+    for _, i in ipairs(order) do if self.files[i] and self.files[i] ~= RUSH then list[#list + 1] = (split(self.files[i])) end end
     local working = CatalogWorker.running()
     local loaded = CatalogWorker.poll(cache, POLL_BUDGET)
     if working then
@@ -544,6 +573,21 @@ function FreePlayState:drawCard(i, x, y)
             end
             return
         end
+        -- Una FASE de su jefe: su cinta, y en vez de los datos, qué es
+        local _, phase = split(self.files[i])
+        if phase then
+            local ribbon = L('free.phase', { n = phase })
+            local rw = FONT_MED:getWidth(ribbon) + 24
+            love.graphics.setColor(0.72, 0.16, 0.2, 1)
+            love.graphics.rectangle('fill', x + CARD_W - rw - 18, y + 18, rw, 30)
+            MenuKit.text(FONT_MED, ribbon, x + CARD_W - rw - 18, y + 25, rw, 'center', { 1, 0.95, 0.85 })
+            local b = (info.bossNames or {})[1]
+            local _, wl = FONT_SMALL:getWrap(L('free.phase_hint', { n = phase, name = b and L.bossName(b.type, b.props) or '' }), w)
+            for k, s in ipairs(wl) do
+                MenuKit.text(FONT_SMALL, s, tx, ty + 30 + (k - 1) * 17, w, 'left', sel and { 1, 0.86, 0.8 } or { 0.85, 0.66, 0.62 })
+            end
+            return
+        end
         -- Datos (letra pequeña)
         local lines = {}
         local l1 = { info.w .. 'x' .. info.h, L(info.monsters == 1 and 'msm.monster' or 'msm.monsters', { n = info.monsters }) }
@@ -596,7 +640,7 @@ function FreePlayState:render()
     -- Rótulo (a la izquierda en pantallas anchas: a la derecha va la dificultad) y el número de niveles
     local hy = MenuKit.title(L('free.title'), 'teal', A, 1, 5)
     local _, soy, sa = A:slide(1, 0, -200, 0, -200)
-    local sub = (self.query ~= '') and L('free.subtitle_found', { n = #self.files, total = #self.all })
+    local sub = (self.query ~= '') and L('free.subtitle_found', { n = self.found, total = #self.all })
                 or L('free.subtitle', { n = #self.all })
     if wide() then
         MenuKit.text(FONT_SMALL, sub, 0, hy + 14 + soy, WINDOW_W, 'center', { 0.8, 0.85, 1 }, sa)
@@ -620,7 +664,7 @@ function FreePlayState:render()
         else txt, col = self.query .. caret, { 1, 0.95, 0.8 } end
         local cnt = ''
         if not wide() then                        -- (estrecha: el número de niveles, dentro de la caja a la derecha)
-            cnt = (self.query ~= '') and (#self.files .. '/' .. #self.all) or tostring(#self.all)
+            cnt = (self.query ~= '') and (self.found .. '/' .. #self.all) or tostring(#self.all)
             MenuKit.text(FONT_SMALL, cnt, sx, sy + math.floor((sh - FONT_SMALL:getHeight()) / 2), sw - 12, 'right', { 0.8, 0.85, 1 }, qa)
         end
         local tw = sw - 24 - (cnt ~= '' and FONT_SMALL:getWidth(cnt) + 12 or 0)

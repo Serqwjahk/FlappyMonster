@@ -71,6 +71,15 @@ function AutoScroll.build(d, level)
     return c
 end
 
+-- Se empieza más adelante (ya en la arena del jefe: AdventureState `atBoss`): la ventana, con su borde izquierdo en `x` px; si ahí
+-- acaba su recorrido, ya parada
+function AutoScroll.jumpTo(level, x)
+    local a = level.autoScroll
+    if not a then return end
+    a.x = math.max(a.startX, math.min(a.endX, x))
+    if a.x >= a.endX then a.state = 'stop' end
+end
+
 -- Ventana actual (px de mundo)
 function AutoScroll.window(level)
     local a = level.autoScroll

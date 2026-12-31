@@ -554,6 +554,7 @@ function AR:onFightStart(n)
     self.side, self.facing, self.step, self.ph, self.nFight, self.round = 1, -1, 0, 1, n, 0
     self.since, self.pairN = 0, 0
     self:initRage()
+    if self.skipTo then return self:openWithDuel() end                  -- (se empieza ya en el duelo: armatoste_duel.lua)
     self:toStand()
 end
 function AR:rollStart(r)
@@ -851,7 +852,7 @@ return {
                .. 'No para de moverse. Devuélvele su bomba: se le para el motor, y solo entonces le hace daño la ráfaga. A media vida se acaban las bombas: '
                .. 'cada arma que dispara se pone al rojo, y se la puede volar. Sin máquina, sigue él: un duelo con su paraguas y otra barra de vida.',
     class = AR,
-    boss = { title = 'ARMATOSTE' },
+    boss = { title = 'ARMATOSTE', phases = 2 },
     hide = Boss.HIDE,
     defaults = { points = 100 },
     props = Boss.props({ hp = T.HP, hpPerPlayer = T.HP_PER_PLAYER }, {}),

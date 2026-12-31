@@ -100,6 +100,8 @@ Decks in order, never random (`T.DECK`); in the second half, only what its weapo
 
 Rebuilt in 0.6.85. He is small and fast, and he stops everything with the umbrella (`shieldT`, a clang) except when he is dizzy. Pairs = above half life / at half or less.
 
+**Starting here** (Free Play, card PHASE 2; 0.6.86): `boss.phases = 2` and `AR:startInPhase` ([system](system.md#starting-in-a-phase)); the campaign still always starts with the machine.
+
 **He never waits at an edge.** `AR:roam` flies him between points of the whole arena (300 / 350 px/s; slower during some attacks, `T.D_PACE`), away from the players when he can, and he attacks from wherever he is. He rests 0.5 / 0.3 s.
 **His body only hurts along a drawn line** (thrust, cross); touched at any other time he shoves you away without damage (`HIT_SHOVE`), because nothing says where he is flying.
 **After each bullet pattern he always serves the bomb** (`T.D_DECK`), and any other attack clears the bullets that are left: a pattern only ever overlaps the bomb.

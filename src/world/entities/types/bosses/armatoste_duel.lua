@@ -51,6 +51,28 @@ function AR:onFakeDefeat()
     self.blastN, self.landed = 0, false
     self:enter('p2_break')
 end
+-- VUELVE: desde debajo de la pantalla, con su otra barra
+function AR:toRise()
+    local zx0, zx1, _, zy1 = self:zb()
+    self.x, self.y, self.vy = (zx0 + zx1) / 2, zy1 + 150, 0
+    self.side, self.facing, self.swayT, self.path = 1, -1, 0, nil
+    self:scaleHp(self.nFight or 1)
+    self.hp = 0
+    self:enter('p2_rise')
+    Sound.play('engineStart', 1.3)
+end
+-- EMPEZAR YA EN EL DUELO (Boss:askPhase; la tarjeta «FASE 2» del Juego Libre): sin entrada ni máquina, al empezar la pelea sube él
+function AR:startInPhase(n, level)
+    self.skipTo = n
+    level.eventCheckpointNow = n                    -- (y reintentar, otra vez aquí)
+    return true
+end
+function AR:hasIntro() return not self.skipTo and Boss.hasIntro(self) end
+function AR:openWithDuel()
+    self.duel, self.laneY, self.blastN, self.landed = true, nil, 0, true
+    self:becomeDuelist()
+    self:toRise()
+end
 function AR:fightHp()
     if self.duel then return T.DHP, T.DHP_PER_PLAYER end
     return self.props.hp, self.props.hpPerPlayer
@@ -368,12 +390,7 @@ function AR:updateDuel(dt, level, t, pa)
             for i = -3, 3 do Entity.emitFx('smoke', self.x + i * 50, zy1 - 10) end
         end
         if t >= T.P2_FALL then
-            self.x, self.y, self.vy = (zx0 + zx1) / 2, zy1 + 150, 0
-            self.side, self.facing, self.swayT, self.path = 1, -1, 0, nil
-            self:scaleHp(self.nFight or 1)
-            self.hp = 0
-            self:enter('p2_rise')
-            Sound.play('engineStart', 1.3)
+            self:toRise()
         end
         return true
     elseif st == 'p2_rise' then

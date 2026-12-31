@@ -177,6 +177,14 @@ function BossZones.newController(level, entities, lead)
     }, Controller)
 end
 
+-- Los jefes que empiezan en otra fase (Boss:askPhase), ya antes de la cuenta atrás: se ve la arena en la que se va a jugar
+function BossZones.startPhases(level)
+    if not level.eventCheckpoint then return end
+    for _, z in ipairs(level.bossZones or {}) do
+        for _, b in ipairs(z.bosses) do if b.askPhase then b:askPhase(level) end end
+    end
+end
+
 -- ¿Sigue "ocupando" su zona? (un jefe puede soltarla antes de desaparecer:
 -- b:releasesZone(), p. ej. el Mega Crabby cuando huye ya derrotado)
 local function bossAlive(b)

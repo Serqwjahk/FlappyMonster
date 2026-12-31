@@ -133,12 +133,6 @@ end
 -- ── El paso de la falsa victoria a la arena de cristal ─────────────────────────────
 -- true = este paso ya está hecho (updateBoss no sigue)
 function Mirror:updatePhase2(dt, level)
-    if not self.retryChecked then                           -- (el primer paso: ¿se reintenta desde la fase 2?)
-        self.retryChecked = true
-        if (tonumber(level.eventCheckpoint) or 0) >= 2 and self:zone2Id() > 0 and not self.p2State then
-            self:retryPhase2(level)
-        end
-    end
     local st = self.state
     if not HOLD[st] then return false end
     self.deadTimer = self.deadTimer + dt
@@ -258,6 +252,11 @@ end
 -- en 2): al empezar el nivel, la zona 1 ya superada y su suelo roto, el Espejo de pie en la arena de cristal (en la
 -- columna de su sitio) y los jugadores dentro; la zona 2 empieza su pelea en cuanto los ve (sin entrada ni falsa
 -- victoria: p2State 'ready2'), y él abre riéndose
+function Mirror:startInPhase(n, level)                     -- (Boss:askPhase)
+    if self:zone2Id() <= 0 or self.p2State then return false end
+    self:retryPhase2(level)
+    return self.p2State == 'ready2'
+end
 function Mirror:retryPhase2(level)
     local z1, z2 = self.zone, zoneById(level, self:zone2Id())
     if not (z1 and z2) then return end

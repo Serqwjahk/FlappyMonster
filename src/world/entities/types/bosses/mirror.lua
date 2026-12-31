@@ -1178,6 +1178,7 @@ function Mirror.p2Rain(pl)
     local z2 = pl.props and tonumber(pl.props.zone2) or 0
     if z2 > 0 then return { food = 3, lives = 2 } end
 end
+function Mirror.p2Phases(pl) return pl.props and (tonumber(pl.props.zone2) or 0) > 0 and 2 or 1 end
 function Mirror.withP2Props(list)
     for _, p in ipairs(Mirror.P2_PROPS) do list[#list + 1] = p end
     return list
@@ -1188,7 +1189,7 @@ return {
     description = 'Jefe que copia los movimientos de los jugadores con retraso, con los colores invertidos.',
     class = Mirror,
     -- (su fase 2 — prop zone2 — empieza con una falsa victoria que hace llover comida y vidas: bossdrops)
-    boss = { title = 'ESPEJO', rain = Mirror.p2Rain },
+    boss = { title = 'ESPEJO', rain = Mirror.p2Rain, phases = Mirror.p2Phases },
     hide = Boss.HIDE,
     defaults = { points = 25 },
     props = Boss.props({ hp = 8, hpPerPlayer = 4 }, Mirror.withP2Props({

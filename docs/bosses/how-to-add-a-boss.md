@@ -253,6 +253,7 @@ table with those same methods (see `Part` in `megagummy.lua`).
 - [ ] New particles in `Particles.emit`
 - [ ] `types/bosses/<boss>.lua` (+ `TYPES` in `Entities.lua`), `ATTACKS`, `debugBoxes()`
 - [ ] Minions: `summons` (if any)
+- [ ] Two parts with their own bar: `boss.phases` + `startInPhase` ([system](system.md#starting-in-a-phase)): Free Play shows one card per phase by itself
 - [ ] `netPackExtra/netApplyExtra`; `Protocol.VERSION` + 1; `version.txt`
 - [ ] `boss.<boss>` in every language
 - [ ] Arena `tools/levelgen/arenas/make_jefe_<x>.py` + `.json`

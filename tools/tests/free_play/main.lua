@@ -14,6 +14,9 @@
 --     el menú usa 1600 de ancho lógico; al entrar en un nivel pasa a 1280
 --     (bandas negras) y al salir vuelve a 1600. Captura free_play_level1600.png; la pausa, free_play_pause.png
 --
+--  7. las FASES de un jefe (`fases`): una tarjeta por fase detrás de la de su nivel; cada una empieza en la suya, reintentar
+--     vuelve a ella y al vencerlo se vuelve al Juego libre. Capturas free_play_fase*.png
+--
 --   tools/tests/run.sh free_play
 io.stdout:setvbuf('no')
 love.filesystem.setSymlinksEnabled(true)
@@ -145,14 +148,14 @@ function love.update(dt)
         pressNext('nav_right'); step, T = 'dif1c', t
     elseif step == 'dif1c' and t - T > 0.1 then
         TAB.boss = fp.files[1] == '*bossrush' and #fp.files > 1
-        for k = 2, #fp.files do if not require('src/world/level/LevelCatalog').hasBossZone(fp.files[k]) then TAB.boss = false end end
+        for k = 2, #fp.files do if not require('src/world/level/LevelCatalog').hasBossZone((fp.files[k]:gsub('#%d+$', ''))) then TAB.boss = false end end
         shot('tab_boss')
         pressNext('nav_right'); step, T = 'dif1f', t
     elseif step == 'dif1f' and t - T > 0.1 then
         -- (▶ otra vez: FLAPPY, solo niveles Flappy — también el de jefe — y las etapas del Pantano, en obras; ▶ más no pasa de ahí)
         local LC, has = require 'src/world/level/LevelCatalog', {}
         TAB.flappy = #fp.files > 0
-        for _, f in ipairs(fp.files) do has[f] = true; if not LC.isFlappy(f) then TAB.flappy = false end end
+        for _, f in ipairs(fp.files) do has[f] = true; if not LC.isFlappy((f:gsub('#%d+$', ''))) then TAB.flappy = false end end
         TAB.flappy = TAB.flappy and has['pantano_1.json'] and has['desierto_1.json'] and has['taiga_1.json'] and has['tundra_1.json'] and has['oceano_1.json'] and has['oceano_armatoste.json'] and has['valle_redcoptero.json'] and not has['_flappy_vuelo.json']
         shot('tab_flappy')
         pressNext('nav_right'); step, T = 'dif1g', t
@@ -323,7 +326,79 @@ function love.update(dt)
             tostring(R and R.cleared), tostring(R and R.record), tostring(BossRush.best(nil))))
         shot('rush_result')
         love.filesystem.remove('bossrush.dat')
-        step, T = 'ghost', t
+        -- LAS FASES de un jefe: tras la tarjeta de su nivel, una por fase, y cada una empieza en la suya
+        local LC = require 'src/world/level/LevelCatalog'
+        FASES = { list = {}, i = 0, bad = {} }
+        for _, f in ipairs(LC.files()) do
+            for ph = 1, LC.bossPhases(f) > 1 and LC.bossPhases(f) or 0 do FASES.list[#FASES.list + 1] = { f = f, n = ph, all = LC.bossPhases(f) } end
+        end
+        step, T = 'fase', t
+    elseif step == 'fase' and t - T > 0.1 then
+        FASES.i = FASES.i + 1
+        local F = FASES.list[FASES.i]
+        if not F then
+            check('fases', #FASES.list >= 6 and #FASES.bad == 0, ('%d tarjetas de fase; mal: %s'):format(#FASES.list, #FASES.bad == 0 and 'ninguna' or table.concat(FASES.bad, ' · ')))
+            step, T = 'ghost', t
+        else
+            gStateMachine:change('free_play')
+            local s2 = top()
+            s2:_setTab(require('src/world/level/LevelCatalog').isFlappy(F.f) and 'flappy' or 'boss')
+            local base, at
+            for i, f in ipairs(s2.files) do if f == F.f then base = i elseif f == F.f .. '#' .. F.n then at = i end end
+            if not (base and at == base + F.n) then FASES.bad[#FASES.bad + 1] = F.f .. '#' .. F.n .. ': sin tarjeta detrás de su nivel'; return end
+            s2.sel = at; s2:_keepVisible(true)
+            F.at = at
+            if F.n == F.all then shot('fases_' .. F.f:gsub('%.json', '')) end
+            step, T = 'fase_ir', t
+        end
+    elseif step == 'fase_ir' and t - T > 0.6 then
+        local F = FASES.list[FASES.i]
+        top():_play(F.at)
+        F.st = top()
+        step, T = 'fase_ve', t
+    elseif step == 'fase_ve' and t - T > 0.3 then
+        -- (en la cuenta atrás ya se está en la arena que toca; y arranca sola)
+        local F = FASES.list[FASES.i]
+        local st0, pa = F.st, F.st.player
+        local function where() for _, z in ipairs(st0.level.bossZones) do if pa.x > z.x0 and pa.x < z.x1 and pa.y > z.y0 and pa.y < z.y1 then return z end end end
+        local early = where()
+        pa.immortal = true
+        -- (en un nivel Flappy, si nadie aletea se cae de la arena: se le aguanta en el aire)
+        local y0, real = pa.y, st0.update
+        st0.update = function(self, dt) if st0.level.flappy then pa.y, pa.vy = y0, 0 end; return real(self, dt) end
+        for _ = 1, 60 * 30 do
+            st0:update(1 / 60)
+            local z = where()
+            if z and z.state == 'fight' then break end
+        end
+        for _ = 1, 240 do st0:update(1 / 60) end
+        local z = where()
+        local b
+        for _, e in ipairs(st0.enemies) do if e.def.boss and e.def.boss.phases then b = e end end
+        local why
+        if not early then why = 'la cuenta atrás no es en la arena'
+        elseif not z or z ~= early then why = 'no sigue en su arena'
+        elseif z.state ~= 'fight' then why = 'la pelea no arranca: ' .. z.state
+        elseif (b.startedIn or 1) ~= F.n then why = 'empieza en la ' .. tostring(b.startedIn)
+        elseif (b.p2 or b.duel or false) ~= (F.n == 2) then why = 'el jefe no está en su fase'
+        elseif b.hp ~= b.hpMax or b.hp <= 0 then why = ('vida %s de %s'):format(tostring(b.hp), tostring(b.hpMax))
+        elseif not b:isActive() and F.n > 1 then why = 'el jefe no pelea: ' .. tostring(b.state) end
+        -- (y se VE: la cámara, en la arena, con los dos dentro — el Armatoste lleva cámara automática —)
+        local function seen(e) return e.x > st0.camX - 40 and e.x < st0.camX + WINDOW_W + 40 end
+        if not why and not (seen(pa) and seen(b)) then why = ('fuera de la vista: cámara %d, jugador %d, jefe %d'):format(st0.camX, pa.x, b.x) end
+        local r = st0:retryArgs()
+        if not why and (not r.atBoss or not r.endOnBoss or (r.eventCheckpoint or 1) ~= F.n) then why = 'reintentar no vuelve a su fase' end
+        if why then FASES.bad[#FASES.bad + 1] = F.f .. '#' .. F.n .. ': ' .. why end
+        shot('fase_' .. F.f:gsub('%.json', '') .. '_' .. F.n)
+        step, T = 'fase_fin', t
+    elseif step == 'fase_fin' and t - T > 0.3 then
+        -- (vencido, se acaba y se vuelve al Juego Libre)
+        local F = FASES.list[FASES.i]
+        for _, z in ipairs(F.st.level.bossZones) do z.state = 'cleared' end
+        for _, e in ipairs(F.st.enemies) do if e.def.boss then e.alive, e.state, e.landed = false, 'dead', true end end
+        for _ = 1, 900 do if top() == F.st then F.st:update(1 / 60) end end
+        if top() == F.st then FASES.bad[#FASES.bad + 1] = F.f .. '#' .. F.n .. ': vencido, no vuelve al Juego Libre' end
+        step, T = 'fase', t
     elseif step == 'ghost' and t - T > 0.3 then
         -- CONTRARRELOJ: la primera llegada a la meta guarda el fantasma; la siguiente partida lo tiene; una más lenta no lo pisa
         local Ghost = require 'src/story/Ghost'

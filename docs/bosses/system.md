@@ -219,6 +219,25 @@ Generic hooks, used first by the Mirror ([mirror](mirror.md), design [mirror-pha
 - `Boss:holdsWalls(z)` (default false): zone `z`'s boss walls stay shut even though it is cleared (`BossZones.wallsUp`,
   read by `bosswall`): the Mirror's first arena until its real defeat.
 
+## Starting in a phase
+
+A boss with several PARTS (each with its own bar) can be started in any of them: the retry after a game over, and the
+[phase cards of Free Play](../gameplay/free-play.md#the-phases-of-a-boss-as-cards). Generic, in `Boss`:
+
+- `boss.phases` in the type's definition: a number, or `function(placement) → number` (the Mirror: 2 only with `zone2`).
+- `startInPhase(n, level)` in its class, for `n ≥ 2` → true if it starts there. It must leave `level.eventCheckpointNow = n`, so that
+  retrying comes back to it. Phase 1 needs nothing.
+- `level.eventCheckpoint = n` asks for it; `Boss:askPhase` passes it on once: `BossZones.startPhases` when the level is created (so the
+  countdown already shows the right arena), or the boss's first step. `boss.startedIn` = the phase it started in.
+
+| Boss | How it starts in 2 |
+|---|---|
+| Mirror, the Monster (`mirror_phase2.lua`) | first zone cleared and its floor broken, everybody in the glass arena |
+| Contraption (`armatoste_duel.lua`) | no intro and no machine: `openWithDuel`, he rises (`p2_rise`) with his own bar and music |
+
+`AdventureState` `atBoss` puts the player in the first arena; in a Flappy level, in the air at a third of it, with the automatic camera
+already there (`AutoScroll.jumpTo`).
+
 ## Phases and phase blocks
 
 - **Phase system** (generic, any boss): `Boss:bossPhase()` (default 1) → the controller keeps

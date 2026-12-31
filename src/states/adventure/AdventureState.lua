@@ -181,8 +181,13 @@ function AdventureState:enter(args)
     end
     local z = args.atBoss and (self.level.bossZones or {})[1]
     if z then
-        local gx, gy = self.level:findGround(z.col + 2, z.col, z.col + z.w - 1, z.row, z.row + z.h - 1)
-        if gx then
+        local gx, gy
+        AutoScroll.jumpTo(self.level, z.x0)                          -- (con cámara automática: ya allí)
+        if self.level.flappy then                                    -- (volando: en el aire, a un tercio de la arena)
+            gx, gy = self.level:flightSpot(z.x0 + (z.x1 - z.x0) / 3, z.row, z.row + z.h - 1)
+            self.player.x, self.player.y, self.player.spawnX, self.player.spawnY = gx, gy, gx, gy
+        else gx, gy = self.level:findGround(z.col + 2, z.col, z.col + z.w - 1, z.row, z.row + z.h - 1) end
+        if gx and not self.level.flappy then
             self.player.x, self.player.y = gx, gy
             self.player:settle(self.level)
             self.player.spawnX, self.player.spawnY = self.player.x, self.player.y
@@ -255,6 +260,7 @@ function AdventureState:enter(args)
 
     -- Zonas de jefe: la pelea empieza al entrar (un solo jugador)
     self.bossCtl    = BossZones.newController(self.level, self.enemies)
+    BossZones.startPhases(self.level)
     self.bossBanner = nil       -- { text, t, col }
     self.bossFightT = 0
 
@@ -660,6 +666,7 @@ end
 function AdventureState:retryArgs()
     return { level = self.levelPath, returnTo = self.returnTo, onFinish = self.onFinish, difficulty = self.level.difficulty,
              shards = self.shardArgs, outro = self.outroArgs, taken = self.takenArg, rescued = self.rescuedArg,
+             atBoss = (self.enterArgs or {}).atBoss, endOnBoss = (self.enterArgs or {}).endOnBoss,      -- (una fase del Juego Libre)
              eventCheckpoint = self.level.eventCheckpointNow,     -- (Mega Mashup: se reintenta en el cangrejo en que estabas)
              fromEditor = (self.enterArgs or {}).fromEditor, counts = (self.enterArgs or {}).counts }
 end

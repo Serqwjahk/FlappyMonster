@@ -392,7 +392,18 @@ function Boss:isSolidBody()
 end
 
 -- ── Update ────────────────────────────────────────────────────────────────────
+-- EMPEZAR EN UNA FASE (`level.eventCheckpoint` = n: reintentar desde ella, o la tarjeta «FASE n» del Juego Libre). El tipo con varias
+-- fases dice cuántas en su definición — boss.phases = n o función(colocación) → n — y sabe empezar en ellas:
+-- `startInPhase(n, level)` → true si lo hace. Se pregunta una vez: al crear el nivel (BossZones.startPhases) o en su primer paso
+function Boss:askPhase(level)
+    if self.phaseAsked then return end
+    self.phaseAsked = true
+    local n = tonumber(level and level.eventCheckpoint) or 0
+    if n >= 2 and self.startInPhase and self:startInPhase(n, level) then self.startedIn = n end
+end
+
 function Boss:update(dt, level)
+    self:askPhase(level)
     if self.downHitState and self.state ~= self.downHitState then self.downHitState = nil end   -- (salió de esa ventana)
     if self.inv > 0 then self.inv = math.max(0, self.inv - dt) end
     if (self.blockT or 0) > 0 then self.blockT = self.blockT - dt end

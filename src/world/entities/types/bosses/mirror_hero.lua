@@ -113,7 +113,7 @@ return {
     description = 'La pelea del Espejo al revés: copia al jugador con retardo y el jugador tiene los ataques del Espejo '
         .. '(el nivel lleva "mirrorPlayer"). Solo le hace daño el ground pound del jugador.',
     class = Hero,
-    boss = { title = 'EL MONSTRUO', rain = Mirror.p2Rain },     -- (la fase 2: la del Espejo, mirror_phase2.lua)
+    boss = { title = 'EL MONSTRUO', rain = Mirror.p2Rain, phases = Mirror.p2Phases },     -- (la fase 2: la del Espejo, mirror_phase2.lua)
     hide = Boss.HIDE,
     defaults = { points = 25 },
     props = Boss.props({ hp = 18, hpPerPlayer = 2 }, Mirror.withP2Props({

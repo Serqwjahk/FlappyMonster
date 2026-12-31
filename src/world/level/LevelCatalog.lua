@@ -45,7 +45,7 @@ end
 
 -- ¿Es un nivel de JEFE? (tiene zonas de jefe) — rápido, sin cargar el nivel: mira el JSON. Lo usa el Juego Libre (sus
 -- pestañas CARRERAS / JEFES) y el Boss Rush (src/story/BossRush.lua). Se recuerda por archivo.
-local bossCache, flappyCache = {}, {}
+local bossCache, flappyCache, phaseCache = {}, {}, {}
 -- ¿Nivel Flappy? (se sabe al mirar si tiene jefe: el mismo vistazo al archivo)
 function LevelCatalog.isFlappy(file)
     LevelCatalog.hasBossZone(file)
@@ -59,6 +59,30 @@ function LevelCatalog.hasBossZone(file)
         flappyCache[file] = raw:find('"flappy"%s*:%s*true') ~= nil
     end
     return bossCache[file]
+end
+
+-- ¿Cuántas FASES tiene su jefe, de las que se puede empezar? (1 = ninguna que elegir). Lo dice el tipo: `boss.phases` = n o
+-- función(colocación) → n (docs/bosses/system.md § Starting in a phase). El Juego Libre pone una tarjeta por fase. Sin cargar el nivel
+function LevelCatalog.bossPhases(file)
+    if phaseCache[file] then return phaseCache[file] end
+    local n = 1
+    if LevelCatalog.hasBossZone(file) and not LevelCatalog.EVENTS[file] then
+        local raw, data = love.filesystem.read(LevelCatalog.DIR .. '/' .. file) or '', nil
+        for _, d in ipairs(EntityTypes.list) do
+            local ph = d.boss and type(d.boss) == 'table' and d.boss.phases
+            if ph and raw:find('"' .. d.name .. '"', 1, true) then
+                if data == nil then
+                    local ok, t = pcall(require('libs/json').decode, raw)
+                    data = ok and type(t) == 'table' and t or false
+                end
+                for _, pl in ipairs(data and data.entities or {}) do
+                    if pl.type == d.name then n = math.max(n, type(ph) == 'function' and ph(pl) or tonumber(ph) or 1) end
+                end
+            end
+        end
+    end
+    phaseCache[file] = n
+    return n
 end
 
 -- Miniatura: un carácter por celda ('.' vacío, '#' sólido, 'B' borde, 'D'
