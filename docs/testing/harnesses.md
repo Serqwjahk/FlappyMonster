@@ -4,7 +4,9 @@
 (symlinks to `src`, `assets`, `libs`, `settings.lua`, `input.lua`) and runs through ONE command from the repo root:
 
 ```
-tools/tests/run.sh all                              # the battery (parallel, no visible windows), exit 0 / 1, ends with "TODO OK"
+tools/tests/run.sh changed [--list]                 # only the tests the changed files call for (--list: say which and why, run nothing)
+tools/tests/run.sh release [--list]                 # the same + a short fixed set: before every push
+tools/tests/run.sh all                              # the whole battery (parallel, no visible windows), exit 0 / 1, ends with "TODO OK"
 tools/tests/run.sh batch "mechanics" "flyers SEED=3"  # just those, scheduled the same way, with progress
 tools/tests/run.sh watch                            # live progress bar of the running battery
 tools/tests/run.sh <harness> [VAR=val ...] [-- args]
@@ -14,8 +16,9 @@ tools/tests/run.sh <harness> [VAR=val ...] [-- args]
 and stops a FRESH local server for `online_*`, copies test arenas to a temporary level file, applies a timeout and
 flags Lua errors in the harness or the server.
 
-**Which to run:** gameplay / core change → `run.sh all`. Visual-only change → syntax check + the targeted capture.
-After moving, renaming or deleting files → `project_check` (first in the battery). After adding a type, level or
+**Which to run:** while working, `run.sh changed` (or the one harness); before a push, `run.sh release`; `run.sh all`
+only when the user asks (shared code already asks for everything by itself). Visual-only change → also the targeted
+capture. See [Choosing the tests](#choosing-the-tests-by-what-changed). After moving, renaming or deleting files → `project_check` (first in the battery). After adding a type, level or
 track → `docs_reference` (the battery runs it with `CHECK=1`). Hitbox drawing → `FM_HITBOX=1 run.sh all`.
 
 **When a test needs something new, extend the HARNESS and its README row** — never work around it in a scratch copy.
@@ -25,6 +28,31 @@ Syntax check of everything:
 
 **What no harness can judge:** how something feels to play, how music sounds, whether art looks right. Say so at
 every hand-off.
+
+## Choosing the tests by what changed
+
+2026-12-30, the user: "is it MANDATORY to always run the solver tests?" — the battery had grown from 100 to 271 tests in
+three weeks (101 of them solver variants, run in a row) and every change ran all of it. `tools/tests/changed.py` picks
+from `battery.txt` instead. It compares with what is published (`origin/master`; `--base <commit>`), uncommitted and new
+files included, `zz_tmp_*` and the user's untracked files in the root left out.
+
+- **`tools/tests/changes.txt`**: path pattern → tests; the first line that matches rules. `*` = the whole battery, for
+  shared code. A game file with no line also asks for the whole battery, and says which file it was.
+- **By itself, on top of its line**: an entity (its files, the base modules only a few entities use, its images) → the tests that
+  name it and those whose LEVEL has it (the solver only for mechanisms, traps and items); a level → the tests that load or
+  name it, its solver variants included; a `src/` module → the harnesses that require it; a harness → all its variants.
+- **Two shared files with a narrow case**: `Protocol.lua` when only `P.VERSION` changed, and `Entities.lua` when only the
+  list of types changed, do not ask for everything (`ONLY` in `changed.py`).
+- **`run.sh release`** adds the fixed set `@fijas`: start-up, menus, story, one online race, and `battery_rules`.
+- **`run.sh battery_rules`** checks the rules (every test and path they name exists, every game file has a line, known
+  cases) and the repetition below.
+- With these rules 0.6.85 (the Armatoste duel) would have run 77 of 272 tests, none of them the solver.
+
+**A failed test is repeated once, alone, at the end.** If it passes then it is UNSTABLE: reported, with its count
+(`~/.cache/flappymonster/unstable.json`), and it does not block; one that keeps coming back deserves a fix. If it fails
+again it is a failure. With more than 6 failures nothing is repeated: something is really broken.
+
+Accepted risk: a side effect on something that looks unrelated can go unnoticed until the next full battery.
 
 ## The runner — details
 
@@ -63,8 +91,8 @@ idea what is going on" + "make it much faster": 706 s → ~230 s on the Mac, sam
   `PlayerAdventure:unstickSides`, docs/gameplay/player.md). Fixed; the check now also requires the race to end. The
   daily level skips `zz_tmp_*` copies (they changed the pick between two requests while other tests ran).
 The list of harnesses is `tools/tests/README.md` (not repeated here).
-While working through a long list of fixes, run the targeted harnesses per change and the full battery once per large
-group, right before releasing it (the user's preference, 2026-10-20). `tools/` is not shipped (.love / updates).
+While working through a long list of fixes, run the targeted harnesses per change and `run.sh release` once per large
+group, right before releasing it (the user's preference, 2026-10-20; by changed files since 2026-12-30). `tools/` is not shipped (.love / updates).
 
 ## Writing a new harness: low-level notes
 

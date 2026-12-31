@@ -1,0 +1,118 @@
+# tools/tests/changes.txt — QUÉ PRUEBAS TOCAN según lo que ha cambiado (`run.sh changed` y `run.sh release`; las elige
+# tools/tests/changed.py de tools/tests/battery.txt). El usuario, 2026-12-30: «¿es OBLIGATORIO pasar siempre sus tests?».
+#
+#   <ruta con comodines> : <pruebas>        manda la PRIMERA línea que encaje con el archivo cambiado
+#   @grupo = <pruebas>                      un nombre para varias
+#
+# Una prueba: el nombre del arnés, con comodines (`flappy_*`), y opcional `:texto` = solo sus variantes que lo llevan
+# (`flappy_net:BOSS`; con `+`, todos los textos). `*` = la batería entera. `-` = nada. `@usan` = si solo lo usan unas pocas entidades, las pruebas
+# de esas entidades; si no, lo que haya detrás en la línea. Un archivo del juego que no encaja con ninguna = la batería
+# entera (y se dice cuál fue).
+#
+# ADEMÁS de su línea, solo (changed.py), sin escribirlo aquí:
+#  - una ENTIDAD (types/, base que solo usan ellas, sus imágenes): lo que la nombra — la línea de la batería, el código del
+#    arnés — y las pruebas cuyo NIVEL la lleva (el resolvedor, solo si es un objeto del nivel: mechanisms, traps, items);
+#  - un NIVEL: las pruebas que lo cargan o lo nombran, con sus variantes del resolvedor;
+#  - un módulo de src/: los arneses que hacen require de él; un arnés: todas sus variantes.
+
+# siempre (tardan segundos)
+@siempre   = project_check docs_reference
+# el grupo fijo antes de publicar (`run.sh release`): arrancar, menús, la historia y una partida en línea
+@fijas     = startup_intro menu_flow story_flow online_smoke:jardin_gummies+SECS=16 battery_rules
+@flappy    = flappy_* online_flappy netcopter_rules swampsucker_rules sandblaster_rules pinechopper_rules icebreaker_rules armatoste_rules powerup_wheel
+@online    = online_* update_boot flappy_net
+@jefes     = boss_* sp_boss
+@historia  = story_* collection achievements showcase_rules flappy_campaign
+@pantallas = menu_flow hud_layout touch_layout flappy_hud
+@editor    = editor_open tool_editors enemy_data
+
+# ── lo compartido: la batería entera ──
+main.lua : *
+conf.lua : *
+game.lua : *
+settings.lua : *
+input.lua : *
+libs/* : *
+src/network/Protocol.lua@version : online_smoke:jardin_gummies+SECS=16 online_menus
+src/network/NameFilter.lua : name_filter
+src/network/NameWords.lua : name_filter
+src/network/* : *
+src/player/PlayerFlight.lua : @flappy mechanics
+src/player/PlayerRender.lua : edge_look mechanics hud_layout
+src/player/PlayerSprite.lua : edge_look mechanics hud_layout
+src/player/* : *
+src/world/entities/Entities.lua@lista : enemy_data editor_open
+src/world/entities/Entities.lua : *
+src/world/entities/base/* : @usan *
+src/world/systems/* : @usan *
+src/world/level/LevelCatalog.lua : free_play editor_open online_menus @historia
+src/world/level/* : *
+src/world/tiles/* : *
+
+# ── entidades (más lo que sale solo) ──
+src/world/entities/types/bosses/* : boss_window boss_test voices
+src/world/entities/types/* : mechanics voices
+src/world/entities/behaviors/* : enemy_data tool_editors mechanics
+src/world/decorations/* : tile_cache edge_look
+src/world/modes/* : online_* mechanics
+src/world/powerups/* : powerup_wheel flappy_flight online_flappy mechanics
+
+# ── cada sistema ──
+src/core/Difficulty.lua : difficulty_rules mechanics boss_test
+src/core/Lang.lua : lang_names @pantallas
+src/core/Settings.lua : @pantallas tool_editors @historia
+src/core/SaveFile.lua : @historia flappy_campaign online_menus
+src/core/*Recorder.lua : boss_test
+src/core/Rumble.lua : sounds
+src/core/* : *
+src/flappy/* : @flappy
+src/ai/FlappyPilot.lua : @flappy
+src/ai/* : bot_nav online_smoke:koth @historia
+src/audio/* : sounds voices rhythm_duel step_rules
+src/fx/* : edge_look edge_exam tile_cache break_fx hud_layout gloomy_rules perf
+src/ui/Rhythm* : rhythm_duel metrogolem_rules
+src/ui/BossHud.lua : @jefes hud_layout
+src/ui/* : @pantallas showcase_rules boss_intro
+src/editor/* : @editor
+src/update/* : update_boot online_update
+src/achievements/* : achievements
+src/story/* : @historia
+src/states/adventure/AdventureState.lua : *
+src/states/adventure/* : free_play powerup_wheel menu_flow @historia
+src/states/flappy/* : @flappy menu_flow
+src/states/menu/* : menu_flow startup_intro achievements touch_layout
+src/states/online/* : @online
+src/states/story/* : @historia
+server/updates.lua : update_boot online_update
+server/* : @online
+
+# ── archivos de datos ──
+assets/lang/* : lang_names @pantallas
+assets/fonts/* : @pantallas
+assets/levels/* : bot_nav free_play spike_walls
+assets/nav/* : bot_nav
+assets/anim/* : tool_editors enemy_data
+assets/enemies/* : @editor
+assets/story/* : @historia
+assets/charts/* : rhythm_duel metrogolem_rules
+assets/startup/* : startup_intro
+assets/legal/* : -
+assets/shaders/* : edge_look edge_exam
+assets/sounds/* : sounds voices
+assets/music/* : sounds
+assets/images/ui/* : @pantallas
+assets/images/* : -
+version.txt : -
+
+# ── herramientas y documentos ──
+tools/tests/perf/* : perf
+tools/tests/battery.txt : battery_rules
+tools/tests/changes.txt : battery_rules
+tools/tests/*.py : battery_rules
+tools/tests/run.sh : battery_rules @fijas
+tools/tests/realtime.txt : @fijas
+tools/* : -
+docs/* : -
+resources/* : -
+*.md : -
+.* : -

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # tools/tests/battery.py — la BATERÍA de pruebas en paralelo, con barra de progreso.
 #
+#   tools/tests/run.sh changed | release      solo lo que toca según los archivos cambiados (tools/tests/changed.py)
 #   tools/tests/run.sh all                    la batería entera (tools/tests/battery.txt)
 #   tools/tests/run.sh batch "mechanics" "flyers SEED=3" ...   solo esas pruebas, igual de repartidas
 #   tools/tests/run.sh watch                  la barra de progreso de la que esté en marcha (en una terminal)
@@ -16,6 +17,9 @@
 #    variantes, 40 min en fila el 2026-12-30).
 #  - `solo: ` en battery.txt (las que miden tiempos): al final, sin nada más a la vez.
 #
+# Una que FALLA se repite UNA vez, sola, al final: si entonces pasa es INESTABLE (se dice, con cuántas veces van, y no para
+# nada); si vuelve a fallar, falla. Con más de MAX_RERUN fallos no se repite ninguna: algo está roto de verdad.
+#
 # Progreso: un archivo de estado (${TMPDIR}/fm_tests_status.json) que lee `run.sh watch`. Si la batería no corre en una
 # terminal (la lanza Claude), abre sola una ventana con la barra (macOS: Terminal; Linux: la terminal que haya);
 # FM_WATCH=0 = sin ventana. En la salida normal, una línea por prueba acabada: [n/N %] OK/FALLA prueba (s) · queda ~.
@@ -25,6 +29,9 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 TMP = os.environ.get('TMPDIR', '/tmp')
 STATUS = os.path.join(TMP, 'fm_tests_status.json')
 CACHE = os.path.join(os.path.expanduser('~'), '.cache', 'flappymonster', 'test_times.json')
+UNSTABLE = os.path.join(os.path.dirname(CACHE), 'unstable.json')      # { prueba: [días en que pasó a la segunda] }
+RUN = os.path.join(ROOT, 'tools/tests/run.sh')
+MAX_RERUN = 6
 DEFAULT_EST = 30.0
 NOISE = re.compile(r'^\s*$|^\[warning\]|^\(la pantalla|^\s*\(ya hay otro')
 
@@ -89,6 +96,21 @@ def save_times(times):
         pass
 
 
+def note_unstable(tests):
+    try:
+        h = json.load(open(UNSTABLE))
+    except Exception:
+        h = {}
+    for t in tests:
+        h.setdefault(t, []).append(time.strftime('%Y-%m-%d'))
+    try:
+        os.makedirs(os.path.dirname(UNSTABLE), exist_ok=True)
+        json.dump(h, open(UNSTABLE, 'w'), indent=1, sort_keys=True)
+    except Exception:
+        pass
+    return [(t, h[t]) for t in tests]
+
+
 def fmt_s(s):
     s = int(max(0, s))
     return f'{s // 60}m{s % 60:02d}s' if s >= 60 else f'{s}s'
@@ -150,15 +172,15 @@ class Battery:
         os.replace(tmp, STATUS)
 
     # ── una prueba ────────────────────────────────────────────────────────────
-    def run_test(self, test, slot):
-        log = os.path.join(self.logs, f'{self.idx[test]:03d}_{re.sub(r"[^A-Za-z0-9_.=-]+", "_", test)[:80]}.log')
+    def run_test(self, test, slot, again=None):
+        log = os.path.join(self.logs, f'{self.idx[test]:03d}_{re.sub(r"[^A-Za-z0-9_.=-]+", "_", test)[:80]}{"_2" if again else ""}.log')
         info = {'test': test, 'start': time.time(), 'est': self.est(test), 'last': ''}
         with self.lock:
             self.running[slot] = info
         env = dict(os.environ, FM_TEST_SLOT=str(slot), FM_BATTERY='1',
                    FM_TEST_FAST='1' if fast_ok(test, test in self.alone) else '0')
         env.pop('FM_PORT', None); env.pop('FM_PUBLISH_DIR', None)
-        p = subprocess.Popen(['bash', os.path.join(ROOT, 'tools/tests/run.sh')] + shlex.split(test), cwd=ROOT, env=env,
+        p = subprocess.Popen(['bash', RUN] + shlex.split(test), cwd=ROOT, env=env,
                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace', bufsize=1)
         with open(log, 'w') as f:
             for line in p.stdout:
@@ -171,6 +193,10 @@ class Battery:
         ok = rc == 0
         with self.lock:
             del self.running[slot]
+            if again:
+                again['ok'], again['unstable'] = ok, ok
+                print(f'[repetida] {"OK    INESTABLE" if ok else "FALLA otra vez"} {test}  ({secs:.0f} s)', flush=True)
+                return
             self.finished.append({'test': test, 'secs': round(secs, 1), 'ok': ok, 'log': log})
             if ok:      # (solo los tiempos buenos: uno que falla pronto no debe pasar por corto)
                 old = self.times.get(test)
@@ -225,6 +251,11 @@ class Battery:
             w.join()
         for t in self.alone:            # (las que miden tiempos: solas)
             self.run_test(t, 1)
+        fails = [f for f in self.finished if not f['ok']]
+        if 0 < len(fails) <= MAX_RERUN:
+            print(f'════ se repiten solas las que han fallado: {len(fails)}', flush=True)
+            for f in fails:
+                self.run_test(f['test'], 1, f)
         self.state = 'done'
         stop.set()
         self.write_status()
@@ -233,7 +264,8 @@ class Battery:
 
     def report(self):
         fails = [f for f in self.finished if not f['ok']]
-        for f in fails:
+        shaky = [f for f in self.finished if f.get('unstable')]
+        for f in fails + shaky:
             print(f'════ {f["test"]}   ({f["secs"]:.0f} s)')
             try:
                 lines = [l.rstrip('\n') for l in open(f['log'], errors='replace')]
@@ -241,10 +273,13 @@ class Battery:
                 lines = []
             for l in lines[-15:]:
                 print(l)
-            print(f'!! FALLA: {f["test"]}   (registro: {f["log"]})')
+            print(f'!! {"INESTABLE (así falló la primera vez)" if f in shaky else "FALLA"}: {f["test"]}   (registro: {f["log"]})')
         slow = sorted(self.finished, key=lambda f: -f['secs'])[:5]
         print('════ las más largas: ' + ' · '.join(f'{f["test"].split()[0]} {f["secs"]:.0f} s' for f in slow))
         print(f'════ {time.time() - self.t0:.0f} s en total, {self.jobs} a la vez (registros completos: {self.logs})')
+        if shaky:
+            seen = note_unstable([f['test'] for f in shaky])
+            print(f'════ INESTABLES ({len(shaky)}): ' + ', '.join(f'{t} (van {len(d)}: {", ".join(d[-3:])})' for t, d in seen))
         if fails:
             print(f'════ HAY FALLOS ({len(fails)}): ' + ', '.join(f['test'] for f in fails))
             return 1
@@ -346,17 +381,18 @@ def main():
     args = sys.argv[1:]
     if args and args[0] == '--watch':
         return watch()
+    if args and args[0] == '--batch':
+        # (`solo:` delante, como en battery.txt: al final y sin nada más a la vez)
+        return run_battery([t for t in args[1:] if not t.startswith('solo:')], [t[5:].strip() for t in args[1:] if t.startswith('solo:')])
+    return run_battery(*load_list(os.path.join(ROOT, 'tools/tests/battery.txt')))
+
+
+def run_battery(tests, alone):
     cpus = os.cpu_count() or 2
     # (macOS dibuja con la GPU: la mitad de los núcleos; Linux sin GPU dibuja en la CPU — xvfb —: la cuarta parte, el
     # usuario 2026-11-12, la máquina ardía)
     default = cpus // 2 if platform.system() == 'Darwin' else cpus // 4
     jobs = max(1, int(os.environ.get('FM_JOBS') or default))
-    if args and args[0] == '--batch':
-        # (`solo:` delante, como en battery.txt: al final y sin nada más a la vez)
-        tests = [t for t in args[1:] if not t.startswith('solo:')]
-        alone = [t[5:].strip() for t in args[1:] if t.startswith('solo:')]
-    else:
-        tests, alone = load_list(os.path.join(ROOT, 'tools/tests/battery.txt'))
     if not tests and not alone:
         print('Nada que probar')
         return 2

@@ -15,7 +15,9 @@ love . --anim [id]                       the animation editor (assets/anim/<id>.
 love . --enemy [id]                      the enemy editor (assets/enemies/<id>.json)
 love . --bosstest [level] [diff]         boss balance test: every boss × difficulty, all recorded (docs/testing/boss-balance-test.md)
 love server [--headless]                 the server (port 22122); run it from the repo root
-tools/tests/run.sh all                   the test battery (must end "TODO OK"; opens a live progress window)
+tools/tests/run.sh changed [--list]      only the tests that what you changed calls for (opens a live progress window)
+tools/tests/run.sh release [--list]      the same + a short fixed set: before every push (must end "TODO OK")
+tools/tests/run.sh all                   the whole battery: only for shared code, or when the user asks
 tools/tests/run.sh watch                 the battery's progress bar
 ```
 
@@ -61,9 +63,15 @@ when asked. The user writes in Spanish. This does not apply to code, comments, c
 
 ## Workflow rules
 
-- **Tests: only through `tools/tests/run.sh`** (`tools/tests/README.md` lists every harness). Gameplay / core change
-  → `run.sh all`. Visual-only → syntax check + the targeted capture. A test that needs something new → extend the
-  harness and its README row; never build an ad-hoc setup.
+- **Tests: only through `tools/tests/run.sh`** (`tools/tests/README.md` lists every harness). A test that needs
+  something new → extend the harness and its README row; never build an ad-hoc setup.
+  - **Run only what the change calls for** (the user, 2026-12-30). While working: `run.sh changed`, or the one harness.
+    Before a push: `run.sh release`. They pick from the changed files with `tools/tests/changes.txt`; shared code
+    (player, network, entity base, level, tiles) asks for the whole battery by itself. Do not run `run.sh all` "just in
+    case"; the solver (`level_solve`) only runs for levels, tiles, player physics, level objects or the solver itself.
+    A new system → its line in `changes.txt`. Visual-only → syntax check + the targeted capture as well.
+  - A failed test is repeated once, alone. Passes then = **unstable**: it does not block, but always tell the user which
+    one. Fails twice = a real failure: fix it, never push over it.
   - After moving / renaming / deleting files: `run.sh project_check` (modules, catalogs, asset paths, language keys,
     doc paths and links).
   - After adding or changing a type, a level or a track: `run.sh docs_reference` (regenerates `docs/reference/`; the
@@ -77,7 +85,7 @@ when asked. The user writes in Spanish. This does not apply to code, comments, c
   most expensive knowledge to lose.
 - **Network**: any incompatible change (own state, an entity's packed fields, a new entity type) → `Protocol.VERSION`
   + 1 and bump `version.txt`.
-- **Release**: bump `version.txt` → commit → `git fetch` and check `git log HEAD..origin/master` → push to master
+- **Release**: bump `version.txt` → `run.sh release` ends "TODO OK" → commit → `git fetch` and check `git log HEAD..origin/master` → push to master
   (work on master; push finished work without asking) → **`tools/deploy_server.sh` after EVERY push** and report the
   version and commit it prints. The script holds no secret; never type, print, copy or commit the SSH passphrase or
   read `~/.ssh/id_rsa_pass`. Restarting the server drops online players.

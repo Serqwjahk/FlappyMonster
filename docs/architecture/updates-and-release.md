@@ -22,8 +22,9 @@ numbers (3.x.y = beta before the renumbering). `Protocol.VERSION` is a separate 
 
 **Release checklist**
 
-1. `tools/tests/run.sh all` green.
-2. Bump `version.txt` (and `Protocol.VERSION` if the network contract changed).
+1. Bump `version.txt` (and `Protocol.VERSION` if the network contract changed).
+2. `tools/tests/run.sh release` ends "TODO OK" (the tests the changed files call for + a fixed set; shared code asks for
+   the whole battery: [harnesses](../testing/harnesses.md#choosing-the-tests-by-what-changed)).
 3. Commit, `git fetch` + check `git log HEAD..origin/master`, push to master.
 4. `tools/deploy_server.sh` (closes the server's screen session, `git pull --ff-only`, restarts
    `love server --headless`, checks the port; `--status` only looks). It holds no secret: the SSH key's passphrase

@@ -143,7 +143,7 @@ Gummies `artDir`, `helmetDx`, `helmetDy`.
 - If it kills or pushes OTHER enemies: `Blame.kill` / `Blame.mark` instead of calling `dieFling`, `stomp` or `knockback` directly
   ([achievements](../gameplay/achievements.md#who-killed-whom)), and it appears by itself in `run.sh achievements CASE=muertes`.
 - Harness: a case in an existing `tools/tests/` harness (or a new one) + its row in `tools/tests/README.md`;
-  `tools/tests/run.sh all`.
+  `tools/tests/run.sh release` (it finds the tests that name the new type or whose level has it).
 - `tools/tests/run.sh docs_reference` (regenerates the entity table) and a paragraph in
   [enemies](enemies.md) (or the matching doc).
 - If what travels over the network or the rules with the player change: `Protocol.VERSION` and `version.txt`.

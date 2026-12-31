@@ -5,6 +5,7 @@
 
 project_check
 docs_reference CHECK=1
+battery_rules
 enemy_data
 tool_editors
 tool_editors TOOL=enemy
