@@ -126,7 +126,8 @@ function love.load()
     bad:connect()
     -- un tercero SIN CIFRAR (un juego viejo): el servidor lo atiende, salvo con FM_TEST_STRICT=1 (solo le dice que se actualice)
     plain = BotClient.open()
-    plain:on('connect', function() plain:send('hello', { v = P.VERSION, name = 'Abierto' }); plain:send('get_rooms', {}) end)
+    plain:on('connect', function() plain:send('hello', { v = P.VERSION, name = 'Abierto' }); plain:send('get_rooms', {}); plain:send('upd_manifest', {}) end)
+    plain:on('upd_manifest', function() plain.upd = true end)      -- (bajar la versión nueva, siempre: es como se ponen al día)
     plain:on('login_error', function(d) plain.got = d and d.key end)
     plain:on('login_success', function() plain.got = 'login_success' end)
     plain:on('room_list', function() plain.rooms = true end)
@@ -137,7 +138,7 @@ local rd                                   -- (WANTREAD: la minicinemática)
 function love.update(dt)
     t = t + dt
     Timer.update(dt); Sound.update(dt); NC:update(dt); bot.c:update(); bad:update()
-    if plain then plain:update(); if t > 4 then plain:disconnectNow(); plain.host:flush(); PLAINGOT, plain = { plain.got, plain.rooms }, nil end end
+    if plain then plain:update(); if t > 4 then plain:disconnectNow(); plain.host:flush(); PLAINGOT, plain = { plain.got, plain.rooms, plain.upd }, nil end end
     if netQ then
         local now, i = love.timer.getTime(), 1
         while i <= #netQ do
@@ -380,9 +381,9 @@ function love.update(dt)
         local said = srvlog and srvlog:read('*a'):find("Registrado: 'Prueba'[^\n]*· cifrada") ~= nil
         if srvlog then srvlog:close() end
         local strict = os.getenv('FM_TEST_STRICT') ~= nil
-        local plainOk = PLAINGOT[1] == (strict and 'srv.version' or 'login_success') and (PLAINGOT[2] or false) == not strict
-        print(('conexión cifrada: el cliente=%s, el servidor=%s, %s · uno sin cifrar: %s, lista de salas=%s'):format(tostring(NC:isSecure()), tostring(said),
-            tostring(NC:secureLine()), tostring(PLAINGOT[1]), tostring(PLAINGOT[2] or false)))
+        local plainOk = PLAINGOT[1] == (strict and 'srv.version' or 'login_success') and (PLAINGOT[2] or false) == not strict and PLAINGOT[3]
+        print(('conexión cifrada: el cliente=%s, el servidor=%s, %s · uno sin cifrar: %s, lista de salas=%s, versión nueva=%s'):format(tostring(NC:isSecure()), tostring(said),
+            tostring(NC:secureLine()), tostring(PLAINGOT[1]), tostring(PLAINGOT[2] or false), tostring(PLAINGOT[3] or false)))
         if not (NC:isSecure() and said) then print('Error: la partida no iba cifrada') end
         if not plainOk then print('Error: a un cliente sin cifrar no se le contestó lo que toca') end
         print(('admin cedido y devuelto=%s · nombre vetado rechazado por el servidor=%s'):format(tostring(GIVE2), tostring(BADNAME)))

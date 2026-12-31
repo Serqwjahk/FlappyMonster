@@ -35,6 +35,14 @@ numbers (3.x.y = beta before the renumbering). `Protocol.VERSION` is a separate 
 
 ## Details
 
+- **Encrypted downloads** (0.6.88, [the connection](secure-connection.md)): `Updater` greets like the matches do and asks for the
+  manifest on the event `secure`, so the code that gets installed is known to come from our server. A server with another key,
+  or a piece changed on the way, stops everything: nothing is written, the game starts with its version. A server that does not
+  know the greeting: goes on in the open (until `SecureLink.STRICT`) and leaves `[update] sin cifrar (<why>)` in
+  `update/boot.log`. Old games keep updating in the open: `upd_manifest` and `upd_get` are always answered.
+  Cost, on the Mac with the JIT off: 47.2 MB in 22.6 s, the same as in the open (the 2 MB/s limit rules); worst frame 34 ms
+  against 20. **Not measured on a Switch.**
+
 - `main.lua` is only the BOOTSTRAP (never auto-updated, like `conf.lua`; keep
   it small): mounts the active update slot over the installed game, then
   `require 'game'` (the real client entry, `game.lua`). Crash guard: a new
