@@ -21,7 +21,8 @@ fallos (errores de Lua en el arnés o en el servidor incluidos).
 la CPU — llvmpipe — y la ponía a 100 °C; `FM_TEST_XVFB=1` = xvfb como antes, con `LP_NUM_THREADS=2` hilos por arnés),
 sin gamescope con `xvfb-run` (pantalla virtual), en macOS (y Linux sin xvfb) se abren FUERA DE LA PANTALLA (`src/core/TestWindow.lua`, que cada
 `conf.lua` llama al final) y en macOS además sin robar el foco ni salir en el Dock (`SDL_MAC_BACKGROUND_APP`); dibujan
-y capturan igual. `FM_TEST_SHOW=1` para verlas. **gamescope no devuelve el código de salida del juego** (siempre 0): del
+y capturan igual. `FM_TEST_SHOW=1` para verlas. **Y sin sonido** (el usuario, 2026-12-31: le molesta): `run.sh`
+pone `ALSOFT_DRIVERS=null` a todas; lo que suena «se reproduce» igual, pero no llega a los altavoces. **gamescope no devuelve el código de salida del juego** (siempre 0): del
 2026-11-12 al 2026-12-19 un arnés que fallaba sin error de Lua contaba como OK; `run.sh` lo saca ahora por un archivo
 (`FM_RC_FILE`) y la primera batería de verdad destapó 14 arneses que fallaban (arreglados en 0.5.302).
 

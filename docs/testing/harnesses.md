@@ -67,6 +67,10 @@ xvfb) → windows open OFF-SCREEN and borderless (`src/core/TestWindow.lua`, cal
 `conf.lua`; it also wraps later `setMode` calls); drawing and screenshots are unchanged (verified on macOS). On macOS
 `SDL_MAC_BACKGROUND_APP=1` stops them stealing focus and showing in the Dock. `FM_TEST_SHOW=1` shows them.
 
+**No sound either (2026-12-31, the user: it disturbs them):** `run.sh` sets `ALSOFT_DRIVERS=null` for every harness. About 60
+of them never muted themselves, and `game.lua` puts the volume back when the window regains focus. Sources still play
+(`play`, `tell`, `isPlaying`), nothing reaches the speakers. A build made to measure on a console mutes itself too.
+
 **The battery runner** (`tools/tests/battery.py`, list in `tools/tests/battery.txt`; 2026-12-07, the user: "I have no
 idea what is going on" + "make it much faster": 706 s → ~230 s on the Mac, same coverage):
 - **Slots** (`FM_JOBS` at once; macOS half the cores, Linux a quarter): each gets `FM_TEST_SLOT` → its own port

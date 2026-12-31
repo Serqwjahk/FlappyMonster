@@ -29,6 +29,9 @@ set -u
 cd "$(dirname "$0")/../.." || exit 1
 # (el juego no se pausa al perder el foco de la ventana: game.lua love.focus)
 export FM_TEST=1
+# SIN SONIDO, todas (el usuario, 2026-12-31: le molesta): OpenAL con su salida nula; las fuentes corren igual (play, tell,
+# isPlaying), pero nada llega a los altavoces, ni mientras el arnés carga
+export ALSOFT_DRIVERS=null
 # SIN VENTANAS a la vista (FM_TEST_SHOW=1 para verlas), igual en macOS y Linux:
 #  - Linux con gamescope: cada arnés en una pantalla SIN SALIDA de gamescope (`--backend headless`) dibujando con la
 #    TARJETA GRÁFICA (2026-11-12, el usuario: con xvfb la batería ponía la CPU a 100 °C — xvfb no tiene GPU y Mesa dibuja
