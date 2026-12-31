@@ -90,7 +90,7 @@ more of them (`plus` in films.json); the times below are for today's 7 bosses + 
 |---|---|---|---|
 | `fall` Into the quarry | 0.0–5.7 s | The last machine falls into the quarry of the fortress island; smoke. | Debris, a low clank. |
 | `free` Free | 5.7–15.7 s | Over the quarry: the caged flappies come free and celebrate around the monster, then go home; it waves goodbye and goes on its way. | "Aleteo", whole and happy. |
-| `alive` Still alive | 15.7–25.7 s | The dark bottom of the quarry, the last machine in pieces. A claw comes out of the rubble and snaps shut; two small eyes light up; the light comes back and he is right there, behind those eyes. He laughs. → results → creating an Adventure save (whoever already has one goes back to the map). | A sly, sinister close on the Evil Monster's motif. |
+| `alive` Still alive | 15.7–25.7 s | The dark bottom of the quarry, the last machine in pieces. A claw comes out of the rubble and snaps shut; two small eyes light up; the light comes back and he is right there, behind those eyes. He laughs. → results → "Adventure mode unlocked!" → creating an Adventure save or back to the map (whoever already had Adventure open does not see that screen). | A sly, sinister close on the Evil Monster's motif. |
 
 ### Intro (when an Adventure save is created) — 60.5 s
 

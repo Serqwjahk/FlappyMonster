@@ -18,9 +18,9 @@ mirror re-cut with one more piece) and `~/.venvs/fm-music/bin/python tools/music
 **Harness:** `story_film` (`FILM=flappy_intro|flappy_ending|intro|ending|chase|lair|credits|mind`, `SHOTS=n` captures per scene, `XTRA=1`, `NOSHOTS=1`). The credits are a film too: [credits](credits.md).
 
 **The Flappy campaign's films** (0.6.48): `flappy_intro` plays when a Flappy save is created (`Campaigns.lua` `introFilm`);
-`flappy_ending` the FIRST time the last stage of the last zone is beaten, before its results (`FlappyMapState:_play`).
-After those results the player goes to creating an Adventure save, whose intro starts where this film ends, unless one
-already exists (`FlappyMapState.hasStorySave`): then back to the map. Repeating the stage never replays it. They can be
+`flappy_ending` the FIRST time the last stage of the last zone is beaten, before its results (`FlappyMapState:_play`). Since 0.6.83 it starts as soon as the Evil Monster lands in the quarry, after a white flash, not at the goal.
+After those results comes the "Adventure unlocked" screen ([flappy-campaign](../gameplay/flappy-campaign.md#the-end-of-the-campaign-0683)), which leads to creating an Adventure save, whose intro starts where this
+film ends. With Adventure already open there is no screen: straight to creating the save, or to the map if one exists (`FlappyMapState.hasStorySave`). Repeating the stage never replays it. They can be
 watched again only in the Film Test (not in the Collection).
 
 **Pre-level films:** a world can name a film to play the FIRST time a level is entered (`Worlds.LIST` `films =

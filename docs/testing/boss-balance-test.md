@@ -19,7 +19,7 @@ python3 tools/bosstest/analyze.py --all   every session merged (the latest attem
   Flappy ones last. Each boss is played in every difficulty of `Difficulty.ORDER`, easiest first.
 - **Start**: inside the arena (`atBoss`, the Boss Rush rule), with no intro card (`noCard`); the boss intro still runs.
   Lives = the difficulty's `livesStart` (3 / 3 / 3 / 4 / 6); HP = its `playerHp`.
-- **End of an attempt**: beating the boss (`endOnBoss`: the zone cleared) → `win`; losing every life → the Game Over
+- **End of an attempt**: beating the boss (`endOnBoss`: the zone cleared; the Contraption, when he lands in the quarry) → `win`; losing every life → the Game Over
   screen, confirm → `gameover`. Then the next difficulty, then the next boss. **F8** skips this attempt (`skipped`),
   **F9** skips the rest of this boss (`skipped_boss`). Quitting from the pause menu ends the session (`quit`); closing
   the window, `closed`. Retrying from the pause menu stays in the same attempt (a new `attach`, same file).

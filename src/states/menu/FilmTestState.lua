@@ -85,6 +85,10 @@ local function items()
                 end
             end
             add({ group = 'film', id = id, name = name, desc = L.has('ft.desc_' .. id) and L('ft.desc_' .. id) or '', go = go('none') })
+            if id == 'flappy_ending' then                        -- (y el aviso que sale después)
+                add({ group = 'film', id = 'unlocked', name = L('ft.film_unlocked'), desc = L('ft.desc_unlocked'),
+                      go = function() gStateMachine:change('adventure_unlocked', { back = 'film_test', test = true }) end })
+            end
             if id == 'ending' then
                 add({ group = 'film', id = id .. '_all', name = L('ft.film_ending_all'), desc = L('ft.desc_ending_all'), go = go('all') })
             end

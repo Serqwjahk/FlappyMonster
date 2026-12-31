@@ -247,6 +247,8 @@ function AdventureState:enter(args)
     self.shards = (args.shards and (#(args.shards.ids or {}) > 0 or #(args.shards.collect or {}) > 0 or args.shards.auto)) and require('src/story/Shards').drops(self, args.shards) or nil
     if self.shards and self.level.event then self.shards.auto = false end
     self.endingT, self.shardArgs = nil, args.shards
+    -- `bossFilm`: al caer el jefe que cierra la etapa, a blanco y `onFinish` (que pone su película), sin celebración
+    self.bossFilm, self.flashEnd, self._stageEnders = args.bossFilm, nil, nil
     -- Modo historia: el final de una carrera como escena dentro del nivel, que enlaza con el siguiente (src/story/RunOut.lua)
     self.outroArgs = args.outro
     self.runOut = args.outro and require('src/story/RunOut').new(self, args.outro) or nil
@@ -737,6 +739,7 @@ end
 -- `shards.auto` (la historia, en los niveles con jefe): vencido el jefe y recogido su fragmento, el nivel TERMINA solo
 -- (sin ir a la meta; en el juego libre y online sigue habiendo que llegar a ella)
 AdventureState.ENDING_TIME = 2.2
+AdventureState.FLASH_TIME = 0.5            -- (el jefe que cierra la etapa, caído: el destello antes de su película — `bossFilm` —)
 AdventureState.AUTO_WIN_T = 0.8          -- s tras recoger el fragmento (que se vea el cartel) hasta "nivel superado"
 function AdventureState:updateShards(dt)
     local sh = self.shards
@@ -941,9 +944,9 @@ function AdventureState:update(dt)
     -- ── El ÚLTIMO fragmento, recogido: la pantalla se va a blanco y empieza el final de la historia ──
     if self.endingT then
         self.endingT = self.endingT + dt
-        if self.endingT >= AdventureState.ENDING_TIME then
+        if self.endingT >= (self.flashEnd and AdventureState.FLASH_TIME or AdventureState.ENDING_TIME) then
             local r = self:result()
-            r.ending = true
+            r.ending = not self.flashEnd
             self.finished = true
             if self.onFinish then self.onFinish(r) else gStateMachine:change(self.returnTo) end
             return
@@ -972,7 +975,8 @@ function AdventureState:update(dt)
 
     -- ── Lógica normal ─────────────────────────────────────────────────────────
     -- Cap del tiempo: congelar en 600 al morir por tiempo
-    if not self.player.dying and not self.won then
+    -- (parado también con el jefe que cierra la etapa ya vencido, `safe`: el límite no puede matarlo mientras cae)
+    if not self.player.dying and not self.won and not self.player.safe then
         self.levelTime = math.min(self.levelTime + dt, Sim.limitOf(self.level))
         if self.ghost then require('src/story/Ghost').record(self.ghost.rec, dt, self.player) end
     end
@@ -981,7 +985,7 @@ function AdventureState:update(dt)
     -- (¡date prisa!: el jingle y la música más rápida al quedar poco — src/audio/Hurry.lua —)
     -- (no en el bonus — Rey de la Colina contra el bot —: su reloj ya es la cuenta atrás de la partida)
     if not self.demo and not self.bonus then require('src/audio/Hurry').update(self, Sim.limitOf(self.level) - self.levelTime, dt) end
-    if self.levelTime >= Sim.limitOf(self.level) and not self.player.dying then
+    if self.levelTime >= Sim.limitOf(self.level) and not self.player.dying and not self.player.safe then
         self.player.lives = 1   -- die() restará 1, quedando en 0 → game over
         self.player:die(nil, true, require('src/player/DamageSource').make('time'))
     end
@@ -1019,8 +1023,9 @@ function AdventureState:update(dt)
     if self.endOnBoss and not self.won and not self.player.dying and #(self.level.bossZones or {}) > 0 then
         local all = true
         for _, bz in ipairs(self.level.bossZones) do if bz.state ~= 'cleared' then all = false end end
-        if all then self:win() end
+        if all and not self:_stageBosses() then self:win() end
     end
+    self:_stageEnding()
     Particles.update(dt)
     self:updatePopups(dt)
     self:_revealToggles()
@@ -1165,9 +1170,40 @@ function AdventureState:_makeSimHooks()
     return h
 end
 
+-- ── EL JEFE QUE CIERRA LA ETAPA (el del final de la campaña Flappy: su clase dice cuándo con `stageOver()`): el nivel acaba
+-- cuando él ha caído, sin ir a la meta, que aquí no cuenta (docs/design/flappy-final-boss-rework.md). Solo un jugador: en
+-- línea la meta reparte los puestos. → la lista de los que hay, o nil (casi siempre)
+function AdventureState:_stageBosses()
+    if self.demo or self.shards then return nil end
+    if self._stageEnders == nil then
+        local list = {}
+        for _, z in ipairs(self.level.bossZones or {}) do
+            for _, b in ipairs(z.bosses or {}) do if b.stageOver then list[#list + 1] = b end end
+        end
+        self._stageEnders = #list > 0 and list
+    end
+    return self._stageEnders or nil
+end
+function AdventureState:_stageEnding()
+    local list = self:_stageBosses()
+    if not list or self.won or self.endingT then return end
+    local beaten, over = true, true
+    for _, b in ipairs(list) do
+        beaten = beaten and b:isDying()
+        over = over and b:stageOver()
+    end
+    if not beaten then return end
+    self.player.safe = true                                          -- (vencido: ya nada le hace daño)
+    if not over or self.player.dying or not self.player.alive then return end     -- (muriendo: primero reaparece)
+    if self.bossFilm then
+        self.endingT, self.flashEnd = 0, true
+        Sound.stopMusic()
+    else self:win() end
+end
+
 -- ── META: tocarla termina el nivel (al moverse el jugador, como en el servidor: Sim.step) ──
 function AdventureState:_checkGoals()
-    if self.won or self.endingT or self.player.dying then return end
+    if self.won or self.endingT or self.player.dying or self:_stageBosses() then return end
     local ob = self.player:getOuterBounds(self._obGoal)
     self._obGoal = ob
     if self.level:triggerInBox(ob.x, ob.y, ob.w, ob.h, 'finish') then self:win('finish') end
@@ -1307,7 +1343,8 @@ function AdventureState:render()
     if self.runOut then self.runOut:render() end                  -- (el fundido a negro de la escena final)
     -- (el último fragmento: a blanco, y de ahí al final de la historia)
     if self.endingT then
-        love.graphics.setColor(1, 1, 1, math.max(0, math.min(1, (self.endingT - 0.9) / (AdventureState.ENDING_TIME - 1.0))))
+        love.graphics.setColor(1, 1, 1, self.flashEnd and math.min(1, self.endingT / (AdventureState.FLASH_TIME * 0.7))
+                                        or math.max(0, math.min(1, (self.endingT - 0.9) / (AdventureState.ENDING_TIME - 1.0))))
         love.graphics.rectangle('fill', 0, 0, WINDOW_W, WINDOW_H)
         love.graphics.setColor(1, 1, 1, 1)
     end

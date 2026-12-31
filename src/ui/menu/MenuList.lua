@@ -17,7 +17,7 @@ MenuList.__index = MenuList
 
 MenuList.W, MenuList.H, MenuList.GAP = 520, 68, 14      -- px de cada botón y entre botones
 
--- o.items: { text (clave de idioma o texto con raw = true), color, desc (clave), descArgs, go(i), disabled }
+-- o.items: { text (clave de idioma o texto con raw = true), color, desc (clave), descArgs, go(i), disabled, badge (clave: su chapa roja) }
 -- o.anim: la MenuAnim de la pantalla; o.first: número de orden del primer botón en ella (los anteriores son el
 -- rótulo...); o.top: dónde empieza la lista (0..1 del alto; centrada si no); o.selected
 function MenuList.new(o)
@@ -89,9 +89,30 @@ function MenuList:draw()
         if self.chosen == i and self.t < 0.12 then bob = 4 end
         local color = it.disabled and 'grey' or it.color
         MenuButton.draw(self:text(i), r.x + ox, r.y + oy + bob, r.w, r.h, color, sel, { alpha = a * (it.disabled and 0.7 or 1) })
+        if it.badge then MenuList.badge(L(it.badge), r.x + ox + r.w, r.y + oy + bob, self.t, a) end
         if sel then require('src/ui/menu/MenuKit').marker(r.x + ox, r.y + oy + bob, r.w, r.h, self.t, a) end   -- (el cursor)
     end
     love.graphics.setColor(1, 1, 1, 1)
+end
+
+-- La CHAPA roja de una esquina (`badge` = clave de idioma: NUEVO), con la esquina de arriba a la derecha del botón en (x, y)
+local badgeImg, badgeQ
+function MenuList.badge(text, x, y, t, a)
+    if not badgeImg then
+        badgeImg = love.graphics.newImage('assets/images/ui/unlock/badge.png')
+        badgeImg:setFilter('nearest', 'nearest')
+        badgeQ = {}
+        for i, q in ipairs({ { 0, 4 }, { 4, 12 }, { 16, 4 } }) do badgeQ[i] = love.graphics.newQuad(q[1], 0, q[2], 20, 20, 20) end
+    end
+    local s = 3
+    local w, h = PixelFont.width(text, s) + 28, 40
+    x, y = math.floor(x - w * 0.6), math.floor(y - h * 0.45) + (math.floor(t * 3) % 4 == 0 and -2 or 0)
+    require('src/ui/menu/MenuKit').occupy(x, y, w, h)
+    love.graphics.setColor(1, 1, 1, a)
+    love.graphics.draw(badgeImg, badgeQ[1], x, y, 0, 2, 2)
+    love.graphics.draw(badgeImg, badgeQ[2], x + 8, y, 0, (w - 16) / 12, 2)
+    love.graphics.draw(badgeImg, badgeQ[3], x + w - 8, y, 0, 2, 2)
+    PixelFont.shadow(text, x + 14, y + math.floor((h - PixelFont.height(s)) / 2), s, a)
 end
 
 -- La descripción del botón elegido (o nil)

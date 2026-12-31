@@ -333,8 +333,9 @@ end
 -- (congelado en la entrada de un jefe también: sin control, nada le hace daño)
 -- (tragado por una planta también: dentro, solo le hace daño ella — PlayerGulp.lua —)
 function PlayerAdventure:isInvulnerable()
-    return (self.invT or 0) > 0 or self.frozen == true or self.gulped == true or self.reading == true
+    return (self.invT or 0) > 0 or self.frozen == true or self.gulped == true or self.reading == true or self.safe == true
         or (self.mm ~= nil and self:mirrorSafe())               -- (roto en cristales / en el espejo: PlayerMirror.lua)
+        -- (`safe`: el jefe que cierra la etapa está cayendo, AdventureState:_stageEnding: a salvo, sin parpadear)
         -- (`reading`: viendo una minicinemática online — bit IN_READ, src/ui/Showcase.lua —: el mundo sigue y nadie le hace daño)
 end
 -- Da invulnerabilidad `t` s (se queda con la que dure más)

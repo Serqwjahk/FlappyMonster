@@ -28,6 +28,7 @@ local Achievements  = require 'src/achievements/Achievements'
 local Shops         = require 'src/flappy/Shops'
 local Zones         = require 'src/flappy/Zones'
 local Worlds        = require 'src/story/Worlds'
+local Campaign      = require 'src/flappy/Campaign'
 local L = require 'src/core/Lang'
 
 local FlappyMapState = BaseState:new()
@@ -192,6 +193,8 @@ function FlappyMapState:_play()
     Sound.play('select')
     local world, node = self.world, self.sel
     local id = self.nodes[node].id
+    -- (el jefe final, sin vencer todavía: al caer a la cantera, su película)
+    local finale = world == Zones.count() and node == #Zones.nodes(world) and not FlappyRun.isDone(id)
     FlappyRun.data.world, FlappyRun.data.node = world, node
     FlappyRun.save()
     self.anim:leave(function() end, 4)
@@ -204,7 +207,7 @@ function FlappyMapState:_play()
         powerups = FlappyRun.powerupInventory(),                            -- (la rueda rápida: docs/design/powerups.md)
         onLeave = function(lives) FlappyRun.setLives(lives) end,
         onFail = function(deaths) FlappyRun.addFails(id, deaths) end,
-        gameOverNote = L('flappy.go_zone'),
+        gameOverNote = L('flappy.go_zone'), bossFilm = finale,
         onGameOver = function()
             local z = FlappyRun.gameOver()
             gStateMachine:change('flappy_map', { world = z, node = 1, notice = 'flappy.go_notice' })
@@ -224,12 +227,16 @@ function FlappyMapState:_play()
             FlappyRun.save()
             local last = first and node == #Zones.nodes(world) and world == Zones.count()
             local back, args = 'flappy_map', { world = nw, node = nk, cleared = node, clearedWorld = world, notice = notice }
-            -- (la campaña, terminada por 1ª vez: su película y, tras los resultados, a crear la partida de Aventura — su
-            -- intro sigue donde acaba esta —; quien ya tiene alguna, al mapa como siempre)
-            if last and not FlappyMapState.hasStorySave() then back, args = 'story_slots', { campaign = 'story' } end
+            -- (la campaña, terminada por 1ª vez: su película y, tras los resultados, el aviso de que Aventura se ha abierto —
+            -- de él se va a crear su partida, cuya intro sigue donde acaba esta, o de vuelta al mapa —; quien ya la tenía
+            -- abierta, a crear la partida si no tiene ninguna, o al mapa como siempre)
+            local retryTo, retryMap = back, args
+            if last and Campaign.newsPending() then back, args = 'adventure_unlocked', { back = back, map = args }
+            elseif last and not FlappyMapState.hasStorySave() then back, args = 'story_slots', { campaign = 'story' } end
             local function results()
                 gStateMachine:change('story_results', { level = id, result = result, summary = summary, color = COLOR,
-                                                        rows = FlappyRun.resultRows(id, result, summary), returnTo = back, map = args })
+                                                        rows = FlappyRun.resultRows(id, result, summary), returnTo = back, map = args,
+                                                        retryTo = retryTo, retryMap = retryMap })
             end
             if last then return gStateMachine:change('story_film', { film = 'flappy_ending', onDone = results }) end
             results()

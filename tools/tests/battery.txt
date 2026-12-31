@@ -22,6 +22,7 @@ pinechopper_rules
 icebreaker_rules
 armatoste_rules
 flappy_campaign
+flappy_finale
 flappy_net ZONE=1
 flappy_net ZONE=2
 flappy_net ZONE=3

@@ -561,6 +561,8 @@ function AR:onDeathFall()
     if self.duel then self.fleeX0 = nil else self.x, self.y = self:at(PILOT_X + 4.5, PILOT_Y + 8) end
     Sound.play('umbrellaOpen')
 end
+-- Con él en el fondo de la cantera se acaba LA ETAPA (un jugador: AdventureState:_stageEnding; en línea sigue siendo en la meta)
+function AR:stageOver() return self.landed == true and (self.state == 'fleeing' or self.state == 'dead') end
 function AR:fallStep(level, dt, t)
     local zx0, zx1, _, zy1 = self:zb()
     -- (bajo el paraguas, derivando hacia el centro de la cantera; se le da la vuelta y cae)

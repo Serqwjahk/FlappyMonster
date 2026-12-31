@@ -71,10 +71,13 @@ He is small and fast, and he stops everything with the umbrella (`shieldT`, a cl
 
 - **Racket:** a returned ball takes 1, as before.
 - **Defeat:** the umbrella turns inside out and he FALLS INTO THE QUARRY. He does not die: that is where Adventure starts.
+- **The stage ends there (0.6.83), with one player.** `AR:stageOver()` is true once he has landed; `AdventureState:_stageEnding` asks every boss that has that hook. From his last hit on nothing hurts the player
+  (`player.safe`, no blinking), the level clock stops (the 10-minute limit cannot kill either) and touching the goal does nothing. If the player was dying, the stage waits for the respawn. Then: a white flash and the film (`args.bossFilm`, the first time in the campaign), or the usual
+  victory (repeats, Free Play, boss test). **Online the goal still ends it**: it gives out the places.
 
 ## The stage
 
-`oceano_armatoste`, `bossPar` 240 (130 before the duel): 6 gaps with one tide, two fish, one gunboat and one waterspout, 3 charges, 1 food, 6 motes. Then the arena (one screen) over the quarry, and the goal.
+`oceano_armatoste`, `bossPar` 240 (130 before the duel): 6 gaps with one tide, two fish, one gunboat and one waterspout, 3 charges, 1 food, 6 motes. Then the arena (one screen) over the quarry, and the goal (used online only since 0.6.83).
 Music: `flappy_oceano` "Tierra a la Vista" on the way; `tuffi` against the machine, which the user reserved for the final battle; silence while it falls; `evil_duel_boss` in the duel.
 
 ## SP / server / client
@@ -89,6 +92,8 @@ Shared simulation. Drawn from `state`, `deadTimer`, `x, y` and `netPackExtra` (l
   half) with 2-6 hits and 1-3 deaths, over 6 seeds; in 0.6.44 one that only flapped won in 41 s with 0 hits. It says that it can be won, not that it is fun or how hard it feels.
 - `run.sh boss_intro LEVEL=tools/levelgen/arenas/ArmatosteArena.json SECS=40`; `run.sh boss_window` includes it.
 - `run.sh boss_frames LEVEL=tools/levelgen/arenas/ArmatosteArena.json FX=1 ZONE=1 HOVER=1 HUD=1 STATES=intro,volley,charge,stalled,fleeing` (it returns the bombs by itself); `RAGE=0.3` = 30 % of its life: phase 3; `DUEL=1`: straight to the duel (`NOBOMB=1` lets him go through all his attacks).
+
+- `run.sh flappy_finale` (`CASE=name`): the end of the stage, the film, the results and the "Adventure unlocked" screen, in the real game.
 
 ## Decisions
 
@@ -110,3 +115,5 @@ Shared simulation. Drawn from `state`, `deadTimer`, `x, y` and `netPackExtra` (l
   aventura propongo que el evil monster tenga una fase 2 "diferente"" → the duel. **The new version has not been played by the user yet.**
 - 0.6.46, the duel's own music. The user: "Para el tema de la fase 2 del boss propongo un remix (mas remixeado que el que ya se usa para el evil boss en el modo aventura) de el tema del evil monster en el modo aventura y tuffi."
   → `evil_duel_boss` "Cara a Cara" (0.6.45 used `evil_monster_boss`), by a fresh agent, checked by numbers only. **The user keeps it** ("Que se quede como esta"): version A.
+- 0.6.83, the end of the stage. The user (2026-12-30): "la cinematica del final deberia iniciar una vez el evil monster caiga al "vacio"" (it used to start after flying to the goal). First release of
+  [the finale rework](../design/flappy-final-boss-rework.md), approved; the machine and the duel themselves have not changed yet.

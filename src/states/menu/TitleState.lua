@@ -63,6 +63,7 @@ end
 function TitleState:_buildList(select)
     -- Aventura bloqueada (hasta terminar la campaña Flappy: src/flappy/Campaign.lua): botón gris con su aviso
     local locked = Campaign.adventureLocked()
+    self.news = Campaign.newsPending()            -- (leído una vez: está en el disco)
     -- CONTINUAR: la última partida jugada, sea del modo que sea (el usuario, 2026-11-07)
     local camp, slot = lastSave()
     self.slot, self.contCampaign = slot, camp
@@ -79,7 +80,8 @@ function TitleState:_buildList(select)
                               locked = true, go = function() Sound.play('headBump') end }
     else
         items[#items + 1] = { text = 'menu.adventure', color = 'green', desc = 'menu.desc_adventure', id = 'adventure',
-                              go = function() self:_leave('adv_mode_select') end }
+                              badge = Campaign.isNew() and 'menu.new' or nil,        -- (recién abierta: ¡NUEVO!, hasta entrar)
+                              go = function() Campaign.entered(); self:_leave('adv_mode_select') end }
     end
     -- ONLINE, el tercero (el usuario, 2026-12-24): estaba dentro de Aventura, y con ella bloqueada no se podía entrar. No
     -- lleva candado: dentro, lo bloqueado es solo AVENTURA (src/states/online/OnlineGameState.lua)
@@ -205,6 +207,8 @@ function TitleState:update(dt)
         return
     end
     if self.anim:busy() then return end
+    -- (Aventura se abrió y no se llegó a ver el aviso — el juego se cerró antes —: ahora)
+    if self.news then return gStateMachine:change('adventure_unlocked', { back = 'main_menu', map = { select = 'adventure' } }) end
     if Input.pressed('back') then return self:_close() end
     local n = #self.list.items
     if self.gearSel or self.trophySel then

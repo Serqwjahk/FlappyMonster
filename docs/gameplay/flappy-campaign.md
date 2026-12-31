@@ -6,7 +6,7 @@ player flies: [player](player.md#flight-flappy-levels)) played on Adventure's en
 results screen. Built in Plan 3 ([flappy-plan-3-campaign-frame](../design/flappy-plan-3-campaign-frame.md), 0.5.167).
 Today: the six zones, each with three stages, a boss stage and a drawn map with the merchant's shop ([§ The zone map](#the-zone-map-plan-5b)),
 and its two films since 0.6.48: the opening when a save is created, and the ending the first time the last boss is beaten,
-which leads into creating an Adventure save ([cinematics](../story/cinematics.md)). Roadmap: [flappy-prequel § Plans](../design/flappy-prequel.md#plans).
+which leads to the "Adventure unlocked" screen ([§ The end of the campaign](#the-end-of-the-campaign-0683), [cinematics](../story/cinematics.md)). Roadmap: [flappy-prequel § Plans](../design/flappy-prequel.md#plans).
 
 **Files**
 
@@ -676,3 +676,20 @@ the only gift is in the cage that needs the most charge. The sky: [ocean](../art
 
 `oceano_armatoste` (generator `tools/levelgen/levels_flappy_oceano_boss.py`): 6 gaps with a tide, two fish, a gunboat and a waterspout, 3 charges, one food and 6 motes, then the arena over the quarry. The fight:
 [armatoste](../bosses/armatoste.md). Beating it calls `Campaign.finished()`, which unlocks Adventure for good (the lock is on since 0.6.49).
+
+## The end of the campaign (0.6.83)
+
+First release of [the finale rework](../design/flappy-final-boss-rework.md). The first time the last stage is beaten:
+
+1. The Evil Monster falls into the quarry and the stage ends there, without flying to the goal ([armatoste](../bosses/armatoste.md)). `FlappyMapState:_play` passes `bossFilm`: white flash, no victory dance.
+2. The film `flappy_ending`, then the results. RETRY there goes back to the map and the boss (`retryTo`, `retryMap`), and the announcement waits.
+3. **"Adventure mode unlocked!"** (`src/states/flappy/AdventureUnlockedState.lua`, state `adventure_unlocked`): a gift falls, shakes and bursts; behind it, the real world map under a padlock that breaks; the title and
+   two buttons: START THE ADVENTURE (the story slots) and LATER (`args.back`: the Flappy map). One press skips the animation; the buttons take 0.6 s to come in and ignore presses until then, so mashing does not choose by accident; the next one chooses.
+
+- **Announced once**, when Adventure really opens: `Campaign.finished()` sets `adventureNews` and `adventureNew` in `story.sav`. If the game is closed before the screen is seen, the main menu shows it the next time it opens.
+- **NEW badge** on ADVENTURE in the main menu (`Campaign.isNew()`, `MenuList` item field `badge`) until the player enters it.
+- Whoever already had Adventure open gets neither the screen nor the badge: after the results, to creating an Adventure save if there is none, or to the map. Repeating the stage: the usual victory, no film.
+- To see it again: debug menu → FILM TEST, right after the Flappy ending. It changes nothing in the save.
+- Art: `tools/art/ui/make_adventure_unlocked.py` → `assets/images/ui/unlock/`. Texts `unlock.*`, `menu.new`. Client only.
+- Tests: `flappy_finale` (captures in `FlappyMonster_pruebas/final_flappy/`), `menu_flow` `zonas_mapa`.
+- The user's words (2026-12-30): "deberia aparecer un anuncio o regalo o aviso o animacion siguiente avisando que el modo aventura ha sido desbloqueado". The screen's look, timing and sounds: waiting for the user's verdict.

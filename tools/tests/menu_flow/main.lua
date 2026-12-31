@@ -952,11 +952,22 @@ local function run()
                 FlappyRun.data.done[ns[#ns].id] = nil
                 gStateMachine:change('flappy_map', { world = k, node = #ns }); wait(0.6)
                 local final = k == Zs.count()
+                if final then                                   -- (Aventura, todavía sin abrir)
+                    local SS = require 'src/story/Save'
+                    local g = SS.global(); g.adventure, g.adventureNews, g.adventureNew = nil, nil, nil; SS.writeGlobal(g)
+                end
                 if win(final and 'flappy_ending') then
                     top().t = 999; top():_continue(false); wait(0.6)
                     if final then
                         local StorySave = require 'src/story/Save'
+                        -- (1ª vez: el aviso de que Aventura se ha abierto; EMPEZAR → sus partidas. Con ella ya abierta y sin
+                        --  ninguna partida, directo a crearla)
+                        z.aviso = name(top()) == 'AdventureUnlockedState'
+                        if z.aviso then top():_skip(); wait(0.8); top():_choose(1); wait(1.4) end
                         z.final = name(top()) == 'StorySlotState' and top().c.id == 'story'
+                        FlappyRun.data.done[ns[#ns].id] = nil
+                        gStateMachine:change('flappy_map', { world = k, node = #ns }); wait(0.6)
+                        if win('flappy_ending') then top().t = 999; top():_continue(false); wait(0.6); z.yaAbierta = name(top()) == 'StorySlotState' end
                         StorySave.write(1, StorySave.new('normal'))
                         FlappyRun.data.done[ns[#ns].id] = nil
                         gStateMachine:change('flappy_map', { world = k, node = #ns }); wait(0.6)
@@ -971,7 +982,7 @@ local function run()
                 elseif not final then z.tres = false end
             end
             local all, txt = true, {}
-            for _, k in ipairs({ 'dos', 'cerrada', 'abre', 'viaje', 'apaga', 'suena', 'vuelve', 'va', 'dedo', 'otra', 'reintenta', 'tres', 'canta', 'final', 'conPartida', 'repetido' }) do
+            for _, k in ipairs({ 'dos', 'cerrada', 'abre', 'viaje', 'apaga', 'suena', 'vuelve', 'va', 'dedo', 'otra', 'reintenta', 'tres', 'canta', 'aviso', 'final', 'yaAbierta', 'conPartida', 'repetido' }) do
                 all = all and z[k] == true; txt[#txt + 1] = k .. '=' .. tostring(z[k] == true)
             end
             check('zonas_mapa', all, table.concat(txt, ' · '))

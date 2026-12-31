@@ -411,6 +411,7 @@ hud.collect,¡UN TESORO SECRETO!,A SECRET TREASURE!,(un coleccionable que suelta
 hud.boss_defeated,¡JEFE DERROTADO!,BOSS DEFEATED!,
 hud.you,TÚ,YOU,
 menu.adventure,AVENTURA,ADVENTURE,
+menu.new,¡NUEVO!,NEW!,"Chapa del botón AVENTURA hasta que se entra por primera vez"
 menu.classic,FLAPPY,FLAPPY,"El modo Flappy (antes CLÁSICO; el id no cambia)"
 menu.online,ONLINE,ONLINE,"Menú principal: jugar con otros (Flappy o Aventura)"
 menu.desc_online,Juega con otras personas al Flappy o a la Aventura,Play Flappy or Adventure with other people,
@@ -431,6 +432,10 @@ flappy.zone.oceano,El Océano,The Ocean,Zona 6 de la campaña Flappy (src/flappy
 flappy.zone_locked,¡Vence al jefe para abrir la siguiente zona!,Beat the boss to open the next zone!,"Mapa de zona Flappy: → pasado el jefe con la zona siguiente cerrada"
 flappy.zone_new,¡ZONA NUEVA!,NEW ZONE!,"Mapa de zona Flappy: la primera vez que se vence al jefe de la anterior"
 flappy.go_zone,Te quedaste sin vidas: vuelves al inicio de esta zona,Out of lives: you'll go back to the start of this zone,"Campaña Flappy (src/states/flappy/FlappyMapState.lua)"
+unlock.title,¡MODO AVENTURA\nDESBLOQUEADO!,ADVENTURE MODE\nUNLOCKED!,"El aviso tras terminar la campaña Flappy: dos líneas, en la fuente pixel"
+unlock.line,El Monstruo Malvado sigue ahí abajo…,The Evil Monster is still down there…,
+unlock.start,EMPEZAR LA AVENTURA,START THE ADVENTURE,
+unlock.later,LUEGO,LATER,
 flappy.go_notice,GAME OVER: DE VUELTA AL INICIO DE LA ZONA,GAME OVER: BACK TO THE START OF THE ZONE,
 flappy.map_hint,{lr} elegir    {ok} jugar    {back} partidas,{lr} choose    {ok} play    {back} saves,
 flappy.map_hint_shop,{lr} elegir    {ok} entrar    {back} partidas,{lr} choose    {ok} enter    {back} saves,"La ayuda del mapa de zona Flappy con la tienda elegida"
@@ -1012,6 +1017,8 @@ ft.film_flappy_intro,Flappy: el Valle de los Pilares (apertura),Flappy: Valley o
 ft.film_flappy_ending,Flappy: sobre la cantera (final),Flappy: over the quarry (ending),
 ft.desc_flappy_intro,Al crear una partida de la campaña Flappy.,When a Flappy campaign save is created.,
 ft.desc_flappy_ending,"Tras vencer al Armatoste, la primera vez.","After beating the Contraption, the first time.",
+ft.film_unlocked,Flappy: ¡modo Aventura desbloqueado!,Flappy: Adventure mode unlocked!,
+ft.desc_unlocked,"Tras los resultados del jefe final, una sola vez.","After the final boss's results, only once.",
 ft.film_intro,Intro: El Espejo Roto,Intro: The Broken Mirror,
 ft.film_chase,La emboscada (antes de la huida),The ambush (before the escape),
 ft.film_lair,La guarida (antes del Espejo),The lair (before the Mirror),

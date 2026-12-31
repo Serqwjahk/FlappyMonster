@@ -11,6 +11,7 @@
 -- ENTER / toque: durante la animación la salta; después, vuelve al mapa.
 --   args = { level = id, result = (AdventureState), summary = (Run.complete), map = args del mapa, color = {r,g,b},
 --            returnTo = estado al que se vuelve (por defecto 'story_map'; la campaña Flappy: 'flappy_map'),
+--            retryTo, retryMap = a dónde va REINTENTAR, si no es a donde CONTINUAR (la campaña Flappy recién terminada),
 --            name = título del nivel (por defecto, el de su archivo) }
 local BaseState   = require 'src/core/BaseState'
 local PixelFont   = require 'src/ui/PixelFont'
@@ -170,10 +171,11 @@ end
 function StoryResultsState:_continue(retry)
     if self.t < self.tEnd then self.t = self.tEnd; return end         -- (primero: saltar la animación)
     Sound.play('select')
-    local map = {}
-    for k, v in pairs(self.args.map or {}) do map[k] = v end
+    local to, map = self.args.returnTo, {}
+    if retry and self.args.retryTo then to = self.args.retryTo end
+    for k, v in pairs((retry and self.args.retryMap) or self.args.map or {}) do map[k] = v end
     if retry then map.replay, map.opened = true, nil end
-    gStateMachine:change(self.args.returnTo or 'story_map', map)
+    gStateMachine:change(to or 'story_map', map)
 end
 
 function StoryResultsState:update(dt)
