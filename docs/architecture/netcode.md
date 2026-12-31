@@ -106,6 +106,8 @@ once at load (`local MAX_BUDGET = S.MAX_BUDGET`), and mutable state and function
   max), then sends `round_start` and simulates nothing until `startTicks` (intro card + countdown; inputs drained and
   acked); the client predicts those inputs without moving. See [start-countdown](../gameplay/start-countdown.md).
 
+Listing the level folder is an external `ls`: a signal can cut the read ("Interrupted system call"), and that error used to end
+the room's match (seen once in the battery, 2026-12-31). It retries and, failing that, keeps the previous list.
 Server load (0.5.11): the level catalog keeps each level's info with its file's modtime (a rescan only loads new or
 changed levels — before, every 10 s it rebuilt all 44 with previews on the match thread) and builds the
 `level_catalog` message once per scan; a client gets at most one every 2 s (`GET_LEVELS_EVERY`). Update chunks go

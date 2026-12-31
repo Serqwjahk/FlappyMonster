@@ -19,17 +19,22 @@ local function listLevelFiles()
     local dir = parentDir .. '/' .. LEVELS_DIR
     local cmd = (love.system.getOS() == 'Windows') and ('dir /b "' .. dir:gsub('/', '\\') .. '"')
                 or ('ls -1 "' .. dir .. '"')
-    local out = {}
-    local p = io.popen(cmd)
-    if p then
-        for line in p:lines() do
-            line = line:gsub('%s+$', '')
-            if line:match('^[%w%-_%.]+%.json$') and not line:match('^_') then out[#out+1] = line end
+    -- (una señal del sistema puede cortar la lectura — «Interrupted system call» —: con p:lines() eso era un error que
+    --  acababa la partida de la sala. Se intenta otra vez; nil = no hubo manera)
+    for _ = 1, 3 do
+        local p = io.popen(cmd)
+        local text = p and p:read('*a')
+        if p then p:close() end
+        if text and text ~= '' then
+            local out = {}
+            for line in text:gmatch('[^\r\n]+') do
+                line = line:gsub('%s+$', '')
+                if line:match('^[%w%-_%.]+%.json$') and not line:match('^_') then out[#out+1] = line end
+            end
+            table.sort(out)
+            return out
         end
-        p:close()
     end
-    table.sort(out)
-    return out
 end
 
 -- Ficha de cada nivel (modos, monstruos, miniatura...): src/world/level/LevelCatalog.lua
@@ -43,8 +48,9 @@ local function scanLevels(force)
     if levelCache and not force and now - levelCacheT < 10 then return levelCache end
     -- (se carga aquí: necesita Level y los stubs del servidor ya puestos)
     local LevelCatalog = require 'src/world/level/LevelCatalog'
-    local list = {}
-    for _, f in ipairs(listLevelFiles()) do
+    local list, files = {}, listLevelFiles()
+    if not files and levelCache then levelCacheT = now; return levelCache end      -- (no se pudo leer la carpeta: la de antes)
+    for _, f in ipairs(files or {}) do
         if LevelCatalog.isListed(f) then
             local path = LEVELS_DIR .. '/' .. f
             local fi = love.filesystem.getInfo(path)
