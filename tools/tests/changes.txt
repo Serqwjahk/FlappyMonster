@@ -36,6 +36,7 @@ libs/* : *
 src/network/Protocol.lua@version : online_smoke:jardin_gummies+SECS=16 online_menus
 src/network/NameFilter.lua : name_filter
 src/network/NameWords.lua : name_filter
+src/network/secure/* : secure_net @online
 src/network/* : *
 src/player/PlayerFlight.lua : @flappy mechanics
 src/player/PlayerRender.lua : edge_look mechanics hud_layout
