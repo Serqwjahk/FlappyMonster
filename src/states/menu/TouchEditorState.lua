@@ -147,7 +147,7 @@ function TE:update(dt)
     local touches = love.touch.getTouches()
     local x, y, held
     if #touches > 0 then x, y = love.touch.getPosition(touches[1]); held = true
-    elseif love.mouse.isDown(1) then x, y = love.mouse.getPosition(); held = true end
+    elseif love.mouse and love.mouse.isDown(1) then x, y = love.mouse.getPosition(); held = true end
     if held then self:pointer(x, y, not self.wasHeld) elseif self.wasHeld then self:release() end
     self.wasHeld = held
     -- teclado / mando

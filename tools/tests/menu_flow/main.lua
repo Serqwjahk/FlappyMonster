@@ -1470,6 +1470,7 @@ local function run()
         gStateMachine:change('settings', { tab = 'controls', row = 'touchEdit' }); wait(0.4)
         local st0 = top()
         local rowId = function(st) local t = RowsM.TABS[st.tab]; local r = t and t.rows[st.row]; return r and r.id end
+        local mouse = love.mouse; love.mouse = nil          -- (como en el juego: conf.lua apaga el módulo; se rompía al abrirse)
         local fromRow = rowId(st0) == 'touchEdit'
         if fromRow then st0:_go(); wait(0.3) end
         local ed = top()
@@ -1495,6 +1496,7 @@ local function run()
             if name(top()) == 'TouchEditorState' then top():reset(); top():done(); wait(0.3) end
             reset = S.touchLayout == nil
         end
+        love.mouse = mouse
         S.touchLayout = keepT; S.save()
         check('editor_tactil', fromRow and opened and moved and sized and faded and saved and back and reset,
             ('fila=%s abre=%s · arrastrar mueve=%s · tamaño=%s · opacidad=%s · guardado=%s · vuelve a la fila=%s · restablecer=%s'):format(
