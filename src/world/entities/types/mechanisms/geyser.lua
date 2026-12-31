@@ -275,8 +275,9 @@ local function partAt(n, period, salt, t)
 end
 
 function Gey:render(camX, camY)
-    local sh = sheetsOf(self:isle())
     local x = math.floor(self.x - camX)
+    if x < -600 or x > WINDOW_W + 600 then return end               -- (lejos de lado: ni una gota se ve)
+    local sh = sheetsOf(self:isle())
     local bot = math.floor(self.cellBottom - camY)
     local t = self.deadTimer or 0
     love.graphics.setColor(1, 1, 1, 1)

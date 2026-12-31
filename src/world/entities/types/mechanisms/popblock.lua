@@ -97,7 +97,7 @@ function Pop:render(camX, camY)
 end
 
 return {
-    name = 'popblock', label = 'Bloque sorpresa', category = 'Mecanismos', class = Pop,
+    name = 'popblock', near = true, label = 'Bloque sorpresa', category = 'Mecanismos', class = Pop,
     description = 'Un cabezazo desde abajo saca un objeto encima (necesita la casilla de arriba libre). El trampolín se recoge con otro '
                .. 'cabezazo; una caja o una bomba se la lleva el jugador, y cuando se destruye el bloque da otra.',
     defaults = { movement = 'static' }, hide = 'all',

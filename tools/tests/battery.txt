@@ -170,6 +170,11 @@ level_solve GOAL=secret_exit START=84,17 -- assets/levels/playa_rebotes.json
 level_solve GOAL=secret_exit BREAK=1 START=141,13 -- assets/levels/rio_revuelto.json
 level_solve GOAL=secret_exit EXPECT=no MAXN=30000 START=146,11 -- assets/levels/rio_revuelto.json
 step_rules
+frame_pacer
+perf PROFILE=0 SCENES=lejos:1/4
+perf PROFILE=0 SCENES=lejos:2/4
+perf PROFILE=0 SCENES=lejos:3/4
+perf PROFILE=0 SCENES=lejos:4/4
 megagloomy_rules
 giantpuffer_rules
 gianthopper_rules

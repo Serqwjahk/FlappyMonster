@@ -60,6 +60,7 @@ local function blob(x, y, r, a)
     love.graphics.draw(halo, x - r, y - r, 0, r / 32, r / 32)
 end
 
+local ViewCells = require 'src/world/level/ViewCells'
 local TileTypes
 local function heatOf(def)
     if not def then return nil end
@@ -78,6 +79,13 @@ local function hasHotTiles(level)
         end
     end
     return level._hotTiles
+end
+
+-- Una casilla caliente con aire encima
+local function hotTop(level, c, r)
+    if not heatOf(level:getDef(c, r)) then return false end
+    local up = level:getDef(c, r - 1)
+    return not heatOf(up) and up.collision ~= 'solid'
 end
 
 function HeatHaze.build(level, camX, camY, ents)
@@ -107,14 +115,11 @@ function HeatHaze.build(level, camX, camY, ents)
         -- (una casilla de más por los lados y tres por debajo: su calor sube hasta la pantalla)
         local c0, c1 = math.max(1, math.floor(camX / T) - 1), math.min(level.tileW, math.floor((camX + WINDOW_W) / T) + 3)
         local r0, r1 = math.max(1, math.floor(camY / T)), math.min(level.tileH, math.floor((camY + WINDOW_H) / T) + 3)
-        for r = r0, r1 do
-            for c = c0, c1 do
-                local H = heatOf(level:getDef(c, r))
-                if H then
-                    local up = level:getDef(c, r - 1)
-                    if not heatOf(up) and up.collision ~= 'solid' then blob((c - 0.5) * T, (r - 1) * T + (H.dy or 0), H.r, H.a or 1) end
-                end
-            end
+        local cells, n = ViewCells.get(level, 'heat', c0, c1, r0, r1, hotTop)
+        for i = 1, n, 2 do
+            local c, r = cells[i], cells[i + 1]
+            local H = heatOf(level:getDef(c, r))
+            blob((c - 0.5) * T, (r - 1) * T + (H.dy or 0), H.r, H.a or 1)
         end
     end
     for _, d in ipairs(level.decorations or {}) do

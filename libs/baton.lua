@@ -31,14 +31,28 @@ local baton = {
 
 -- splits a source definition into type and value
 -- example: 'button:a' -> 'button', 'a'
+-- (FlappyMonster: each result is remembered; matching every source of every control on every frame was
+-- about 5 % of the update on devices without the JIT)
+local sourceType, sourceValue = {}, {}
 local function parseSource(source)
-	return source:match '(.+):(.+)'
+	local type = sourceType[source]
+	if type then return type, sourceValue[source] end
+	local value
+	type, value = source:match '(.+):(.+)'
+	if type then sourceType[source], sourceValue[source] = type, value end
+	return type, value
 end
 
 -- splits an axis value into axis and direction
 -- example: 'leftx-' -> 'leftx', '-'
+local axisName, axisDir = {}, {}
 local function parseAxis(value)
-	return value:match '(.+)([%+%-])'
+	local name = axisName[value]
+	if name then return name, axisDir[value] end
+	local dir
+	name, dir = value:match '(.+)([%+%-])'
+	if name then axisName[value], axisDir[value] = name, dir end
+	return name, dir
 end
 
 -- splits a joystick hat value into hat number and direction

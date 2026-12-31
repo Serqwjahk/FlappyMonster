@@ -64,7 +64,7 @@ local function editorIcon(x, y, s)
 end
 
 return {
-    name = 'beatspring', label = 'Trampolín de compás', category = 'Mecanismos', class = B, dir = 'up', beat = true,
+    name = 'beatspring', near = true, label = 'Trampolín de compás', category = 'Mecanismos', class = B, dir = 'up', beat = true,
     description = 'Estrella con muelle: caer en ella justo cuando cambian los Bloques Beep lanza muy alto; si no, un saltito (Vía Estelar).',
     defaults = { movement = 'static' },
     props = {

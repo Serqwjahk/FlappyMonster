@@ -440,6 +440,7 @@ end
 -- choques, sensores, partículas — y sin el JIT de Switch / Android cada llamada cuenta). Solo guarda las que existen:
 -- un id desconocido sigue saliendo como el tile 0 sin quedar fijado.
 local DEF_OF_RAW = {}
+local floor = math.floor
 local byIdTiles = TileTypes.byId
 local function defOfRaw(raw)
     local d = DEF_OF_RAW[raw]
@@ -458,7 +459,11 @@ end
 -- (con subtiles: en una celda sin colisión propia, la subcelda sólida que
 -- contiene el punto; ver src/world/level/SubTiles.lua)
 function Level:getDefAt(wx, wy)
-    local t = defOfRaw(self:getRaw(math.floor(wx / TILE_PX) + 1, math.floor(wy / TILE_PX) + 1))
+    -- (dentro del nivel, sin llamar a nadie: unas 700 veces por fotograma)
+    local col, row, raw = floor(wx / TILE_PX) + 1, floor(wy / TILE_PX) + 1, nil
+    if row >= 1 and row <= self.tileH and col >= 1 and col <= self.tileW then raw = self.tiles[row][col] or 0
+    else raw = self:getRaw(col, row) end
+    local t = DEF_OF_RAW[raw] or defOfRaw(raw)
     if self.subSolid and t.collision == 'none' then
         local s = SubTiles.defAt(self, wx, wy)
         if s then return s end
@@ -599,7 +604,9 @@ function Level:bodyAt(wx, wy, except)
     for _, o in ipairs(bodies) do
         -- (las piezas de una entidad no la paran a ella misma: `owner`, p. ej. el trineo del Pingüino)
         -- (`passes`: hay a quien deja pasar — la reja de salida —)
-        if o.solidFull and o ~= except and o.alive ~= false and (except == nil or o.owner ~= except) and not (o.passes and o:passes(except)) then
+        -- (`plainBox`: su caja es la normal, centrada en su x — Entity.create —: lejos de lado, fuera sin mirar nada más)
+        local far = o.plainBox and (wx < o.x - o.outerW / 2 or wx >= o.x + o.outerW / 2)
+        if not far and o.solidFull and o ~= except and o.alive ~= false and (except == nil or o.owner ~= except) and not (o.passes and o:passes(except)) then
             -- (casi todos lejos: el descarte por la x ahorra la llamada, unas 1000 por fotograma con muchos enemigos)
             local b = (o.getOuterBounds ~= EntityOuterBounds or (wx >= o.x - o.outerW / 2 and wx < o.x + o.outerW / 2))
                       and o:getOuterBounds(BODY_B)

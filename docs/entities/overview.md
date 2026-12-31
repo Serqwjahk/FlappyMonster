@@ -136,6 +136,11 @@ For the Mirror's mind level ([design](../design/mente-del-espejo.md)); any level
   `noScale = true` and do not offer `scale`: they would fly off-centre. These are the mortar's fire, the scorpion's
   tail and the orbiting stars. `mechanics espejo_escala` measures every type and finds new ones.
 
+FAR FROM THE SCREEN an entity is not drawn (`SceneLayers.isFar`, more than 480 px outside): enemies and objects always; a trap or
+mechanism only if its type says `near = true`, which promises that everything it draws is within 480 px of its `x, y`.
+`drawsFar = true` keeps an enemy or object drawn. After adding either: `run.sh perf SCENES=lejos`
+([performance](../testing/performance.md) § Less Lua per frame).
+
 PICKUPS get `fake` (False memory, `EntityTypes.MIRROR_FAKE`): touching one dissolves it (`Interactions` →
 callback `fake`; single player plays `mirrorFake` and a puff), it gives nothing, and fake stars do not count in the
 level's star total. Drawing (`src/fx/MirrorMarks.lua`, only in a `mirror` level): static over a rewinding enemy when

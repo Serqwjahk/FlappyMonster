@@ -1,17 +1,21 @@
 -- src/ui/PerfOverlay.lua
 -- El MEDIDOR de rendimiento en pantalla (Configuración → Rendimiento, o F3): para ver en el aparato de verdad (Switch,
--- móvil) a dónde se va el fotograma. Cada medio segundo: FPS, ms de CPU de update y de dibujo (media y peor), memoria de
+-- móvil) a dónde se va el fotograma. Cada medio segundo: FPS (con el reloj de verdad: el dt del juego va recortado y, en
+-- consola, redondeado — src/core/FramePacer.lua —), el fotograma más largo y cuántos llegaron tarde (los tirones), ms de CPU de update y de dibujo (media y peor), memoria de
 -- Lua y de texturas, llamadas de dibujo. Si los FPS caen y los ms de CPU son bajos, lo que falta es GPU.
 -- Ver docs/testing/performance.md.
 local Settings = require 'src/core/Settings'
 local Switch2  = require 'src/core/Switch2'
 local Prof     = require 'src/core/Prof'
+local FramePacer = require 'src/core/FramePacer'
 
 local PerfOverlay = {}
 
 local PERIOD = 0.5
 local LINE_H = 20
 local acc, frames = 0, 0
+local lastT, worst, late = nil, 0, 0
+local LATE = 0.0195         -- (más que esto entre dos fotogramas: se saltó un refresco de 60 Hz)
 local upd, updMax, dr, drMax = 0, 0, 0, 0
 local lines = nil
 local t0 = 0
@@ -41,11 +45,17 @@ function PerfOverlay.beginStep()
     if Settings.showPerf then t0 = love.timer.getTime() end
 end
 
-function PerfOverlay.endUpdate(dt)
-    if not Settings.showPerf then return end
+function PerfOverlay.endUpdate()
+    if not Settings.showPerf then lastT = nil; return end
     local ms = (love.timer.getTime() - t0) * 1000
     upd, updMax = upd + ms, math.max(updMax, ms)
-    acc, frames = acc + dt, frames + 1
+    local gap = lastT and t0 - lastT or 0         -- (de principio a principio del fotograma)
+    lastT = t0
+    if gap > 0 then
+        acc, worst = acc + gap, math.max(worst, gap)
+        if gap > LATE then late = late + 1 end
+    end
+    frames = frames + 1
 end
 
 -- Después de dibujar el juego; lo suyo no cuenta
@@ -56,7 +66,7 @@ function PerfOverlay.endDraw()
     local s = love.graphics.getStats()
     if acc >= PERIOD and frames > 0 then
         lines = lines or {}
-        lines[1] = string.format('%d FPS', frames / acc + 0.5)
+        lines[1] = string.format('%.1f FPS%s  peor %.1f ms  tarde %d', frames / acc, FramePacer.on and ' (fijo 60)' or '', worst * 1000, late)
         lines[2] = string.format('update %.1f ms (peor %.1f)', upd / frames, updMax)
         lines[3] = string.format('dibujo %.1f ms (peor %.1f)', dr / frames, drMax)
         lines[4] = string.format('Lua %.1f MB  texturas %.0f MB', collectgarbage('count') / 1024, s.texturememory / 1048576)
@@ -67,7 +77,7 @@ function PerfOverlay.endDraw()
         lines[7] = PerfOverlay.parts('dib', DRAW_PARTS, p, dr / frames, frames)
         local cpu, gpu, ram, boost = Switch2.clocks()     -- (Switch 2: los relojes, para comparar con y sin boost)
         lines[8] = cpu and string.format('CPU %d GPU %d RAM %d MHz%s', cpu + 0.5, gpu + 0.5, ram + 0.5, boost and ' boost' or '') or nil
-        acc, frames, upd, updMax, dr, drMax = 0, 0, 0, 0, 0, 0
+        acc, frames, upd, updMax, dr, drMax, worst, late = 0, 0, 0, 0, 0, 0, 0, 0
     end
     if lines then
         love.graphics.push('all')

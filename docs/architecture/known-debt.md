@@ -42,8 +42,8 @@ Fixed in 0.5.354: see docs/testing/performance.md § Engine audit. Left, with a 
    sleep what is far (> 2 screens) from every player AND at rest in its own place; NOT what keeps time by itself
    (moving platforms, timed traps: their phases would drift apart — the beat ones read BeatClock and could sleep), nor
    what a player is carrying, nor bosses / directors (`alwaysAwake`). A gameplay change: needs the user's playtest.
-2. **Entities draw even off-screen** (`SceneLayers.drawEntities` calls every alive entity's render). With the simple
-   edge the whole draw is ~1.3 ms, so not worth the risk (cables, floods, directors and bosses draw far from x).
+2. **Bosses, directors and most mechanisms draw even off-screen** (cables, floods and beams reach far from their x).
+   Enemies, objects and the types with `near = true` no longer do: [performance](../testing/performance.md) § Less Lua per frame.
 3. **The desktop shader edge** (`Edge` mode 'shader', default on PC) costs ~450 draw calls and ~6 ms of draw on the
    Mac in laberinto_submarino against 37 calls / 1.3 ms with 'simple'. Desktop only (Switch / Android use 'simple').
 4. **The server is one thread**: every room is stepped in turn at 60 Hz (`server/main.lua`, up to 64 peers). A heavy

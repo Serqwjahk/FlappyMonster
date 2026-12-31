@@ -5,11 +5,16 @@
 --   local G = require 'tools/tests/lib/garbage_profile'
 --   G.wrap([extra])          envuelve (una vez); extra = { {tabla, 'prefijo.'}, ... } otras tablas de funciones (el
 --                            servidor pasa la suya, S: server/srv/*.lua no son módulos de src/)
+--   G.meter(f)               antes de wrap: otro contador en vez de los KB (perf INSTR=2: las instrucciones de CPU,
+--                            instr_counter.lua); el coste del propio envoltorio se mide y se descuenta
 --   G.reset()                pone a cero
 --   G.top(n, per)            → { {nombre, KB / per}, ... } las n que más crean
 local G = {}
-local garb, stack = {}, {}
+local garb, stack, calls = {}, {}, {}
 local wrapped = false
+local read = function() return collectgarbage('count') end
+local inner, outer = 0, 0              -- (lo que cuesta el envoltorio: a la función envuelta y a quien la llama)
+function G.meter(f) read = f end
 
 function G.wrap(extra)
     if wrapped then return end
@@ -22,19 +27,29 @@ function G.wrap(extra)
             if type(f) == 'function' and type(k) == 'string' then
                 local key = prefix .. k
                 local function finish(c0, ...)
-                    local used = collectgarbage('count') - c0
+                    local used = read() - c0
                     local child = stack[#stack]
                     stack[#stack] = nil
-                    garb[key] = (garb[key] or 0) + used - child
-                    if #stack > 0 then stack[#stack] = stack[#stack] + used end
+                    garb[key] = (garb[key] or 0) + used - child - inner
+                    calls[key] = (calls[key] or 0) + 1
+                    if #stack > 0 then stack[#stack] = stack[#stack] + used + outer end
                     return ...
                 end
                 t[k] = function(...)
                     stack[#stack + 1] = 0
-                    return finish(collectgarbage('count'), f(...))
+                    return finish(read(), f(...))
                 end
             end
         end
+    end
+    if read() ~= collectgarbage('count') then      -- (otro contador: cuánto cuesta envolver, con una función vacía)
+        local t = { nada = function() end }
+        t.muchas = function() for _ = 1, 2000 do t.nada() end end
+        wrapTable(t, '')
+        t.muchas()
+        inner = garb.nada / 2000
+        outer = garb.muchas / 2000
+        garb, calls = {}, {}
     end
     for name, m in pairs(package.loaded) do
         if type(name) == 'string' and name:match('^src/') and type(m) == 'table' then
@@ -61,11 +76,11 @@ function G.wrap(extra)
     end
 end
 
-function G.reset() garb = {} end
+function G.reset() garb, calls = {}, {} end
 
 function G.top(n, per)
     local l = {}
-    for k, v in pairs(garb) do l[#l + 1] = { k, v / (per or 1) } end
+    for k, v in pairs(garb) do l[#l + 1] = { k, v / (per or 1), (calls[k] or 0) / (per or 1) } end
     table.sort(l, function(a, b) return a[2] > b[2] end)
     local out = {}
     for i = 1, math.min(n, #l) do out[i] = l[i] end

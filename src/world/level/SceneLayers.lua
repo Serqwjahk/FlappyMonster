@@ -32,6 +32,7 @@ local Prof            = require 'src/core/Prof'      -- (el desglose del medidor
 
 local SceneLayers = {}
 
+require('src/world/entities/base/Entity').PREFILL = true      -- (quien dibuja: ver Entity, LO OPCIONAL)
 local PlayerAdventure, Entities           -- (perezosos: los dos requieren cosas que requieren el nivel)
 
 -- `edge`: nil = todas; true = solo las que llevan el borde (modo shader: al lienzo de los personajes); false = las otras
@@ -72,9 +73,17 @@ function SceneLayers.drawEntity(g, camX, camY)
     if not ok then error(err, 0) end
 end
 local marks = false                                               -- (la mente del espejo: cuadros negros en las caras)
+SceneLayers.FAR = 480                                              -- (px fuera de la pantalla; `cullDraw`: EntityTypes)
+if os.getenv('FM_CULL') == '0' then SceneLayers.FAR = math.huge end   -- (para comparar)
+local function isFar(g, camX, camY)
+    if not g.cullDraw or g.renderShots then return false end
+    local x, y, far = g.x - camX, g.y - camY, SceneLayers.FAR
+    return x < -far or x > WINDOW_W + far or y < -far or y > WINDOW_H + far
+end
+SceneLayers.isFar = isFar
 local function drawEntities(ents, front, camX, camY, edge)
     for _, g in pairs(ents) do
-        if g.alive and (not g:drawsInFront()) ~= front and (edge == nil or Edge.wants(g) == edge) then
+        if g.alive and not isFar(g, camX, camY) and (not g:drawsInFront()) ~= front and (edge == nil or Edge.wants(g) == edge) then
             SceneLayers.drawEntity(g, camX, camY)
             if marks and g.state ~= 'reserve' then MirrorMarks.face(g, camX, camY); MirrorMarks.odd(g, camX, camY) end
         end

@@ -39,7 +39,7 @@ function Charge:render(camX, camY)
 end
 
 return {
-    name = 'flapcharge', label = 'Carga de aleteo', category = 'Flappy', flappyOnly = true,
+    name = 'flapcharge', near = true, label = 'Carga de aleteo', category = 'Flappy', flappyOnly = true,
     description = 'Solo niveles Flappy: +1 de carga para el ataque especial (hasta 5).',
     class = Charge,
     pickup = { charge = 1, score = 10 },

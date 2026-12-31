@@ -19,7 +19,7 @@ function RainSpike:render(camX, camY)
 end
 
 return {
-    name = 'rainspike', label = 'Pincho de lluvia', category = 'Trampas',
+    name = 'rainspike', near = true, label = 'Pincho de lluvia', category = 'Trampas',
     description = 'Pincho que solo cae cuando se lo ordena una Lluvia de pinchos de su grupo. Arrastra para pintar varios.',
     class = RainSpike,
     placement = 'sub',

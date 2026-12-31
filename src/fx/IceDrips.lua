@@ -10,6 +10,7 @@
 local SpriteStrip = require 'src/fx/SpriteStrip'
 local TileTypes   = require 'src/world/tiles/TileTypes'
 local TileCodec   = require 'src/world/tiles/TileCodec'
+local ViewCells   = require 'src/world/level/ViewCells'
 
 local IceDrips = {}
 local sheet
@@ -37,9 +38,11 @@ function IceDrips.render(level, camX, camY)
     if #list < MAX_DROPS then
         local c0, c1 = math.max(1, math.floor(camX / T) + 1), math.min(level.tileW, math.floor((camX + WINDOW_W) / T) + 1)
         local r0, r1 = math.max(1, math.floor(camY / T) + 1), math.min(level.tileH, math.floor((camY + WINDOW_H) / T) + 1)
-        for r = r0, r1 do
-            for c = c0, c1 do
-                if math.random() < RATE * dt and drips(level, c, r) then
+        local cells, n = ViewCells.get(level, 'ice', c0, c1, r0, r1, drips)
+        do
+            for i = 1, n, 2 do
+                if math.random() < RATE * dt then
+                    local c, r = cells[i], cells[i + 1]
                     local d = TileTypes.get(TileCodec.id(level:getRaw(c, r)))
                     local hb = d.hitbox
                     local bottom = (r - 1) * T + (hb and (hb.y + hb.h) or 1) * T

@@ -11,6 +11,8 @@
 --
 --   tools/tests/run.sh perf                          todas las escenas
 --   SCENES=menu,level:assets/levels/x.json,boss,map,credits,flappy,tormenta,fugas   las que se digan
+--   SCENES=lejos                                    lo que no se dibuja por estar lejos, ¿de verdad no se veía? (todos los
+--                                                   niveles; `lejos:1/4` un cuarto; LEVELS=a,b)
 --   N=600 WARM=120 TOP=25                           fotogramas medidos, de calentamiento, funciones del perfil
 --   PROFILE=0                                       sin perfil
 --   PROF=fl / PROF=l                                el modo del perfil: por función (por defecto, cada 1 ms) o por línea
@@ -25,6 +27,14 @@
 --                                                   llamadas de dibujo (tools/tests/lib/batch_profile.lua)
 --   AWAKE=1                                         todo el nivel despierto (como al final del nivel: lo despertado no
 --                                                   vuelve a dormirse)
+--   INSTR=1                                         INSTRUCCIONES de CPU por fotograma (update y dibujo): comparar dos versiones
+--                                                   en una máquina cargada (los ms bailan; tools/tests/lib/instr_counter.lua)
+--   INSTR=2                                         …y por función (sin las que llama), con cuántas veces se la llama
+--   MISSES=1                                        campos que NO existen y se preguntan a las entidades, por fotograma: cada uno
+--                                                   sube por toda la herencia (sin JIT, unas 250 instrucciones)
+--   SEED=n                                          el azar y el reloj del juego, siempre los mismos (para comparar)
+--   DUMP=n                                          (con SEED) cada n fotogramas, la huella de la imagen: dos versiones del juego
+--                                                   que jueguen y dibujen LO MISMO dan las mismas huellas (<save>/dump_*.png)
 --   JIT=0 / JIT=1                                   fuerza el compilador de LuaJIT (en la Switch no existe y en ARM LÖVE lo apaga)
 -- Límites (FALLA si se pasan, con margen para máquinas lentas): basura por fotograma, recursos creados en régimen y
 -- crecimiento de memoria entre recargas. Los ms solo se informan (dependen de la máquina).
@@ -34,6 +44,9 @@ love.filesystem.load('game_main.lua')()
 local gameLoad, gameUpdate, gameDraw = love.load, love.update, love.draw
 
 local DT = 1 / 60
+local now = love.timer.getTime                                   -- (el reloj de verdad: SEED= cambia el del juego)
+local simFrames = 0
+local DUMP = tonumber(os.getenv('DUMP'))
 local N, WARM = tonumber(os.getenv('N')) or 600, tonumber(os.getenv('WARM')) or 120
 local TOP = tonumber(os.getenv('TOP')) or 25
 local LIMIT_GARBAGE = tonumber(os.getenv('LIMIT_KB')) or 64       -- KB por fotograma
@@ -72,9 +85,15 @@ wrap(love.sound, 'newSoundData')
 wrap(love.filesystem, 'read')
 
 -- ── Basura por función (GARB=1): tools/tests/lib/garbage_profile.lua ──────
-local GP = os.getenv('GARB') and require('tools/tests/lib/garbage_profile') or nil
+local GP = (os.getenv('GARB') or os.getenv('INSTR') == '2') and require('tools/tests/lib/garbage_profile') or nil
 local BP = os.getenv('BATCH') and require('tools/tests/lib/batch_profile') or nil
 local callers
+local MISS = os.getenv('MISSES') and {} or nil
+local IC = os.getenv('INSTR') and require('tools/tests/lib/instr_counter') or nil
+if IC then
+    local ok, why = IC.open()
+    if not ok then print('INSTR: ' .. why); IC = nil end
+end
 
 -- ── Pasos ─────────────────────────────────────────────────────────────────
 local function top() return gStateMachine:_top() end
@@ -84,10 +103,12 @@ local function tick()
     Input = setmetatable({ pressed = function(x) return held[x] == 'press' end,
                            down = function(x) return held[x] ~= nil end }, { __index = realInput })
     for k, v in pairs(held) do if v == 'press' then held[k] = true end end
-    local t0 = love.timer.getTime()
+    local t0, i0 = now(), IC and IC.read()
     gameUpdate(DT)
-    local t1 = love.timer.getTime()
+    local t1 = now()
+    if IC and stats then stats.iu = (stats.iu or 0) + IC.read() - i0 end
     Input = realInput
+    simFrames = simFrames + 1
     if frameHook then frameHook() end
     if stats then stats.upd[#stats.upd + 1] = (t1 - t0) * 1000 end
 end
@@ -153,6 +174,13 @@ local function measure(name, lazyOk)
         for i = 1, math.min(TOP, #cl) do print(('      %7.1f  %s'):format(cl[i][2] / N, cl[i][1])) end
         callers = {}
     end
+    if MISS then
+        local l, total = {}, 0
+        for k, v in pairs(MISS) do l[#l + 1] = { k, v / N }; total = total + v / N; MISS[k] = nil end
+        table.sort(l, function(a, b) return a[2] > b[2] end)
+        print(('── %s: campos que no existen: %.0f por fotograma'):format(name, total))
+        for i = 1, math.min(TOP, #l) do print(('      %7.1f  %s'):format(l[i][2], l[i][1])) end
+    end
     local garbTop = GP and GP.top(TOP, N)        -- (se imprime bajo la cabecera de su escena, no encima)
     local st = stats
     stats = nil
@@ -162,6 +190,10 @@ local function measure(name, lazyOk)
         wait(2)
     end
     local g = avg(garbage)
+    if IC then
+        print(('── %s: INSTRUCCIONES por fotograma: update %.0f k   dibujo %.0f k   total %.0f k'):format(name,
+            st.iu / #st.upd / 1000, (st.id or 0) / math.max(1, #st.draw) / 1000, st.iu / #st.upd / 1000 + (st.id or 0) / math.max(1, #st.draw) / 1000))
+    end
     local tex = love.graphics.getStats()
     print(('── %s'):format(name))
     print(('   update  %.2f ms (p95 %.2f, máx %.2f)   dibujo %.2f ms (p95 %.2f, máx %.2f)'):format(
@@ -221,8 +253,13 @@ local function measure(name, lazyOk)
         for i = 1, math.min(TOP, #pl) do print(('      %5.1f%%  %s'):format(100 * pl[i][2] / ps, pl[i][1])) end
     end
     if garbTop then
-        print('   basura por función (KB por fotograma, sin las que llama):')
-        for _, e in ipairs(garbTop) do print(('      %7.2f  %s'):format(e[2], e[1])) end
+        if os.getenv('INSTR') == '2' then
+            print('   instrucciones por función (miles por fotograma, sin las que llama · llamadas por fotograma):')
+            for _, e in ipairs(garbTop) do print(('      %7.1f k  ×%-6.1f %s'):format(e[2] / 1000, e[3], e[1])) end
+        else
+            print('   basura por función (KB por fotograma, sin las que llama):')
+            for _, e in ipairs(garbTop) do print(('      %7.2f  %s'):format(e[2], e[1])) end
+        end
     end
     check('basura', g <= LIMIT_GARBAGE, ('%s: %.1f KB por fotograma (límite %d)'):format(name, g, LIMIT_GARBAGE))
     -- (los archivos que se leen en régimen cuentan como recursos: deberían leerse al cargar)
@@ -256,7 +293,8 @@ local function playLevel(path, name, place)
     local f = 0
     frameHook = function()
         f = f + 1
-        held.right = true
+        held.move_right, held.run = true, true
+        if DUMP then st.player.invT, st.player.hp = 99, st.player.hpMax end       -- (que llegue lejos)
         if f % 50 == 0 then held.jump = 'press' elseif f % 50 == 12 then held.jump = nil end
     end
     measure(name)
@@ -301,6 +339,65 @@ function SC.tormenta()
     measure('tormenta de balas del Armatoste')
     check('tormenta', most > 150, ('hasta %d balas a la vez'):format(most))
     frameHook = nil; held = {}
+end
+
+-- LO QUE NO SE DIBUJA POR ESTAR LEJOS (SceneLayers: `cullDraw`) de verdad no pinta nada: en cada nivel, con todo despierto
+-- y la cámara donde quede, se dibuja SOLO eso en un lienzo vacío y tiene que seguir vacío. `lejos:1/4` = la 1ª cuarta parte
+-- de los niveles; LEVELS=a,b = solo esos
+function SC.lejos(arg)
+    local SL = require 'src/world/level/SceneLayers'
+    local part, of = (arg or ''):match('^(%d+)/(%d+)$')
+    part, of = tonumber(part) or 1, tonumber(of) or 1
+    local list = {}
+    if os.getenv('LEVELS') then for l in os.getenv('LEVELS'):gmatch('[^,]+') do list[#list + 1] = l .. '.json' end
+    else
+        for i, f in ipairs(love.filesystem.getDirectoryItems('assets/levels')) do
+            if f:match('%.json$') and not f:match('^zz_') and i % of == part - 1 then list[#list + 1] = f end
+        end
+    end
+    local cv = love.graphics.newCanvas(WINDOW_W, WINDOW_H)
+    local seen, bad = {}, {}
+    local function paint(es, camX, camY)
+        love.graphics.push('all'); love.graphics.origin(); love.graphics.setScissor(); love.graphics.setShader()
+        love.graphics.setCanvas(cv); love.graphics.clear(0, 0, 0, 0)
+        for _, e in ipairs(es) do e:render(camX, camY) end
+        love.graphics.pop()
+        local s = cv:newImageData():getString()
+        return s:find('[^%z]') ~= nil
+    end
+    for _, f in ipairs(list) do
+        gStateMachine:change('adventure', { level = 'assets/levels/' .. f })
+        local st = top()
+        if st.enemies and st.player then
+            st.startCd = nil
+            for _, e in ipairs(st.enemies) do e.dormant = nil end
+            for k = 1, 6 do
+                for _ = 1, 25 do st.player.invT = 99; tick() end
+                -- (la cámara, en la del juego y en otros sitios del nivel: a cada uno le toca estar justo fuera)
+                local lv = st.level
+                local camX = math.max(0, (lv.tileW * TILE_PX - WINDOW_W) * ((k * 0.37) % 1))
+                local camY = math.max(0, (lv.tileH * TILE_PX - WINDOW_H) * ((k * 0.61) % 1))
+                local far = {}
+                for _, e in ipairs(st.enemies) do
+                    if e.alive and e.cullDraw and SL.isFar(e, camX, camY) then
+                        far[#far + 1] = e; seen[e.def.name] = (seen[e.def.name] or 0) + 1
+                    end
+                end
+                if #far > 0 and paint(far, camX, camY) then
+                    for _, e in ipairs(far) do
+                        if paint({ e }, camX, camY) then
+                            bad[#bad + 1] = ('%s: %s a %d, %d px de la cámara'):format(f, e.def.name, e.x - camX, e.y - camY)
+                        end
+                    end
+                end
+            end
+            coroutine.yield()
+        end
+    end
+    local n, types = 0, 0
+    for _, v in pairs(seen) do types = types + 1; n = n + v end
+    for i = 1, math.min(20, #bad) do print('      ' .. bad[i]) end
+    check('lejos', #bad == 0 and n > 0, ('%d niveles, %d tipos, %d veces: %d pintaban algo en la pantalla'):format(#list, types, n, #bad))
 end
 
 -- El MAPA del modo historia (una partida de prueba en memoria; el monstruo anda de parada en parada)
@@ -464,6 +561,15 @@ end
 
 function love.load(a)
     gameLoad(a)
+    if tonumber(os.getenv('SEED')) then
+        math.randomseed(tonumber(os.getenv('SEED')))
+        love.math.setRandomSeed(tonumber(os.getenv('SEED')))
+        -- (y el reloj del juego, a pasos de 1/60 s: si no, cada partida sale distinta)
+        love.timer.getTime = function() return 1000 + simFrames * DT end
+        love.timer.getDelta = function() return DT end
+        require('src/fx/Edge').clock = function() return love.timer.getTime() end      -- (lo guarda al cargarse)
+        os.time = function() return 1700000000 end
+    end
     -- (EDGE=shader|simple: el borde de contraste en ese modo — src/fx/Edge.lua —; sin él, el de este aparato)
     if os.getenv('EDGE') and os.getenv('EDGE') ~= '' then require('src/core/Settings').edge = os.getenv('EDGE') end
     for _, cb in ipairs({ 'mousemoved', 'mousepressed', 'mousereleased', 'wheelmoved', 'touchpressed', 'touchmoved', 'touchreleased', 'focus' }) do love[cb] = function() end end
@@ -487,13 +593,46 @@ function love.load(a)
             return f(...)
         end
     end
-    if os.getenv('GARB') then
+    if GP then
         -- (todos los módulos cargados: se piden antes las escenas para que estén)
         for _, m in ipairs({ 'src/states/adventure/AdventureState', 'src/world/level/Level', 'src/fx/Darkness', 'src/fx/Sky' }) do require(m) end
+        if IC and os.getenv('INSTR') == '2' then GP.meter(IC.read) end
         GP.wrap()
     end
     if BP then BP.wrap() end
+    if MISS then
+        setmetatable(require('src/world/entities/base/Entity'), { __index = function(_, k)
+            if measuring then MISS[k] = (MISS[k] or 0) + 1 end
+        end })
+    end
     co = coroutine.create(run)
+end
+
+-- DUMP: el azar del dibujo, fijo (dos versiones pueden pedir más o menos números y no por eso jugar distinto)
+local dumpCanvas
+local function quietDraw()
+    local r = math.random
+    math.random = function(a, b) if not a then return 0.5 end; if not b then a, b = 1, a end; return math.floor((a + b) / 2) end
+    gameDraw()
+    math.random = r
+end
+local function dumpFrame()
+    local st = top()
+    quietDraw()
+    if not (st and st.level and st.render) then return end
+    dumpCanvas = dumpCanvas or love.graphics.newCanvas(WINDOW_W, WINDOW_H)
+    love.graphics.push('all'); love.graphics.origin(); love.graphics.setScissor()
+    love.graphics.setCanvas(dumpCanvas); love.graphics.clear(0, 0, 0, 1)
+    local g = gameDraw
+    gameDraw = function() st:render() end
+    quietDraw()
+    gameDraw = g
+    love.graphics.pop()
+    local img = dumpCanvas:newImageData()
+    local id = tostring(st.level.id or st.level.name or '?') .. '_' .. simFrames
+    print(('HUELLA %s %s  jugador %.3f %.3f'):format(id, love.data.encode('string', 'hex', love.data.hash('md5', img:getString())),
+        st.player and st.player.x or 0, st.player and st.player.y or 0))
+    img:encode('png', 'dump_' .. (os.getenv('TAG') or 'x') .. '_' .. id .. '.png')
 end
 
 function love.update()
@@ -506,10 +645,13 @@ function love.draw()
     -- (PROF_PART=update: mientras se mide no se dibuja — el perfil, todo del update; el perfil de LuaJIT entrega sus
     --  muestras más tarde, así que separarlas por la parte del fotograma no funciona —)
     if PROF_PART == 'update' and measuring then return end
-    local t0 = love.timer.getTime()
+    if DUMP and simFrames > 0 and simFrames % DUMP == 0 then return dumpFrame() end
+    local t0, i0 = now(), IC and IC.read()
+    if DUMP then return quietDraw() end
     gameDraw()
+    if IC and stats then stats.id = (stats.id or 0) + IC.read() - i0 end
     if stats then
-        stats.draw[#stats.draw + 1] = (love.timer.getTime() - t0) * 1000
+        stats.draw[#stats.draw + 1] = (now() - t0) * 1000
         local s = love.graphics.getStats()
         stats.calls[#stats.calls + 1] = s.drawcalls
         stats.switches[#stats.switches + 1] = s.shaderswitches + (s.canvasswitches or 0)

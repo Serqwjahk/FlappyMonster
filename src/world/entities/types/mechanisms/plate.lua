@@ -88,7 +88,7 @@ function Plate:render(camX, camY)
 end
 
 return {
-    name = 'plate', label = 'Placa de presión', category = 'Mecanismos', class = Plate,
+    name = 'plate', near = true, label = 'Placa de presión', category = 'Mecanismos', class = Plate,
     description = 'Se enciende al pisarla (jugador, enemigo, caja, bomba, Aplastador parado). Conéctala como un Activador '
                .. '(herramienta Conectar, K) a puertas, Aplastadores, Bloques ON/OFF… Colócala en la casilla vacía de encima del suelo.',
     defaults = { movement = 'static' }, hide = 'all',

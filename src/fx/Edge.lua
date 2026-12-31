@@ -20,7 +20,7 @@ local Silhouette = require 'src/fx/Silhouette'
 local Shaders    = require 'src/fx/Shaders'
 local Atlas      = require 'src/fx/Atlas'
 
-local Edge = {}
+local Edge = { OFF = 160 }      -- (OFF: px fuera de la pantalla desde los que un enemigo u objeto va sin filo; ver simpleDraw)
 
 -- (escenas abiertas del modo shader — ver Edge.open —: aquí arriba porque Edge.draw las mira)
 local stack, depth, actorPool, overPool, idPool = {}, 0, {}, {}, {}
@@ -311,6 +311,11 @@ end
 local function simpleDraw(owner, x, y, fn, ...)
     -- (dentro de las copias de otro, o el mismo dueño otra vez — una subclase que llama al dibujo de su base —: sin copias)
     if passDepth > 0 or busy[owner] then return fn(0, 0, ...) end
+    -- (fuera de la pantalla el filo no se ve: sin copias. Al volver a entrar ha pasado más de FADE: sale ya puesto)
+    if owner.cullDraw and not forceKind then
+        local sx, sy, m = x - Edge.camX, y - Edge.camY, Edge.OFF + (owner.outerW or 0) + (owner.outerH or 0)
+        if sx < -m or sx > WINDOW_W + m or sy < -m or sy > WINDOW_H + m then return fn(0, 0, ...) end
+    end
     local now = Edge.clock()
     local f = fade[owner]
     if not f then f = { a = 0, t = now }; fade[owner] = f end

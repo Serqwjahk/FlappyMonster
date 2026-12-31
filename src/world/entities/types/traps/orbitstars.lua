@@ -133,7 +133,7 @@ local function editorIcon(x, y, s)
 end
 
 return {
-    name = 'orbitstars', label = 'Estrellas en órbita', category = 'Trampas', class = O, beat = true,
+    name = 'orbitstars', near = true, label = 'Estrellas en órbita', category = 'Trampas', class = O, beat = true,
     noScale = true,        -- (las estrellas giran lejos de su centro — la mente del espejo —)
     description = 'Estrellas de pinchos que giran alrededor de un eje al compás: una vuelta por frase, a golpes en cada pulso (Vía Estelar).',
     defaults = { movement = 'static' },

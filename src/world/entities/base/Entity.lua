@@ -72,6 +72,17 @@ local function randRange(a, b)
 end
 Entity.randRange = randRange
 
+-- LO OPCIONAL, PUESTO A false AL NACER (docs/testing/performance.md § Missing fields): cada fotograma se pregunta a cada
+-- entidad por ganchos y marcas que casi ninguna tiene (`if e.renderMarks`), y un campo que no existe se busca en toda
+-- la herencia: sin JIT (Switch, Android), unas 3000 búsquedas por fotograma, el 10 % del trabajo. Con `false` en ella
+-- misma se encuentra a la primera. Solo nombres que se miran con `if x` (nunca `== nil` / `~= nil`). Lo pide el dibujo
+-- (SceneLayers); el servidor no, que copia los campos de cada entidad en cada paso (rebobinado).
+Entity.PREFILL = false
+local OPTIONAL = { 'reflectable', 'needsPound', 'bonkedBy', 'thrownBy', 'takenBy', 'interact', 'lights', 'renderBack', 'heats',
+                   'renderShots', 'cameraPull', 'odd', 'voices', 'drawScale', 'renderLive', 'renderMarks', 'bodyParts',
+                   'isSolidBody', 'carryable', 'renderOverlay', 'pushAt', 'edgeLevel', 'solidFull', 'clientStep',
+                   'passes', 'owner' }
+
 -- ── Construcción ──────────────────────────────────────────────────────────────
 -- data = colocación normalizada { type, col, row, props }
 function Entity.create(cls, data)
@@ -143,6 +154,10 @@ function Entity.create(cls, data)
     e.flyT = 0
 
     e:init()
+    if Entity.PREFILL then
+        for i = 1, #OPTIONAL do local k = OPTIONAL[i]; if e[k] == nil then e[k] = false end end
+    end
+    e.plainBox = e.getOuterBounds == Entity.getOuterBounds       -- (su caja es la normal: descartes rápidos — Level:bodyAt, blockedAhead —)
     -- Estado inicial para poder reaparecer igual que al colocarla
     e.home = { x = e.x, y = e.y, vx = e.vx, facing = e.facing, flipped = e.flipped, state = e.state }
     return e
@@ -1078,7 +1093,9 @@ function Entity:blockedAhead(level, dir)
     if not level.liveEntities then return false end
     -- (las que pueden cortar el paso: ni sólidas — las choca moveAndCollide — ni recogibles; Entity.liveWith)
     for _, o in ipairs(Entity.liveWith(level, 'obstacle')) do
-        if o ~= self and (o.x - self.x) * dir > 0 and o:isObstacle() then
+        local ox = o.x
+        if o ~= self and (ox - self.x) * dir > 0
+           and not (o.plainBox and (bx >= ox + o.outerW / 2 or bx + probe <= ox - o.outerW / 2)) and o:isObstacle() then
             local ob = o:getOuterBounds(AHEAD_B)
             if bx < ob.x + ob.w and bx + probe > ob.x and by < ob.y + ob.h and by + bh > ob.y then
                 return true
