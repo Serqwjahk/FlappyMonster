@@ -1,6 +1,7 @@
 -- server/srv/secure.lua
 -- El CIFRADO del lado del servidor: quién hace las cuentas (libsodium si está instalada; si no, los módulos Lua del juego).
 --   Secure.native() → backend de libsodium, o nil          Secure.backend(log) → el que haya, y lo dice en el registro
+--   Secure.keys(raíz) → las claves del servidor, o nil
 -- backend = { seal, open, base, dh, random }: como los de Lua (src/network/secure/Noise.lua)
 local Secure = {}
 
@@ -54,6 +55,17 @@ end
 function Secure.native()
     if native == nil then native = load() end
     return native or nil
+end
+
+-- Las claves del servidor: { { secret, public }, … }, o nil (no se cifra). En las pruebas (FM_SERVER o FM_PORT), la de tools/tests
+function Secure.keys(root)
+    if not (os.getenv('FM_SERVER') or os.getenv('FM_PORT')) then return nil end
+    local f = io.open((root or '.') .. '/tools/tests/secure_net/dev_key.txt', 'r')
+    local h = f and f:read('*a'):match('%f[%x](' .. ('%x'):rep(64) .. ')%f[%X]')
+    if f then f:close() end
+    if not h then return nil end
+    local secret = h:gsub('%x%x', function(x) return string.char(tonumber(x, 16)) end)
+    return { { secret = secret, public = require('src/network/secure/ServerKeys').DEV } }
 end
 
 function Secure.backend(log)

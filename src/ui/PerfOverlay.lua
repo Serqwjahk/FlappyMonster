@@ -66,7 +66,11 @@ function PerfOverlay.endDraw()
         lines[6] = PerfOverlay.parts('upd', UPD_PARTS, p, upd / frames, frames)
         lines[7] = PerfOverlay.parts('dib', DRAW_PARTS, p, dr / frames, frames)
         local cpu, gpu, ram, boost = Switch2.clocks()     -- (Switch 2: los relojes, para comparar con y sin boost)
-        lines[8] = cpu and string.format('CPU %d GPU %d RAM %d MHz%s', cpu + 0.5, gpu + 0.5, ram + 0.5, boost and ' boost' or '') or nil
+        local NC = package.loaded['src/network/NetworkClient']
+        local sec = NC and NC:secureLine()                -- (en línea: si va cifrado y lo que cuesta)
+        cpu = cpu and string.format('CPU %d GPU %d RAM %d MHz%s', cpu + 0.5, gpu + 0.5, ram + 0.5, boost and ' boost' or '') or nil
+        lines[8] = sec or cpu
+        lines[9] = sec and cpu or nil
         acc, frames, upd, updMax, dr, drMax = 0, 0, 0, 0, 0, 0
     end
     if lines then

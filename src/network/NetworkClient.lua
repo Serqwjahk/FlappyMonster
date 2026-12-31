@@ -9,11 +9,12 @@ local Protocol = require 'src/network/Protocol'
 local Resolver = require 'src/network/Resolver'
 local OnlineUnlocks = require 'src/story/OnlineUnlocks'
 local Lang = require 'src/core/Lang'
+local SecureLink = require 'src/network/secure/SecureLink'
 
 -- Nunca reconstruir metatablas desde datos de red.
 bitser.includeMetatables(false)
 
-local CONNECT_TIMEOUT = 5   -- segundos hasta considerar que el servidor no responde
+local CONNECT_TIMEOUT = 5   -- segundos hasta considerar que el servidor no responde (el saludo cifrado, aparte, tiene los suyos: SecureLink)
 
 local NC = {
     client         = nil,
@@ -87,27 +88,49 @@ function NC:connect(host, port, name)
     self._connectTimer = 0   -- iniciar contador de timeout (cuenta también el DNS)
     local job = Resolver.start(host)
     if job then
-        self._resolving = { job = job, port = port, name = name }
+        self._resolving = { job = job, host = host, port = port, name = name }
     else
-        self:_open(host, port, name)
+        self:_open(host, port, name, host)
     end
 end
 
-function NC:_open(host, port, name)
+-- `hostName`: el nombre del servidor (de él salen las claves que se aceptan: ServerKeys); `open`: sin cifrar
+function NC:_open(host, port, name, hostName, open)
+    local link = not open and SecureLink.client(hostName) or nil
+    if link and link.state == 'failed' then                      -- (ninguna clave que aceptar: ni se intenta)
+        if not link:mayGoOpen() then return self:_fail(Lang('err.insecure')) end
+        self.insecureWhy, link = link.err, nil
+    end
     self.client = sock.newClient(host, port, Protocol.CHANNELS)
     self.client:setSerialization(bitser.dumps, bitser.loads)
+    self.client.link = link
 
-    -- Al conectar a nivel ENet: handshake con versión de protocolo + nickname
-    self.client:on("connect", function()
+    -- Conectado y cifrado (o sin cifrar, si no hay otra): versión de protocolo + nickname
+    local function hello()
+        self._connectTimer = 0
         -- (`rejoin`: el de la última partida, por si se cortó en medio — server/srv/lobby.lua S.findAway —)
         -- (`unlocked`: los niveles que ya abrió, los únicos que puede elegir como anfitrión — src/story/OnlineUnlocks.lua —)
         self.unlocked = OnlineUnlocks.current()
         self.client:send("hello", { v = Protocol.VERSION, name = name, rejoin = self.rejoin and self.rejoin.token,
                                     unlocked = OnlineUnlocks.toList(self.unlocked) })
+    end
+    local me = self.client
+    self.client:on("connect", function() if not link then hello() end end)
+    self.client:on("secure", function() self.insecureWhy = nil; hello() end)
+    -- No se pudo cifrar, o alguien ha tocado un paquete: se corta. Solo si el servidor no sabe saludar (versión A) se
+    -- vuelve a conectar sin cifrar; con una clave que no es la suya, nunca: no es un fallo, es otro servidor
+    self.client:on("secure_failed", function(err)
+        if self.client ~= me then return end
+        print('[red] conexión cifrada: ' .. tostring(err))
+        if self.connected or not link:mayGoOpen() then
+            return self:_fail(Lang(err == 'server_key' and 'err.server_key' or 'err.insecure'))
+        end
+        self.insecureWhy, self.client, self._connectTimer = err, nil, 0
+        dropClient(me)
+        self:_open(host, port, name, hostName, true)
     end)
 
     -- El servidor cerró la conexión (evento ENet DISCONNECT)
-    local me = self.client
     self.client:on("disconnect", function()
         if self.client ~= me then return end   -- ya fue procesado por disconnect() intencional
         self.connected     = false
@@ -204,7 +227,10 @@ function NC:update(dt)
     -- Timeout de conexión: si login_success no llega en CONNECT_TIMEOUT segundos
     -- (incluye resolver el nombre del servidor)
     if self._connectTimer ~= nil then
-        self._connectTimer = self._connectTimer + (dt or 0.016)
+        local link = self.client and self.client.link
+        if not (link and link.t0 and link.state == 'hello') then      -- (saludando: lo cuenta el propio saludo)
+            self._connectTimer = self._connectTimer + (dt or 0.016)
+        end
         if self._connectTimer >= CONNECT_TIMEOUT then
             return self:_fail(Lang('err.connect_timeout'))
         end
@@ -217,7 +243,7 @@ function NC:update(dt)
         if ip == nil then return end                       -- aún no
         self._resolving = nil
         if not ip then return self:_fail(Lang('err.not_found')) end
-        local ok, err = pcall(function() self:_open(ip, r.port, r.name) end)
+        local ok, err = pcall(function() self:_open(ip, r.port, r.name, r.host) end)
         if not ok then print('[red] ' .. tostring(err)); return self:_fail(Lang('err.unreachable')) end
     end
 
@@ -228,6 +254,26 @@ end
 
 function NC:isConnected()
     return self.connected and self.client ~= nil
+end
+
+-- ¿Va cifrada?
+function NC:isSecure()
+    local link = self.client and self.client.link
+    return link ~= nil and link.state == 'open'
+end
+
+-- Para el medidor de rendimiento: lo que tardó el saludo y los ms por segundo que cuesta sellar y abrir. nil = sin conexión
+local meter = {}
+function NC:secureLine()
+    if not self.client then return nil end
+    if not self:isSecure() then return 'SEC no' end
+    local link, now = self.client.link, love.timer.getTime()
+    if meter.link ~= link then meter.link, meter.t, meter.spent, meter.rate = link, now, 0, 0 end
+    if now - meter.t >= 0.5 then
+        meter.rate = (link.spent - meter.spent) / (now - meter.t) * 1000
+        meter.t, meter.spent = now, link.spent
+    end
+    return ('SEC %.0f ms · %.1f ms/s'):format(link.ms or 0, meter.rate)
 end
 
 -- ── Dispatch interno ─────────────────────────────────────────────────────────

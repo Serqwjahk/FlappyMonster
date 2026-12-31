@@ -19,7 +19,7 @@ Sound = require 'src/audio/Sound'
 StateMachine = require 'src/core/StateMachine'
 NC = require 'src/network/NetworkClient'
 Notify = require 'src/ui/Notify'
-local sock, bitser, json = require 'libs/sock', require 'libs/bitser', require 'libs/json'
+local bitser, json = require 'libs/bitser', require 'libs/json'
 local P = require 'src/network/Protocol'
 local OnlineAdventureState = require 'src/states/online/OnlineAdventureState'
 local env = os.getenv
@@ -548,8 +548,7 @@ end
 local function newBot(i)
     local b = { i = i, seq = 0, acc = 0, errs = 0, maxErr = 0, picks = {}, sawBurst = 0, fired = 0 }
     b.crown = function() return crownOf(b.md, b.ps, b.idx) end
-    b.c = sock.newClient('localhost', PORT, P.CHANNELS)
-    b.c:setSerialization(bitser.dumps, bitser.loads)
+    b.c = dofile('tools/tests/lib/bot_client.lua').new(PORT)
     b.c:on('login_success', function(d) b.logged, b.id = true, d.id end)
     b.c:on('game_init', function(d)
         local Level, Predictor = require 'src/world/level/Level', require 'src/network/Predictor'

@@ -10,6 +10,8 @@
 --   claves_reales  el servidor de verdad nunca se acepta con la clave de pruebas; en git no hay ninguna clave secreta más
 --   red         con sock y sockets de verdad: 200 mensajes de 1 B a 60 KB, un cliente sin cifrar en el mismo servidor, un impostor
 --               (con libsodium, además, nativo contra Lua)
+--   abierto     el cliente del juego contra un servidor que no sabe saludar (sigue sin cifrar a los 3 s; con STRICT, no), un
+--               impostor (nunca) y un paquete tocado a media partida (se corta)
 --   coste       lo que cuesta SIN compilador (una Switch no lo tiene): va aparte en la batería (`solo:`)
 --   tools/tests/run.sh secure_net     (CASE=nombre[,otro]: solo esos; sin CASE, todos menos `coste`)
 io.stdout:setvbuf('no')
@@ -259,7 +261,7 @@ case('red', function()
     local sock, bitser, P = require 'libs/sock', require 'libs/bitser', require 'src/network/Protocol'
     devKey()
     package.path = 'server/?.lua;' .. package.path
-    local native = require('srv/secure').native()
+    local native = require('srv.secure').native()
     local combos = { { 'Lua con Lua' } }
     if native then combos[2] = { 'nativo con Lua', native }; combos[3] = { 'Lua con nativo', nil, native } else print('red          --     sin libsodium aquí: no se prueba el nativo') end
     local port = 23000 + love.math.random(0, 900)
@@ -317,6 +319,60 @@ case('red', function()
         for _, c in ipairs({ a, b, evil }) do c:disconnectNow() end
         server:update(); server:destroy()
     end
+end)
+
+-- El cliente de verdad (NetworkClient) contra servidores que no son lo que espera
+case('abierto', function()
+    local sock, bitser, P = require 'libs/sock', require 'libs/bitser', require 'src/network/Protocol'
+    local SK, Lang, now = require 'src/network/secure/ServerKeys', require 'src/core/Lang', love.timer.getTime
+    local NC = require 'src/network/NetworkClient'
+    devKey()
+    local port = 24000 + love.math.random(0, 900)
+    -- (con `mode`: 'viejo' no conoce el saludo, 'impostor' tiene otra clave, 'mudo' no contesta a nada, 'corta' cambia un paquete)
+    local function try(mode, strict, keys, secs)
+        port = port + 1
+        local server = sock.newServer('127.0.0.1', port, 8, P.CHANNELS)
+        server:setSerialization(bitser.dumps, bitser.loads)
+        if mode == 'impostor' then server.linkFactory = function() return SecureLink.server({ newKey() }) end end
+        if mode == 'bueno' or mode == 'corta' or mode == 'mudo' then server.linkFactory = function() return SecureLink.server({ DEV }) end end
+        local r = { hello = 0, plain = 0 }
+        server:on('hello', function(d, cl)
+            r.hello = r.hello + 1
+            if not cl.link then r.plain = r.plain + 1 end
+            if mode ~= 'mudo' then cl:send('login_success', { id = 'x', name = d.name }) end
+            if mode == 'corta' then local p = cl.link:seal(cl:__pack('room_list', {}), 0); cl.connection:send(flip(p, #p), 0, 'reliable') end
+        end)
+        SK.forHost = function() return keys end
+        SecureLink.STRICT = strict
+        NC:on('login_success', function() r.t = r.t or now() - r.t0 end)
+        NC:on('connection_lost', function(d) r.lost, r.t = d.msg, now() - r.t0 end)
+        r.t0 = now()
+        local last = r.t0
+        NC:connect('127.0.0.1', port, 'Prueba')
+        while now() - r.t0 < secs and not r.lost and not (r.t and (mode ~= 'corta')) do server:update(); local n = now(); NC:update(n - last); last = n; love.timer.sleep(0.002) end
+        r.secure, r.why, r.line = NC:isSecure(), NC.insecureWhy, NC:secureLine()
+        NC:disconnect(); NC:update(0); server:update(); server:destroy()
+        return r
+    end
+    local forHost, D = SK.forHost, { DEV.public }
+    local r = try('bueno', false, D, 8)
+    check('abierto', r.secure and r.hello == 1 and r.plain == 0 and tostring(r.line):match('^SEC %d+ ms · [%d.]+ ms/s$'), ('un servidor de los nuestros: cifrada, "%s"'):format(tostring(r.line)))
+    r = try('viejo', false, D, 9)
+    check('abierto', not r.secure and not r.lost and r.plain == 1 and r.t and r.t > 2.8 and r.t < 4.5 and r.why == 'timeout' and r.line == 'SEC no',
+        ('un servidor que no sabe saludar: a los %.1f s sigue sin cifrar (%s)'):format(r.t or -1, tostring(r.why)))
+    r = try('viejo', true, D, 9)
+    check('abierto', r.lost == Lang('err.insecure') and r.hello == 0 and r.t > 5.5 and r.t < 7.5, ('...y con STRICT no: a los %.1f s, "%s"'):format(r.t or -1, tostring(r.lost)))
+    r = try('impostor', false, D, 9)
+    check('abierto', r.lost == Lang('err.server_key') and r.hello == 0, ('un impostor: nunca se sigue, ni sin STRICT: "%s"'):format(tostring(r.lost)))
+    r = try('bueno', false, {}, 9)
+    check('abierto', not r.secure and r.plain == 1 and r.t and r.t < 1 and r.why == 'no_key', ('sin ninguna clave que aceptar: enseguida y sin cifrar (%s)'):format(tostring(r.why)))
+    r = try('bueno', true, {}, 9)
+    check('abierto', r.lost == Lang('err.insecure') and r.hello == 0, '...y con STRICT no')
+    r = try('corta', false, D, 9)
+    check('abierto', r.lost == Lang('err.insecure') and r.plain == 0, ('alguien toca un paquete a media partida: se corta y no sigue sin cifrar: "%s"'):format(tostring(r.lost)))
+    r = try('mudo', false, D, 9)
+    check('abierto', r.lost == Lang('err.connect_timeout') and r.t < 8, ('un servidor que no contesta a nada: a los %.1f s, "%s"'):format(r.t or -1, tostring(r.lost)))
+    SK.forHost, SecureLink.STRICT = forHost, false
 end)
 
 case('coste', function()

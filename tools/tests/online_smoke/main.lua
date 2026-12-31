@@ -36,6 +36,7 @@
 -- empieza 8 s después del primero) y con QUITLOAD=1 se desconecta antes de cargar (se empieza enseguida). Siempre:
 -- tras empezar, la tarjeta dura CARD_TIME por el reloj del servidor y luego la cuenta atrás (checks espera_carga,
 -- tarjeta_online). LEAVELOAD=1: el bot SALE de la sala antes de cargar, sin desconectarse (se empieza enseguida).
+-- FM_TEST_STRICT=1: el servidor y el cliente solo hablan cifrado (como será la versión B); sin ella, un cliente sin cifrar entra
 -- DROPSTART=1: el cliente pierde el aviso round_start (llega antes de que el estado escuche): tiene que empezar igual
 -- (NC.pendingRoundStart). Mientras se espera, un espectador sí puede abrir su menú (`espectador_libre`)
 io.stdout:setvbuf("no")
@@ -48,15 +49,14 @@ Sound = require 'src/audio/Sound'
 StateMachine = require 'src/core/StateMachine'
 NC = require 'src/network/NetworkClient'
 Notify = require 'src/ui/Notify'
-local sock = require 'libs/sock'
-local bitser = require 'libs/bitser'
+local BotClient = dofile('tools/tests/lib/bot_client.lua')
 local P = require 'src/network/Protocol'
 local PixelIcons = require 'src/ui/PixelIcons'
 local OnlineAdventureState = require 'src/states/online/OnlineAdventureState'
 local LEVEL = os.getenv('LEVEL')
 local t, st, frames = 0, nil, 0
 local stub = P.newInputStub()
-local bad, ADM, GIVE1, GIVE2, BADNAME
+local bad, plain, ADM, GIVE1, GIVE2, BADNAME
 local bot = { seq = 0, acc = 0, bits = {} }
 function love.load()
     require('src/flappy/Campaign').debugOpen = true          -- (todos los niveles, para elegir: src/story/OnlineUnlocks.lua)
@@ -109,8 +109,7 @@ function love.load()
             netQ[#netQ + 1] = { at = love.timer.getTime() + lag, fn = function() sendState(self, ev, copy) end }
         end
     end
-    bot.c = sock.newClient('localhost', (tonumber(os.getenv('FM_PORT')) or 22122), P.CHANNELS)
-    bot.c:setSerialization(bitser.dumps, bitser.loads)
+    bot.c = BotClient.new()
     bot.c:on('game_init', function()
         bot.inGame = true
         if os.getenv('QUITLOAD') then bot.quitAt = t + 1
@@ -121,17 +120,24 @@ function love.load()
     bot.c:on('login_success', function(d) bot.logged = true; bot.id = d.id end)
     bot.c:connect()
     -- un segundo cliente con un nombre NO permitido (disfrazado con números y guiones): el servidor lo rechaza
-    bad = sock.newClient('localhost', (tonumber(os.getenv('FM_PORT')) or 22122), P.CHANNELS)
-    bad:setSerialization(bitser.dumps, bitser.loads)
+    bad = BotClient.new()
     bad:on('login_error', function(d) BADNAME = d and d.key end)
     bad:on('login_success', function() BADNAME = 'ACEPTADO' end)
     bad:connect()
+    -- un tercero SIN CIFRAR (un juego viejo): el servidor lo atiende, salvo con FM_TEST_STRICT=1 (solo le dice que se actualice)
+    plain = BotClient.open()
+    plain:on('connect', function() plain:send('hello', { v = P.VERSION, name = 'Abierto' }); plain:send('get_rooms', {}) end)
+    plain:on('login_error', function(d) plain.got = d and d.key end)
+    plain:on('login_success', function() plain.got = 'login_success' end)
+    plain:on('room_list', function() plain.rooms = true end)
+    plain:connect()
 end
 PERFLOG = os.getenv('PERF') and { upd = 0, draw = 0, n = 0 } or nil
 local rd                                   -- (WANTREAD: la minicinemática)
 function love.update(dt)
     t = t + dt
     Timer.update(dt); Sound.update(dt); NC:update(dt); bot.c:update(); bad:update()
+    if plain then plain:update(); if t > 4 then plain:disconnectNow(); plain.host:flush(); PLAINGOT, plain = { plain.got, plain.rooms }, nil end end
     if netQ then
         local now, i = love.timer.getTime(), 1
         while i <= #netQ do
@@ -369,6 +375,16 @@ function love.update(dt)
         end
         if not GIVE2 then print('Error: ceder el admin (cliente → bot → cliente): ida=' .. tostring(GIVE1) .. ' vuelta=' .. tostring(GIVE2)) end
         if BADNAME ~= 'srv.name_blocked' then print('Error: el servidor no rechazó el nombre vetado (' .. tostring(BADNAME) .. ')') end
+        -- LA CONEXIÓN CIFRADA (docs/design/online-encryption-plan.md): la del cliente, y lo que dice el servidor en su registro
+        local srvlog = io.open(os.getenv('FM_SRVLOG') or '')
+        local said = srvlog and srvlog:read('*a'):find("Registrado: 'Prueba'[^\n]*· cifrada") ~= nil
+        if srvlog then srvlog:close() end
+        local strict = os.getenv('FM_TEST_STRICT') ~= nil
+        local plainOk = PLAINGOT[1] == (strict and 'srv.version' or 'login_success') and (PLAINGOT[2] or false) == not strict
+        print(('conexión cifrada: el cliente=%s, el servidor=%s, %s · uno sin cifrar: %s, lista de salas=%s'):format(tostring(NC:isSecure()), tostring(said),
+            tostring(NC:secureLine()), tostring(PLAINGOT[1]), tostring(PLAINGOT[2] or false)))
+        if not (NC:isSecure() and said) then print('Error: la partida no iba cifrada') end
+        if not plainOk then print('Error: a un cliente sin cifrar no se le contestó lo que toca') end
         print(('admin cedido y devuelto=%s · nombre vetado rechazado por el servidor=%s'):format(tostring(GIVE2), tostring(BADNAME)))
         print(('OK: %d fotogramas de partida sin errores; iconos: skull %dx%d, flag %dx%d, hill %dx%d, corona %dx%d'):format(frames,
             PixelIcons.size('skull'), select(2, PixelIcons.size('skull')), PixelIcons.size('flag'), select(2, PixelIcons.size('flag')),

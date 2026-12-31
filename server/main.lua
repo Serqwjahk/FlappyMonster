@@ -168,6 +168,16 @@ S.DEFAULT_LEVEL, S.PLAYER_LIVES, S.TEST_BOSSDMG, S.SPAWN_STAGGER, S.server = DEF
 S.players, S.rooms, S.serverLog = players, rooms, serverLog
 for _, part in ipairs({ 'util', 'catalog', 'sim', 'broadcast', 'lobby', 'records' }) do require('srv.' .. part)(S) end
 
+-- La CONEXIÓN CIFRADA (src/network/secure/SecureLink.lua): quien la pide (`sec_hello`) la tiene; los juegos viejos, en claro
+do
+    local Secure, SecureLink = require 'srv.secure', require 'src/network/secure/SecureLink'
+    local keys = Secure.keys(parentDir)
+    if keys then
+        local backend = Secure.backend(S.log)
+        server.linkFactory = function() return SecureLink.server(keys, backend) end
+    else S.log('Cifrado: sin llave (nadie va cifrado)') end
+end
+
 -- ─────────────────────────────────────────────────────────────────────────────
 --  UI del servidor (consola visual)
 -- ─────────────────────────────────────────────────────────────────────────────

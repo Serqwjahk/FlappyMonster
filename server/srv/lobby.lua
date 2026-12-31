@@ -8,6 +8,7 @@ local Protocol, NameFilter, Modes, Lang, Updates, PORT = S.Protocol, S.NameFilte
 local MSG_RATE, MSG_BURST, FLOOD_LIMIT, INVALID_LIMIT, MAX_CONN_PER_IP, JOIN_FAIL_MAX = S.MSG_RATE, S.MSG_BURST, S.FLOOD_LIMIT, S.INVALID_LIMIT, S.MAX_CONN_PER_IP, S.JOIN_FAIL_MAX
 local JOIN_FAIL_LOCK, PASSWORD_MAX, ROOM_NAME_MAX, MAX_SEQ_AHEAD, PLAYER_COLORS, server = S.JOIN_FAIL_LOCK, S.PASSWORD_MAX, S.ROOM_NAME_MAX, S.MAX_SEQ_AHEAD, S.PLAYER_COLORS, S.server
 local players, rooms = S.players, S.rooms
+local SecureLink = require 'src/network/secure/SecureLink'
 -- ─────────────────────────────────────────────────────────────────────────────
 --  Gestión de salas
 -- ─────────────────────────────────────────────────────────────────────────────
@@ -77,12 +78,17 @@ local function rateOk(p, client)
     return true
 end
 
+-- Con STRICT, sin cifrar solo se puede bajar la versión nueva (y saber que hace falta: `hello`)
+local function isSecure(client) return client.link ~= nil and client.link.state == 'open' end
+local OPEN_OK = { upd_manifest = true, upd_get = true, hello = true }
+S.OPEN_OK = OPEN_OK
 local function on(event, handler, allowAnonymous)
     server:on(event, function(data, client)
         local p = players[client]
         if not p or p.kicked then return end
         if not rateOk(p, client) then return end
         if not p.verified and not allowAnonymous then return end
+        if SecureLink.STRICT and not isSecure(client) and not OPEN_OK[event] then return end
         handler(data, client, p)
     end)
 end
@@ -140,6 +146,16 @@ server.onInvalidPacket = function(client, size)
     if p.invalid >= INVALID_LIMIT then dropClient(client, "paquetes malformados") end
 end
 
+-- La conexión cifrada: abierta, el plazo para identificarse cuenta desde ahí; rota (un paquete tocado), fuera
+server:on("secure", function(_, client)
+    local p = players[client]
+    if p then p.connectedAt = love.timer.getTime() end
+end)
+server.onLinkFailed = function(client, err)
+    if err == 'tampered' then S.log("ERROR de cifrado: paquete alterado de " .. S.peerIP(client)) end
+    dropClient(client, "conexión cifrada: " .. tostring(err))
+end
+
 server.onHandlerError = function(client, eventName, err)
     S.log("ERROR en handler '" .. tostring(eventName) .. "': " .. tostring(err))
 end
@@ -170,7 +186,7 @@ end)
 -- Handshake: versión de protocolo + nickname.
 on("hello", function(data, client, p)
     if p.verified then return end
-    if type(data) ~= "table" or data.v ~= Protocol.VERSION then
+    if type(data) ~= "table" or data.v ~= Protocol.VERSION or (SecureLink.STRICT and not isSecure(client)) then
         client:send("login_error", Lang.message('srv.version'))
         return
     end
@@ -192,7 +208,7 @@ on("hello", function(data, client, p)
     -- VOLVER A ENTRAR: con el `rejoin` que dio game_init y el mismo nombre, a la partida en marcha que se le cortó
     local room, ps = S.findAway(data.rejoin, name)
     if room then p.id = ps.id end
-    S.log("Registrado: '" .. name .. "' (" .. p.ip .. ")" .. (room and (" — vuelve a '" .. room.name .. "'") or ""))
+    S.log("Registrado: '" .. name .. "' (" .. p.ip .. ")" .. (isSecure(client) and ' · cifrada' or ' · sin cifrar') .. (room and (" — vuelve a '" .. room.name .. "'") or ""))
     client:send("login_success", { name=name, id=p.id })
     if room then
         p.roomId, p.color, p.isReady = room.id, ps.color, false

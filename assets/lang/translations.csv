@@ -655,6 +655,8 @@ login.name_chars,"Solo letras, números, - y _ (sin espacios).","Letters, number
 login.name_blocked,Ese nombre no está permitido.,That name is not allowed.,
 login.failed,No se pudo iniciar sesión.,Couldn't log in.,
 err.rejoin,VOLVER A LA PARTIDA,BACK TO THE MATCH,
+err.insecure,No se pudo abrir una conexión segura,Could not open a secure connection,
+err.server_key,Este servidor no es el de Flappy Monster,This is not the Flappy Monster server,
 err.unknown,Error desconocido,Unknown error,
 err.unreachable,No se pudo conectar con el servidor.,Couldn't connect to the server.,
 err.lost,Se perdió la conexión con el servidor.,The connection to the server was lost.,

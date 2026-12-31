@@ -13,7 +13,12 @@
 -- o atrasado es lo normal; uno que no se abre no cuenta y ya está).
 local Noise = require 'src/network/secure/Noise'
 
-local SecureLink = { VERSION = 1, HELLO_MAX = 3, TRIES = 4, QUEUE_MAX = 256 }
+-- STRICT: solo cifrado. false = versión A (docs/design/online-encryption-plan.md): si el servidor no contesta al saludo, el
+-- cliente sigue SIN cifrar, y el servidor atiende a los juegos viejos. Una clave que no es la suya no se acepta nunca.
+-- (FM_TEST_STRICT: las pruebas; solo puede volverlo más estricto)
+local SecureLink = { VERSION = 1, STRICT = false or os.getenv('FM_TEST_STRICT') ~= nil,
+                     HELLO_MAX = 3, HANDSHAKE_MAX = 6,        -- (s para saludarse: si se puede seguir sin cifrar, y con STRICT)
+                     TRIES = 4, QUEUE_MAX = 256 }
 local Link = { QUEUE_MAX = SecureLink.QUEUE_MAX }; Link.__index = Link
 
 local char, byte, floor = string.char, string.byte, math.floor
@@ -90,7 +95,7 @@ function Link:poll()
         elseif t.send then return opened(self, t.send, t.recv)
         else self.greeting = { v = SecureLink.VERSION, m = t.m, key = t.key } end
     end
-    if self.t0 and love.timer.getTime() - self.t0 > SecureLink.HELLO_MAX then self:fail('timeout') end
+    if self.t0 and love.timer.getTime() - self.t0 > (SecureLink.STRICT and SecureLink.HANDSHAKE_MAX or SecureLink.HELLO_MAX) then self:fail('timeout') end
 end
 
 -- El mensaje de saludo que toca mandar (nil: ninguno todavía)
@@ -131,6 +136,11 @@ function Link:control(event, d)
         end
     end
     return 'sec_no', {}
+end
+
+-- ¿Se puede seguir sin cifrar tras este fallo? (versión A: solo si el servidor no sabe saludar o no hay con qué)
+function Link:mayGoOpen()
+    return not SecureLink.STRICT and (self.err == 'timeout' or self.err == 'thread' or self.err == 'no_key')
 end
 
 -- Suelta el hilo (al cerrar la conexión)

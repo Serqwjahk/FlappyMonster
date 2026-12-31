@@ -30,8 +30,6 @@ Sound = require 'src/audio/Sound'
 StateMachine = require 'src/core/StateMachine'
 NC = require 'src/network/NetworkClient'
 Notify = require 'src/ui/Notify'
-local sock = require 'libs/sock'
-local bitser = require 'libs/bitser'
 local P = require 'src/network/Protocol'
 local OnlineAdventureState = require 'src/states/online/OnlineAdventureState'
 local LEVEL = os.getenv('LEVEL')
@@ -78,8 +76,7 @@ function love.load()
             bot.roomId = d.id end        -- (el bot entra cuando haya iniciado sesión)
     end)
     NC:connect('localhost', (tonumber(os.getenv('FM_PORT')) or 22122), 'Cliente')        -- (nunca el servidor real)
-    bot.c = sock.newClient('localhost', (tonumber(os.getenv('FM_PORT')) or 22122), P.CHANNELS)
-    bot.c:setSerialization(bitser.dumps, bitser.loads)
+    bot.c = dofile('tools/tests/lib/bot_client.lua').new()
     bot.c:on('game_init', function() bot.inGame = true; bot.c:send('level_loaded', {}) end)   -- (cargado: el servidor espera a todos)
     bot.c:on('login_success', function() bot.logged = true end)
     bot.c:connect()
