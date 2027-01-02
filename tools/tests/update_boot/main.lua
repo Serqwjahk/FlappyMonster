@@ -21,6 +21,8 @@
 --              instalaciones sin confirmar de la misma versión, para
 --   copia      2ª actualización por superposición: lo que no cambia y solo está en la versión activa se copia a la
 --              nueva, y lo que falta aunque su manifiesto lo apunte se vuelve a bajar
+--   hilo_cif   superposición: HandshakeThread carga src/network/secure/Noise desde el slot (los hilos no heredan
+--              el package.loaders de main.lua) y no tumba el juego
 --   a_medias   game.lua de verdad: una versión recién instalada a la que le faltan archivos se deja y se reinicia
 --              (una vez por versión); entera o ya confirmada sigue adelante
 --
@@ -201,6 +203,32 @@ function love.load()
     check('copia', u.status == 'done' and perdido and fs.read('update/slots/9.9.12/zz_solo_nueva.lua') ~= nil,
         ('estado %s; se copia lo que solo está en la activa: %s; se vuelve a bajar lo perdido: %s'):format(u.status,
          tostring(fs.getInfo('update/slots/9.9.12/zz_solo_nueva.lua') ~= nil), tostring(perdido)))
+    restore()
+
+    -- superposición: HandshakeThread corre en un estado de Lua nuevo (no hereda package.loaders de main.lua),
+    -- así que tiene que instalar el cargador del slot para encontrar src/network/secure/Noise
+    prepare({ active = V })
+    fs.createDirectory(SLOT .. '/src/network/secure')
+    fs.write(SLOT .. '/src/network/secure/Noise.lua',
+        "return { initiator = function() return { write = function() return 'overlay-ok' end } end }\n")
+    fs.write(SLOT .. '/src/network/secure/HandshakeThread.lua',
+        assert(fs.read('src/network/secure/HandshakeThread.lua')))
+    boot('fail')
+    local savedSL, savedN = package.loaded['src/network/secure/SecureLink'], package.loaded['src/network/secure/Noise']
+    package.loaded['src/network/secure/SecureLink'], package.loaded['src/network/secure/Noise'] = nil, nil
+    local SecureLink = require 'src/network/secure/SecureLink'
+    local link = SecureLink.client('localhost', { string.rep('A', 32) })
+    local t0 = love.timer.getTime()
+    while not link.greeting and link.state ~= 'failed' and love.timer.getTime() - t0 < 2 do
+        link:poll()
+        love.timer.sleep(0.01)
+    end
+    local got = link.greeting and link.greeting.m
+    local err = link.err
+    link:close()
+    package.loaded['src/network/secure/SecureLink'], package.loaded['src/network/secure/Noise'] = savedSL, savedN
+    check('hilo_cif', got == 'overlay-ok',
+        ('greeting=%s err=%s'):format(tostring(got), tostring(err)))
     restore()
 
     -- game.lua de verdad (sin cargar el juego: su primer require corta) con la versión recién instalada a medias: la

@@ -21,8 +21,25 @@ local function greet(keys, ask, tell)
     tell({ fail = 'server_key' })
 end
 
-local inp, out, keys = ...
+local inp, out, keys, overlayBase = ...
 if type(inp) ~= 'userdata' then return greet end
 
+-- La superposición de main.lua (Switch: sin montar la actualización) no se hereda en un hilo nuevo
+if type(overlayBase) == 'string' and overlayBase ~= '' then
+    require 'love.filesystem'
+    local fs = love.filesystem
+    local rawInfo, rawRead = fs.getInfo, fs.read
+    table.insert(package.loaders, 2, function(name)
+        local n = name:gsub('%.', '/')
+        for _, p in ipairs({ n .. '.lua', name .. '.lua', n .. '/init.lua' }) do
+            if rawInfo(overlayBase .. p) then
+                local chunk, err = loadstring(rawRead(overlayBase .. p), '@' .. p)
+                return chunk or ('\n\t' .. tostring(err))
+            end
+        end
+    end)
+end
+
 -- (nadie contesta en medio minuto: fuera, que no se queden hilos esperando para siempre)
-greet(keys, function() return inp:demand(30) end, function(t) out:push(t) end)
+local ok, err = pcall(greet, keys, function() return inp:demand(30) end, function(t) out:push(t) end)
+if not ok then out:push({ fail = 'thread', why = tostring(err) }) end

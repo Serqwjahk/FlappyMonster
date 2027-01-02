@@ -22,6 +22,10 @@ code through an update. What it does not hide: that somebody is playing, when, a
 - **Greetings per address**: 20 at once and 2 per second (`Secure.limiter`, `server.allowHello`); the rest get no answer, because each one costs
   the server sums. Connecting again does not reset it.
 - The greeting's sums run in a thread (`HandshakeThread.lua`), so the menu does not freeze; without threads, on the spot.
+  In `overlay` mode (Switch), `SecureLink.threadWorker` passes `overlayBase` to `HandshakeThread.lua`, which installs the same
+  `package.loaders[2]` lookup as `main.lua` and `CatalogWorkerThread.lua` (a LÖVE thread starts a fresh Lua state and does not
+  inherit it). The thread body runs under `pcall` and reports errors over the channel as `{ fail = 'thread', why = ... }`
+  instead of raising a fatal `love.threaderror`.
 
 ## Files
 
@@ -78,7 +82,8 @@ thread). **Not measured on a Switch or an Android phone.**
 ## Tests
 
 `secure_net` (vectors from the RFCs and from cacophony, two links, real sockets, the game's client against wrong servers, the key and
-its scripts; `FM_SODIUM=<path>` also runs native against Lua), `online_smoke FM_TEST_STRICT=1` (a whole match with release B's
+its scripts; `FM_SODIUM=<path>` also runs native against Lua), `update_boot` (`hilo_cif`: `HandshakeThread` loads `Noise` from the
+overlay slot), `online_smoke FM_TEST_STRICT=1` (a whole match with release B's
 rules), `online_update` (impostor, cut half way, in the open). Every `online_*` harness plays encrypted
 (`tools/tests/lib/bot_client.lua`), and a tampered packet in the server's log makes it fail.
 

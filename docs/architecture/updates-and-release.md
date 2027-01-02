@@ -89,6 +89,16 @@ numbers (3.x.y = beta before the renumbering). `Protocol.VERSION` is a separate 
   no_tapa now expect overlay (new module, new level file, directory union, 2nd boot the same), `ilegible`, `viejo`.
   NOT verified on a real Switch — `update/boot.log` in the save dir says which mode was used.
 
+- **Switch overlay crash on encrypted handshake (introduced in 0.6.89, fixed in 0.6.92):** `main.lua` wraps
+  `love.thread.newThread` to load `src/network/secure/HandshakeThread.lua` from the overlay slot, but a LÖVE thread
+  starts a fresh Lua state without `main.lua`'s `package.loaders[2]`. Pre-0.6.89 base builds lacked
+  `src/network/secure/Noise.lua`, so `HandshakeThread.lua:9` crashed the thread, LÖVE's default `love.threaderror`
+  turned it into a fatal error on `FramePacer.lua:86`, and `main.lua` rolled back and marked the update `bad` (leaving
+  Switch 1 on `0.6.80`). `SecureLink.threadWorker` now passes `overlayBase` to `HandshakeThread.lua`, which installs
+  the same `package.loaders[2]` lookup (matching `CatalogWorkerThread.lua`) and wraps `greet` in `pcall`. `Updater:_close`
+  also closes `c.link` before disconnecting so a cancelled/failed update stops the thread immediately. Harness
+  `update_boot` (`hilo_cif`). Not verified on a real Switch.
+
 - **Incomplete versions on Switch (fixed in 0.5.114):** the Updater chose what to copy from the active slot with
   `getRealDirectory`, which in overlay mode returns the save dir, so nothing was ever copied. From the second update on,
   a new slot lacked every unchanged file that only the previous slot had. Real crash: a Switch with a build older than

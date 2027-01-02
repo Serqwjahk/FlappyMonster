@@ -46,8 +46,11 @@ end
 local function threadWorker(keys)
     local ok, thread = pcall(love.thread.newThread, 'src/network/secure/HandshakeThread.lua')
     if not ok or not thread then return nil end
+    local fs = love.filesystem
+    local version = fs and (fs.read('version.txt') or ''):match('^%s*(.-)%s*$') or ''
+    local overlayBase = (UPDATE_MODE == 'overlay' and version ~= '') and ('update/slots/' .. version .. '/') or false
     local inp, out = love.thread.newChannel(), love.thread.newChannel()
-    thread:start(inp, out, keys)
+    thread:start(inp, out, keys, overlayBase)
     return {
         tell = function(t) inp:push(t) end,
         poll = function()

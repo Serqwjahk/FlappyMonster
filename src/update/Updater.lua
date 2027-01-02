@@ -133,7 +133,10 @@ end
 function Updater:_close()
     local c = self.client
     self.client = nil
-    if c then pcall(function() c:disconnectNow() end) end
+    if c then
+        if c.link then pcall(function() c.link:close() end) end
+        pcall(function() c:disconnectNow() end)
+    end
 end
 
 function Updater:cancel() self:_fail('cancelado') end
